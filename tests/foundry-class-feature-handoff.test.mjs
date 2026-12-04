@@ -1,3 +1,4 @@
+import {buildItemConsumerReview,indexTagPredicateConsumers,tagOptionToken,describeDescriptionShape} from '../scripts/foundry-passive-item-consumer-review.mjs';
 import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
 import * as nativeTraitRegistry from '../src/lib/rules/traits/traitRegistry.ts';
 import {buildItemSetReview,classifyLiteralItemSet,setMembershipFixture} from '../scripts/foundry-passive-item-set-review.mjs';
@@ -105,6 +106,13 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.equal(itemSets.summary.executable,0);
  assert.equal(itemSets.summary.verified,0);
  console.log('Item set source review '+JSON.stringify(itemSets.summary));
+ const itemConsumers=buildItemConsumerReview(a,r,composition,itemSets);
+ assert.equal(itemConsumers.summary.tagOccurrences,itemSets.summary.properties.find(p=>p.property==='other-tags').occurrences);
+ assert.equal(itemConsumers.summary.descriptionOccurrences,composition.itemGaps.properties.find(p=>p.property==='description').uniqueOccurrences);
+ assert.equal(itemConsumers.summary.mechanicallyInertApproved,0);
+ assert.equal(itemConsumers.summary.runtimeBound,0);
+ for(const tag of itemConsumers.tags)for(const link of tag.links)assert.equal(tagOptionToken(link.option).token,tag.token);
+ console.log('Item consumer review '+JSON.stringify({summary:itemConsumers.summary,descriptionShapes:itemConsumers.descriptionShapes.map(({shape,uniqueOccurrences,uniqueRoots})=>({shape,uniqueOccurrences,uniqueRoots}))}));
  const traitMutations=buildTraitMutationReview(itemSets,nativeTraitRegistry);
  assert.equal(traitMutations.summary.traitOccurrences,itemSets.summary.properties.find(p=>p.property==='traits').occurrences);
  assert.ok(traitMutations.summary.recognizedOccurrences<=itemSets.summary.properties.find(p=>p.property==='traits').candidateOccurrences);
@@ -408,4 +416,19 @@ test('native trait mutation review retains scope, parameters, removals and unsup
  assert.ok(!byId.has('f'));
  for(const id of ['g','h','i'])assert.equal(byId.get(id).status,'blocked');
  assert.equal(result.summary.runtimeBound,0);
+});
+
+test('tag consumer lexical links preserve namespace and unsupported predicate evidence',()=>{
+ const fixture=[{id:'a',sourceId:'one',raw:{predicate:['item:tag:foo']},syntax:{predicate:{status:'syntax-only',requiredOptions:['item:tag:foo']}}},
+ {id:'b',sourceId:'two',raw:{predicate:[{unsupported:'target:other-tag:foo'}]}},{id:'c',raw:{predicate:['item:trait:foo']}},
+ {id:'d',raw:{ignored:true,predicate:['item:tag:foo']}}];
+ const result=indexTagPredicateConsumers(fixture);
+ assert.deepEqual(result.get('foo').map(x=>[x.id,x.evidence]),[['a','compiled-predicate-option'],['b','unparsed-predicate-string']]);
+ assert.equal(tagOptionToken('item:tag:foobar').token,'foobar');
+ assert.equal(tagOptionToken('item:trait:foo'),null);
+ assert.equal(tagOptionToken('item:tag:{item|id}'),null);
+ const d=describeDescriptionShape({mode:'add',itemType:'action',value:[{text:'<p>@Check[reflex] @UUID[Compendium.foo] @actor.level</p>'}]});
+ assert.deepEqual(d.indicators,['contextual-interpolation','inline-directive','markup','source-reference']);
+ assert.equal(d.mechanicallyInert,false);
+ assert.deepEqual(d.entryFields,['text']);
 });
