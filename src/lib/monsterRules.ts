@@ -1,4 +1,5 @@
 import type { EnemyAbility, Combatant, WeaponAttack } from '../types/pf2e';
+import {DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws} from './rules/integration/packAnimals';
 export interface MonsterStrikeRider {
  formula: string;
  category: 'ordinary' | 'precision';
@@ -57,7 +58,10 @@ export function followupAbility(enemy:Combatant,target:Combatant,weapon:WeaponAt
  if(!Number.isFinite(enemy.skills.athletics))return;
  if(enemy.conditions?.some(c=>['Paralyzed','Unconscious','Restrained','Petrified'].includes(c.name)))return;
  const names=(weapon.attackEffects??[]).map(s=>s.toLowerCase().replace(/[-_]/g,' '));
- for(const key of ['grab','knockdown'] as const){
+ // Dire Wolf Grab/Worry lifecycle is not certified; choose the reviewed
+ // Knockdown route only. Do not send this source into the legacy Grab path.
+ const candidates:readonly ('grab'|'knockdown')[]=weapon.id===DIRE_WOLF_JAWS_ID?(reviewedDireWolfJaws(enemy,weapon)?['knockdown']:[]):['grab','knockdown'];
+ for(const key of candidates){
   if(!names.includes(key)||enemy.abilities?.filter(a=>a.name.trim().toLowerCase()===key&&a.actions===1).length!==1)continue;
   if(key==='grab'&&target.conditions.some(c=>['Grabbed','Restrained'].includes(c.name)))continue;
   if(key==='knockdown'&&target.conditions.some(c=>c.name==='Prone'))continue;
