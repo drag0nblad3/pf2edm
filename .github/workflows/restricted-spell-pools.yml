@@ -14,6 +14,9 @@ on:
       - 'src/lib/rules/integration/restrictedSpellAuthority.ts'
       - 'src/lib/rules/integration/reviewedRestrictedSpellAcquisition.ts'
       - 'src/lib/rules/integration/restrictedSpellJournal.ts'
+      - 'src/lib/rules/integration/combinedCampaignAcquisitions.ts'
+      - 'src/lib/rules/integration/campaignGeneralAcquisitions.ts'
+      - 'tests/combined-campaign-acquisitions.test.ts'
       - 'src/lib/rules/integration/restrictedSpellSession.ts'
       - 'src/lib/rules/integration/restrictedSpellSelection.ts'
       - 'src/components/RestrictedSpellSelectionPanel.tsx'
@@ -41,6 +44,9 @@ on:
       - 'src/lib/rules/integration/restrictedSpellAuthority.ts'
       - 'src/lib/rules/integration/reviewedRestrictedSpellAcquisition.ts'
       - 'src/lib/rules/integration/restrictedSpellJournal.ts'
+      - 'src/lib/rules/integration/combinedCampaignAcquisitions.ts'
+      - 'src/lib/rules/integration/campaignGeneralAcquisitions.ts'
+      - 'tests/combined-campaign-acquisitions.test.ts'
       - 'src/lib/rules/integration/restrictedSpellSession.ts'
       - 'src/lib/rules/integration/restrictedSpellSelection.ts'
       - 'src/components/RestrictedSpellSelectionPanel.tsx'
@@ -67,6 +73,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun tests/rules-restricted-spell-pools.test.ts
+      - run: bun tests/combined-campaign-acquisitions.test.ts
       - run: bun tests/rules-restricted-spell-selection.test.tsx
       - run: node tests/rules-restricted-spell-sources.test.mjs
       - run: bun run lint

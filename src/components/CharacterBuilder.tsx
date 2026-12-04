@@ -53,8 +53,11 @@ const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall'
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
 
+import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
+import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
+
 interface CharacterBuilderProps {
-  onCreate: (char: CharacterSheet) => void;
+  onCreate: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
   onCancel: () => void;
   /** Campaign uses the Free Archetype variant rule. */
   freeArchetype?: boolean;
@@ -303,8 +306,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       }
     }
     setFeatError(null);
-    const built = buildCharacterSheetFromDraft(draft);
-    onCreate(built);
+    if(draft.reviewedGeneralChoices?.length){
+      const built=buildReviewedPilotCharacter(draft);
+      if(!built.ok){setFeatError('Reviewed general feat acquisition failed: '+built.reason);return;}
+      onCreate(built.sheet,built.approvals);
+      return;
+    }
+    onCreate(buildCharacterSheetFromDraft(draft));
   };
 
   return (

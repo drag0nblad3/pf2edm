@@ -1,0 +1,53 @@
+name: Reviewed initiative campaign authority
+on:
+  pull_request:
+    paths:
+      - 'src/App.tsx'
+      - 'src/components/CharacterBuilder.tsx'
+      - 'src/components/RosterManager.tsx'
+      - 'src/components/SessionRunner.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/lib/rules/integration/**'
+      - 'src/lib/generalFeatSlots.ts'
+      - 'src/types/pf2e.ts'
+      - 'tests/automatic-integration-campaign-authority.test.mjs'
+      - 'scripts/check-reviewed-initiative-ui.mjs'
+      - '.github/workflows/reviewed-initiative-campaign-authority.yml'
+  push:
+    branches: [main,integration/reviewed-initiative-campaign-authority]
+permissions:
+  contents: read
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun tests/automatic-integration-campaign-authority.test.mjs
+      - run: bun run lint
+
+  browser-builder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      WAYFINDER_BASE: /pf2edm/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Browser reviewed general feat acquisition and reload
+        run: |
+          bun add --no-save playwright
+          bunx playwright install --with-deps chromium
+          mkdir -p /tmp/wayfinder-site
+          ln -s "$PWD/dist" /tmp/wayfinder-site/pf2edm
+          python3 -m http.server 8765 --directory /tmp/wayfinder-site >/tmp/wayfinder-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node scripts/check-reviewed-initiative-ui.mjs

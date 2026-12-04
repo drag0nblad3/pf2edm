@@ -1694,6 +1694,9 @@ export interface CampaignState {
   factionReputation: Record<PfsFaction, number>;
   knownNpcs: KnownNpcRecord[];
   roster: CharacterSheet[];
+  /** Separate native-builder acquisition journals. */
+  reviewedGeneralAcquisitions?: import('../lib/rules/integration/campaignGeneralAcquisitions').CampaignGeneralAcquisition[];
+  restrictedSpellJournal?: import('../lib/rules/integration/restrictedSpellJournal').RestrictedSpellJournal;
   activePartyIds: string[]; // Strictly 4 characters required for mission launch
   sessions: SessionModule[];
   completedSessions: CompletedSessionRecord[];
