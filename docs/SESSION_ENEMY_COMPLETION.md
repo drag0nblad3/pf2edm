@@ -21,3 +21,11 @@ Existing agents' work remains authoritative where it overlaps. Use merged #130 m
 ## Limitations
 
 This first batch measures inventory and candidate gaps, not fully implemented enemies. It does not yet independently compare every authored description with the native executor, verify all repeated placement template differences, enumerate campaign hazards outside enemy statblocks, or certify AI usage. The dedicated CI workflow must confirm actual graph execution; local connector environment has no repository clone/network build access.
+
+## Batch 2: first production repair
+
+Baseline workflow [47254069075](https://github.com/drag0nblad3/pf2edm/actions/runs/47254069075) passed all inventory, bestiary and monster regressions; app build also passed. Actual graph: 49 distinct roots (25 published, 24 authored), 79 placements, 110 non-spell ability occurrences, 13 spell occurrences, 81 Strikes, 53 defense rows, 11 Strike rider rows, 64 manual occurrences. Findings array empty. These are inventory counts, not missing-mechanic counts.
+
+The native Grab/Knockdown path uses the preceding successful Strike marker. Positive action payment previously left that marker alive across unrelated actions and a failed visibility flat check. Clear it on positive enemy action debit before outcome settlement; a subsequent successful ordinary Strike may set it again. Legacy off-turn Reactive Strike does not mint or overwrite that marker. AI and execution both require matching weapon and target, sufficient actions, finite Athletics, legal melee reach and unblocked line of effect, and a unique matching one-action ability. No MAP debit for the follow-up itself. Add actual decision and debit regressions.
+
+This is a bounded repair, not full Grab/Knockdown certification: maintaining an existing grab, forced movement/release lifecycle, critical-failure choice, reaction/transaction settlement and exact published attack-effect identities still need review. Generic zero-cost actions that break adjacency require a later explicit action-event policy; the positive-debit invalidation does not cover every such action. No new creature has been declared fully verified. Fresh CI required before integration.
