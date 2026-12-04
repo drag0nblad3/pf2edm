@@ -15,3 +15,6 @@ The tactical skill domain owns Escape, maneuver eligibility and check constructi
 
 ### Shared spell and narrative checks
 Elemental Blast validates targeting and calculates its attack/damage in the existing spell-check module. Dialogue, hotspot and secret checks share the generic check resolver and authored outcome selection; the SessionRunner still controls secret GM-only presentation. No new per-action files are needed.
+
+### Consumable ownership
+The shared combat consumable module owns availability, target fallback and range, authored bomb checks and damage, attack count, condition application, inventory expenditure and session ledger reconciliation. The board still handles action dispatch, healing/damage dispatch, hidden AC knowledge and presentation. Legacy range, target-only splash and name-ledger behavior are preserved; this is not a RAW expansion or a migration to published transactional item execution.

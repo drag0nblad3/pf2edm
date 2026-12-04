@@ -1,3 +1,4 @@
+import { availableConsumable,planOffensiveConsumable,resolveConsumableBombCheck,resolveConsumableBombDamage,recordConsumableAttack,applyConsumableHitConditions,applyConsumableSupport,recordConsumableUse } from '../lib/rules/combat/consumables';
 import {planEscape,applyEscape,planManeuver,prepareManeuverCheck,commitManeuverPreparation,maneuverConditionOutcome,applyManeuverOutcome,hasAdjacentCover,applyTakeCover,applyRegrip} from '../lib/rules/combat/tacticalSkills';
 import {planPreparedAid,consumePreparedAid,selectAidRecipient,prepareAidFor} from '../lib/rules/integration/combatReactions';
 import {planForcedMoveAway,applyForcedMove} from '../lib/rules/combat/reachability';
@@ -3990,26 +3991,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const handleUseConsumable = (itemId: string) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
-    const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
+    const item = availableConsumable(activeCombatant,itemId);
     if (!item) return;
-
-    const distBetween = (a: Combatant, b: Combatant) =>
-      getPf2eDistanceFt3D(a.x, a.y, a.zFt, b.x, b.y, b.zFt);
 
     // Offensive consumable (bomb or attack scroll)
     if (item.damageFormula) {
-      const rangeLimit = item.autoHit ? 60 : 25;
-      const aliveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
-      const explicitTarget =
-        selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated
-          ? selectedTarget
-          : null;
-      const target =
-        explicitTarget && distBetween(activeCombatant, explicitTarget) <= rangeLimit
-          ? explicitTarget
-          : aliveEnemies
-              .filter((e) => distBetween(activeCombatant, e) <= rangeLimit)
-              .sort((a, b) => distBetween(activeCombatant, a) - distBetween(activeCombatant, b))[0] ?? null;
+      const {target,rangeLimit,damageType:dType}=planOffensiveConsumable(activeCombatant,item,selectedTarget,combatants);
 
       if (!target) {
         showResultBanner({
@@ -4031,7 +4018,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         1050
       );
 
-      const dType = item.damageType || 'force';
       const elemCol = vfxColorForDamageType(dType);
 
       spawnVfx(
@@ -4066,63 +4052,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           detail: `Unerring bolts deal ${dmg} ${dType} damage to ${target.name}!`,
         });
       } else {
-        const nat = rollD20();
-        const baseBombBonus = Math.max(
-          activeCombatant.weapons.reduce((m, w) => Math.max(m, w.attackBonus), 5),
-          activeCombatant.level + 5
-        );
-        const bombProfile: WeaponAttack = {
-          id: `bomb-${item.id}`,
-          name: item.name,
-          group: 'other',
-          attackBonus: baseBombBonus,
-          damageDice: 1,
-          damageDie: 6,
-          damageBonus: 0,
-          damageType: dType,
-          propertyRunes: [],
-          traits: ['Alchemical', 'Bomb', 'Splash'],
-          isRanged: true,
-          rangeIncrementFt: 20,
-          reachFt: 5,
-          reload: 0,
-        };
-        const atkInfo = getEffectiveAttackBonus(activeCombatant, bombProfile, target);
-        const effAcInfo = getEffectiveAC(target, activeCombatant, combatants, tileMap);
-        const total = nat + atkInfo.bonus;
-        const deg = evaluateDegreeOfSuccess(nat, total, effAcInfo.ac);
+        const {nat,atkInfo,effAcInfo,total,deg}=resolveConsumableBombCheck(activeCombatant,item,target,combatants,tileMap,dType,rollDie);
         const bombAcNote = recordEnemyAcDeduction(target, nat, total, deg, effAcInfo.ac);
-        const isHit = deg === 'success' || deg === 'criticalSuccess';
-        const isCrit = deg === 'criticalSuccess';
-        const baseRoll = rollFormula(item.damageFormula).total;
-        const splash = item.splashDamage ?? 0;
-
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, attacksThisTurn: c.attacksThisTurn + 1 } : c
-          )
-        );
+        const {isHit,isCrit,splash,totalDmg}=resolveConsumableBombDamage(item,deg,rollDie);
+        setCombatants(prev=>recordConsumableAttack(prev,activeCombatant.id));
 
         if (isHit) {
-          const totalDmg = (isCrit ? baseRoll * 2 : baseRoll) + splash;
           applyDamageToCombatant(target.id, totalDmg, dType, isCrit, item.name,{attackerId:activeCombatant.id,criticalAttack:isCrit});
-          setCombatants((prev) =>
-            prev.map((c) => {
-              if (c.id !== target.id) return c;
-              let nextConds = c.conditions;
-              if (item.persistentDamage) {
-                nextConds = addOrUpdateCondition(nextConds, {
-                  name: 'Persistent Damage',
-                  damageFormula: item.persistentDamage.formula,
-                  damageType: item.persistentDamage.type,
-                });
-              }
-              if (item.appliesConditionToTarget) {
-                nextConds = addOrUpdateCondition(nextConds, item.appliesConditionToTarget);
-              }
-              return { ...c, conditions: nextConds };
-            })
-          );
+          setCombatants(prev=>applyConsumableHitConditions(prev,target.id,item));
           playSfx(isCrit ? 'crit' : 'hit');
           showResultBanner({
             actorName: activeCombatant.name,
@@ -4146,8 +4083,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             }${item.appliesConditionToTarget ? ` & ${item.appliesConditionToTarget.name}` : ''}!${bombAcNote}`,
           });
         } else {
-          if (deg === 'failure' && splash > 0) {
-            applyDamageToCombatant(target.id, splash, dType, false, `${item.name} Splash`);
+          if (totalDmg > 0) {
+            applyDamageToCombatant(target.id, totalDmg, dType, false, `${item.name} Splash`);
           }
           playSfx('miss');
           showResultBanner({
@@ -4185,33 +4122,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         effects.push(`Restored ${amt} HP`);
       }
 
+      setCombatants(prev=>applyConsumableSupport(prev,activeCombatant.id,item));
       if (item.removesConditions && item.removesConditions.length > 0) {
-        setCombatants((prev) =>
-          prev.map((c) => {
-            if (c.id !== activeCombatant.id) return c;
-            let nextConds = c.conditions;
-            for (const condName of item.removesConditions!) {
-              nextConds = removeCondition(nextConds, condName);
-            }
-            return { ...c, conditions: nextConds };
-          })
-        );
         effects.push(`Cleared ${item.removesConditions.join('/')}`);
       }
 
       if (item.appliesConditionToSelf) {
         const cond = item.appliesConditionToSelf;
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  tempHp: item.category === 'talisman' ? Math.max(c.tempHp, 5) : c.tempHp,
-                  conditions: addOrUpdateCondition(c.conditions, cond),
-                }
-              : c
-          )
-        );
         spawnFloat(activeCombatant.x, activeCombatant.y, cond.name, 'condition');
         spawnVfx(
           {
@@ -4230,13 +4147,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       if (item.partyBuffCondition) {
         const cond = item.partyBuffCondition;
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.side === 'pc' && !c.defeated
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, cond) }
-              : c
-          )
-        );
         spawnVfx(
           {
             kind: 'buff_aura',
@@ -4269,18 +4179,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       });
     }
 
-    setCombatants((prev) =>
-      prev.map((c) =>
-        c.id === activeCombatant.id
-          ? {
-              ...c,
-              consumables: c.consumables?.map((ci) =>
-                ci.id === itemId ? { ...ci, usedThisSession: ci.usedThisSession + 1 } : ci
-              ),
-            }
-          : c
-      )
-    );
+    setCombatants(prev=>recordConsumableUse(prev,activeCombatant.id,itemId));
     if (activeCombatant.sourceCharacterId) {
       setConsumablesUsedByPc((prev) => ({
         ...prev,

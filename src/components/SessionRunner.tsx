@@ -1,3 +1,4 @@
+import { reconcileConsumableUsage } from '../lib/rules/combat/consumables';
 import { resolveNarrativeCheck } from '../lib/rules/resolution/checks';
 import {fatigueParty,planParallelRecovery,applyRefocus,applyGatherVials,clearPartyWounded,planNightRecovery,applyNightConditions} from '../lib/rules/resolution/recovery';
 import { resolveMedicineRecovery, resolveRepair } from '../lib/rules/resolution/recovery';
@@ -3286,25 +3287,15 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
             party={party.map((p) => {
-              const usedNames = [...(consumablesUsedByPc[p.id] ?? [])];
               const lootConsumables = lootFound
                 .filter((l) => l.assignedToPcId === p.id)
                 .map((l) => l.equipmentSourceId ? null : matchLootToConsumable(l.name, l.id))
                 .filter((c): c is ConsumableItem => Boolean(c));
-              const combinedConsumables: ConsumableItem[] = [
+              const combinedConsumables = reconcileConsumableUsage([
                 ...(p.consumables ?? []),
                 ...(purchasedConsumablesByPc[p.id] ?? []),
                 ...lootConsumables,
-              ].map((ci) => {
-                let alreadyUsed = ci.usedThisSession;
-                for (let u = usedNames.length - 1; u >= 0; u--) {
-                  if (usedNames[u] === ci.name && alreadyUsed < ci.quantity) {
-                    alreadyUsed += 1;
-                    usedNames.splice(u, 1);
-                  }
-                }
-                return { ...ci, usedThisSession: alreadyUsed };
-              });
+              ],consumablesUsedByPc[p.id] ?? []);
               return {
                 ...p,
                 currentHp: partyHp[p.id] ?? p.maxHp,
