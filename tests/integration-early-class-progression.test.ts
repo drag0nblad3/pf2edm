@@ -124,3 +124,30 @@ const packets=[{type:'bludgeoning',amount:20}];
 assert.equal(resolveReviewedMonsterDamage(shadow,packets,strikeDamageSource(monk2.actor,plain,{magicalLight:false}))?.total,10);
 assert.equal(resolveReviewedMonsterDamage(shadow,packets,strikeDamageSource(monk3.actor,plain,{magicalLight:false}))?.total,15);
 console.log('Mystic Strikes: acquisition, actual weapon scope and Shadow damage mitigation regressions passed.');
+
+ 
+// Deny Advantage: per-attacker level comparison, not a global removal of
+// Off-Guard or of the creature's ability to assist a higher-level flanker.
+import {isFlankedBy,isOffGuardAgainst,getEffectiveAC} from '../src/lib/rules/combat/statistics';
+const rogue2=speedActor('Rogue',2),rogue3=speedActor('Rogue',3);
+assert.equal(rogue2.sheet.feats.some(f=>f.name==='Deny Advantage'),false);
+assert.equal(rogue3.sheet.feats.some(f=>f.name==='Deny Advantage'),true);
+const defender:Combatant={...rogue3.actor,x:5,y:1,zFt:0,conditions:[]};
+const left:Combatant={...monk3.actor,id:'left',side:'enemy',x:4,y:1,zFt:0,conditions:[],level:3,weapons:[plain]};
+const right:Combatant={...left,id:'right',x:6,level:4};
+const field=[defender,left,right];
+assert.equal(isFlankedBy(defender,left,field),true);
+assert.equal(isOffGuardAgainst(defender,left,field).offGuard,false);
+assert.equal(isOffGuardAgainst(defender,right,field).offGuard,true);
+assert.equal(isOffGuardAgainst({...defender,level:2},left,field).offGuard,true);
+assert.equal(getEffectiveAC(defender,left,field,speedTiles).isOffGuard,false);
+assert.equal(getEffectiveAC(defender,right,field,speedTiles).isOffGuard,true);
+for(const name of ['Hidden','Undetected'] as const){
+ const hidden:Combatant={...left,x:3,conditions:[{name,vsId:defender.id}]};
+ assert.equal(isOffGuardAgainst(defender,hidden,[defender,hidden]).offGuard,false);
+ assert.equal(isOffGuardAgainst(defender,{...hidden,level:4},[defender,hidden]).offGuard,true);
+ assert.equal(isOffGuardAgainst({...defender,level:2},hidden,[defender,hidden]).offGuard,true);
+ assert.equal(isOffGuardAgainst({...defender,conditions:[{name:'Prone'}]},hidden,[defender,hidden]).offGuard,true);
+}
+assert.equal(isOffGuardAgainst({...defender,conditions:[{name:'Off-Guard',vsId:left.id}]},left,field).offGuard,true);
+console.log('Deny Advantage: level, geometry, hidden attackers and independent condition regressions passed.');

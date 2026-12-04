@@ -1036,9 +1036,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       options?.onWeaponAttempt?.(entry);
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
-    // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
-    const attackedFromHidden = unseenStateFor(attacker, target) !== null;
-
     // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
     setCombatants((prev) =>
@@ -1136,8 +1133,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
     const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
-    const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
-    const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
+    const isOffGuard = baseAcRes.isOffGuard;
+    const ac = baseAcRes.ac;
 
     const devised=devisedForTarget(attacker,target.id);
     const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,bonus,ac,rollDie);
