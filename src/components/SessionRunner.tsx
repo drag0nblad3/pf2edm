@@ -2760,6 +2760,10 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               party={party}
               sessionFlags={sessionFlags}
               solved={sessionFlags.includes(currentNode.optionalPuzzle.setsFlagOnSolve)}
+              onBypassAttempt={(hint) => {
+                const id = currentNode.optionalPuzzle!.id;
+                addFlagsAndSeeds(['puzzle-bypass-attempt:' + id, ...(hint ? ['puzzle-bypass-hint:' + id] : [])], []);
+              }}
               onSolve={(res) => {
                 addFlagsAndSeeds([res.flag], res.noticesSeedId ? [res.noticesSeedId] : []);
                 awardXp({

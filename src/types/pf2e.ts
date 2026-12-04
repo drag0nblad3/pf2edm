@@ -1448,7 +1448,18 @@ export interface ExplorationHotspot {
   };
 }
 
+export type PuzzleMechanic =
+  | { kind: 'melody'; notes: { id: string; label: string; hz: number }[]; target: string[] }
+  | { kind: 'pressure'; chambers: string[]; initial: number[]; target: number[]; maxMoves: number }
+  | { kind: 'triangulation'; size: number; bearings: { name: string; x: number; y: number; dx: number; dy: number; flag: string; direction: string }[] }
+  | { kind: 'cipher'; ciphertext: string; shift: number }
+  | { kind: 'route'; start: string; cache: string; budget: number; places: { id: string; label: string }[]; passages: { from: string; to: string; cost: number; closesAt: number }[] };
+
 export interface OptionalPuzzle {
+  /** Absent for original and imported dial puzzles. */
+  mechanic?: PuzzleMechanic;
+  /** Revealed only on a normal failure of the one-time bypass check. */
+  failureHint?: string;
   id: string;
   title: string;
   subtitle?: string;
