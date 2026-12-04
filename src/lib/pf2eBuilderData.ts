@@ -1200,6 +1200,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     currentHp: maxHp,
     tempHp: 0,
     ac,
+    armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
     speedFt: anc.speedFt + (hasFleet ? 5 : 0),
     perception,
     classDC,
