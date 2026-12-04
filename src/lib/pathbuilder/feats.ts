@@ -1,0 +1,116 @@
+import {
+  AttributeKey,
+  CharacterDiffItem,
+  CharacterSheet,
+  ClericDoctrineChoice,
+  CompanionProfile,
+  ConsumableItem,
+  CharacterImportReport,
+  ImportedFeat,
+  ProficiencyRank,
+  SpellEntry,
+  SpellcasterProfile,
+  WeaponAttack,
+  WeaponGroup,
+} from '../../types/pf2e';
+import {
+  classifyImportedFeat,
+  inferAncestryVision,
+  inferWeaponGroup,
+  resolveSpellEntry,
+} from '../pf2eCompendium';
+import { FREE_ARCHETYPE_SLOT_RE, isDedicationName } from './support';
+
+export function importFeats(context: { build: Record<string, unknown>; level: number; isSlicedDown: boolean; }) {
+  const { build, level, isSlicedDown } = context;
+  // Import Feats — when slicing down, keep only feats acquired at or before `level`!
+  // Pathbuilder feat rows look like [name, choice, type, level, slotLabel, choiceType, parent].
+  // The slot label ("Free Archetype 2", "Fighter Feat 4") tells us which feat slot was used.
+  const importedFeats: ImportedFeat[] = [];
+  const featNameStrings: string[] = [];
+  const report: CharacterImportReport = {
+    needsAdjudication: [],
+    skipped: [],
+    warnings: [],
+    freeArchetypeFeats: [],
+  };
+  const addFeat = (
+    fname: string,
+    extra: string | undefined,
+    rawTypeIn: string,
+    fLevel: number,
+    slot: string | undefined
+  ) => {
+    if (isSlicedDown && fLevel > level) return;
+    const rawType = rawTypeIn.toLowerCase();
+    const isFreeArchetype = Boolean(slot && FREE_ARCHETYPE_SLOT_RE.test(slot));
+    const cat: ImportedFeat['category'] =
+      isFreeArchetype || rawType.includes('archetype') || isDedicationName(fname)
+        ? 'Archetype'
+        : rawType.includes('ancestry')
+        ? 'Ancestry'
+        : rawType.includes('skill')
+        ? 'Skill'
+        : rawType.includes('general')
+        ? 'General'
+        : 'Class';
+    featNameStrings.push(fname);
+    const feat = classifyImportedFeat(fname, cat, fLevel, extra);
+    if (slot) feat.slot = slot;
+    if (isFreeArchetype) {
+      feat.isFreeArchetype = true;
+      report.freeArchetypeFeats.push(fname);
+    }
+    importedFeats.push(feat);
+  };
+  if (Array.isArray(build.feats)) {
+    for (const f of build.feats) {
+      if (Array.isArray(f) && typeof f[0] === 'string' && f[0].trim()) {
+        addFeat(
+          f[0].trim(),
+          f[1] ? String(f[1]) : undefined,
+          String(f[2] ?? 'Class'),
+          typeof f[3] === 'number' ? f[3] : 1,
+          typeof f[4] === 'string' && f[4].trim() ? f[4].trim() : undefined
+        );
+      } else if (typeof f === 'string' && f.trim()) {
+        addFeat(f.trim(), undefined, 'Class', 1, undefined);
+      } else if (f && typeof f === 'object' && !Array.isArray(f) && typeof (f as Record<string, unknown>).name === 'string') {
+        const o = f as Record<string, unknown>;
+        addFeat(
+          String(o.name).trim(),
+          o.choice ? String(o.choice) : undefined,
+          String(o.type ?? 'Class'),
+          typeof o.level === 'number' ? o.level : 1,
+          typeof o.slot === 'string' ? o.slot : undefined
+        );
+      } else {
+        report.skipped.push(`Unreadable feat entry: ${JSON.stringify(f)?.slice(0, 60) ?? String(f)}`);
+      }
+    }
+  }
+
+  const rawSpecials: string[] = Array.isArray(build.specials) ? build.specials.map(String) : [];
+  const specials = isSlicedDown
+    ? rawSpecials.filter((sp) => {
+        const s = sp.toLowerCase();
+        if (level < 15 && s.includes('greater weapon specialization')) return false;
+        if (level < 7 && s.includes('weapon specialization')) return false;
+        if (level < 13 && (s.includes('mastery') || s.includes('legendary'))) return false;
+        if (level < 5 && s.includes('weapon expertise')) return false;
+        return true;
+      })
+    : rawSpecials;
+
+  for (const sp of specials) {
+    if (!featNameStrings.some((fn) => fn.toLowerCase() === sp.toLowerCase())) {
+      const classified = classifyImportedFeat(sp, 'Feature', 1);
+      if (classified.combatActionKey) {
+        importedFeats.push(classified);
+      }
+    }
+  }
+
+  const allFeatureLower = [...featNameStrings, ...specials].map((s) => s.toLowerCase());
+  return { importedFeats, featNameStrings, report, specials, allFeatureLower };
+}

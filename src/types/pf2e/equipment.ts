@@ -1,0 +1,44 @@
+import type { AttributeKey, WeaponGroup } from './core';
+import type { ConditionName } from './combat';
+
+export interface DamageComponent { formula: string; type: string; category?: string }
+export interface DamagePacket { amount: number; type: string; precision?: number }
+
+/** Actual weapon attempts, not the shared multiple attack penalty counter. */
+export interface TurnWeaponAttempt {
+ id:string;
+ turnId:string;
+ weaponId:string;
+ targetId:string;
+ outcome:'criticalSuccess'|'success'|'failure'|'criticalFailure';
+}
+export interface WeaponAttack {
+  /** Explicitly closed source inventories; absent fields are unknown. */
+  damageSourceInventory?: {materials?: string[]; propertyRunesKnown?: true};
+  /** Published additional strike damage and on-hit effect names. */
+  damageComponents?: DamageComponent[];
+  attackEffects?: string[];
+  id: string;
+  name: string;
+  group: WeaponGroup;
+  attackBonus: number;
+  /** Potency rune item bonus, tracked separately from proficiency and ability. */
+  potency?: number;
+  /** Explicit striking rune tier, independent of inherent damage dice. */
+  striking?: 0|1|2|3;
+  attackAttribute?: AttributeKey;
+  /** Required hands for holding and attacking (bows occupy one hand but need a second to fire). */
+  handsRequired?:0|1|2;
+  attackHands?:0|1|2;
+  damageDice: number;
+  damageDie: number;
+  damageBonus: number;
+  damageType: string;
+  propertyRunes: Array<{ name: string; damageFormula?: string; damageType?: string; onCritCondition?: ConditionName }>;
+  isRanged: boolean;
+  rangeIncrementFt?: number;
+  reachFt: number;
+  reload: number; // 0, 1, or 2
+  loaded?: boolean;
+  traits: string[];
+}

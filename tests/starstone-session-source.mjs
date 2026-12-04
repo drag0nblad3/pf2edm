@@ -1,0 +1,67 @@
+import { readFileSync } from 'node:fs';
+const files = {
+  "sessionOne": [
+    "sessionOneEncounterPart01.ts",
+    "sessionOneEncounterPart02.ts",
+    "sessionOneEncounterPart03.ts",
+    "sessionOneEncounterPart04.ts",
+    "sessionOne.ts",
+    "sessionOneNodes01.ts",
+    "sessionOneNodes02.ts",
+    "sessionOneNodes03.ts",
+    "sessionOneNodes04.ts",
+    "sessionOneNodes05.ts",
+    "sessionOneNodes06.ts",
+    "sessionOneNodes07.ts",
+    "sessionOneNodes08.ts"
+  ],
+  "sessionTwo": [
+    "sessionTwoEncounterPart01.ts",
+    "sessionTwoEncounterPart02.ts",
+    "sessionTwo.ts",
+    "sessionTwoNodes01.ts",
+    "sessionTwoNodes02.ts",
+    "sessionTwoNodes03.ts",
+    "sessionTwoNodes04.ts",
+    "sessionTwoNodes05.ts"
+  ],
+  "sessionThree": [
+    "sessionThreeEncounterPart01.ts",
+    "sessionThreeEncounterPart02.ts",
+    "sessionThreeEncounterPart03.ts",
+    "sessionThree.ts",
+    "sessionThreeNodes01.ts",
+    "sessionThreeNodes02.ts",
+    "sessionThreeNodes03.ts"
+  ],
+  "sessionFour": [
+    "sessionFourEncounterPart01.ts",
+    "sessionFourEncounterPart02.ts",
+    "sessionFourEncounterPart03.ts",
+    "sessionFour.ts",
+    "sessionFourNodes01.ts",
+    "sessionFourNodes02.ts",
+    "sessionFourNodes03.ts"
+  ],
+  "sessionFive": [
+    "sessionFiveEncounterPart01.ts",
+    "sessionFiveEncounterPart02.ts",
+    "sessionFive.ts",
+    "sessionFiveNodes01.ts",
+    "sessionFiveNodes02.ts",
+    "sessionFiveNodes03.ts",
+    "sessionFiveNodes04.ts"
+  ],
+  "sessionSix": [
+    "sessionSixEncounters.ts",
+    "sessionSix.ts",
+    "sessionSixNodes01.ts",
+    "sessionSixNodes02.ts"
+  ]
+};
+export function readSessionSource(name) {
+  const key = name === 'initialCampaign' ? 'sessionOne' : name;
+  const paths = files[key];
+  if (!paths) throw new Error('Unknown Starstone session '+name);
+  return paths.map(file => readFileSync(new URL('../src/data/campaigns/starstone/'+file,import.meta.url),'utf8')).join('\n');
+}
