@@ -31,7 +31,9 @@ function expectedRequest(sheet:CharacterSheet,pick:RestrictedSpellSelection):Res
  const tradition=pick.kind==='curriculum'?'arcane':'divine';
  const matches=sheet.spellcasters.map((s,i)=>({s,i})).filter(({s})=>s.castingType==='prepared'&&s.tradition===tradition);
  if(matches.length!==1||matches[0].s.name!==(pick.kind==='curriculum'?'Wizard (Arcane)':'Cleric (Divine)'))return;
- return Object.freeze({...pick,ownerId:sheet.id,casterIndex:matches[0].i,
+ const exactPick:RestrictedSpellSelection=pick.kind==='curriculum'?{kind:'curriculum',schoolId:pick.schoolId,revision:pick.revision}:
+  {kind:'font',deityId:pick.deityId,choice:pick.choice,revision:pick.revision};
+ return Object.freeze({...exactPick,ownerId:sheet.id,casterIndex:matches[0].i,
   classId:pick.kind==='curriculum'?catalog.classes.wizard:catalog.classes.cleric,
   featureId:pick.kind==='curriculum'?catalog.features.arcaneSchool:catalog.features.divineFont});
 }
