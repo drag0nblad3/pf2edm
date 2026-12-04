@@ -28,6 +28,7 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
+import { auditAncestryFeatSlots } from './ancestryFeatSlots';
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
@@ -254,8 +255,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
-  const slotAudit = auditClassFeatSlots(draft);
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
+  const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
+  const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
+  // An invalid ancestry selection must not unlock a bonus class feat slot.
+  const slotAudit = auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)});
   for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
@@ -265,8 +269,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
-    const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
-    if(kind==='general'&&!assigned)continue;
+    const assigned = kind==='general' ? generalAudit.assigned.get(index) : kind==='ancestry' ? ancestryAudit.assigned.get(index) : slotAudit.assigned.get(index);
+    if((kind==='general'||kind==='ancestry')&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
