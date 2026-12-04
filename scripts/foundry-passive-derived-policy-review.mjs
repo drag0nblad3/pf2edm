@@ -1,6 +1,7 @@
 // Isolated derived-root shadow handoffs, not a runtime registry. Input cohort
 // is the coordinator's composition candidate IDs, never a new passive census.
 import {createHash} from 'node:crypto';
+import {derivedSlotEntries} from './foundry-derived-handoff.mjs';
 import {buildDerivedHandoff} from './foundry-derived-handoff.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
@@ -70,13 +71,14 @@ export function candidateIdsFromComposition(packet){
 export function planRankFloorScenarios(operations,choices,{maxScenarios=128}={}){
  const reject=code=>({status:'blocked',code});
  if(!operations.length||operations.some(o=>o.mode!=='upgrade'||!Number.isSafeInteger(o.value)||o.value<0||o.value>4||!o.slots.length||o.slots.some(s=>!s.startsWith('rank:'))))return reject('noncommuting-or-nonrank-operation');
+ const nativeSlots=new Map(derivedSlotEntries());
  const byChoice=new Map(choices.map(c=>[c.occurrenceId,c]));
  if(byChoice.size!==choices.length||choices.some(c=>!c.alternatives.length||new Set(c.alternatives).size!==c.alternatives.length))return reject('invalid-choice-inventory');
  const used=new Set();
  for(const o of operations){
-  if(o.path.literal){if(o.slots.length!==1)return reject('invalid-literal-slot');continue;}
+  if(o.path.literal){if(o.slots.length!==1||nativeSlots.get(o.path.literal)!==o.slots[0])return reject('invalid-literal-slot');continue;}
   const c=byChoice.get(o.path.choiceOccurrenceId);
-  if(!c||c.alternatives.length!==o.slots.length)return reject('unresolved-choice-slot');
+  if(!c||c.alternatives.length!==o.slots.length||c.alternatives.some((p,i)=>nativeSlots.get(p)!==o.slots[i]))return reject('unresolved-choice-slot');
   used.add(c.occurrenceId);
  }
  if(used.size!==choices.length)return reject('unused-choice');
@@ -124,7 +126,7 @@ export function buildRankFloorCompositionReview(archive,report,candidateIds){
   })){blocked('unsupported-choice-alternative-policy');continue;}
   if(mutations.some(row=>{
    const c=e.candidates.find(c=>c.id===row.id);
-   return !c||c.rawFingerprint!==row.rawFingerprint||c.path.choiceOccurrenceId&&providers.find(p=>p.id===c.path.choiceOccurrenceId)?.index>=row.index;
+   return !c||c.rawFingerprint!==row.rawFingerprint||c.path.choiceOccurrenceId&&(!providers.some(p=>p.id===c.path.choiceOccurrenceId)||providers.find(p=>p.id===c.path.choiceOccurrenceId).index>=row.index);
   })){blocked('unresolved-or-late-choice-provider');continue;}
   const scenario=planRankFloorScenarios(e.candidates,e.choices);
   if(scenario.status==='blocked'){blocked(scenario.code);continue;}
@@ -146,4 +148,15 @@ export function buildRankFloorCompositionReview(archive,report,candidateIds){
  return {revision:report.revision,scope:'Independent root commuting rank floors, explicit alternatives only; not approved runtime roots',records,
   summary:{inputRoots:records.length,shadowDrafts:records.filter(x=>x.status==='rank-floor-composition-shadow-draft').length,
    multiOperationDrafts:records.filter(x=>x.rows?.filter(r=>r.binding).length>1).length,choiceDrafts:records.filter(x=>x.rows?.some(r=>r.choiceDraft)).length,runtimeBound:0,executable:0,verified:0}};
+}
+
+// Reuse the already compiled composition artifact; no second archive compile.
+export function buildDerivedPolicyFromComposition(archive,report,packet){
+ const c=packet?.composition??packet;
+ check(c?.revision===report.revision,'Composition revision mismatch');
+ const ids=candidateIdsFromComposition(c);
+ const isolated=buildIsolatedDerivedPolicyReview(archive,report,ids),rankFloors=buildRankFloorCompositionReview(archive,report,ids);
+ const shadowIds=new Set([...isolated.records.filter(r=>r.status==='isolated-derived-shadow-draft'),...rankFloors.records.filter(r=>r.status==='rank-floor-composition-shadow-draft')].map(r=>r.id));
+ return {revision:report.revision,scope:'Existing composition candidate cohort, isolated shadow policies only',candidateIds:ids,isolated,rankFloors,
+  summary:{inputRoots:ids.length,uniqueShadowDraftRoots:shadowIds.size,unhandledRoots:ids.length-shadowIds.size,runtimeBound:0,executable:0,verified:0}};
 }
