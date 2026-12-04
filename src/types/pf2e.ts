@@ -803,6 +803,8 @@ export interface WornSkillState { sourceIds:string[]; included:Partial<Record<Sk
 
 /** Encounter placement-derived proof, distinct from embedded ability IDs. */
 export interface MonsterSaveRoot {
+  /** Encounter flag suppresses a reviewed construct resistance. */
+  resistanceSuppressed?: true;
   parentId: string;
   revision: string;
   placementId: string;
