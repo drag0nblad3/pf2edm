@@ -1,24 +1,68 @@
-import type {CharacterSheet,CompanionProfile} from '../../../types/pf2e';
+import type {CharacterSheet,CompanionProfile,Combatant} from '../../../types/pf2e';
 import {EIDOLON_PRESETS} from '../../pf2eCompanions';
 import {explicitRuneTier,replaceIncludedItemBonus} from './equipmentProvenance';
 
-/** Encounter-only projection. The native profile remains the unprojected
- * baseline. A missing, contradictory or manually changed base is not decomposed.
- * Does not establish independent acquisition authority or infer invested items. */
-export function projectEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):number {
+export interface EidolonArmorAuthority {
+ readonly characterId:string;
+ readonly companionId:string;
+ readonly baseAc:number;
+ readonly includedPotency:0|1|2|3;
+ readonly ownedPotency:0|1|2|3;
+ readonly ac:number;
+}
+/** Derive only from a known native, unmodified profile and explicit owner rune. */
+function deriveEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):EidolonArmorAuthority|undefined {
  const linked=owner.companions?.filter(c=>c.kind==='eidolon')??[];
  if(owner.className.trim().toLowerCase()!=='summoner'||comp.kind!=='eidolon'||
-    linked.length!==1||linked[0]!==comp||!comp.id) return comp.ac;
+    linked.length!==1||linked[0]!==comp||!comp.id) return undefined;
  const stamp=comp.eidolonArmorBase;
  const included=explicitRuneTier(stamp?.includedPotency),owned=explicitRuneTier(owner.armorPotency);
  if(stamp?.version!=='native-eidolon-ac-v1'||included===undefined||owned===undefined||
-    !Number.isSafeInteger(owner.level)||owner.level<1||owner.level>20)return comp.ac;
+    !Number.isSafeInteger(owner.level)||owner.level<1||owner.level>20)return undefined;
  const preset=EIDOLON_PRESETS.find(p=>p.subtype===comp.subtype);
  const expectedPotency=owner.level>=10?2:owner.level>=2?1:0;
  const expectedBase=preset?preset.acBase+owner.level+(owner.level>=11?4:2)+expectedPotency:undefined;
- if(included!==expectedPotency||comp.ac!==expectedBase)return comp.ac;
- return replaceIncludedItemBonus(comp.ac,included,owned);
+ if(included!==expectedPotency||comp.ac!==expectedBase)return undefined;
+ return {characterId:owner.id,companionId:comp.id,baseAc:comp.ac,includedPotency:included,ownedPotency:owned,ac:replaceIncludedItemBonus(comp.ac,included,owned)};
 }
+
+/** Legacy single-profile projection. Encounter initialization uses the
+ * party-wide authority map below, so duplicate identities cannot mint AC. */
+export function projectEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):number {
+ return deriveEidolonArmor(owner,comp)?.ac??comp.ac;
+}
+
+export function expectedEidolonArmor(party:readonly CharacterSheet[]):ReadonlyMap<string,EidolonArmorAuthority>{
+ const result=new Map<string,EidolonArmorAuthority>(),owners=new Map<string,number>(),companions=new Map<string,number>();
+ for(const pc of party){
+  owners.set(pc.id,(owners.get(pc.id)??0)+1);
+  for(const c of pc.companions??[])companions.set(c.id,(companions.get(c.id)??0)+1);
+ }
+ for(const pc of party){
+  if(!pc.id||owners.get(pc.id)!==1)continue;
+  for(const comp of pc.companions??[]){
+   if(!comp.id||companions.get(comp.id)!==1)continue;
+   const proof=deriveEidolonArmor(pc,comp);
+   if(proof)result.set('comb-comp-'+comp.id,proof);
+  }
+ }
+ return result;
+}
+
+/** The external party, not the saved actor, supplies the expected inventory.
+ * No new checkpoint stamp is required: compatible old saves with the correct
+ * base AC remain valid. Conditions/cover/shields are resolved separately. */
+export function eidolonArmorAuthorityIssue(state:readonly Pick<Combatant,'id'|'side'|'masterCombatantId'|'sourceCharacterId'|'companionKind'|'ac'>[],expected:ReadonlyMap<string,EidolonArmorAuthority>):string|undefined{
+ for(const [id,proof] of expected){
+  const actor=state.find(c=>c.id===id);
+  if(!actor||actor.side!=='pc'||actor.companionKind!=='eidolon'||actor.masterCombatantId!=='comb-pc-'+proof.characterId)
+   return 'Missing or invalid expected linked armor recipient';
+  const master=state.find(c=>c.id===actor.masterCombatantId&&c.side==='pc'&&c.sourceCharacterId===proof.characterId&&!c.masterCombatantId);
+  if(!master)return 'Missing or invalid linked armor master';
+  if(actor.ac!==proof.ac)return 'Linked armor AC differs from character sheet';
+ }
+}
+
 
 /** Only a known native, unmodified save baseline can receive the owner's
  * explicitly recorded resilient rune. Other worn save items are not shared. */
