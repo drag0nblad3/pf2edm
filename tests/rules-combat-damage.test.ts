@@ -401,3 +401,14 @@ const secondSnapshot=legacyPairedSecondActor({...strikeActor,hunterHitRound:2,hu
 assert.equal(secondSnapshot.hunterHits,2);
 assert.equal(secondSnapshot.devisedRoll,null);
 assert.ok(!secondSnapshot.conditions.some(c=>c.name==='Sure Strike'));
+
+import {addXpEntry,sessionTransitionXp,canAccessSessionMerchant} from '../src/lib/campaigns/sessionProgression';
+import type {SessionModule} from '../src/types/pf2e';
+const transitionSession={sessionNumber:2,nodes:{'node-apothecary':{id:'node-apothecary',title:'Apothecary',type:'exploration',nextNodeId:'node-lodge-absalom-hub'},'node-lodge-absalom-hub':{id:'node-lodge-absalom-hub',type:'hub'}}} as unknown as SessionModule;
+const starstonePack={campaignDefinitionId:'starstone-echoes'},otherPack={campaignDefinitionId:'other-story'};
+assert.equal(sessionTransitionXp(starstonePack,transitionSession,'node-apothecary','node-lodge-absalom-hub')?.id,'xp-lead-apothecary');
+assert.equal(sessionTransitionXp(otherPack,transitionSession,'node-apothecary','node-lodge-absalom-hub')?.id,'xp-explore-node-apothecary');
+assert.equal(canAccessSessionMerchant(starstonePack,transitionSession,'node-apothecary'),true);
+assert.equal(canAccessSessionMerchant(otherPack,transitionSession,'node-apothecary'),false);
+const transitionAward=sessionTransitionXp(starstonePack,transitionSession,'node-apothecary','node-lodge-absalom-hub')!;
+assert.equal(addXpEntry(addXpEntry([],transitionAward),transitionAward).length,1);

@@ -33,3 +33,6 @@ Encounter flow owns linked-unit selection, Command/Sustain, Mature Companion, Ac
 
 ### Class action ownership
 A cohesive class action domain handles Rage preparation and effects, Battle Medicine eligibility and recovery, activity locks, Vicious Swing dice, Confident Finisher, Devise a Stratagem and Exploit Vulnerability. The existing paired activity module owns legacy weapon validation and second-Strike snapshots, while retaining exclusive transaction dispatch and its stricter grant checks. These adapters preserve existing legacy mechanics and do not certify additional published feat automation.
+
+### Session progression and campaign policy
+SessionRunner delegates milestone XP, generic transition XP, merchant access, skill actor selection and completed session records to a campaign progression module. Starstone-authored milestones, bypass exclusions, merchant nodes and NPC ties live in its content pack and are gated by campaignDefinitionId (legacy missing identity still maps to Starstone). Other packs retain generic awards without inheriting Starstone-specific rules.
