@@ -1159,3 +1159,31 @@ if(damageScope&&damageScope.kind==='damage-result'){
 assert.equal(bindPostResolutionEvent(damageEvent,{...damageBinding,damageWitness:{beforeHp:10,afterHp:9}}),undefined);
 assert.equal(bindPostResolutionEvent(damageEvent,{...damageBinding,damageWitness:undefined}),undefined);
 console.log('Post-resolution binding: actual child attack and spell save events, scoped ownership, replay key and damage witness passed.');
+
+import {planReviewedFollowUp,applyReviewedFollowUpChange,type ReviewedFollowUpDefinition,type FollowUpPorts} from '../src/lib/rules/integration/reviewedFollowUpSettlement';
+import {applyChanges} from '../src/lib/rules/core/transactions';
+import type {StampedRuntimeSource} from '../src/lib/rules/core/reviewedRollProjection';
+const followSource={id:'feats:synthetic-follow-up',kind:'feat' as const,name:'Synthetic reviewed follow-up',origin:'fixture'};
+const followStamp:StampedRuntimeSource={acquisition:{ownerId:castInstance.actorId,instanceId:'fixture-acquisition',documentId:followSource.id,kind:'intrinsic',activation:'active'},revision:'fixture-r1',fingerprint:'a'.repeat(64)};
+const followReview:ReviewedFollowUpDefinition={occurrence:{source:followSource,revision:followStamp.revision,path:'fixture.rider'},fingerprint:followStamp.fingerprint,acquisitionId:followStamp.acquisition.instanceId,actionId:castInstance.actionId,trigger:{kind:'save-result',degrees:['failure','criticalFailure']},recipient:'owner',steps:[{id:'heal',kind:'heal',amount:3}],effectSourceIds:[],ownership:'disjoint'};
+const followEvidence={event:castSaveEvent,binding:{instance:castInstance,recipientId:publishedTarget.id,kind:'save-result' as const},encounterId:'fixture',turnOwnerId:castInstance.actorId};
+const followState=eventCast.snapshot.state.map(a=>a.id===castInstance.actorId?{...a,currentHp:10,maxHp:20,conditions:[]}:a);
+const followBefore=JSON.stringify(followState);
+const followPorts:FollowUpPorts={inventory:()=>({sources:[followStamp],issues:[]}),authorize:()=>true}; // synthetic independent review only
+const noFollowRoll=()=>{throw Error('Literal healing does not roll');};
+const followPlan=planReviewedFollowUp(followState,followReview,followEvidence,followPorts,[],noFollowRoll);
+assert.ok(followPlan);
+const followMutation=(state:readonly Combatant[],change:import('../src/lib/rules/core/contracts').StateChange)=>applyReviewedFollowUpChange(state,followReview,followEvidence,followPorts,change);
+const afterFollow=applyChanges(followState,[followPlan!.change],followMutation,new Set());
+assert.equal(afterFollow.find(a=>a.id===castInstance.actorId)?.currentHp,13);
+assert.equal(JSON.stringify(followState),followBefore);
+assert.equal(planReviewedFollowUp(followState,followReview,followEvidence,followPorts,[followPlan!.change],noFollowRoll),undefined);
+assert.throws(()=>applyChanges(followState,[followPlan!.change,followPlan!.change],followMutation,new Set()),/Duplicate/);
+assert.throws(()=>applyReviewedFollowUpChange(followState,followReview,followEvidence,followPorts,{...followPlan!.change,entityId:'foreign'}),/identity mismatch/);
+for(const stamp of [{...followStamp,revision:'stale'},{...followStamp,fingerprint:'b'.repeat(64)},{...followStamp,acquisition:{...followStamp.acquisition,activation:'inactive' as const}}]){
+ assert.throws(()=>planReviewedFollowUp(followState,followReview,followEvidence,{...followPorts,inventory:()=>({sources:[stamp],issues:[]})},[],noFollowRoll),/Inactive or stale/);
+}
+assert.throws(()=>planReviewedFollowUp(followState,followReview,followEvidence,{...followPorts,authorize:()=>false},[],noFollowRoll),/authorization/);
+assert.throws(()=>planReviewedFollowUp(followState,followReview,followEvidence,{...followPorts,inventory:()=>({sources:[followStamp,followStamp],issues:[]})},[],noFollowRoll),/ambiguous/);
+assert.equal(planReviewedFollowUp(followState,{...followReview,trigger:{kind:'save-result',degrees:['criticalSuccess']}},followEvidence,followPorts,[],noFollowRoll),undefined);
+console.log('Reviewed follow-up settlement: actual save event, stamped acquisition, exact native state change, healing and duplicate rejection passed.');
