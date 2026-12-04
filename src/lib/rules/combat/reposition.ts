@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
-import {canPlaceFootprint,creatureDistanceFt,getTileElevationFt,occupiedSquareKeys,tileKey} from './gridGeometry';
+import {canPlaceFootprint,creatureDistanceFt,getTileElevationFt,occupiedSquareKeys,tileKey,footprintStepFits} from './gridGeometry';
 import {checkCreatureLine} from './visibility';
 export interface RepositionPath { x:number;y:number;zFt:number;distanceFt:number;path:readonly {x:number;y:number;zFt:number;cost:number}[] }
 /** Reposition stays within the actor's reach during every intermediate step.
@@ -20,7 +20,7 @@ export function repositionOptions(actor:Combatant,target:Combatant,reachFt:numbe
    const previous=new Set(occupiedSquareKeys({...target,x:current.x,y:current.y}));
    if(occupiedSquareKeys(next).some(k=>{if(previous.has(k))return false;const t=tiles.get(k);return t?.terrain==='hazard'||(t?.elevationFt??0)!==getTileElevationFt(current.x,current.y,tiles);}))continue;
    // Prevent sliding a large footprint diagonally through impassable corners.
-   if(dx&&dy&&![{x:current.x+dx,y:current.y},{x:current.x,y:current.y+dy}].some(p=>canPlaceFootprint({...target,...p},encounter,tiles,state)))continue;
+   if(!footprintStepFits({...target,x:current.x,y:current.y},next,encounter,tiles))continue;
    const point={x,y,zFt:target.zFt,cost},path=[...current.path,point];
    if(!out.has(key)||out.get(key)!.distanceFt>cost)out.set(key,{x,y,zFt:point.zFt,distanceFt:cost,path});
    queue.push({...point,diagonals,path});
