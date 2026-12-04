@@ -273,3 +273,14 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(spent, 0);
   assert.equal(updated, 0);
 }
+
+// Critical specialization must not apply effects to an ordinary hit.
+{
+  const { applyBoardCriticalSpecialization } = await import('../src/lib/rules/integration/boardCriticalSpecialization');
+  const actor = { id: 'hero', hasCritSpecialization: true } as import('../src/types/pf2e').Combatant;
+  const weapon = { group: 'axe' } as import('../src/types/pf2e').WeaponAttack;
+  let effects = 0;
+  const result = applyBoardCriticalSpecialization({ attacker: actor, target: actor, weapon, combatants: [actor], tileMap: new Map(), total: 20, diceRolled: 5, isCrit: false, setCombatants: () => { effects++; }, isWallTile: () => false, forcedMoveAway: () => { effects++; }, applyDamageToCombatant: () => { effects++; return 0; } });
+  assert.deepEqual(result, { extraDamage: 0, critSpecText: '' });
+  assert.equal(effects, 0);
+}
