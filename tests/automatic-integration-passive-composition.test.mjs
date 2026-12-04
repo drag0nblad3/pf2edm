@@ -29,6 +29,8 @@ for(const n of c.nodes){
   const row=r.system.rules[i];assert.equal(o.rawFingerprint,digest(row));
   if(o.kind==='disabled')assert.equal(row.ignored,true);
   if(o.kind==='modifier')assert.equal(row.key,'FlatModifier');
+  if(o.kind==='defense'){assert.ok(['Resistance','Weakness','Immunity'].includes(row.key));assert.deepEqual(o.types,[row.type].flat().sort());assert.equal(o.value,row.value);assert.ok(o.requiredPolicy.includes('same-type-native-overlap'));}
+  if(o.scope==='strike-damage')assert.ok(o.requiredPolicy.length);
   if(o.kind==='item'){assert.equal(row.key,'ItemAlteration');assert.equal(o.candidate.sourceProperty,row.property);assert.equal(o.candidate.itemType,row.itemType);assert.equal(o.candidate.mode,row.mode);assert.equal(o.candidate.value,row.value);assert.ok(o.requiredPolicy.includes('physical-item-selection'));}
   if(o.kind==='degree'){assert.equal(row.key,'AdjustDegreeOfSuccess');assert.deepEqual(o.adjustments,Object.keys(row.adjustment).sort().map(from=>({from,shift:1})));}
   if(o.kind==='note'){assert.equal(row.key,'Note');assert.equal(o.text,row.text);assert.deepEqual(o.outcomes,row.outcome??null);assert.ok(o.requiredPolicy.includes('prose-mechanical-overlap'));}
