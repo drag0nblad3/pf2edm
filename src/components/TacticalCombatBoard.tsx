@@ -26,13 +26,26 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
+import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
+import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
+import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
+import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
+import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
+import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
+import {projectBattlefieldTiles,HEFT_CRATE} from '../lib/rules/integration/battlefieldObjects';
+import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
+import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
+import {DOCKHAND_BOTTLE_ID,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
+import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
+import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
+import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
 import { enemyAbilityIssue, spendEnemyAbility, enemyMendingTargets } from '../lib/rules/combat/enemyAbilityLimits';
 import { followupAbility } from '../lib/monsterRules';
 import { settleDyingRecovery } from '../lib/rules/integration/dyingState';
-import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
+import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
 import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
@@ -50,7 +63,7 @@ import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
-import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
+import { planGroundMovement, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
@@ -253,7 +266,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 }) => {
   const { inspect, longPressProps } = useInspect();
   const { dmMode } = useDmMode();
-  const tileMap = useMemo(() => buildTileMap(encounter.terrainTiles), [encounter]);
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
   const trustedWornAcquisitions=useMemo(()=>expectedWornSaveAcquisitions(party),[party]);
@@ -265,7 +277,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
@@ -275,6 +287,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   );
   const [combatantSnapshot, setCombatantSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
   const storedCombatants = combatantSnapshot.state;
+  const tileMap=useMemo(()=>projectBattlefieldTiles(encounter,combatantSnapshot.receipts,storedCombatants),[encounter,combatantSnapshot.receipts,storedCombatants]);
   const setCombatants = useCallback((update: React.SetStateAction<Combatant[]>) => {
     setCombatantSnapshot(previous => updateLegacyCombatants(previous, state => typeof update === 'function' ? update(state) : update));
   }, []);
@@ -314,10 +327,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);
 
   // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
-  const [lightSources, setLightSources] = useState<MapLightSource[]>(() => restored?.lightSources??[
+  const [storedLightSources, setLightSources] = useState<MapLightSource[]>(() => restored?.lightSources??[
     ...(encounter.lightSources ?? []),
     ...initBundle.extraLightSources,
   ]);
+  const lightSources=useMemo(()=>combatLightsForState(storedLightSources,storedCombatants),[storedLightSources,storedCombatants]);
   const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => restored?.darknessZones??encounter.darknessZones??[]);
   const [objectiveProgress, setObjectiveProgress] = useState<Record<string, number>>({});
   const [completedObjectiveIds, setCompletedObjectiveIds] = useState<string[]>([]);
@@ -493,7 +507,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return ()=>clearTimeout(timer);
     }
   },[resolverPending?.windowId,resolverPending?.revision,pilotError]);
-  const dispatchGroundMove=(actor:Combatant,mode:GroundMoveMode,x:number,y:number)=>{
+  const dispatchGroundMove=(actor:Combatant,mode:ResolverMoveMode,x:number,y:number)=>{
     if(resolverPending||pilotBusyRef.current)return true;
     const geometry=boardStrikeGeometry();
     const plan=planGroundMovement(combatantSnapshot.state,actor.id,mode,x,y,geometry);
@@ -612,7 +626,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const action=receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
         pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?(receipt.request.actionId==='basic:release-grip'?'Release disrupted.':'Manipulate action disrupted; action spent.'):String(change?.data.name??'Equipment updated')});
       }
-      else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'){
+      else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'||receipt.request.actionId==='basic:fly'){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         if(!move||typeof move.fromX!=='number'||typeof move.fromY!=='number'){
           if(receipt.status==='disrupted')pushLog({actorName:actor.name,side:actor.side,action:'Movement interrupted',detail:'Could not leave the starting square.'});
@@ -621,8 +635,40 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const ms=triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);
         if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
         playSfx('move');
-        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':'Stride',
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
+      }
+      else if(receipt.request.actionId===PACK_SEEK){
+        pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
+      }
+      else if(receipt.request.actionId===WOLF_KNOCKDOWN){
+        const result=receipt.changes.find(c=>c.type==='wolf.knockdown');
+        pushLog({actorName:actor.name,side:actor.side,action:'Knockdown (1◆)',detail:String(result?.data.degree??'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
+      }
+      else if(receipt.request.actionId===ASTRAL_POUNCE){
+        const hits=receipt.events.filter(e=>e.type==='damage.after');
+        pushLog({actorName:actor.name,side:actor.side,action:'Astral Pounce (2◆)',detail:(receipt.status==='disrupted'?'Interrupted; ':'')+hits.map(e=>String(combatants.find(c=>c.id===e.targetIds[0])?.name??'Creature')+': '+String(e.data.amount)+' damage; ').join('')+'Ended at ('+actor.x+', '+actor.y+').'});
+      }
+      else if(receipt.request.actionId===ASTRAL_BLINK){
+        spawnFloat(actor.x,actor.y,'ASTRAL BLINK','info');
+        pushLog({actorName:actor.name,side:actor.side,action:'Astral Blink (1◆)',detail:'Teleported to ('+actor.x+', '+actor.y+').'});
+      }
+      else if(receipt.request.actionId===HEFT_CRATE){
+        const hits=receipt.events.filter(e=>e.type==='damage.after');
+        pushLog({actorName:actor.name,side:actor.side,action:'Heft Crate (2◆)',detail:'Crate breaks; area is difficult terrain. '+hits.map(e=>String(combatants.find(c=>c.id===e.targetIds[0])?.name??'Creature')+': '+String(e.data.amount)+' damage').join('; ')});
+      }
+      else if(receipt.request.actionId===GUARD_RELOAD){
+        playSfx('click');pushLog({actorName:actor.name,side:actor.side,action:'Reload (1◆)',detail:'Reloaded Crossbow with a carried bolt.'});
+      }
+      else if(receipt.request.actionId==='creature:dockhand-draw-bottle'){
+        pushLog({actorName:actor.name,side:actor.side,action:'Draw Bottle (1◆)',detail:'Draws a carried empty bottle.'});
+      }
+      else if(receipt.request.actionId==='creature:wisp-go-dark'){
+        pushLog({actorName:actor.name,side:actor.side,action:'Go Dark (1◆)',detail:wispDarkState(actor)?'Glow extinguished; Wisp is invisible.':'Glow reignited.'});
+      }
+      else if(receipt.request.actionId==='creature:wisp-feed-on-fear'){
+        const amount=receipt.changes.find(c=>c.type==='wisp.feed')?.data.amount;
+        playSfx('heal');pushLog({actorName:actor.name,side:actor.side,action:'Feed on Fear (1◆)',detail:'Rolled '+String(amount??0)+' healing (limited by maximum HP).'});
       }
       else if(receipt.request.actionId==='basic:stand'){
         spawnFloat(actor.x,actor.y,'STOOD UP','info');
@@ -640,8 +686,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(!checkpointKey||checkpointBlocked||!turnOwner||pendingReaction||pendingHeroReroll)return;
     const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,
       ownerId:pilotOwnerRef.current??turnOwner.id,round,sequence:pilotSequence.current,
-      presentedReceipts:presentedPilotReceipts.current,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
-    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority);setCheckpointWarning('');}
+      presentedReceipts:presentedPilotReceipts.current,lightSources:storedLightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
+    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter);setCheckpointWarning('');}
     catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
   },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
 
@@ -750,7 +796,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (battleOutcome !== 'active') return;
     const liveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
     const livePcs = combatants.filter(
-      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying')
+      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
     );
     if (liveEnemies.length === 0) {
       setBattleOutcome('victory');
@@ -967,6 +1013,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
+    if(weapon.id===DOCKHAND_BOTTLE_ID||weapon.id===GUARD_CROSSBOW_ID)return false;
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
@@ -993,6 +1041,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (c.id !== attacker.id) return c;
         let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
         nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
+        if(isReviewedWispShock(c,weapon))nextConds=revealWispShock(c,nextConds);
         return {
           ...c,
           devisedRoll: devisedForTarget(attacker,target.id)!==undefined?null:c.devisedRoll,
@@ -1315,6 +1364,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
+    const nonlethal=weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&!extraPackets.length&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
 
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
@@ -1331,7 +1381,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
       }
       if(choices.length){
-        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit});
+        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit,nonlethalDamage:nonlethal});
         return true;
       }
     }
@@ -1357,7 +1407,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       attackerId: attacker.id,
       physicalAttack:true,
       criticalAttack:isCrit,
-      damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage)}),
+      nonlethal,
+      damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
     });
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
@@ -1794,6 +1845,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ...prev.filter((l) => l.attachedToCombatantId !== activeCombatant.id),
         {
           id: `ls-spell-${Date.now()}`,
+          magical: true,
           x: activeCombatant.x,
           y: activeCombatant.y,
           brightRadiusFt: spell.lightEffect && typeof spell.lightEffect === 'object' ? spell.lightEffect.brightRadiusFt : 20,
@@ -1841,6 +1893,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const targets=area?combatants.filter(c=>!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=30&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked):chosenTarget?[chosenTarget]:[];
       const notes:string[]=[];
       for(const target of targets){
+        if(spellEffectImmunity(target,spell).length){notes.push(target.name+': immune');continue;}
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
         if(mode==='heal'){
           const amount=lay?rank*6:base+(cost===2?rank*8:0);
@@ -1885,6 +1938,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ? chosenTarget
           : combatants.find((c) => c.side === 'enemy' && !c.defeated);
       if (!target) return;
+      if(spellEffectImmunity(target,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return;}
       let total = 0;
       for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
@@ -2296,7 +2350,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler
    */
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, combatants, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget });
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget });
 
   /**
    * PF2e Remastered Tactical Maneuvers & Skill Actions:
@@ -3060,7 +3114,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(pr.type!=='shield_block'&&pr.type!=='magic_shield_block') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
     if (dmg > 0 || pr.persistentOnHit?.length) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true });
     } else if (accept) {
       playSfx('shieldBlock');
     }
@@ -3090,7 +3144,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
-      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap, round);
+      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
       if (decision.type === 'end') {
         handleEndTurn();
         return;
@@ -3173,6 +3227,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       if (decision.type === 'reload' && decision.weapon) {
+        if(decision.weapon.id===GUARD_CROSSBOW_ID){if(!dispatchBoardTransaction(guardReloadRequest('board:guard-reload:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;}
         const reloadCost = Math.max(1, decision.weapon.reload);
         spendActions(activeCombatant.id, reloadCost);
         setCombatants((prev) =>
@@ -3193,6 +3248,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           action: `Reload (${reloadCost}◆)`,
           detail: `Reloaded ${decision.weapon.name}.`,
         });
+        return;
+      }
+      if(decision.type==='fly'&&decision.destX!==undefined&&decision.destY!==undefined){
+        // Never downgrade a reviewed Fly request to a legacy Stride.
+        if(!dispatchGroundMove(activeCombatant,'fly',decision.destX,decision.destY))handleEndTurn();
         return;
       }
       if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {
@@ -3242,6 +3302,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           const kind=decision.followup;
           const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
           if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>weapon.reachFt||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked){handleEndTurn();return;}
+          if(kind==='knockdown'&&reviewedWolfJaws(activeCombatant,weapon)){
+            if(!dispatchBoardTransaction(wolfKnockdownRequest('board:wolf-knockdown:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry()))handleEndTurn();return;
+          }
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
           const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);
@@ -3255,6 +3318,46 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
           enemyStepDelayRef.current=900;return;
         }
+      }
+      if(decision.type==='go-dark'){
+        if(!dispatchBoardTransaction(wispGoDarkRequest('board:go-dark:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='feed'){
+        if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='pack-seek'){
+        if(!dispatchBoardTransaction(packSeekRequest('board:pack-seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='astral-pounce'&&decision.pounce){
+        if(!dispatchBoardTransaction(astralPounceRequest('board:astral-pounce:'+(++pilotSequence.current),decision.pounce),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='astral-blink'&&decision.destX!==undefined&&decision.destY!==undefined){
+        if(!dispatchBoardTransaction(astralBlinkRequest('board:astral-blink:'+(++pilotSequence.current),activeCombatant.id,decision.destX,decision.destY),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='heft-crate'&&decision.crateThrow){
+        if(!dispatchBoardTransaction(heftCrateRequest('board:heft-crate:'+(++pilotSequence.current),activeCombatant.id,decision.crateThrow),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='draw-bottle'){
+        if(!dispatchBoardTransaction(dockhandBottleDrawRequest('board:draw-bottle:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='swig'){
+        dispatchBoardTransaction(dockhandSwigRequest('board:swig:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());return;
+      }
+      if(decision.type==='command'&&decision.targetId&&decision.commandMode){
+        const geometry=boardStrikeGeometry();
+        dispatchBoardTransaction(bosunCommandRequest('board:command:'+(++pilotSequence.current),activeCombatant.id,decision.targetId,decision.commandMode),geometry);return;
+      }
+      if(decision.type==='pike'&&decision.targetId&&decision.weapon){
+        const geometry=boardStrikeGeometry();
+        const target=combatants.find(c=>c.id===decision.targetId);
+        const weapons=[decision.weapon.id,...(decision.followupWeaponId?[decision.followupWeaponId]:[])];
+        if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,weapons,geometry.strike).length){
+          // An admitted transaction owns its outcome; never retry a failed
+          // dispatch through the legacy Strike path.
+          dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,weapons),geometry);return;
+        }
+        if(target)executeStrike(activeCombatant,target,decision.weapon);
+        return;
       }
       if (decision.type === 'strike' && decision.targetId && decision.weapon) {
         const target = combatants.find((c) => c.id === decision.targetId);
@@ -3958,6 +4061,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       </div>
                     )}
                   </button>
+                  {dmMode && selectedTarget.side==='enemy' && npcCombatInventory(selectedTarget,encounter.id).length>0 && (
+                    <div className="text-[10px] font-mono mt-1 p-1.5 bg-[#11141B] rounded text-[#E5B85C]">
+                      <div className="font-semibold mb-0.5">DM: Encounter supplies</div>
+                      {npcCombatInventory(selectedTarget,encounter.id).map(item=><div key={item.id}>{item.name}: {item.remaining}/{item.quantity}{item.ready!==undefined?(item.ready?' · ready':' · stowed/unloaded'):''}</div>)}
+                    </div>
+                  )}
                   {dmMode && selectedTarget.side === 'enemy' && ((selectedTarget.manualReview?.length ?? 0)>0 || selectedTarget.abilities?.some(a=>a.type==='manual')) && (
                     <details className="text-xs text-[#E5B85C] mt-1 max-h-36 overflow-y-auto p-2 bg-[#11141B] rounded">
                       <summary>DM: published abilities and review notes</summary>

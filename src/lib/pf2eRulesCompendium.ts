@@ -1,3 +1,4 @@
+import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
 /**
  * Bundled PF2e rules compendium: every feat (levels 1–20) and every spell (cantrips,
  * ranks 1–10 and focus spells), generated from the
@@ -418,6 +419,7 @@ export function spellFromCompendium(
 
   return {
     ...base,
+    publishedSpellSourceId:reviewedWispExceptionSource(hit,base.name),
     actions: spellActions(hit.a),
     targetType,
     rangeFt: rangeFt || (targetType === 'self' ? 0 : 30),

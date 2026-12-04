@@ -131,6 +131,7 @@ export function buildPuddlesTransferFlipMatTiles(): GridTile[] {
         x,
         y,
         terrain: isCargo ? 'cover' : 'open',
+        ...(isCargo ? {objectKind:'crate' as const} : {}),
         elevationFt: 0,
         blocksLight: false,
         label: isCargo ? 'Skiff Cargo Crates' : 'Smuggler Skiff Deck',
@@ -202,7 +203,7 @@ export function buildPuddlesTransferFlipMatTiles(): GridTile[] {
     [10, 24, 'Iron-Bound Chest'], [11, 24, 'Iron-Bound Chest'], [14, 24, 'Iron-Bound Chest'],
     [20, 23, 'Warehouse Barrels'], [21, 23, 'Warehouse Barrels'], [21, 24, 'Warehouse Barrels'],
   ] as Array<[number, number, string]>) {
-    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label });
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label, ...(['Pier Cargo Crate','Smuggled Cargo Crates'].includes(label)?{objectKind:'crate' as const}:{}) });
   }
 
   // Standing puddles & slick oil patches (Difficult Terrain)
