@@ -94,6 +94,28 @@ reaches(JSON.parse(JSON.stringify(monk.actor)),10);
 const opaque=initializeCombatants([{...monk.sheet,source:'pathbuilder'}],speedEncounter,[]).find(c=>c.side==='pc');
 assert.ok(opaque);
 reaches(opaque,0);
+// Vivacious Speed upgrades Stylish Combatant and grants half even without Panache.
+for(const level of [1,2,3,7,11,15,19]){
+ const {actor}=speedActor('Swashbuckler',level);
+ const calm={...actor,conditions:actor.conditions.filter(c=>c.name!=='Panache')};
+ const panache:Combatant={...calm,conditions:[...calm.conditions,{name:'Panache'}]};
+ const full=level<3?5:10+5*Math.floor((level-3)/4);
+ const half=level<3?0:5*Math.floor(full/10);
+ assert.equal(nativeClassLandSpeedBonus(calm),half);
+ assert.equal(nativeClassLandSpeedBonus(panache),level<3?0:full);
+ if(level<=3){
+  reaches(calm,half);
+  reaches(panache,full);
+  reaches({...calm,conditions:[...calm.conditions,{name:'Bosun Command Speed',value:1}]},10);
+  reaches({...calm,nativeClassLandSpeed:undefined},0);
+  reaches({...calm,className:'Rogue'},0);
+  reaches(JSON.parse(JSON.stringify(calm)),half);
+ }
+}
+const swashSheet=speedActor('Swashbuckler',3).sheet;
+const opaqueSwash=initializeCombatants([{...swashSheet,source:'pathbuilder'}],speedEncounter,[]).find(c=>c.side==='pc');
+assert.ok(opaqueSwash);
+reaches({...opaqueSwash,conditions:opaqueSwash.conditions.filter(c=>c.name!=='Panache')},0);
 console.log('Level 3 native class land-Speed acquisition, movement and status stacking regressions passed.');
 
  
