@@ -174,7 +174,7 @@ import { vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '.
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,planLegacyVitalSpell,resolveLegacyVitalTarget } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
-import {resolveSpellArea,spellAreaShape,validateSpellPoint,legacyCastRange,legacySpellTargetMode,legacyImmediateCast,legacyValidSpellTargets,planLegacySpellAim,legacyOffensiveSpellTargets,legacyBuffTargets,applyLegacySpellBuff} from '../lib/rules/integration/spellTargeting';
+import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint,legacyCastRange,legacySpellTargetMode,legacyImmediateCast,legacyValidSpellTargets,planLegacySpellAim,legacyOffensiveSpellTargets,legacyBuffTargets,applyLegacySpellBuff} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
