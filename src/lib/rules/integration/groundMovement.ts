@@ -1,3 +1,5 @@
+import { occupiedSquareKeys } from '../combat/gridGeometry';
+import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
@@ -21,14 +23,14 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   if(!cell)return {route:'rejected',reason:'Destination is not reachable'};
   if(actor.mountedRiderId||hasCondition(actor,'Flying')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused'))
     return {route:'legacy',reason:'Special movement requires legacy handling'};
-  if(cell.dropFt||cell.path.slice(1).some(k=>tileMap.get(k)?.terrain==='hazard'))
+  if(cell.dropFt||cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');}))
     return {route:'legacy',reason:'Path requires falling or hazard handling'};
   const mobility=mode==='stride'&&cell.cost<=actor.speedFt/2&&actor.feats?.some(f=>f.name.toLowerCase()==='mobility');
   if(mode==='stride'&&!mobility){
     for(const key of cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
-      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,tileMap).blocked);
+      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked);
       if(candidates.length){
         if(!geometry.strike)return {route:'legacy',reason:'Path requires reaction handling'};
         const atDeparture=state.map(c=>c.id===actor.id?{...c,...p}:c);

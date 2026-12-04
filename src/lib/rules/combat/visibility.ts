@@ -130,14 +130,8 @@ export function getTargetVisibilityState(
     return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Hidden (DC 11 flat check)' };
   }
 
-  const sqLight = computeSquareLightLevel(
-    target.x,
-    target.y,
-    encounter,
-    tileMap,
-    lightSources,
-    darknessZones
-  );
+  const lights=footprintCells(target).filter(p=>!checkCreatureLine(attacker,p,tileMap).blocked).map(p=>computeSquareLightLevel(p.x,p.y,encounter,tileMap,lightSources,darknessZones));
+  const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
   if (sqLight === 'dark' && attacker.vision !== 'darkvision') {
     return {
