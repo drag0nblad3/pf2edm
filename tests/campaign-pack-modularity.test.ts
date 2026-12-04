@@ -142,3 +142,23 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
     else Reflect.deleteProperty(globalThis, 'localStorage');
   }
 }
+
+// The legacy public APIs must still resolve to the same implementations.
+{
+  const legacyIntel = await import('../src/lib/enemyIntel');
+  const deduction = await import('../src/lib/rules/combat/enemyDeduction');
+  const recall = await import('../src/lib/rules/combat/recallKnowledge');
+  assert.equal(legacyIntel.mergeBound, deduction.mergeBound);
+  assert.equal(legacyIntel.resolveOrganizedPlayRecallKnowledge, recall.resolveOrganizedPlayRecallKnowledge);
+  assert.deepEqual(deduction.mergeBound({ min: 12 }, { max: 15 }), { min: 12, max: 15 });
+  const legacyFilters = await import('../src/lib/rulesFilter');
+  const featFilters = await import('../src/lib/compendium/featFiltering');
+  const spellFilters = await import('../src/lib/compendium/spellActionFiltering');
+  assert.equal(legacyFilters.checkFeatEligibility, featFilters.checkFeatEligibility);
+  assert.equal(legacyFilters.filterSpells, spellFilters.filterSpells);
+  const progression = await import('../src/lib/pf2eClassProgression');
+  const gear = await import('../src/lib/rules/progression/gearEconomics');
+  assert.equal(progression.getExpectedWealthGp, gear.getExpectedWealthGp);
+  assert.equal(gear.getExpectedWealthGp(5), 270);
+  assert.equal(gear.getMaxStrikingDiceAtLevel(4), 2);
+}
