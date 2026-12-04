@@ -12,7 +12,7 @@ import {canOfferReaction} from '../../playerRules';
 
 export const DOCKHAND_BOTTLE_ID='NQR9pSqVCQqJO0b7';
 export const DOCKHAND_DRAW_BOTTLE='creature:dockhand-draw-bottle';
-const key=dockhandRootId+'/item:lh7skf3SdSowZIzD';
+const stockKey=()=>dockhandRootId+'/item:lh7skf3SdSowZIzD';
 const stock:AbilityFrequency={kind:'scope',scope:'encounter',limit:3};
 const source={id:DOCKHAND_DRAW_BOTTLE,kind:'creature' as const,name:'Draw Bottle'};
 /** Pinned NPC Core strike omitted from compact bestiary because the
@@ -34,7 +34,7 @@ export function reviewedDockhandBottle(actor:Combatant):WeaponAttack|undefined{
 }
 export function bottleStockIssue(actor:Combatant,clock:AbilityClock):string|undefined{
  if(!reviewedDockhandBottle(actor))return 'Exact Dockhand bottle source unavailable';
- return abilityResourceIssue(actor.abilityResources,actor.id,key,stock,clock);
+ return abilityResourceIssue(actor.abilityResources,actor.id,stockKey(),stock,clock);
 }
 export function bottleDrawIssue(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tileMap:Map<string,GridTile>):string|undefined{
  const weapon=reviewedDockhandBottle(actor);
@@ -65,5 +65,5 @@ export function applyDockhandBottleDraw(state:readonly Combatant[],change:StateC
 /** Consume once, before the attack roll or visibility flat check. */
 export function spendDockhandBottle(actor:Combatant,clock:AbilityClock):Combatant{
  if(reviewedDockhandBottle(actor)?.loaded!==true||bottleStockIssue(actor,clock))throw Error('No drawn Bottle to throw');
- return {...actor,abilityResources:spendAbilityResource(actor.abilityResources,actor.id,key,stock,clock),weapons:actor.weapons.map(w=>w.id===DOCKHAND_BOTTLE_ID?{...w,loaded:false}:w)};
+ return {...actor,abilityResources:spendAbilityResource(actor.abilityResources,actor.id,stockKey(),stock,clock),weapons:actor.weapons.map(w=>w.id===DOCKHAND_BOTTLE_ID?{...w,loaded:false}:w)};
 }
