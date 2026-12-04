@@ -90,6 +90,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     heritages: [
       { name: 'Gutsy Halfling', note: 'Upgrade successes against emotion/fear effects to critical successes.' },
       { name: 'Twilight Halfling', visionOverride: 'low-light', note: 'Low-Light Vision.' },
+      { name: 'Nomadic Halfling', note: 'Two additional language choices.' },
       { name: 'Hillock Halfling', note: 'Recover extra HP during 10-minute Treat Wounds.' },
       { name: 'Wildwood Halfling', note: 'Ignore difficult terrain from foliage and undergrowth.' },
     ],
