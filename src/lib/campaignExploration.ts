@@ -1,3 +1,4 @@
+import {assuranceResult} from './rules/exploration/medicineFeats';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
@@ -12,6 +13,17 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
   }
   return checks.sort((a,b) => (b.modifier-b.dc)-(a.modifier-a.dc))[0];
+}
+/** Explicit fixed-result alternative. Secret and custom Lore checks stay on
+ * the existing normal/GM path. Auto selects the best eligible fixed result. */
+export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:CharacterSheet[],selectedPcId:string){
+ const skill=hotspot.skill,dc=hotspot.dc;
+ if(!skill||dc===undefined||hotspot.isSecret||hotspot.utilitySpell||hotspot.squeeze)return undefined;
+ return party.flatMap(actor=>{
+  if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0)return [];
+  const fixedTotal=assuranceResult(actor,skill,actor.level,actor.skills?.[skill]?.profRank??0);
+  return fixedTotal===undefined?[]:[{actor,label:skill,modifier:0,dc,fixedTotal}];
+ }).sort((a,b)=>b.fixedTotal-a.fixedTotal)[0];
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }

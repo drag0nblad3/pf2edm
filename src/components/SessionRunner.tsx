@@ -76,7 +76,7 @@ import { assuranceResult, canUseRiskySurgery } from '../lib/rules/exploration/me
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
-import { commitHotspotResult, explorationLock, resolveExplorationCheck } from '../lib/campaignExploration';
+import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance } from '../lib/campaignExploration';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
@@ -1031,9 +1031,11 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   const { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep } = createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter });
 
   // ---------- Exploration Node Handlers ----------
-  const handleInspectHotspot = (scene: ExplorationScene, hsId: string) => {
+  const handleInspectHotspot = (scene: ExplorationScene, hsId: string, useAssurance=false) => {
     const hs = scene.hotspots.find((h) => h.id === hsId);
-    const check = hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined;
+    const assurance = hs&&useAssurance ? resolveExplorationAssurance(hs,party,selectedPcId) : undefined;
+    if(useAssurance&&!assurance)return;
+    const check = assurance??(hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined);
     const actor = check?.actor ?? activePc;
     if (!hs || hs.utilitySpell || hs.squeeze || !actor || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
@@ -1058,8 +1060,9 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           hs.outcomes.failure ||
           hs.outcomes.success;
       } else {
-        const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, check.dc);
+        const nat = assurance?10:rollD20();
+        const total=assurance?.fixedTotal??nat+mod;
+        const deg = evaluateDegreeOfSuccess(nat,total,check.dc);
         succeeded = deg === 'success' || deg === 'criticalSuccess';
         const narrative =
           (deg === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
@@ -1067,7 +1070,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           (deg === 'criticalFailure' && hs.outcomes.criticalFailure) ||
           hs.outcomes.failure ||
           hs.outcomes.success;
-        resultText = `${actor.name} rolled ${nat + mod} (${check.label} vs DC ${check.dc}, ${degreeLabel(deg)}): ${narrative}`;
+        resultText = `${actor.name} ${assurance?'uses Assurance for':'rolled'} ${total} (${check.label} vs DC ${check.dc}, ${degreeLabel(deg)}): ${narrative}`;
       }
     }
 
@@ -1090,16 +1093,16 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     setHotspotResults(prev => commitHotspotResult(scene, prev, hs, resultText));
   };
 
-  const handleSqueeze=(scene:ExplorationScene,hsId:string,pcId:string)=>{
+  const handleSqueeze=(scene:ExplorationScene,hsId:string,pcId:string,useAssurance=false)=>{
     const hs=scene.hotspots.find(h=>h.id===hsId),pc=party.find(p=>p.id===pcId);
     if(!hs?.squeeze||!pc||hotspotResults[hsId]||(partyHp[pc.id]??pc.currentHp)<=0)return;
     const previous=squeezeProgress[hsId];
     if(scene.hotspots.some(h=>h.id!==hsId&&squeezeProgress[h.id]?.stuck)||hs.exclusiveGroup&&scene.hotspots.some(h=>h.id!==hsId&&h.exclusiveGroup===hs.exclusiveGroup&&hotspotResults[h.id]))return;
     const eligibility=squeezeEligibility(pc,hs.squeeze);
     if(!eligibility.ok)return;
-    const outcome=resolveSqueeze(pc,hs.squeeze,previous,previous?.stuck||eligibility.requiresCheck?rollD20():undefined);
+    const outcome=resolveSqueeze(pc,hs.squeeze,previous,!useAssurance&&(previous?.stuck||eligibility.requiresCheck)?rollD20():undefined,useAssurance);
     if(!outcome.ok)return;
-    const roll=outcome.degree?` · Acrobatics ${outcome.total} (${degreeLabel(outcome.degree)})`:'';
+    const roll=outcome.degree?` · Acrobatics${useAssurance?' Assurance':''} ${outcome.total} (${degreeLabel(outcome.degree)})`:'';
     const message=outcome.crossed?`${pc.name} crosses${roll}. ${hs.outcomes.success}`:outcome.stuck?`${pc.name} is stuck${roll}. Spend 1 minute to attempt to get free.`:previous?.stuck?`${pc.name} is free${roll}; the passage remains untraversed.`:`${pc.name} makes no progress${roll}.`;
     setSqueezeProgress(old=>({...old,[hsId]:{actorId:pc.id,stuck:outcome.stuck,message}}));
     if(outcome.minutes)advanceClockWithFatigue(outcome.minutes,`Squeeze: ${hs.label} (${formatDuration(outcome.minutes)}).`);
@@ -1941,7 +1944,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 hotspots={currentNode.hotspots}
                 hotspotResults={hotspotResults}
                 hotspotGmDetails={hotspotGmDetails}
-                onInspectHotspot={(hsId) => handleInspectHotspot(currentNode, hsId)}
+                onInspectHotspot={(hsId,useAssurance) => handleInspectHotspot(currentNode, hsId,useAssurance)}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
                 storyChoices={allKnownChoices}
                 onRecordChoice={(spec, actor, sourceName) =>
@@ -2071,7 +2074,8 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                   {(resolved||attempt)&&<p className={attempt?.stuck?'text-[#F87171]':'text-[#E5B85C]'}>{resolved??attempt?.message}</p>}
                   {!resolved&&!blocked&&<div className="flex flex-wrap gap-1">{party.filter(pc=>!attempt?.stuck||pc.id===attempt.actorId).map(pc=>{
                     const e=squeezeEligibility(pc,h.squeeze!);
-                    return <button key={pc.id} type="button" disabled={!e.ok||(partyHp[pc.id]??pc.currentHp)<=0} title={e.ok?undefined:e.reason} onClick={()=>handleSqueeze(currentNode,h.id,pc.id)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] disabled:bg-white/10 disabled:text-[#9CA3AF] font-semibold">{pc.name} · {attempt?.stuck?'Get free (1 min)':e.ok?(e.requiresCheck?`Acrobatics ${formatMod(e.modifier)} vs DC ${h.squeeze!.dc}`:'Fits without check'):e.reason}</button>;
+                    const fixed=e.ok&&(e.requiresCheck||attempt?.stuck)?assuranceResult(pc,'acrobatics',pc.level,pc.skills?.acrobatics?.profRank??0):undefined;
+                    return <div key={pc.id} className="flex flex-wrap gap-1"><button type="button" disabled={!e.ok||(partyHp[pc.id]??pc.currentHp)<=0} title={e.ok?undefined:e.reason} onClick={()=>handleSqueeze(currentNode,h.id,pc.id)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] disabled:bg-white/10 disabled:text-[#9CA3AF] font-semibold">{pc.name} · {attempt?.stuck?'Get free (1 min)':e.ok?(e.requiresCheck?`Acrobatics ${formatMod(e.modifier)} vs DC ${h.squeeze!.dc}`:'Fits without check'):e.reason}</button>{fixed!==undefined&&<button type="button" disabled={(partyHp[pc.id]??pc.currentHp)<=0} onClick={()=>handleSqueeze(currentNode,h.id,pc.id,true)} className="px-2 py-2 rounded bg-[#D4A24C]/20 text-[#E5B85C] disabled:opacity-45">{pc.name} · Assurance {fixed}</button>}</div>;
                   })}</div>}
                 </div>;
               })}
@@ -2113,6 +2117,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 {currentNode.hotspots.filter(hs => !hs.utilitySpell&&!hs.squeeze).map((hs) => {
                   const res = hotspotResults[hs.id];
                   const check = resolveExplorationCheck(hs, party, selectedPcId);
+                  const assurance=resolveExplorationAssurance(hs,party,selectedPcId);
                   const actor = check?.actor ?? activePc;
                   const mod = check?.modifier ?? 0;
                   return (
@@ -2137,7 +2142,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                           <p className="text-xs text-[#9CA3AF] mt-0.5">{hs.description}</p>
                         </div>
                         {!res && (
-                          <button
+                          <div className="flex flex-wrap gap-1"><button
                             type="button"
                             onClick={() => handleInspectHotspot(currentNode, hs.id)}
                             className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
@@ -2146,7 +2151,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                               ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${check?.label ?? hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${(check?.dc ?? hs.dc)}`})`
                               : 'Inspect'}
                             {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {(check?.dc ?? hs.dc)}]</span>}
-                          </button>
+                          </button>{assurance&&<button type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,true)} className="px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · Assurance {assurance.fixedTotal}</button>}</div>
                         )}
                       </div>
                       {res && (

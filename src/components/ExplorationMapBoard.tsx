@@ -28,7 +28,7 @@ import {
   StoryChoiceRecord,
   StoryChoiceSpec,
 } from '../types/pf2e';
-import { resolveExplorationCheck } from '../lib/campaignExploration';
+import { resolveExplorationCheck, resolveExplorationAssurance } from '../lib/campaignExploration';
 import { isChoiceDecided, meetsFlagGate } from '../lib/storyChoices';
 import {
   degreeLabel,
@@ -58,7 +58,7 @@ interface ExplorationMapBoardProps {
   hotspotResults?: Record<string, string>;
   /** Raw secret-check details per hotspot, shown only in DM Mode */
   hotspotGmDetails?: Record<string, string>;
-  onInspectHotspot?: (hsId: string) => void;
+  onInspectHotspot?: (hsId: string,useAssurance?:boolean) => void;
   // Inline events & mini-conversations
   onGrantFlagsSeedsLoot: (payload: {
     flags?: string[];
@@ -988,6 +988,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
             {activeHotspot && (() => {
               const hsCheck = resolveExplorationCheck(activeHotspot, party, selectedPcId);
               const hsActor = hsCheck?.actor ?? resolveSkillActor(activeHotspot.skill);
+              const assurance=resolveExplorationAssurance(activeHotspot,party,selectedPcId);
               return (
                 <div className="space-y-2 pt-0.5">
                   <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed">
@@ -1005,7 +1006,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   ) : activeHotspot.squeeze ? (
                     <p className="text-xs text-[#E5B85C]">Use the Tight passages panel to choose a Pathfinder and resolve Squeeze.</p>
                   ) : (
-                    <button
+                    <div className="flex flex-wrap gap-1"><button
                       type="button"
                       {...longPressProps(() => ({
                         title: activeHotspot.label,
@@ -1060,7 +1061,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                           <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}
                       </span>
-                    </button>
+                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · Assurance {assurance.fixedTotal}</button>}</div>
                   )}
                 </div>
               );
