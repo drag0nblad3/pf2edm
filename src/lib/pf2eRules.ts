@@ -316,11 +316,24 @@ function adjustDamageFormula(formula: string, delta: number): string {
  * - AC, Perception, Saves, Skills, Weapon Attacks & Damage, Ability DCs & Ability Damage all adjusted by ±2
  * - Recall Knowledge DC scaled cleanly by level-based DC shift
  */
+/**
+ * Which template a creature gets in an encounter: the GM's per-creature choice if set, otherwise the
+ * session subtier. A statblock that already has a template baked in gets no second one.
+ */
+export function templateForCreature(
+  enemy: Pick<EnemyStatblock, 'id' | 'appliedTemplate'>,
+  creatureTemplates: Record<string, 'none' | 'weak' | 'elite'> | undefined,
+  sessionTemplate: 'none' | 'weak' | 'elite'
+): 'none' | 'weak' | 'elite' {
+  if (enemy.appliedTemplate) return 'none';
+  return creatureTemplates?.[enemy.id] ?? sessionTemplate;
+}
+
 export function applySubtierTemplate(
   enemy: EnemyStatblock,
   template: 'none' | 'weak' | 'elite'
 ): EnemyStatblock {
-  if (template === 'none') return enemy;
+  if (template === 'none' || enemy.appliedTemplate) return enemy;
   const isElite = template === 'elite';
   const delta = isElite ? 2 : -2;
   // GM Core: Elite on a level -1 or 0 creature raises it 2 levels; Weak on a level 1 creature lowers it 2 levels.
@@ -366,6 +379,7 @@ export function applySubtierTemplate(
 
   return {
     ...enemy,
+    appliedTemplate: template,
     name: `${isElite ? 'Elite ' : 'Weak '}${enemy.name}`,
     level: newLevel,
     maxHp: Math.max(4, enemy.maxHp + (isElite ? hpDelta : -hpDelta)),
