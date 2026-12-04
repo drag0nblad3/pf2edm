@@ -409,6 +409,8 @@ export interface CompanionProfile {
   isMount?: boolean;
   supportBenefit?: string;
   supportEffectKey?: SupportEffectKey;
+  /** Known native factory contribution already included in eidolon AC. Not owner authority. */
+  eidolonArmorBase?: {version:'native-eidolon-ac-v1';includedPotency:0|1|2|3};
   maxHp: number;
   ac: number;
   speedFt: number;
