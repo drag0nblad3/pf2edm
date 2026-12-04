@@ -1,3 +1,4 @@
+import { featAutomationStatus } from '../lib/rules/integration/featAutomationStatus';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Eye, X } from 'lucide-react';
 import { CharacterSheet, Combatant, ConditionInstance, ConsumableItem, ImportedFeat, SpellEntry, WeaponAttack } from '../types/pf2e';
@@ -675,13 +676,14 @@ export function buildSpellInspect(sp: SpellEntry): InspectDetail {
 
 export function buildFeatInspect(ft: ImportedFeat): InspectDetail {
   const stats: Array<{ label: string; value: string }> = [{ label: 'Level', value: String(ft.level) }];
+  stats.push({label:'Automation',value:featAutomationStatus(ft).label});
   if (ft.slot) stats.push({ label: 'Slot', value: ft.slot });
   if (ft.frequency) stats.push({ label: 'Frequency', value: ft.frequency });
   const sections: Array<{ heading?: string; body: string }> = [];
   if (ft.prerequisites) sections.push({ heading: 'Prerequisites', body: ft.prerequisites });
   if (ft.trigger) sections.push({ heading: 'Trigger', body: ft.trigger });
   sections.push({ heading: ft.rulesText ? 'Rules Text' : 'Rules Effect', body: ft.rulesText ?? ft.summary });
-  if (ft.rulesText && ft.ruleStatus === 'automated') {
+  if (ft.rulesText && featAutomationStatus(ft).automated) {
     sections.push({ heading: 'In-App Automation', body: ft.summary });
   }
   return {

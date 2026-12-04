@@ -73,6 +73,7 @@ export interface CampaignActPlan {
 
 export interface CampaignVaultItem {
   equipmentSourceId?: string;
+  equipmentCompendiumId?: string;
   id: string;
   name: string;
   gpValue: number;
@@ -128,6 +129,7 @@ export interface SessionCompletionExtras {
   debriefGoldAwardPerPc: number;
   lootFound: Array<{
     equipmentSourceId?: string;
+  equipmentCompendiumId?: string;
     id: string;
     name: string;
     gpValue: number;

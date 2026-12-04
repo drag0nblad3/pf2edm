@@ -1,3 +1,4 @@
+import { featAutomationStatus } from '../lib/rules/integration/featAutomationStatus';
 import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
 import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier, reviewedInvestmentUsage, setEidolonInvestment } from '../lib/rules/imports/wornItemModifiers';
 import React, { useEffect, useState } from 'react';
@@ -2123,16 +2124,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                             Today only
                           </span>
                         )}
-                        <span className={ft.ruleStatus === 'custom' ? 'text-[#E5B85C]' : 'text-[#62C38E]'}>
-                          · {ft.ruleStatus === 'custom'
-                            ? 'Needs External Review / Adjudication'
-                            : ft.ruleStatus === 'automated'
-                            ? 'Automated RAW'
-                            : ft.rulesText
-                            ? ft.actions && ft.actions !== 'passive'
-                              ? 'Rules text · Usable in combat'
-                              : 'Rules text'
-                            : 'Resolved'}
+                        <span className={featAutomationStatus(ft).automated ? 'text-[#62C38E]' : 'text-[#E5B85C]'}>
+                          · {featAutomationStatus(ft).label}
                         </span>
                       </div>
                       <p className="text-[#9CA3AF]">{ft.summary}</p>

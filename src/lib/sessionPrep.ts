@@ -1,3 +1,4 @@
+import { linkAuthoredEnemy } from './bestiary';
 import {
   CharacterSheet,
   CombatEncounterData,
@@ -61,7 +62,8 @@ export function prepareEncounterTokens(encounter: CombatEncounterData): {
   generatedCount: number;
 } {
   let generatedCount = 0;
-  const enemies = encounter.enemies.map((enemy) => {
+  const enemies = encounter.enemies.map((rawEnemy) => {
+    const enemy=linkAuthoredEnemy(rawEnemy);
     if (enemy.portraitUrl && !isLegacyCodeArtUrl(enemy.portraitUrl)) return enemy;
     const resolved = resolveGeneratedTokenUrl({
       id: enemy.id,

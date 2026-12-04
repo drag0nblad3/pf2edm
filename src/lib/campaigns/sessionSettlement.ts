@@ -1,3 +1,4 @@
+import { linkLootReference } from './contentReferences';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -113,7 +114,8 @@ export function settleCompletedSession(
   const existingVault = prev.vaultItems ?? [];
   const newVaultItems: CampaignVaultItem[] = [];
   if (extras?.lootFound) {
-    for (const drop of extras.lootFound) {
+    for (const rawDrop of extras.lootFound) {
+      const drop=linkLootReference(rawDrop);
       // Skip pure coin pouches already converted into goldPurseGp during combat
       const isPureCoin = /^\d+\s*gp\b/i.test(drop.name.trim()) || /\bcoin(s| pouch)?\b/i.test(drop.name);
       if (isPureCoin && !drop.equipmentSourceId) continue;
@@ -128,6 +130,7 @@ export function settleCompletedSession(
         assignedToPcId: drop.assignedToPcId || undefined,
         isConsumable: Boolean(matchedConsumable),
         equipmentSourceId: drop.equipmentSourceId,
+        equipmentCompendiumId: drop.equipmentCompendiumId,
       });
     }
   }

@@ -14,6 +14,15 @@ export interface CreatureRecord {
 const creatures=raw as unknown as CreatureRecord[];
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
+/** Link only an exact name and level; never grant source-bound mechanics by name. */
+export function linkAuthoredEnemy(enemy:EnemyStatblock):EnemyStatblock{
+ if(enemy.compendiumId||enemy.referenceCompendiumId)return enemy;
+ const name=enemy.name.trim().toLowerCase();
+ const hits=creatures.filter(c=>c.name.trim().toLowerCase()===name&&c.level===enemy.level);
+ const preferred=hits.filter(c=>c.remaster);
+ const candidates=preferred.length?preferred:hits;
+ return candidates.length===1?{...enemy,referenceCompendiumId:candidates[0].id}:enemy;
+}
 export function searchCreatures(o:{query?:string;minLevel?:number;maxLevel?:number;trait?:string;limit?:number}={}){
  const q=o.query?.trim().toLowerCase();
  return creatures.filter(c=>(o.minLevel===undefined||c.level>=o.minLevel)&&(o.maxLevel===undefined||c.level<=o.maxLevel)&&(!o.trait||c.traits.includes(o.trait.toLowerCase()))&&(!q||[c.name,c.source,...c.traits].some(v=>v.toLowerCase().includes(q)))).slice(0,o.limit??creatures.length);

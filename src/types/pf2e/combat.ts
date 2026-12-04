@@ -157,6 +157,8 @@ export interface EnemyStatblock {
   /** Set when a Weak or Elite template is already baked into this statblock (it is never applied twice). */
   appliedTemplate?: 'weak' | 'elite';
   compendiumId?: string;
+  /** Reference only; authored mechanics are not replaced. */
+  referenceCompendiumId?: string;
   sourceBook?: string;
   manualReview?: string[];
   id: string;

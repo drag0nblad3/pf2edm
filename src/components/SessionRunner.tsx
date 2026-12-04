@@ -1,3 +1,5 @@
+import { resolveMedicineRecovery, resolveRepair } from '../lib/rules/resolution/recovery';
+import { linkLootReference } from '../lib/campaigns/contentReferences';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -80,6 +82,7 @@ import {
   getBestPcForSkill,
   getLevelDC,
   rollD20,
+  rollDie,
   rollFormula,
   rollSecretCheck,
   formatSecretRollText,
@@ -232,7 +235,7 @@ interface SavedSessionProgress {
   noticedSeeds: string[];
   adjudicationNotes: string[];
   consumablesUsedByPc: Record<string, string[]>;
-  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>;
+  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string; equipmentCompendiumId?: string }>;
   partyHp: Record<string, number>;
   partyFocus: Record<string, number>;
   partyCasters?: Record<string, SpellcasterProfile[]>;
@@ -492,8 +495,8 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     () => savedProgress?.consumablesUsedByPc ?? {}
   );
   const [lootFound, setLootFound] = useState<
-    Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>
-  >(() => savedProgress?.lootFound ?? []);
+    Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string; equipmentCompendiumId?: string }>
+  >(() => (savedProgress?.lootFound ?? []).map(linkLootReference));
   const [partyHp, setPartyHp] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.map((p) => [p.id, p.maxHp]));
     return savedProgress?.partyHp ? { ...defaults, ...savedProgress.partyHp } : defaults;
@@ -1250,7 +1253,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     if (payload.loot) {
       setLootFound((prev) => [
         ...prev,
-        { id: `map-loot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, ...payload.loot! },
+        { id: `map-loot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, ...linkLootReference(payload.loot!) },
       ]);
     }
   };
@@ -1345,12 +1348,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     const mod = medic.skills?.medicine?.modifier ?? 0;
     // DC tiers by proficiency: trained 15, expert 20 (+10 HP), master 30 (+30), legendary 40 (+50).
     const tier = chooseMedicineTier(mod, rank);
-    const nat = rollD20();
-    const deg = evaluateDegreeOfSuccess(nat, nat + mod, tier.dc);
-    let heal = 0;
-    if (deg === 'criticalSuccess') heal = rollFormula('4d8').total + tier.bonus;
-    else if (deg === 'success') heal = rollFormula('2d8').total + tier.bonus;
-    else if (deg === 'criticalFailure') heal = -rollFormula('1d8').total;
+    const {nat,degree:deg,hp:heal}=resolveMedicineRecovery(mod,tier,rollDie);
 
     setPartyHp((prev) => ({
       ...prev,
@@ -1392,12 +1390,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     if (rank < 2) return;
     const mod = crafter.skills?.crafting?.modifier ?? 0;
     // The Repair DC is the item's level DC; the app assumes a level 0 shield (DC 14).
-    const dc = getLevelDC(0);
-    const nat = rollD20();
-    const deg = evaluateDegreeOfSuccess(nat, nat + mod, dc);
-    const steps = rank / 2; // trained 1, expert 2, master 3, legendary 4
-    const delta =
-      deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -rollFormula('2d6').total : 0;
+    const {dc,nat,degree:deg,delta}=resolveRepair(mod,rank,rollDie);
     const cur = partyShieldHp[owner.id] ?? owner.shield.currentHp;
     const next = Math.max(0, Math.min(owner.shield.maxHp, cur + delta));
     setPartyShieldHp((prev) => ({ ...prev, [owner.id]: next }));
@@ -1565,7 +1558,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
       if (hs.lootFound) {
         setLootFound((prev) => [
           ...prev,
-          { id: `loot-${Date.now()}`, ...hs.lootFound!, assignedToPcId: actor.id },
+          { id: `loot-${Date.now()}`, ...linkLootReference(hs.lootFound!), assignedToPcId: actor.id },
         ]);
       }
     } else {
@@ -2378,7 +2371,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                         value: party.find((p) => p.id === item.assignedToPcId)?.name ?? 'Unassigned',
                       },
                     ],
-                    sections: [{ heading: 'Description', body: item.description }],
+                    sections: [{ heading: 'Description', body: item.description }, ...(item.equipmentCompendiumId ? [{ heading: 'Compendium', body: item.equipmentCompendiumId }] : [])],
                   }))}
                   className="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#11141B] px-3 py-2 rounded"
                 >
@@ -2779,7 +2772,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                     ...prev,
                     {
                       id: `puzzle-loot-${Date.now()}`,
-                      ...res.lootReward!,
+                      ...linkLootReference(res.lootReward!),
                       assignedToPcId: party[0]?.id ?? '',
                     },
                   ]);
@@ -3312,7 +3305,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                   if (gpMatch) coinGain += parseInt(gpMatch[1], 10);
                   return {
                     id: `infil-loot-${Date.now()}-${idx}`,
-                    ...d,
+                    ...linkLootReference(d),
                     assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
                   };
                 });
