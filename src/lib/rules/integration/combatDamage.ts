@@ -1,3 +1,4 @@
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
@@ -8,7 +9,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;damageSource?:DamageSourceContext};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -30,7 +31,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
 
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
   const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
-  const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit);
+  const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit,extra?.damageSource);
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
@@ -142,8 +143,11 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         const knownResistances = [...intel.knownResistances];
         for (const r of triggeredResistances) {
           const idx = knownResistances.findIndex((kr) => kr.type.toLowerCase() === r.type.toLowerCase());
-          if (idx >= 0) knownResistances[idx] = { type: r.type, value: r.value, exact: true };
-          else knownResistances.push({ type: r.type, value: r.value, exact: true });
+          // A contextual reduction is observed mitigation, not proof of the nominal resistance.
+          const exact=!('conditionalSource' in result);
+          if (idx >= 0) {
+            if(exact||!knownResistances[idx].exact)knownResistances[idx]={type:r.type,value:exact?r.value:Math.max(r.value,knownResistances[idx].value??0),exact};
+          } else knownResistances.push({type:r.type,value:r.value,exact});
         }
         const knownImmunities = Array.from(new Set([...intel.knownImmunities, ...triggeredImmunities]));
         return {

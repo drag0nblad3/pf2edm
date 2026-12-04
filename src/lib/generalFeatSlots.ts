@@ -10,9 +10,9 @@ export interface GeneralFeatSelection {
 // Exact source choices are intentionally scoped to the reviewed M3/M4 pilots.
 // Other name-only general feats can occupy a normal slot but are not source approvals.
 export const REVIEWED_GENERAL_FEATS = [
-  {documentId:'feats:2kwXTUjYYhoAGySr',name:'Incredible Initiative',level:1},
-  {documentId:'feats:jM72TjJ965jocBV8',name:'Shield Block',level:1},
-  {documentId:'feats:Ux73dmoF8KnavyUD',name:'Fleet',level:1},
+  {documentId:'feats:2kwXTUjYYhoAGySr',name:'Incredible Initiative',level:1,actionType:'passive'},
+  {documentId:'feats:jM72TjJ965jocBV8',name:'Shield Block',level:1,actionType:'reaction'},
+  {documentId:'feats:Ux73dmoF8KnavyUD',name:'Fleet',level:1,actionType:'passive'},
 ] as const;
 export function generalFeatSlots(d:GeneralFeatSelection):GeneralFeatSlot[]{
   const slots:GeneralFeatSlot[]=[];
@@ -25,7 +25,7 @@ export function exactGeneralFeat(documentId:string){
   if(!row)return undefined;
   const sources=catalog.records.filter(r=>r.id===documentId&&r.name===row.name&&r.publication.remaster&&r.publication.license==='ORC');
   const feat=lookupCompendiumFeat(row.name);
-  if(sources.length!==1||!feat||feat.n!==row.name||feat.l!==row.level||feat.src!==sources[0].publication.title||!feat.rm||feat.ra||feat.pre||featKind(feat)!=='general')return undefined;
+  if(sources.length!==1||sources[0].system.actionType.value!==row.actionType||!feat||feat.n!==row.name||feat.l!==row.level||feat.src!==sources[0].publication.title||!feat.rm||feat.ra||feat.pre||featKind(feat)!=='general')return undefined;
   return {...row,revision:catalog.revision,sourceBook:feat.src};
 }
 /** Reserve explicit slot choices first. Name-only choices retain their own

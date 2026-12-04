@@ -9,6 +9,8 @@ import {
   rankedSpells,
   slotRanks,
 } from '../lib/spellcasting';
+import { editLegacyFontChoice } from '../lib/rules/integration/fontChoice';
+import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
 import { listFamiliarAbilities, listStaves, lookupStaff, normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -99,34 +101,13 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     }));
 
   const setSlot = (ref: SlotRef, spellName: string | null) =>
-    updateCaster(ref.casterIndex, (sc) => {
-      const list = [...(sc.preparedSlots?.[ref.rank] ?? [])];
-      list[ref.slot] = { spellName, expended: false };
-      return { ...sc, preparedSlots: { ...sc.preparedSlots, [ref.rank]: list } };
-    });
+    updateCaster(ref.casterIndex, sc => editPreparedSlot(sc,ref.rank,ref.slot,spellName));
 
   const autoFill = (casterIndex: number) =>
-    updateCaster(casterIndex, (sc) => {
-      const cleared = { ...sc, preparedSlots: undefined };
-      const filled = ensurePreparedSlots(cleared);
-      // keep slots the player already chose
-      const merged: NonNullable<SpellcasterProfile['preparedSlots']> = {};
-      for (const r of slotRanks(filled)) {
-        merged[r] = (filled.preparedSlots?.[r] ?? []).map((s, i) => sc.preparedSlots?.[r]?.[i]?.spellName ? sc.preparedSlots[r][i] : s);
-      }
-      return { ...sc, preparedSlots: merged };
-    });
+    updateCaster(casterIndex, fillUnspentOrdinaryPreparations);
 
   const clearAll = (casterIndex: number) =>
-    updateCaster(casterIndex, (sc) => ({
-      ...sc,
-      preparedSlots: Object.fromEntries(
-        Object.entries(sc.preparedSlots ?? {}).map(([r, list]) => [
-          r,
-          list.map((sl) => (sl.font ? sl : { spellName: null, expended: false })),
-        ])
-      ),
-    }));
+    updateCaster(casterIndex, clearUnspentPreparations);
 
   const toggleSignature = (casterIndex: number, name: string) =>
     updateCaster(casterIndex, (sc) => {
@@ -144,7 +125,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     });
 
   const setFontSpell = (casterIndex: number, spell: 'heal' | 'harm') =>
-    updateCaster(casterIndex, (sc) => ensurePreparedSlots({ ...sc, fontSpell: spell, preparedSlots: sc.preparedSlots }));
+    updateCaster(casterIndex, sc => editLegacyFontChoice(sc,spell));
 
   const toggleFamiliarAbility = (famIndex: number, name: string, limit: number) =>
     setDrafts((prev) => {
@@ -300,7 +281,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 <span>
                   Divine Font: {sc.fontSlots} extra rank {slotRanks(sc).slice(-1)[0]} slots that hold only
                 </span>
-                {mode === 'manage' ? (
+                {mode === 'manage' && !sc.fontAcquisition ? (
                   (['heal', 'harm'] as const).map((f) => (
                     <button
                       key={f}
@@ -316,7 +297,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 ) : (
                   <strong className="capitalize text-[#62C38E]">{sc.fontSpell ?? 'heal'}</strong>
                 )}
-                {mode === 'manage' && <span className="text-[#6B7280]">(set by your deity; change it here if it’s wrong)</span>}
+                {sc.fontAcquisition ? <span className="text-[#6B7280]">Permanent deity choice</span> : mode === 'manage' && <span className="text-[#6B7280]">(legacy choice; deity eligibility not verified)</span>}
               </div>
             )}
             <div className="space-y-1">
@@ -370,6 +351,19 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 />
               )}
             </div>
+            {sc.curriculum && (
+              <div className="rounded-md border border-[#9DB4FF]/30 p-2 space-y-1">
+                <label className="text-[11px] text-[#9DB4FF]">
+                  Extra curriculum cantrip
+                  <select className="block w-full bg-[#11141B] text-[#F3F4F6] mt-1 p-1 rounded"
+                    value={sc.curriculum.cantripName ?? ''}
+                    onChange={e=>updateCaster(ci,c=>prepareCurriculumSpell(c,0,e.target.value||null))}>
+                    <option value="">Unprepared</option>
+                    {curriculumChoices(sc,0).map(([name,id])=><option key={id} value={name}>{name}</option>)}
+                  </select>
+                </label>
+              </div>
+            )}
             {slotRanks(sc).map((rank) => (
               <div key={rank} className="space-y-1">
                 <div className="text-[10px] uppercase tracking-wide text-[#9CA3AF]">Rank {rank}</div>
@@ -378,6 +372,20 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                     const ref: SlotRef = { pcId: pc.id, casterIndex: ci, rank, slot: si };
                     const isEditing =
                       editingSlot?.pcId === pc.id && editingSlot.casterIndex === ci && editingSlot.rank === rank && editingSlot.slot === si;
+                    if (slot.curriculum) {
+                      return (
+                        <label key={si} className="rounded-md border border-[#9DB4FF]/30 p-2 text-xs text-[#9DB4FF]">
+                          Curriculum slot {slot.expended ? '(cast)' : ''}
+                          <select className="block w-full bg-[#11141B] text-[#F3F4F6] mt-1 p-1 rounded"
+                            disabled={slot.expended}
+                            value={slot.spellName ?? ''}
+                            onChange={e=>setSlot(ref,e.target.value||null)}>
+                            <option value="">Unprepared</option>
+                            {curriculumChoices(sc,rank).map(([name,id])=><option key={id} value={name}>{name}</option>)}
+                          </select>
+                        </label>
+                      );
+                    }
                     if (slot.font) {
                       return (
                         <div
@@ -401,6 +409,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                       >
                         <button
                           type="button"
+                          disabled={slot.expended}
                           onClick={() => {
                             setEditingSlot(isEditing ? null : ref);
                             setBookSearch('');
@@ -414,7 +423,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                           )}
                           {slot.expended && <span className="ml-1 text-[10px] text-[#9CA3AF]">(cast)</span>}
                         </button>
-                        {slot.spellName && (
+                        {slot.spellName && !slot.expended && (
                           <button type="button" onClick={() => setSlot(ref, null)} className="p-0.5 text-[#6B7280] hover:text-[#E26A66]" title="Empty this slot">
                             <X className="w-3 h-3" />
                           </button>

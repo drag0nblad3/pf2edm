@@ -1,0 +1,153 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "status": "review-only",
+  "classes": {
+    "wizard": "classes:RwjIZzIxzPpUglnK",
+    "cleric": "classes:EizrWvUPMS67Pahd"
+  },
+  "features": {
+    "arcaneSchool": "class-features:7nbKDBGvwSx9T27G",
+    "wizardSpellcasting": "class-features:S6WW4Yyg4XonXGHD",
+    "divineFont": "class-features:gblTFUOgolqFS9v4",
+    "clericDeity": "class-features:DutW12WMFPHBoLTH"
+  },
+  "schools": [
+    {
+      "name": "School of Battle Magic",
+      "id": "class-features:E4GZDMn4DYk6qSEV",
+      "curriculum": {
+        "0": [
+          [
+            "Shield",
+            "spells:TVKNbcgTee19PXZR"
+          ],
+          [
+            "Telekinetic Projectile",
+            "spells:60sgbuMWN0268dB7"
+          ]
+        ],
+        "1": [
+          [
+            "Breathe Fire",
+            "spells:y6rAdMK6EFlV6U0t"
+          ],
+          [
+            "Force Barrage",
+            "spells:gKKqvLohtrSJj3BM"
+          ],
+          [
+            "Mystic Armor",
+            "spells:aAbfKn8maGjJjk2W"
+          ]
+        ],
+        "2": [
+          [
+            "Mist",
+            "spells:9XHmC2JgTUIQ1CCm"
+          ],
+          [
+            "Resist Energy",
+            "spells:Fr58LDSrbndgld9n"
+          ]
+        ],
+        "3": [
+          [
+            "Earthbind",
+            "spells:gPvtmKMRpg9I9D7H"
+          ],
+          [
+            "Fireball",
+            "spells:sxQZ6yqTn0czJxVd"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Ars Grammatica",
+      "id": "class-features:wObrT6PytPdS5aUi",
+      "curriculum": {
+        "0": [
+          [
+            "Message",
+            "spells:vLzFcIaSXs7YTIqJ"
+          ],
+          [
+            "Sigil",
+            "spells:AUctDF2fqPZN2w4W"
+          ]
+        ],
+        "1": [
+          [
+            "Command",
+            "spells:aIHY2DArKFweIrpf"
+          ],
+          [
+            "Disguise Magic",
+            "spells:PRrZ7anETWPm90YY"
+          ],
+          [
+            "Runic Body",
+            "spells:EE7Q5BHIrfWNCPtT"
+          ],
+          [
+            "Runic Weapon",
+            "spells:TFitdEOpQC4SzKQQ"
+          ]
+        ],
+        "2": [
+          [
+            "Dispel Magic",
+            "spells:9HpwDN4MYQJnW0LG"
+          ],
+          [
+            "Translate",
+            "spells:vTQvfYu2llKQedmY"
+          ]
+        ],
+        "3": [
+          [
+            "Enthrall",
+            "spells:IihxWhRfpsBgQ5jS"
+          ],
+          [
+            "Veil of Privacy",
+            "spells:EoKBlgf6Smt8opaU"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Unified Magical Theory",
+      "id": "class-features:xYYhJtGhFSWNifcO",
+      "curriculum": null
+    }
+  ],
+  "fontSpells": {
+    "heal": "spells:rfZpqmj0AIIdkVIs",
+    "harm": "spells:wdA52JJnsuQWeyqz"
+  },
+  "deityExamples": [
+    {
+      "id": "deities:BNycwu3I21dTh4D9",
+      "name": "Sarenrae",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:QRkcFciCOmFoxF1B",
+      "name": "Asmodeus",
+      "font": [
+        "harm"
+      ]
+    },
+    {
+      "id": "deities:9EKyWmjLUu42evxC",
+      "name": "Nethys",
+      "font": [
+        "harm",
+        "heal"
+      ]
+    }
+  ]
+}

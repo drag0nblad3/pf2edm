@@ -1,6 +1,7 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {actionDisruption,sensoryConsequences} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
 
 type SpellTraits=Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>;
@@ -28,8 +29,7 @@ export function rollSpellDisruption(caster:Pick<Combatant,'conditions'>,spell:Sp
 export function spellEffectImmunity(target:Pick<Combatant,'conditions'|'immunities'>,spell:SpellTraits):string[]{
  const traits=normalized(spell.traits);
  const senses=sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:traits});
- const result:string[]=[];
- if(traits.includes('mental')&&normalized(target.immunities).includes('mental'))result.push('mental');
+ const result=explicitEffectTraitImmunities(target,traits);
  if(senses.auditoryImmune)result.push('auditory');
  if(senses.visualImmune)result.push('visual');
  return result;

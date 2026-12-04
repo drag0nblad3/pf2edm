@@ -1,0 +1,22 @@
+name: Reviewed doctrine Shield Block acquisition
+on:
+  pull_request:
+    paths:
+      - 'src/lib/classFeatSlots.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'tests/integration-doctrine-shield.test.ts'
+      - 'data/pf2e-source/**'
+      - '.github/workflows/reviewed-doctrine-shield.yml'
+  push:
+    branches: [main, integration/agent-a-doctrine-grants]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  doctrine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-doctrine-shield.test.ts

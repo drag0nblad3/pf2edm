@@ -1,3 +1,4 @@
+import {hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 export const physicalDamage = (type: string) => ['bludgeoning','piercing','slashing','physical'].includes(type.toLowerCase());
 export function canonicalDamageType(type:string):string {
@@ -14,7 +15,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  }
  return [...grouped.values()];
 }
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']};
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -23,7 +24,11 @@ export function damageTypeMatches(defense:string,type:string):boolean{
 export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealing'>,type:string):string|undefined{
  return (target.immunities??[]).find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
 }
-export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'}){
+export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext){
+ // Exact-source cohort uses the generalized IWR core, never a second pass.
+ // Existing exploit routing remains with the legacy resolver until migrated.
+ const reviewed=!exploit?resolveReviewedMonsterDamage(target,packets,context):undefined;
+ if(reviewed)return reviewed;
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
  const mitigatedPackets:DamagePacket[]=[];
  let total=0,appliedExploit=false;
@@ -46,7 +51,8 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   total+=amount;
   if(amount>0)mitigatedPackets.push({type:p.type,amount});
  }
- return {total,weaknesses,resistances,immunities,mitigatedPackets};
+ const conditionalReview=target.monsterSaveRoot&&hasReviewedMonsterDamageDefense(target.monsterSaveRoot.parentId)?'Conditional defense context or compatibility route unresolved':undefined;
+ return {total,weaknesses,resistances,immunities,mitigatedPackets,...(conditionalReview?{conditionalReview}:{})};
 }
 /** Reduces one damage event without applying separate HP/dying transitions. */
 export function reduceDamagePackets(packets:readonly DamagePacket[], reduction:number, physicalOnly=false):DamagePacket[]{

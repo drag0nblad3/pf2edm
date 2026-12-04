@@ -53,11 +53,12 @@ export function publishedMonsterFeatures(abilities:readonly EnemyAbility[]){
 }
 export function followupAbility(enemy:Combatant,target:Combatant,weapon:WeaponAttack):'grab'|'knockdown'|undefined{
  const hit=enemy.lastStrikeHit;
- if(!hit||hit.targetId!==target.id||hit.weaponId!==weapon.id||enemy.actionsRemaining<1||target.defeated)return;
- if(typeof enemy.skills.athletics!=='number')return;
+ if(!hit||hit.targetId!==target.id||hit.weaponId!==weapon.id||enemy.actionsRemaining<1||enemy.defeated||target.defeated||weapon.isRanged)return;
+ if(!Number.isFinite(enemy.skills.athletics))return;
+ if(enemy.conditions?.some(c=>['Paralyzed','Unconscious','Restrained','Petrified'].includes(c.name)))return;
  const names=(weapon.attackEffects??[]).map(s=>s.toLowerCase().replace(/[-_]/g,' '));
  for(const key of ['grab','knockdown'] as const){
-  if(!names.includes(key)||!enemy.abilities?.some(a=>a.name.toLowerCase()===key&&a.actions===1))continue;
+  if(!names.includes(key)||enemy.abilities?.filter(a=>a.name.trim().toLowerCase()===key&&a.actions===1).length!==1)continue;
   if(key==='grab'&&target.conditions.some(c=>['Grabbed','Restrained'].includes(c.name)))continue;
   if(key==='knockdown'&&target.conditions.some(c=>c.name==='Prone'))continue;
   return key;

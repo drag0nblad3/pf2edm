@@ -1,10 +1,12 @@
+import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from './rules/imports/eidolonWeaponLink';
+import {expectedEidolonArmor} from './rules/imports/eidolonEquipment';
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
 import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
-import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions} from './rules/imports/wornItemModifiers';
+import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
@@ -1033,6 +1035,9 @@ export function initializeEncounterWithExploration(
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
+  const sharedSkillStates=expectedSharedEidolonSkills(party);
+  const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
+  const eidolonArmor=expectedEidolonArmor(party);
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -1308,6 +1313,9 @@ export function initializeEncounterWithExploration(
       for (const comp of pc.companions) {
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, 3);
         const isEidolon = comp.kind === 'eidolon';
+        const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
+        const sharedResilient=sharedSaveProof?.resilient??0;
+        const sharedSkills=sharedSkillStates.get(`comb-comp-${comp.id}`);
         combatants.push({
           id: `comb-comp-${comp.id}`,
           name: comp.name,
@@ -1322,11 +1330,15 @@ export function initializeEncounterWithExploration(
           currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
-          ac: comp.kind === 'familiar' ? pc.ac : comp.ac,
+          ac: comp.kind === 'familiar' ? pc.ac : (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
           speedFt: comp.speedFt,
-          perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception,
+          perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception+(sharedSkills?.included.perception??0),
+          wornSkillState:sharedSkills,
+          eidolonWeaponLink:eidolonWeaponLinks.get(`comb-comp-${comp.id}`),
           initiative: combatants[combatants.length - 1].initiative,
-          saves: comp.kind === 'familiar' ? { ...pc.saves } : { ...comp.saves },
+          saves: comp.kind === 'familiar' ? { ...pc.saves } : {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
+          wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
+          wornSaveAcquisition:sharedSaveProof,
           skills:
             comp.kind === 'familiar'
               ? {
@@ -1334,7 +1346,7 @@ export function initializeEncounterWithExploration(
                   acrobatics: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
                   stealth: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
                 }
-              : { ...comp.skills },
+              : Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
           weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
           hasReactiveStrike: false,
           hasShieldBlock: false,
@@ -1389,7 +1401,7 @@ export function initializeEncounterWithExploration(
     });
   }
 
-  const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags);
+  const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags,encounter.flagEffects);
   encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
     if (rawEnemy.conditionalFlag) {
       const hasFlag = flagSet.has(rawEnemy.conditionalFlag);
@@ -1621,7 +1633,7 @@ export function initializeEncounterWithExploration(
     return a.side === 'enemy' ? -1 : 1;
   });
 
-  return { combatants, explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
+  return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
 export function initializeCombatants(
@@ -1703,7 +1715,7 @@ export function decideEnemyAction(
 
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
-  if(lastTarget&&lastWeapon&&getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,lastTarget.x,lastTarget.y,lastTarget.zFt)<=lastWeapon.reachFt){
+  if(lastTarget&&lastWeapon&&getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,lastTarget.x,lastTarget.y,lastTarget.zFt)<=lastWeapon.reachFt&&!checkLineAndCover(enemy.x,enemy.y,lastTarget.x,lastTarget.y,tileMap).blocked){
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
     if(followup)return {type:'followup',targetId:lastTarget.id,followup};
   }
