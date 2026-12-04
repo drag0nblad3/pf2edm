@@ -1,0 +1,45 @@
+name: Agent D passive composition independent review
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'scripts/integration-passive-composition-review.mjs'
+      - '.github/workflows/integration-passive-composition-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  composition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: ce00a2868a83ca9a1d29b1bb357137f08841e71c
+          path: composition-candidate
+          persist-credentials: false
+      - name: Generate pinned batch packet
+        run: |
+          test "$(git -C composition-candidate rev-parse HEAD)" = "ce00a2868a83ca9a1d29b1bb357137f08841e71c"
+          cd composition-candidate
+          node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/composition.json"
+      - name: Independent root, operation and closure audit
+        run: node scripts/integration-passive-composition-review.mjs "$RUNNER_TEMP/composition.json" ce00a2868a83ca9a1d29b1bb357137f08841e71c "$RUNNER_TEMP/composition-independent.json"
+      - name: Reproduce original composition regression
+        working-directory: composition-candidate
+        run: bun tests/automatic-integration-passive-composition.test.mjs "$RUNNER_TEMP/composition.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: passive-composition-independent
+          path: |
+            ${{ runner.temp }}/composition.json
+            ${{ runner.temp }}/composition-independent.json
+          if-no-files-found: error

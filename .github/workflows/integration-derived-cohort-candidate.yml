@@ -1,0 +1,34 @@
+name: Agent D derived runtime cohort candidate review
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'tests/integration-derived-cohort-candidate.test.mjs'
+      - '.github/workflows/integration-derived-cohort-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: 8512bc96bc7c45e2930f312875aa81058057f6c2
+          path: derived-candidate
+          persist-credentials: false
+      - run: |
+          test "$(git -C derived-candidate rev-parse HEAD)" = "8512bc96bc7c45e2930f312875aa81058057f6c2"
+          cp tests/integration-derived-cohort-candidate.test.mjs derived-candidate/tests/
+          cd derived-candidate
+          node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/composition.json"
+          bun tests/automatic-integration-derived-cohort.test.mjs "$RUNNER_TEMP/composition.json"
+          bun tests/integration-derived-cohort-candidate.test.mjs "$RUNNER_TEMP/composition.json"
