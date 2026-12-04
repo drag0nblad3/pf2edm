@@ -92,7 +92,7 @@ export function applyAuraExpansion(state:Combatant[],actorId:string,name:'Bless 
 
 /** Elemental Blast uses a class DC and its own damage profile, not spell slots.
  * Planning performs validation without consuming actions, aura state or dice. */
-export function planElementalBlast(actor:Combatant,combatants:readonly Combatant[],choice:{actorId:string;targetId:string;channel:boolean},element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,tileMap:Map<string,GridTile>){
+export function planElementalBlast(actor:Combatant,combatants:readonly Combatant[],choice:{actorId:string;targetId:string|null;channel:boolean},element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,tileMap:Map<string,GridTile>){
  if(choice.actorId!==actor.id||actor.finisherUsed||cannotAct(actor)||hasCondition(actor,'Restrained')||actor.freeHands===0)return;
  const target=combatants.find(c=>c.id===choice.targetId&&!c.defeated);
  const profile=blastElements[element];
