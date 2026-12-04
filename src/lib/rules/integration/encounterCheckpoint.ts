@@ -32,6 +32,20 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    ids.add(c.id);
  }
+ // An authoritative linked source must not silently disappear from a save.
+ // Check the expected inventory in both committed and pending states.
+ for(const [id,proof] of expectedWornAcquisitions??[]){
+   if(proof.companionId&&!value.some(c=>c.id===id&&c.wornSaveAcquisition!==undefined))
+     throw Error('Missing expected linked save acquisition');
+ }
+ for(const [id] of expectedSharedSkills??[]){
+   if(!value.some(c=>c.id===id&&c.wornSkillState?.sharedOwner!==undefined))
+     throw Error('Missing expected linked skill acquisition');
+ }
+ for(const [id] of expectedEidolonWeapons??[]){
+   if(!value.some(c=>c.id===id&&c.eidolonWeaponLink!==undefined))
+     throw Error('Missing expected linked weapon acquisition');
+ }
  for(const c of value){
    if(c.monsterSaveRoot!==undefined){
      if(!expectedMonsterRoots)throw Error('Monster save root requires authoritative encounter placement');
