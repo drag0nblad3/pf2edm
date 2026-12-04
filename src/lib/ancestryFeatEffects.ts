@@ -1,4 +1,5 @@
-import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile } from '../types/pf2e';
+import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
+import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile, WeaponGroup } from '../types/pf2e';
 import { heritageCantripOptions, resolveHeritageMagic, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { resolveSpellEntry } from './pf2eCompendium';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -89,4 +90,30 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
    const attackBonus=level+Math.max(2,rank)+cha;
    return [{name:feat+' (Innate)',tradition,castingType:'innate' as const,ability:'cha' as const,attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(choice.n,0,tradition,level,false,true)]}];
  });
+}
+
+/** Reviewed native weapon familiarity, limited to actual granted feats.
+ * The listed familiar weapons are the named exceptions to the ancestry-trait
+ * rule. Access/rarity and level-five critical specialization are separate. */
+const familiarityRows:readonly {feat:string;trait:string;names:readonly string[]}[]=[
+ {feat:'Elven Weapon Familiarity',trait:'elf',names:['longbow','composite longbow','rapier','shortbow','composite shortbow']},
+ {feat:'Dwarven Weapon Familiarity',trait:'dwarf',names:['battle axe','battleaxe','pick','warhammer']},
+ {feat:'Gnome Weapon Familiarity',trait:'gnome',names:['glaive','kukri']},
+ {feat:'Goblin Weapon Familiarity',trait:'goblin',names:[]},
+ {feat:'Halfling Weapon Familiarity',trait:'halfling',names:['sling','shortsword']},
+ {feat:'Orc Weapon Familiarity',trait:'orc',names:['falchion','greataxe']},
+ {feat:'Catfolk Weapon Familiarity',trait:'catfolk',names:['kama','kukri','scimitar','sickle']},
+ {feat:'Kobold Weapon Familiarity',trait:'kobold',names:['greatpick','light pick','pick']},
+];
+type FamiliarWeapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;traits:readonly string[]};
+export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly ImportedFeat[]):WeaponProficiencyCategory{
+ const name=normalizeRulesName(weapon.name).replace(/^\+\d+\s+/,'').replace(/^(?:major |greater )?striking /,'');
+ const traits=new Set(weapon.traits.map(normalizeRulesName));
+ const match=familiarityRows.some(row=>hasNativeAncestryFeat(feats,row.feat)&&(row.names.includes(name)||traits.has(row.trait)));
+ return !match?weapon.category:weapon.category==='advanced'?'martial':weapon.category==='martial'?'simple':weapon.category;
+}
+export function nativeAncestryWeaponRank(className:string,level:number,weapon:FamiliarWeapon,feats:readonly ImportedFeat[],selectedGroup?:WeaponGroup,subclass?:string):ProficiencyRank{
+ const base=getClassWeaponRank(className,level,weapon.category,weapon.group,selectedGroup,subclass);
+ const familiar=getClassWeaponRank(className,level,nativeFamiliarCategory(weapon,feats),weapon.group,selectedGroup,subclass);
+ return Math.max(base,familiar) as ProficiencyRank;
 }

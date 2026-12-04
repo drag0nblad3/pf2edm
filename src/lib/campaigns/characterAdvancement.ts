@@ -1,4 +1,5 @@
-import { mergeAncestryLores } from '../ancestryFeatEffects';
+import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
+import { mergeAncestryLores, nativeAncestryWeaponRank } from '../ancestryFeatEffects';
 import { advanceSkills } from '../skillAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
@@ -278,6 +279,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       const dmgAttr=thief&&finesse?'dex':'str';
       return {...w,attackAttribute:nextAttribute,attackBonus:w.attackBonus+(nextRank?toLevel+nextRank:0)-(oldRank?fromLevel+oldRank:0)+baseAttrs[nextAttribute]-pc.attributes[oldAttribute],damageBonus:w.damageBonus+(w.isRanged?0:attrDeltas[dmgAttr])+getWeaponSpecializationBonus(pc.className,toLevel,nextRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldRank)};
     }
+    const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
+    const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
+    const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
+    const nativeProfDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump;
+    const nativeSpecDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump;
     const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
     const dmgAbilityDelta = w.isRanged
@@ -288,9 +294,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     const nextDice = Math.max(w.damageDice, strikingTargetDice);
     return {
       ...w,
-      attackBonus: w.attackBonus + 1 + weaponProfBump + weaponPotencyBump + atkAbilityDelta,
+      attackBonus: w.attackBonus + nativeProfDelta + weaponPotencyBump + atkAbilityDelta,
       damageDice: nextDice,
-      damageBonus: w.damageBonus + dmgAbilityDelta + weaponSpecDmgBump,
+      damageBonus: w.damageBonus + dmgAbilityDelta + nativeSpecDelta,
     };
   });
 
