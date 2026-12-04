@@ -7,6 +7,7 @@ import { lowerFrightened, playerTurnActions, playerRecoveryDC } from '../../play
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
 import { settleDyingRecovery } from './dyingState';
+import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -46,8 +47,12 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             toY: unit.y,
             color: pCol.primary,
             secondaryColor: pCol.secondary,
+            damageType: pType,
+            affectedCells: cellsForCombatant(unit),
+            animationMode: 'shrink',
+            diceCount: Math.max(1, countFormulaDice(tick.formula)),
           },
-          780
+          860
         );
         applyDamageToCombatant(unit.id, pdmg, pType, false, 'Persistent Damage');
         const flat = tick.recovery.natural;

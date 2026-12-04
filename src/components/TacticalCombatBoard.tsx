@@ -13,6 +13,7 @@ import { createBoardCheckActions, type HeroCheckTask } from '../lib/rules/integr
 import { buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid, type BoardMoveMode, type ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
 import { isBoardWallTile, planLegacyForcedMove, applyLegacyMovementPlacement } from '../lib/rules/combat/legacyBoardMovement';
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
+import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
 import { weaponGripTraits } from '../lib/playerRules';
 import { recordWeaponAttempt, weaponTurnId } from '../lib/rules/integration/weaponHistory';
@@ -197,6 +198,7 @@ import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeCondi
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
+import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
 import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
@@ -565,24 +567,36 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
         if(event.type==='damage.after'&&event.actionId==='basic:strike'&&a&&t){
           const amount=Number(event.data.amount);
-          playSfx('hit');spawnFloat(t.x,t.y,'-'+amount,'hit');
-          pushLog({actorName:a.name,side:a.side,action:'Damage',detail:t.name+' takes '+amount+' damage.'});
-          showResultBanner({actorName:a.name,actionName:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',headline:'Hit '+t.name,highlightValue:'-'+amount+' HP',detail:t.name+' takes '+amount+' damage.',tone:'hit'});
+          const strikeDmgType=typeof event.data.damageType==='string'?event.data.damageType:a.weapons[0]?.damageType??'slashing';
+          const strikeCol=vfxColorForDamageType(strikeDmgType);
+          const strikeDice=Math.max(1,a.weapons[0]?.damageDice??1);
+          const strikeDefenses=defenseOverlayItemsFromEventData(event.data);
+          const strikeImmune=strikeDefenses.some(d=>d.kind==='immunity')&&amount===0;
+          spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:t.x,toY:t.y,color:strikeCol.primary,secondaryColor:strikeCol.secondary,damageType:strikeDmgType,affectedCells:cellsForCombatant(t),diceCount:strikeDice},760);
+          if(strikeDefenses.length>0)spawnDefenseOverlay(t,strikeDefenses);
+          playSfx(strikeImmune?'miss':'hit');spawnFloat(t.x,t.y,strikeImmune?'IMMUNE!':'-'+amount,strikeImmune?'miss':'hit');
+          pushLog({actorName:a.name,side:a.side,action:'Damage',detail:strikeImmune?t.name+' is immune to the damage.':t.name+' takes '+amount+' damage.'});
+          showResultBanner({actorName:a.name,actionName:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',headline:strikeImmune?t.name+' Immune':'Hit '+t.name,highlightValue:strikeImmune?'IMMUNE':'-'+amount+' HP',detail:strikeImmune?t.name+' is immune to the damage.':t.name+' takes '+amount+' damage.',tone:strikeImmune?'info':'hit'});
         }
       }
       if(receipt.request.actionId.startsWith('spell:compiled-effect:')){
         const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
         const applied=receipt.changes.find(c=>c.type==='spell.compiled-effect');
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+String(applied.data.rounds)+' rounds).':receipt.events.some(e=>e.data.immune===true)?'Target immune.':'Targeting flat check failed.';
+        const immune=receipt.events.some(e=>e.data.immune===true);
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+String(applied.data.rounds)+' rounds).':immune?'Target immune.':'Targeting flat check failed.';
         if(applied&&target){
           spawnFloat(target.x,target.y,String(applied.data.effectName),'condition');
-          spawnVfx({kind:'spell_bolt',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+          spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+          focusActionAndReturn([actor,target],900);
+        }else if(immune&&target){
+          spawnImmunityOverlay(target);
+          spawnFloat(target.x,target.y,'IMMUNE','miss');
           focusActionAndReturn([actor,target],900);
         }
         playSfx(applied?'hit':'miss');
         pushLog({actorName:actor.name,side:actor.side,action:name,detail});
-        showResultBanner({actorName:actor.name,actionName:name,headline:applied?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':'No effect',detail,tone:applied?'hit':'info'});
+        showResultBanner({actorName:actor.name,actionName:name,headline:applied?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:applied?'hit':'info'});
         continue;
       }
       if(receipt.request.actionId.startsWith('spell:direct-save:')){
@@ -598,10 +612,22 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ?(target?.name??'Target')+': '+degreeLabel(degree)+(damage?' · '+amount+' damage':'')+(conditions.length?' · '+conditions.join(', '):'')
           :'Targeting flat check failed.';
         if(target&&receipt.status==='completed'){
-          if(damage)spawnFloat(target.x,target.y,'-'+amount,degree==='criticalFailure'?'crit':'hit');
+          if(damage){
+            const saveDmgType=typeof damage.data.damageType==='string'?damage.data.damageType:'force';
+            const saveCol=vfxColorForDamageType(saveDmgType);
+            const saveDefenses=defenseOverlayItemsFromEventData(damage.data);
+            const damageImmune=saveDefenses.some(d=>d.kind==='immunity')&&amount===0;
+            spawnFloat(target.x,target.y,damageImmune?'IMMUNE!':'-'+amount,damageImmune?'miss':degree==='criticalFailure'?'crit':'hit');
+            const saveDice=typeof damage.data.diceCount==='number'?damage.data.diceCount:effectiveVfxDiceCount(2,degree==='criticalFailure');
+            spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:saveCol.primary,secondaryColor:saveCol.secondary,damageType:saveDmgType,affectedCells:cellsForCombatant(target),isCrit:degree==='criticalFailure',diceCount:saveDice},degree==='criticalFailure'?860:760);
+            if(saveDefenses.length>0)spawnDefenseOverlay(target,saveDefenses);
+          }else if(!immune){
+            spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+          }
+          if(degree&&!immune)spawnSaveOverlay(target,degree);
+          if(immune)spawnImmunityOverlay(target);
           for(const condition of conditions)spawnFloat(target.x,target.y,condition,'condition');
           if(immune||!degree)spawnFloat(target.x,target.y,immune?'IMMUNE':'MISS','miss');
-          spawnVfx({kind:'spell_bolt',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
           focusActionAndReturn([actor,target],900);
         }
         playSfx(receipt.status==='disrupted'||immune||!degree?'miss':degree==='criticalFailure'?'crit':'hit');
@@ -706,10 +732,63 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const spawnVfx = (fx: Omit<CombatVfxEvent, 'id'>, durationMs = 760) => {
     const id = `vfx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const totalDurationMs = computeVfxDurationMs(fx.affectedCells, durationMs, fx.diceCount);
     setVfxEvents((prev) => [...prev, { ...fx, id }]);
     window.setTimeout(() => {
       setVfxEvents((prev) => prev.filter((e) => e.id !== id));
-    }, durationMs);
+    }, totalDurationMs);
+  };
+
+  const spawnSaveOverlay = (
+    unit: Pick<Combatant, 'x' | 'y' | 'size' | 'spaceSquares'>,
+    degree: DegreeOfSuccess,
+    saveType?: 'fortitude' | 'reflex' | 'will',
+    delayMs = 0
+  ) => {
+    const center = vfxFootprintCenter(unit);
+    spawnVfx(
+      {
+        kind: 'save_badge',
+        fromX: center.x,
+        fromY: center.y,
+        toX: center.x,
+        toY: center.y,
+        color: '#38BDF8',
+        saveDegree: degree,
+        saveType,
+        ...(delayMs > 0 ? { affectedCells: [{ x: center.x, y: center.y, delayMs }] } : {}),
+      },
+      1240
+    );
+  };
+
+  const spawnDefenseOverlay = (
+    unit: Pick<Combatant, 'x' | 'y' | 'size' | 'spaceSquares'>,
+    defenseItems: DefenseOverlayItem[]
+  ) => {
+    if (defenseItems.length === 0) return;
+    const center = vfxFootprintCenter(unit);
+    spawnVfx(
+      {
+        kind: 'defense_badge',
+        fromX: center.x,
+        fromY: center.y,
+        toX: center.x,
+        toY: center.y,
+        color:
+          defenseItems[0].kind === 'weakness'
+            ? '#FB923C'
+            : defenseItems[0].kind === 'resistance'
+            ? '#60A5FA'
+            : '#C084FC',
+        defenseItems,
+      },
+      1240
+    );
+  };
+
+  const spawnImmunityOverlay = (unit: Pick<Combatant, 'x' | 'y' | 'size' | 'spaceSquares'>) => {
+    spawnDefenseOverlay(unit, [{ kind: 'immunity', label: 'IMMUNE' }]);
   };
 
   const showResultBanner = (banner: Omit<CombatResultBanner, 'id'>, durationMs = 2600) => {
@@ -1274,7 +1353,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isCrit = degree === 'criticalSuccess';
     const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,weaponHistoryTurnId:historyTurn,tileMap},rollDie);
     let {baseDmg}=damagePlan;
-    const {precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
+    const {precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
     if(hunterUpdate)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...hunterUpdate}:c));
 
     // Critical specialization (only for creatures with the feature)
@@ -1383,23 +1462,29 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
       }
       if(choices.length){
-        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit,nonlethalDamage:nonlethal});
+        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,diceCount:rolledDiceCount,degree,attackSummary,choices,criticalAttack:isCrit,nonlethalDamage:nonlethal});
         return true;
       }
     }
 
     playSfx(isCrit ? 'crit' : 'hit');
+    const strikeMainType = resolveMainDamageType(weapon.damageType, damagePackets);
+    const strikeMainColors = vfxColorForDamageType(strikeMainType);
     spawnVfx(
       {
-        kind: weapon.isRanged ? 'arrow' : isCrit ? 'crit_slash' : 'slash',
+        kind: 'damage_icons',
         fromX: attacker.x,
         fromY: attacker.y,
         toX: target.x,
         toY: target.y,
-        color: isCrit ? '#F5C563' : wpnVfxColors.primary,
-        secondaryColor: wpnVfxColors.secondary,
+        color: strikeMainColors.primary,
+        secondaryColor: strikeMainColors.secondary,
+        damageType: strikeMainType,
+        affectedCells: cellsForCombatant(target),
+        isCrit,
+        diceCount: rolledDiceCount,
       },
-      isCrit ? 820 : 680
+      isCrit ? 860 : 760
     );
     if(options?.collectDamage)options.collectDamage(damagePackets,persistentOnHit,isCrit);
     else applyDamageToCombatant(target.id, totalRawDmg, weapon.damageType, isCrit, attacker.name, {
@@ -1908,8 +1993,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`).total;
       const targets=area?combatants.filter(c=>!c.defeated&&creatureDistanceFt(activeCombatant,c)<=30&&!checkCreatureLine(activeCombatant,c,tileMap).blocked):chosenTarget?[chosenTarget]:[];
       const notes:string[]=[];
+      const vitalDmgType = harm ? 'void' : 'vitality';
+      const vitalCols = vfxColorForDamageType(vitalDmgType);
+      let dealtVitalAreaDamage = false;
       for(const target of targets){
-        if(spellEffectImmunity(target,spell).length){notes.push(target.name+': immune');continue;}
+        if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
         if(mode==='heal'){
           const amount=lay?rank*6:base+(cost===2?rank*8:0);
@@ -1917,11 +2005,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
         }else if(mode==='damage'){
           const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,spellDC);
+          spawnSaveOverlay(target,deg,'fortitude');
           const amount=basicDamage(base,deg);
-          if(amount>0)applyDamageToCombatant(target.id,amount,harm?'void':'vitality',deg==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id});
+          if(amount>0){
+            if(area) dealtVitalAreaDamage = true;
+            else spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalFailure',diceCount:effectiveVfxDiceCount(rank,deg==='criticalFailure')},deg==='criticalFailure'?860:760);
+            applyDamageToCombatant(target.id,amount,vitalDmgType,deg==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id});
+          }
           if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
           notes.push(target.name+' '+degreeLabel(deg)+' ('+amount+' damage)');
         }
+      }
+      if(area&&dealtVitalAreaDamage){
+        const emanCells = getEmanationCells(activeCombatant.x, activeCombatant.y, 30, encounter, tileMap, false, activeCombatant.size, activeCombatant.spaceSquares);
+        spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:activeCombatant.x,toY:activeCombatant.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:buildAreaWaveCells('emanation', emanCells, vfxFootprintCenter(activeCombatant)),diceCount:rank},780);
       }
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:notes.join(' · ')||'No eligible creatures.'});
       showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:spell.name+' resolved',detail:notes.join(' · ')||'No eligible creatures.',tone:'heal'});
@@ -1935,10 +2032,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       focusActionAndReturn([activeCombatant,...allocations.map(a=>a.target)],900);
       for(const {target,count,packet} of allocations){
         const immunity=spellEffectImmunity(target,spell);
-        if(immunity.length){notes.push(target.name+': immune');continue;}
+        if(immunity.length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
         const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
         if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){notes.push(target.name+': missed (targeting flat check)');continue;}
-        spawnVfx({kind:'spell_bolt',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+        const projCol=vfxColorForDamageType(packet.type);
+        spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:projCol.primary,secondaryColor:projCol.secondary,damageType:packet.type,affectedCells:cellsForCombatant(target),diceCount:countSpellDice(spell,count)},760);
         applyDamageToCombatant(target.id,packet.amount,packet.type,false,spell.name,{packets:[packet],magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
         notes.push(target.name+': '+count+' shards ('+packet.amount+' damage)');
       }
@@ -1954,19 +2052,23 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ? chosenTarget
           : combatants.find((c) => c.side === 'enemy' && !c.defeated);
       if (!target) return;
-      if(spellEffectImmunity(target,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return;}
+      if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return;}
       let total = 0;
       for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
+      const forceCols = vfxColorForDamageType('force');
       spawnVfx(
         {
-          kind: 'spell_bolt',
+          kind: 'damage_icons',
           fromX: activeCombatant.x,
           fromY: activeCombatant.y,
           toX: target.x,
           toY: target.y,
-          color: '#A78BFA',
-          secondaryColor: '#EDE9FE',
+          color: forceCols.primary,
+          secondaryColor: forceCols.secondary,
+          damageType: 'force',
+          affectedCells: cellsForCombatant(target),
+          diceCount: countSpellDice(spell, cost),
         },
         760
       );
@@ -2091,11 +2193,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, originTile], 950);
 
-    // Spawn Elemental Spell VFX matching exact AoE shape!
+    // Spawn Elemental Spell VFX matching exact AoE shape & wave propagation!
+    const spellHasDamage = Boolean(spell.damageFormula || spell.damageComponents?.length || spell.damageType);
+    const spellMainDmgType = resolveMainDamageType(spell.damageType ?? 'force');
+    const spellBaseDice = spellHasDamage ? countSpellDice(spell) : 1;
     if (spell.targetType === 'aoeCone') {
+      const coneCells = preparedArea?.cells ?? getConeCells(activeCombatant.x, activeCombatant.y, originTile.x, originTile.y, spell.areaRadiusFt ?? effectiveRange, encounter, tileMap, activeCombatant.size, activeCombatant.spaceSquares);
+      const coneWave = spellHasDamage ? buildAreaWaveCells('cone', coneCells, vfxFootprintCenter(activeCombatant)) : undefined;
       spawnVfx(
         {
-          kind: 'spell_cone',
+          kind: spellHasDamage ? 'damage_icons' : 'spell_cone',
           fromX: activeCombatant.x,
           fromY: activeCombatant.y,
           toX: originTile.x,
@@ -2103,14 +2210,23 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           color: spellColors.primary,
           secondaryColor: spellColors.secondary,
           radiusFt: spell.areaRadiusFt ?? effectiveRange,
+          ...(spellHasDamage ? { damageType: spellMainDmgType, affectedCells: coneWave, diceCount: spellBaseDice } : {}),
         },
-        880
+        800
       );
     } else if (spell.targetType === 'aoeBurst' || spell.targetType === 'emanation') {
       const burstOrigin = spell.targetType === 'emanation' ? activeCombatant : originTile;
+      const shape = spell.targetType === 'emanation' ? 'emanation' : 'burst';
+      const areaCells =
+        preparedArea?.cells ??
+        (shape === 'emanation'
+          ? getEmanationCells(activeCombatant.x, activeCombatant.y, spell.areaRadiusFt ?? effectiveRange, encounter, tileMap, false, activeCombatant.size, activeCombatant.spaceSquares)
+          : getBurstCells(burstOrigin.x, burstOrigin.y, spell.areaRadiusFt ?? effectiveRange, encounter, tileMap));
+      const waveOrigin = shape === 'emanation' ? vfxFootprintCenter(activeCombatant) : burstOrigin;
+      const burstWave = spellHasDamage ? buildAreaWaveCells(shape, areaCells, waveOrigin) : undefined;
       spawnVfx(
         {
-          kind: 'spell_burst',
+          kind: spellHasDamage ? 'damage_icons' : 'spell_burst',
           fromX: activeCombatant.x,
           fromY: activeCombatant.y,
           toX: burstOrigin.x,
@@ -2118,34 +2234,39 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           color: spellColors.primary,
           secondaryColor: spellColors.secondary,
           radiusFt: spell.areaRadiusFt ?? effectiveRange,
+          ...(spellHasDamage ? { damageType: spellMainDmgType, affectedCells: burstWave, diceCount: spellBaseDice } : {}),
         },
-        880
+        800
       );
     } else if (spell.targetType === 'aoeLine') {
+      const lineCells = preparedArea?.cells ?? getLineCells(activeCombatant.x, activeCombatant.y, originTile.x, originTile.y, spell.areaRadiusFt ?? effectiveRange, encounter, tileMap, activeCombatant.size, activeCombatant.spaceSquares);
+      const lineWave = spellHasDamage ? buildAreaWaveCells('line', lineCells, vfxFootprintCenter(activeCombatant)) : undefined;
       spawnVfx(
         {
-          kind: 'spell_line',
+          kind: spellHasDamage ? 'damage_icons' : 'spell_line',
           fromX: activeCombatant.x,
           fromY: activeCombatant.y,
           toX: originTile.x,
           toY: originTile.y,
           color: spellColors.primary,
           secondaryColor: spellColors.secondary,
+          ...(spellHasDamage ? { damageType: spellMainDmgType, affectedCells: lineWave, diceCount: spellBaseDice } : {}),
         },
-        820
+        800
       );
-    } else {
+    } else if (!spell.isSpellAttack) {
       const vfxTargets = targets.length > 0 ? targets : primaryTarget ? [primaryTarget] : [];
       vfxTargets.forEach((t) => {
         spawnVfx(
           {
-            kind: spell.damageFormula ? 'spell_bolt' : 'debuff_pulse',
+            kind: spellHasDamage ? 'damage_icons' : 'debuff_pulse',
             fromX: activeCombatant.x,
             fromY: activeCombatant.y,
             toX: t.x,
             toY: t.y,
-            color: spell.damageFormula ? spellColors.primary : '#C084FC',
+            color: spellHasDamage ? spellColors.primary : '#C084FC',
             secondaryColor: spellColors.secondary,
+            ...(spellHasDamage ? { damageType: spellMainDmgType, affectedCells: cellsForCombatant(t), diceCount: spellBaseDice } : {}),
           },
           780
         );
@@ -2157,7 +2278,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const sure=hasCondition(activeCombatant,'Sure Strike');
       spendActions(activeCombatant.id,0,1);
       const immunities=spellEffectImmunity(primaryTarget,spell);
-      if(immunities.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:primaryTarget.name+' immune ('+immunities.join(', ')+').'});return;}
+      if(immunities.length){spawnImmunityOverlay(primaryTarget);spawnFloat(primaryTarget.x,primaryTarget.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:primaryTarget.name+' immune ('+immunities.join(', ')+').'});return;}
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
       if (spellVis.flatCheckDC > 0 && !sure) {
         const flat = rollD20();
@@ -2190,6 +2311,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const packets=scaleSpellAttackPackets(rollSpellDamagePackets(spell,f=>rollFormula(f).total),deg);
         const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
         const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
+        const mainSpellType = resolveMainDamageType(spell.damageType ?? 'force', packets);
+        const mainSpellCols = vfxColorForDamageType(mainSpellType);
+        spawnVfx(
+          {
+            kind: 'damage_icons',
+            fromX: activeCombatant.x,
+            fromY: activeCombatant.y,
+            toX: primaryTarget.x,
+            toY: primaryTarget.y,
+            color: mainSpellCols.primary,
+            secondaryColor: mainSpellCols.secondary,
+            damageType: mainSpellType,
+            affectedCells: cellsForCombatant(primaryTarget),
+            isCrit: deg === 'criticalSuccess',
+            diceCount: effectiveVfxDiceCount(spellBaseDice, deg === 'criticalSuccess'),
+          },
+          deg === 'criticalSuccess' ? 860 : 760
+        );
         if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false}});
         if(lowerSpellName==='hydraulic push'){
           let x=primaryTarget.x,y=primaryTarget.y;
@@ -2225,6 +2364,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       } else {
         playSfx('miss');
+        spawnVfx(
+          {
+            kind: 'arrow',
+            fromX: activeCombatant.x,
+            fromY: activeCombatant.y,
+            toX: primaryTarget.x,
+            toY: primaryTarget.y,
+            color: '#94A3B8',
+          },
+          620
+        );
         spawnFloat(primaryTarget.x, primaryTarget.y, 'MISS', 'miss');
         showResultBanner({
           actorName: activeCombatant.name,
@@ -2274,13 +2424,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
-      if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){summaryParts.push(foe.name+': temporarily immune');continue;}
+      if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){spawnImmunityOverlay(foe);spawnFloat(foe.x,foe.y,'IMMUNE','miss');summaryParts.push(foe.name+': temporarily immune');continue;}
       const saveKey = spell.saveType ?? 'reflex';
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = preparedArea?.origin ?? activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
       const immunities=spellEffectImmunity(foe,spell);
-      if(immunities.length){summaryParts.push(foe.name+': immune ('+immunities.join(', ')+')');continue;}
+      if(immunities.length){spawnImmunityOverlay(foe);spawnFloat(foe.x,foe.y,'IMMUNE','miss');summaryParts.push(foe.name+': immune ('+immunities.join(', ')+')');continue;}
       // Area effects do not target a concealed/hidden creature individually.
       if(!isArea){
         const visibility=getTargetVisibilityState(activeCombatant,foe,encounter,tileMap,lightSources,darknessZones);
@@ -2288,6 +2438,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const nat = rollD20();
       const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus}]);
+      spawnSaveOverlay(foe,deg,saveKey);
       if (deg === 'criticalFailure') hadCritFail = true;
       if (foe.side === 'enemy') {
         const hiddenBound = deduceSaveModFromHiddenSave(spellDC, rawDegree, saveMod - foe.saves[saveKey]);
@@ -2309,8 +2460,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       totalDamageDealt+=dmg;
       if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
       if(outcome.conditions.length||spell.saveImmunity){
+        const blockedConditionImmunity=outcome.conditions.some(condition=>Boolean(explicitConditionImmunity(foe,condition)));
+        const appliedConditions=outcome.conditions.filter(condition=>!explicitConditionImmunity(foe,condition));
         setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions),spell,deg,activeCombatant.id,encounter.id):c));
-        for(const condition of outcome.conditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
+        if(blockedConditionImmunity)spawnImmunityOverlay(foe);
+        for(const condition of appliedConditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
+        if(blockedConditionImmunity&&appliedConditions.length===0&&!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'IMMUNE','miss');
       }else if(!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'RESISTED','miss');
       summaryParts.push(foe.name+': '+degreeLabel(deg)+(spellPackets.length||outcome.persistent.length?' ('+dmg+' dmg)':'')+
         (outcome.conditions.length?' · '+outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)).join(', '):''));
@@ -2361,7 +2516,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
-  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, setVulnerabilityChoice });
+  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, setVulnerabilityChoice, spawnVfx });
 
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler
@@ -2588,6 +2743,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // PF2e RAW: Demoralize 10-minute per-target temporary immunity!
     if (kind === 'demoralize' && activeCombatant.demoralizedTargetIds?.includes(target.id)) {
+      spawnImmunityOverlay(target);
+      spawnFloat(target.x, target.y, 'IMMUNE', 'miss');
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -3151,6 +3308,27 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(pr.type!=='shield_block'&&pr.type!=='magic_shield_block') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
     if (dmg > 0 || pr.persistentOnHit?.length) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
+      const targetUnit = combatants.find((c) => c.id === targetId);
+      if (targetUnit) {
+        const reactDmgType = resolveMainDamageType(pr.damageType ?? 'slashing', packets);
+        const reactCols = vfxColorForDamageType(reactDmgType);
+        spawnVfx(
+          {
+            kind: 'damage_icons',
+            fromX: attacker?.x ?? targetUnit.x,
+            fromY: attacker?.y ?? targetUnit.y,
+            toX: targetUnit.x,
+            toY: targetUnit.y,
+            color: reactCols.primary,
+            secondaryColor: reactCols.secondary,
+            damageType: reactDmgType,
+            affectedCells: cellsForCombatant(targetUnit),
+            isCrit: Boolean(pr.isCrit),
+            diceCount: pr.diceCount ?? effectiveVfxDiceCount(1, Boolean(pr.isCrit)),
+          },
+          pr.isCrit ? 860 : 760
+        );
+      }
       applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true });
     } else if (accept) {
       playSfx('shieldBlock');
@@ -3441,16 +3619,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if(!disruption.success){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});return;}
             const candidates=monsterSpellPlan.targets;
             const area=monsterSpellPlan.area;
-            if(area){const col=vfxColorForDamageType(spell.damageType??'force');spawnVfx({kind:area.shape==='cone'?'spell_cone':area.shape==='line'?'spell_line':'spell_burst',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:area.aim.x,toY:area.aim.y,color:col.primary,secondaryColor:col.secondary,radiusFt:area.sizeFt},880);}
+            const enemySpellHasDamage = Boolean(spell.damageFormula || spell.damageComponents?.length || spell.damageType);
+            const enemySpellBaseDice = enemySpellHasDamage ? countSpellDice(spell) : 1;
+            if(area){
+              const enemySpellDmgType = enemySpellHasDamage ? resolveMainDamageType(spell.damageType ?? 'force') : undefined;
+              const col=vfxColorForDamageType(enemySpellDmgType ?? 'force');
+              const waveOrigin = area.shape === 'burst' ? area.origin : vfxFootprintCenter(activeCombatant);
+              const waveCells = enemySpellHasDamage ? buildAreaWaveCells(area.shape, area.cells, waveOrigin) : undefined;
+              spawnVfx({kind:enemySpellHasDamage?'damage_icons':area.shape==='cone'?'spell_cone':area.shape==='line'?'spell_line':'spell_burst',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:area.aim.x,toY:area.aim.y,color:col.primary,secondaryColor:col.secondary,radiusFt:area.sizeFt,...(enemySpellHasDamage?{damageType:enemySpellDmgType,affectedCells:waveCells,diceCount:enemySpellBaseDice}:{})},800);
+            }
             const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
             const notes:string[]=[];
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
             const caster=activeCombatant;
             const spellTasks:HeroCheckTask[]=[];
             for(const pc of candidates){
-              if(isImmuneToSpell(pc,spell,caster.id,encounter.id)){notes.push(pc.name+' temporarily immune');continue;}
+              if(isImmuneToSpell(pc,spell,caster.id,encounter.id)){spawnImmunityOverlay(pc);spawnFloat(pc.x,pc.y,'IMMUNE','miss');notes.push(pc.name+' temporarily immune');continue;}
               const immunities=spellEffectImmunity(pc,spell);
-              if(immunities.length){notes.push(pc.name+' immune ('+immunities.join(', ')+')');continue;}
+              if(immunities.length){spawnImmunityOverlay(pc);spawnFloat(pc.x,pc.y,'IMMUNE','miss');notes.push(pc.name+' immune ('+immunities.join(', ')+')');continue;}
               const vis=getTargetVisibilityState(caster,pc,encounter,tileMap,lightSources,darknessZones);
               if(!area&&vis.flatCheckDC&&rollD20()<vis.flatCheckDC){notes.push(pc.name+' missed (flat check)');continue;}
               const save=spell.saveType??'will';
@@ -3466,13 +3652,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   packets=scaleSpellAttackPackets(spellPackets,deg);
                 }else{
                   deg=saveOf(nat).degree;
+                  spawnSaveOverlay(pc,deg,save);
                   saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:caster.id,casterLevel:caster.level,targetId:pc.id});
                   packets=saveOutcome.packets;
                 }
                 const damage=packets.reduce((sum,p)=>sum+p.amount,0);
                 const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
-                if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{packets,persistent,magical:true,attackerId:caster.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
-                if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){const conditions=saveOutcome.conditions;setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,conditions),spell,deg,caster.id,encounter.id):c));}
+                const isSpellCrit = spell.isSpellAttack ? deg === 'criticalSuccess' : deg === 'criticalFailure';
+                if(!area&&(damage>0||persistent.length)){
+                  const mainType = resolveMainDamageType(spell.damageType ?? 'force', packets);
+                  const mainCol = vfxColorForDamageType(mainType);
+                  spawnVfx({kind:'damage_icons',fromX:caster.x,fromY:caster.y,toX:pc.x,toY:pc.y,color:mainCol.primary,secondaryColor:mainCol.secondary,damageType:mainType,affectedCells:cellsForCombatant(pc),isCrit:isSpellCrit,diceCount:effectiveVfxDiceCount(enemySpellBaseDice,isSpellCrit)},isSpellCrit?860:760);
+                }
+                if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',isSpellCrit,spell.name,{packets,persistent,magical:true,attackerId:caster.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
+                if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){
+                  const conditions=saveOutcome.conditions;
+                  if(conditions.some(condition=>Boolean(explicitConditionImmunity(pc,condition))))spawnImmunityOverlay(pc);
+                  setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,conditions),spell,deg,caster.id,encounter.id):c));
+                }
                 notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)');
               };
               const nat=rollD20();
@@ -3517,10 +3714,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const victims = combatants.filter(
               (c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some((k) => affectedCells.has(k))
             );
-            const abCol = vfxColorForDamageType(ab.damageType ?? 'fire');
+            const abDmgType = resolveMainDamageType(ab.damageType ?? 'fire');
+            const abCol = vfxColorForDamageType(abDmgType);
+            const abWaveOrigin = shape === 'burst' ? origin : vfxFootprintCenter(activeCombatant);
+            const abWaveCells = buildAreaWaveCells(shape, affectedCells, abWaveOrigin);
+            const abDiceCount = Math.max(1, countFormulaDice(ab.damageFormula));
             spawnVfx(
               {
-                kind: shape === 'cone' ? 'spell_cone' : shape === 'line' ? 'spell_line' : 'spell_burst',
+                kind: 'damage_icons',
                 fromX: activeCombatant.x,
                 fromY: activeCombatant.y,
                 toX: shape === 'cone' || shape === 'line' ? aimPoint.x : origin.x,
@@ -3528,8 +3729,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 color: abCol.primary,
                 secondaryColor: abCol.secondary,
                 radiusFt,
+                damageType: abDmgType,
+                affectedCells: abWaveCells,
+                diceCount: abDiceCount,
               },
-              880
+              800
             );
             focusActionAndReturn(
               [{ x: activeCombatant.x, y: activeCombatant.y }, { x: origin.x, y: origin.y }, ...victims.map((v) => ({ x: v.x, y: v.y }))],
@@ -3548,6 +3752,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
               aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
               const deg=saveOf(n).degree;
+              spawnSaveOverlay(pc,deg,saveKey);
               if(ab.frequency&&ab.conditionApplied&&(deg==='failure'||deg==='criticalFailure'))conditionVictimIds.push(pc.id);
               const base = sharedAbilityDamage;
               const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
@@ -3637,6 +3842,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               runChecksWithHeroPoints([{pc,label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
               const {total:saveMod,degree:deg}=debuffSaveOf(nat);
               const failed = deg === 'failure' || deg === 'criticalFailure';
+              spawnSaveOverlay(pc, deg, ab.saveType ?? 'will');
               spawnVfx(
                 {
                   kind: 'debuff_pulse',

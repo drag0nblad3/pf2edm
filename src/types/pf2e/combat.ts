@@ -574,6 +574,7 @@ export interface PendingReaction {
   attackTotal?: number;
   targetAC?: number;
   isCrit?: boolean;
+  diceCount?: number;
   degree?: DegreeOfSuccess;
   attackSummary?: string;
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
