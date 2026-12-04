@@ -20,6 +20,7 @@ import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,st
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
 import { applyCombatDamage } from './combatDamage';
+import { mitigationEventFields } from '../combat/attackVfx';
 import { groupDamage } from '../../damagePackets';
 import { mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree } from '../resolution/checks';
@@ -175,7 +176,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const preview=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
  const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness})}};
  const before=state.find(c=>c.id===plan.targetId)?.currentHp??0,after=preview.state.find(c=>c.id===plan.targetId)?.currentHp??0;
- return {changes:[change],events:[event(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,before-after)})],state:preview.state,trace:[]};
+ return {changes:[change],events:[event(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,before-after),...mitigationEventFields(preview.mitigation)})],state:preview.state,trace:[]};
 }
 export interface PendingStrikeCheck {
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fortune:boolean;heroPoints:number;

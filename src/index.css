@@ -344,6 +344,277 @@
   animation: vfxFadeTrail 0.95s ease-out forwards;
 }
 
+@keyframes vfxTileFlash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.36;
+  }
+  45% {
+    opacity: 0.24;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.vfx-tile-flash {
+  animation: vfxTileFlash 0.72s ease-out both;
+}
+
+@keyframes vfxIconPopFade {
+  0% {
+    opacity: 0;
+    transform: scale(0.32);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.vfx-icon-pop-fade {
+  animation: vfxIconPopFade 0.74s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vfxIconPopFadeCrit {
+  0% {
+    opacity: 0;
+    transform: scale(0.26);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.28);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.vfx-icon-pop-fade-crit {
+  animation: vfxIconPopFadeCrit 0.86s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vfxIconPopShrink {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  36% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  88% {
+    opacity: 0.96;
+    transform: scale(0.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+.vfx-icon-pop-shrink {
+  animation: vfxIconPopShrink 0.84s cubic-bezier(0.22, 0.9, 0.35, 1) both;
+}
+
+@keyframes vfxIconPopFadeMassive {
+  0% {
+    opacity: 0;
+    transform: scale(0.22);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.26);
+  }
+  34% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  52% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.vfx-icon-pop-fade-massive {
+  animation: vfxIconPopFadeMassive 0.96s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vfxImpactFlash {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  16% {
+    opacity: 0.95;
+    transform: scale(1.22);
+  }
+  48% {
+    opacity: 0.16;
+    transform: scale(1.38);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.52);
+  }
+}
+
+.vfx-impact-flash {
+  animation: vfxImpactFlash 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vfxImpactRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  18% {
+    opacity: 0.95;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.58);
+  }
+}
+
+.vfx-impact-ring {
+  animation: vfxImpactRing 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vfxImpactRingOuter {
+  0% {
+    opacity: 0;
+    transform: scale(0.42);
+  }
+  20% {
+    opacity: 0.92;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.92);
+  }
+}
+
+.vfx-impact-ring-outer {
+  animation: vfxImpactRingOuter 0.74s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vfxIconShake {
+  0% {
+    transform: translate(0, 0);
+  }
+  10% {
+    transform: translate(-2.8px, 1.8px);
+  }
+  20% {
+    transform: translate(2.8px, -2px);
+  }
+  30% {
+    transform: translate(-2.2px, -1.6px);
+  }
+  42% {
+    transform: translate(2px, 1.5px);
+  }
+  56% {
+    transform: translate(-1.2px, 0.8px);
+  }
+  70%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+.vfx-icon-shake {
+  animation: vfxIconShake 0.42s ease-out both;
+}
+
+@keyframes vfxIconShakeHeavy {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  8% {
+    transform: translate(-4.8px, 3px) rotate(-4deg);
+  }
+  16% {
+    transform: translate(4.8px, -3.2px) rotate(4deg);
+  }
+  25% {
+    transform: translate(-4px, -2.6px) rotate(-3deg);
+  }
+  35% {
+    transform: translate(3.6px, 2.8px) rotate(3deg);
+  }
+  46% {
+    transform: translate(-2.8px, 1.8px) rotate(-2deg);
+  }
+  58% {
+    transform: translate(2px, -1.4px) rotate(1.5deg);
+  }
+  70% {
+    transform: translate(-1px, 0.8px) rotate(-0.6deg);
+  }
+  82%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+.vfx-icon-shake-heavy {
+  animation: vfxIconShakeHeavy 0.56s ease-out both;
+}
+
+@keyframes vfxOverlayPop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.76);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(0) scale(1.06);
+  }
+  28% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  74% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+  }
+}
+
+.vfx-overlay-pop {
+  animation: vfxOverlayPop 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-combat-float,
   .vfx-banner-pop,
@@ -353,7 +624,18 @@
   .vfx-ring-expand,
   .vfx-impact-delayed,
   .vfx-heal-rise,
-  .vfx-fade-trail {
+  .vfx-fade-trail,
+  .vfx-tile-flash,
+  .vfx-icon-pop-fade,
+  .vfx-icon-pop-fade-crit,
+  .vfx-icon-pop-fade-massive,
+  .vfx-icon-pop-shrink,
+  .vfx-impact-flash,
+  .vfx-impact-ring,
+  .vfx-impact-ring-outer,
+  .vfx-icon-shake,
+  .vfx-icon-shake-heavy,
+  .vfx-overlay-pop {
     animation: none;
     opacity: 1;
   }
