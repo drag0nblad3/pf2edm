@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'tests/integration-battle-medicine-immunity.test.ts'
       - 'src/lib/campaignExploration.ts'
       - 'src/lib/rules/exploration/squeeze.ts'
       - 'src/components/ExplorationMapBoard.tsx'
@@ -29,6 +31,8 @@ on:
     branches: [main, integration/agent-a-general-feat-acquisition]
     paths:
       - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'tests/integration-battle-medicine-immunity.test.ts'
       - 'src/lib/campaignExploration.ts'
       - 'src/lib/rules/exploration/squeeze.ts'
       - 'src/components/ExplorationMapBoard.tsx'
@@ -66,3 +70,4 @@ jobs:
       - run: bun test tests/rest-tracking.test.ts
       - run: bun tests/rules-contextual-feat-modifiers.test.ts
       - run: bun tests/campaign-exploration.test.ts
+      - run: bun tests/integration-battle-medicine-immunity.test.ts

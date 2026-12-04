@@ -1033,7 +1033,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   // ---------- Exploration Node Handlers ----------
   const handleInspectHotspot = (scene: ExplorationScene, hsId: string, useAssurance=false) => {
     const hs = scene.hotspots.find((h) => h.id === hsId);
-    const assurance = hs&&useAssurance ? resolveExplorationAssurance(hs,party,selectedPcId) : undefined;
+    const assurance = hs&&useAssurance ? resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId) : undefined;
     if(useAssurance&&!assurance)return;
     const check = assurance??(hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined);
     const actor = check?.actor ?? activePc;
@@ -1937,7 +1937,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 sceneTitle={currentNode.title}
                 location={currentNode.location}
                 mapConfig={currentNode.mapConfig}
-                party={party}
+                party={party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp}))}
                 activePc={activePc}
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
@@ -2117,7 +2117,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 {currentNode.hotspots.filter(hs => !hs.utilitySpell&&!hs.squeeze).map((hs) => {
                   const res = hotspotResults[hs.id];
                   const check = resolveExplorationCheck(hs, party, selectedPcId);
-                  const assurance=resolveExplorationAssurance(hs,party,selectedPcId);
+                  const assurance=resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId);
                   const actor = check?.actor ?? activePc;
                   const mod = check?.modifier ?? 0;
                   return (
@@ -2987,8 +2987,8 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 }
               }
               advanceClockWithFatigue(Math.max(10,Math.ceil(payload.rounds/10)), `Combat: ${currentNode.encounter.title}.`);
-               if(payload.battleMedicineTimedExpiryRounds)setRestClock(clock=>settleBattleMedicineClock(clock,restClock.totalMinutes,payload.battleMedicineTimedExpiryRounds!));
               navigateToNode(currentNode.nextNodeId);
+              if(payload.battleMedicineTimedExpiryRounds)setRestClock(clock=>settleBattleMedicineClock(clock,restClock.totalMinutes,payload.battleMedicineTimedExpiryRounds!));
               const nextNode = session.nodes[currentNode.nextNodeId];
               const nextRules = nextNode ? resolveNodeRestRules(nextNode) : null;
               if (
