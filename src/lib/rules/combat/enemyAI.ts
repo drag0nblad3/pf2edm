@@ -185,7 +185,7 @@ export function decideEnemyAction(
   const pike=reviewedBosunPike(enemy);
   if(pike&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0){
     const fist=reviewedBosunFist(enemy);
-    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=pike.reachFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    const target=sortedByDist.find(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,pike))&&!checkCreatureLine(enemy,pc,tileMap,meleeReachFt(enemy,pike),true).blocked);
     if(target){
       // Prefer reposition against a flanked target; otherwise follow up with
       // the exact fist if supported. Board performs authoritative preflight.
@@ -256,7 +256,7 @@ export function decideEnemyAction(
         const hasLos = !checkCreatureLine({...enemy,x:cx,y:cy,zFt:cz},nearestPc,tileMap).blocked;
         score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - 30);
       } else {
-        if (d <= reach) {
+        if (withinCreatureReach({...enemy,x:cx,y:cy,zFt:cz},nearestPc,reach)) {
           score += 50;
           const virtualEnemy = { ...enemy, x: cx, y: cy, zFt: cz };
           if (isFlankedBy(nearestPc, virtualEnemy, allCombatants)) {
@@ -275,7 +275,7 @@ export function decideEnemyAction(
       const currentScore =
         enemy.tactics === 'ranged_skirmisher' && rangedWeapon
           ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - 30)
-          : -distToNearest + (distToNearest <= reach ? 50 : 0);
+          : -distToNearest + (withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
       if (bestCell.score > currentScore + 2) {
         return { type: flight?'fly':'move', destX: bestCell.x, destY: bestCell.y };
       }
