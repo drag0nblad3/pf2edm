@@ -885,7 +885,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       presentedReceipts:presentedPilotReceipts.current,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
     try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills);setCheckpointWarning('');}
     catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
-  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
+  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
 
   const spawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => {
     const id = `ft-${Date.now()}-${Math.random()}`;
