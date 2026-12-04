@@ -1,6 +1,6 @@
 import type { CampaignState, CharacterSheet } from '../../../types/pf2e';
 import { exactGeneralFeat, generalFeatSlots } from '../../generalFeatSlots';
-import { GENERAL_PILOT_SOURCES, INITIATIVE_PILOT_ROOT } from './reviewedGeneralPilotRegistry';
+import { REVIEWED_GENERAL_PILOT_SOURCES, INITIATIVE_PILOT_ROOT } from './reviewedGeneralPilotRegistry';
 import { collectStampedFeatSources, featSelectionKey, type ReviewedFeatAcquisition } from './persistedFeatSources';
 import type { ReviewedInitiativeAuthority } from './reviewedInitiativeReplacement';
 
@@ -22,7 +22,7 @@ type CampaignScope=Pick<CampaignState,'id'|'roster'|'reviewedGeneralAcquisitions
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function validRecord(record:unknown,campaign:CampaignScope):record is CampaignGeneralAcquisition{
  if(!object(record)||record.version!==1||record.campaignId!==campaign.id||typeof record.characterId!=='string'||
-    !Array.isArray(record.approvals)||!record.approvals.length||record.approvals.length>GENERAL_PILOT_SOURCES.length)return false;
+    !Array.isArray(record.approvals)||!record.approvals.length||record.approvals.length>REVIEWED_GENERAL_PILOT_SOURCES.length)return false;
  if(!Array.isArray(campaign.roster)||campaign.roster.some(c=>!object(c)))return false;
  const owners=campaign.roster.filter(c=>c.id===record.characterId);
  if(owners.length!==1)return false;
@@ -42,7 +42,7 @@ function validRecord(record:unknown,campaign:CampaignScope):record is CampaignGe
  for(const raw of record.approvals){
    if(!object(raw)||typeof raw.documentId!=='string'||typeof raw.revision!=='string'||typeof raw.fingerprint!=='string'||
      typeof raw.acquisitionId!=='string'||typeof raw.selectionKey!=='string'||raw.ownerId!==sheet.id)return false;
-   const source=GENERAL_PILOT_SOURCES.find(s=>s.documentId===raw.documentId);
+   const source=REVIEWED_GENERAL_PILOT_SOURCES.find(s=>s.documentId===raw.documentId);
    const reviewed=exactGeneralFeat(raw.documentId);
    if(!source||!reviewed||source.revision!==raw.revision||source.fingerprint!==raw.fingerprint||
       reviewed.revision!==source.revision||seenDocuments.has(source.documentId))return false;
@@ -53,7 +53,7 @@ function validRecord(record:unknown,campaign:CampaignScope):record is CampaignGe
    const feats=sheet.feats.filter(f=>f.name===reviewed.name);
    if(feats.length!==1)return false;
    const feat=feats[0];
-   if(feat.category!=='General'||feat.actions!==(source.documentId===INITIATIVE_PILOT_ROOT.source.id?'passive':'reaction')||
+   if(feat.category!=='General'||feat.actions!==reviewed.actionType||
      feat.level!==slot.level||feat.slot!==slot.label||feat.sourceBook!==reviewed.sourceBook||
      sheet.feats.filter(f=>f.slot===slot.label).length!==1||
      featSelectionKey(feat)!==raw.selectionKey||
