@@ -162,3 +162,12 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(gear.getExpectedWealthGp(5), 270);
   assert.equal(gear.getMaxStrikingDiceAtLevel(4), 2);
 }
+
+// Starstone relationship rewards must not leak to other campaign stories.
+{
+  const { starstoneSessionNpcTies } = await import('../src/data/campaigns/starstone/sessionNpcTies');
+  assert.ok(starstoneSessionNpcTies(original, 1, []).some(tie => tie.includes('Ambrus Valsin')));
+  assert.deepEqual(starstoneSessionNpcTies(custom, 1, ['valsin_impressed', 's4_dalen_loyal']), []);
+  const unknown = { ...original, campaignDefinitionId: 'another-story' };
+  assert.deepEqual(starstoneSessionNpcTies(unknown, 1, ['valsin_impressed']), []);
+}
