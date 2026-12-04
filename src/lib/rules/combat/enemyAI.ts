@@ -1,6 +1,8 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
+import {npcThrownKind,reviewedNpcThrown,reviewedBoneMelee,type NpcThrownKind} from '../integration/npcCreatureProfiles';
+import {npcThrownStockIssue,npcThrownDrawIssue} from '../integration/npcThrownWeapons';
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
 import {hasReviewedPackScent,reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
@@ -36,7 +38,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'draw-thrown' | 'heft-crate' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -47,6 +49,7 @@ export interface EnemyDecision {
   commandMode?:BosunCommandMode;
   crateThrow?:CrateThrow;
   pounce?:PounceSelection;
+  thrownKind?:NpcThrownKind;
 }
 
 /**
@@ -142,9 +145,9 @@ export function decideEnemyAction(
     }
   }
 
-  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&(!reviewedBoneMelee(enemy,w)||reviewedNpcThrown(enemy,'dagger')?.loaded===true)).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
   const meleeWeapon = meleeWeapons[0];
-  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&w.id!==DOCKHAND_BOTTLE_ID&&w.id!==GUARD_CROSSBOW_ID);
+  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&w.id!==DOCKHAND_BOTTLE_ID&&w.id!==GUARD_CROSSBOW_ID&&!npcThrownKind(w.id));
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
   const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
 
@@ -221,6 +224,15 @@ export function decideEnemyAction(
       if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
       if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
     }
+  }
+
+  if(round!==undefined&&enemy.attacksThisTurn<2&&!npcRangedThreat(enemy,allCombatants,tileMap))for(const kind of ['javelin','dagger'] as const){
+    const w=reviewedNpcThrown(enemy,kind),clock={encounterId:encounter.id,round};
+    if(!w||npcThrownStockIssue(enemy,kind,clock))continue;
+    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=w.rangeIncrementFt!*2&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    if(!target)continue;
+    if(w.loaded===true)return {type:'strike',targetId:target.id,weapon:w};
+    if(enemy.actionsRemaining>=2&&!npcThrownDrawIssue(enemy,kind,allCombatants,clock,tileMap))return {type:'draw-thrown',thrownKind:kind};
   }
 
   // Reload ranged weapon even if repositioning or preparing for next round

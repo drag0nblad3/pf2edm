@@ -758,3 +758,28 @@ assert.equal(applyCombatDamage([ferocious],{targetId:scrapper.id,rawDamage:99,da
 const woundedOrc={...scrapper,conditions:[{name:'Wounded' as const,value:3}]};
 assert.equal(applyCombatDamage([woundedOrc],{targetId:scrapper.id,rawDamage:99,damageType:'slashing'},scrapper.id,()=>1).state[0].defeated,true);
 console.log('Scrapper Ferocity and Scavenger Rugged Travel passed.');
+
+import {reviewedNpcThrown,npcThrownProfiles,BONE_MELEE_DAGGER} from '../src/lib/rules/integration/npcCreatureProfiles';
+import {npcDrawThrownRequest,npcThrownStockIssue} from '../src/lib/rules/integration/npcThrownWeapons';
+for(const [name,kind] of [['Orc Scrapper','javelin'],['Bone Scavenger','dagger']] as const){
+ const a={...defenseActor(name),x:1,y:1,actionsRemaining:3,attacksThisTurn:0},t={...guardTarget,x:3,y:1,ac:99};
+ const g={encounter:packEncounter,tileMap:packTiles,strike:{...pounceG.strike,encounter:packEncounter,tileMap:packTiles,turnOwnerId:a.id}};
+ const w=reviewedNpcThrown(a,kind)!;assert.ok(w);
+ let snap=initialCombatantSnapshot([a,t]);
+ for(let n=0;n<npcThrownProfiles[kind].quantity;n++){
+  if(n){
+   snap=initialCombatantSnapshot(snap.state.map(c=>c.id===a.id?{...c,actionsRemaining:3}:c));
+   const drawn=dispatchCombatAction(snap,npcDrawThrownRequest('draw-'+n,a.id,kind),snap.revision,g,{next:()=>0});
+   assert.ok(drawn.route.route==='resolver'&&drawn.route.result.status==='completed',JSON.stringify(drawn.route));
+   snap=drawn.snapshot;
+  }
+  const result=dispatchCombatAction(snap,strikeRequest('throw-'+n,a.id,t.id,w.id),snap.revision,g,{next:()=>0});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  snap=JSON.parse(JSON.stringify(result.snapshot));
+  const current=snap.state.find(c=>c.id===a.id)!;
+  assert.equal(reviewedNpcThrown(current,kind)?.loaded,false);
+  if(kind==='dagger')assert.equal(current.weapons.find(w=>w.id===BONE_MELEE_DAGGER)?.loaded,false);
+ }
+ assert.ok(npcThrownStockIssue(snap.state.find(c=>c.id===a.id)!,kind,{encounterId:packEncounter.id,round:1}));
+}
+console.log('Finite Scrapper javelin and Scavenger dagger stock and native throws passed.');

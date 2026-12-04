@@ -27,6 +27,8 @@ import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } 
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
+import {npcThrownKind} from '../lib/rules/integration/npcCreatureProfiles';
+import {NPC_DRAW_THROWN,npcDrawThrownRequest} from '../lib/rules/integration/npcThrownWeapons';
 import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
@@ -637,6 +639,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
       }
+      else if(receipt.request.actionId===NPC_DRAW_THROWN){
+        pushLog({actorName:actor.name,side:actor.side,action:'Draw Weapon (1◆)',detail:'Draws another carried weapon.'});
+      }
       else if(receipt.request.actionId===PACK_SEEK){
         pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
       }
@@ -1013,7 +1018,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
-    if(weapon.id===DOCKHAND_BOTTLE_ID||weapon.id===GUARD_CROSSBOW_ID)return false;
+    if(weapon.id===DOCKHAND_BOTTLE_ID||weapon.id===GUARD_CROSSBOW_ID||npcThrownKind(weapon.id))return false;
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
@@ -3335,6 +3340,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if(decision.type==='heft-crate'&&decision.crateThrow){
         if(!dispatchBoardTransaction(heftCrateRequest('board:heft-crate:'+(++pilotSequence.current),activeCombatant.id,decision.crateThrow),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='draw-thrown'&&decision.thrownKind){
+        if(!dispatchBoardTransaction(npcDrawThrownRequest('board:npc-draw:'+(++pilotSequence.current),activeCombatant.id,decision.thrownKind),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='draw-bottle'){
         if(!dispatchBoardTransaction(dockhandBottleDrawRequest('board:draw-bottle:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;

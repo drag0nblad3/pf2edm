@@ -1,3 +1,5 @@
+import {npcThrownKind,reviewedNpcThrown,reviewedBoneMelee} from './npcCreatureProfiles';
+import {npcThrownStockIssue,spendNpcThrown} from './npcThrownWeapons';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,spendGuardBolt,npcRangedThreat} from './guardWeapons';
 import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,spendDockhandBottle} from './dockhandBottle';
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
@@ -46,13 +48,15 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
  if(w.id===DOCKHAND_BOTTLE_ID&&(mode!=='ordinary'||reviewedDockhandBottle(a)?.loaded!==true||bottleStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Drawn Bottle or carried stock unavailable'];
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
+ const thrown=npcThrownKind(w.id);
+ if(thrown&&(mode!=='ordinary'||reviewedNpcThrown(a,thrown)?.loaded!==true||npcThrownStockIssue(a,thrown,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Drawn carried weapon unavailable'];
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary');
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&geometry.turnOwnerId!==(a.companionKind==='eidolon'?a.masterCombatantId:a.id))return ['Not the acting turn'];
  if(mode==='reaction'&&(!reactionPaid&&!canOfferReaction(a)||cannotAct(a)))return ['Reaction unavailable'];
  if((w.attackEffects?.length&&!reviewedWolfJaws(a,w))||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
- if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||w.id===DOCKHAND_BOTTLE_ID)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
- if(!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&w.traits.some(v=>! /^(agile|finesse|unarmed|nonlethal|forceful|sweep|backswing|backstabber|reach(?: \d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile [bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
+ if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||w.id===DOCKHAND_BOTTLE_ID||thrown)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
+ if(!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!reviewedBoneMelee(a,w)&&w.traits.some(v=>! /^(agile|finesse|unarmed|nonlethal|forceful|sweep|backswing|backstabber|reach(?: \d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile [bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
@@ -94,6 +98,11 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor?.shield||actor.shieldHeld===false||isShieldBroken(actor.shield)||hasCondition(actor,'Shield Raised'))throw Error('Shield unavailable');
    return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})}:c);
+ }
+ if(change.type==='strike.npc-throw'){
+   const a=state.find(c=>c.id===change.entityId),kind=d.kind;
+   if(!a||(kind!=='dagger'&&kind!=='javelin')||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid NPC throw');
+   const next=spendNpcThrown(a,kind,{encounterId:d.encounterId,round:d.round});return state.map(c=>c.id===a.id?next:c);
  }
  if(change.type==='strike.guard-bolt'){
    const actor=state.find(c=>c.id===change.entityId);
@@ -195,6 +204,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  };
  if(mode==='reaction'){if(!options.reactionPaid)append('strike.reaction',attacker.id,{});}
  else if(!options.deferMap)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
+ const thrown=npcThrownKind(weaponId);
+ if(thrown)append('strike.npc-throw',attacker.id,{kind:thrown,encounterId:geometry.encounter.id,round:geometry.round});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(weaponId===DOCKHAND_BOTTLE_ID)append('strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0});

@@ -1,10 +1,13 @@
 import type {Combatant} from '../../../types/pf2e';
+import {npcThrownProfiles,BONE_MELEE_DAGGER} from './npcCreatureProfiles';
 import {validateAbilityResourceState,type AbilityFrequency} from './abilityResources';
 
 /** Starting quantities from the pinned source archive. Only combat-relevant
  * expendables are represented. No NPC sheets, campaign inventory, price,
  * equipment transfers or automatic loot drops are generated here. */
 export const npcCombatStock={
+ javelin:npcThrownProfiles.javelin,
+ dagger:npcThrownProfiles.dagger,
  bottle:{parentId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',itemId:'lh7skf3SdSowZIzD',name:'Empty bottles',quantity:3,weaponId:'NQR9pSqVCQqJO0b7'},
  whiskey:{parentId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',itemId:'z1TGYF24OzHmgdjp',name:'Whiskey',quantity:1},
  bolt:{parentId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',itemId:'IHyqTYfxD95yGZQe',name:'Crossbow bolts',quantity:10,weaponId:'G5iBcxxzOecJApLi'},
@@ -35,6 +38,7 @@ export function npcCombatStockIssue(actor:Combatant,encounterId?:string,round?:n
   const w=actor.weapons.find(w=>w.id===s.weaponId);
   // Older saves may lack a newly reviewed weapon. Do not invent it.
   if(w&&row?.uses.length===s.quantity&&w.loaded===true)return 'Exhausted enemy stock cannot be loaded';
+  if(id==='dagger'&&w){const melee=actor.weapons.find(v=>v.id===BONE_MELEE_DAGGER);if(melee&&melee.loaded!==w.loaded)return 'Melee and thrown dagger readiness must agree';}
  }
 }
 /** Read-only DM view. Quantity includes a drawn bottle or loaded bolt.
