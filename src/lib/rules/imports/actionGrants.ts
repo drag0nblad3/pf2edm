@@ -31,9 +31,17 @@ const classTargets:Partial<Record<GrantedActionId,string>>={
 // A source action is represented by a basic executable action, not a new
 // SourceKind in the engine-neutral contract.
 const classNodes:GrantSource[]=classCatalog.nodes.map(n=>({...n,kind:n.kind as GrantSource['kind'],source:{...n.source,kind:n.kind==='action'?'basic':n.kind as 'class'|'feat',edition:n.source.edition as 'remaster'|'legacy'}}));
+function classGrantInventory(ownerId:string,className:string|undefined,level:number|undefined){
+ const root=className&&classNodes.find(n=>n.kind==='class'&&canonical(n.name)===canonical(className));
+ return expandGrantGraph(ownerId,root&&typeof level==='number'?[{sourceId:root.id,level}]:[],classNodes);
+}
 export function inheritedClassGrants(actor:GrantOwner){
- const root=actor.side==='pc'&&actor.className&&classNodes.find(n=>n.kind==='class'&&canonical(n.name)===canonical(actor.className!));
- return expandGrantGraph(actor.id,root&&typeof actor.level==='number'?[{sourceId:root.id,level:actor.level}]:[],classNodes);
+ return classGrantInventory(actor.id,actor.side==='pc'?actor.className:undefined,actor.level);
+}
+/** Source-backed direct class ownership, independent of worn gear. */
+export function classGrantsShieldBlock(className:string,level:number):boolean{
+ const result=classGrantInventory('class-progression-preview',className,level);
+ return !result.issues.length&&result.grants.some(g=>g.sourceId===classTargets['reaction:shield-block']);
 }
 const canonical=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
 export function collectActionGrants(actor:GrantOwner):ActionGrant[]{

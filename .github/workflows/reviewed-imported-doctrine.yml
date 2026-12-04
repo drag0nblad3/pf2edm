@@ -1,0 +1,22 @@
+name: Reviewed imported doctrine
+on:
+  pull_request:
+    paths:
+      - 'src/lib/pathbuilderParser.ts'
+      - 'src/types/pf2e.ts'
+      - 'src/components/RosterManager.tsx'
+      - 'tests/integration-imported-doctrine.test.ts'
+      - '.github/workflows/reviewed-imported-doctrine.yml'
+  push:
+    branches: [main, integration/agent-a-imported-doctrine]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  imported-doctrine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-imported-doctrine.test.ts
