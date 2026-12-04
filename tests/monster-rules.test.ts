@@ -82,3 +82,55 @@ assert.deepEqual(explicitEffectTraitImmunities({immunities:['disease']},undefine
 assert.equal(explicitConditionImmunity({immunities:['poison']},{name:'Sickened',value:2}),undefined,'condition does not prove poison origin');
 assert.equal(explicitConditionImmunity({immunities:['mental']},{name:'Frightened',value:1}),undefined,'condition does not prove mental origin');
 console.log('Exact creature condition and trait immunities passed.');
+
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {expectedMonsterSaveRoots,monsterSaveOwnershipIssue} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {resolveReviewedMonsterDamage} from '../src/lib/rules/imports/monsterDamageDefenses';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+const defenseEncounter=(name:string,flag=false):CombatEncounterData=>({
+ id:'defense',title:'Defense fixture',subtitle:'test',description:'test',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,
+ ambientLight:'bright',terrainTiles:[],pcSpawns:[],enemies:[enemy(name)],
+ flagEffects:flag?[{flag:'suppress',description:'Fixture',effectType:'remove_construct_resistance'}]:[]
+});
+const defenseActor=(name:string,flags:string[]=[],flag=false)=>initializeCombatants([],defenseEncounter(name,flag),flags).find(a=>a.side==='enemy')!;
+const shadow=defenseActor('Shadow'),automaton=defenseActor('Stalker Automaton'),soldier=defenseActor('Clockwork Soldier');
+const mundane={magical:false,ghostTouch:false,materials:[]};
+const magic={magical:true,ghostTouch:false,materials:[]};
+const one=(type:string,amount=15)=>[{type,amount}];
+const reviewed=(a:Combatant,type:string,ctx:Parameters<typeof resolveReviewedMonsterDamage>[2],amount=15)=>{
+ const result=resolveReviewedMonsterDamage(a,one(type,amount),ctx);
+ assert.ok(result,a.name+' '+type+' expected reviewed settlement');
+ return result.total;
+};
+assert.equal(reviewed(shadow,'fire',magic),10);
+assert.equal(reviewed(shadow,'slashing',mundane),5);
+assert.equal(reviewed(shadow,'slashing',{...magic,ghostTouch:true}),15);
+for(const type of ['force','vitality','spirit'])assert.equal(reviewed(shadow,type,undefined),15);
+assert.equal(resolveReviewedMonsterDamage(shadow,one('fire'),undefined),undefined,'unknown magic is not nonmagical');
+assert.equal(resolveReviewedMonsterDamage(shadow,one('fire'),{magical:true}),undefined,'unknown ghost touch is not false');
+assert.equal(resolveReviewedMonsterDamage(shadow,one('fire'),{ghostTouch:false}),undefined,'unknown magical light context stays unresolved');
+const mixed=resolveReviewedMonsterDamage(shadow,[{type:'fire',amount:12},{type:'cold',amount:8}],magic)!;
+assert.equal(mixed.total,15,'one application of broad resistance per effect');
+assert.equal(mixed.resistances.length,1);
+assert.equal(resolveReviewedMonsterDamage(shadow,[{type:'piercing',amount:15,precision:5}],mundane)?.total,0);
+assert.equal(reviewed(automaton,'slashing',mundane),10);
+assert.equal(reviewed(automaton,'slashing',{...mundane,materials:['adamantine']}),15);
+assert.equal(reviewed(soldier,'slashing',{...mundane,materials:['orichalcum']}),20);
+assert.equal(reviewed(soldier,'electricity',undefined),20);
+assert.equal(resolveReviewedMonsterDamage(soldier,one('slashing'),{magical:false}),undefined,'unknown material is not ordinary material');
+const suppressed=defenseActor('Clockwork Soldier',['suppress'],true);
+assert.equal(suppressed.monsterSaveRoot?.resistanceSuppressed,true);
+assert.equal(reviewed(suppressed,'slashing',mundane),15);
+assert.equal(reviewed(suppressed,'slashing',{...mundane,materials:['orichalcum']}),20);
+const expected=expectedMonsterSaveRoots(defenseEncounter('Clockwork Soldier',true).enemies,['suppress'],defenseEncounter('Clockwork Soldier',true).flagEffects);
+assert.equal(monsterSaveOwnershipIssue(suppressed,expected),undefined);
+assert.ok(monsterSaveOwnershipIssue({...suppressed,monsterSaveRoot:{...suppressed.monsterSaveRoot!,resistanceSuppressed:undefined}},expected));
+assert.equal(resolveReviewedMonsterDamage({...shadow,monsterSaveRoot:undefined},one('fire'),magic),undefined,'legacy remains inert');
+assert.equal(resolveReviewedMonsterDamage({...shadow,monsterSaveRoot:{...shadow.monsterSaveRoot!,revision:'old'}},one('fire'),magic),undefined);
+assert.equal(resolveReviewedMonsterDamage({...shadow,id:'other'},one('fire'),magic),undefined);
+assert.equal(resolveDamagePackets(shadow,one('fire'),undefined,magic).total,10);
+const hit=applyCombatDamage([shadow],{targetId:shadow.id,rawDamage:15,damageType:'fire',extra:{damageSource:magic}},undefined,()=>1);
+assert.equal(hit.damage,10);
+assert.equal(hit.state[0].currentHp,shadow.currentHp-10);
+console.log('Reviewed monster damage contexts, resistance exceptions, suppression and HP settlement passed.');
