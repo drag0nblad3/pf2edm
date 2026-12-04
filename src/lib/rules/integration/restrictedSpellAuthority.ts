@@ -1,13 +1,14 @@
 import type {Combatant,SpellcasterProfile} from '../../../types/pf2e';
 import {curriculumProgressionValid,isCurriculumChoice} from './curriculumResources';
 import {fontChoiceShapeValid} from './fontChoice';
+import {equalJson} from '../core/predicates';
 
 /** Expected profiles must come from independently authorized encounter inputs,
  * never from a restored snapshot. This port does not mint acquisition approval. */
 export type RestrictedSpellAuthority=ReadonlyMap<string,ReadonlyMap<number,Readonly<SpellcasterProfile>>>;
 export const hasRestrictedSpellCandidate=(sc:SpellcasterProfile|undefined)=>Boolean(sc&&(sc.curriculum!==undefined||sc.fontAcquisition!==undefined||
  Object.values(sc.preparedSlots??{}).some(list=>list.some(s=>s.curriculum))));
-const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const same=(a:unknown,b:unknown)=>a===undefined||b===undefined?a===b:equalJson(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)));
 /** All immutable casting data must be supplied by the campaign roster, not a
  * resumed session or checkpoint. Daily choices and expenditure are separate. */
 export function sameRestrictedSpellBaseline(a:SpellcasterProfile,b:SpellcasterProfile):boolean{

@@ -1,4 +1,6 @@
 import type {CharacterSheet,Combatant,SpellcasterProfile} from '../../../types/pf2e';
+import {refreshSlots} from '../../spellcasting';
+import {equalJson} from '../core/predicates';
 import {validateRestrictedSpellCampaign,type RestrictedSpellCampaignState} from './restrictedSpellJournal';
 import {hasRestrictedSpellCandidate,restrictedSpellCheckpointIssue,sameRestrictedSpellBaseline,validateRestrictedSpellProfile,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
 type Failure={ok:false;reason:string};
@@ -66,4 +68,72 @@ export function validateRestrictedSpellSettlement(actors:readonly Combatant[],au
   for(const id of authority.keys())if(!seen.has(id))return fail('missing-encounter-owner');
  }catch{return fail('malformed-encounter-settlement');}
  return {ok:true,spellcastersByPc:result};
+}
+
+/** Resume candidates using the current roster's immutable profile and the
+ * exact saved preparation/spend state. Never silently refresh a missing
+ * candidate on resume or accept a shifted caster index. A fresh session
+ * may explicitly refresh from the roster. Legacy caster reconciliation
+ * remains the host's responsibility; this result touches restricted owners
+ * only and returns the initial encounter-authority projection. */
+export function restoreRestrictedSessionCasters(campaign:RestrictedSpellCampaignState,
+ party:readonly CharacterSheet[],saved:Readonly<Record<string,readonly SpellcasterProfile[]>>|undefined,
+ mode:'new-session'|'resume'):
+ Failure|{ok:true;party:CharacterSheet[];authority:RestrictedSpellAuthority}{
+ const checked=validateRestrictedSpellCampaign(campaign);if(!checked.ok)return checked;
+ if(mode==='new-session'&&saved!==undefined)return fail('fresh-session-cannot-resume-progress');
+ if(mode==='resume'&&(!saved||typeof saved!=='object'||Array.isArray(saved)))return fail('missing-session-caster-progress');
+ try{
+  const live:CharacterSheet[]=[];
+  for(const sheet of party){
+   const expected=checked.authority.get('comb-pc-'+sheet.id);
+   const stored=saved?.[sheet.id];
+   if(mode==='resume'&&stored!==undefined&&!Array.isArray(stored))return fail('malformed-session-caster-progress');
+   if(mode==='resume'&&expected&&(!stored||stored.length!==sheet.spellcasters.length))return fail('missing-or-shifted-session-caster');
+   if(stored?.some((sc,i)=>hasRestrictedSpellCandidate(sc)&&!expected?.has(i)))return fail('unapproved-saved-caster');
+   const profiles=sheet.spellcasters.map((sc,i)=>{
+    if(!expected?.has(i))return sc;
+    if(mode==='new-session')return refreshSlots(sc);
+    const old=stored![i];
+    if(!old||!sameRestrictedSpellBaseline(old,sc))throw Error('stale-restricted-caster');
+    return {...sc,slotsUsed:copy(old.slotsUsed),preparedSlots:copy(old.preparedSlots),
+     preparedCantrips:old.preparedCantrips===undefined?undefined:copy(old.preparedCantrips),
+     curriculum:sc.curriculum?{...sc.curriculum,cantripName:old.curriculum!.cantripName}:undefined};
+   });
+   live.push({...sheet,spellcasters:profiles});
+  }
+  const authority=restrictedSpellSessionAuthority(campaign,live);
+  return authority.ok?{ok:true,party:live,authority:authority.authority}:authority;
+ }catch{return fail('invalid-session-caster-progress');}
+}
+
+/** Apply only the authorized caster indices to the current session profiles.
+ * Unrelated casters and characters are not copied from the encounter payload.
+ * The caller separately settles legacy caster resources and other results.
+ * Reject stale session baselines or preparations before any mutation. */
+export function mergeRestrictedSpellSettlement(party:readonly CharacterSheet[],actors:readonly Combatant[],
+ authority:RestrictedSpellAuthority):Failure|{ok:true;party:CharacterSheet[]}{
+ const settled=validateRestrictedSpellSettlement(actors,authority);if(!settled.ok)return settled;
+ try{
+  const seen=new Set<string>(),updated:CharacterSheet[]=[];
+  for(const sheet of party){
+   const id='comb-pc-'+sheet.id,expected=authority.get(id);
+   if(seen.has(id))return fail('duplicate-session-owner');seen.add(id);
+   if(!expected){updated.push(sheet);continue;}
+   const synthetic={id,side:'pc',sourceCharacterId:sheet.id,level:sheet.level,spellcasters:sheet.spellcasters} as Combatant;
+   if(restrictedSpellCheckpointIssue(synthetic,authority))return fail('stale-session-before-settlement');
+   const actual=settled.spellcastersByPc[sheet.id];
+   for(const [i,initial] of expected){
+    // Compare the exact initial spend as well: a second settlement or
+    // intervening resource edit must not overwrite the current session.
+    const current=sheet.spellcasters[i];
+    if(!equalJson(copy(current.slotsUsed),copy(initial.slotsUsed))||
+      !equalJson(copy(current.preparedSlots),copy(initial.preparedSlots))||
+      !actual?.[i])return fail('session-resources-changed-before-settlement');
+   }
+   updated.push({...sheet,spellcasters:sheet.spellcasters.map((sc,i)=>expected.has(i)?copy(actual[i]):sc)});
+  }
+  for(const id of authority.keys())if(!seen.has(id))return fail('missing-session-owner');
+  return {ok:true,party:updated};
+ }catch{return fail('malformed-session-settlement');}
 }
