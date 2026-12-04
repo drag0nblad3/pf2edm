@@ -26,7 +26,7 @@ import {
 } from './types/pf2e';
 import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
-import { sanitizeAndMigrateSlot } from './lib/campaigns/saveMigration';
+import { sanitizeAndMigrateSlot as migrateSlot } from './lib/campaigns/saveMigration';
 import { matchLootToConsumable } from './data/outfitterCatalog';
 import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
@@ -64,6 +64,11 @@ const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
 interface CampaignSlotStore {
   activeCampaignId: string;
   campaigns: CampaignState[];
+}
+
+// Browser-specific asset rebasing stays at the UI boundary; migration is headless-testable.
+function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false): CampaignState {
+  return migrateSlot(rebaseSavedAssets(parsed), index, preserveSessions);
 }
 
 function loadCampaignStore(): CampaignSlotStore {

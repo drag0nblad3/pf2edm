@@ -1,5 +1,4 @@
 import type { CampaignState } from '../../types/pf2e';
-import { rebaseSavedAssets } from '../assetPaths';
 import { createCampaignState } from '../../data/campaigns/factory';
 import { campaignDefinition } from '../../data/campaigns/definitions';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl, resolveRequestedTokenAsset } from '../../data/tokenAssets';
@@ -24,7 +23,6 @@ function deriveDefaultPartyName(campaign: CampaignState, index: number): string 
 }
 
 export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false, storage?: Pick<Storage, 'getItem'>): CampaignState {
-  parsed = rebaseSavedAssets(parsed);
   const freshDefaults = createCampaignState(campaignDefinition(parsed.campaignDefinitionId).id);
 
   const sanitizedRoster = parsed.roster.map((pc) => {
