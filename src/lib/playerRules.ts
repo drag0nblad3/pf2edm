@@ -132,6 +132,22 @@ export function rageDamageProfile(level:number,instinct:string,agile:boolean,mod
  else if(s.includes('giant')&&mode==='giant'){damage=level>=15?18:level>=7?10:6;}
  return {damage:agile?Math.floor(damage/2):damage,damageType};
 }
+/** Raging Intimidation (feats:XseJI9XhKNtZN8pv, Player Core 2).
+ * The rage trait on Demoralize comes from this acquired class feat, while
+ * the Intimidating Glare grant additionally requires trained Intimidation. */
+export function hasRagingIntimidation(actor:Pick<Combatant,'className'|'level'|'feats'>):boolean{
+ return actor.className?.trim().toLowerCase()==='barbarian'&&!!actor.feats?.some(f=>
+   f.name.trim().toLowerCase()==='raging intimidation'&&f.category==='Class'&&f.level<=actor.level);
+}
+export function ragingIntimidationGrantsGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
+ return hasRagingIntimidation(actor)&&(actor.skillRanks?.intimidation??0)>=2;
+}
+export function canDemoralizeWhileRaging(actor:Pick<Combatant,'conditions'|'className'|'level'|'feats'>):boolean{
+ return !actor.conditions.some(c=>c.name==='Raging')||hasRagingIntimidation(actor);
+}
+export function demoralizeHasIntimidatingGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
+ return ragingIntimidationGrantsGlare(actor)||!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating glare'&&f.level<=actor.level);
+}
 export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
 export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}
 

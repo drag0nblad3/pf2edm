@@ -17,6 +17,7 @@ import {
   WeaponGroup,
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
+import { ragingIntimidationGrantsGlare } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
@@ -404,6 +405,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
     };
   }
+
+  // Raging Intimidation grants a skill feat outside the selectable skill
+  // budget when the character actually meets its training prerequisite.
+  if(ragingIntimidationGrantsGlare({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined),skillRanks:{intimidation:skills.intimidation.profRank}}))
+    addFeat('Intimidating Glare','Feature',1,'Class feat grant: Raging Intimidation');
 
   // Spellcasting
   const tradition = resolveClassTradition(cls, draft.subclassName);
