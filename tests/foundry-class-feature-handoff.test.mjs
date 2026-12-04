@@ -274,3 +274,19 @@ test('option producer census preserves source, ordering, domain and unresolved r
  assert.equal(p.summary.disabledProducers,1);assert.equal(p.summary.dynamicOrMalformedProducers,1);
  assert.equal(p.summary.otherPotentialProducerOccurrences,1);assert.equal(p.inventoryComplete,false);
 });
+
+test('passive batch gap review counts unique roots and co-blockers without promoting readiness',async()=>{
+ const {analyzePassiveGaps}=await import('../scripts/foundry-passive-gap-review.mjs');
+ const readiness={runtimeBound:false,executable:false,verified:false};
+ const records=[['a',['no-compatible-handoff','unsupported-family:GrantItem','dependent-root']],['b',['no-compatible-handoff','unsupported-family:GrantItem']],['c',['unmapped-selector-domain']],['d',[]],['e',['no-compatible-handoff','no-structured-rule-evidence']]].map(([id,blockers])=>({id,blockers,readiness,status:blockers.length?'blocked':'complete-structured-handoff-candidate'}));
+ const map=new Map();for(const r of records)for(const b of r.blockers)map.set(b,(map.get(b)??0)+1);
+ const batch={schemaVersion:1,revision:'a'.repeat(40),records,summary:{passiveRoots:5,completeStructuredHandoffCandidates:1,blockedRoots:4,runtimeBound:0,executable:0,verified:0,blockers:[...map].map(([key,uniqueRoots])=>({key,uniqueRoots}))}};
+ const report=analyzePassiveGaps(batch),grant=report.ranked.find(x=>x.key==='unsupported-family:GrantItem');
+ assert.equal(grant.uniqueRoots,2);assert.equal(grant.soleSubstantiveBlockerRoots,1);
+ assert.deepEqual(grant.coBlockers,[{key:'dependent-root',uniqueRoots:1}]);
+ assert.ok(!report.ranked.some(x=>x.key==='no-compatible-handoff'));
+ assert.equal(report.bundles.reduce((n,x)=>n+x.uniqueRoots,0),4);
+ assert.equal(report.summary.executable,0);
+ assert.throws(()=>analyzePassiveGaps({...batch,records:[...records,records[0]]}),/Invalid passive root/);
+ assert.throws(()=>analyzePassiveGaps({...batch,summary:{...batch.summary,blockers:[]}}),/Blocker census/);
+});
