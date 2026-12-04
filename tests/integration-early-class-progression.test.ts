@@ -217,3 +217,26 @@ for(const level of [1,2,3]){
  }
 }
 console.log('Powerful Fist: class-specific baseline weapon die and native/import regressions passed.');
+
+ 
+// Raging Intimidation: acquired class feat, trained grant and live action
+// legality. Training is not required for the rage trait itself.
+import {canDemoralizeWhileRaging,demoralizeHasIntimidatingGlare,ragingIntimidationGrantsGlare} from '../src/lib/playerRules';
+const rageDraft=createRecommendedDraft('Barbarian',1);
+const rageSheet=buildCharacterSheetFromDraft({...rageDraft,selectedFeats:['Raging Intimidation'],trainedSkills:['intimidation'],freeArchetypeFeats:[],attachCompanion:false});
+assert.ok(rageSheet.feats.some(f=>f.name==='Raging Intimidation'));
+assert.ok(rageSheet.feats.some(f=>f.name==='Intimidating Glare'));
+const rageActor=initializeCombatants([rageSheet],speedEncounter,[]).find(c=>c.side==='pc');
+assert.ok(rageActor);
+const angry:Combatant={...rageActor,conditions:[{name:'Raging'}]};
+assert.equal(canDemoralizeWhileRaging(angry),true);
+assert.equal(ragingIntimidationGrantsGlare(angry),true);
+assert.equal(demoralizeHasIntimidatingGlare(angry),true);
+const noGlare={...angry,feats:angry.feats?.filter(f=>f.name!=='Intimidating Glare'),skillRanks:{...angry.skillRanks,intimidation:0 as const}};
+assert.equal(canDemoralizeWhileRaging(noGlare),true);
+assert.equal(demoralizeHasIntimidatingGlare(noGlare),false);
+const noFeat={...angry,feats:[]};
+assert.equal(canDemoralizeWhileRaging(noFeat),false);
+assert.equal(canDemoralizeWhileRaging({...noFeat,conditions:[]}),true);
+assert.equal(canDemoralizeWhileRaging({...angry,className:'Fighter'}),false);
+console.log('Raging Intimidation: conditional Intimidating Glare and Demoralize eligibility regressions passed.');
