@@ -27,6 +27,7 @@ import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } 
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
+import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
 import {projectBattlefieldTiles,HEFT_CRATE} from '../lib/rules/integration/battlefieldObjects';
 import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
 import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
@@ -4002,6 +4003,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       </div>
                     )}
                   </button>
+                  {dmMode && selectedTarget.side==='enemy' && npcCombatInventory(selectedTarget,encounter.id).length>0 && (
+                    <div className="text-[10px] font-mono mt-1 p-1.5 bg-[#11141B] rounded text-[#E5B85C]">
+                      <div className="font-semibold mb-0.5">DM: Encounter supplies</div>
+                      {npcCombatInventory(selectedTarget,encounter.id).map(item=><div key={item.id}>{item.name}: {item.remaining}/{item.quantity}{item.ready!==undefined?(item.ready?' · ready':' · stowed/unloaded'):''}</div>)}
+                    </div>
+                  )}
                   {dmMode && selectedTarget.side === 'enemy' && ((selectedTarget.manualReview?.length ?? 0)>0 || selectedTarget.abilities?.some(a=>a.type==='manual')) && (
                     <details className="text-xs text-[#E5B85C] mt-1 max-h-36 overflow-y-auto p-2 bg-[#11141B] rounded">
                       <summary>DM: published abilities and review notes</summary>

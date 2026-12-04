@@ -1,7 +1,8 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
-import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
+import {abilityResourceIssue,spendAbilityResource,type AbilityClock} from './abilityResources';
+import {npcStockKey,npcStockPolicy} from './npcCombatInventory';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition,addOrUpdateCondition} from '../combat/conditionState';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -15,8 +16,8 @@ const source={id:DOCKHAND_SWIG,kind:'creature' as const,name:'Swig'};
 // The pinned Dockhand carries exactly one Whiskey consumable (alcohol).
 // This is an inventory-backed encounter limit, not a printed frequency.
 // Picking up unattended alcohol is not automated.
-const bottleKey=dockhandRootId+'/item:z1TGYF24OzHmgdjp';
-const inventory:AbilityFrequency={kind:'scope',scope:'encounter',limit:1};
+const bottleKey=npcStockKey('whiskey');
+const inventory=npcStockPolicy('whiskey');
 const text="Published rule (manual unless separately automated): The dockhand Interacts to either draw a bottle of @UUID[Compendium.pf2e.equipment-srd.Item.Alcohol] or pick up a nearby unattended bottle of alcohol, then drinks the whole thing. For 1 minute, the dockhand gains a +2 item bonus to melee damage rolls and saving throws against fear but is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard].";
 function ownsSwig(actor:Combatant):boolean{
  const root=actor.monsterSaveRoot;

@@ -1,0 +1,50 @@
+import type {Combatant} from '../../../types/pf2e';
+import {validateAbilityResourceState,type AbilityFrequency} from './abilityResources';
+
+/** Starting quantities from the pinned source archive. Only combat-relevant
+ * expendables are represented. No NPC sheets, campaign inventory, price,
+ * equipment transfers or automatic loot drops are generated here. */
+export const npcCombatStock={
+ bottle:{parentId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',itemId:'lh7skf3SdSowZIzD',name:'Empty bottles',quantity:3,weaponId:'NQR9pSqVCQqJO0b7'},
+ whiskey:{parentId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',itemId:'z1TGYF24OzHmgdjp',name:'Whiskey',quantity:1},
+ bolt:{parentId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',itemId:'IHyqTYfxD95yGZQe',name:'Crossbow bolts',quantity:10,weaponId:'G5iBcxxzOecJApLi'},
+} as const;
+type StockId=keyof typeof npcCombatStock;
+const ids=Object.keys(npcCombatStock) as StockId[];
+export function npcStockKey(id:StockId){const s=npcCombatStock[id];return s.parentId+'/item:'+s.itemId;}
+export function npcStockPolicy(id:StockId):AbilityFrequency{return {kind:'scope',scope:'encounter',limit:npcCombatStock[id].quantity};}
+function ownsStock(actor:Combatant,id:StockId){
+ const root=actor.monsterSaveRoot,s=npcCombatStock[id];
+ return actor.side==='enemy'&&root?.parentId===s.parentId&&root.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&!!root.placementId;
+}
+/** A checkpoint is scoped to the current fight. Cross-encounter reuse is
+ * rejected instead of silently giving a depleted actor fresh stock. Normal
+ * initialization creates new combatants without any resource history. */
+export function npcCombatStockIssue(actor:Combatant,encounterId?:string,round?:number):string|undefined{
+ const resources=actor.abilityResources;
+ if(resources){
+  const issue=validateAbilityResourceState(resources,actor.id);
+  if(issue)return issue;
+  if(actor.side==='enemy'&&encounterId!==undefined&&resources.encounterId!==encounterId)return 'Enemy resource history belongs to another fight';
+  if(actor.side==='enemy'&&round!==undefined&&resources.entries.some(e=>e.lastRound>round))return 'Enemy resource history is from a future round';
+ }
+ for(const id of ids){
+  const s=npcCombatStock[id],row=resources?.entries.find(e=>e.key===npcStockKey(id));
+  if(row&&(!ownsStock(actor,id)||row.policy.kind!=='scope'||row.policy.scope!=='encounter'||row.policy.limit!==s.quantity))return 'Invalid source-owned enemy stock policy';
+  if(!ownsStock(actor,id)||!('weaponId' in s))continue;
+  const w=actor.weapons.find(w=>w.id===s.weaponId);
+  // Older saves may lack a newly reviewed weapon. Do not invent it.
+  if(w&&row?.uses.length===s.quantity&&w.loaded===true)return 'Exhausted enemy stock cannot be loaded';
+ }
+}
+/** Read-only DM view. Quantity includes a drawn bottle or loaded bolt.
+ * Missing or malformed source binding is never displayed as unlimited. */
+export function npcCombatInventory(actor:Combatant,encounterId:string){
+ if(npcCombatStockIssue(actor,encounterId))return [];
+ return ids.filter(id=>ownsStock(actor,id)).flatMap(id=>{
+  const s=npcCombatStock[id],weapon='weaponId' in s?actor.weapons.find(w=>w.id===s.weaponId):undefined;
+  if('weaponId' in s&&!weapon)return [];
+  const remaining=s.quantity-(actor.abilityResources?.entries.find(e=>e.key===npcStockKey(id))?.uses.length??0);
+  return [{id,name:s.name,remaining,quantity:s.quantity,...(weapon?{ready:weapon.loaded===true}:{})}];
+ });
+}
