@@ -1,3 +1,5 @@
+import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
+import { checkCreatureLine } from './visibility';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
@@ -157,7 +159,7 @@ export function isFlankedBy(
 
   const attackerMelee = attacker.weapons.find((w) => !w.isRanged);
   const attackerReach = attackerMelee?.reachFt ?? 5;
-  if (getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt) > attackerReach) {
+  if (creatureDistanceFt(attacker,target) > attackerReach) {
     return false;
   }
 
@@ -165,28 +167,24 @@ export function isFlankedBy(
   if (attacker.hasGangUp) {
     return allies.some((ally) => {
       const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
-      return getPf2eDistanceFt3D(ally.x, ally.y, ally.zFt, target.x, target.y, target.zFt) <= allyReach;
+      return creatureDistanceFt(ally,target) <= allyReach;
     });
   }
 
-  const dxA = Math.sign(attacker.x - target.x);
-  const dyA = Math.sign(attacker.y - target.y);
 
   return allies.some((ally) => {
     const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
-    if (getPf2eDistanceFt3D(ally.x, ally.y, ally.zFt, target.x, target.y, target.zFt) > allyReach) {
+    if (creatureDistanceFt(ally,target) > allyReach) {
       return false;
     }
-    const dxB = Math.sign(ally.x - target.x);
-    const dyB = Math.sign(ally.y - target.y);
-    return dxA === -dxB && dyA === -dyB;
+    return oppositeSides(attacker,ally,target);
   });
 }
 
 /** Creatures standing between attacker and target give lesser cover (+1). */
 function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[]): boolean {
   const occupied = new Set(
-    all.filter((c) => !c.defeated && c.id !== attacker.id && c.id !== target.id).map((c) => tileKey(c.x, c.y))
+    all.filter((c) => !c.defeated && c.id !== attacker.id && c.id !== target.id).flatMap(occupiedSquareKeys)
   );
   if (occupied.size === 0) return false;
   let x0 = attacker.x;
@@ -252,7 +250,7 @@ export function getEffectiveAC(
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
   let coverBonus = 0;
   if (attacker) {
-    const los = checkLineAndCover(attacker.x, attacker.y, target.x, target.y, tileMap);
+    const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = los.coverBonus;
     if (coverBonus === 0 && creatureBetween(attacker, target, allCombatants)) coverBonus = 1;
   }
@@ -276,7 +274,7 @@ export function getAreaCoverBonus(
   oy: number,
   tileMap: Map<string, GridTile>
 ): number {
-  let cover = checkLineAndCover(ox, oy, target.x, target.y, tileMap).coverBonus;
+  let cover = checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus;
   if (hasCondition(target, 'Taking Cover')) cover = cover >= 2 ? 4 : Math.max(cover, 2);
   return cover;
 }
@@ -314,7 +312,7 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Guidance',type:'status',value:1});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
-    const dist=getPf2eDistanceFt3D(attacker.x,attacker.y,attacker.zFt,target.x,target.y,target.zFt);
+    const dist=creatureDistanceFt(attacker,target);
     if(weapon.rangeIncrementFt){
       const increments=Math.max(0,Math.ceil(dist/weapon.rangeIncrementFt)-1);
       if(increments)candidates.push({source:'Range',type:'untyped',value:-2*increments});
