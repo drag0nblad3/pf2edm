@@ -321,6 +321,7 @@ const feedState=initialCombatantSnapshot([hungry,afraid]);
 const feedClock={encounterId:flightEncounter.id,round:1};
 assert.equal(wispFeedIssue(hungry,feedState.state,feedClock,flightTiles),undefined);
 assert.ok(wispFeedIssue(hungry,[hungry,{...afraid,x:4}],feedClock,flightTiles));
+assert.equal(wispFeedIssue({...hungry,x:5},[{...hungry,x:5},{...afraid,x:1,size:'Large'}],feedClock,flightTiles),undefined,'Feed measures from nearest occupied square');
 assert.ok(wispFeedIssue(hungry,[hungry,{...afraid,conditions:[]}],feedClock,flightTiles));
 assert.equal(wispFeedIssue(hungry,[hungry,{...afraid,currentHp:0,conditions:[{name:'Dying',value:1}]}],feedClock,flightTiles),undefined);
 assert.ok(wispFeedIssue({...hungry,conditions:[{name:'Fascinated'}]},feedState.state,feedClock,flightTiles));
@@ -710,6 +711,9 @@ for(const animalName of ['Guard Dog','Wolf']){
   const after=bitten.snapshot.state.find(c=>c.id===animal.id)!;
   assert.equal(after.lastStrikeHit?.targetId,prey.id);
   assert.equal(wolfKnockdownIssue(bitten.snapshot.state,animal.id,prey.id,g.strike),undefined);
+  const bigger=bitten.snapshot.state.map(c=>c.id===prey.id?{...c,size:'Large' as const}:c);
+  assert.equal(wolfKnockdownIssue(bigger,animal.id,prey.id,g.strike),undefined,'Large adjacent victim within one size category');
+  assert.ok(wolfKnockdownIssue(bigger.map(c=>c.id===prey.id?{...c,size:'Huge' as const}:c),animal.id,prey.id,g.strike),'Too large for Trip');
   const req=wolfKnockdownRequest('wolf-trip',animal.id,prey.id);
   const tripped=dispatchCombatAction(bitten.snapshot,req,bitten.snapshot.revision,g,{next:()=>0.99});
   assert.ok(tripped.route.route==='resolver'&&tripped.route.result.status==='completed',JSON.stringify(tripped.route));
