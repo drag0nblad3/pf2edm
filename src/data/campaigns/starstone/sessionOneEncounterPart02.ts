@@ -87,14 +87,14 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       level: 1,
       traits: ['Construct', 'Clockwork', 'Mindless'],
       vision: 'darkvision',
-      maxHp: 26,
-      ac: 17,
+      maxHp: 22,
+      ac: 16,
       speedFt: 20,
       perception: 6,
       saves: { fortitude: 8, reflex: 5, will: 4 },
       skills: { athletics: 8 },
       weaknesses: [{ type: 'electricity', value: 4 }],
-      resistances: [{ type: 'physical', value: 3 }],
+      resistances: [{ type: 'physical', value: 2 }],
       weapons: [
         {
           id: 'cw-halberd',
@@ -171,8 +171,9 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       abilities: [
         {
           name: 'Consortium Taunt',
+          oncePerTargetPerEncounter: true,
           actions: 1,
-          description: 'Intimidates a foe within 30 ft (Will DC 14 or Frightened 1).',
+          description: 'Intimidates a foe within 30 ft (Will DC 14 or Frightened 1). A target can be affected only once per encounter, regardless of its save.',
           type: 'debuff',
           rangeFt: 30,
           saveType: 'will',

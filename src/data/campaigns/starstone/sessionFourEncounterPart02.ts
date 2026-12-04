@@ -169,9 +169,10 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
       abilities: [
         {
           name: 'Smog-Ward Choke Canister',
+          frequency: { kind: 'scope', scope: 'encounter', limit: 2 },
           actions: 2,
           description:
-            'Lobs an acrid pyrite smoke canister (30 ft range, 10-ft burst, DC 22 basic Fortitude): 3d6 poison damage and Sickened 1 on a failed save.',
+            'Lobs an acrid pyrite smoke canister (30 ft range, 10-ft burst, DC 22 basic Fortitude): 3d6 poison damage and Sickened 1 on a failed save. Two canisters per encounter.',
           type: 'aoe',
           areaShape: 'burst',
           rangeFt: 30,
