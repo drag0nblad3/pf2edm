@@ -1,3 +1,4 @@
+import {projectEidolonArmor} from './rules/imports/eidolonEquipment';
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
 import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
@@ -1322,7 +1323,7 @@ export function initializeEncounterWithExploration(
           currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
-          ac: comp.kind === 'familiar' ? pc.ac : comp.ac,
+          ac: comp.kind === 'familiar' ? pc.ac : projectEidolonArmor(pc,comp),
           speedFt: comp.speedFt,
           perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception,
           initiative: combatants[combatants.length - 1].initiative,
