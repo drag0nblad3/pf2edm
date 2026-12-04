@@ -51,7 +51,7 @@ import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
-import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
+import { planGroundMovement, type BoardMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
@@ -494,7 +494,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return ()=>clearTimeout(timer);
     }
   },[resolverPending?.windowId,resolverPending?.revision,pilotError]);
-  const dispatchGroundMove=(actor:Combatant,mode:GroundMoveMode,x:number,y:number)=>{
+  const dispatchGroundMove=(actor:Combatant,mode:BoardMoveMode,x:number,y:number)=>{
     if(resolverPending||pilotBusyRef.current)return true;
     const geometry=boardStrikeGeometry();
     const plan=planGroundMovement(combatantSnapshot.state,actor.id,mode,x,y,geometry);
@@ -613,7 +613,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const action=receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
         pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?(receipt.request.actionId==='basic:release-grip'?'Release disrupted.':'Manipulate action disrupted; action spent.'):String(change?.data.name??'Equipment updated')});
       }
-      else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'){
+      else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'||receipt.request.actionId==='basic:fly'){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         if(!move||typeof move.fromX!=='number'||typeof move.fromY!=='number'){
           if(receipt.status==='disrupted')pushLog({actorName:actor.name,side:actor.side,action:'Movement interrupted',detail:'Could not leave the starting square.'});
@@ -622,7 +622,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const ms=triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);
         if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
         playSfx('move');
-        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':'Stride',
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
       }
       else if(receipt.request.actionId==='basic:stand'){
@@ -3199,6 +3199,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           action: `Reload (${reloadCost}◆)`,
           detail: `Reloaded ${decision.weapon.name}.`,
         });
+        return;
+      }
+      if(decision.type==='fly'&&decision.destX!==undefined&&decision.destY!==undefined){
+        // Never downgrade a reviewed Fly request to a legacy Stride.
+        if(!dispatchGroundMove(activeCombatant,'fly',decision.destX,decision.destY))handleEndTurn();
         return;
       }
       if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {

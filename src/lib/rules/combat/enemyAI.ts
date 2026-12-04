@@ -19,12 +19,12 @@ import {
 import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
-import { computeReachableCells } from './reachability';
+import { computeReachableCells,reviewedFlySpeed,reviewedHorizontalFlightCells } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -185,7 +185,8 @@ export function decideEnemyAction(
   }
 
   // Move to close distance (or set up a flank on the 24x30 Flip-Mat!)
-  const reachable = computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
+  const flight=reviewedFlySpeed(enemy)!==undefined;
+  const reachable = flight?reviewedHorizontalFlightCells(enemy,encounter,tileMap,allCombatants):computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
   if (reachable.size > 0) {
     let bestCell: { x: number; y: number; score: number } | null = null;
     const reach = meleeWeapon?.reachFt ?? 5;
@@ -221,7 +222,7 @@ export function decideEnemyAction(
           ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - 30)
           : -distToNearest + (distToNearest <= reach ? 50 : 0);
       if (bestCell.score > currentScore + 2) {
-        return { type: 'move', destX: bestCell.x, destY: bestCell.y };
+        return { type: flight?'fly':'move', destX: bestCell.x, destY: bestCell.y };
       }
     }
   }

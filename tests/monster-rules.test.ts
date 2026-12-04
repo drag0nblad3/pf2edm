@@ -242,3 +242,38 @@ const oneCross=computeReachableCells(corridorActor,corridor,buildTileMap([]),[co
 assert.equal(oneCross.get('3,0')?.cost,20,'one opponent and two clear squares');
 const twoCross=computeReachableCells(corridorActor,corridor,buildTileMap([]),[corridorActor,firstOpponent,secondOpponent],'tumble');
 assert.equal(twoCross.has('3,0'),false,'one action cannot cross two distinct opponents for a single check');
+
+import {reviewedFlySpeed,reviewedHorizontalFlightCells} from '../src/lib/rules/combat/reachability';
+import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+const flyingWisp:Combatant={...wisp,x:0,y:0,zFt:0,actionsRemaining:3};
+const flightEncounter={...defenseEncounter("Will-o'-Wisp"),gridWidth:14,gridHeight:1};
+const flightTiles=buildTileMap([{x:1,y:0,terrain:'greater_difficult'}]);
+const flightGeometry={encounter:flightEncounter,tileMap:flightTiles,strike:{encounter:flightEncounter,tileMap:flightTiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:flyingWisp.id}};
+assert.equal(reviewedFlySpeed(flyingWisp),50);
+assert.equal(reviewedFlySpeed({...flyingWisp,monsterSaveRoot:undefined}),undefined);
+assert.equal(reviewedFlySpeed({...flyingWisp,id:'foreign'}),undefined);
+assert.equal(reviewedFlySpeed({...flyingWisp,monsterSaveRoot:{...flyingWisp.monsterSaveRoot!,revision:'stale'}}),undefined);
+assert.equal(computeReachableCells(flyingWisp,flightEncounter,flightTiles,[flyingWisp],'stride').size,0,'fly-only root cannot Stride');
+const flightCells=reviewedHorizontalFlightCells(flyingWisp,flightEncounter,flightTiles,[flyingWisp]);
+assert.equal(flightCells.get('10,0')?.cost,50,'fly Speed ignores ground difficult terrain');
+assert.equal(flightCells.has('11,0'),false);
+assert.equal(reviewedHorizontalFlightCells({...flyingWisp,conditions:[{name:'Grabbed'}]},flightEncounter,flightTiles,[]).size,0);
+for(const terrain of [{x:1,y:0,terrain:'wall' as const},{x:1,y:0,terrain:'hazard' as const},{x:1,y:0,terrain:'normal' as const,elevationFt:5}]){
+ const blockedMap=buildTileMap([terrain]);
+ assert.equal(reviewedHorizontalFlightCells(flyingWisp,flightEncounter,blockedMap,[flyingWisp]).has('2,0'),false);
+}
+const flyingSnapshot=initialCombatantSnapshot([flyingWisp]);
+const flightReq=moveRequest('flight-1',flyingWisp.id,'fly',10,0);
+assert.equal(planGroundMovement(flyingSnapshot.state,flyingWisp.id,'fly',10,0,flightGeometry).route,'resolver');
+const flown=dispatchCombatAction(flyingSnapshot,flightReq,0,flightGeometry,new SeededRandom(42));
+assert.equal(flown.route.route,'resolver');
+assert.equal(flown.snapshot.state[0].actionsRemaining,2);
+assert.equal(flown.snapshot.state[0].x,10);
+assert.equal(flown.snapshot.state[0].zFt,0);
+const restoredFlight=JSON.parse(JSON.stringify(flown.snapshot)) as typeof flown.snapshot;
+assert.equal(reviewedFlySpeed(restoredFlight.state[0]),50);
+assert.equal(dispatchCombatAction(flyingSnapshot,flightReq,0,{...flightGeometry,strike:{...flightGeometry.strike,turnOwnerId:'other'}},new SeededRandom(42)).snapshot.revision,0);
+const farFlightTarget={...victim,x:12,y:0,zFt:0};
+assert.equal(decideEnemyAction(flyingWisp,[flyingWisp,farFlightTarget],flightEncounter,flightTiles,1).type,'fly');
+console.log('Reviewed Wisp horizontal flight, range, legality, action debit and restoration passed.');
