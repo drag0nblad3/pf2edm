@@ -1,0 +1,79 @@
+name: Restricted spell resource regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/spellcasting.ts'
+      - 'src/lib/campaignEngine.ts'
+      - 'src/lib/characterSync.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/rules/integration/spellCast*.ts'
+      - 'src/lib/rules/integration/curriculumResources.ts'
+      - 'src/lib/rules/integration/fontChoice.ts'
+      - 'src/lib/rules/integration/restrictedSpellAuthority.ts'
+      - 'src/lib/rules/integration/reviewedRestrictedSpellAcquisition.ts'
+      - 'src/lib/rules/integration/restrictedSpellJournal.ts'
+      - 'src/lib/rules/integration/combinedCampaignAcquisitions.ts'
+      - 'src/lib/rules/integration/campaignGeneralAcquisitions.ts'
+      - 'tests/combined-campaign-acquisitions.test.ts'
+      - 'src/lib/rules/integration/restrictedSpellSession.ts'
+      - 'src/lib/rules/integration/restrictedSpellSelection.ts'
+      - 'src/components/RestrictedSpellSelectionPanel.tsx'
+      - 'tests/rules-restricted-spell-selection.test.tsx'
+      - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'src/components/DailyPreparationsPanel.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/data/compendium/reviewed-restricted-spell-sources.json'
+      - 'tests/rules-restricted-spell-sources.test.mjs'
+      - 'src/types/pf2e.ts'
+      - 'tests/rules-restricted-spell-pools.test.ts'
+      - '.github/workflows/restricted-spell-pools.yml'
+  push:
+    branches: [main, integration/agent-c-restricted-spell-pools]
+    paths:
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/spellcasting.ts'
+      - 'src/lib/campaignEngine.ts'
+      - 'src/lib/characterSync.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/rules/integration/spellCast*.ts'
+      - 'src/lib/rules/integration/curriculumResources.ts'
+      - 'src/lib/rules/integration/fontChoice.ts'
+      - 'src/lib/rules/integration/restrictedSpellAuthority.ts'
+      - 'src/lib/rules/integration/reviewedRestrictedSpellAcquisition.ts'
+      - 'src/lib/rules/integration/restrictedSpellJournal.ts'
+      - 'src/lib/rules/integration/combinedCampaignAcquisitions.ts'
+      - 'src/lib/rules/integration/campaignGeneralAcquisitions.ts'
+      - 'tests/combined-campaign-acquisitions.test.ts'
+      - 'src/lib/rules/integration/restrictedSpellSession.ts'
+      - 'src/lib/rules/integration/restrictedSpellSelection.ts'
+      - 'src/components/RestrictedSpellSelectionPanel.tsx'
+      - 'tests/rules-restricted-spell-selection.test.tsx'
+      - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'src/components/DailyPreparationsPanel.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/data/compendium/reviewed-restricted-spell-sources.json'
+      - 'tests/rules-restricted-spell-sources.test.mjs'
+      - 'src/types/pf2e.ts'
+      - 'tests/rules-restricted-spell-pools.test.ts'
+      - '.github/workflows/restricted-spell-pools.yml'
+permissions:
+  contents: read
+jobs:
+  resource-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun tests/rules-restricted-spell-pools.test.ts
+      - run: bun tests/combined-campaign-acquisitions.test.ts
+      - run: bun tests/rules-restricted-spell-selection.test.tsx
+      - run: node tests/rules-restricted-spell-sources.test.mjs
+      - run: bun run lint

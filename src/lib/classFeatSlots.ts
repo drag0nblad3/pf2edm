@@ -3,6 +3,25 @@ import { canonicalFeatName, featKind } from './rulesFilter';
 
 export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' }
 export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[] }
+/** Explicit native builder option mapping, not an import-name inference or
+ * authorization to restore a saved provider. Only the reviewed first-doctrine
+ * Shield Block route is represented; its other rules remain separate. */
+export function reviewedDoctrineShieldGrant(className:string,subclassName:string,level:number) {
+  if(className !== 'Cleric' || subclassName !== 'Warpriest' || !Number.isSafeInteger(level) || level < 1 || level > 20) return undefined;
+  return {
+    revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',
+    classId:'classes:EizrWvUPMS67Pahd',
+    choiceId:'class-features:tyrBwBTzo5t9Zho7',
+    choiceEdge:'5lsvf',
+    selectionId:'class-features:0Aocw3igLwna9cjp',
+    progressionEdge:'6j8f7',
+    wrapperId:'class-features:Qejo7FUWQtPTpgWH',
+    doctrineId:'class-features:xxkszluN9icAiTO4',
+    targetId:'feats:jM72TjJ965jocBV8',
+    name:'Shield Block',
+    minLevel:1,
+  } as const;
+}
 const FIRST_LEVEL = new Set(['alchemist','barbarian','champion','commander','exemplar','fighter','guardian','gunslinger','inventor','investigator','kineticist','monk','ranger','rogue','swashbuckler','thaumaturge']);
 /** Fixed grants are not interchangeable with selectable class feat slots. */
 export function subclassFeatGrants(className: string, subclassName: string): string[] {

@@ -25,7 +25,8 @@ import { rescaleCompanionToLevel } from './pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from './pf2eClassProgression';
 import { sliceCharacterFromBlueprint } from './pathbuilderParser';
 import { evaluateDegreeOfSuccess, rollD20 } from './pf2eRules';
-import { applyClassSpellRules } from './spellcasting';
+import { advanceKnownDivineFont, applyClassSpellRules } from './spellcasting';
+import { advanceReviewedCurriculum } from './rules/integration/curriculumResources';
 import { applyFamiliarAbilities } from './dailyResources';
 
 export const DEFAULT_STARTING_TREASURY_GP = 24;
@@ -298,6 +299,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
   if (pc.pathbuilderBlueprint && toLevel <= pc.pathbuilderBlueprint.sourceLevel) {
     const sliced = sliceCharacterFromBlueprint(pc, toLevel);
+    if(sliced.level!==toLevel){
+      const reason='Blueprint reslice blocked: restricted spell resources require adjudication';
+      return {updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,
+        newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}};
+    }
     const nextXp = pc.xp >= 1000 ? pc.xp - 1000 : pc.xp;
     const updated: CharacterSheet = {
       ...sliced,
@@ -556,7 +562,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       }
     }
 
-    return {
+    const ordinary = {
       ...sc,
       attackBonus: sc.attackBonus + 1 + spellProfBump + castAttrDelta,
       spellDC: sc.spellDC + 1 + spellProfBump + castAttrDelta,
@@ -566,6 +572,13 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       fontSlots: undefined,
       batterySlotRank: undefined,
     };
+    if(sc.curriculum){
+      // Unsupported or malformed candidate pools retain their prior resource
+      // state; the level-aware casting gate rejects stale capacity.
+      return (pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined)
+        ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
+    }
+    return pc.className.toLowerCase() === 'cleric' ? advanceKnownDivineFont(sc, ordinary, fromLevel, toLevel) : ordinary;
   });
 
   if (unlockedSpellRankNote) {
