@@ -2,6 +2,7 @@ import { liveWeaponTraitProfile } from './weaponHistory';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
+import {dockhandSwigModifiers} from './combatConditionModifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
 import { countAlliesWithMeleeReach } from './meleeReach';
@@ -54,6 +55,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
       ...inherited.candidates,
+      ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
     // Rage: +2 on melee Strikes, halved for agile attacks.

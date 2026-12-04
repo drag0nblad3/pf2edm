@@ -41,7 +41,7 @@ function eligibleRecipient(actor:Combatant,target:Combatant,mode:BosunCommandMod
 }
 export function bosunCommandIssue(actor:Combatant,target:Combatant,mode:unknown,clock:AbilityClock,tileMap:Map<string,GridTile>):string|undefined{
  if(!ownsCommand(actor)||!validMode(mode))return 'Exact Bosun command source or choice unavailable';
- if(combatActionRestrictions(actor,{id:BOSUN_COMMAND,traits,relatedToFascination:false}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Controlled'))return 'Cannot command';
+ if(combatActionRestrictions(actor,{id:BOSUN_COMMAND,traits,relatedToFascination:false}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Controlled')||hasCondition(actor,'Raging'))return 'Cannot command';
  if(!eligibleRecipient(actor,target,mode))return 'No eligible hearing, language-sharing ally';
  // The map has no acoustic propagation model. Restrict automation to clear
  // line of effect, never assert a RAW maximum hearing distance.

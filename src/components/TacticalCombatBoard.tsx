@@ -27,6 +27,7 @@ import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } 
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
+import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
@@ -750,7 +751,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (battleOutcome !== 'active') return;
     const liveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
     const livePcs = combatants.filter(
-      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying')
+      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
     );
     if (liveEnemies.length === 0) {
       setBattleOutcome('victory');
@@ -3258,6 +3259,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
           enemyStepDelayRef.current=900;return;
         }
+      }
+      if(decision.type==='swig'){
+        dispatchBoardTransaction(dockhandSwigRequest('board:swig:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());return;
       }
       if(decision.type==='command'&&decision.targetId&&decision.commandMode){
         const geometry=boardStrikeGeometry();

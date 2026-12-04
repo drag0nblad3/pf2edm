@@ -1,6 +1,7 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
+import {dockhandSwigIssue} from '../integration/dockhandSwig';
 import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
 import {
   CharacterSheet,
@@ -22,7 +23,7 @@ import { computeReachableCells } from './reachability';
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -61,7 +62,7 @@ export function decideEnemyAction(
   }
 
   const livePcs = allCombatants.filter(
-    (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying')
+    (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
   );
   if (livePcs.length === 0) return { type: 'end' };
 
@@ -144,6 +145,7 @@ export function decideEnemyAction(
     }
   }
 
+  if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'swig'};
   const command=round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
   if(command)return {type:'command',targetId:command.targetId,commandMode:command.mode};
   const pike=reviewedBosunPike(enemy);

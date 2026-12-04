@@ -54,3 +54,8 @@ export function combatStatusBonus(actor:Owner,tag:'attack'|'damage'|'save-fear')
 export function weaponConditionAttribute(weapon:Pick<WeaponAttack,'attackAttribute'|'isRanged'>):ConditionCheck['attribute']{
  return weapon.attackAttribute??(weapon.isRanged?'dex':'str');
 }
+
+/** The native typed stack owns both benefits; never add them to baked weapon or save totals. */
+export function dockhandSwigModifiers(actor:Owner,selector:'melee-damage'|'fear-save'):NumericModifier[]{
+ return effectiveConditions(projectCombatConditions(actor)).has('dockhand-swig')?[{source:'dockhand-swig:'+selector,type:'item',value:2}]:[];
+}
