@@ -24,12 +24,9 @@ import {
   SessionModule,
   SkillKey,
 } from './types/pf2e';
-import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialCampaign';
-import { INITIAL_SESSION_TWO } from './data/sessionTwo';
-import { INITIAL_SESSION_THREE } from './data/sessionThree';
-import { INITIAL_SESSION_FOUR } from './data/sessionFour';
-import { INITIAL_SESSION_FIVE } from './data/sessionFive';
-import { INITIAL_SESSION_SIX } from './data/sessionSix';
+import { createCampaignState } from './data/campaigns/factory';
+import { supportsGeneratedSessions } from './data/campaigns/definitions';
+import { sanitizeAndMigrateSlot as migrateSlot } from './lib/campaigns/saveMigration';
 import { matchLootToConsumable } from './data/outfitterCatalog';
 import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
@@ -58,7 +55,6 @@ import { SessionRunner } from './components/SessionRunner';
 import { StandaloneArena } from './components/StandaloneArena';
 import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
-import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl, resolveRequestedTokenAsset } from './data/tokenAssets';
 import { sliceCharacterFromBlueprint } from './lib/pathbuilderParser';
 
 const LEGACY_STORAGE_KEY = 'wayfinder_chronicle_pf2e_v2';
@@ -70,116 +66,9 @@ interface CampaignSlotStore {
   campaigns: CampaignState[];
 }
 
-function deriveDefaultPartyName(campaign: CampaignState, index: number): string {
-  if (campaign.partyName?.trim()) return campaign.partyName.trim();
-  const active = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
-  const names = active.map((c) => c.name.split(' ')[0]);
-  if (
-    names.length === 4 &&
-    names.includes('Valeros') &&
-    names.includes('Kyra') &&
-    names.includes('Merisiel') &&
-    names.includes('Ezren')
-  ) {
-    return index === 0 ? 'Pathfinder Iconics' : `Pathfinder Iconics #${index + 1}`;
-  }
-  return names.length > 0 ? `${names[0]}’s Squad` : `Campaign Slot ${index + 1}`;
-}
-
+// Browser-specific asset rebasing stays at the UI boundary; migration is headless-testable.
 function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false): CampaignState {
-  parsed = rebaseSavedAssets(parsed);
-  const freshDefaults = createInitialCampaignState();
-
-  const sanitizedRoster = parsed.roster.map((pc) => {
-    const def = freshDefaults.roster.find((d) => d.id === pc.id);
-    const cleanUrl = isLegacyCodeArtUrl(pc.portraitUrl) ? undefined : pc.portraitUrl;
-    const nextPortrait =
-      resolveRequestedTokenAsset(pc.tokenArtRequest?.id) ||
-      cleanUrl ||
-      def?.portraitUrl ||
-      resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className });
-    const nextCompanions = pc.companions?.map((c) => ({
-      ...c,
-      portraitUrl: resolveRequestedTokenAsset(c.tokenArtRequest?.id) || (isLegacyCodeArtUrl(c.portraitUrl) ? undefined : c.portraitUrl),
-    }));
-    return {
-      ...pc,
-      portraitUrl: nextPortrait,
-      companions: nextCompanions,
-    };
-  });
-
-  const mergedNpcs: CampaignState['knownNpcs'] = [...(parsed.knownNpcs ?? [])].map((existing) => {
-    const def = freshDefaults.knownNpcs.find((n) => n.id === existing.id);
-    const cleanUrl = isLegacyCodeArtUrl(existing.portraitUrl) ? undefined : existing.portraitUrl;
-    return {
-      ...existing,
-      portraitUrl: cleanUrl || def?.portraitUrl,
-    };
-  });
-  for (const npc of freshDefaults.knownNpcs) {
-    if (!mergedNpcs.some((existing) => existing.id === npc.id)) {
-      mergedNpcs.push(npc);
-    }
-  }
-
-  const hasResumableProgress = (sess: CampaignState['sessions'][number] | undefined): boolean => {
-    if (preserveSessions) return true;
-    if (!sess) return false;
-    try {
-      const raw =
-        localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${parsed.id}:${sess.id}`) ??
-        (parsed.id === 'camp-starstone-echoes' ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${sess.id}`) : null);
-      const progress = raw ? JSON.parse(raw) : null;
-      return !!progress && (progress.schemaVersion ?? 0) === (sess.schemaVersion ?? 0) && Boolean(sess.nodes[progress.currentNodeId]);
-    } catch {
-      return false;
-    }
-  };
-
-  const s1 = parsed.sessions.find((s) => s.sessionNumber === 1 && s.authoredBy === 'builtin');
-  const s1Resumable = hasResumableProgress(s1);
-  let upgradedSessions =
-    !s1Resumable && s1 && (s1.schemaVersion ?? 0) < (INITIAL_SESSION_ONE.schemaVersion ?? 10)
-      ? parsed.sessions.map((s) => (s.id === s1.id ? INITIAL_SESSION_ONE : s))
-      : [...parsed.sessions];
-
-  let activeSessionId =
-    !s1Resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
-
-  // Automatically bundle or upgrade built-in Sessions 2–6 for existing saved campaigns
-  // (never overwrites a custom imported session or a resumable mid-session run).
-  for (const builtinSession of [
-    INITIAL_SESSION_TWO,
-    INITIAL_SESSION_THREE,
-    INITIAL_SESSION_FOUR,
-    INITIAL_SESSION_FIVE,
-    INITIAL_SESSION_SIX,
-  ]) {
-    const existing = upgradedSessions.find((s) => s.sessionNumber === builtinSession.sessionNumber);
-    if (!existing) {
-      upgradedSessions = [...upgradedSessions, builtinSession];
-    } else if (existing.authoredBy === 'builtin') {
-      const isResumable = hasResumableProgress(existing);
-      if (!isResumable && (existing.schemaVersion ?? 0) < (builtinSession.schemaVersion ?? 1)) {
-        upgradedSessions = upgradedSessions.map((s) => (s.id === existing.id ? builtinSession : s));
-        if (activeSessionId === existing.id) activeSessionId = builtinSession.id;
-      }
-    }
-  }
-
-  const migrated = migrateCampaignState({
-    ...parsed,
-    partyName: deriveDefaultPartyName(parsed, index),
-    lastPlayedAt: parsed.lastPlayedAt || new Date().toISOString(),
-    roster: sanitizedRoster,
-    arcTitle: parsed.arcTitle || freshDefaults.arcTitle,
-    overarchingPlot: parsed.overarchingPlot || freshDefaults.overarchingPlot,
-    knownNpcs: mergedNpcs,
-    sessions: upgradedSessions,
-    activeSessionId,
-  });
-  return {...migrated,reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(migrated)};
+  return migrateSlot(rebaseSavedAssets(parsed), index, preserveSessions);
 }
 
 function loadCampaignStore(): CampaignSlotStore {
@@ -222,7 +111,7 @@ function loadCampaignStore(): CampaignSlotStore {
     // fallback to clean initial campaign
   }
 
-  const fresh = createInitialCampaignState();
+  const fresh = createCampaignState();
   const initial: CampaignState = {
     ...fresh,
     roster: fresh.roster.map(applyClassSpellRules),
@@ -325,7 +214,7 @@ export default function App() {
   };
 
   const handleCreateCampaignSlot = (options: NewCampaignSlotOptions) => {
-    const fresh = createInitialCampaignState();
+    const fresh = createCampaignState(options.campaignDefinitionId, options.campaignTitle);
     const allIconics = fresh.roster;
     const slotNum = store.campaigns.length + 1;
     const cleanName =
@@ -412,7 +301,7 @@ export default function App() {
     setStore((prev) => {
       const remaining = prev.campaigns.filter((c) => c.id !== campaignId);
       if (remaining.length === 0) {
-        const base = createInitialCampaignState();
+        const base = createCampaignState();
         const fresh: CampaignState = {
           ...base,
           roster: base.roster.map(applyClassSpellRules),
@@ -667,6 +556,7 @@ export default function App() {
     let addedNewSession = false;
 
     if (!targetSession) {
+      if (!supportsGeneratedSessions(prev)) return prev;
       const chapter = findRoadmapChapterByNumber(prev, targetSessionNumber);
       if (!chapter) return prev;
       targetSession = buildRoadmapSessionModule(chapter, prev);

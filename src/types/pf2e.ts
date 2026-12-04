@@ -1841,6 +1841,8 @@ export interface SessionCompletionExtras {
 
 export interface CampaignState {
   id: string;
+  /** Content pack identity; absent on legacy Starstone Echoes saves. */
+  campaignDefinitionId?: string;
   campaignTitle: string;
   arcTitle: string;
   currentAct: number;
