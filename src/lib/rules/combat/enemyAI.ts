@@ -1,4 +1,5 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
+import {reviewedBosunPike,bosunPikeShift} from '../integration/bosunPike';
 import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
 import {
   CharacterSheet,
@@ -20,7 +21,7 @@ import { computeReachableCells } from './reachability';
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -137,6 +138,12 @@ export function decideEnemyAction(
         return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
       }
     }
+  }
+
+  const pike=reviewedBosunPike(enemy);
+  if(pike&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0){
+    const target=sortedByDist.find(pc=>bosunPikeShift(enemy,pc,allCombatants,encounter,tileMap));
+    if(target)return {type:'pike',targetId:target.id,weapon:pike};
   }
 
   // Melee strike if within reach
