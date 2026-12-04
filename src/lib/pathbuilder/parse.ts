@@ -1,4 +1,4 @@
-import { normalizeCreatureSize } from '../rules/combat/gridGeometry';
+import { normalizeCreatureSize, defaultAncestrySize } from '../rules/combat/gridGeometry';
 import { reviewedDoctrineShieldGrant } from '../classFeatSlots';
 import { classGrantsShieldBlock } from '../rules/imports/actionGrants';
 import { importedArmorRunes, explicitRuneTier } from '../rules/imports/equipmentProvenance';
@@ -432,7 +432,7 @@ export function parsePathbuilderJson(
     lastUpdatedAt: new Date().toISOString(),
     name: String(build.name ?? 'Unnamed Pathfinder'),
     ancestry,
-    size:normalizeCreatureSize(typeof build.size==='string'?build.size:undefined),
+    size:normalizeCreatureSize(typeof build.size==='string'?build.size:undefined)??defaultAncestrySize(ancestry),
     heritage,
     background: String(build.background ?? 'Field Commissioned'),
     className,

@@ -4,13 +4,13 @@ import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt
 export type SizeSpellMode='Large'|'Huge'|'Tiny';
 export type SizeGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
 type SizeOwner=Pick<Combatant,'size'|'conditions'>;
-export const sizeEffect=(actor:SizeOwner)=>actor.conditions.find(c=>!!c.sizeChange&&(c.name==='Enlarged'||c.name==='Shrunken'));
+export const sizeEffect=(actor:SizeOwner)=>actor.conditions?.find(c=>!!c.sizeChange&&(c.name==='Enlarged'||c.name==='Shrunken'));
 export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'|'isRanged'>):number{
   const effect=sizeEffect(actor);
   const base=weapon?.reachFt??(actor.size==='Tiny'?0:5);
   if(weapon?.isRanged)return base;
   if(effect?.name==='Shrunken')return 0;
-  if(effect?.name==='Enlarged')return (weapon?.reachFt??(effect.sizeChange?.originalSize==='Tiny'?0:5))+(effect.sizeChange?.reachBonusFt??0);
+  if(effect?.name==='Enlarged')return (effect.sizeChange?.originalSize==='Tiny'&&weapon?.reachFt===5?0:weapon?.reachFt??(effect.sizeChange?.originalSize==='Tiny'?0:5))+(effect.sizeChange?.reachBonusFt??0);
   return actor.size==='Tiny'&&base===5?0:base;
 }
 export function sizeMeleeDamageBonus(actor:SizeOwner):number{return sizeEffect(actor)?.sizeChange?.meleeDamageBonus??0;}
