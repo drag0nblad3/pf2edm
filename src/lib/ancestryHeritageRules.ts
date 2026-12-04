@@ -1,5 +1,7 @@
+import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
+import { resolveSpellEntry } from './pf2eCompendium';
 import { ancestryIdentity } from './ancestryFeatSlots';
-import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank } from '../types/pf2e';
+import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile } from '../types/pf2e';
 
 /** Exact identity pairing for reviewed native heritage mechanics. A versatile
  * heritage has a null ancestry restriction. These rows are source facts, not
@@ -99,4 +101,36 @@ export function heritageNaturalWeapons(ancestry:string,heritage:string,level:num
     handsRequired:0,attackHands:0,damageDice:1,damageDie:6,damageBonus:(thief?mods.dex:mods.str)+specialization,damageType:r.type,
     propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:[...r.traits],
   }));
+}
+
+type InnateTradition='arcane'|'divine'|'occult'|'primal';
+export interface HeritageMagicChoice {tradition?:InnateTradition;cantrip?:string}
+type MagicRow={ancestry:string;heritage:string;traditions:readonly InnateTradition[];fixed?:string};
+const magicRows:readonly MagicRow[]=[
+  {ancestry:'Elf',heritage:'Seer Elf',traditions:['arcane'],fixed:'Detect Magic'},
+  {ancestry:'Catfolk',heritage:'Liminal Catfolk',traditions:['occult'],fixed:'Detect Magic'},
+  {ancestry:'Gnome',heritage:'Fey-Touched Gnome',traditions:['primal']},
+  {ancestry:'Gnome',heritage:'Wellspring Gnome',traditions:['arcane','divine','occult']},
+  {ancestry:'Kobold',heritage:'Spellhorn Kobold',traditions:['arcane']},
+];
+export function heritageMagicSpec(ancestry:string,heritage:string){return magicRows.find(r=>heritageMatches(ancestry,heritage,r));}
+export function heritageCantripOptions(tradition:InnateTradition){
+  return listCompendiumSpells(s=>(s.r===0||s.t.includes('cantrip'))&&!s.fo&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')).sort((a,b)=>a.n.localeCompare(b.n));
+}
+export function resolveHeritageMagic(ancestry:string,heritage:string,choice?:HeritageMagicChoice){
+  const spec=heritageMagicSpec(ancestry,heritage);
+  if(!spec)return {required:false,complete:true} as const;
+  const tradition=spec.traditions.length===1?spec.traditions[0]:choice?.tradition;
+  if(!tradition||!spec.traditions.includes(tradition))return {required:true,complete:false} as const;
+  const name=spec.fixed??choice?.cantrip;
+  const spell=name?lookupCompendiumSpell(name):undefined;
+  if(!spell||!(spell.r===0||spell.t.includes('cantrip'))||spell.fo||!spell.tr.includes(tradition)||(spell.ra&&spell.ra!=='common'))return {required:true,complete:false} as const;
+  return {required:true,complete:true,tradition,name:spell.n} as const;
+}
+export function heritageInnateCaster(ancestry:string,heritage:string,choice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile|undefined{
+  const magic=resolveHeritageMagic(ancestry,heritage,choice);
+  if(!magic.required||!magic.complete)return undefined;
+  const attackBonus=level+Math.max(2,rank)+cha;
+  return {name:heritage+' (Innate)',tradition:magic.tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,
+    slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(magic.name,0,magic.tradition,level,false,true)]};
 }
