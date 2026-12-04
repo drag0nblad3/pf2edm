@@ -6,6 +6,8 @@ import {hasRestrictedSpellCandidate,restrictedSpellCheckpointIssue,sameRestricte
 type Failure={ok:false;reason:string};
 const fail=(reason:string):Failure=>({ok:false,reason});
 const copy=<T,>(v:T):T=>JSON.parse(JSON.stringify(v));
+const sameJson=(a:unknown,b:unknown):boolean=>a===undefined||b===undefined?a===b:
+ equalJson(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)));
 
 /** Project authority for only the actual encounter party, with current session
  * preparations (not stale roster preparations). Campaign journal/roster
@@ -127,8 +129,8 @@ export function mergeRestrictedSpellSettlement(party:readonly CharacterSheet[],a
     // Compare the exact initial spend as well: a second settlement or
     // intervening resource edit must not overwrite the current session.
     const current=sheet.spellcasters[i];
-    if(!equalJson(copy(current.slotsUsed),copy(initial.slotsUsed))||
-      !equalJson(copy(current.preparedSlots),copy(initial.preparedSlots))||
+    if(!sameJson(current.slotsUsed,initial.slotsUsed)||
+      !sameJson(current.preparedSlots,initial.preparedSlots)||
       !actual?.[i])return fail('session-resources-changed-before-settlement');
    }
    updated.push({...sheet,spellcasters:sheet.spellcasters.map((sc,i)=>expected.has(i)?copy(actual[i]):sc)});
