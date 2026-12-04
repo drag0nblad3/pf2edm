@@ -13,6 +13,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
 import {buildReviewedRestrictedSpellCharacter,expectedReviewedRestrictedSpells,type RestrictedSpellSelection} from '../src/lib/rules/integration/reviewedRestrictedSpellAcquisition';
 import {validateRestrictedSpellCampaign,createRestrictedSpellRosterMember,stageCombinedRestrictedRosterMember,replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,type RestrictedSpellCampaignState} from '../src/lib/rules/integration/restrictedSpellJournal';
+import {restrictedSpellSessionAuthority,validateRestrictedSpellSettlement} from '../src/lib/rules/integration/restrictedSpellSession';
 import type {RestrictedSpellAuthority} from '../src/lib/rules/integration/restrictedSpellAuthority';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
@@ -447,3 +448,30 @@ assert.equal(campaign.roster.length,1);
 assert.equal(campaign.restrictedSpellJournal,undefined);
 const wrongSource={...combined.character,source:'pathbuilder' as const};
 assert.equal(replaceRestrictedSpellRosterMember(combined.state,wrongSource).ok,false);
+
+// A session party is a subset of the journal roster; current preparations
+// differ legitimately from the original sheet, but not its source baseline.
+const sessionCampaign=secondJournal.state;
+const sessionWizard=sessionCampaign.roster.find(s=>s.id===member.id)!;
+const dailyProfile=prepareCurriculumSpell(prepareCurriculumSpell(sessionWizard.spellcasters[0],0,'Shield'),1,'Force Barrage');
+const sessionParty=[{...sessionWizard,spellcasters:[dailyProfile]}];
+const sessionAuth=restrictedSpellSessionAuthority(sessionCampaign,sessionParty);
+assert.ok(sessionAuth.ok);
+assert.equal(sessionAuth.authority.size,1);
+assert.equal(sessionAuth.authority.get('comb-pc-'+member.id)?.get(0)?.curriculum?.cantripName,dailyProfile.curriculum?.cantripName);
+assert.equal(restrictedSpellSessionAuthority(sessionCampaign,[...sessionParty,...sessionParty]).ok,false);
+assert.equal(restrictedSpellSessionAuthority(sessionCampaign,[{...sessionParty[0],level:1}]).ok,false);
+assert.equal(restrictedSpellSessionAuthority(sessionCampaign,[{...sessionParty[0],spellcasters:[{...dailyProfile,spellDC:99}]}]).ok,false);
+assert.equal(restrictedSpellSessionAuthority(sessionCampaign,[{...sessionParty[0],spellcasters:[{...dailyProfile,spells:[]}]}]).ok,false);
+assert.equal(restrictedSpellSessionAuthority(sessionCampaign,[{...sessionParty[0],spellcasters:[{...dailyProfile,curriculum:undefined}]}]).ok,false);
+const sessionActor=initializeCombatants(sessionParty,encounter,[]).find(c=>c.side==='pc')!;
+assert.ok(validateRestrictedSpellSettlement([sessionActor],sessionAuth.authority).ok);
+assert.equal(validateRestrictedSpellSettlement([],sessionAuth.authority).ok,false);
+assert.equal(validateRestrictedSpellSettlement([{...sessionActor,spellcasters:[{...dailyProfile,attackBonus:99}]}],sessionAuth.authority).ok,false);
+const sessionOption=buildCastOptions(sessionActor).find(o=>o.preparedPool==='curriculum'&&o.usable);
+assert.ok(sessionOption);
+const sessionCast=planCastResources(sessionActor,{actorId:sessionActor.id,optionKey:sessionOption.key,rank:1});
+assert.ok(sessionCast.ok&&sessionCast.resources.spellcasters);
+const settled=validateRestrictedSpellSettlement([{...sessionActor,spellcasters:sessionCast.resources.spellcasters}],sessionAuth.authority);
+assert.ok(settled.ok);
+assert.equal(settled.spellcastersByPc[member.id][0].slotsUsed[1],1);
