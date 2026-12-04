@@ -5,7 +5,7 @@ import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
-import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions} from './rules/imports/wornItemModifiers';
+import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
@@ -1034,6 +1034,7 @@ export function initializeEncounterWithExploration(
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
+  const sharedSkillStates=expectedSharedEidolonSkills(party);
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -1311,6 +1312,7 @@ export function initializeEncounterWithExploration(
         const isEidolon = comp.kind === 'eidolon';
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
+        const sharedSkills=sharedSkillStates.get(`comb-comp-${comp.id}`);
         combatants.push({
           id: `comb-comp-${comp.id}`,
           name: comp.name,
@@ -1327,7 +1329,8 @@ export function initializeEncounterWithExploration(
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
           ac: comp.kind === 'familiar' ? pc.ac : projectEidolonArmor(pc,comp),
           speedFt: comp.speedFt,
-          perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception,
+          perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception+(sharedSkills?.included.perception??0),
+          wornSkillState:sharedSkills,
           initiative: combatants[combatants.length - 1].initiative,
           saves: comp.kind === 'familiar' ? { ...pc.saves } : {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
@@ -1339,7 +1342,7 @@ export function initializeEncounterWithExploration(
                   acrobatics: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
                   stealth: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
                 }
-              : { ...comp.skills },
+              : Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
           weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
           hasReactiveStrike: false,
           hasShieldBlock: false,
