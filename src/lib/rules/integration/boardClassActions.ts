@@ -5,7 +5,7 @@ import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTar
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
-import { godlessHealingBonus } from '../exploration/medicineFeats';
+import { assuranceResult, godlessHealingBonus, treatWoundsDegree } from '../exploration/medicineFeats';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
@@ -111,7 +111,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})}:c));
     setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'});
   };
-  const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
+  const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
@@ -156,7 +156,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if (activeActionsRemaining < 1) return;
       const ally = chosenMedicineDC!==undefined&&medicineChoice?.actorId===activeCombatant.id?combatants.find(c=>c.id===medicineChoice.targetId):selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
       if(!ally)return;
-      const tiers=medicineChoices(activeCombatant.skillRanks?.medicine??2);
+      const rank=activeCombatant.skillRanks?.medicine??0;
+      const tiers=medicineChoices(rank);
       if(!tiers.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires trained Medicine.'});return;}
       if (ally.id !== activeCombatant.id && getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, ally.x, ally.y, ally.zFt) > 5) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
@@ -167,13 +168,18 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         return;
       }
       if(chosenMedicineDC===undefined){setMedicineChoice({actorId:activeCombatant.id,targetId:ally.id,feat});return;}
+      if(medicineChoice?.actorId!==activeCombatant.id||medicineChoice.targetId!==ally.id||!activeCombatant.feats?.some(f=>f.id===feat.id&&f.combatActionKey==='battle_medicine'))return;
       const tier=tiers.find(t=>t.dc===chosenMedicineDC);if(!tier)return;
+      const fixed=useMedicineAssurance?assuranceResult(activeCombatant,'medicine',activeCombatant.level,rank):undefined;
+      if(useMedicineAssurance&&fixed===undefined)return;
       setMedicineChoice(null);
       spendActions(activeCombatant.id, 1);
-      const med = resolveCombatSkillCheck(activeCombatant,'medicine',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-      const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
+      // Assurance ignores all ability, item, status and circumstance modifiers.
+      // It does not consume Guidance because its bonus is not used.
+      const med = useMedicineAssurance?0:resolveCombatSkillCheck(activeCombatant,'medicine',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
+      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+      const check=treatWoundsDegree(useMedicineAssurance?'assurance':'normal',med,tier.dc,useMedicineAssurance?undefined:rollD20(),fixed);
+      const deg=check.degree;
       const heal =
         (deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0)+godlessHealingBonus(ally,deg);
       if (heal > 0) healCombatant(ally.id, heal);
@@ -193,7 +199,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
+        detail: `Medicine ${check.total}${useMedicineAssurance?' (Assurance)':''} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
         degree: deg,
       });
       return;
