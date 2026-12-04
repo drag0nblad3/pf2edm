@@ -1,4 +1,5 @@
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
+import { creatureDistanceFt } from '../combat/gridGeometry';
 import { liveWeaponTraitProfile } from './weaponHistory';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
@@ -12,7 +13,7 @@ import {reviewedPackAttack,isPackAnimalRoot} from './packAnimals';
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
+import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
@@ -41,7 +42,6 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let baseDiceCount = totalDice;
     let critExtraDiceCount = 0;
     const isAgile = traitsLower.includes('agile');
-    const isFinesse = traitsLower.includes('finesse');
     const isThrown = traitsLower.some((t) => t.startsWith('thrown'));
     const history=profile.history;
 
@@ -64,7 +64,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     ]);
     baseDmg += damageModifiers.total;
     // Rage: +2 on melee Strikes, halved for agile attacks.
-    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
+    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&rageAppliesToWeapon(attacker,weapon)?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
     else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
     // Forceful participates in the same typed stack, based on this weapon's attempts.
@@ -81,7 +81,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += sDice;
       precisionDmg+=formula(`${sDice}d6`).total;
     }
-    if(attacker.className?.toLowerCase()==='swashbuckler'&&!weapon.isRanged&&(isAgile||isFinesse)&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
+    if(preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
     if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
       const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
       if(dice){baseDiceCount+=dice;precisionDmg+=formula(`${dice}d8`).total;}
