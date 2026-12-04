@@ -3366,11 +3366,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
             const affectedCells =
               shape === 'cone'
-                ? getConeCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, radiusFt, encounter, tileMap, activeCombatant.size)
+                ? getConeCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, radiusFt, encounter, tileMap, activeCombatant.size,activeCombatant.spaceSquares)
                 : shape === 'line'
-                ? getLineCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, ab.rangeFt ?? 30, encounter, tileMap, activeCombatant.size)
+                ? getLineCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, ab.rangeFt ?? 30, encounter, tileMap, activeCombatant.size,activeCombatant.spaceSquares)
                 : shape === 'emanation'
-                ? getEmanationCells(activeCombatant.x, activeCombatant.y, radiusFt, encounter, tileMap, false, activeCombatant.size)
+                ? getEmanationCells(activeCombatant.x, activeCombatant.y, radiusFt, encounter, tileMap, false, activeCombatant.size,activeCombatant.spaceSquares)
                 : getBurstCells(origin.x, origin.y, radiusFt, encounter, tileMap);
 
             const victims = combatants.filter(

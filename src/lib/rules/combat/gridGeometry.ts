@@ -116,3 +116,13 @@ export function canShareFootprint(c:Footprint&{id?:string},actors:readonly (Foot
   if(normalizeCreatureSize(c.size)==='Tiny')return overlaps.filter(a=>normalizeCreatureSize(a.size)==='Tiny').length<4;
   return overlaps.every(a=>normalizeCreatureSize(a.size)==='Tiny');
 }
+
+/** Legacy character sheets lack size. Use only unambiguous published ancestry defaults;
+ * explicit imported size always takes precedence. */
+export function defaultAncestrySize(ancestry?:string):CreatureSize{
+  const a=(ancestry??'').trim().toLowerCase();
+  if(['gnome','goblin','halfling','leshy','kobold','ratfolk','ysoki','grippli','tripkee','popppet','poppet','shoony','wayang'].includes(a))return 'Small';
+  if(['sprite','awakened animal (tiny)'].includes(a))return 'Tiny';
+  if(['centaur','minotaur'].includes(a))return 'Large';
+  return 'Medium';
+}

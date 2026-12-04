@@ -14,7 +14,7 @@ import { rollD20 } from '../../pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
-import { buildTileMap, getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
+import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySize } from './gridGeometry';
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
 
@@ -120,7 +120,7 @@ export function initializeEncounterWithExploration(
       y: encounter.gridHeight - 3,
     };
 
-    const size=pc.size??'Medium';
+    const size=pc.size??defaultAncestrySize(pc.ancestry);
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const activity = pc.explorationActivity;

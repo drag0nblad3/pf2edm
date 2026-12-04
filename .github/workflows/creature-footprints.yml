@@ -30,6 +30,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      # Existing main lockfile has a removed dependency; don't block typecheck on it.
-      - run: bun install
+      - run: bun install --frozen-lockfile
       - run: bun run lint
