@@ -761,3 +761,29 @@ for(const animalName of ['Guard Dog','Wolf']){
  }
 }
 console.log('Guard Dog and Wolf bounded scent Seek, vision, observer scope, range, walls, secret roll and AI passed.');
+
+
+import {hasReviewedRuggedTravel} from '../src/lib/rules/integration/ruggedTravel';
+import {computeReachableCells as ruggedCells} from '../src/lib/rules/combat/reachability';
+import {planGroundMovement as ruggedPlan} from '../src/lib/rules/integration/groundMovement';
+const ruggedFight={...defenseEncounter('Bone Scavenger'),id:'rugged-fight',gridWidth:6,gridHeight:1};
+const ruggedActor={...initializeCombatants([],ruggedFight,[]).find(c=>c.side==='enemy')!,x:0,y:0,zFt:0};
+const ruggedTiles=buildTileMap([{x:1,y:0,terrain:'difficult'},{x:2,y:0,terrain:'difficult'},{x:3,y:0,terrain:'difficult'}]);
+assert.ok(hasReviewedRuggedTravel(ruggedActor));
+assert.equal(hasReviewedRuggedTravel({...ruggedActor,monsterSaveRoot:undefined}),false);
+assert.equal(hasReviewedRuggedTravel({...ruggedActor,abilities:[...ruggedActor.abilities!,...ruggedActor.abilities!]}),false);
+const ruggedStride=ruggedCells(ruggedActor,ruggedFight,ruggedTiles,[ruggedActor],'stride');
+assert.equal(ruggedStride.get('1,0')?.cost,5);
+assert.equal(ruggedStride.get('2,0')?.cost,15);
+assert.equal(ruggedStride.get('3,0')?.cost,25);
+assert.equal(ruggedStride.has('4,0'),false);
+const ruggedStep=ruggedPlan([ruggedActor],ruggedActor.id,'step',1,0,{encounter:ruggedFight,tileMap:ruggedTiles});
+assert.equal(ruggedStep.route,'resolver');
+if(ruggedStep.route==='resolver'){assert.equal(ruggedStep.cost,5);assert.equal(ruggedStep.suppressReactions,true);}
+const ruggedMoved={...ruggedActor,x:1};
+assert.equal(ruggedCells(ruggedMoved,ruggedFight,ruggedTiles,[ruggedMoved],'step').get('2,0')?.cost,5);
+assert.equal(ruggedCells({...ruggedActor,monsterSaveRoot:undefined},ruggedFight,ruggedTiles,[ruggedActor],'step').size,0);
+assert.equal(ruggedCells(ruggedActor,ruggedFight,buildTileMap([{x:1,y:0,terrain:'greater_difficult'}]),[ruggedActor],'step').size,0);
+assert.equal(ruggedCells({...ruggedActor,conditions:[{name:'Blinded'}]},ruggedFight,ruggedTiles,[ruggedActor],'step').size,0);
+assert.equal(ruggedCells(JSON.parse(JSON.stringify(ruggedActor)),ruggedFight,ruggedTiles,[ruggedActor],'stride').get('3,0')?.cost,25);
+console.log('Bone Scavenger Rugged Travel source, movement costs, per-action reset and restore passed.');
