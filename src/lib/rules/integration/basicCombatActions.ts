@@ -12,7 +12,7 @@ import type { RandomSource, ReactionDecision, RuleEvent, ReactionChoice } from '
 import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
 import { getTileElevationFt, tileKey } from '../../combatEngine';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
-import { checkLineAndCover } from '../../combatEngine';
+import { checkCreatureLine, footprintFits, footprintsOverlap, occupiedSquareKeys } from '../../combatEngine';
 import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './groundMovement';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
@@ -171,7 +171,7 @@ if(geometry?.strike)localEffects.register(createPairedActivityHandler(geometry.s
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
-  const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
+  const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked);
   if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
   return candidates.map(({reactor,weapon})=>{
     if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
@@ -216,10 +216,12 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:invocation.action.definition.id===STEP?'step':'stride',traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
-    const tile=geometry.tileMap.get(tileKey(next.x,next.y));
-    if(tile?.terrain==='wall'||tile?.terrain==='hazard')return false;
-    // Passing through friendly spaces is legal; ending there was rejected by path preflight.
-    return !state.some(c=>!c.defeated&&c.id!==actor.id&&(c.side==='enemy')!==(actor.side==='enemy')&&c.x===next.x&&c.y===next.y);
+    const projected={...actor,...next};
+    if(!footprintFits(projected,geometry.encounter,geometry.tileMap)||occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard'))return false;
+    const raw=invocation.action.context.facts['movement.path'];
+    const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
+    // Recheck after reaction windows. Friendly transit is legal, not friendly endpoints.
+    return !state.some(c=>!c.defeated&&!c.mountedOnId&&c.id!==actor.id&&(final||(c.side==='enemy')!==(actor.side==='enemy'))&&footprintsOverlap(c,projected));
   },
   move:(_state,invocation,from,to,index,path)=>[{
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
