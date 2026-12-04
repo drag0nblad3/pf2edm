@@ -84,7 +84,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     }
     const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
 
-    if((moveMode==='step'||moveMode==='stride')&&dispatchGroundMove(activeCombatant,moveMode,x,y)){
+    if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl')&&dispatchGroundMove(activeCombatant,moveMode,x,y)){
       setMoveMode('none');
       return;
     }
@@ -167,7 +167,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
             ? 'Step'
             : moveMode === 'fly'
             ? 'Fly'
-            : 'Stride',
+            : moveMode === 'crawl' ? 'Crawl' : 'Stride',
         detail: `Moved to (${x}, ${y}) at ${nextZ >= 0 ? `+${nextZ}` : nextZ} ft elevation (${cellInfo.cost} ft).`,
       });
     }
