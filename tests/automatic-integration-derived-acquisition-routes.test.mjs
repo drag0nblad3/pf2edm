@@ -203,7 +203,8 @@ for(const r of dedicationPrerequisites.records.filter(r=>r.status==='bounded-pre
   assert.ok(reject.issues.length);assert.deepEqual(reject.values,values);assert.deepEqual(reject.trace,[]);projectionNegatives++;
  }
  const foreign=bindReviewedDerivedRoots('foreign',own,[],[root]);
- assert.ok(foreign.issues.length);assert.deepEqual(foreign.rows,[]);projectionNegatives++;
+ // Shared binder deliberately filters acquisitions from other actors without error.
+ assert.deepEqual(foreign.issues,[]);assert.deepEqual(foreign.rows,[]);assert.deepEqual(foreign.nativeOwnedOccurrenceIds,[]);projectionNegatives++;
  for(const approvals of [preApprovals,[...preApprovals,{...approval,ownerId:'foreign'}],[...preApprovals,{...approval,fingerprint:'0'.repeat(64)}]]){
   const rejected=collectStampedFeatSources(saved,approvals);assert.ok(rejected.issues.length);assert.equal(rejected.sources.length,0);builderRejections++;
  }
