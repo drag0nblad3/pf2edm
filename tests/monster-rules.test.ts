@@ -841,3 +841,34 @@ const javEmpty=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor
 assert.equal(dispatchCombatAction(javEmpty,dockhandBottleDrawRequest('jav-empty',javActor.id),0,{...javGeometry,strike:{...javGeometry.strike,round:4}},{next:()=>0}).snapshot.revision,0);
 assert.equal(reviewedOrcJavelin(initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!)?.loaded,true);
 console.log('Orc Scrapper Javelin: held start, native draw/throw, three misses, replay, exhaustion and fresh combat passed.');
+
+import {SCAVENGER_DAGGER_ID,SCAVENGER_MELEE_DAGGER_ID,reviewedScavengerDagger,carriedMeleeReady} from '../src/lib/rules/integration/dockhandBottle';
+const daggerFight={...ruggedFight,id:'dagger-fight',gridWidth:16,gridHeight:2};
+const daggerActor={...initializeCombatants([],daggerFight,[]).find(c=>c.side==='enemy')!,x:0,y:0,zFt:0,actionsRemaining:3};
+const daggerTarget={...bottleTarget,x:2,y:0,zFt:0};
+const daggerGeometry={...bottleGeometry,encounter:daggerFight,strike:{...bottleGeometry.strike,encounter:daggerFight,turnOwnerId:daggerActor.id}};
+const meleeDagger=daggerActor.weapons.find(w=>w.id===SCAVENGER_MELEE_DAGGER_ID)!;
+assert.equal(reviewedScavengerDagger(daggerActor)?.loaded,true);
+assert.ok(carriedMeleeReady(daggerActor,meleeDagger));
+assert.equal(decideEnemyAction(daggerActor,[daggerActor,daggerTarget],daggerFight,daggerGeometry.tileMap,1).weapon?.id,SCAVENGER_DAGGER_ID);
+let daggerSnapshot=initialCombatantSnapshot([daggerActor,daggerTarget]);
+for(let i=0;i<2;i++){
+ const g={...daggerGeometry,strike:{...daggerGeometry.strike,round:i+1}};
+ daggerSnapshot=initialCombatantSnapshot(daggerSnapshot.state.map(c=>c.id===daggerActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+ if(i>0){
+  const draw=dispatchCombatAction(daggerSnapshot,dockhandBottleDrawRequest('dagger-draw',daggerActor.id),0,g,{next:()=>0.5});
+  assert.ok(draw.route.route==='resolver'&&draw.route.result.status==='completed',JSON.stringify(draw.route));
+  assert.ok(carriedMeleeReady(draw.snapshot.state[0],meleeDagger));daggerSnapshot=draw.snapshot;
+ }
+ const thrown=dispatchCombatAction(daggerSnapshot,strikeRequest('dagger-throw-'+i,daggerActor.id,daggerTarget.id,SCAVENGER_DAGGER_ID),daggerSnapshot.revision,g,{next:()=>0});
+ assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
+ assert.equal(thrown.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(thrown.snapshot.state[1].currentHp,daggerTarget.currentHp);
+ assert.equal(carriedMeleeReady(thrown.snapshot.state[0],meleeDagger),false);
+ daggerSnapshot=JSON.parse(JSON.stringify(thrown.snapshot));
+}
+const daggerEmpty={...daggerSnapshot.state[0],actionsRemaining:3,attacksThisTurn:0};
+assert.ok(carriedThrowStockIssue(daggerEmpty,{encounterId:daggerFight.id,round:3},SCAVENGER_DAGGER_ID));
+assert.ok(strikePilotIssues([daggerEmpty,{...daggerTarget,x:1}],daggerEmpty.id,daggerTarget.id,SCAVENGER_MELEE_DAGGER_ID,daggerGeometry.strike,'ordinary',1).length);
+assert.equal(decideEnemyAction(daggerEmpty,[daggerEmpty,{...daggerTarget,x:1}],daggerFight,daggerGeometry.tileMap,3).weapon?.name,'Jaws');
+console.log('Bone Scavenger dagger stock, shared held melee/throw state, exhaustion and jaws fallback passed.');

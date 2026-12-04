@@ -1,6 +1,6 @@
 import {normalizeCreatureSize} from '../src/lib/rules/combat/gridGeometry';
 import assert from 'node:assert/strict';
-import {DOCKHAND_BOTTLE_ID,makeDockhandBottle,ORC_JAVELIN_ID,makeOrcJavelin} from '../src/lib/rules/integration/dockhandBottle';
+import {DOCKHAND_BOTTLE_ID,makeDockhandBottle,ORC_JAVELIN_ID,makeOrcJavelin,SCAVENGER_ROOT,SCAVENGER_DAGGER_ID,makeScavengerDagger} from '../src/lib/rules/integration/dockhandBottle';
 import {dockhandRootId} from '../src/lib/rules/integration/dockhandSwig';
 import {publishedMonsterStrikeRider} from '../src/lib/monsterRules';
 import {searchCreatures,instantiateCreature,creatureHandoff,lookupCreature} from '../src/lib/bestiary';
@@ -31,7 +31,9 @@ for (const c of searchCreatures({minLevel:-1,maxLevel:4}).filter(c=>c.strikes.le
  // Only exact reviewed archive-only thrown strikes may extend compact parity.
  const addedBottle=c.id===dockhandRootId&&!c.strikes.some(w=>w.id===DOCKHAND_BOTTLE_ID);
  const addedJavelin=c.id==='pathfinder-monster-core:YReM6QbqwUz3UTP7'&&!c.strikes.some(w=>w.id===ORC_JAVELIN_ID);
- assert.equal(instantiated.weapons.length,c.strikes.length+(addedBottle?1:0)+(addedJavelin?1:0));
+ const addedDagger=c.id===SCAVENGER_ROOT&&!c.strikes.some(w=>w.id===SCAVENGER_DAGGER_ID);
+ assert.equal(instantiated.weapons.length,c.strikes.length+(addedBottle?1:0)+(addedJavelin?1:0)+(addedDagger?1:0));
+ if(addedDagger)assert.deepEqual(instantiated.weapons[c.strikes.length],makeScavengerDagger());
  if(addedJavelin)assert.deepEqual(instantiated.weapons[c.strikes.length],makeOrcJavelin());
  if(addedBottle)assert.deepEqual(instantiated.weapons[c.strikes.length],makeDockhandBottle());
  for(let i=0;i<c.strikes.length;i++){assert.deepEqual(instantiated.weapons[i].damageComponents,c.strikes[i].damageComponents);assert.deepEqual(instantiated.weapons[i].attackEffects,c.strikes[i].attackEffects);} assert.equal(instantiated.abilities.length,c.abilities.length+c.spells.length);

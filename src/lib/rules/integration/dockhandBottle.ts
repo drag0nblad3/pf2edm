@@ -12,7 +12,30 @@ import {npcRangedThreat} from './guardWeapons';
 
 export const DOCKHAND_BOTTLE_ID='NQR9pSqVCQqJO0b7';
 export const ORC_JAVELIN_ID='TS7iVUZNmP0Szdfh';
-export const isReviewedThrownWeaponId=(id:string)=>id===DOCKHAND_BOTTLE_ID||id===ORC_JAVELIN_ID;
+export const SCAVENGER_DAGGER_ID='txTtbFycogYKRvZ5';
+export const SCAVENGER_MELEE_DAGGER_ID='nlOxeIF3Gk4VfXOn';
+export const SCAVENGER_ROOT='pathfinder-npc-core:8IVbWVMYUhBE4Yyc';
+export const isReviewedThrownWeaponId=(id:string)=>id===DOCKHAND_BOTTLE_ID||id===ORC_JAVELIN_ID||id===SCAVENGER_DAGGER_ID;
+export function makeScavengerDagger():WeaponAttack{
+ return {id:SCAVENGER_DAGGER_ID,name:'Dagger',group:'other',attackBonus:6,damageDice:1,damageDie:4,damageBonus:2,damageType:'piercing',isRanged:true,rangeIncrementFt:10,reachFt:5,reload:0,loaded:true,handsRequired:1,attackHands:1,traits:['agile','finesse','thrown 10','versatile s'],propertyRunes:[],damageComponents:[{formula:'1d4+2',type:'piercing'}],attackEffects:[]};
+}
+export function reviewedScavengerDagger(actor:Combatant):WeaponAttack|undefined{
+ const root=actor.monsterSaveRoot;
+ if(actor.side!=='enemy'||root?.parentId!==SCAVENGER_ROOT||root.revision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId||!root.placementId)return;
+ const rows=actor.weapons.filter(w=>w.id===SCAVENGER_DAGGER_ID);
+ if(rows.length!==1)return;
+ const w=rows[0],delta=w.attackBonus-6;
+ if(w.name!=='Dagger'||!w.isRanged||w.rangeIncrementFt!==10||w.reachFt!==5||w.reload!==0||w.damageDice!==1||w.damageDie!==4||w.damageBonus!==2+delta||![-2,0,2].includes(delta)||w.damageType!=='piercing'||w.traits.length!==4||!['agile','finesse','thrown 10','versatile s'].every(v=>w.traits.includes(v))||w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d4+2'||w.damageComponents[0].type!=='piercing')return;
+ return w;
+}
+/** Melee and thrown profiles represent the same held dagger. Never leave the
+ * melee profile usable after throwing the last held weapon. */
+export function carriedMeleeReady(actor:Combatant,w:WeaponAttack):boolean{
+ if(w.id!==SCAVENGER_MELEE_DAGGER_ID)return true;
+ const ranged=reviewedScavengerDagger(actor);
+ const used=actor.abilityResources?.entries.find(e=>e.key===npcStockKey('dagger'))?.uses.length??0;
+ return ranged?.loaded===true&&used<2;
+}
 export function makeOrcJavelin():WeaponAttack{
  return {id:ORC_JAVELIN_ID,name:'Javelin',group:'other',attackBonus:4,damageDice:1,damageDie:6,damageBonus:3,damageType:'piercing',isRanged:true,rangeIncrementFt:30,reachFt:5,reload:0,loaded:true,handsRequired:1,attackHands:1,traits:['thrown 30'],propertyRunes:[],damageComponents:[{formula:'1d6+3',type:'piercing'}],attackEffects:[]};
 }
@@ -25,8 +48,8 @@ export function reviewedOrcJavelin(actor:Combatant):WeaponAttack|undefined{
  if(w.name!=='Javelin'||!w.isRanged||w.rangeIncrementFt!==30||w.reachFt!==5||w.reload!==0||w.damageDice!==1||w.damageDie!==6||w.damageBonus!==3+delta||![-2,0,2].includes(delta)||w.damageType!=='piercing'||w.traits.length!==1||w.traits[0]!=='thrown 30'||w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d6+3'||w.damageComponents[0].type!=='piercing')return;
  return w;
 }
-export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBottle(actor)??reviewedOrcJavelin(actor);}
-function thrownStockId(weapon:WeaponAttack):'bottle'|'javelin'{return weapon.id===ORC_JAVELIN_ID?'javelin':'bottle';}
+export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBottle(actor)??reviewedOrcJavelin(actor)??reviewedScavengerDagger(actor);}
+function thrownStockId(weapon:WeaponAttack):'bottle'|'javelin'|'dagger'{return weapon.id===SCAVENGER_DAGGER_ID?'dagger':weapon.id===ORC_JAVELIN_ID?'javelin':'bottle';}
 export function carriedThrowStockIssue(actor:Combatant,clock:AbilityClock,weaponId?:string):string|undefined{
  const weapon=reviewedCarriedThrow(actor);
  if(!weapon||(weaponId!==undefined&&weapon.id!==weaponId))return 'Exact carried thrown weapon source unavailable';
