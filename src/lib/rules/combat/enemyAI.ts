@@ -8,6 +8,8 @@ import {
   ConditionName,
   DarknessZone,
   EnemyStatblock,
+  EnemyAbility,
+  DegreeOfSuccess,
   GridTile,
   LightLevel,
   MapLightSource,
@@ -17,7 +19,11 @@ import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDi
 import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
 import { computeReachableCells } from './reachability';
-import { isFlankedBy } from './statistics';
+import { isFlankedBy, getEffectiveSkill, getEffectiveSave } from './statistics';
+import { getConeCells,getLineCells,getEmanationCells,getBurstCells,occupiedSquareKeys } from './areaGeometry';
+import { evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
+import { basicDamage } from '../../spellEffects';
+import type { DieRoller } from '../resolution/checks';
 
 export interface EnemyDecision {
   type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'end';
@@ -212,4 +218,54 @@ export function decideEnemyAction(
   }
 
   return { type: 'end' };
+}
+
+/** Revalidate the AI's follow-up intent immediately before rolling. */
+export function resolveEnemyFollowup(actor:Combatant,target:Combatant,kind:'grab'|'knockdown',tileMap:Map<string,GridTile>,roll:DieRoller){
+ const weapon=actor.weapons.find(w=>w.id===actor.lastStrikeHit?.weaponId);
+ if(!weapon||followupAbility(actor,target,weapon)!==kind||
+    getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt)>weapon.reachFt||
+    checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked)return undefined;
+ const nat=roll(20),total=nat+getEffectiveSkill(actor,'athletics');
+ const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
+ const degree=evaluateDegreeOfSuccess(nat,total,dc);
+ return {nat,total,dc,degree};
+}
+export function applyEnemyFollowup(state:Combatant[],actorId:string,targetId:string,kind:'grab'|'knockdown',degree:DegreeOfSuccess):Combatant[]{
+ return state.map(c=>{
+  if(c.id===actorId)return {...c,lastStrikeHit:undefined,conditions:kind==='knockdown'&&degree==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions};
+  if(c.id!==targetId||!['success','criticalSuccess'].includes(degree))return c;
+  return {...c,conditions:addOrUpdateCondition(c.conditions,kind==='grab'?{name:degree==='criticalSuccess'?'Restrained':'Grabbed',sourceId:actorId,durationRounds:2,expiresOnId:actorId,expiresAt:'end'}:{name:'Prone'})};
+ });
+}
+
+/** Legacy authored monster abilities are distinct from published spells. */
+export function planEnemyAbilityArea(actor:Combatant,ability:EnemyAbility,centerTarget:Combatant|null|undefined,actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>){
+ const shape=ability.areaShape??((ability.rangeFt??0)>(ability.areaRadiusFt??15)?'burst':'emanation');
+ const radiusFt=ability.areaRadiusFt??15;
+ const aimPoint=centerTarget?{x:centerTarget.x,y:centerTarget.y,zFt:centerTarget.zFt}:{x:actor.x,y:actor.y,zFt:actor.zFt};
+ const origin=shape==='burst'&&centerTarget?aimPoint:{x:actor.x,y:actor.y,zFt:actor.zFt};
+ const affectedCells=shape==='cone'?getConeCells(actor.x,actor.y,aimPoint.x,aimPoint.y,radiusFt,encounter,tileMap,actor.size):
+  shape==='line'?getLineCells(actor.x,actor.y,aimPoint.x,aimPoint.y,ability.rangeFt??30,encounter,tileMap,actor.size):
+  shape==='emanation'?getEmanationCells(actor.x,actor.y,radiusFt,encounter,tileMap,false,actor.size):
+  getBurstCells(origin.x,origin.y,radiusFt,encounter,tileMap);
+ const victims=actors.filter(c=>c.side==='pc'&&!c.defeated&&occupiedSquareKeys(c).some(k=>affectedCells.has(k)));
+ return {shape,radiusFt,aimPoint,origin,affectedCells,victims};
+}
+
+export interface EnemyAreaPoolResult {targetId:string;dmg:number;isCritFail:boolean;notes:string[]}
+/** Retain one result per shared HP pool. The first encountered target
+ * remains the dispatch recipient, matching the legacy board behavior. */
+export function recordEnemyAreaSave(poolResults:Map<string,EnemyAreaPoolResult>,target:Combatant,baseDamage:number,degree:DegreeOfSuccess){
+ const dmg=basicDamage(baseDamage,degree);
+ const poolKey=target.companionKind==='eidolon'&&target.masterCombatantId?target.masterCombatantId:target.id;
+ const prior=poolResults.get(poolKey);
+ if(!prior)poolResults.set(poolKey,{targetId:target.id,dmg,isCritFail:degree==='criticalFailure',notes:[`${target.name} ${degreeLabel(degree)} (${dmg})`]});
+ else{
+  prior.notes.push(`${target.name} ${degreeLabel(degree)} (${dmg} — Shared HP takes worse once)`);
+  if(dmg>prior.dmg){prior.dmg=dmg;prior.isCritFail=degree==='criticalFailure';}
+ }
+}
+export function applyEnemyAreaPersistent(state:Combatant[],victimIds:ReadonlySet<string>,persistent:NonNullable<EnemyAbility['persistentDamage']>):Combatant[]{
+ return state.map(c=>victimIds.has(c.id)?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Persistent Damage',damageFormula:persistent.formula,damageType:persistent.type})}:c);
 }

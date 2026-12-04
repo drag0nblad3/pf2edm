@@ -160,3 +160,14 @@ export function hasAdjacentCover(actor:Combatant,tiles:Map<string,GridTile>):boo
 export function applyTakeCover(state:Combatant[],actorId:string):Combatant[]{
  return state.map(c=>c.id===actorId?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Taking Cover'})}:c);
 }
+
+/** Preserve the legacy NPC check inputs while sharing Escape's outcome
+ * transition. Enemy and player modifier policies remain distinct for now. */
+export function planLegacyEnemyEscape(actor:Combatant,combatants:readonly Combatant[]){
+ const grappler=combatants.filter(c=>c.side==='pc'&&!c.defeated&&!hasCondition(c,'Dying'))
+  .sort((a,b)=>getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,a.x,a.y,a.zFt)-
+    getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,b.x,b.y,b.zFt))[0];
+ const escapeDc=grappler?10+(grappler.skills.athletics??grappler.level+5):16;
+ const mod=Math.max(actor.skills.athletics??0,actor.skills.acrobatics??0)+computeMAP(actor.attacksThisTurn,['Agile']);
+ return {escapeDc,mod,degreeOf:(nat:number)=>evaluateDegreeOfSuccess(nat,nat+mod,escapeDc)};
+}

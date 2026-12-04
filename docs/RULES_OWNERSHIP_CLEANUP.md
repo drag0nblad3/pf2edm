@@ -24,3 +24,6 @@ The legacy and transactional Strike paths share pre-roll state consumption, chec
 
 ### Spell ownership
 Spell targeting owns the shared preview/cast range, target-mode eligibility, legacy aim validation, offensive target selection and friendly buff selection/application. Vitality/void spell checks own the shared damage roll, physiology-based mode, action-dependent healing and timed Lay on Hands riders. Presentation, action debit, reactive interruptions and resource dispatch stay in the board. Existing legacy policies (including fixed Lay on Hands healing and friendly-only buff targeting) remain unchanged.
+
+### Enemy action ownership
+Enemy AI now owns follow-up validation/checks, Grab and Knockdown transitions, authored area ability geometry, shared-HP damage grouping and persistent riders. Escape planning retains the existing NPC modifier policy but shares the player Escape state transition. Board timers, hero-point prompts and damage dispatch remain in the UI. The legacy area pool dispatch recipient is deliberately unchanged.

@@ -27,7 +27,8 @@ import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActio
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
-import { followupAbility } from '../lib/monsterRules';
+import { resolveEnemyFollowup,applyEnemyFollowup,planEnemyAbilityArea,recordEnemyAreaSave,applyEnemyAreaPersistent,type EnemyAreaPoolResult } from '../lib/rules/combat/enemyAI';
+import { planLegacyEnemyEscape } from '../lib/rules/combat/tacticalSkills';
 import { settleDyingRecovery, heroicRecovery, planDyingRecovery } from '../lib/rules/integration/dyingState';
 import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
 import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
@@ -118,13 +119,10 @@ import {
   decideEnemyAction,
   findOpenTileNear,
   getBurstCells,
-  getConeCells,
   getConditionValue,
   getEffectiveAC,
   getEffectiveAttackBonus,
   getEffectiveSave,
-  getEmanationCells,
-  getLineCells,
   getPf2eDistanceFt3D,
   getTargetVisibilityState,
   getTileElevationFt,
@@ -133,7 +131,6 @@ import {
   isFlankedBy,
   removeCondition,
   tileKey,
-  occupiedSquareKeys,
 } from '../lib/combatEngine';
 import {
   dcBoundToModBound,
@@ -4359,45 +4356,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       if (decision.type === 'escape') {
-        const grappler = combatants
-          .filter((c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying'))
-          .sort(
-            (a, b) =>
-              getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-              getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
-          )[0];
-        const escapeDc = grappler ? 10 + (grappler.skills.athletics ?? grappler.level + 5) : 16;
-        const mapPen = computeMAP(activeCombatant.attacksThisTurn, ['Agile']);
-        const bestMod = Math.max(activeCombatant.skills.athletics ?? 0, activeCombatant.skills.acrobatics ?? 0) + mapPen;
-        spendActions(activeCombatant.id, 1, 1);
-        const nat = rollD20();
-        const total = nat + bestMod;
-        const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
-        const freed = deg === 'success' || deg === 'criticalSuccess';
+        const plan=planLegacyEnemyEscape(activeCombatant,combatants);
+        const {escapeDc,mod}=plan;
+        spendActions(activeCombatant.id,1,1);
+        const nat=rollD20(),total=nat+mod,deg=plan.degreeOf(nat);
+        const freed=deg==='success'||deg==='criticalSuccess';
         playSfx(freed ? 'hit' : 'miss');
-        if (freed) {
-          setCombatants((prev) =>
-            prev.map((c) =>
-              c.id === activeCombatant.id
-                ? {
-                    ...c,
-                    conditions: removeCondition(
-                      removeCondition(removeCondition(c.conditions, 'Grabbed'), 'Restrained'),
-                      'Immobilized'
-                    ),
-                  }
-                : c
-            )
-          );
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'ESCAPED', 'condition');
-        } else if (deg === 'criticalFailure') {
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === activeCombatant.id ? { ...c, escapeLockedThisTurn: true } : c))
-          );
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-        } else {
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-        }
+        setCombatants(prev=>applyEscape(prev,activeCombatant.id,deg));
+        spawnFloat(activeCombatant.x,activeCombatant.y,freed?'ESCAPED':'STILL HELD',freed?'condition':'miss');
         pushLog({
           actorName: activeCombatant.name,
           side: 'enemy',
@@ -4475,17 +4441,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const target=combatants.find(c=>c.id===decision.targetId);
         if(target){
           const kind=decision.followup;
-          const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
-          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>weapon.reachFt||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked){handleEndTurn();return;}
-          const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
-          const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
-          const deg=evaluateDegreeOfSuccess(nat,total,dc);
-          spendActions(activeCombatant.id,1); // monster Grab/Knockdown checks neither apply nor increase MAP
-          setCombatants(prev=>prev.map(c=>{
-            if(c.id===activeCombatant.id)return {...c,lastStrikeHit:undefined,conditions:kind==='knockdown'&&deg==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions};
-            if(c.id!==target.id||!['success','criticalSuccess'].includes(deg))return c;
-            return {...c,conditions:addOrUpdateCondition(c.conditions,kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'})};
-          }));
+          const result=resolveEnemyFollowup(activeCombatant,target,kind,tileMap,rollDie);
+          if(!result){handleEndTurn();return;}
+          const {total,dc,degree:deg}=result;
+          spendActions(activeCombatant.id,1);
+          setCombatants(prev=>applyEnemyFollowup(prev,activeCombatant.id,target.id,kind,deg));
           if(kind==='knockdown'&&deg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Knockdown');
           pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
           enemyStepDelayRef.current=900;return;
@@ -4571,28 +4531,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           }
           if (ab.type === 'aoe') {
             const centerTarget = decision.targetId ? combatants.find((c) => c.id === decision.targetId) : null;
-            const shape = ab.areaShape ?? ((ab.rangeFt ?? 0) > (ab.areaRadiusFt ?? 15) ? 'burst' : 'emanation');
-            const radiusFt = ab.areaRadiusFt ?? 15;
-            const aimPoint = centerTarget
-              ? { x: centerTarget.x, y: centerTarget.y, zFt: centerTarget.zFt }
-              : { x: activeCombatant.x, y: activeCombatant.y, zFt: activeCombatant.zFt };
-            const origin =
-              shape === 'burst' && centerTarget
-                ? aimPoint
-                : { x: activeCombatant.x, y: activeCombatant.y, zFt: activeCombatant.zFt };
-
-            const affectedCells =
-              shape === 'cone'
-                ? getConeCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, radiusFt, encounter, tileMap, activeCombatant.size)
-                : shape === 'line'
-                ? getLineCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, ab.rangeFt ?? 30, encounter, tileMap, activeCombatant.size)
-                : shape === 'emanation'
-                ? getEmanationCells(activeCombatant.x, activeCombatant.y, radiusFt, encounter, tileMap, false, activeCombatant.size)
-                : getBurstCells(origin.x, origin.y, radiusFt, encounter, tileMap);
-
-            const victims = combatants.filter(
-              (c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some((k) => affectedCells.has(k))
-            );
+            const {shape,radiusFt,aimPoint,origin,victims}=planEnemyAbilityArea(activeCombatant,ab,centerTarget,combatants,encounter,tileMap);
             const abCol = vfxColorForDamageType(ab.damageType ?? 'fire');
             spawnVfx(
               {
@@ -4613,7 +4552,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             );
 
             // PF2e Summoner RAW: If Summoner & Eidolon are both caught in an AoE, both roll saves and their Shared HP pool takes ONLY the worse damage once!
-            const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
+            const poolResults = new Map<string,EnemyAreaPoolResult>();
             const persistentVictimIds: string[] = [];
             const sharedAbilityDamage=rollFormula(ab.damageFormula??'0').total;
             const aoeTasks:HeroCheckTask[]=[];
@@ -4623,32 +4562,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
               aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
               const deg=saveOf(n).degree;
-              const base = sharedAbilityDamage;
-              const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
-              if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
-                persistentVictimIds.push(pc.id);
-              }
-              const poolKey =
-                pc.companionKind === 'eidolon' && pc.masterCombatantId
-                  ? pc.masterCombatantId
-                  : combatants.some((x) => x.masterCombatantId === pc.id && x.companionKind === 'eidolon')
-                  ? pc.id
-                  : pc.id;
-              const prevRes = poolResults.get(poolKey);
-              if (!prevRes) {
-                poolResults.set(poolKey, {
-                  targetId: pc.id,
-                  dmg,
-                  isCritFail: deg === 'criticalFailure',
-                  notes: [`${pc.name} ${degreeLabel(deg)} (${dmg})`],
-                });
-              } else {
-                prevRes.notes.push(`${pc.name} ${degreeLabel(deg)} (${dmg} — Shared HP takes worse once)`);
-                if (dmg > prevRes.dmg) {
-                  prevRes.dmg = dmg;
-                  prevRes.isCritFail = deg === 'criticalFailure';
-                }
-              }
+              if(ab.persistentDamage&&(deg==='failure'||deg==='criticalFailure'))persistentVictimIds.push(pc.id);
+              recordEnemyAreaSave(poolResults,pc,sharedAbilityDamage,deg);
               }});
             }
             const abilityName=ab.name;
@@ -4664,20 +4579,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             }
             if (ab.persistentDamage && persistentVictimIds.length > 0) {
               const pIds = new Set(persistentVictimIds);
-              setCombatants((prev) =>
-                prev.map((c) =>
-                  pIds.has(c.id)
-                    ? {
-                        ...c,
-                        conditions: addOrUpdateCondition(c.conditions, {
-                          name: 'Persistent Damage',
-                          damageFormula: ab.persistentDamage!.formula,
-                          damageType: ab.persistentDamage!.type,
-                        }),
-                      }
-                    : c
-                )
-              );
+              const persistent=ab.persistentDamage;
+              setCombatants(prev=>applyEnemyAreaPersistent(prev,pIds,persistent));
               victims
                 .filter((v) => pIds.has(v.id))
                 .forEach((v) =>
