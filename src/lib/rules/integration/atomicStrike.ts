@@ -1,3 +1,4 @@
+import {isSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,spendGuardBolt,npcRangedThreat} from './guardWeapons';
@@ -50,13 +51,14 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
+ if(isSedacthyJaws(w.id)&&!reviewedSedacthyJaws(a,w))return ['Exact Sedacthy Jaws source unavailable'];
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary');
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&geometry.turnOwnerId!==(a.companionKind==='eidolon'?a.masterCombatantId:a.id))return ['Not the acting turn'];
  if(mode==='reaction'&&(!reactionPaid&&!canOfferReaction(a)||cannotAct(a)))return ['Reaction unavailable'];
  if((w.attackEffects?.length&&!reviewedWolfJaws(a,w))||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id))?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
- if(!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&w.traits.some(v=>! /^(agile|finesse|unarmed|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile[- ][bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&w.traits.some(v=>! /^(agile|finesse|unarmed|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile[- ][bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];

@@ -1008,3 +1008,40 @@ assert.equal(clockworkDefenseAC(clockworkTick([defendedClock],[clockTarget.id],'
 assert.equal(clockworkDefenseAC(clockworkTick([defendedClock],[clockSoldier.id],'start').combatants[0]),0);
 assert.equal(decideEnemyAction({...clockSoldier,actionsRemaining:1,attacksThisTurn:2},[clockSoldier,clockTarget],soldierFight,packTiles,1,[],[],clockG).type,'clockwork-defense');
 console.log('Clockwork Soldier magical halberd, native self-defense, typed stacking, expiry, replay and AI passed.');
+
+import {sedacthyScoutRoot,sedacthySpeakerRoot,makeSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident,SEDACTHY_TRIDENT,sedacthyExploitWeakness} from '../src/lib/rules/integration/sedacthy';
+for(const parent of [sedacthyScoutRoot,sedacthySpeakerRoot]){
+ const stat=instantiateCreature({compendiumId:parent,id:'sedacthy-test',spawnX:1,spawnY:1});
+ const fight={...packEncounter,enemies:[stat]};
+ const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const jaw=actor.weapons.find(w=>w.id===makeSedacthyJaws(parent)!.id)!;
+ assert.ok(reviewedSedacthyJaws(actor,jaw));assert.equal(reviewedSedacthyJaws({...actor,monsterSaveRoot:undefined},jaw),false);
+ const victim={...guardTarget,id:'sedacthy-prey',x:2,y:1,zFt:0,currentHp:100,maxHp:100,conditions:[],reactionAvailable:false};
+ const geom={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:actor.id}};
+ assert.equal(decideEnemyAction(actor,[actor,victim],fight,packTiles,1,[],[],geom).weapon?.id,jaw.id);
+ const plan=planStrikeDamage(actor,victim,jaw,[actor,victim],1,false,false,false,{tileMap:packTiles},()=>1);
+ assert.deepEqual(plan.persistentOnHit,[{formula:'1d4',type:'bleed',category:'persistent'}]);
+ const crit=planStrikeDamage(actor,victim,jaw,[actor,victim],1,true,false,false,{tileMap:packTiles},()=>1);
+ assert.equal(crit.persistentOnHit[0].formula,'2d4');
+ const req=strikeRequest('sedacthy-bite-'+parent,actor.id,victim.id,jaw.id);
+ const hit=dispatchCombatAction(initialCombatantSnapshot([actor,victim]),req,0,geom,{next:()=>0.99});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ assert.equal(hit.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ assert.equal(hit.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,1);
+ assert.ok(hit.snapshot.state.find(c=>c.id===victim.id)?.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));
+ const immune={...victim,immunities:['bleed']};
+ const immuneHit=dispatchCombatAction(initialCombatantSnapshot([actor,immune]),strikeRequest('sedacthy-immune-'+parent,actor.id,immune.id,jaw.id),0,geom,{next:()=>0.99});
+ assert.ok(immuneHit.route.route==='resolver'&&immuneHit.route.result.status==='completed');
+ assert.ok(!immuneHit.snapshot.state.find(c=>c.id===immune.id)?.conditions.some(c=>c.name==='Persistent Damage'));
+ if(parent===sedacthySpeakerRoot){
+  const trident=actor.weapons.find(w=>w.id===SEDACTHY_TRIDENT)!;assert.ok(reviewedSedacthyTrident(actor,trident));
+  assert.deepEqual(strikeDamageSource(actor,trident),{magical:true,ghostTouch:false,materials:[]});
+  const afraid:Combatant={...victim,conditions:[{name:'Frightened',value:1},{name:'Sickened',value:1}]};
+  assert.ok(sedacthyExploitWeakness(actor,afraid));assert.equal(sedacthyExploitWeakness({...actor,monsterSaveRoot:undefined},afraid),false);
+  const dmg=(target:Combatant,critical=false)=>planStrikeDamage(actor,target,trident,[actor,target],1,critical,false,false,{tileMap:packTiles},s=>s).baseDmg;
+  assert.equal(dmg(afraid)-dmg(victim),6);assert.equal(dmg(afraid,true)-dmg(victim,true),12);
+  const tridentHit=dispatchCombatAction(initialCombatantSnapshot([actor,afraid]),strikeRequest('speaker-trident',actor.id,afraid.id,trident.id),0,geom,{next:()=>0.99});
+  assert.ok(tridentHit.route.route==='resolver'&&tridentHit.route.result.status==='completed',JSON.stringify(tridentHit.route));
+ }
+}
+console.log('Sedacthy Scout and Speaker archive-only Jaws, bleed, immunity, AI, magical trident and Exploit Weakness passed.');

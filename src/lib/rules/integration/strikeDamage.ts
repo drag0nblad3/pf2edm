@@ -1,3 +1,4 @@
+import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { liveWeaponTraitProfile } from './weaponHistory';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
@@ -102,6 +103,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if(rider.category==='precision')precisionDmg+=amount;
       else baseDmg+=amount;
     }
+    if(sedacthyExploitWeakness(attacker,target)){baseDiceCount++;baseDmg+=roll(6);}
     baseDmg += precisionDmg;
     if (isCrit) {
       baseDmg *= 2;
