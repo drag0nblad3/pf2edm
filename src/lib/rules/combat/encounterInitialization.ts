@@ -1,3 +1,4 @@
+import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
@@ -269,6 +270,7 @@ export function initializeEncounterWithExploration(
       sourceCharacterId: pc.id,
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
+      heritageDiehard: projectHeritageDiehard(pc),
       name: pc.name,
       side: 'pc',
       level: pc.level,

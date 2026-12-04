@@ -302,6 +302,7 @@ export interface Combatant {
   /** Character ancestry identity projected at encounter initialization. */
   playerAncestry?: string;
   playerHeritage?: string;
+  heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
   monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
