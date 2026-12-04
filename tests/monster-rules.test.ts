@@ -541,3 +541,26 @@ assert.ok(guardBoltIssue(spentGuard,guardClock));
 assert.ok(guardReloadIssue(spentGuard,guardSnapshot.state,guardClock,guardGeometry.tileMap));
 assert.notEqual(decideEnemyAction({...spentGuard,actionsRemaining:3,attacksThisTurn:0},guardSnapshot.state,guardEncounter,guardGeometry.tileMap,11).weapon?.id,guardBow.id);
 console.log('Guard native crossbow, stronger melee choice, ten bolts, reload and restore passed.');
+
+import {hasReviewedKeenEyes,keenEyesTargetDC,keenEyesSeekModifiers} from '../src/lib/rules/integration/keenEyes';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+const watcherEncounter=defenseEncounter('Halfling Street Watcher');
+const watcher={...defenseActor('Halfling Street Watcher'),x:0,y:0,zFt:0};
+const observedTarget:Combatant={...guardTarget,x:1,y:0,conditions:[]};
+assert.ok(hasReviewedKeenEyes(watcher));
+assert.equal(keenEyesTargetDC(watcher,5),3);
+assert.equal(keenEyesTargetDC(watcher,11),9);
+assert.equal(keenEyesTargetDC({...watcher,monsterSaveRoot:undefined},11),11);
+assert.equal(hasReviewedKeenEyes({...watcher,abilities:[...watcher.abilities!,...watcher.abilities!]}),false);
+for(const condition of ['Hidden','Undetected','Concealed'] as const){
+ const obscured:Combatant={...observedTarget,conditions:[{name:condition,vsId:watcher.id}]};
+ assert.equal(getTargetVisibilityState(watcher,obscured,watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,condition==='Concealed'?3:9);
+ assert.equal(getTargetVisibilityState({...watcher,monsterSaveRoot:undefined},obscured,watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,condition==='Concealed'?5:11);
+}
+assert.equal(getTargetVisibilityState(watcher,observedTarget,watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,0);
+assert.equal(getTargetVisibilityState({...watcher,conditions:[{name:'Dazzled'}]},observedTarget,watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,3);
+assert.deepEqual(keenEyesSeekModifiers(watcher,30,'undetected'),[{source:'keen-eyes',type:'circumstance',value:2}]);
+assert.deepEqual(keenEyesSeekModifiers(watcher,35,'hidden'),[]);
+assert.deepEqual(keenEyesSeekModifiers(watcher,5,'concealed'),[]);
+assert.deepEqual(keenEyesSeekModifiers({...watcher,monsterSaveRoot:undefined},5,'hidden'),[]);
+console.log('Keen Eyes source-owned targeting DCs and bounded Seek modifier passed.');

@@ -1,6 +1,7 @@
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
 import { tileKey, getPf2eDistanceFt } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
+import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
   return tileMap.get(tileKey(x, y))?.terrain === 'wall';
@@ -118,16 +119,17 @@ export function getTargetVisibilityState(
   tileMap: Map<string, GridTile>,
   lightSources: MapLightSource[],
   darknessZones: DarknessZone[]
-): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: 0 | 5 | 11; reason?: string } {
+): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string } {
+  const hiddenDC=keenEyesTargetDC(attacker,11),concealedDC=keenEyesTargetDC(attacker,5);
   const unseen = unseenStateFor(target, attacker);
   if (unseen === 'undetected') {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Undetected (guess its square; DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
   if (hasCondition(attacker, 'Blinded')) {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Attacker is Blinded (everything is hidden; DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Attacker is Blinded (everything is hidden; DC ${hiddenDC} flat check)` };
   }
   if (unseen === 'hidden') {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Hidden (DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Hidden (DC ${hiddenDC} flat check)` };
   }
 
   const sqLight = computeSquareLightLevel(
@@ -142,21 +144,21 @@ export function getTargetVisibilityState(
   if (sqLight === 'dark' && attacker.vision !== 'darkvision') {
     return {
       state: 'hidden',
-      flatCheckDC: 11,
-      reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC 11 flat check)`,
+      flatCheckDC: hiddenDC,
+      reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
   if (hasCondition(target, 'Concealed')) {
-    return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
+    return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   if (hasCondition(attacker, 'Dazzled')) {
-    return { state: 'concealed', flatCheckDC: 5, reason: 'Attacker is Dazzled (everything is concealed; DC 5 flat check)' };
+    return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };
   }
   if (sqLight === 'dim' && attacker.vision === 'normal') {
     return {
       state: 'concealed',
-      flatCheckDC: 5,
-      reason: 'Target is in Dim Light (Normal vision → Concealed, DC 5 flat check)',
+      flatCheckDC: concealedDC,
+      reason: `Target is in Dim Light (Normal vision → Concealed, DC ${concealedDC} flat check)`,
     };
   }
 
