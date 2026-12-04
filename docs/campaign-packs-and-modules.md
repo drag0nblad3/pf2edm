@@ -53,3 +53,6 @@ Session recovery actions (Treat Wounds, Repair, Refocus, fatigue, daily rest and
 
 ### Active class features and secret checks
 `boardClassActions.ts` owns active class feat execution, including kinetic blasts, rage, Battle Medicine, paired strikes and class action selection. Resolver-supported activities retain their existing transaction dispatch. `boardSecretChecks.ts` owns Recall Knowledge, Hide and Seek, including the separation between public log text and GM detail. Board state and UI prompts remain under the original screen's control.
+
+### Tactical skill action execution
+`boardUtilitySkillActions.ts` handles Escape, Aid preparation, Take Cover and Regrip. `boardManeuverActions.ts` handles Demoralize, Trip, Shove, Grapple, Disarm and Feint, retaining the existing Hero Point decision timing, action costs, check modifiers, deductions and consequences. The screen still checks active actor eligibility and restrained-action restrictions before dispatch. This is an extraction of existing behavior, not a new maneuver rules implementation.

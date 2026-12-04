@@ -260,3 +260,16 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(chosen, 'enemy');
   assert.equal(spent, 0);
 }
+
+// Utility actions should not debit actions when their prerequisites are absent.
+{
+  const { executeBoardUtilitySkill } = await import('../src/lib/rules/integration/boardUtilitySkillActions');
+  const actor = { id: 'hero', name: 'Hero', side: 'pc', conditions: [] } as unknown as import('../src/types/pf2e').Combatant;
+  let spent = 0, updated = 0;
+  const context = { activeCombatant: actor, combatants: [actor], selectedTarget: null, tileMap: new Map(), spendActions: () => { spent++; }, setCombatants: () => { updated++; }, spawnFloat: () => {}, spawnVfx: () => {}, pushLog: () => {}, showResultBanner: () => {}, runChecksWithHeroPoints: () => {} };
+  executeBoardUtilitySkill(context, 'regrip');
+  executeBoardUtilitySkill(context, 'escape');
+  executeBoardUtilitySkill(context, 'aid');
+  assert.equal(spent, 0);
+  assert.equal(updated, 0);
+}
