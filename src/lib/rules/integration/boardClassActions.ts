@@ -8,7 +8,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import type { GroundGeometry } from './groundMovement';
 import type { ActionRequest } from '../core/contracts';
@@ -143,6 +143,12 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='exacting_strike'){
+      const weapon=meleeWpn??activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w));
+      if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
+        dispatchBoardTransaction(exactingStrikeRequest('board:exacting:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
+      return;
+    }
     if (key === 'sudden_charge') {
       if (!canPay(activeCombatant,2)||activeCombatant.flourishUsed||!hasActionGrant(activeCombatant,SUDDEN_CHARGE)||!boardStrikeGeometry().strike) return;
       setChargeDraft({actorId:activeCombatant.id});
