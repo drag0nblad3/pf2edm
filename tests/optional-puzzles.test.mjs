@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readSessionSource} from './starstone-session-source.mjs';
 import {melodySolved,transferPressure,pressureSolved,triangulationSolved,decodeCipher,cipherSolved,routeProgress,routeSolved,bypassOutcome} from '../src/lib/optionalPuzzleMechanics.ts';
 const files=['initialCampaign','sessionTwo','sessionThree','sessionFour','sessionFive','sessionSix'];
-const sources=files.map(file=>readFileSync(new URL('../src/data/'+file+'.ts',import.meta.url),'utf8'));
+const sources=files.map(readSessionSource);
 const puzzles=sources.map(s=>s.match(/optionalPuzzle:\s*\{[\s\S]*?\n      \},/)[0]);
 const mechanics=puzzles.slice(1).map(s=>JSON.parse(s.match(/mechanic: (\{[^\n]+\}),\n/)[1]));
 test('five distinct, solvable mechanics plus original S1 dial puzzle',()=>{

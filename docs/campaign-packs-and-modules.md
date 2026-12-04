@@ -20,3 +20,6 @@ The player first chooses an authored campaign story, then one of that story's in
 
 ## File boundaries (second pass)
 Starstone's six session graphs and their encounter data live under `src/data/campaigns/starstone/`; initial state, artwork lookup and standalone arena encounter selection are separate. Original source paths re-export unchanged names. Shared domain types live under `src/types/pf2e/`, and combat condition state, visibility, movement reachability and area geometry are independent modules. Iconic leveling priorities are in individual hero files under `src/data/characterBuilder/iconics/`. Do not edit compatibility facades for new content. Generated compendium snapshots are not rewritten in this pass.
+
+## Cohesive module size target
+Aim for 200–500 lines of hand-authored code or story content. Short facades and small standalone utilities are fine; do not pad them. Session node groups retain original order and stable node IDs, and encounters are divided at declaration boundaries. Tests consume an explicit source inventory rather than relying on legacy facade contents. Larger transactional functions may remain intact until their ownership boundaries are proven. Generated compendium JSON is governed by reproducible data generation and snapshot integrity, not the hand-authored line limit.

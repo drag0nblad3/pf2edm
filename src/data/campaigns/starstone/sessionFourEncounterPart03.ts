@@ -1,0 +1,291 @@
+import {
+  CombatEncounterData,
+  ForeshadowingSeed,
+  GridTile,
+  SessionModule,
+} from '../../../types/pf2e';
+import { prepareEncounterTokens } from '../../../lib/sessionPrep';
+import {
+  FULLBODY_TOKEN_ASSETS,
+  FUTURE_SESSION_BATTLEMAPS,
+  NPC_GENERATED_PORTRAITS,
+} from '../../tokenAssets';
+import { instantiateCreature } from '../../../lib/bestiary';
+import { cairnlandsWatchroadMap, cairnlandsWolfGullyMap, buildCairnlandsWatchroadFlipMatTiles, RAW_RAIDER_CAMP_ENCOUNTER, RAW_CARAVAN_AMBUSH_ENCOUNTER } from './sessionFourEncounterPart01';
+import { RAW_WATCHFORT_BREACH_ENCOUNTER } from './sessionFourEncounterPart02';
+
+const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-s4-stake-climax',
+  title: 'The Brass Survey Stake: Alpha Siege-Hound',
+  subtitle: 'Northern Cairnlands · First Age Watch-Fort Survey Pedestal (Extreme · 160 XP · Act I Finale)',
+  severity: 'Extreme',
+  xpReward: 160,
+  description:
+    'A six-foot First Age brass survey stake drives deep into the watch-fort’s flagstones, thrumming with golden harmonic rings aimed straight at Absalom’s Starstone Cathedral! The Split-Astrolabe Chief Surveyor twists the stake’s calibration collar at dawn, unleashing an overclocked Alpha Siege-Hound wreathed in rattling brass plates and arcing sonic energy!',
+  gridWidth: 24,
+  gridHeight: 32,
+  ambientLight: 'bright',
+  backgroundMapUrl: cairnlandsWatchroadMap,
+  terrainTiles: buildCairnlandsWatchroadFlipMatTiles(),
+  pcSpawns: [
+    { x: 10, y: 15 },
+    { x: 10, y: 17 },
+    { x: 11, y: 15 },
+    { x: 11, y: 17 },
+  ],
+  flagEffects: [
+    {
+      flag: 's4_counter_pitch_known',
+      description: 'Your harmonic counter-pitch grants the squad Blessed (+1 status bonus to attack rolls) as the clash begins!',
+      effectType: 'pc_start_blessed',
+    },
+    {
+      flag: 's4_hound_weakness_known',
+      description: 'Exploiting the Alpha Hound’s exposed Alkenstar relay seams strips its physical resistance!',
+      effectType: 'remove_construct_resistance',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s4-dampen-stake',
+      title: 'Dampen the Brass Survey Stake',
+      description: 'Move within 10 ft of the humming Survey Pedestal (17, 15) and twist two calibration collars out of phase to silence the sonic hazard tiles.',
+      kind: 'interact_check',
+      x: 17,
+      y: 15,
+      requiredSuccesses: 2,
+      actions: 1,
+      skills: ['arcana', 'crafting', 'occultism', 'thievery'],
+      dc: 20,
+      tacticalReward: 'disable_hazards',
+      setsFlagOnComplete: 's4_stake_dampened',
+      completionText: 'The survey stake’s shrill whine drops silent—neutralizing every sonic hazard tile and freeing a Calibrated Tuning Coil!',
+      bonusLoot: {
+        name: 'Calibrated First Age Tuning Coil',
+        gpValue: 22,
+        description: 'A precision brass resonance coil safely detached during the Act I Finale.',
+      },
+    },
+  ],
+  lootDrops: [
+    {
+      name: '+1 Armor Potency Rune (Transferable)',
+      gpValue: 160,
+      description:
+        'Level 5 Fundamental Armor Rune: grants a +1 item bonus to AC when transferred onto any suit of armor at the Grand Lodge Rune Forge (16 gp transfer fee).',
+    },
+    {
+      name: 'Lesser Elixir of Life',
+      gpValue: 30,
+      description:
+        'Level 5 Alchemical Elixir: restores 3d6+6 HP and grants +1 item bonus vs diseases and poisons for 10 minutes (1◆ Interact).',
+    },
+    {
+      name: 'Aspis Field Survey Coffer & 48 gp',
+      gpValue: 48,
+      description:
+        'Brass-bound field survey box containing 48 gp in coin and triangulated bearings ringing Absalom.',
+    },
+  ],
+  enemies: [
+    {
+      id: 's4-alpha-siege-hound',
+      name: 'Overclocked Alpha Siege-Hound',
+      level: 6,
+      traits: ['Clockwork', 'Construct', 'Harmonic', 'Boss'],
+      vision: 'darkvision',
+      maxHp: 102,
+      ac: 24,
+      speedFt: 35,
+      perception: 14,
+      saves: { fortitude: 15, reflex: 14, will: 11 },
+      skills: { acrobatics: 14, athletics: 16, intimidation: 13 },
+      weaknesses: [{ type: 'electricity', value: 5 }],
+      resistances: [
+        { type: 'piercing', value: 3 },
+        { type: 'slashing', value: 3 },
+      ],
+      immunities: ['mental', 'poison', 'bleed'],
+      weapons: [
+        {
+          id: 'alpha-jaws',
+          name: 'Harmonic Crusher Jaws',
+          group: 'brawling',
+          attackBonus: 17,
+          damageDice: 2,
+          damageDie: 8,
+          damageBonus: 7,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Trip', 'Deadly d8'],
+        },
+        {
+          id: 'alpha-claws',
+          name: 'Brass-Plated Rake',
+          group: 'brawling',
+          attackBonus: 16,
+          damageDice: 2,
+          damageDie: 6,
+          damageBonus: 6,
+          damageType: 'slashing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Agile'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Starstone Resonance Howl',
+          actions: 2,
+          description:
+            'Unleashes a devastating 20-ft sonic shockwave synchronized to the brass survey stake (DC 22 basic Fortitude): 3d8 sonic damage and Frightened 1 on a failed save.',
+          type: 'aoe',
+          areaShape: 'emanation',
+          rangeFt: 20,
+          areaRadiusFt: 20,
+          saveType: 'fortitude',
+          dc: 22,
+          damageFormula: '3d8',
+          damageType: 'sonic',
+          conditionApplied: { name: 'Frightened', value: 1 },
+        },
+        {
+          name: 'Overclocked Mauling Charge',
+          actions: 2,
+          description:
+            'Surges forward in a shower of golden sparks, delivering a Harmonic Crusher Jaws Strike (2d8+8 piercing) that drags the target Off-Guard.',
+          type: 'strikePlus',
+          damageFormula: '2d8+8',
+          damageType: 'piercing',
+          conditionApplied: { name: 'Off-Guard' },
+        },
+      ],
+      hasReactiveStrike: true,
+      recallKnowledgeDC: 22,
+      recallKnowledgeSkills: ['arcana', 'crafting'],
+      falseRecallFact: 'The Alpha Siege-Hound’s harmonic shell reflects all sonic and electricity spells straight back at the caster.',
+      tactics: 'brute',
+      spawnX: 16,
+      spawnY: 16,
+      tokenColor: '#DC2626',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.siegeHound,
+    },
+    {
+      id: 's4-cabal-surveyor',
+      name: 'Split-Astrolabe Chief Surveyor',
+      level: 6,
+      traits: ['Human', 'Humanoid', 'Split-Astrolabe', 'Boss'],
+      vision: 'normal',
+      maxHp: 84,
+      ac: 23,
+      speedFt: 25,
+      perception: 14,
+      saves: { fortitude: 11, reflex: 13, will: 16 },
+      skills: { arcana: 16, crafting: 15, occultism: 15, society: 14 },
+      weapons: [
+        {
+          id: 'surveyor-bolt',
+          name: 'Harmonic Lens Ray',
+          group: 'other',
+          attackBonus: 16,
+          damageDice: 2,
+          damageDie: 8,
+          damageBonus: 5,
+          damageType: 'force',
+          propertyRunes: [],
+          isRanged: true,
+          rangeIncrementFt: 60,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Arcane', 'Force'],
+        },
+        {
+          id: 'surveyor-staff',
+          name: 'Brass Triangulation Rod',
+          group: 'club',
+          attackBonus: 14,
+          damageDice: 2,
+          damageDie: 6,
+          damageBonus: 4,
+          damageType: 'bludgeoning',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Two-Hand d8'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Resonance Tuning Pulse',
+          actions: 2,
+          description:
+            'Taps the brass survey stake to fire a 10-ft burst of harmonic force (40 ft range, DC 23 basic Reflex): 3d8+4 sonic damage and Dazzled 1 round.',
+          type: 'aoe',
+          areaShape: 'burst',
+          rangeFt: 40,
+          areaRadiusFt: 10,
+          saveType: 'reflex',
+          dc: 23,
+          damageFormula: '3d8+4',
+          damageType: 'sonic',
+          conditionApplied: { name: 'Dazzled' },
+        },
+        {
+          name: 'Harmonic Mending Pulse',
+          actions: 2,
+          description:
+            'Channels arcane calibration into an allied construct within 30 ft, restoring 3d8+10 HP.',
+          type: 'heal',
+          rangeFt: 30,
+          damageFormula: '3d8+10',
+        },
+      ],
+      recallKnowledgeDC: 22,
+      recallKnowledgeSkills: ['arcana', 'occultism', 'society'],
+      falseRecallFact: 'Split-Astrolabe chief surveyors are immune to Reflex-based area spells while standing beside a survey stake.',
+      tactics: 'caster_support',
+      spawnX: 19,
+      spawnY: 15,
+      tokenColor: '#6D28D9',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.cabalOverseer,
+    },
+
+  ],
+};
+
+const RAW_WOLF_GULLY_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-s4-wolf-gully',
+  title: 'The Displaced Wolf Pack',
+  subtitle: 'Northern Cairnlands · Sheltered Shale Gully (Moderate · 80 XP)',
+  severity: 'Moderate',
+  xpReward: 80,
+  description: 'A four-wolf hunting pack—a scarred dire alpha and three displaced ridge wolves driven out by the brass survey resonance—defends the only pass. Cornered, they circle fast, though a prior wildlife approach lets the squad pass unharmed.',
+  gridWidth: 18,
+  gridHeight: 16,
+  ambientLight: 'bright',
+  backgroundMapUrl: cairnlandsWolfGullyMap,
+  terrainTiles: [{"x":3,"y":3,"terrain":"cover","label":"Boulder or dense scrub"},{"x":3,"y":4,"terrain":"cover","label":"Boulder or dense scrub"},{"x":4,"y":3,"terrain":"cover","label":"Boulder or dense scrub"},{"x":14,"y":4,"terrain":"cover","label":"Boulder or dense scrub"},{"x":14,"y":5,"terrain":"cover","label":"Boulder or dense scrub"},{"x":15,"y":5,"terrain":"cover","label":"Boulder or dense scrub"},{"x":3,"y":11,"terrain":"cover","label":"Boulder or dense scrub"},{"x":4,"y":11,"terrain":"cover","label":"Boulder or dense scrub"},{"x":13,"y":10,"terrain":"cover","label":"Boulder or dense scrub"},{"x":14,"y":10,"terrain":"cover","label":"Boulder or dense scrub"},{"x":6,"y":5,"terrain":"difficult","label":"Loose scree"},{"x":7,"y":5,"terrain":"difficult","label":"Loose scree"},{"x":8,"y":5,"terrain":"difficult","label":"Loose scree"},{"x":6,"y":6,"terrain":"difficult","label":"Loose scree"},{"x":7,"y":6,"terrain":"difficult","label":"Loose scree"},{"x":8,"y":6,"terrain":"difficult","label":"Loose scree"},{"x":10,"y":10,"terrain":"difficult","label":"Loose scree"},{"x":11,"y":10,"terrain":"difficult","label":"Loose scree"},{"x":10,"y":11,"terrain":"difficult","label":"Loose scree"},{"x":11,"y":11,"terrain":"difficult","label":"Loose scree"},{"x":0,"y":0,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":15,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":0,"y":1,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":14,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":0,"y":2,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":13,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":0,"y":3,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":12,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":0,"y":4,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":11,"terrain":"wall","label":"Rock face","blocksLight":true}],
+  pcSpawns: [{x:7,y:13},{x:8,y:13},{x:9,y:13},{x:10,y:13}],
+  enemies: [
+    instantiateCreature({compendiumId:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',id:'s4-gully-dire-1',spawnX:6,spawnY:3,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-wolf',name:'Alpha Ridge Wolf',spawnX:12,spawnY:3,template:'elite',portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-pack-1',name:'Cairnlands Pack Wolf (West)',spawnX:7,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-pack-2',name:'Cairnlands Pack Wolf (East)',spawnX:11,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
+  ],
+};
+export const WOLF_GULLY_ENCOUNTER = prepareEncounterTokens(RAW_WOLF_GULLY_ENCOUNTER).encounter;
+
+export const RAIDER_CAMP_ENCOUNTER = prepareEncounterTokens(RAW_RAIDER_CAMP_ENCOUNTER).encounter;
+export const CARAVAN_AMBUSH_ENCOUNTER = prepareEncounterTokens(RAW_CARAVAN_AMBUSH_ENCOUNTER).encounter;
+export const WATCHFORT_BREACH_ENCOUNTER = prepareEncounterTokens(RAW_WATCHFORT_BREACH_ENCOUNTER).encounter;
+export const STAKE_CLIMAX_ENCOUNTER = prepareEncounterTokens(RAW_STAKE_CLIMAX_ENCOUNTER).encounter;

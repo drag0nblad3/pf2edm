@@ -2,13 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const files = ['sessionOne','sessionTwo','sessionThree','sessionFour'];
-// The authored session graph and its encounter definitions now live in separate
-// files. Read both sources for the existing balance/route assertions.
-function readSessionSource(file) {
-  const root = '../src/data/campaigns/starstone/';
-  return readFileSync(new URL(root+file+'Encounters.ts',import.meta.url),'utf8')+'\n'+
-    readFileSync(new URL(root+file+'.ts',import.meta.url),'utf8');
-}
+import { readSessionSource } from './starstone-session-source.mjs';
 const creatures = new Map(JSON.parse(readFileSync(new URL('../src/data/compendium/creatures.json',import.meta.url),'utf8')).map(c=>[c.id,c]));
 const costs = new Map([[-4,10],[-3,15],[-2,20],[-1,30],[0,40],[1,60],[2,80],[3,120],[4,160]]);
 for (const [index, file] of files.entries()) {
@@ -105,4 +99,3 @@ test('Act I encounter sizes (6-7 and 8+ foes), conditional 60 XP hooks, S3 infil
   assert.ok(s4Foes >= 8, `S4 Raider Camp should have 8+ foes (got ${s4Foes})`);
   assert.ok((s4Camp.match(/spawnOnlyIfFlag:\s*false/g) ?? []).length === 3, 'S4 Raider Camp should peel 3 foes (90 -> 60 XP) with gully shortcuts');
 });
-
