@@ -1,6 +1,7 @@
 // Independent M4 composition census. Do not import the candidate planner,
 // closure function, or gap analyzer.
 import assert from 'node:assert/strict';
+import {closureGapPriority} from './closure-gap-priority.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -244,6 +245,8 @@ if(composition.actionGaps){
  assert.equal(composition.actionGaps.length,actionGroups.size);
  for(const g of composition.actionGaps){const expected=actionGroups.get(JSON.stringify([g.action,g.status]));assert.ok(expected);assert.deepEqual([g.uniqueRoots,g.uniqueOccurrences],[expected.roots.size,expected.occurrences.size]);}
 }
-const evidence={candidateCommit:pin,revision:composition.revision,summary:composition.summary,levelCounts,newRoots:sorted(newRoots),completeRootIds:sorted([...records.values()].filter(r=>r.status==='complete-operation-shape-candidate').map(r=>r.id)),cohortIds:sorted(records.keys()),itemProperties:composition.itemGaps?.properties??[],optionDomains:composition.optionGaps?.domains??[],defenseGroups:composition.defenseGaps??[],actionGroups:composition.actionGaps??[],operationChecks,edgeChecks,alternativeChecks,duplicateArcs,priority:gaps.priority.map(({key,uniqueRoots,soleSubstantiveBlockerRoots})=>({key,uniqueRoots,soleSubstantiveBlockerRoots})),limitation:'Structural composition only. No runtime grants, phase ordering, actual choices, acquisition or mechanical readiness certified. Duplicate local arcs are diagnostic, not proof of distinct ownership.'};
+const residual=closureGapPriority([...records.values()]);
+const evidence={residual,candidateCommit:pin,revision:composition.revision,summary:composition.summary,levelCounts,newRoots:sorted(newRoots),completeRootIds:sorted([...records.values()].filter(r=>r.status==='complete-operation-shape-candidate').map(r=>r.id)),cohortIds:sorted(records.keys()),itemProperties:composition.itemGaps?.properties??[],optionDomains:composition.optionGaps?.domains??[],defenseGroups:composition.defenseGaps??[],actionGroups:composition.actionGaps??[],operationChecks,edgeChecks,alternativeChecks,duplicateArcs,priority:gaps.priority.map(({key,uniqueRoots,soleSubstantiveBlockerRoots})=>({key,uniqueRoots,soleSubstantiveBlockerRoots})),limitation:'Structural composition only. No runtime grants, phase ordering, actual choices, acquisition or mechanical readiness certified. Duplicate local arcs are diagnostic, not proof of distinct ownership.'};
 writeFileSync(out,JSON.stringify(evidence,null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify({...evidence,cohortIds:undefined,completeRootIds:undefined,newRoots:undefined}));
+console.log(JSON.stringify({...evidence,residual:undefined,cohortIds:undefined,completeRootIds:undefined,newRoots:undefined}));
+console.log(JSON.stringify({residualSummary:{total:residual.total,complete:residual.complete,blocked:residual.blocked,missingStructuredEvidence:residual.missingStructuredEvidence.roots,unclassified:residual.unclassified.roots,technicalReviewRoots:residual.technicalReviewRoots,ranked:residual.ranked.slice(0,15).map(({affectedIds,soleIds,...x})=>x),bestPairs:residual.bestPairs.slice(0,10).map(({ids,...x})=>x)}}));
