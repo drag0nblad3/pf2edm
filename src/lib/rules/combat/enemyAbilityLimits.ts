@@ -1,8 +1,8 @@
 import type { Combatant, EnemyAbility } from '../../../types/pf2e';
 import { abilityResourceIssue, rollAbilityRecharge, spendAbilityResource, type AbilityFrequency } from '../integration/abilityResources';
 import type { DieRoller } from '../resolution/checks';
-import { getPf2eDistanceFt3D } from './gridGeometry';
-import { checkLineAndCover } from './visibility';
+import { creatureDistanceFt } from './gridGeometry';
+import { checkCreatureLine } from './visibility';
 import type { GridTile } from '../../../types/pf2e';
 
 const targetPolicy: AbilityFrequency = { kind: 'scope', scope: 'encounter', limit: 1 };
@@ -34,7 +34,7 @@ export function spendEnemyAbility(actor:Combatant,ab:EnemyAbility,index:number,e
 export function enemyMendingTargets(actor:Combatant,ab:EnemyAbility,combatants:Combatant[],tiles:Map<string,GridTile>):Combatant[]{
   return combatants.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&c.currentHp>0&&c.maxHp-c.currentHp>=15
     &&c.traits?.some(t=>t.toLowerCase()==='construct')
-    &&getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,c.x,c.y,c.zFt)<=(ab.rangeFt??30)
-    &&!checkLineAndCover(actor.x,actor.y,c.x,c.y,tiles).blocked)
+    &&creatureDistanceFt(actor,c)<=(ab.rangeFt??30)
+    &&!checkCreatureLine(actor,c,tiles).blocked)
     .sort((a,b)=>(b.maxHp-b.currentHp)-(a.maxHp-a.currentHp));
 }

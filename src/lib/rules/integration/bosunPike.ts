@@ -1,7 +1,8 @@
 import type {Combatant,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
-import {tileKey,getPf2eDistanceFt3D,getTileElevationFt} from '../combat/gridGeometry';
-import {checkLineAndCover} from '../combat/visibility';
-import {occupiedSquareKeys,sizeSquares} from '../combat/areaGeometry';
+import {tileKey,creatureDistanceFt,getTileElevationFt,footprintStepFits,footprintsOverlap} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {occupiedSquareKeys} from '../combat/areaGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
 
 export const bosunRootId='pathfinder-npc-core:XrXTfNGxEWLE9Qqb';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -17,25 +18,24 @@ export function reviewedBosunPike(actor:Combatant):WeaponAttack|undefined{
  return matches.length===1?matches[0]:undefined;
 }
 /** Deliberately bounded same-level forced reposition: one open unoccupied
- * square, remaining within reach. No hazardous terrain, grapples, mounts,
- * large footprints, drops or independent movement triggers. */
+ * step, remaining within reach. No hazardous terrain, grapples, mounts,
+ * drops or independent movement triggers. Entire footprints must fit. */
 export function bosunPikeShift(actor:Combatant,target:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>){
  const weapon=reviewedBosunPike(actor);
- if(!weapon||target.defeated||target.side==='enemy'||sizeSquares(actor.size)!==1||sizeSquares(target.size)!==1||
+ if(!weapon||target.defeated||target.side==='enemy'||
    target.mountedOnId||target.mountedRiderId||target.conditions.some(c=>['Grabbed','Restrained','Immobilized','Petrified','Flying','Climbing'].includes(c.name))||
    state.some(c=>c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===target.id))||
-   actor.zFt!==target.zFt||getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt)>weapon.reachFt||
-   checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked)return;
- const occupied=new Set(state.filter(c=>c.id!==target.id&&!c.defeated).flatMap(occupiedSquareKeys));
+   actor.zFt!==target.zFt||creatureDistanceFt(actor,target)>meleeReachFt(actor,weapon)||
+   checkCreatureLine(actor,target,tileMap,meleeReachFt(actor,weapon)).blocked)return;
+ const blockers=state.filter(c=>c.id!==target.id&&!c.defeated);
  const candidates:{x:number;y:number;zFt:number;score:number}[]=[];
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   if(!dx&&!dy)continue;
-  const x=target.x+dx,y=target.y+dy,key=tileKey(x,y),tile=tileMap.get(key),zFt=getTileElevationFt(x,y,tileMap);
-  if(x<0||y<0||x>=encounter.gridWidth||y>=encounter.gridHeight||occupied.has(key)||zFt!==target.zFt||
-     (tile&&tile.terrain!=='open')||checkLineAndCover(actor.x,actor.y,x,y,tileMap).blocked||
-     getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,x,y,zFt)>weapon.reachFt)continue;
+  const x=target.x+dx,y=target.y+dy,zFt=getTileElevationFt(x,y,tileMap),next={...target,x,y,zFt};
+  if(!footprintStepFits(target,next,encounter,tileMap)||blockers.some(c=>footprintsOverlap(c,next))||occupiedSquareKeys(next).some(k=>{const tile=tileMap.get(k);return (tile?.elevationFt??0)!==target.zFt||(tile&&tile.terrain!=='open');})||
+     checkCreatureLine(actor,next,tileMap,meleeReachFt(actor,weapon)).blocked||creatureDistanceFt(actor,next)>meleeReachFt(actor,weapon))continue;
   // Prefer separating the target from its allies, deterministic tie order.
-  const score=state.filter(c=>c.side===target.side&&c.id!==target.id&&!c.defeated).reduce((n,c)=>n+getPf2eDistanceFt3D(c.x,c.y,c.zFt,x,y,zFt),0);
+  const score=state.filter(c=>c.side===target.side&&c.id!==target.id&&!c.defeated).reduce((n,c)=>n+creatureDistanceFt(c,next),0);
   candidates.push({x,y,zFt,score});
  }
  const best=candidates.sort((a,b)=>b.score-a.score||a.y-b.y||a.x-b.x)[0];
