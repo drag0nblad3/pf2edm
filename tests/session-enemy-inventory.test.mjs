@@ -59,3 +59,21 @@ test('ignores incidental ability IDs and property order but preserves changed ac
  assert.equal(report.worklist[0].variations,1);
  assert.equal(report.roots[0].requirements.find(q=>q.domain==='placement-variation').name,'Pack Attack');
 });
+
+test('joins exact pinned archive roots and exposes compact blind spots',()=>{
+ const archived={id:creature.id,name:creature.name,type:'npc',parentId:null,file:'pack/wolf.json',system:{attributes:{speed:{otherSpeeds:[{type:'fly',value:50}]},resistances:[{type:'physical',value:5,exceptions:['silver']}]}},items:[
+  {id:creature.id+'/item:jaw',name:'Jaws',type:'melee',system:{}},
+  {id:creature.id+'/item:missing',name:'Thrown tool',type:'melee',system:{traits:{value:['thrown-20']}}},
+  {id:creature.id+'/item:slots',name:'Innate',type:'spellcastingEntry',system:{rules:[]}},
+  {id:creature.id+'/item:rule',name:'Ward',type:'action',system:{rules:[{key:'Immunity',type:'magic'}]}},
+  {id:creature.id+'/item:bottle',name:'Bottle',type:'consumable',system:{quantity:1,slug:'alcohol'}}
+ ]};
+ const r=auditSessionEnemies([session(1,[placement('a')])],[creature],[],[archived]);
+ assert.deepEqual(r.archiveCoverage,{publishedRoots:1,matchedRoots:1,archiveRequirements:6});
+ assert.equal(r.roots[0].archiveFile,archived.file);
+ for(const domain of ['archive-movement','archive-defense','missing-strike','archive-casting','archive-rule','archive-inventory'])assert.ok(r.priorities.some(p=>p.domain===domain),domain);
+ assert.equal(r.roots[0].requirements.filter(q=>q.domain==='missing-strike').length,1);
+ assert.equal(r.counts.verifiedCompleteRoots,0);
+ assert.ok(auditSessionEnemies([session(1,[placement('a')])],[creature],[],[]).findings.some(f=>f.issue==='Missing pinned archived enemy root'));
+ assert.throws(()=>auditSessionEnemies([],[],[],[archived,archived]),/duplicate/);
+});

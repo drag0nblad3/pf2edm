@@ -1,3 +1,4 @@
+import {archivedEnemyRequirements} from './session-enemy-archive.mjs';
 // Read-only, conservative session roster evidence. No gameplay registration.
 const arr=v=>Array.isArray(v)?v:[];
 const key=(...parts)=>JSON.stringify(parts);
@@ -7,7 +8,12 @@ const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fro
 const signature=v=>JSON.stringify(stable(v));
 const abilityDefinition=a=>Object.fromEntries(Object.entries(a).filter(([k])=>k!=='id'));
 
-export function auditSessionEnemies(sessions,creatures,reviewedSaves=[]){
+export function auditSessionEnemies(sessions,creatures,reviewedSaves=[],archiveRoots){
+ const archive=archiveRoots===undefined?undefined:new Map();
+ for(const root of archiveRoots??[]){
+  if(!root.id||root.parentId!==null||root.type!=='npc'||archive.has(root.id))throw Error('Invalid/duplicate archived enemy root: '+root.id);
+  archive.set(root.id,root);
+ }
  const catalog=new Map(), saves=new Map(), roots=new Map(), abilityBaselines=new Map(), placements=[], encounters=[], findings=[];
  for(const c of creatures){
   if(!c.id||catalog.has(c.id))throw Error('Duplicate/missing creature source ID: '+c.id);
@@ -45,6 +51,12 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[]){
      add(root,'ai','ai','Tactical action selection','review','Legal action generation and behavior must be independently exercised.');
      add(root,'persistence','save','Combat checkpoint','review','Verify source, resources and effects across committed and pending restore.');
      if(source){
+      if(archive){
+       const archived=archive.get(source.id);
+       if(!archived)findings.push({placement,issue:'Missing pinned archived enemy root',id:source.id});
+       else if(archived.name!==source.name)findings.push({placement,issue:'Archived root name differs from compact source',id:source.id});
+       else{root.archiveFile=archived.file;root.requirements.push(...archivedEnemyRequirements(source,archived));}
+      }
       if(source.size&&!['tiny','sm','med'].includes(source.size))add(root,'geometry','size',source.size,'review','Validate actual occupied squares, reach and targeting.');
       for(const [i,m] of arr(source.alternateSpeeds).entries())add(root,'movement','speed:'+i,m.type??'Alternate speed','review',m);
       for(const [i,s] of arr(source.senses).entries())add(root,'senses','sense:'+i,s.type,'review',s);
@@ -110,5 +122,6 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[]){
    variations:unresolved.filter(q=>q.domain==='placement-variation').length,
    requirements:unresolved.map(q=>({domain:q.domain,occurrence:q.occurrence,name:q.name,status:q.status}))};
  }).sort((a,b)=>a.firstSession-b.firstSession||b.placements-a.placements||b.manual-a.manual||b.unresolved-a.unresolved||sorts(a.rootId,b.rootId));
- return {schemaVersion:1,worklist,scope:'Campaign combat nodes only, all conditional placements included; no mechanical readiness inferred',counts:{sessions:seenSessions.size,encounters:encounters.length,placements:placements.length,publishedPlacements:placements.filter(p=>p.sourceId).length,authoredPlacements:placements.filter(p=>!p.sourceId).length,publishedRoots:rootList.filter(r=>r.kind==='published').length,authoredRoots:rootList.filter(r=>r.kind==='authored').length,verifiedCompleteRoots:0},statuses,priorities,encounters,placements,roots:rootList,findings};
+ const archiveCoverage=archive?{publishedRoots:rootList.filter(r=>r.kind==='published').length,matchedRoots:rootList.filter(r=>r.archiveFile).length,archiveRequirements:rootList.reduce((n,r)=>n+r.requirements.filter(q=>q.occurrence.startsWith('archive:')).length,0)}:undefined;
+ return {schemaVersion:1,archiveCoverage,worklist,scope:'Campaign combat nodes only, all conditional placements included; no mechanical readiness inferred',counts:{sessions:seenSessions.size,encounters:encounters.length,placements:placements.length,publishedPlacements:placements.filter(p=>p.sourceId).length,authoredPlacements:placements.filter(p=>!p.sourceId).length,publishedRoots:rootList.filter(r=>r.kind==='published').length,authoredRoots:rootList.filter(r=>r.kind==='authored').length,verifiedCompleteRoots:0},statuses,priorities,encounters,placements,roots:rootList,findings};
 }

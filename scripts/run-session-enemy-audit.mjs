@@ -1,6 +1,7 @@
 // Bundle the real session graph (not a regex approximation), replacing artwork only.
 import {build} from 'esbuild';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,rmSync,readdirSync,readFileSync} from 'node:fs';
+import {auditSessionEnemies} from './session-enemy-inventory.mjs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -18,8 +19,8 @@ try{
     import {INITIAL_SESSION_SIX} from './src/data/sessionSix';
     import creatures from './src/data/compendium/creatures.json';
     import saves from './src/data/compendium/runtime-monster-save-rules.json';
-    import {auditSessionEnemies} from './scripts/session-enemy-inventory.mjs';
-    export const report=auditSessionEnemies([INITIAL_SESSION_ONE,INITIAL_SESSION_TWO,INITIAL_SESSION_THREE,INITIAL_SESSION_FOUR,INITIAL_SESSION_FIVE,INITIAL_SESSION_SIX],creatures,saves.records);
+    export const sessions=[INITIAL_SESSION_ONE,INITIAL_SESSION_TWO,INITIAL_SESSION_THREE,INITIAL_SESSION_FOUR,INITIAL_SESSION_FIVE,INITIAL_SESSION_SIX];
+    export {creatures,saves};
   `},
   define:{'import.meta.env':'{}','import.meta.glob':'__auditAssetGlob'},
   banner:{js:'const __auditAssetGlob=()=>({});'},
@@ -30,9 +31,21 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
- const {report}=await import(pathToFileURL(output).href);
+ const {sessions,creatures,saves}=await import(pathToFileURL(output).href);
+ const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
+ const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
+ for(const file of readdirSync(archiveDir).sort()){
+  const match=/^(.+)-\d+\.jsonl$/.exec(file);
+  if(!match||!packs.has(match[1]))continue;
+  for(const line of readFileSync(join(archiveDir,file),'utf8').split('\n')){
+   if(!line.trim())continue;
+   const item=JSON.parse(line);
+   if(item.parentId===null&&item.type==='npc'&&used.has(item.id))archiveRoots.push(item);
+  }
+ }
+ const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
  const dest=process.argv[2];
  if(dest)writeFileSync(dest,JSON.stringify(report,null,2)+'\n');
- console.log(JSON.stringify({counts:report.counts,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings},null,2));
+ console.log(JSON.stringify({counts:report.counts,archiveCoverage:report.archiveCoverage,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings},null,2));
  if(report.findings.length||report.counts.sessions!==6||!report.counts.encounters)process.exitCode=1;
 }finally{rmSync(temp,{recursive:true,force:true});}
