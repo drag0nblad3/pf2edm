@@ -46,6 +46,7 @@ for(const [id,review] of Object.entries(upgrades)){
 const encounter:CombatEncounterData={id:'class-stat-review',title:'Class statistic review',subtitle:'Fixture',description:'Independent source audit',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
 const details:{classId:string;className:string;level:number;stat:string;expected:number;actual:number;sourceIds:string[];basis:string}[]=[];
 const lowerBounds:{classId:string;className:string;level:number;stat:string;minimum:number;actual:number;sourceIds:string[]}[]=[];
+const probes:{id:string;kind:string;sourceIds:string[];expected:unknown;actual:unknown;status:'match'|'review'|'skipped';reason?:string}[]=[];
 let hpChecks=0,rankChecks=0,projectionChecks=0,skips=0,builds=0;
 const reviewedUpgradeEdges=new Set<string>();
 const testedRoots=new Set<string>();
@@ -75,13 +76,19 @@ for(const cls of BUILDER_CLASSES){
   assert.equal(actor.perception,sheet.perception);projectionChecks++;
   assert.deepEqual(actor.saves,sheet.saves);projectionChecks+=3;
   builds++;
+  const probeId=(kind:string)=>JSON.stringify([source.id,level,kind]);
+  for(const [stat,expected,actual] of [
+   ['maxHp',sheet.maxHp,actor.maxHp],['perception',sheet.perception,actor.perception],
+   ...(['fortitude','reflex','will'] as const).map(k=>[k,sheet.saves[k],actor.saves[k]])
+  ] as const) probes.push({id:probeId('projection:'+stat),kind:'projection',sourceIds:[source.id],expected,actual,status:'match'});
   const expectedHp=human.system.hp+(source.system.hp+sheet.attributes.con)*level;
   hpChecks++;
+  probes.push({id:probeId('hp'),kind:'hp',sourceIds:[source.id,human.id],expected:expectedHp,actual:sheet.maxHp,status:sheet.maxHp===expectedHp?'match':'review'});
   if(sheet.maxHp!==expectedHp)details.push({classId:source.id,className:cls.name,level,stat:'maxHp',expected:expectedHp,actual:sheet.maxHp,sourceIds:[source.id,human.id],basis:'structured-source-hp'});
   for(const stat of stats){
    // Cleric doctrine depends on a selected subclass and nested grant
    // choices. Skip save rank assertions rather than guessing those rules.
-   if(cls.name==='Cleric'&&stat!=='perception'){skips++;continue;}
+   if(cls.name==='Cleric'&&stat!=='perception'){skips++;probes.push({id:probeId('rank:'+stat),kind:'rank-skipped',sourceIds:[source.id],expected:null,actual:null,status:'skipped',reason:'Cleric doctrine not independently reviewed'});continue;}
    const start=stat==='perception'?source.system.perception:source.system.savingThrows[stat];
    assert.ok(Number.isInteger(start)&&start>=1&&start<=4,source.id+' '+stat);
    const active=granted.filter(g=>g.stat===stat&&g.level<=level);
@@ -89,6 +96,7 @@ for(const cls of BUILDER_CLASSES){
    const value=stat==='perception'?sheet.perception-sheet.attributes.wis-level:sheet.saves[stat]-sheet.attributes[stat==='fortitude'?'con':stat==='reflex'?'dex':'wis']-level;
    const ids=[source.id,...active.map(x=>x.id)];
    rankChecks++;
+   probes.push({id:probeId('rank:'+stat),kind:'rank',sourceIds:ids,expected:minimum,actual:value,status:value===minimum?'match':'review'});
    // For higher levels, the reference is a reviewed minimum, not proof
    // there are no additional conditional increases. Record under-rank as
    // a concrete deficit and higher rank as review-needed, not false RAW.
@@ -98,6 +106,6 @@ for(const cls of BUILDER_CLASSES){
  }
 }
 const report={schemaVersion:1,revision:archive.manifest.revision,commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),scope:'Human recommended-class baseline, optional selections removed; structured HP and base save/perception rank plus individually reviewed direct expert upgrades. No subclass completeness or whole-class certification.',
- summary:{builds,uniqueRoots:testedRoots.size,hpChecks,rankChecks,projectionChecks,skippedSubclassSaveChecks:skips,reviewedUpgradeEdges:reviewedUpgradeEdges.size,discrepancies:details.length,underRank:lowerBounds.length,affectedClasses:new Set(details.map(x=>x.classId)).size},discrepancies:details,underRank:lowerBounds};
+ summary:{builds,uniqueRoots:testedRoots.size,hpChecks,rankChecks,projectionChecks,skippedSubclassSaveChecks:skips,reviewedUpgradeEdges:reviewedUpgradeEdges.size,discrepancies:details.length,underRank:lowerBounds.length,affectedClasses:new Set(details.map(x=>x.classId)).size},discrepancies:details,underRank:lowerBounds,probeSchemaVersion:1,probes};
 if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify(report,null,2));
