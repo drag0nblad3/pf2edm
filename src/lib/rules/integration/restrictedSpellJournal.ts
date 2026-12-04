@@ -1,9 +1,10 @@
 import type {CharacterSheet} from '../../../types/pf2e';
 import type {CharacterBuilderDraft} from '../../pf2eBuilderData';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
-import {buildReviewedRestrictedSpellCharacter,expectedReviewedRestrictedSpells,
+import {buildReviewedRestrictedSpellCharacter,buildCombinedReviewedSpellCharacter,expectedReviewedRestrictedSpells,
  type RestrictedSpellApproval,type RestrictedSpellReviewPort,type RestrictedSpellSelection} from './reviewedRestrictedSpellAcquisition';
 import type {RestrictedSpellAuthority} from './restrictedSpellAuthority';
+import type {ReviewedFeatAcquisition,ReviewedFeatSource} from './persistedFeatSources';
 
 /** Separate campaign-owned record, never a field on a character or blueprint.
  * The offline campaign store is the trust boundary, not a cryptographic log.
@@ -54,6 +55,7 @@ export function validateRestrictedSpellCampaign(state:RestrictedSpellCampaignSta
   const owners=new Set(state.roster.map(s=>s.id));
   if(owners.size!==state.roster.length||approvals.some(a=>!owners.has(a.ownerId))||
    new Set(approvals.map(a=>a.ownerId)).size!==approvals.length)return fail('orphan-or-duplicate-restricted-acquisition');
+  if(approvals.some(a=>state.roster.find(s=>s.id===a.ownerId)?.source!=='builder'))return fail('restricted-approval-requires-native-owner');
   const expected=expectedReviewedRestrictedSpells(state.roster,approvals);
   if(!expected.ok)return expected;
   return {ok:true,journal:{version:1,campaignId:state.id,approvals:approvals.map(a=>({...a}))},authority:expected.authority};
@@ -67,11 +69,26 @@ export function createRestrictedSpellRosterMember<T extends RestrictedSpellCampa
  Failure|{ok:true;state:T;character:CharacterSheet}{
  const current=validateRestrictedSpellCampaign(state);if(!current.ok)return current;
  const created=buildReviewedRestrictedSpellCharacter(draft,pick,review);if(!created.ok)return created;
- if(state.roster.some(s=>s.id===created.sheet.id))return fail('duplicate-owner');
- const next:T={...state,roster:[...state.roster,created.sheet],
-  restrictedSpellJournal:{...current.journal,approvals:[...current.journal.approvals,created.approval]}};
+ return commitRestrictedCreation(state,current.journal,created.sheet,created.approval);
+}
+function commitRestrictedCreation<T extends RestrictedSpellCampaignState>(state:T,journal:RestrictedSpellJournal,
+ sheet:CharacterSheet,approval:RestrictedSpellApproval):Failure|{ok:true;state:T;character:CharacterSheet}{
+ if(state.roster.some(s=>s.id===sheet.id))return fail('duplicate-owner');
+ const next:T={...state,roster:[...state.roster,sheet],
+  restrictedSpellJournal:{...journal,approvals:[...journal.approvals,approval]}};
  const checked=validateRestrictedSpellCampaign(next);if(!checked.ok)return checked;
- return {ok:true,state:next,character:created.sheet};
+ return {ok:true,state:next,character:sheet};
+}
+/** Stage both acquisitions for the host's single campaign commit. The caller
+ * must validate and record generalApprovals using the initiative journal
+ * before publishing the returned state; no shared application wiring here. */
+export function stageCombinedRestrictedRosterMember<T extends RestrictedSpellCampaignState>(state:T,
+ draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[]):
+ Failure|{ok:true;state:T;character:CharacterSheet;generalApprovals:readonly ReviewedFeatAcquisition[]}{
+ const current=validateRestrictedSpellCampaign(state);if(!current.ok)return current;
+ const created=buildCombinedReviewedSpellCharacter(draft,pick,review,reviewedGeneral);if(!created.ok)return created;
+ const staged=commitRestrictedCreation(state,current.journal,created.sheet,created.approval);
+ return staged.ok?{...staged,generalApprovals:created.generalApprovals}:staged;
 }
 /** Ordinary edits, level-up and reslices retain the journal; changed school,
  * deity, owner or caster identity requires a new explicit review route.
