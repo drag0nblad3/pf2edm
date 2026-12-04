@@ -1,0 +1,7 @@
+# Independent residual closure review
+
+Pinned batch 7 audit run [47256344130](https://github.com/drag0nblad3/pf2edm/actions/runs/47256344130): all six audits and comparison passed; 1,834 roots, 1,848 reachable documents, 153 locally complete, 69 closure-complete (56 beyond flat baseline), 1,765 blocked. Cumulative complete roots: 52 → 67 → 67 → 68 → 69 → 69; no lost roots. The maneuver extension adds operation-level coverage without increasing complete-root count.
+
+Independent Fleet run [47256265121](https://github.com/drag0nblad3/pf2edm/actions/runs/47256265121): 360 slot cases, 198 accepted, 162 rejected, 198 encounter transfers, 208 negative checks. Exact acquisition and exclusive Speed shadow only; native Speed remains authoritative.
+
+New residual gap report ranks independently checked post-composition closure blockers rather than flat-baseline blockers. Roots with missing structured evidence remain separate (including those with additional technical blockers). The no-compatible-operation diagnostic marker is not itself an engineering capability; roots having only this marker remain unclassified. Exact one- and two-gap root sets are deduplicated, sorted and retained in artifacts. Counterfactuals are observed structural opportunities, not predictions of actual unlocks. No readiness promotion. Unit tests cover partition, order independence, duplicate identity, inconsistent readiness/status. Fresh current-main CI required before interpreting ranking results. Main pinned at 0b4b07a2e70043eb9d95ff92aea34ab129fc1a87; no production edits.
