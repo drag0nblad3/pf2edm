@@ -35,7 +35,8 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
-import { auditAncestryFeatSlots } from '../lib/ancestryFeatSlots';
+import { fixedHeritageSkills, fixedHeritageFeats } from '../lib/ancestryHeritageRules';
+import { auditAncestryFeatSlots, validAncestryBoosts } from '../lib/ancestryFeatSlots';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
@@ -139,8 +140,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
   );
   const lockedSkills = useMemo(
-    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill]),
-    [selectedClass, selectedBackground]
+    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill,...fixedHeritageSkills(draft.ancestryName,draft.heritageName)]),
+    [selectedClass, selectedBackground,draft.ancestryName,draft.heritageName]
   );
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
@@ -300,6 +301,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    const validBoosts=validAncestryBoosts(draft.ancestryFreeBoosts,draft.useAlternateAncestryBoosts?[]:selectedAncestry.fixedBoosts,requiredAncestryFree);
+    if(validBoosts.length!==requiredAncestryFree||validBoosts.length!==draft.ancestryFreeBoosts.length){setFeatError('Choose distinct eligible ancestry boosts.');setStep(2);return;}
     if(ancestryAudit.unmatched.length){setFeatError('No eligible ancestry feat slot for: '+ancestryAudit.unmatched.join(', '));setStep(3);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
@@ -825,6 +828,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   ))}
                   {generalAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible general feat slot for: {generalAudit.unmatched.join(', ')}.</p>}
                 </div>
+                {fixedHeritageFeats(draft.ancestryName,draft.heritageName).length>0&&<p className="text-xs text-[#B4BAC6]">Heritage grants: {fixedHeritageFeats(draft.ancestryName,draft.heritageName).join(', ')}.</p>}
                 <p className="text-[11px] text-[#9CA3AF]">Ancestry feat slots: {ancestryAudit.used} / {ancestryAudit.slots.length} assigned.</p>
                 {ancestryAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible ancestry feat slot for: {ancestryAudit.unmatched.join(', ')}.</p>}
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
