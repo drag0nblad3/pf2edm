@@ -1845,6 +1845,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const targets=area?combatants.filter(c=>!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=30&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked):chosenTarget?[chosenTarget]:[];
       const notes:string[]=[];
       for(const target of targets){
+        if(spellEffectImmunity(target,spell).length){notes.push(target.name+': immune');continue;}
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
         if(mode==='heal'){
           const amount=lay?rank*6:base+(cost===2?rank*8:0);
@@ -1889,6 +1890,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ? chosenTarget
           : combatants.find((c) => c.side === 'enemy' && !c.defeated);
       if (!target) return;
+      if(spellEffectImmunity(target,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return;}
       let total = 0;
       for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);

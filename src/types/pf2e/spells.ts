@@ -65,6 +65,8 @@ export interface SpellRankProfile {
 }
 
 export interface SpellEntry {
+  /** Exact reviewed published spell root, not the caster-local option ID. */
+  publishedSpellSourceId?: string;
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
   compiledEffect?: CompiledEffectDefinition;
   id: string;

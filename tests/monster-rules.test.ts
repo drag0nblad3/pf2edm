@@ -185,3 +185,28 @@ assert.equal(lightFact([{...localLight,attachedToCombatantId:undefined,x:2,y:4}]
 assert.equal(reviewed(shadow,'slashing',strikeDamageSource({conditions:[]},ordinary,{magicalLight:lightFact([localLight])})),10);
 assert.equal(reviewed(shadow,'slashing',strikeDamageSource({conditions:[]},ordinary,{magicalLight:lightFact([])})),5);
 console.log('Shadow scoped magical illumination, unknown provenance, current bearer and damage resistance fixtures passed.');
+
+import {hasReviewedWispImmunity,reviewedWispExceptionSource,wispSpellImmune} from '../src/lib/rules/integration/wispSpellImmunity';
+import {resolveSpellEntry} from '../src/lib/compendium/spellRules';
+const wisp=defenseActor("Will-o'-Wisp");
+assert.equal(hasReviewedWispImmunity(wisp),true);
+const barrage=resolveSpellEntry('Force Barrage',1,'arcane',3);
+assert.equal(barrage.publishedSpellSourceId,'spells:gKKqvLohtrSJj3BM');
+assert.equal(wispSpellImmune(wisp,barrage),false);
+for(const [name,rank] of [['Quandary',8],['Revealing Light',2]] as const){
+ const exception=resolveSpellEntry(name,rank,'arcane',16);
+ assert.equal(wispSpellImmune(wisp,exception),false,name);
+}
+assert.equal(wispSpellImmune(wisp,resolveSpellEntry('Force Bolt',1,'focus',3,true)),true);
+assert.equal(wispSpellImmune(wisp,resolveSpellEntry('Electric Arc',0,'arcane',3)),true);
+assert.equal(wispSpellImmune(wisp,{...barrage,publishedSpellSourceId:undefined}),true,'name is not provenance');
+assert.equal(wispSpellImmune(wisp,{...barrage,ruleStatus:'custom'}),true,'custom definition is not a reviewed exception');
+assert.equal(wispSpellImmune(wisp,{...barrage,name:'Magic Missile'}),true,'unreviewed legacy alias not automatically admitted');
+assert.equal(reviewedWispExceptionSource({n:'Force Barrage',src:'Pathfinder Player Core',rm:1,r:1},'Magic Missile'),undefined);
+assert.equal(wispSpellImmune({...wisp,monsterSaveRoot:undefined},barrage),false);
+assert.equal(wispSpellImmune({...wisp,id:'foreign'},resolveSpellEntry('Electric Arc',0,'arcane',3)),false);
+assert.deepEqual(spellEffectImmunity(wisp,resolveSpellEntry('Electric Arc',0,'arcane',3)),['spell-immunity']);
+assert.deepEqual(spellEffectImmunity(wisp,barrage),[]);
+assert.equal(resolveDamagePackets(wisp,[{type:'force',amount:10}],undefined,{magical:true,ghostTouch:false}).total,10,'ordinary damage is not a spell event');
+assert.equal(wispSpellImmune(JSON.parse(JSON.stringify(wisp)),JSON.parse(JSON.stringify(barrage))),false);
+console.log('Reviewed Wisp spell immunity and exact exception crosswalk passed.');
