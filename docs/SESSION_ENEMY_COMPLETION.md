@@ -141,3 +141,6 @@ Batch 19 4cf5d74 passed all 19 workflows, including build 47417173627 and audit 
 
 ## Batch 21 — Halfling Street Watcher Keen Eyes
 Pinned Monster Core FWLTPQZzrVsokXHb occurrence 48CFcDY5R0rTxFmv. Stamp exact encounter ownership and use the shared visibility resolver to reduce concealed DC 5 to 3 and hidden DC 11 to 9 for the actual source owner, including native and legacy attack/spell callers using that resolver. Preserve the visibility state; no location revelation or generalized ancestry inference. Add the typed +2 circumstance Seek candidate for confirmed Hidden/Undetected creatures within 30 feet, but enemy Seek action selection/execution remains manual (candidate alone is not automated content). Tests cover exact source, duplicate ability, observer scope, both flat DCs, observed target, Dazzled and Seek range. Also keep reserved Reactive Strike threats eligible in the reviewed Guard/Bottle ranged preflight; out-of-reach reactors no longer disable the attacks. Fresh CI required.
+
+## Batch 22 — crate impact geometry correction
+Resolve Reflex cover using the map after the lifted crate is removed, but before debris is deposited. Keep the authored map immutable. Add regression assertions distinguishing pre-impact and post-impact terrain. Fresh CI required; no new root certification.
