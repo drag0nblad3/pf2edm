@@ -317,6 +317,10 @@ export interface Combatant {
   speedFt: number;
   perception: number;
   initiative: number;
+  /** Actual initiative statistic and encounter-local first-round lifecycle. Missing on old snapshots means unknown. */
+  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'other';
+  firstRoundActive?: boolean;
+  firstTurnStarted?: boolean;
   saves: Record<SaveKey, number>;
   /** Encounter-only verified worn item IDs and included resilient tier. */
   wornSaveState?: WornSaveState;

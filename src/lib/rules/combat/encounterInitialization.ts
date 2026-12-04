@@ -136,7 +136,9 @@ export function initializeEncounterWithExploration(
 
     // The sheet carries final Perception/skill modifiers, not initiative's
     // separate acquired-feat bonuses. Stack with Scout, flags and Follow the Expert.
+    let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
+      initiativeStatistic=statistic==='stealth'||statistic==='deception'||statistic==='perception'?statistic:'other';
       const die=rollD20();
       const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}],statistic);
       const total=die+result.total;
@@ -290,6 +292,7 @@ export function initializeEncounterWithExploration(
       speedFt: pc.speedFt,
       perception: pc.perception,
       initiative: rolledInitTotal,
+      initiativeStatistic,
       saves: { ...pc.saves },
       wornSaveState:wornSaveStates.get(pc.id),
       wornSaveAcquisition:wornSaveAcquisitions.get(`comb-pc-${pc.id}`),
@@ -458,6 +461,8 @@ export function initializeEncounterWithExploration(
     return a.side === 'enemy' ? -1 : 1;
   });
 
+  const first= combatants.find(c=>!c.defeated&&!c.masterCombatantId);
+  combatants=combatants.map(c=>({...c,firstRoundActive:true,firstTurnStarted:!!first&&(c.id===first.id||c.masterCombatantId===first.id)}));
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
