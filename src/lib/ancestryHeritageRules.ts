@@ -1,5 +1,5 @@
 import { ancestryIdentity } from './ancestryFeatSlots';
-import type { CharacterSheet, Combatant } from '../types/pf2e';
+import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank } from '../types/pf2e';
 
 /** Exact identity pairing for reviewed native heritage mechanics. A versatile
  * heritage has a null ancestry restriction. These rows are source facts, not
@@ -54,4 +54,49 @@ export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'h
     if(value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
   }
   return [...byType].map(([type,value])=>({type,value}));
+}
+
+/** Source-backed ancestry HP overrides, fixed skill/feat grants, and natural
+ * Strikes for currently selectable native heritages. The grants are inventory
+ * records; a feat without a verified runtime implementation stays manual. */
+const hpRows=[
+  {ancestry:'Goblin',heritage:'Unbreakable Goblin',hp:10},
+  {ancestry:'Orc',heritage:'Hold-Scarred Orc',hp:12},
+  {ancestry:'Leshy',heritage:'Root Leshy',hp:10},
+  {ancestry:'Kobold',heritage:'Dragonscaled Kobold',hp:10},
+];
+export function heritageAncestryHp(ancestry:string,heritage:string,fallback:number):number{
+  return hpRows.find(r=>heritageMatches(ancestry,heritage,r))?.hp??fallback;
+}
+const grantRows=[
+  {ancestry:'Orc',heritage:'Hold-Scarred Orc',feat:'Diehard'},
+  {ancestry:'Catfolk',heritage:'Nine Lives Catfolk',feat:'Diehard'},
+  {ancestry:'Orc',heritage:'Battle-Ready Orc',feat:'Intimidating Glare'},
+];
+export function fixedHeritageFeats(ancestry:string,heritage:string):string[]{
+  return grantRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>r.feat);
+}
+const skillRows:readonly {ancestry:string;heritage:string;skill:SkillKey}[]=[
+  {ancestry:'Orc',heritage:'Battle-Ready Orc',skill:'intimidation'},
+  {ancestry:'Orc',heritage:'Winter Orc',skill:'survival'},
+];
+export function fixedHeritageSkills(ancestry:string,heritage:string):SkillKey[]{
+  return skillRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>r.skill);
+}
+interface NaturalStrikeRow {ancestry:string;heritage:string;id:string;name:string;type:string;traits:string[]}
+const naturalRows:readonly NaturalStrikeRow[]=[
+  {ancestry:'Goblin',heritage:'Razortooth Goblin',id:'razortooth-jaws',name:'Jaws',type:'piercing',traits:['finesse','unarmed']},
+  {ancestry:'Catfolk',heritage:'Clawed Catfolk',id:'catfolk-claw',name:'Claw',type:'slashing',traits:['agile','finesse','unarmed']},
+  {ancestry:'Leshy',heritage:'Cactus Leshy',id:'leshy-spine',name:'Spine',type:'piercing',traits:['finesse','unarmed']},
+  {ancestry:'Kobold',heritage:'Strongjaw Kobold',id:'strongjaw-jaws',name:'Jaws',type:'piercing',traits:['finesse','unarmed']},
+];
+/** Native builder only: imported attack totals and weapons are authoritative.
+ * Natural weapons do not inherit held weapon runes or occupy hands. */
+export function heritageNaturalWeapons(ancestry:string,heritage:string,level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,specialization:number,thief=false):WeaponAttack[]{
+  return naturalRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>({
+    id:'ancestry-heritage-'+r.id,name:r.name,group:'brawling',attackBonus:Math.max(mods.str,mods.dex)+(rank?level+rank:0),
+    attackAttribute:mods.dex>mods.str?'dex':'str',potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},
+    handsRequired:0,attackHands:0,damageDice:1,damageDie:6,damageBonus:(thief?mods.dex:mods.str)+specialization,damageType:r.type,
+    propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:[...r.traits],
+  }));
 }

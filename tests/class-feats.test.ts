@@ -125,3 +125,22 @@ assert.equal(gnomeSheet.vision,'darkvision');
 assert.equal(gnomeSheet.size,'Small');
 assert.deepEqual(gnomeSheet.languages,['Common','Fey','Gnomish']);
 console.log('Ancestry base facts and sight regressions passed.');
+
+import { heritageAncestryHp, fixedHeritageFeats, fixedHeritageSkills } from '../src/lib/ancestryHeritageRules';
+assert.equal(heritageAncestryHp('Kobold','Dragonscaled Kobold',6),10);
+assert.equal(heritageAncestryHp('Human','Dragonscaled Kobold',8),8);
+assert.deepEqual(fixedHeritageFeats('Orc','Battle-Ready Orc'),['Intimidating Glare']);
+assert.deepEqual(fixedHeritageSkills('Orc','Winter Orc'),['survival']);
+const battleOrc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Orc',heritageName:'Battle-Ready Orc',selectedFeats:[]});
+assert.ok((battleOrc.skills.intimidation?.profRank??0)>=2);
+assert.equal(battleOrc.feats.find(f=>f.name==='Intimidating Glare')?.slot,'Heritage grant');
+const scarred=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Orc',heritageName:'Hold-Scarred Orc',selectedFeats:[]});
+assert.equal(scarred.feats.find(f=>f.name==='Diehard')?.slot,'Heritage grant');
+for(const [ancestryName,heritageName,weaponName,type] of [['Goblin','Razortooth Goblin','Jaws','piercing'],['Catfolk','Clawed Catfolk','Claw','slashing'],['Leshy','Cactus Leshy','Spine','piercing'],['Kobold','Strongjaw Kobold','Jaws','piercing']]){
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName,heritageName,selectedFeats:[]});
+ const w=sheet.weapons.find(w=>w.id.startsWith('ancestry-heritage-'))!;
+ assert.equal(w.name,weaponName);assert.equal(w.damageType,type);assert.equal(w.damageDice,1);assert.equal(w.damageDie,6);assert.equal(w.potency,0);
+ assert.equal(w.attackBonus,Math.max(sheet.attributes.dex,sheet.attributes.str)+3+4);
+ assert.equal(w.attackHands,0);assert.ok(w.traits.includes('unarmed'));assert.ok(!sheet.equipment.includes(weaponName));
+}
+console.log('Heritage HP, fixed grants and natural Strike regressions passed.');

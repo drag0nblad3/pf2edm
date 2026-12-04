@@ -27,6 +27,7 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
+import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryStartingLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -254,6 +255,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
+  for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
@@ -287,7 +289,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 
   // HP
-  const ancHp = anc.hp + (heritage.hpBonus ?? 0);
+  const ancHp = heritageAncestryHp(anc.name,heritage.name,anc.hp + (heritage.hpBonus ?? 0));
   const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + (hasToughness ? lvl : 0));
 
   // Proficiencies scaled cleanly by level
@@ -385,8 +387,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons.push(makeWeapon('dagger')!);
   }
 
+  const naturalRank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',fighterWeaponGroup,draft.subclassName);
+  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
+
   // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills,...fixedHeritageSkills(anc.name,heritage.name)]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
@@ -502,7 +507,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     cls.name === 'Rogue' ? (lvl >= 5 ? 2 : 1) : 0;
 
   const equipment: string[] = [
-    ...weapons.map((w) => w.name),
+    ...weapons.filter(w=>!w.id.startsWith('ancestry-heritage-')).map((w) => w.name),
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
