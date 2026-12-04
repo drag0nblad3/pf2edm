@@ -82,7 +82,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       portraitUrl: resolvedPortrait,
       companions: migratedCompanions,
       spellcasters: migratedSpellcasters ?? pc.spellcasters,
-      pendingLevelUp: pc.pendingLevelUp ?? pc.xp >= 1000,
+      pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
     };
 
     if (basePc.source === 'iconic' && basePc.level === 1) {
@@ -308,7 +308,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     const updated: CharacterSheet = {
       ...sliced,
       xp: nextXp,
-      pendingLevelUp: nextXp >= 1000,
+      pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
       currentHp: sliced.maxHp,
     };
 
@@ -627,7 +627,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     ...pc,
     level: toLevel,
     xp: nextXp,
-    pendingLevelUp: nextXp >= 1000,
+    pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
     attributes: baseAttrs,
     ...(iconicPlan ? { iconicPartialBoosts: [...iconicPartialBoosts] } : {}),
     maxHp: newMaxHp,
@@ -666,6 +666,20 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   };
 
   return { updated, preview };
+}
+
+/** Read-only future advancement forecast using exactly the same level-up path.
+ * No state is committed, and current gear and custom choices are preserved. */
+export function previewIconicLevelPlan(pc: CharacterSheet): LevelUpPreview[] {
+  if (!getIconicPlan(pc)) return [];
+  const result: LevelUpPreview[] = [];
+  let current = pc;
+  while (current.level < ICONIC_LEVEL_CAP) {
+    const next = computeLevelUpDelta(current);
+    result.push(next.preview);
+    current = next.updated;
+  }
+  return result;
 }
 
 export function previewPf2eLevelUp(pc: CharacterSheet): LevelUpPreview {
@@ -728,7 +742,7 @@ export function settleCompletedSession(
     if (!delta) return pc;
 
     const totalXp = pc.xp + delta.xpGained;
-    const reachedLevelUp = totalXp >= 1000;
+    const reachedLevelUp = pc.level < ICONIC_LEVEL_CAP && totalXp >= 1000;
     const finalXp = reachedLevelUp ? totalXp - 1000 : totalXp;
 
     // Carry forward unused purchased consumables and deduct expended ones
@@ -754,7 +768,7 @@ export function settleCompletedSession(
     return {
       ...pc,
       xp: finalXp,
-      pendingLevelUp: pc.pendingLevelUp || reachedLevelUp,
+      pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
       currentHp: survivingHp[pc.id] ?? pc.maxHp,
       focusPointsCurrent: pc.focusPointsMax,
       consumables: combinedConsumables,
