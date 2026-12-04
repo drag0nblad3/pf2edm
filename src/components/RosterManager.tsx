@@ -1,6 +1,6 @@
 import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
 import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier, reviewedInvestmentUsage, setEidolonInvestment } from '../lib/rules/imports/wornItemModifiers';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
@@ -82,6 +82,8 @@ import {
 } from './InspectOverlay';
 
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
+import type {CharacterBuilderDraft} from '../lib/pf2eBuilderData';
+import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
 interface RosterManagerProps {
   roster: CharacterSheet[];
@@ -93,6 +95,7 @@ interface RosterManagerProps {
   defaultShowImport?: boolean;
   onCloseDefaultImport?: () => void;
   onAddCharacter: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
+  onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>{ok:true;id:string}|{ok:false;reason:string};
   onUpdateCharacter: (char: CharacterSheet) => void;
   onDeleteCharacter: (id: string) => void;
   onTogglePartyMember: (id: string) => void;
@@ -147,6 +150,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   defaultShowImport = false,
   onCloseDefaultImport,
   onAddCharacter,
+  onCreateRestricted,
   onUpdateCharacter,
   onDeleteCharacter,
   onTogglePartyMember,
@@ -173,6 +177,15 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
   // New Character Builder, Iconic Recruiter & Import Drawers
   const [showBuilder, setShowBuilder] = useState<boolean>(false);
+  const [pendingRestrictedId,setPendingRestrictedId]=useState<string>();
+  const [restrictedCreateError,setRestrictedCreateError]=useState('');
+  useEffect(()=>{
+    if(!pendingRestrictedId)return;
+    if(roster.some(c=>c.id===pendingRestrictedId)){
+      setSelectedId(pendingRestrictedId);setShowBuilder(false);setRestrictedCreateError('');
+    }else setRestrictedCreateError('Campaign changed during restricted character creation. No character was added; retry.');
+    setPendingRestrictedId(undefined);
+  },[pendingRestrictedId,roster]);
   const [showIconicPicker, setShowIconicPicker] = useState<boolean>(false);
   const [showImport, setShowImport] = useState<boolean>(defaultShowImport);
   const [importMethod, setImportMethod] = useState<'id' | 'json'>('json');
@@ -752,6 +765,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       )}
 
       {/* Built-in PF2e Remastered Character Builder */}
+      {showBuilder&&restrictedCreateError&&<p role="alert" className="text-sm text-red-300">{restrictedCreateError}</p>}
       {showBuilder && (
         <CharacterBuilder
           onCreate={(builtChar,approvals) => {
@@ -759,6 +773,12 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             setSelectedId(builtChar.id);
             setShowBuilder(false);
           }}
+          onCreateRestricted={onCreateRestricted?(draft,pick)=>{
+            const result=onCreateRestricted(draft,pick);
+            if(!result.ok)return result.reason;
+            setRestrictedCreateError('');setPendingRestrictedId(result.id);
+          }:undefined}
+          restrictedCreationPending={Boolean(pendingRestrictedId)}
           onCancel={() => setShowBuilder(false)}
           freeArchetype={freeArchetype}
         />
