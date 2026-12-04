@@ -1389,7 +1389,7 @@ export function initializeEncounterWithExploration(
     });
   }
 
-  const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags);
+  const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags,encounter.flagEffects);
   encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
     if (rawEnemy.conditionalFlag) {
       const hasFlag = flagSet.has(rawEnemy.conditionalFlag);
