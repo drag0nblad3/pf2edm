@@ -27,6 +27,7 @@ import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } 
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
+import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
 import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
@@ -635,6 +636,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         playSfx('move');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
+      }
+      else if(receipt.request.actionId===PACK_SEEK){
+        pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
       }
       else if(receipt.request.actionId===WOLF_KNOCKDOWN){
         const result=receipt.changes.find(c=>c.type==='wolf.knockdown');
@@ -3319,6 +3323,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if(decision.type==='feed'){
         if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='pack-seek'){
+        if(!dispatchBoardTransaction(packSeekRequest('board:pack-seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='astral-pounce'&&decision.pounce){
         if(!dispatchBoardTransaction(astralPounceRequest('board:astral-pounce:'+(++pilotSequence.current),decision.pounce),boardStrikeGeometry()))handleEndTurn();return;

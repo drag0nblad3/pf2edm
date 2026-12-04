@@ -707,3 +707,33 @@ for(const animalName of ['Guard Dog','Wolf']){
  }
 }
 console.log('Guard Dog and Wolf Pack Attack source, ordinary/critical damage, native bite and Wolf Knockdown passed.');
+
+import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rules/integration/packAnimalSeek';
+for(const animalName of ['Guard Dog','Wolf']){
+ const seeker={...defenseActor(animalName),x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const otherObserver={...seeker,id:'other-observer',x:1,y:3};
+ const hiddenPrey:Combatant={...guardTarget,x:2,y:1,zFt:0,skills:{...guardTarget.skills,stealth:0},conditions:[{name:'Undetected',vsId:seeker.id},{name:'Undetected',vsId:otherObserver.id}]};
+ const state=[seeker,hiddenPrey,otherObserver];
+ const makeG=(dark:boolean)=>{const encounter={...packEncounter,ambientLight:dark?'dark' as const:'bright' as const};return {encounter,tileMap:packTiles,strike:{...pounceG.strike,encounter,tileMap:packTiles,lightSources:[],darknessZones:[],turnOwnerId:seeker.id}};};
+ const dark=makeG(true),bright=makeG(false);
+ assert.equal(packSeekCandidates(seeker,state,dark.strike)[0].precise,false);
+ assert.equal(packSeekCandidates(seeker,state,bright.strike)[0].precise,true);
+ assert.equal(packSeekCandidates(seeker,[seeker,{...hiddenPrey,x:6}],dark.strike).length,0);
+ assert.equal(packSeekCandidates(seeker,[seeker,{...hiddenPrey,x:3}],{...dark.strike,tileMap:buildTileMap([{x:2,y:1,terrain:'wall'}])}).length,0);
+ assert.equal(packTargetKnown(seeker,hiddenPrey),false);
+ assert.equal(decideEnemyAction(seeker,state,dark.encounter,packTiles,1,[],[],dark).type,'pack-seek');
+ for(const [g,expected] of [[dark,'Hidden'],[bright,undefined]] as const){
+  const init=initialCombatantSnapshot(state),request=packSeekRequest('seek-'+animalName+'-'+g.encounter.ambientLight,seeker.id);
+  let draws=0;
+  const settled=dispatchCombatAction(init,request,0,g,{next:()=>{draws++;return 0.99;}});
+  assert.ok(settled.route.route==='resolver'&&settled.route.result.status==='completed',JSON.stringify(settled.route));
+  assert.equal(draws,1);
+  assert.equal(settled.snapshot.state[0].actionsRemaining,2);
+  assert.equal(settled.snapshot.state[0].attacksThisTurn,0);
+  assert.equal(settled.snapshot.state[1].conditions.find(c=>c.vsId===seeker.id)?.name,expected);
+  assert.equal(settled.snapshot.state[1].conditions.find(c=>c.vsId===otherObserver.id)?.name,'Undetected');
+  assert.equal(packTargetKnown(seeker,settled.snapshot.state[1]),true);
+  assert.deepEqual(dispatchCombatAction(settled.snapshot,request,0,g,{next:()=>0}).snapshot,settled.snapshot);
+ }
+}
+console.log('Guard Dog and Wolf bounded scent Seek, vision, observer scope, range, walls, secret roll and AI passed.');
