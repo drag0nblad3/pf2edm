@@ -25,7 +25,7 @@ function heftTemplate(actor:Combatant):number|undefined{
  const delta=fists[0].attackBonus-7;
  return [-2,0,2].includes(delta)&&fists[0].damageBonus===3+delta?delta:undefined;
 }
-type Plan={choice:CrateThrow;cells:string[];targets:Combatant[];dc:number;delta:number};
+type Plan={choice:CrateThrow;cells:string[];targets:Combatant[];dc:number;delta:number;impactTiles:Map<string,GridTile>};
 export function planHeftCrate(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,choice:CrateThrow):Plan|undefined{
  const delta=heftTemplate(actor);
  if(delta===undefined||actor.zFt!==0||sizeSquares(actor.size)!==1||actor.mountedOnId||actor.mountedRiderId||
@@ -39,7 +39,7 @@ export function planHeftCrate(actor:Combatant,state:readonly Combatant[],encount
  const targets=state.filter(c=>!c.defeated&&occupiedSquareKeys(c).some(k=>terrain.cells.includes(k)));
  // Shared-pool and airborne recipients need their own area settlement.
  if(targets.some(c=>c.zFt!==0||c.companionKind==='eidolon'||state.some(p=>p.masterCombatantId===c.id&&p.companionKind==='eidolon')||c.mountedOnId||c.mountedRiderId))return;
- return {choice,cells:terrain.cells,targets,dc:13+delta,delta};
+ return {choice,cells:terrain.cells,targets,dc:13+delta,delta,impactTiles:terrain.impactTiles};
 }
 export function chooseHeftCrate(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>):CrateThrow|undefined{
  if(actor.actionsRemaining<2||heftTemplate(actor)===undefined)return;
@@ -93,7 +93,7 @@ export function createHeftCrateHandler(g:StrikeGeometry):EffectHandler<Combatant
   const requestId=i.action.context.instance!.rootId;
   let working=[...state];
   for(const target of p.targets){
-   const cover=getAreaCoverBonus(target,p.choice.x,p.choice.y,g.tileMap);
+   const cover=getAreaCoverBonus(target,p.choice.x,p.choice.y,p.impactTiles);
    const check=resolveRolledEffectSave(target,'reflex',roll(20),p.dc,['manipulate'],cover?[{source:'Area cover',type:'circumstance',value:cover}]:[]);
    const amount=scaleDamage(base,basicSaveMultiplier(check.degree)),recoveryDice:number[]=[];
    const result=damageState(working,target.id,actorId,amount,check.degree==='criticalFailure',sides=>{const n=roll(sides);recoveryDice.push(n);return n;});

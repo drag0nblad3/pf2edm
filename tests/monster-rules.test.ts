@@ -564,3 +564,9 @@ assert.deepEqual(keenEyesSeekModifiers(watcher,35,'hidden'),[]);
 assert.deepEqual(keenEyesSeekModifiers(watcher,5,'concealed'),[]);
 assert.deepEqual(keenEyesSeekModifiers({...watcher,monsterSaveRoot:undefined},5,'hidden'),[]);
 console.log('Keen Eyes source-owned targeting DCs and bounded Seek modifier passed.');
+
+// The lifted crate is absent before impact, not merely after damage settlement.
+const impactPlan=planHeftCrate(crateActor,crateState,crateEncounter,crateTiles,crateChoice)!;
+assert.equal(impactPlan.impactTiles.get('1,2')?.terrain,'open');
+assert.equal(impactPlan.impactTiles.get('3,2')?.terrain,undefined,'debris begins after impact');
+assert.equal(crateTiles.get('1,2')?.terrain,'cover','impact geometry must not mutate original map');
