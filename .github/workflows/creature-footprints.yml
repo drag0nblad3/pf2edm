@@ -22,6 +22,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/creature-footprints.test.ts
       - if: ${{ !cancelled() }}
+        run: bun tests/campaign-exploration.test.ts
+      - if: ${{ !cancelled() }}
         run: bun tests/rules-basic-combat-actions.test.ts
       - if: ${{ !cancelled() }}
         run: bun tests/bestiary-runtime.test.ts
