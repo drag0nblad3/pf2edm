@@ -1,3 +1,4 @@
+import { strikeLethality } from './nonlethal';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
@@ -291,12 +292,13 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[] }
+  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?:boolean }
 ) {
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&Boolean(target&&attacker.huntedPreyId===target.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
   const candidates:NumericModifier[]=[
     {source:'MAP',type:'untyped',value:mapPenalty},
+    {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),

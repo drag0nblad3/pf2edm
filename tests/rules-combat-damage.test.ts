@@ -96,3 +96,18 @@ assert.deepEqual(linkedHealing.state.map(c=>c.currentHp),[8,8]);
 assert.throws(()=>applyCombatHealing(dyingState,dyingTarget.id,-1));
 assert.equal(applyCombatHealing(dyingState,'missing',5).state,dyingState);
 console.log('Shared combat healing: cap, Dying recovery, zero healing, dead targets, shared HP and immutability passed.');
+
+// Nonlethal knockouts must not create Dying or move initiative.
+const knockout=applyCombatDamage(initial,{...input,rawDamage:99,isCrit:true,extra:{nonlethal:true}},'owner',noRoll);
+assert.equal(knockout.state[1].currentHp,0);
+assert.equal(knockout.state[1].defeated,false);
+assert.ok(knockout.state[1].conditions.some(c=>c.name==='Unconscious'));
+assert.ok(!knockout.state[1].conditions.some(c=>c.name==='Dying'));
+assert.equal(knockout.initiativeShift,undefined);
+import {strikeLethality} from '../src/lib/rules/combat/nonlethal';
+assert.deepEqual(strikeLethality({traits:['Nonlethal']}),{nonlethal:true,penalty:0});
+assert.deepEqual(strikeLethality({traits:[]},true),{nonlethal:true,penalty:-2});
+assert.deepEqual(strikeLethality({traits:['Nonlethal']},false),{nonlethal:false,penalty:-2});
+import { resolveMedicineRecovery, resolveRepair } from '../src/lib/rules/resolution/recovery';
+assert.equal(resolveMedicineRecovery(10,{dc:15,bonus:0},s=>s).hp,32);
+assert.equal(resolveRepair(10,2,s=>s).delta,20);

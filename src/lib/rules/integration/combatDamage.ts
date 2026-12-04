@@ -10,7 +10,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;damageSource?:DamageSourceContext};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;damageSource?:DamageSourceContext;nonlethal?:boolean};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -71,9 +71,18 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
       if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
         defeated = true;
+        if(extra?.nonlethal&&c.side==='enemy'&&!c.isSummoned){
+          nextConditions=addOrUpdateCondition(nextConditions,{name:'Unconscious'});
+          nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
+          nextActions=0;
+        }
       } else if (c.companionKind === 'eidolon') {
         // Eidolon unmanifests when shared HP hits 0
         defeated = true;
+      } else if(extra?.nonlethal&&!hasCondition(c,'Dying')){
+        nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Raging'),{name:'Unconscious'});
+        nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
+        nextActions=0;
       } else {
         const dying=dyingAfterDamage(c,isCrit);
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: dying.value });

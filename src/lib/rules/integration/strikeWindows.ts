@@ -13,7 +13,7 @@ import { evaluateCheckDegree,dieRollerFromRandom } from '../resolution/checks';
 import { resolveShieldBlock } from '../resolution/damage';
 import { STRIKE,strikeSource,resolvePilotStrike,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,hasReactiveShield,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
-export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean}};
+export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean}};
 type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -68,7 +68,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  return {status:'finished',changes,events:[],trace:[]};
 }
 function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean):PhaseResult{
- const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferCheck:true,reactionPaid,...(input.activity?{mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty}:{})});
+ const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferCheck:true,reactionPaid,nonlethal:input.nonlethal,...(input.activity?{mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty}:{})});
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
  if(!result.checkPlan)return {status:'finished',changes:result.changes,events,trace:[]};
  const next=outcomePhase(result.state,input,result.checkPlan,geometry,random,true);

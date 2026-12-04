@@ -560,6 +560,7 @@ export interface PendingReaction {
   magicalDamage?: boolean;
   /** Explicitly confirmed critical attack, not critical save failure. */
   criticalAttack?: boolean;
+  nonlethal?: boolean;
 }
 
 export interface PendingHeroReroll {

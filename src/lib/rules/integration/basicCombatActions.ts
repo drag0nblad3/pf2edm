@@ -191,7 +191,7 @@ localEffects.register({
  begin:(state,invocation,random)=>{
    const a=invocation.action.context;
    if(!geometry?.strike||!a.instance)throw Error('Strike geometry unavailable');
-   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId'])},random);
+   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId']),nonlethal:typeof a.facts['strike.nonlethal']==='boolean'?a.facts['strike.nonlethal']:undefined},random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
    if(!strikeWindows)throw Error('Strike continuation geometry unavailable');
@@ -277,6 +277,7 @@ const ports: ResolverPorts<Combatant[]> = {
     }
     if(d.id===STRIKE){
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
+      if(typeof r.choices?.nonlethal==='boolean')facts['strike.nonlethal']=r.choices.nonlethal;
       facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
       facts['trait.affectedByMAP']=true;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
@@ -348,8 +349,8 @@ export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionR
 
 /** Opt-in headless pilot. The live board still uses synchronous basic actions
  * and does not supply strike geometry until pending-state UI is migrated. */
-export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId}};
+export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:string,nonlethal?:boolean):ActionRequest{
+ return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId,...(nonlethal===undefined?{}:{nonlethal})}};
 }
 export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  const store=new MemoryRuleSnapshotStore(snapshot);

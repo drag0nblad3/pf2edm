@@ -1,3 +1,5 @@
+import { strikeLethality, nativeNonlethal } from '../lib/rules/combat/nonlethal';
+import { resolveMedicineRecovery } from '../lib/rules/resolution/recovery';
 import { weaponGripTraits } from '../lib/playerRules';
 import { recordWeaponAttempt, weaponTurnId } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
@@ -1303,7 +1305,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (battleOutcome !== 'active') return;
     const liveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
     const livePcs = combatants.filter(
-      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying')
+      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying') && !hasCondition(c,'Unconscious')
     );
     if (liveEnemies.length === 0) {
       setBattleOutcome('victory');
@@ -1561,7 +1563,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; damageSource?:DamageSourceContext }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; damageSource?:DamageSourceContext;nonlethal?:boolean }
   ): number => {
     const receiver=combatants.find(c=>c.id===targetId);
     if(extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
@@ -1754,6 +1756,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     weapon: WeaponAttack,
     options?: {
       actionCost?: number;
+      nonlethal?: boolean;
       extraDice?: number;
       mapOverride?: number;
       mapIncrement?: number;
@@ -1774,9 +1777,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
   ): boolean => {
     if(resolverPending||pilotBusyRef.current)return false;
+    const lethality=strikeLethality(weapon,options?.nonlethal);
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
-    const basic=options?.basicStrike??!options;
+    const basic=options?.basicStrike??(!options||Object.keys(options).every(k=>k==='nonlethal'));
     const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
     if(!legality.allowed){
       if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
@@ -1787,10 +1791,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Only a plain, supported Strike is resolver-owned; special activities and
     // unimplemented features remain wholly legacy-owned. No fallback on a
     // rejected/failed/pending transaction.
-    if(!options&&!pendingReaction&&!pendingHeroReroll){
+    if((!options||Object.keys(options).every(k=>k==='nonlethal'))&&!pendingReaction&&!pendingHeroReroll){
       const geometry=boardStrikeGeometry();
       if(geometry.strike&&!strikePilotIssues(storedCombatants,attacker.id,target.id,weapon.id,geometry.strike,'ordinary',1).length){
-        return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id),geometry);
+        return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id,options?.nonlethal),geometry);
       }
     }
 
@@ -1892,7 +1896,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const aidRes=resolvePreparedAid(attacker);
     const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
-      ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,
+      ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options?.nonlethal,
       ...(useInt?{attackAttributeOverride:'int' as const}:{}),
       extraModifiers:[{source:'Prepared Aid',type:'circumstance',value:aidRes.value},{source:'Activity attack modifier',type:'untyped',value:options?.attackBonusMod??0}],
     });
@@ -2158,7 +2162,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
       }
       if(choices.length){
-        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit});
+        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit,nonlethal:lethality.nonlethal});
         return true;
       }
     }
@@ -2184,6 +2188,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       attackerId: attacker.id,
       physicalAttack:true,
       criticalAttack:isCrit,
+      nonlethal:lethality.nonlethal,
       damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage)}),
     });
 
@@ -3499,16 +3504,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(activeCombatant.id, 1);
       const med = resolveCombatSkillCheck(activeCombatant,'medicine',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-      const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
-      const heal =
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0;
-      if (heal > 0) healCombatant(ally.id, heal);
-      let hurt = 0;
-      if (deg === 'criticalFailure') {
-        hurt = rollFormula('1d8').total;
-        applyDamageToCombatant(ally.id, hurt, 'untyped', false, 'Battle Medicine');
-      }
+      const {nat,degree:deg,hp}=resolveMedicineRecovery(med,tier,rollDie);
+      const heal=Math.max(0,hp),hurt=Math.max(0,-hp);
+      if(heal>0)healCombatant(ally.id,heal);
+      if(hurt>0)applyDamageToCombatant(ally.id,hurt,'untyped',false,'Battle Medicine');
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === activeCombatant.id
@@ -3561,7 +3560,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!first)return false;
       const secondActor={...activeCombatant,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
       executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
-      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,criticalAttack:allCrit});}
+      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,criticalAttack:allCrit,nonlethal:weapons.every(nativeNonlethal)});}
       if(label!=='Double Slice')markFlourish();
       return true;
     };
@@ -5207,7 +5206,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(pr.type!=='shield_block'&&pr.type!=='magic_shield_block') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
     if (dmg > 0 || pr.persistentOnHit?.length) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethal });
     } else if (accept) {
       playSfx('shieldBlock');
     }
@@ -7219,7 +7218,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >
                                     <div className="min-w-0">
-                                      <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆) {!held?' · Stowed':!ready?' · Needs free hand':''}</div>
+                                      <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆){nativeNonlethal(w)?' · Nonlethal':''} {!held?' · Stowed':!ready?' · Needs free hand':''}</div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
                                         {w.damageDice}d{w.damageDie}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
@@ -7230,6 +7229,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       {formatMod(atkInfo.bonus)}
                                     </span>
                                   </button>
+                                  <button type="button" disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed||!selectedTarget||selectedTarget.side!=='enemy'||needsReload||!ready} onClick={()=>selectedTarget&&executeStrike(activeCombatant,selectedTarget,w,{nonlethal:!nativeNonlethal(w)})} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{nativeNonlethal(w)?'Lethal':'Nonlethal'} (-2)</button>
                                   {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
                                   {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
                                     if(!dispatchEquipment(activeCombatant,gripAction,{kind:'weapon',weaponId:w.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Grip unavailable',detail:'Unsupported reaction window; no action spent.'});
