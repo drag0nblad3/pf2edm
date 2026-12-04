@@ -152,3 +152,15 @@ assert.equal(present.find(c=>c.side==='enemy')?.monsterSaveRoot?.parentId,real.m
 const withWorking=(workingState:Combatant[])=>({...checkpoint,snapshot:{...checkpoint.snapshot,pending:{workingState}}});
 assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking(forged.snapshot.state)),identity,trusted),/differs from encounter placement/);
 assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking(legacy.snapshot.state)),identity,trusted),/changed during pending transaction/);
+
+import { ancestryHeritageResistances } from '../src/lib/ancestryHeritageRules';
+const forge=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Dwarf',heritageName:'Forge Dwarf',selectedFeats:[]});
+const forgeActor=initializeCombatants([forge],fight([]),[]).find(c=>c.side==='pc')!;
+assert.deepEqual(forgeActor.resistances,[{type:'fire',value:1}]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:10}),[{type:'fire',value:5}]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Elf',heritage:'Arctic Elf',level:1}),[{type:'cold',value:1}]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Human',heritage:'Forge Dwarf',level:3}),[]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Human',heritage:'Naari',level:3}),[{type:'fire',value:1}]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Kobold',heritage:'Elementheart Kobold',level:3}),[]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Azarketi',heritage:'Benthic Azarketi',level:1}),[]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:NaN}),[]);

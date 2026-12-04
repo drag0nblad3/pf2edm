@@ -1,3 +1,4 @@
+import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
@@ -279,6 +280,7 @@ export function initializeEncounterWithExploration(
       tempHp: pc.tempHp,
       ac: pc.ac,
       speedFt: pc.speedFt,
+      resistances: ancestryHeritageResistances(pc),
       perception: pc.perception,
       initiative: rolledInitTotal,
       saves: { ...pc.saves },
