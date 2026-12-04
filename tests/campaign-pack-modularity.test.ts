@@ -88,3 +88,13 @@ assert.equal(pack6, legacy6);
 assert.equal(directBurst, facadeBurst);
 assert.equal(directPlans, facadePlans);
 assert.equal(Object.keys(directPlans).length, 14);
+
+import { createStarterRoster as rosterFacade } from '../src/lib/pathbuilderParser';
+import { createStarterRoster as rosterDirect } from '../src/data/characterBuilder/iconics/roster/starter';
+import { buildCastOptions as castsFacade } from '../src/lib/spellcasting';
+import { buildCastOptions as castsDirect } from '../src/lib/rules/spellcasting/castOptions';
+assert.equal(rosterFacade, rosterDirect);
+assert.equal(castsFacade, castsDirect);
+assert.equal(rosterDirect().length, 14);
+assert.equal(new Set(rosterDirect().map(c => c.id)).size,14);
+assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
