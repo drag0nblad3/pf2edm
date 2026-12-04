@@ -281,7 +281,8 @@ export function acquireNativeEidolon(className:string,subtype:string,level:numbe
   companions:readonly Pick<CompanionProfile,'kind'>[] = [],name?:string):CompanionProfile|undefined {
   const resolved=resolveNativeEidolonSubtype(subtype);
   if(!resolved || !canAcquireNativeEidolon(className,companions) || !Number.isSafeInteger(level) || level<1 || level>20) return undefined;
-  return createEidolon(resolved,level,maxHp,name);
+  const eidolon=createEidolon(resolved,level,maxHp,name);
+  return {...eidolon,eidolonArmorBase:{version:'native-eidolon-ac-v1',includedPotency:level>=10?2:level>=2?1:0}};
 }
 
 /**
@@ -502,6 +503,7 @@ export function rescaleCompanionToLevel(
   return {
     ...rebuilt,
     id: comp.id,
+    eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
     portraitUrl: comp.portraitUrl ?? rebuilt.portraitUrl,
   };
 }
