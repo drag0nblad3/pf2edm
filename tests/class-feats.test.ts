@@ -160,3 +160,10 @@ assert.ok(buildCastOptions(spellhorn).some(o=>o.spell.name==='Electric Arc'&&o.u
 const invalidMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Spellhorn Kobold',heritageMagic:{cantrip:'Fireball'},selectedFeats:[]});
 assert.equal(invalidMagic.spellcasters.some(s=>s.castingType==='innate'),false);
 console.log('Heritage innate spell choice and cast option regressions passed.');
+
+const nimbleElf=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Nimble Elf','Fleet']});
+assert.equal(nimbleElf.speedFt,40);
+const notElf=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Human',heritageName:'Versatile Human',selectedFeats:['Nimble Elf']});
+assert.equal(notElf.speedFt,25);
+const halfElf=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Aiuvarin (Half-Elf)',selectedFeats:['Nimble Elf']});
+assert.equal(halfElf.speedFt,30);
