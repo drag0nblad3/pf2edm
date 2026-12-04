@@ -1,3 +1,4 @@
+import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
 import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
@@ -176,7 +177,6 @@ import {
 import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import {
-  calculateFallingDamage,
   computeMAP,
   degreeColorClass,
   degreeLabel,
@@ -2346,8 +2346,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(x!==primaryTarget.x||y!==primaryTarget.y){
             const zFt=getTileElevationFt(x,y,tileMap),drop=primaryTarget.zFt-zFt;
             triggerUnitSlide([primaryTarget.id],primaryTarget.x,primaryTarget.y,x,y,primaryTarget.side);
-            setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,x,y,zFt,conditions:drop>=5?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions}:c));
-            if(drop>=5)applyDamageToCombatant(primaryTarget.id,calculateFallingDamage(drop,primaryTarget.hasCatFall,primaryTarget.skillRanks?.acrobatics??0),'bludgeoning',false,'Hydraulic Push fall');
+            const fallDamage=ancestryFallingDamage(primaryTarget,drop);
+            setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,x,y,zFt,conditions:fallDamage>0?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions}:c));
+            if(fallDamage>0)applyDamageToCombatant(primaryTarget.id,fallDamage,'bludgeoning',false,'Hydraulic Push fall');
           }
         }
         playSfx(deg === 'criticalSuccess' ? 'crit' : 'hit');
@@ -2947,7 +2948,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           // Check Shove into Elevation Drop or Hazard!
           const dropFt = prevZ - nz;
           if (dropFt >= 5) {
-            const fallDmg = calculateFallingDamage(dropFt, target.hasCatFall, target.skillRanks?.acrobatics ?? 2);
+            const fallDmg = ancestryFallingDamage(target,dropFt);
             if (fallDmg > 0) {
               applyDamageToCombatant(target.id, fallDmg, 'bludgeoning', false, 'Shove Fall');
               setCombatants((prev) =>
