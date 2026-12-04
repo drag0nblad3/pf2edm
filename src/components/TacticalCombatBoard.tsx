@@ -28,7 +28,8 @@ import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integra
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
-import {combatLightsForState,wispFeedRequest} from '../lib/rules/integration/wispAbilities';
+import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
+import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
@@ -627,6 +628,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
       }
+      else if(receipt.request.actionId==='creature:wisp-go-dark'){
+        pushLog({actorName:actor.name,side:actor.side,action:'Go Dark (1◆)',detail:wispDarkState(actor)?'Glow extinguished; Wisp is invisible.':'Glow reignited.'});
+      }
       else if(receipt.request.actionId==='creature:wisp-feed-on-fear'){
         const amount=receipt.changes.find(c=>c.type==='wisp.feed')?.data.amount;
         playSfx('heal');pushLog({actorName:actor.name,side:actor.side,action:'Feed on Fear (1◆)',detail:'Rolled '+String(amount??0)+' healing (limited by maximum HP).'});
@@ -1000,6 +1004,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (c.id !== attacker.id) return c;
         let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
         nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
+        if(isReviewedWispShock(c,weapon))nextConds=revealWispShock(c,nextConds);
         return {
           ...c,
           devisedRoll: devisedForTarget(attacker,target.id)!==undefined?null:c.devisedRoll,
@@ -3272,6 +3277,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
           enemyStepDelayRef.current=900;return;
         }
+      }
+      if(decision.type==='go-dark'){
+        if(!dispatchBoardTransaction(wispGoDarkRequest('board:go-dark:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='feed'){
         if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;

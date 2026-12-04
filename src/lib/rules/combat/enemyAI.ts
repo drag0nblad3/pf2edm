@@ -2,7 +2,8 @@ import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
-import {wispFeedIssue} from '../integration/wispAbilities';
+import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
+import {wispDarkState} from '../integration/wispVisibility';
 import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
 import {
   CharacterSheet,
@@ -25,7 +26,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'feed' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -100,6 +101,7 @@ export function decideEnemyAction(
     nearestPc.zFt
   );
 
+  if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
   if(lastTarget&&lastWeapon&&getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,lastTarget.x,lastTarget.y,lastTarget.zFt)<=lastWeapon.reachFt&&!checkLineAndCover(enemy.x,enemy.y,lastTarget.x,lastTarget.y,tileMap).blocked){

@@ -7,6 +7,7 @@ import {sharedEidolonSkillIssue} from '../imports/wornItemModifiers';
 import {wornSaveOwnershipIssue} from '../imports/wornSaveModifiers';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {validateLiveCompiledEffects} from './liveCompiledEffects';
+import {wispVisibilityIssue} from './wispVisibility';
 import {validateAbilityResourceState} from './abilityResources';
 import {restrictedSpellCheckpointIssue,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
@@ -80,6 +81,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
      const issue=eidolonWeaponLinkIssue(value as Combatant[],c as Combatant,expectedEidolonWeapons);if(issue)throw Error(issue);
    }
    const restrictedIssue=restrictedSpellCheckpointIssue(c,expectedRestrictedSpells);if(restrictedIssue)throw Error(restrictedIssue);
+   const wispIssue=wispVisibilityIssue(c as Combatant,ids);if(wispIssue)throw Error(wispIssue);
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
