@@ -5,7 +5,7 @@ import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
-import { playerActionPayment, weaponReady, devisedForTarget } from '../../playerRules';
+import { playerActionPayment, weaponReady, devisedForTarget, strikeRangeIncrement } from '../../playerRules';
 import { checkedDie, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
@@ -24,7 +24,7 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';
  if(!unarmed&&attacker.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return reject('disarmed',weapon.name+' was knocked to the ground. Pick it up (Interact 1◆) first.');
  const distance=creatureDistanceFt(attacker,target);
- const max=weapon.isRanged?(weapon.rangeIncrementFt??60)*6:meleeReachFt(attacker,weapon);
+ const max=weapon.isRanged?(strikeRangeIncrement(attacker,weapon)??60)*6:meleeReachFt(attacker,weapon);
  if(distance>max)return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');
  if(checkCreatureLine(attacker,target,tileMap,max).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};

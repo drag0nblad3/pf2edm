@@ -106,6 +106,37 @@ export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|
  const base=weapon.attackAttribute??(weapon.isRanged?'dex':weapon.traits.some(t=>t.toLowerCase()==='finesse')&&a.dex>a.str?'dex':'str');return a.int-a[base];
 }
 export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
+type ClassFeatActor=Pick<Combatant,'side'|'className'|'level'|'feats'>;
+function acquiredClassFeat(actor:ClassFeatActor,className:string,name:string,level:number){
+ return actor.side==='pc'&&actor.className?.trim().toLowerCase()===className&&actor.level>=level&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=actor.level);
+}
+/** The active attack must be ranged; carrying a throwable melee weapon isn't enough. */
+export function isThrownStrike(weapon:WeaponAttack):boolean{
+ return weapon.isRanged&&weapon.traits.some(t=>/^thrown(?:(?:-|\s+)\d+(?:\s*(?:ft\.?|feet))?)?$/i.test(t.trim()));
+}
+/** feats:5pGMffGKkBTZKvjw (Raging Thrower), no effect on non-thrown ranged weapons. */
+export function rageAppliesToWeapon(actor:ClassFeatActor,weapon:WeaponAttack):boolean{
+ return !weapon.isRanged||isThrownStrike(weapon)&&acquiredClassFeat(actor,'barbarian','raging thrower',1);
+}
+/** feats:OiY0L3WvjwlQQ4iG (Strong Arm). A numeric thrown trait establishes the
+ * unmodified increment; a differing explicit imported range stays authoritative. */
+export function strikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):number|undefined{
+ const base=weapon.rangeIncrementFt;
+ if(!isThrownStrike(weapon)||!acquiredClassFeat(actor,'rogue','strong arm',2))return base;
+ const trait=weapon.traits.map(t=>t.trim().match(/^thrown(?:-|\s+)(\d+)(?:\s*(?:ft\.?|feet))?$/i)).find(Boolean);
+ const explicit=trait?Number(trait[1]):undefined;
+ return explicit!==undefined&&explicit>0&&base===explicit?base+10:base;
+}
+/** feats:qgNc5XwjsaWET0Op (Flying Blade); Precise Strike only on an actual
+ * agile/finesse attack, and only within the first increment for thrown attacks. */
+export function preciseStrikeWeaponEligible(actor:ClassFeatActor,weapon:WeaponAttack,distanceFt:number):boolean{
+ if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='swashbuckler'||!weapon.traits.some(t=>/^(agile|finesse)$/i.test(t.trim())))return false;
+ if(!weapon.isRanged)return true;
+ const increment=strikeRangeIncrement(actor,weapon);
+ return isThrownStrike(weapon)&&acquiredClassFeat(actor,'swashbuckler','flying blade',1)&&
+  typeof increment==='number'&&increment>0&&Number.isFinite(distanceFt)&&distanceFt>=0&&distanceFt<=increment;
+}
 export function panacheAfterBravado(conditions:ConditionInstance[],degree:DegreeOfSuccess,actorId:string):ConditionInstance[]{
  if(degree==='criticalFailure')return conditions;
  const existing=conditions.find(c=>c.name==='Panache');

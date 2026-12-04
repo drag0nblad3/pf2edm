@@ -1,4 +1,4 @@
-import { duelingParryBonus } from '../../playerRules';
+import { duelingParryBonus, strikeRangeIncrement } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -328,8 +328,9 @@ export function getEffectiveAttackBonus(
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
-    if(weapon.rangeIncrementFt){
-      const increments=Math.max(0,Math.ceil(dist/weapon.rangeIncrementFt)-1);
+    const rangeIncrement=strikeRangeIncrement(attacker,weapon);
+    if(rangeIncrement){
+      const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       if(increments)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
