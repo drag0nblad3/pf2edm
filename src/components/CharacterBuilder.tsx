@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -55,9 +55,14 @@ const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /de
 
 import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
+import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
+import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
 interface CharacterBuilderProps {
   onCreate: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
+  onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>string|undefined;
+  restrictedCreationPending?:boolean;
   onCancel: () => void;
   /** Campaign uses the Free Archetype variant rule. */
   freeArchetype?: boolean;
@@ -91,9 +96,12 @@ const STEPS: Array<{ id: BuilderStep; label: string }> = [
   { id: 5, label: '5. Review' },
 ];
 
-export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, onCancel, freeArchetype = false }) => {
+export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }) => {
   const [step, setStep] = useState<BuilderStep>(1);
   const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', 2));
+  const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
+  const restrictedScope=restrictedSpellSelectionScope(draft);
+  useEffect(()=>{setRestrictedSelection(undefined);},[restrictedScope]);
   const [customFeatInput, setCustomFeatInput] = useState('');
   const [faInput, setFaInput] = useState('');
   const [faError, setFaError] = useState<string | null>(null);
@@ -306,6 +314,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       }
     }
     setFeatError(null);
+    if(restrictedCreationPending)return;
+    if(restrictedSelection){
+      const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
+      if(!pick||!onCreateRestricted){setFeatError('Restricted selection is stale or unavailable. Confirm it again.');setStep(4);return;}
+      const issue=onCreateRestricted(draft,pick);
+      if(issue)setFeatError(issue);
+      return;
+    }
     if(draft.reviewedGeneralChoices?.length){
       const built=buildReviewedPilotCharacter(draft);
       if(!built.ok){setFeatError('Reviewed general feat acquisition failed: '+built.reason);return;}
@@ -1004,6 +1020,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 </div>
               </div>
 
+              {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={setRestrictedSelection} disabled={restrictedCreationPending}/>}
               {/* Tradition Spell Picker (if spellcaster) */}
               {tradition && selectedClass.castingType && (
                 <div className="pt-3 border-t border-white/10 space-y-3">
@@ -1197,6 +1214,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           )}
 
           {/* Step Navigation Footer */}
+          {step!==3&&featError&&<p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
           <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -1221,6 +1239,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <button
                 type="button"
                 onClick={handleFinish}
+                disabled={restrictedCreationPending}
                 className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
               >
                 <UserCheck className="w-4 h-4" />
