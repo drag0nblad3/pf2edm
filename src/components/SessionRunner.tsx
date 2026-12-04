@@ -87,6 +87,8 @@ import {
 import { playSfx } from '../lib/sfx';
 import { InfluenceSubsystem } from './InfluenceSubsystem';
 import { ChaseSubsystem } from './ChaseSubsystem';
+import { InfiltrationSubsystem } from './InfiltrationSubsystem';
+import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
 import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
@@ -2750,6 +2752,37 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               </div>
             );
           })()}
+
+          {currentNode.optionalPuzzle && (
+            <OptionalPuzzlePanel
+              key={currentNode.optionalPuzzle.id}
+              puzzle={currentNode.optionalPuzzle}
+              party={party}
+              sessionFlags={sessionFlags}
+              solved={sessionFlags.includes(currentNode.optionalPuzzle.setsFlagOnSolve)}
+              onSolve={(res) => {
+                addFlagsAndSeeds([res.flag], res.noticesSeedId ? [res.noticesSeedId] : []);
+                awardXp({
+                  id: `xp-puzzle-${currentNode.optionalPuzzle!.id}`,
+                  label: `Secret Solved: ${currentNode.optionalPuzzle!.title}`,
+                  xp: 30,
+                  category: 'discovery',
+                });
+                if (res.lootReward) {
+                  const gpMatch = res.lootReward.name.match(/(\d+)\s*gp/i);
+                  if (gpMatch) setGoldPurseGp((g) => g + parseInt(gpMatch[1], 10));
+                  setLootFound((prev) => [
+                    ...prev,
+                    {
+                      id: `puzzle-loot-${Date.now()}`,
+                      ...res.lootReward!,
+                      assignedToPcId: party[0]?.id ?? '',
+                    },
+                  ]);
+                }
+              }}
+            />
+          )}
         </div>
       )}
 
@@ -3254,6 +3287,50 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         </SceneErrorBoundary>
       )}
 
+      {/* ==================== NODE TYPE: INFILTRATION HEIST ==================== */}
+      {currentNode.type === 'infiltration' && (
+        <SceneErrorBoundary
+          sceneKey={currentNode.id}
+          onRecoverToHub={() => navigateToNode(currentNode.blownNextNodeId)}
+        >
+          <InfiltrationSubsystem
+            key={currentNode.id}
+            scene={currentNode}
+            party={party.map((p) => ({ ...p, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
+            storageKey={`${sessionProgressKey(campaign.id, session.id)}:infil:${currentNode.id}`}
+            onComplete={(res) => {
+              setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
+              addFlagsAndSeeds(res.flagsEarned, []);
+              if (res.lootEarned.length > 0) {
+                let coinGain = 0;
+                const drops = res.lootEarned.map((d, idx) => {
+                  const gpMatch = d.name.match(/(\d+)\s*gp/i);
+                  if (gpMatch) coinGain += parseInt(gpMatch[1], 10);
+                  return {
+                    id: `infil-loot-${Date.now()}-${idx}`,
+                    ...d,
+                    assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
+                  };
+                });
+                if (coinGain > 0) setGoldPurseGp((g) => g + coinGain);
+                setLootFound((prev) => [...prev, ...drops]);
+              }
+              awardXp({
+                id: `xp-infil-${currentNode.id}`,
+                label: `${currentNode.title} (${res.clean ? 'Clean Infiltration' : 'Cover Blown'})`,
+                xp: res.clean ? 100 : 60,
+                category: 'accomplishment',
+              });
+              advanceClockWithFatigue(
+                res.minutesElapsed,
+                `Completed ${currentNode.title} (${formatDuration(res.minutesElapsed)}).`
+              );
+              navigateToNode(res.clean ? currentNode.cleanNextNodeId : currentNode.blownNextNodeId);
+            }}
+          />
+        </SceneErrorBoundary>
+      )}
+
       {/* ==================== NODE TYPE: CHASE ==================== */}
       {currentNode.type === 'chase' && (
         <SceneErrorBoundary
@@ -3402,12 +3479,24 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                   category: 'combat',
                 });
                 addFlagsAndSeeds(
-                  [currentNode.victoryFlag],
+                  [currentNode.victoryFlag, ...(payload.completedObjectiveFlags ?? [])],
                   currentNode.noticesSeedOnVictoryId ? [currentNode.noticesSeedOnVictoryId] : []
                 );
-                if (currentNode.encounter.lootDrops) {
+                if (payload.completedObjectiveFlags && payload.completedObjectiveFlags.length > 0) {
+                  awardXp({
+                    id: `xp-obj-${currentNode.id}`,
+                    label: `Secondary Combat Objective (${currentNode.encounter.title})`,
+                    xp: payload.completedObjectiveFlags.length * 20,
+                    category: 'accomplishment',
+                  });
+                }
+                const combinedDrops = [
+                  ...(currentNode.encounter.lootDrops ?? []),
+                  ...(payload.bonusObjectiveLoot ?? []),
+                ];
+                if (combinedDrops.length > 0) {
                   let coinGain = 0;
-                  const newDrops = currentNode.encounter.lootDrops.map((d, idx) => {
+                  const newDrops = combinedDrops.map((d, idx) => {
                     const gpMatch = d.name.match(/(\d+)\s*gp/i);
                     if (gpMatch) coinGain += parseInt(gpMatch[1], 10);
                     return {

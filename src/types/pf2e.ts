@@ -1000,6 +1000,42 @@ export interface Combatant {
   languages?: string[];
 }
 
+export interface CombatObjective {
+  id: string;
+  title: string;
+  description: string;
+  kind: 'interact_check' | 'morale_surrender' | 'survive_rounds';
+  /** Optional map coordinates where a PC must stand within rangeFt (default 10 ft) to interact. */
+  x?: number;
+  y?: number;
+  rangeFt?: number;
+  /** Skills accepted for the check (PC automatically uses their highest listed skill). */
+  skills?: SkillKey[];
+  dc?: number;
+  /** Action cost (defaults to 1 action). */
+  actions?: 1 | 2;
+  /** Successes required (Crit Success counts as 2). Defaults to 2 for interact_check, 1 for morale_surrender. */
+  requiredSuccesses?: number;
+  /** Optional round limit — if exceeded before completion, the objective expires without ending combat. */
+  maxRound?: number;
+  /** For morale_surrender: unlocks once total remaining enemy HP is at or below this percentage (e.g. 55). */
+  unlockWhenEnemyHpPctBelow?: number;
+  /** If true, completing this objective ends the battle immediately in victory. */
+  endsCombatOnComplete?: boolean;
+  /** Immediate tactical payoff applied to the live battlefield when completed. */
+  tacticalReward?:
+    | 'strip_enemy_resistance'
+    | 'enemies_frightened_1'
+    | 'pc_blessed'
+    | 'disable_hazards'
+    | 'enemy_boss_off_guard';
+  /** Optional session flag recorded on victory when completed. */
+  setsFlagOnComplete?: string;
+  /** Optional bonus loot added to encounter drops when completed. */
+  bonusLoot?: { name: string; gpValue: number; description: string };
+  completionText: string;
+}
+
 export interface CombatEncounterData {
   id: string;
   title: string;
@@ -1021,6 +1057,8 @@ export interface CombatEncounterData {
   pcSpawns: Array<{ x: number; y: number }>;
   enemies: EnemyStatblock[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string }>;
+  /** Optional secondary or alternative combat objectives active during this encounter. */
+  objectives?: CombatObjective[];
   flagEffects?: Array<{
     flag: string;
     description: string;
@@ -1410,6 +1448,31 @@ export interface ExplorationHotspot {
   };
 }
 
+export interface OptionalPuzzle {
+  id: string;
+  title: string;
+  subtitle?: string;
+  prompt: string;
+  /** Clues revealed automatically when the party has earned matching session flags. */
+  clueFlags?: Array<{ flag: string; hint: string }>;
+  /** Multi-dial deduction slots (e.g. 3 rings, valves, chimes, or cipher wheels). */
+  dials: Array<{
+    id: string;
+    label: string;
+    options: string[];
+    correctOption: string;
+  }>;
+  /** Optional character skill bypass if the player prefers rolling instead of deducing the dials. */
+  bypassSkill?: SkillKey;
+  bypassDc?: number;
+  maxAttempts?: number;
+  setsFlagOnSolve: string;
+  noticesSeedId?: string;
+  lootReward?: { name: string; gpValue: number; description: string };
+  solveNarration: string;
+  failNarration?: string;
+}
+
 export interface ExplorationScene extends NodeRestRules {
   /** Elapsed travel time on entry, without automatic recovery. */
   travelMinutes?: number;
@@ -1423,6 +1486,8 @@ export interface ExplorationScene extends NodeRestRules {
   narration: string;
   allowExplorationActivityPick?: boolean;
   hotspots: ExplorationHotspot[];
+  /** Optional non-blocking secret or deduction puzzle (never required for progression). */
+  optionalPuzzle?: OptionalPuzzle;
   minHotspotsRequired?: number;
   minHotspotsHint?: string;
   mapConfig?: ExplorationMapConfig;
@@ -1528,12 +1593,66 @@ export interface DebriefScene {
   nextArcTeaser: string;
 }
 
+export interface InfiltrationObstacle {
+  id: string;
+  stageLabel: string;
+  title: string;
+  description: string;
+  wing?: string;
+  pointsRequired: number;
+  approaches: Array<{
+    id: string;
+    label: string;
+    skill: SkillKey;
+    dc: number;
+    flavor: string;
+    awarenessDeltaOnCrit?: number;
+  }>;
+  setsFlagOnClear?: string;
+  lootFound?: { name: string; gpValue: number; description: string };
+}
+
+export interface InfiltrationScene extends NodeRestRules {
+  id: string;
+  type: 'infiltration';
+  title: string;
+  location: string;
+  backdropUrl?: string;
+  narration: string;
+  maxAwareness: number;
+  awarenessThresholds: Array<{
+    points: number;
+    title: string;
+    effectDescription: string;
+    setsFlag?: string;
+  }>;
+  entryVectors: Array<{
+    id: string;
+    label: string;
+    description: string;
+    startingAwareness: number;
+    setsFlag?: string;
+  }>;
+  targetInfiltrationPoints: number;
+  obstacles: InfiltrationObstacle[];
+  beatMinutes?: number;
+  cleanInfiltrationFlag: string;
+  cleanBonusFlags?: string[];
+  cleanLoot?: { name: string; gpValue: number; description: string };
+  blownCoverFlag: string;
+  cleanSummary: string;
+  blownCoverSummary: string;
+  cleanNextNodeId: string;
+  blownNextNodeId: string;
+}
+
 export type SessionNode =
   | HubScene
   | ConversationScene
   | ExplorationScene
   | InfluenceScene
   | ChaseScene
+  | InfiltrationScene
   | CombatScene
   | DowntimeScene
   | DebriefScene;
