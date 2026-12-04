@@ -1,3 +1,6 @@
+import { evaluateDegreeOfSuccess } from '../../pf2eRules';
+import { playerRecoveryDC } from '../../playerRules';
+import type { DieRoller } from '../resolution/checks';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../../combatEngine';
 
@@ -30,4 +33,14 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess):{act
   ?addOrUpdateCondition(without,{name:'Wounded',value:getConditionValue(actor,'Wounded')+1})
   :addOrUpdateCondition(without,{name:'Dying',value});
  return {actor:{...actor,conditions,defeated:value>=limit},value};
+}
+
+export function heroicRecovery(actor:Combatant):Combatant {
+ if(!hasCondition(actor,'Dying')||actor.heroPoints<=0||actor.defeated)return actor;
+ return {...actor,heroPoints:0,currentHp:0,conditions:removeCondition(actor.conditions,'Dying')};
+}
+export function planDyingRecovery(actor:Combatant,roll:DieRoller){
+ const dc=playerRecoveryDC(getConditionValue(actor,'Dying'),actor.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
+ const nat=roll(20),degree=evaluateDegreeOfSuccess(nat,nat,dc);
+ return {dc,nat,degree,value:settleDyingRecovery(actor,degree).value};
 }

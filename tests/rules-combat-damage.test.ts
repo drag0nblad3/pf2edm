@@ -131,3 +131,14 @@ const blockedNonlethal=applyCombatDamage([nonlethalImmune],{...input,rawDamage:9
 assert.equal(blockedNonlethal.damage,0);
 assert.equal(blockedNonlethal.state[0].currentHp,base.currentHp);
 assert.equal(applyCombatDamage([nonlethalImmune],input,'owner',noRoll).damage,5);
+
+import {planForcedMoveAway} from '../src/lib/rules/combat/forcedMovement';
+import {heroicRecovery,planDyingRecovery} from '../src/lib/rules/integration/dyingState';
+const pushTarget={...base,x:2,y:2};
+const pushed=planForcedMoveAway([pushTarget,{...owner,x:4,y:2}],base.id,1,2,3,new Map());
+assert.equal(pushed?.x,3);
+assert.equal(pushed?.y,2);
+const recoveryActor={...base,currentHp:0,heroPoints:2,conditions:[{name:'Dying' as const,value:1},{name:'Unconscious' as const}]};
+assert.equal(heroicRecovery(recoveryActor).heroPoints,0);
+assert.equal(heroicRecovery(recoveryActor).conditions.some(c=>c.name==='Dying'),false);
+assert.equal(planDyingRecovery(recoveryActor,()=>20).value,0);

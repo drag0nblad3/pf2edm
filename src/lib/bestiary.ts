@@ -69,7 +69,7 @@ export function resolveCreatureReferences(nodes:Record<string,SessionNode>):void
  for(const node of Object.values(nodes)){
   if(node.type!=='combat'||!Array.isArray(node.encounter?.enemies))continue;
   node.encounter.enemies=node.encounter.enemies.map(enemy=>{
-   if(!enemy.compendiumId||typeof enemy.maxHp==='number')return enemy;
+   if(!enemy.compendiumId||typeof enemy.maxHp==='number')return linkAuthoredEnemy(enemy);
    return instantiateCreature({...enemy,compendiumId:enemy.compendiumId});
   });
  }

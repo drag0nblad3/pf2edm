@@ -1,3 +1,4 @@
+import {linkAuthoredEnemy} from '../../bestiary';
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
 import { expectedMonsterSaveRoots } from '../imports/monsterSaveModifiers';
 import { publishedMonsterFeatures } from '../../monsterRules';
@@ -20,7 +21,7 @@ export function spawnEncounterEnemies(
       if (!rawEnemy.spawnOnlyIfFlag && hasFlag) return;
     }
 
-    const enemy = applySubtierTemplate(rawEnemy, templateForCreature(rawEnemy, encounter.creatureTemplates, subtierTemplate));
+    const enemy = applySubtierTemplate(linkAuthoredEnemy(rawEnemy), templateForCreature(rawEnemy, encounter.creatureTemplates, subtierTemplate));
     const features=publishedMonsterFeatures(enemy.abilities??[]);
     const conditions: ConditionInstance[] = features.innateSlow?[{name:'Slowed',value:1}]:[];
     if (enemiesOffGuard) {

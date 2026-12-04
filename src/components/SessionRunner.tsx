@@ -1,3 +1,4 @@
+import {fatigueParty,planParallelRecovery,applyRefocus,applyGatherVials,clearPartyWounded,planNightRecovery,applyNightConditions} from '../lib/rules/resolution/explorationRecovery';
 import { resolveMedicineRecovery, resolveRepair } from '../lib/rules/resolution/recovery';
 import { linkLootReference } from '../lib/campaigns/contentReferences';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -59,7 +60,6 @@ import {
   isFatiguedFromAwakeTime,
   logTreatWounds,
   newRestClock,
-  nightlyRestHp,
   resolveNodeRestRules,
   takeDailyRest,
   takeShortRest,
@@ -68,7 +68,7 @@ import {
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { commitHotspotResult, explorationLock, resolveExplorationCheck } from '../lib/campaignExploration';
-import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
+import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
   applySubtierTemplate,
@@ -1274,14 +1274,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         : updated
     );
     if (!wasFatigued && nowFatigued) {
-      setPartyConditions((prev) => {
-        const next: Record<string, ConditionInstance[]> = {};
-        for (const p of party) {
-          const cur = prev[p.id] ?? [];
-          next[p.id] = cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }];
-        }
-        return next;
-      });
+      setPartyConditions(prev=>fatigueParty(party,prev));
       setRecoveryLog((prev) => [
         '16 hours without an 8-hour rest: the squad becomes Fatigued until resting for the night.',
         ...prev.slice(0, 12),
@@ -1290,50 +1283,12 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   };
 
   /** Parallel PF2e 10-minute exploration recovery for party members not busy with Medicine/Crafting. */
-  const runParallel10MinRecovery = (busyPcId?: string): string[] => {
-    const notes: string[] = [];
-    const gained: string[] = [];
-    setPartyFocus((prev) => {
-      const next = { ...prev };
-      for (const p of party) {
-        if (p.id === busyPcId) continue;
-        const cur = prev[p.id] ?? p.focusPointsMax;
-        if (p.focusPointsMax > 0 && cur < p.focusPointsMax) {
-          next[p.id] = cur + 1;
-          gained.push(p.name);
-        }
-      }
-      return next;
-    });
-    const vialers = party.filter((p) => {
-      if (p.id === busyPcId) return false;
-      const v = partyDaily[p.id]?.vials;
-      return v && v.current < v.max;
-    });
-    if (vialers.length) {
-      setPartyDaily((prev) => {
-        const next = { ...prev };
-        for (const p of vialers) next[p.id] = regainVials(prev[p.id]) ?? prev[p.id];
-        return next;
-      });
-    }
-    const healed = party.filter(
-      (p) =>
-        p.id !== busyPcId &&
-        (partyHp[p.id] ?? p.maxHp) >= p.maxHp &&
-        (partyConditions[p.id] ?? []).some((c) => c.name === 'Wounded')
-    );
-    if (healed.length) {
-      setPartyConditions((prev) => {
-        const next = { ...prev };
-        for (const p of healed) next[p.id] = (prev[p.id] ?? []).filter((c) => c.name !== 'Wounded');
-        return next;
-      });
-    }
-    if (gained.length) notes.push(`${gained.join(', ')} Refocus (+1 Focus)`);
-    if (vialers.length) notes.push(`${vialers.map((p) => p.name).join(', ')} gather 2 vials`);
-    if (healed.length) notes.push(`${healed.map((p) => p.name).join(', ')} clear Wounded`);
-    return notes;
+  const runParallel10MinRecovery = (busyPcId?:string):string[] => {
+    const plan=planParallelRecovery(party,partyFocus,partyDaily,partyHp,partyConditions,busyPcId);
+    if(plan.refocus.length)setPartyFocus(prev=>applyRefocus(plan.refocus,prev));
+    if(plan.vialers.length)setPartyDaily(prev=>applyGatherVials(plan.vialers,prev));
+    if(plan.healed.length)setPartyConditions(prev=>clearPartyWounded(plan.healed,prev));
+    return plan.notes;
   };
 
   /**
@@ -1369,14 +1324,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     const nextClock = logTreatWounds(takeShortRest(restClock, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line);
     setRestClock(nextClock);
     if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
-      setPartyConditions((prev) =>
-        Object.fromEntries(
-          party.map((p) => {
-            const cur = prev[p.id] ?? [];
-            return [p.id, cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }]];
-          })
-        )
-      );
+      setPartyConditions(prev=>fatigueParty(party,prev));
     }
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
@@ -1439,30 +1387,10 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   /** Rest for the night (8 hours) and make daily preparations. */
   const handleDailyRest = () => {
     if (!dailyRestCheck.allowed) return;
-    const summary: string[] = [];
-    setPartyHp((prev) => {
-      const next = { ...prev };
-      for (const p of party) {
-        const cur = prev[p.id] ?? p.maxHp;
-        const gain = Math.min(p.maxHp - cur, nightlyRestHp(p));
-        next[p.id] = cur + Math.max(0, gain);
-        if (gain > 0) summary.push(`${p.name} regains ${gain} HP (${next[p.id]}/${p.maxHp}).`);
-      }
-      return next;
-    });
-    // A full night's rest: fatigued ends, doomed and drained drop by 1, wounded ends at full HP.
-    setPartyConditions((prev) => {
-      const next: Record<string, ConditionInstance[]> = {};
-      for (const p of party) {
-        const restedHp = Math.min(p.maxHp, (partyHp[p.id] ?? p.maxHp) + nightlyRestHp(p));
-        next[p.id] = (prev[p.id] ?? [])
-          .filter((c) => c.name !== 'Fatigued')
-          .filter((c) => !(c.name === 'Wounded' && restedHp >= p.maxHp))
-          .map((c) => (c.name === 'Doomed' || c.name === 'Drained' ? { ...c, value: (c.value ?? 1) - 1 } : c))
-          .filter((c) => !((c.name === 'Doomed' || c.name === 'Drained') && (c.value ?? 0) <= 0));
-      }
-      return next;
-    });
+    const rest=planNightRecovery(party,partyHp);
+    const summary=rest.summary;
+    setPartyHp(rest.hp);
+    setPartyConditions(prev=>applyNightConditions(party,prev,rest.hp));
     setBattleMedicineImmunity({});
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters((prev) =>
