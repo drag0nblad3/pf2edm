@@ -47,13 +47,18 @@ import {
   ConditionInstance,
 } from '../types/pf2e';
 import {
+  FATIGUE_WARNING_MINUTES,
   RestClock,
   advanceMinutes,
+  canTakeDailyRestNow,
+  canTakeShortRestNow,
   formatClock,
   formatDuration,
+  isFatiguedFromAwakeTime,
   logTreatWounds,
   newRestClock,
   nightlyRestHp,
+  resolveNodeRestRules,
   takeDailyRest,
   takeShortRest,
   treatWoundsCooldown,
@@ -234,6 +239,7 @@ interface SavedSessionProgress {
   /** Current shield HP per PC (shields stay damaged until Repaired). */
   partyShieldHp?: Record<string, number>;
   restClock?: RestClock;
+  shortRestsAtNode?: Record<string, number>;
   hotspotResults: Record<string, string>;
   convTurnId: string | null;
   convTranscript: ConvLogEntry[];
@@ -482,6 +488,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   });
   // In-game time since the session began (a session starts after daily preparations)
   const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? newRestClock());
+  const [shortRestsAtNode, setShortRestsAtNode] = useState<Record<string, number>>(
+    () => savedProgress?.shortRestsAtNode ?? {}
+  );
   const [dailyPrep, setDailyPrep] = useState<{ summary: string[] } | null>(null);
   const [confirmDailyRest, setConfirmDailyRest] = useState(false);
   const [showRecoveryBar, setShowRecoveryBar] = useState(false);
@@ -630,6 +639,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         battleMedicineImmunity,
         partyShieldHp,
         restClock,
+        shortRestsAtNode,
         hotspotResults,
         convTurnId,
         convTranscript,
@@ -683,6 +693,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     battleMedicineImmunity,
     partyShieldHp,
     restClock,
+    shortRestsAtNode,
     hotspotResults,
     convTurnId,
     convTranscript,
@@ -721,6 +732,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     setBattleMedicineImmunity({});
     setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.maxHp])));
     setRestClock(newRestClock());
+    setShortRestsAtNode({});
     setDailyPrep(null);
     setHotspotResults({});
     setDiscoveredMarkerIds([]);
@@ -1004,6 +1016,103 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         xp: 80,
         category: 'accomplishment',
       });
+    } else if (currentNodeId === 'node-s5-sea-arrival' && targetId === 'node-s5-calisro-briefing') {
+      awardXp({
+        id: 'xp-s5-sea-arrival',
+        label: 'Diobel Harbor Undercover Landfall (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s5-calisro-briefing' && targetId === 'node-s5-wharf-hub') {
+      awardXp({
+        id: 'xp-s5-calisro-briefing',
+        label: 'Wave-Chaser Harbor Briefing (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s5-shanty-tavern' && targetId === 'node-s5-wharf-hub') {
+      awardXp({
+        id: 'xp-s5-shanty-tavern',
+        label: 'Barnacle & Bell Cantina Heist-Prep (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s5-wharf-hub' && targetId === 'node-s5-skiff-chase') {
+      awardXp({
+        id: 'xp-s5-wharf-launch',
+        label: 'Midnight Skiff Launch Across the Oyster Flats (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s5-cove-approach' && (targetId === 'node-s5-cove-picket' || targetId === 'node-s5-cove-slipped-past')) {
+      awardXp({
+        id: 'xp-s5-cove-approach',
+        label: 'Smuggler Cove Anchorage Infiltration (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s5-prism-stabilize' && targetId === 'node-s5-harbor-reckoning') {
+      awardXp({
+        id: 'xp-s5-prism-stabilize',
+        label: 'Quarterdeck Parley & Azlanti Prism Secured (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s5-harbor-reckoning' && targetId === 'node-s5-downtime') {
+      awardXp({
+        id: 'xp-s5-harbor-reckoning',
+        label: 'Gilded Barnacle Brought Safely to Port (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s5-downtime' && targetId === 'node-s5-debrief') {
+      awardXp({
+        id: 'xp-s5-chronicle-closed',
+        label: 'Shadows Over Diobel Chronicle Closed (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s6-distress-buoy' && targetId === 'node-s6-fogfen-crossing') {
+      awardXp({
+        id: 'xp-s6-distress-buoy',
+        label: 'Otari Distress Buoy Briefing (Minor)',
+        xp: 10,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s6-fogfen-crossing' && (targetId === 'node-s6-marsh-ambush' || targetId === 'node-s6-marsh-slipped-past')) {
+      awardXp({
+        id: 'xp-s6-fogfen-crossing',
+        label: 'Fogfen Salt-Marsh Boardwalk Crossing (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s6-reef-cave-entry' && targetId === 'node-s6-cartographer-parley') {
+      awardXp({
+        id: 'xp-s6-reef-cave-entry',
+        label: 'Tide-Locked Sea Cave & Wreck Rigging (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s6-chart-extraction' && targetId === 'node-s6-downtime') {
+      awardXp({
+        id: 'xp-s6-chart-extraction',
+        label: 'Corin Vance & Inner Sea Soundings Rescued (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s6-downtime' && targetId === 'node-s6-debrief') {
+      awardXp({
+        id: 'xp-s6-chronicle-closed',
+        label: 'The Cartographer’s Reef Side Story Closed (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (
+      currentNodeId === 'node-s5-customs-walkin' ||
+      currentNodeId === 'node-s5-cove-slipped-past' ||
+      currentNodeId === 'node-s6-marsh-slipped-past'
+    ) {
+      // Bypass exploration rooms already awarded 80 XP on alternateRoutes entry
     } else if (session.sessionNumber > 1 && currentNode) {
       if (currentNode.type === 'exploration' && targetId === currentNode.nextNodeId) {
         awardXp({
@@ -1023,11 +1132,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     }
 
     if (target.type === 'exploration' && target.travelMinutes && !visitedNodes.includes(targetId)) {
-      setRestClock((clock) => advanceMinutes(clock, target.travelMinutes!));
+      advanceClockWithFatigue(target.travelMinutes, `Travel to ${target.title} (${formatDuration(target.travelMinutes)}).`);
     }
     setCurrentNodeId(targetId);
     setVisitedNodes((prev) => (prev.includes(targetId) ? prev : [...prev, targetId]));
     setShowRecoveryBar(false);
+    setConfirmDailyRest(false);
     setShowOutfitter(false);
     if (target.type === 'conversation') {
       setConvTurnId(target.startTurnId);
@@ -1089,10 +1199,90 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     }
   };
 
+  const currentRestRules = resolveNodeRestRules(currentNode);
+  const shortRestsHere = shortRestsAtNode[currentNode.id] ?? 0;
+  const shortRestCheck = canTakeShortRestNow(shortRestsHere, currentRestRules);
+  const dailyRestCheck = canTakeDailyRestNow(restClock, currentRestRules);
+
+  /** Advance the session clock and apply PF2e 16-hour Fatigue if the party pushes past a full day without rest. */
+  const advanceClockWithFatigue = (minutes: number, note?: string) => {
+    if (minutes <= 0) return;
+    const wasFatigued = isFatiguedFromAwakeTime(restClock);
+    const updated = advanceMinutes(restClock, minutes, note);
+    const nowFatigued = isFatiguedFromAwakeTime(updated);
+    setRestClock(
+      !wasFatigued && nowFatigued
+        ? advanceMinutes(restClock, minutes, `${note ? `${note} ` : ''}16+ hours awake without rest — party becomes Fatigued!`)
+        : updated
+    );
+    if (!wasFatigued && nowFatigued) {
+      setPartyConditions((prev) => {
+        const next: Record<string, ConditionInstance[]> = {};
+        for (const p of party) {
+          const cur = prev[p.id] ?? [];
+          next[p.id] = cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }];
+        }
+        return next;
+      });
+      setRecoveryLog((prev) => [
+        '16 hours without an 8-hour rest: the squad becomes Fatigued until resting for the night.',
+        ...prev.slice(0, 12),
+      ]);
+    }
+  };
+
+  /** Parallel PF2e 10-minute exploration recovery for party members not busy with Medicine/Crafting. */
+  const runParallel10MinRecovery = (busyPcId?: string): string[] => {
+    const notes: string[] = [];
+    const gained: string[] = [];
+    setPartyFocus((prev) => {
+      const next = { ...prev };
+      for (const p of party) {
+        if (p.id === busyPcId) continue;
+        const cur = prev[p.id] ?? p.focusPointsMax;
+        if (p.focusPointsMax > 0 && cur < p.focusPointsMax) {
+          next[p.id] = cur + 1;
+          gained.push(p.name);
+        }
+      }
+      return next;
+    });
+    const vialers = party.filter((p) => {
+      if (p.id === busyPcId) return false;
+      const v = partyDaily[p.id]?.vials;
+      return v && v.current < v.max;
+    });
+    if (vialers.length) {
+      setPartyDaily((prev) => {
+        const next = { ...prev };
+        for (const p of vialers) next[p.id] = regainVials(prev[p.id]) ?? prev[p.id];
+        return next;
+      });
+    }
+    const healed = party.filter(
+      (p) =>
+        p.id !== busyPcId &&
+        (partyHp[p.id] ?? p.maxHp) >= p.maxHp &&
+        (partyConditions[p.id] ?? []).some((c) => c.name === 'Wounded')
+    );
+    if (healed.length) {
+      setPartyConditions((prev) => {
+        const next = { ...prev };
+        for (const p of healed) next[p.id] = (prev[p.id] ?? []).filter((c) => c.name !== 'Wounded');
+        return next;
+      });
+    }
+    if (gained.length) notes.push(`${gained.join(', ')} Refocus (+1 Focus)`);
+    if (vialers.length) notes.push(`${vialers.map((p) => p.name).join(', ')} gather 2 vials`);
+    if (healed.length) notes.push(`${healed.map((p) => p.name).join(', ')} clear Wounded`);
+    return notes;
+  };
+
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
   const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
+    if (!shortRestCheck.allowed) return;
     if (treatWoundsCooldown(restClock, patient.id) > 0) return;
     const rank = medic.skills?.medicine?.profRank ?? 0;
     if (rank < 2) return; // Treat Wounds requires being trained in Medicine.
@@ -1114,17 +1304,33 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (deg === 'success' || deg === 'criticalSuccess') {
       setPartyConditions((prev) => ({ ...prev, [patient.id]: (prev[patient.id] ?? []).filter((c) => c.name !== 'Wounded') }));
     }
+    // Other party members Refocus / gather vials in parallel during the same 10-minute window!
+    const parallelNotes = runParallel10MinRecovery(medic.id);
     playSfx(heal > 0 ? 'heal' : 'miss');
     const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC ${tier.dc} → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP${
       deg === 'success' || deg === 'criticalSuccess' ? ', wounded removed' : ''
-    }. ${patient.name} can't be treated again for 1 hour.`;
+    }. ${patient.name} immune 1 h.${parallelNotes.length ? ` Meanwhile: ${parallelNotes.join('; ')}.` : ''}`;
+    setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
     // Treat Wounds takes 10 minutes; the patient is then immune to it for 1 hour.
-    setRestClock((c) => logTreatWounds(takeShortRest(c, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line));
+    const wasFatigued = isFatiguedFromAwakeTime(restClock);
+    const nextClock = logTreatWounds(takeShortRest(restClock, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line);
+    setRestClock(nextClock);
+    if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
+      setPartyConditions((prev) =>
+        Object.fromEntries(
+          party.map((p) => {
+            const cur = prev[p.id] ?? [];
+            return [p.id, cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }]];
+          })
+        )
+      );
+    }
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
   /** Repair (10 minutes, Crafting): restores HP to a damaged shield. */
   const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet) => {
+    if (!shortRestCheck.allowed) return;
     if (!owner.shield) return;
     const rank = crafter.skills?.crafting?.profRank ?? 0;
     if (rank < 2) return;
@@ -1139,53 +1345,36 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const cur = partyShieldHp[owner.id] ?? owner.shield.currentHp;
     const next = Math.max(0, Math.min(owner.shield.maxHp, cur + delta));
     setPartyShieldHp((prev) => ({ ...prev, [owner.id]: next }));
+    const parallelNotes = runParallel10MinRecovery(crafter.id);
     playSfx(delta > 0 ? 'heal' : 'miss');
     const line = `${crafter.name} Repairs ${owner.name}'s ${owner.shield.name} (Crafting ${nat + mod} vs DC ${dc} → ${degreeLabel(deg)}): ${
       delta >= 0 ? `+${delta}` : delta
-    } HP (${next}/${owner.shield.maxHp}).`;
+    } HP (${next}/${owner.shield.maxHp}).${parallelNotes.length ? ` Meanwhile: ${parallelNotes.join('; ')}.` : ''}`;
+    setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
     setRestClock((c) => takeShortRest(c, line));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
   /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point). Shields need the Repair action. */
   const handleShortRest = () => {
-    const gained: string[] = [];
-    setPartyFocus((prev) => {
-      const next = { ...prev };
-      for (const p of party) {
-        const cur = prev[p.id] ?? p.focusPointsMax;
-        if (p.focusPointsMax > 0 && cur < p.focusPointsMax) {
-          next[p.id] = cur + 1;
-          gained.push(p.name);
-        }
-      }
-      return next;
-    });
-    const vialers = party.filter((p) => {
-      const v = partyDaily[p.id]?.vials;
-      return v && v.current < v.max;
-    });
-    if (vialers.length) {
-      setPartyDaily((prev) => {
-        const next = { ...prev };
-        for (const p of vialers) next[p.id] = regainVials(prev[p.id]) ?? prev[p.id];
-        return next;
-      });
-    }
-    // Resting 10 minutes at full HP removes the wounded condition.
-    const healed = party.filter((p) => (partyHp[p.id] ?? p.maxHp) >= p.maxHp && (partyConditions[p.id] ?? []).some((c) => c.name === 'Wounded'));
-    if (healed.length) {
-      setPartyConditions((prev) => {
-        const next = { ...prev };
-        for (const p of healed) next[p.id] = (prev[p.id] ?? []).filter((c) => c.name !== 'Wounded');
-        return next;
-      });
-    }
+    if (!shortRestCheck.allowed) return;
+    const parallelNotes = runParallel10MinRecovery();
     playSfx('heal');
-    const line = `10-minute rest: ${gained.length ? `${gained.join(', ')} Refocus (+1 Focus Point). ` : ''}${
-      vialers.length ? `${vialers.map((p) => p.name).join(', ')} gather 2 versatile vials. ` : ''
-    }${healed.length ? `${healed.map((p) => p.name).join(', ')} lose wounded. ` : ''}`.trim() || '10-minute rest.';
-    setRestClock((c) => takeShortRest(c, line));
+    const line = parallelNotes.length ? `10-minute rest: ${parallelNotes.join('; ')}.` : '10-minute rest (clock +10 min).';
+    setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
+    const wasFatigued = isFatiguedFromAwakeTime(restClock);
+    const nextClock = takeShortRest(restClock, line);
+    setRestClock(nextClock);
+    if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
+      setPartyConditions((prev) =>
+        Object.fromEntries(
+          party.map((p) => {
+            const cur = prev[p.id] ?? [];
+            return [p.id, cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }]];
+          })
+        )
+      );
+    }
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
@@ -1201,6 +1390,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 
   /** Rest for the night (8 hours) and make daily preparations. */
   const handleDailyRest = () => {
+    if (!dailyRestCheck.allowed) return;
     const summary: string[] = [];
     setPartyHp((prev) => {
       const next = { ...prev };
@@ -1367,6 +1557,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (!alreadyVisited) {
       setVisitedLeadIds((prev) => [...prev, lead.id]);
       setTimeSegmentsUsed((t) => t + lead.timeCostSegments);
+      const elapsed = lead.timeCostSegments * (hub.segmentMinutes ?? 60);
+      if (elapsed > 0) {
+        advanceClockWithFatigue(elapsed, `Lead: ${lead.title} (${formatDuration(elapsed)}).`);
+      }
     }
     navigateToNode(lead.targetNodeId);
   };
@@ -1692,18 +1886,44 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             </button>
           )}
           {currentNode.type !== 'combat' && currentNode.type !== 'debrief' && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowRecoveryBar((v) => !v);
-                setShowOutfitter(false);
-              }}
-              className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-[#1A1F2B] border border-white/15 text-[#62C38E] text-[11px] whitespace-nowrap cursor-pointer"
-            >
-              <Heart className="w-3 h-3 shrink-0" />
-              <span className="hidden sm:inline">Rest · Day {restClock.day}</span>
-              <span className="sm:hidden">Rest</span>
-            </button>
+            currentRestRules.availability === 'none' ? (
+              <span
+                className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-[#1A1F2B] border border-white/10 text-[#9CA3AF] text-[11px] whitespace-nowrap"
+                title={currentRestRules.reason}
+              >
+                <Clock className="w-3 h-3 shrink-0 text-[#E5B85C]" />
+                <span className="hidden sm:inline">Day {restClock.day} · No Rest</span>
+                <span className="sm:hidden">No Rest</span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowRecoveryBar((v) => !v);
+                  setShowOutfitter(false);
+                }}
+                className={`inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded border text-[11px] whitespace-nowrap cursor-pointer ${
+                  currentRestRules.recommendLongRest
+                    ? 'bg-[#7C8CF0]/20 border-[#7C8CF0]/60 text-[#C7D2FE] font-semibold'
+                    : restClock.minutesSinceDailyPrep >= FATIGUE_WARNING_MINUTES
+                    ? 'bg-[#D4A24C]/20 border-[#D4A24C]/50 text-[#E5B85C]'
+                    : 'bg-[#1A1F2B] border-white/15 text-[#62C38E]'
+                }`}
+                title={currentRestRules.reason}
+              >
+                {currentRestRules.recommendLongRest ? (
+                  <Moon className="w-3 h-3 shrink-0" />
+                ) : (
+                  <Heart className="w-3 h-3 shrink-0" />
+                )}
+                <span className="hidden sm:inline">
+                  {currentRestRules.recommendLongRest
+                    ? `Camp Rest · Day ${restClock.day}`
+                    : `Rest · Day ${restClock.day}`}
+                </span>
+                <span className="sm:hidden">Rest</span>
+              </button>
+            )
           )}
           {confirmRestart ? (
             <div className="inline-flex items-center gap-1">
@@ -1932,46 +2152,82 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       {showRecoveryBar && (
         <section className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/40 p-4 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
+            <div className="space-y-1">
               <h3 className="font-display text-sm font-bold text-[#62C38E]">Rest, Recovery &amp; Loot</h3>
               <p className="text-xs text-[#9CA3AF]">
-                Take 10-minute rests (Refocus, Treat Wounds, Repair shields), or rest for the night to recover and make
-                daily preparations.
+                10-minute rests run in parallel: while one medic Treats Wounds or Repairs a shield, allies Refocus (+1 Focus) and gather vials.
               </p>
-              <p className="text-[11px] text-[#9DB4FF] mt-1 inline-flex items-center gap-1">
-                <Clock className="w-3 h-3" /> {formatClock(restClock)}
-                {restClock.shortRestsToday > 0 && ` · ${restClock.shortRestsToday} short rest${restClock.shortRestsToday === 1 ? '' : 's'} today`}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#9DB4FF]">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-3 h-3" /> {formatClock(restClock)}
+                  {restClock.shortRestsToday > 0 && ` · ${restClock.shortRestsToday} short rest${restClock.shortRestsToday === 1 ? '' : 's'} today`}
+                </span>
+                {currentRestRules.maxShortRests !== null && currentRestRules.availability !== 'none' && (
+                  <span className="text-[#E5B85C] font-semibold">
+                    Window here: {shortRestCheck.remaining ?? 0}/{currentRestRules.maxShortRests} short rests ({(shortRestCheck.remaining ?? 0) * 10} min left)
+                  </span>
+                )}
+                {restClock.minutesSinceDailyPrep >= FATIGUE_WARNING_MINUTES && (
+                  <span className="text-[#F87171] font-semibold">
+                    {isFatiguedFromAwakeTime(restClock)
+                      ? 'Fatigued (16h+ awake — needs 8-hour rest)'
+                      : 'Approaching 16-hour Fatigue — plan an overnight rest'}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-[#B4BAC6]">
+                {currentRestRules.reason}
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
+                disabled={!shortRestCheck.allowed}
                 onClick={handleShortRest}
-                className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E]"
+                title={shortRestCheck.reason ?? '10-minute rest: Refocus +1 Focus Point, gather vials, and clear Wounded if at full HP'}
+                className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 10-minute rest (Refocus +1)
               </button>
-              {confirmDailyRest ? (
+              {confirmDailyRest && dailyRestCheck.allowed ? (
                 <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-[#7C8CF0]/40 bg-[#7C8CF0]/10 px-2 py-1">
                   <button
                     type="button"
                     onClick={handleDailyRest}
-                    className="px-2.5 py-1.5 min-h-[32px] rounded bg-[#7C8CF0] text-[#11141B] text-[11px] font-semibold"
+                    className="px-2.5 py-1.5 min-h-[32px] rounded bg-[#7C8CF0] text-[#11141B] text-[11px] font-semibold cursor-pointer"
                   >
                     Rest 8 hours
                   </button>
-                  <button type="button" onClick={() => setConfirmDailyRest(false)} className="px-2 py-1.5 text-[11px] text-[#9CA3AF]">
+                  <button type="button" onClick={() => setConfirmDailyRest(false)} className="px-2 py-1.5 text-[11px] text-[#9CA3AF] cursor-pointer">
                     Cancel
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
+                  disabled={!dailyRestCheck.allowed}
                   onClick={() => setConfirmDailyRest(true)}
-                  className="inline-flex items-center gap-1 px-3 py-2 min-h-[38px] rounded-md bg-[#7C8CF0]/15 border border-[#7C8CF0]/40 text-xs font-semibold text-[#9DB4FF]"
-                  title="8 hours of rest: regain Con mod × level HP, refill Focus Points and spell slots, then daily preparations"
+                  className={`inline-flex items-center gap-1 px-3 py-2 min-h-[38px] rounded-md border text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    currentRestRules.recommendLongRest && dailyRestCheck.allowed
+                      ? 'bg-[#7C8CF0] border-[#9DB4FF] text-[#11141B]'
+                      : 'bg-[#7C8CF0]/15 border-[#7C8CF0]/40 text-[#9DB4FF]'
+                  }`}
+                  title={
+                    dailyRestCheck.reason ??
+                    '8 hours of rest: regain Con mod × level HP, refill Focus Points and spell slots, then daily preparations'
+                  }
                 >
-                  <Moon className="w-3.5 h-3.5" /> Rest for the night
+                  <Moon className="w-3.5 h-3.5" /> Rest for the night (8 h)
+                </button>
+              )}
+              {currentNode.type === 'combat' && (
+                <button
+                  type="button"
+                  onClick={() => setShowRecoveryBar(false)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-bold cursor-pointer"
+                >
+                  <span>Begin {currentNode.encounter.title}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
@@ -2056,8 +2312,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   {pc.shield && shieldHp < pc.shield.maxHp && bestCrafter && (
                     <button
                       type="button"
+                      disabled={!shortRestCheck.allowed}
                       onClick={() => handleRepairShield(bestCrafter, pc)}
-                      className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer"
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       Repair shield ({bestCrafter.name} {formatMod(bestCrafter.skills?.crafting?.modifier ?? 0)}, 10 min)
                     </button>
@@ -2065,12 +2322,14 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && (
                     <button
                       type="button"
-                      disabled={cooldown > 0}
+                      disabled={cooldown > 0 || !shortRestCheck.allowed}
                       onClick={() => handleTreatWounds(bestMedic, pc)}
-                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       {cooldown > 0
                         ? `Treated · again in ${formatDuration(cooldown)}`
+                        : !shortRestCheck.allowed
+                        ? 'No recovery window left'
                         : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min)`}
                     </button>
                   )}
@@ -2183,6 +2442,29 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               <p className="p-3.5 text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
             )}
           </div>
+
+          {currentRestRules.recommendLongRest && (
+            <div className="rounded-xl bg-[#1D2436] border border-[#7C8CF0]/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#9DB4FF] flex items-center gap-1.5">
+                  <Moon className="w-3.5 h-3.5" /> Safe Camp · Overnight Rest &amp; Daily Preparations Available
+                </div>
+                <p className="text-xs text-[#D1D5DB]">
+                  {currentRestRules.reason}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowRecoveryBar(true);
+                  setShowOutfitter(false);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#7C8CF0] hover:bg-[#93A3F8] text-[#11141B] text-xs font-bold cursor-pointer shrink-0"
+              >
+                <Moon className="w-3.5 h-3.5" /> Open Camp Rest (8 h)
+              </button>
+            </div>
+          )}
 
           {/* Interactive Single-Party-Token Explorable Map */}
           {currentNode.mapConfig && activePc && (() => {
@@ -2945,7 +3227,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
               const isMajorSubsystem =
-                currentNode.id.startsWith('node-s3-') || currentNode.id.startsWith('node-s4-');
+                currentNode.id.startsWith('node-s3-') ||
+                currentNode.id.startsWith('node-s4-') ||
+                currentNode.id.startsWith('node-s5-');
               awardXp({
                 id:
                   currentNode.id === 'node-teahouse-influence'
@@ -2955,6 +3239,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 xp: isMajorSubsystem ? 80 : 30,
                 category: 'accomplishment',
               });
+              advanceClockWithFatigue(
+                currentNode.durationMinutes ?? 30,
+                `Completed ${currentNode.title} (${formatDuration(currentNode.durationMinutes ?? 30)}).`
+              );
               navigateToNode(currentNode.nextNodeId);
             }}
           />
@@ -2976,13 +3264,19 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
               const isMajorSubsystem =
-                currentNode.id.startsWith('node-s3-') || currentNode.id.startsWith('node-s4-');
+                currentNode.id.startsWith('node-s3-') ||
+                currentNode.id.startsWith('node-s4-') ||
+                currentNode.id.startsWith('node-s5-');
               awardXp({
                 id: `xp-chase-${currentNode.id}`,
                 label: `${currentNode.title} (${isMajorSubsystem ? 'Major' : 'Moderate'})`,
                 xp: isMajorSubsystem ? 80 : 30,
                 category: 'accomplishment',
               });
+              advanceClockWithFatigue(
+                currentNode.durationMinutes ?? 10,
+                `Completed ${currentNode.title} (${formatDuration(currentNode.durationMinutes ?? 10)}).`
+              );
               navigateToNode(currentNode.nextNodeId);
             }}
           />
@@ -2990,7 +3284,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       )}
 
       {/* ==================== NODE TYPE: 24x30 FLIP-MAT COMBAT ==================== */}
-      {currentNode.type === 'combat' && (
+      {currentNode.type === 'combat' && !showRecoveryBar && (
         <SceneErrorBoundary
           sceneKey={currentNode.id}
           onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}
@@ -3089,8 +3383,15 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   setLootFound((prev) => [...prev, ...newDrops]);
                 }
               }
+              advanceClockWithFatigue(10, `Combat: ${currentNode.encounter.title} (10 min).`);
               navigateToNode(currentNode.nextNodeId);
-              if (currentNode.allowPostCombatRecovery && session.nodes[currentNode.nextNodeId]?.type !== 'debrief') {
+              const nextNode = session.nodes[currentNode.nextNodeId];
+              const nextRules = nextNode ? resolveNodeRestRules(nextNode) : null;
+              if (
+                currentNode.allowPostCombatRecovery &&
+                nextNode?.type !== 'debrief' &&
+                nextRules?.availability !== 'none'
+              ) {
                 setShowRecoveryBar(true);
               }
             }}
