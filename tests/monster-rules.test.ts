@@ -135,7 +135,7 @@ assert.equal(hit.damage,10);
 assert.equal(hit.state[0].currentHp,shadow.currentHp-10);
 console.log('Reviewed monster damage contexts, resistance exceptions, suppression and HP settlement passed.');
 
-import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeDamageSource,shadowStrikeLight} from '../src/lib/rules/integration/strikeDamageSource';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {finishStrikeDamage,applyStrikeChange} from '../src/lib/rules/integration/atomicStrike';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
@@ -169,3 +169,19 @@ assert.equal(settlement.state[0].currentHp,shadow.currentHp-10);
 const restoredDelta=JSON.parse(JSON.stringify(settlement.changes[0]));
 assert.deepEqual(applyStrikeChange(strikeState,restoredDelta),settlement.state,'replayed Strike retains contextual mitigation');
 console.log('Weapon source facts, actual native builder inventory, unknown/mixed source gates and deterministic Strike replay passed.');
+
+const lightEncounter={...defenseEncounter('Shadow'),ambientLight:'dark' as const};
+const litAttacker={id:'lit-attacker',x:2,y:2};
+const lightBearer={id:'light-bearer',x:2,y:3};
+const localLight={id:'test-light',x:7,y:7,brightRadiusFt:5,dimRadiusFt:10,magical:true as const,attachedToCombatantId:lightBearer.id};
+const lightFact=(lights:Parameters<typeof shadowStrikeLight>[5],zones:Parameters<typeof shadowStrikeLight>[6]=[],target=shadow,tiles:Parameters<typeof shadowStrikeLight>[4]=new Map())=>shadowStrikeLight(litAttacker,target,[litAttacker,lightBearer],lightEncounter,tiles,lights,zones);
+assert.equal(lightFact([localLight]),true,'live attached source location, not stale saved coordinates');
+assert.equal(lightFact([{...localLight,magical:undefined}]),undefined,'unclassified light does not prove magical origin');
+assert.equal(lightFact([]),false,'closed dark battlefield');
+assert.equal(lightFact([localLight],[{id:'dark',x:2,y:2,radiusFt:5,level:'dark'}]),undefined,'overlapping darkness stays unresolved');
+assert.equal(lightFact([localLight],[],automaton),undefined,'light vulnerability never changes ordinary creature damage provenance');
+assert.equal(lightFact([localLight],[],{...shadow,monsterSaveRoot:undefined}),undefined,'no identity fallback');
+assert.equal(lightFact([{...localLight,attachedToCombatantId:undefined,x:2,y:4}],[],shadow,new Map([['2,3',{x:2,y:3,terrain:'wall'}]])),undefined,'blocked light does not establish exposure');
+assert.equal(reviewed(shadow,'slashing',strikeDamageSource({conditions:[]},ordinary,{magicalLight:lightFact([localLight])})),10);
+assert.equal(reviewed(shadow,'slashing',strikeDamageSource({conditions:[]},ordinary,{magicalLight:lightFact([])})),5);
+console.log('Shadow scoped magical illumination, unknown provenance, current bearer and damage resistance fixtures passed.');
