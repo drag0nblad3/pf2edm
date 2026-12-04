@@ -1,4 +1,6 @@
-import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
+import { SceneErrorBoundary } from './SceneErrorBoundary';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -112,12 +114,6 @@ import {
 import { DowntimeSceneView, DowntimeProgress } from './DowntimeSceneView';
 import { ChoiceChronicle } from './ChoiceChronicle';
 
-interface XpLedgerEntry {
-  id: string;
-  label: string;
-  xp: number;
-  category: 'combat' | 'accomplishment' | 'discovery';
-}
 
 const STARTING_STIPEND_GP = 24;
 const OUTFITTER_NODE_IDS = new Set([
@@ -133,36 +129,6 @@ const OUTFITTER_NODE_IDS = new Set([
   'node-precipice-chase',
 ]);
 
-interface ConvLogEntry {
-  speaker: string;
-  speakerRole?: string;
-  npcId?: string;
-  text: string;
-  isSecret?: boolean;
-  /** Raw secret roll + DC (DM Mode only) */
-  gmDetail?: string;
-  isNarrator?: boolean;
-  isPc?: boolean;
-  hubPrompt?: string;
-}
-
-const buildInitialConvLog = (node: ConversationScene): ConvLogEntry[] => {
-  const entries: ConvLogEntry[] = [];
-  if (node.introNarration?.trim()) {
-    entries.push({ speaker: 'Scene', text: node.introNarration, isNarrator: true });
-  }
-  const startTurn = node.turns[node.startTurnId];
-  if (startTurn) {
-    entries.push({
-      speaker: startTurn.speakerName,
-      speakerRole: startTurn.speakerRole,
-      npcId: node.npcId,
-      text: startTurn.text,
-      hubPrompt: startTurn.isTopicHub ? startTurn.hubPrompt : undefined,
-    });
-  }
-  return entries;
-};
 
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
 import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
@@ -218,171 +184,7 @@ const EXPLORATION_ACTIVITY_HINTS: Record<ExplorationActivity, string> = {
   'Follow the Expert': 'Match squad Stealth/Scout lead with +1/+2 circ',
 };
 
-const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
 
-interface SavedSessionProgress {
-  schemaVersion?: number;
-  trialActiveMs?: number;
-  trialTimingPartial?: boolean;
-  currentNodeId: string;
-  visitedNodes: string[];
-  visitedLeadIds: string[];
-  timeSegmentsUsed: number;
-  sessionFlags: string[];
-  noticedSeeds: string[];
-  adjudicationNotes: string[];
-  consumablesUsedByPc: Record<string, string[]>;
-  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>;
-  partyHp: Record<string, number>;
-  partyFocus: Record<string, number>;
-  partyCasters?: Record<string, SpellcasterProfile[]>;
-  partyDaily?: Record<string, DailyResources>;
-  /** Hero Points for this session (everyone starts a session with 1; max 3). */
-  partyHeroPoints?: Record<string, number>;
-  /** Conditions that outlast an encounter (Wounded, Doomed, Drained, Fatigued). */
-  partyConditions?: Record<string, ConditionInstance[]>;
-  /** patient id → medic ids whose Battle Medicine they're immune to until the next daily preparations. */
-  battleMedicineImmunity?: Record<string, string[]>;
-  /** Current shield HP per PC (shields stay damaged until Repaired). */
-  partyShieldHp?: Record<string, number>;
-  /** GM's per-creature Weak/Elite choices, by combat node and enemy id. */
-  creatureTemplatesByNode?: Record<string, Record<string, 'none' | 'weak' | 'elite'>>;
-  restClock?: RestClock;
-  shortRestsAtNode?: Record<string, number>;
-  hotspotResults: Record<string, string>;
-  convTurnId: string | null;
-  convTranscript: ConvLogEntry[];
-  convCompleted: boolean;
-  askedOptionIds: string[];
-  discoveredMarkerIds?: string[];
-  xpLedger?: XpLedgerEntry[];
-  goldPurseGp?: number;
-  purchasedConsumablesByPc?: Record<string, ConsumableItem[]>;
-  storyChoices?: StoryChoiceRecord[];
-  sessionNotes?: CharacterNote[];
-  reflectionAnswers?: Record<string, string>;
-  downtimeProgress?: DowntimeProgress;
-}
-
-function sessionProgressKey(campaignId: string, sessionId: string): string {
-  return `${SESSION_PROGRESS_PREFIX}${campaignId}:${sessionId}`;
-}
-
-function loadSessionProgress(campaignId: string, session: SessionModule): SavedSessionProgress | null {
-  try {
-    const scopedRaw = localStorage.getItem(sessionProgressKey(campaignId, session.id));
-    const raw =
-      scopedRaw ??
-      (campaignId === 'camp-starstone-echoes'
-        ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${session.id}`)
-        : null);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SavedSessionProgress;
-    if (
-      parsed &&
-      (parsed.schemaVersion ?? 0) === (session.schemaVersion ?? 0) &&
-      parsed.currentNodeId &&
-      session.nodes[parsed.currentNodeId]
-    ) {
-      return parsed;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return null;
-}
-
-function clearSessionProgress(campaignId: string, sessionId: string) {
-  try {
-    const scopedKey = sessionProgressKey(campaignId, sessionId);
-    localStorage.removeItem(scopedKey);
-    if (campaignId === 'camp-starstone-echoes') {
-      localStorage.removeItem(`${SESSION_PROGRESS_PREFIX}${sessionId}`);
-    }
-    const subPrefix = `${scopedKey}:`;
-    const legacyPrefix = campaignId === 'camp-starstone-echoes' ? `${SESSION_PROGRESS_PREFIX}${sessionId}:` : null;
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && (k.startsWith(subPrefix) || (legacyPrefix && k.startsWith(legacyPrefix)))) {
-        keysToRemove.push(k);
-      }
-    }
-    keysToRemove.forEach((k) => localStorage.removeItem(k));
-  } catch {
-    // ignore storage errors
-  }
-}
-
-interface SceneErrorBoundaryProps {
-  sceneKey: string;
-  onRecoverToHub?: () => void;
-  children: ReactNode;
-}
-
-interface SceneErrorBoundaryState {
-  hasError: boolean;
-  message: string;
-}
-
-class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBoundaryState> {
-  constructor(props: SceneErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false, message: '' };
-  }
-
-  static getDerivedStateFromError(error: Error): SceneErrorBoundaryState {
-    return { hasError: true, message: error?.message || 'An unexpected scene error occurred.' };
-  }
-
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Prevent scene render errors from bubbling up and wiping the active session
-  }
-
-  componentDidUpdate(prevProps: SceneErrorBoundaryProps) {
-    if (prevProps.sceneKey !== this.props.sceneKey && this.state.hasError) {
-      this.setState({ hasError: false, message: '' });
-    }
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="rounded-xl bg-[#1A1F2B] border border-[#E26A66]/45 p-5 space-y-3">
-          <div className="flex items-center gap-2 text-[#E26A66] font-display font-bold text-base">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>Scene Interrupted — Progress Preserved</span>
-          </div>
-          <p className="text-xs text-[#B4BAC6]">
-            {this.state.message} Your session progress and earned flags are safely saved.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => this.setState({ hasError: false, message: '' })}
-              className="px-3.5 py-2 rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer"
-            >
-              Retry Scene
-            </button>
-            {this.props.onRecoverToHub && (
-              <button
-                type="button"
-                onClick={() => {
-                  this.setState({ hasError: false, message: '' });
-                  this.props.onRecoverToHub?.();
-                }}
-                className="px-3.5 py-2 rounded-md bg-white/10 text-[#F3F4F6] text-xs font-semibold cursor-pointer"
-              >
-                Return to District Hub
-              </button>
-            )}
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 /** Validate saved restricted resources before mounting any auto-saving session state. */
 export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
@@ -708,18 +510,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         reflectionAnswers,
         downtimeProgress,
       };
-      localStorage.setItem(sessionProgressKey(campaign.id, session.id), JSON.stringify(payload));
-      // Remove completed/abandoned node checkpoints only after the new
-      // parent session progress has actually been written successfully.
-      const combatPrefix=sessionProgressKey(campaign.id,session.id)+':combat:';
-      const currentKey=combatPrefix+encodeURIComponent(currentNodeId)+':v'+(session.schemaVersion??0);
-      const obsolete:string[]=[];
-      for(let i=0;i<localStorage.length;i++){
-        const key=localStorage.key(i);
-        if(key&&key.startsWith(combatPrefix)&&key!==currentKey)obsolete.push(key);
-      }
-      for(const key of obsolete)localStorage.removeItem(key);
-
+      saveSessionProgress(campaign.id, session, payload);
     } catch {
       // ignore storage quota errors
     }

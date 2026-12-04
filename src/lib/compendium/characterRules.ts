@@ -1,0 +1,236 @@
+import type { ConditionName, ImportedFeat, VisionType, WeaponGroup } from '../../types/pf2e';
+import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
+import { loadResolvedRulesCache } from './resolvedCache';
+
+export function inferAncestryVision(ancestry: string, heritage: string, feats: string[]): VisionType {
+  const all = `${ancestry} ${heritage} ${feats.join(' ')}`.toLowerCase();
+  if (
+    all.includes('darkvision') ||
+    all.includes('dwarf') ||
+    all.includes('orc') ||
+    all.includes('goblin') ||
+    all.includes('kobold') ||
+    all.includes('fetchling') ||
+    all.includes('hobgoblin') ||
+    all.includes('skeleton') ||
+    all.includes('cavern elf') ||
+    all.includes('duskwalker') ||
+    all.includes('nephilim')
+  ) {
+    return 'darkvision';
+  }
+  if (
+    all.includes('low-light') ||
+    all.includes('elf') ||
+    all.includes('gnome') ||
+    all.includes('catfolk') ||
+    all.includes('kitsune') ||
+    all.includes('tengu') ||
+    all.includes('leshy') ||
+    all.includes('changeling') ||
+    all.includes('aiuvarin') ||
+    all.includes('dromaar')
+  ) {
+    return 'low-light';
+  }
+  return 'normal';
+}
+
+export function inferWeaponGroup(name: string): WeaponGroup {
+  const n = name.toLowerCase();
+  if (n.includes('bow') && !n.includes('crossbow')) return 'bow';
+  if (n.includes('crossbow')) return 'crossbow';
+  if (n.includes('pistol') || n.includes('musket') || n.includes('arquebus') || n.includes('blunderbuss') || n.includes('jezail')) return 'firearm';
+  if (n.includes('sling')) return 'sling';
+  if (n.includes('dart') || n.includes('shuriken')) return 'dart';
+  if (n.includes('shield') && (n.includes('bash') || n.includes('boss') || n.includes('spikes'))) return 'shield';
+  if (n.includes('dagger') || n.includes('kukri') || n.includes('starknife') || n.includes('knife') || n.includes('kris')) return 'knife';
+  if (n.includes('sword') || n.includes('rapier') || n.includes('scimitar') || n.includes('katana') || n.includes('falchion') || n.includes('wakizashi') || n.includes('aldori')) return 'sword';
+  if (n.includes('axe') || n.includes('hatchet')) return 'axe';
+  if (n.includes('hammer') || n.includes('maul')) return 'hammer';
+  if (n.includes('flail') || n.includes('whip') || n.includes('morningstar')) return 'flail';
+  if (n.includes('glaive') || n.includes('guisarme') || n.includes('halberd') || n.includes('fauchard') || n.includes('ranseur')) return 'polearm';
+  if (n.includes('spear') || n.includes('trident') || n.includes('lance') || n.includes('javelin')) return 'spear';
+  if (n.includes('pick')) return 'pick';
+  if (n.includes('staff') || n.includes('mace') || n.includes('club')) return 'club';
+  if (n.includes('fist') || n.includes('claw') || n.includes('jaws') || n.includes('unarmed') || n.includes('knuckle')) return 'brawling';
+  return 'other';
+}
+
+/**
+ * Weapon critical specialization effects (Player Core / Foundry PF2e remaster text).
+ * Only creatures with a critical specialization feature get these (see Combatant.hasCritSpecialization).
+ * Saves are against the attacker's class DC; "until the start of your next turn" effects expire on the attacker's clock.
+ */
+export interface CritSpecEffect {
+  label: string;
+  condition?: ConditionName;
+  conditionValue?: number;
+  /** Save the target can attempt against the attacker's class DC to avoid the condition. */
+  saveType?: 'fortitude' | 'reflex';
+  /** How long the condition lasts on the attacker's clock. */
+  until?: 'startOfYourNextTurn' | 'endOfYourNextTurn';
+  extraDamagePerDie?: number;
+  bleedDice?: string;
+  /** Forced movement away from the attacker, in feet. */
+  pushFt?: number;
+  /** Axe: damage equal to the weapon dice rolled, to another creature adjacent to the target. */
+  splashToAdjacent?: boolean;
+  /** Bow: only if the target is adjacent to a surface. */
+  needsAdjacentSurface?: boolean;
+}
+
+export function getCritSpecDescription(group: WeaponGroup): CritSpecEffect {
+  switch (group) {
+    case 'sword':
+      return { label: 'Sword: target is Off-Guard until the start of your next turn.', condition: 'Off-Guard', until: 'startOfYourNextTurn' };
+    case 'hammer':
+      return { label: 'Hammer: target falls Prone unless it succeeds at a Fortitude save.', condition: 'Prone', saveType: 'fortitude' };
+    case 'flail':
+      return { label: 'Flail: target falls Prone unless it succeeds at a Reflex save.', condition: 'Prone', saveType: 'reflex' };
+    case 'knife':
+      return { label: 'Knife: target takes 1d6 persistent bleed.', bleedDice: '1d6' };
+    case 'dart':
+      return { label: 'Dart: target takes 1d6 persistent bleed.', bleedDice: '1d6' };
+    case 'spear':
+      return { label: 'Spear: target is Clumsy 1 until the start of your next turn.', condition: 'Clumsy', conditionValue: 1, until: 'startOfYourNextTurn' };
+    case 'pick':
+      return { label: 'Pick: +2 damage per weapon damage die.', extraDamagePerDie: 2 };
+    case 'bow':
+    case 'crossbow':
+      return { label: 'Bow: if next to a surface, the target is pinned (Immobilized until it pulls the missile free).', condition: 'Immobilized', needsAdjacentSurface: true };
+    case 'brawling':
+      return { label: 'Brawling: target is Slowed 1 until the end of your next turn unless it succeeds at a Fortitude save.', condition: 'Slowed', conditionValue: 1, saveType: 'fortitude', until: 'endOfYourNextTurn' };
+    case 'club':
+      return { label: 'Club: target is knocked up to 10 ft away.', pushFt: 10 };
+    case 'polearm':
+      return { label: 'Polearm: target is moved 5 ft.', pushFt: 5 };
+    case 'shield':
+      return { label: 'Shield: target is knocked back 5 ft.', pushFt: 5 };
+    case 'axe':
+      return { label: 'Axe: an adjacent creature takes damage equal to the weapon dice rolled.', splashToAdjacent: true };
+    case 'firearm':
+    case 'sling':
+      return { label: `${group === 'sling' ? 'Sling' : 'Firearm'}: target is Stunned 1 unless it succeeds at a Fortitude save.`, condition: 'Stunned', conditionValue: 1, saveType: 'fortitude' };
+    default:
+      return { label: '' };
+  }
+}
+
+/**
+ * Classifies ALL official PF2e Remastered & splatbook feats into executable combat metadata
+ * while guaranteeing every single imported feat is preserved.
+ */
+export function classifyImportedFeat(
+  name: string,
+  category: ImportedFeat['category'],
+  level: number,
+  extra?: string
+): ImportedFeat {
+  const norm = name.trim().toLowerCase();
+  const id = `feat-${norm.replace(/[^a-z0-9]/g, '_')}-${level}`;
+  const cache = loadResolvedRulesCache();
+  const cached = cache.feats[norm];
+
+  if (cached) {
+    return {
+      id,
+      name,
+      category,
+      level,
+      extra,
+      actions: cached.actions ?? 'passive',
+      summary: cached.summary ?? `${category} Feat (Level ${level})`,
+      combatActionKey: cached.combatActionKey,
+      customRule: cached.customRule,
+      ruleStatus: cached.ruleStatus ?? 'resolved',
+    };
+  }
+
+  const knownMap: Record<
+    string,
+    {
+      actions: ImportedFeat['actions'];
+      summary: string;
+      combatActionKey?: ImportedFeat['combatActionKey'];
+    }
+  > = {
+    'reactive strike': { actions: 'reaction', summary: 'Strike an adjacent foe who uses a manipulate/move action or ranged attack.', combatActionKey: 'reactive_strike' },
+    'attack of opportunity': { actions: 'reaction', summary: 'Strike an adjacent foe who uses a manipulate/move action or ranged attack.', combatActionKey: 'reactive_strike' },
+    'shield block': { actions: 'reaction', summary: 'Reduce physical hit damage by your raised shield’s Hardness.', combatActionKey: 'shield_block' },
+    'nimble dodge': { actions: 'reaction', summary: 'Gain +2 circumstance bonus to AC against a triggering attack.', combatActionKey: 'nimble_dodge' },
+    'retributive strike': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Strike the attacker.', combatActionKey: 'champions_reaction' },
+    'glimpse of redemption': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Enfeeble 2 the foe.', combatActionKey: 'champions_reaction' },
+    'sudden charge': { actions: 2, summary: 'Stride twice (up to double Speed) and make a melee Strike.', combatActionKey: 'sudden_charge' },
+    'vicious swing': { actions: 2, summary: 'Make a melee Strike adding +1 weapon damage die (+2 at level 10). Counts as 2 attacks for MAP.', combatActionKey: 'vicious_swing' },
+    'power attack': { actions: 2, summary: 'Make a melee Strike adding +1 weapon damage die. Counts as 2 attacks for MAP.', combatActionKey: 'vicious_swing' },
+    'double slice': { actions: 2, summary: 'Make two melee Strikes at your current MAP (combine damage vs resistances).', combatActionKey: 'double_slice' },
+    'slam down': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
+    'knockdown': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
+    'intimidating strike': { actions: 2, summary: 'Make a melee Strike that inflicts Frightened 1 on hit (Frightened 2 on crit).', combatActionKey: 'intimidating_strike' },
+    'rage': { actions: 1, summary: 'Gain temp HP and bonus melee damage with no AC penalty. Quick-Tempered can activate Rage on initiative.', combatActionKey: 'rage' },
+    'hunt prey': { actions: 1, summary: 'Designate a visible foe as your Hunted Prey to activate your Ranger Edge.', combatActionKey: 'hunt_prey' },
+    'hunted shot': { actions: 1, summary: 'Make two Strikes against your Hunted Prey with a reload 0 ranged weapon.', combatActionKey: 'hunted_shot' },
+    'twin takedown': { actions: 1, summary: 'Make two melee Strikes against your Hunted Prey.', combatActionKey: 'hunted_shot' },
+    'flurry of blows': { actions: 1, summary: 'Make two unarmed Strikes for 1 action (MAP applies normally).', combatActionKey: 'flurry_of_blows' },
+    'confident finisher': { actions: 1, summary: 'Spend Panache for +2d6 precision damage (deals half precision damage even on Failure!).', combatActionKey: 'confident_finisher' },
+    'spellstrike': { actions: 2, summary: 'Channel a spell attack directly through a melee weapon Strike.', combatActionKey: 'spellstrike' },
+    'elemental blast': { actions: 1, summary: 'Kineticist impulse attack (1◆ or 2◆ adding CON modifier to damage).', combatActionKey: 'elemental_blast' },
+    'exploit vulnerability': { actions: 1, summary: 'Esoteric Lore vs target DC: trigger target’s highest weakness or personal antithesis.', combatActionKey: 'exploit_vulnerability' },
+    'devise a stratagem': { actions: 1, summary: 'Pre-roll d20 for your next Strike against the chosen target this turn.', combatActionKey: 'devise_stratagem' },
+    'battle medicine': { actions: 1, summary: 'Medicine DC 15/20 to heal an adjacent ally 2d8 / 2d8+10 HP once per day.', combatActionKey: 'battle_medicine' },
+    'lay on hands': { actions: 1, summary: 'Focus spell healing 6 HP per rank and granting +2 status AC for 1 round.', combatActionKey: 'lay_on_hands' },
+    'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
+    'toughness': { actions: 'passive', summary: '+1 HP per level and Recovery Check DC reduced to 9 + Dying.' },
+    'cat fall': { actions: 'passive', summary: 'Treat falls as 10–50 ft shorter depending on Acrobatics proficiency.' },
+    'gang up': { actions: 'passive', summary: 'Target is Off-Guard to your melee attacks whenever any ally threatens it.' },
+    'mobility': { actions: 'passive', summary: 'Striding half your Speed or less does not trigger reactions.' },
+    'bravery': { actions: 'passive', summary: '+1 status bonus vs fear; reduce Frightened value by 1.' },
+    'healing hands': { actions: 'passive', summary: 'Your Heal spells roll d10s instead of d8s.' },
+    'intimidating glare': { actions: 'passive', summary: 'Demoralize does not require sharing a language.' },
+    'quick draw': { actions: 1, summary: 'Interact to draw a weapon and immediately Strike with it.' },
+    'surprise attack': { actions: 'passive', summary: 'Foes who haven’t acted yet on Round 1 are Off-Guard to you.' },
+    'tumble behind': { actions: 'passive', summary: 'A successful Tumble Through makes that foe Off-Guard to your next attack.' },
+    'animal companion': { actions: 1, summary: 'Command your Animal Companion (1◆) to grant it 2 actions, Support Benefits, or Mounted movement.' },
+    'mature animal companion': { actions: 'passive', summary: 'Companion upgrades to Mature stats and gains 1 free Stride or Strike on your turn if not Commanded.' },
+    'beastmaster dedication': { actions: 1, summary: 'Gain a loyal Animal Companion you can Command (1◆) for 2 actions.' },
+    'cavalier dedication': { actions: 1, summary: 'Gain a Mount Animal Companion with Mounted Combat synergy.' },
+    'act together': { actions: 'free', summary: 'Summoner Tandem (1/rd): Spend 1–3 actions on yourself or your Eidolon and grant +1 bonus action to the other.' },
+    'familiar': { actions: 1, summary: 'Command your Tiny Familiar Minion (1◆) for 2 actions.' },
+  };
+
+  const compendiumHit = lookupCompendiumFeat(name);
+  const match = knownMap[norm];
+  if (match) {
+    return {
+      id,
+      name,
+      category,
+      level,
+      extra,
+      actions: match.actions,
+      summary: match.summary,
+      rulesText: compendiumHit?.d,
+      traits: compendiumHit?.t,
+      prerequisites: compendiumHit?.pre,
+      sourceBook: compendiumHit?.src,
+      combatActionKey: match.combatActionKey,
+      ruleStatus: 'automated',
+    };
+  }
+
+  if (compendiumHit) {
+    return featFromCompendium(compendiumHit, { id, name, category, level, extra });
+  }
+
+  return {
+    id,
+    name,
+    category,
+    level,
+    extra,
+    actions: 'passive',
+    summary: `Imported ${category} option (Lvl ${level})${extra ? ` · ${extra}` : ''}. Use external rule requests or manual adjudication.`,
+    ruleStatus: 'custom',
+  };
+}
