@@ -1,4 +1,9 @@
-import { CampaignState } from './sessionTwoEncounters';
+import type { CampaignState } from '../../../types/pf2e';
+import { createStarterRoster } from '../../../lib/pathbuilderParser';
+import { NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
+import { STARSTONE_ECHOES_ROADMAP } from './roadmap';
+import { INITIAL_FORESHADOWING_SEEDS, INITIAL_SESSION_ONE } from './sessionOne';
+import { INITIAL_SESSION_TWO } from './sessionTwo';
 import { INITIAL_SESSION_THREE } from './sessionThree';
 import { INITIAL_SESSION_FOUR } from './sessionFour';
 import { INITIAL_SESSION_FIVE } from './sessionFive';
@@ -7,8 +12,6 @@ import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574
 import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
 import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
 import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.jpg';
-
-import { INITIAL_FORESHADOWING_SEEDS, INITIAL_SESSION_ONE } from './sessionOne';
 
 export function createInitialCampaignState(): CampaignState {
   const roster = createStarterRoster();
