@@ -1,3 +1,5 @@
+import { AUTHORED_CAMPAIGN_DEFINITIONS, STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
+import { groupCampaignSaves } from '../data/campaigns/library';
 import type { DowntimeProject } from '../lib/campaignDowntime';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -36,7 +38,7 @@ import {
 } from '../lib/handoffPacket';
 import { countSessionTokenReadiness } from '../lib/sessionPrep';
 import { ASSET_IMAGES, NPC_PORTRAITS } from '../data/initialCampaign';
-import { OutfitterSupplyItem } from '../data/outfitterCatalog';
+import type { MerchantOffer } from '../lib/merchantStock';
 import {
   EarnIncomeResult,
   formatGpAmount,
@@ -59,6 +61,8 @@ type LodgeTab = 'desk' | 'roadmap' | 'downtime' | 'chronicle';
 
 export interface NewCampaignSlotOptions {
   partyName: string;
+  campaignDefinitionId?: string;
+  campaignTitle?: string;
   mode: 'pick_iconics' | 'custom_empty' | 'clone_roster';
   selectedIconicIds?: string[];
   includeReserveIconics?: boolean;
@@ -83,7 +87,7 @@ interface CampaignHubProps {
   onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
-  onBuyLodgeSupply: (item: OutfitterSupplyItem, targetPcId: string) => void;
+  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
@@ -132,6 +136,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   // New Campaign Save Slot Creator state
   const [showNewSlotCreator, setShowNewSlotCreator] = useState(false);
   const [newPartyName, setNewPartyName] = useState('');
+  const [newDefinitionId, setNewDefinitionId] = useState(STARSTONE_CAMPAIGN_ID);
   const [newPartyMode, setNewPartyMode] = useState<NewCampaignSlotOptions['mode']>('pick_iconics');
   const [selectedIconicIds, setSelectedIconicIds] = useState<string[]>([]);
   const [includeReserveIconics, setIncludeReserveIconics] = useState<boolean>(false);
@@ -143,6 +148,11 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   const [quickRestoreNotice, setQuickRestoreNotice] = useState<string | null>(null);
 
   const iconicPregens = useMemo(() => createStarterRoster(), []);
+  const campaignLibrary = useMemo(() => groupCampaignSaves(allCampaigns), [allCampaigns]);
+  const openNewPlaythrough = (definitionId: string) => {
+    setNewDefinitionId(definitionId);
+    setShowNewSlotCreator(true);
+  };
 
   // Session Handoff / Importer state
   const [copiedPacket, setCopiedPacket] = useState(false);
@@ -200,6 +210,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   const handleCreateSlotSubmit = () => {
     onCreateCampaignSlot({
       partyName: newPartyName,
+      campaignDefinitionId: newDefinitionId,
       mode: newPartyMode,
       selectedIconicIds,
       includeReserveIconics,
@@ -208,6 +219,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     setNewFreeArchetype(false);
     setShowNewSlotCreator(false);
     setNewPartyName('');
+    setNewDefinitionId(STARSTONE_CAMPAIGN_ID);
     setNewPartyMode('pick_iconics');
     setSelectedIconicIds([]);
     setIncludeReserveIconics(false);
@@ -334,11 +346,11 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setShowNewSlotCreator((v) => !v)}
+                onClick={() => openNewPlaythrough(campaignLibrary.find(g => g.authored && g.saves.some(slot => slot.id === campaign.id))?.definitionId ?? STARSTONE_CAMPAIGN_ID)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Start New Campaign</span>
+                <span>New Playthrough</span>
               </button>
               <label className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md bg-[#11141B]/85 hover:bg-[#11141B] border border-white/20 text-[#F3F4F6] text-xs font-medium whitespace-nowrap cursor-pointer">
                 <HardDriveUpload className="w-3.5 h-3.5 text-[#D4A24C]" />
@@ -371,14 +383,14 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="font-display text-base md:text-lg font-bold text-[#F3F4F6]">
-              Continue a Campaign or Start a New Party
+              Campaign Library
             </h2>
             <p className="text-xs text-[#9CA3AF]">
-              Each campaign save slot keeps its own party members, treasury, loot vault, world flags, and session history.
+              Choose a campaign story, then resume or create an independent playthrough.
             </p>
           </div>
           <span className="text-xs text-[#9CA3AF] tabular-nums">
-            {allCampaigns.length} {allCampaigns.length === 1 ? 'Saved Campaign' : 'Saved Campaigns'}
+            {campaignLibrary.length} stories · {allCampaigns.length} {allCampaigns.length === 1 ? 'save' : 'saves'}
           </span>
         </div>
 
@@ -387,7 +399,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/45 p-3.5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="font-display text-sm md:text-base font-bold text-[#E5B85C]">
-                Create New Campaign Save Slot
+                Create New Playthrough
               </div>
               <button
                 type="button"
@@ -399,7 +411,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             </div>
 
             <label className="block space-y-1 text-xs">
-              <span className="text-[#B4BAC6] font-medium">Party / Campaign Slot Name</span>
+              <span className="text-[#B4BAC6] font-medium">Campaign</span>
+              <select value={newDefinitionId} onChange={e => setNewDefinitionId(e.target.value)} className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6]">
+                {AUTHORED_CAMPAIGN_DEFINITIONS.map(def => <option key={def.id} value={def.id}>{def.title}</option>)}
+              </select>
+            </label>
+            <label className="block space-y-1 text-xs">
+              <span className="text-[#B4BAC6] font-medium">Playthrough / Party Name</span>
               <input
                 type="text"
                 value={newPartyName}
@@ -589,17 +607,31 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 <Plus className="w-3.5 h-3.5" />
                 <span>
                   {newPartyMode === 'pick_iconics' && selectedIconicIds.length > 0
-                    ? `Create Campaign (${selectedIconicIds.length} ${selectedIconicIds.length === 1 ? 'Hero' : 'Heroes'})`
-                    : 'Create Campaign Slot'}
+                    ? `Create Playthrough (${selectedIconicIds.length} ${selectedIconicIds.length === 1 ? 'Hero' : 'Heroes'})`
+                    : 'Create Playthrough'}
                 </span>
               </button>
             </div>
           </div>
         )}
 
-        {/* Saved Campaign Slots Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {allCampaigns.map((slot) => {
+        {/* Story library: independent saves nested under their authored story. */}
+        {campaignLibrary.map(group => (
+          <section key={group.key} className="rounded-lg border border-white/10 p-3 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-display text-base font-bold text-[#F3F4F6]">{group.title}</h3>
+                <p className="text-xs text-[#9CA3AF]">{group.saves.length} {group.saves.length === 1 ? 'playthrough' : 'playthroughs'}{!group.authored && ' · Imported story'}</p>
+              </div>
+              {group.authored && (
+                <button type="button" onClick={() => openNewPlaythrough(group.definitionId)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">
+                  <Plus className="w-3.5 h-3.5" /> New Playthrough
+                </button>
+              )}
+            </div>
+            {group.saves.length === 0 && <p className="text-xs text-[#9CA3AF]">No saves yet. Start your first playthrough.</p>}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {group.saves.map((slot) => {
             const isLoaded = slot.id === campaign.id;
             const slotParty = slot.roster.filter((c) => slot.activePartyIds.includes(c.id));
             const slotActiveSession =
@@ -830,7 +862,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         onClick={() => onSelectCampaignSlot(slot.id)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-md bg-white/10 hover:bg-[#D4A24C] hover:text-[#11141B] text-[#F3F4F6] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        <span>Load This Party</span>
+                        <span>Load Save</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </>
@@ -840,27 +872,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             );
           })}
 
-          {/* Dedicated "Start a New Party" Card right in the Save Slot Grid */}
-          {!showNewSlotCreator && (
-            <button
-              type="button"
-              onClick={() => setShowNewSlotCreator(true)}
-              className="rounded-lg bg-[#11141B]/60 hover:bg-[#11141B] border border-dashed border-[#D4A24C]/45 hover:border-[#E5B85C] p-4 flex flex-col items-center justify-center text-center gap-2 min-h-[168px] transition-colors cursor-pointer group"
-            >
-              <div className="w-10 h-10 rounded-full bg-[#D4A24C]/15 border border-[#D4A24C]/40 flex items-center justify-center text-[#E5B85C] group-hover:scale-105 transition-transform">
-                <Plus className="w-5 h-5" />
-              </div>
-              <div className="space-y-0.5">
-                <div className="font-display text-sm font-bold text-[#F3F4F6]">
-                  Start a New Party
-                </div>
-                <p className="text-xs text-[#9CA3AF] max-w-[220px]">
-                  Create a separate save slot with its own party members, treasury, and chronicle history.
-                </p>
-              </div>
-            </button>
-          )}
-        </div>
+            </div>
+          </section>
+        ))}
       </section>
 
       {/* ==================== SELECTED SAVE SLOT WORKSPACE ==================== */}
@@ -1152,6 +1166,14 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         </button>
                       </div>
                     )}
+                </section>
+              )}
+
+              {!activeSession && (
+                <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3.5 space-y-2">
+                  <h3 className="font-display text-base font-bold text-[#F3F4F6]">No sessions loaded</h3>
+                  <p className="text-xs text-[#B4BAC6]">This campaign has its own session library. Import a SessionModule JSON to begin.</p>
+                  <button type="button" onClick={() => setLodgeTab('roadmap')} className="rounded-md bg-[#D4A24C] text-[#11141B] px-3 py-2 text-xs font-semibold">Open session importer</button>
                 </section>
               )}
 

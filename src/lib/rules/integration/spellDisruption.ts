@@ -1,6 +1,8 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {actionDisruption,sensoryConsequences} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
+import {wispSpellImmune} from './wispSpellImmunity';
 import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
 
 type SpellTraits=Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>;
@@ -25,11 +27,11 @@ export function rollSpellDisruption(caster:Pick<Combatant,'conditions'>,spell:Sp
 }
 /** Only definite immunity to the currently supported incoming effect traits.
  * Damage-type defenses and source-specific immunity have separate owners. */
-export function spellEffectImmunity(target:Pick<Combatant,'conditions'|'immunities'>,spell:SpellTraits):string[]{
+export function spellEffectImmunity(target:Pick<Combatant,'conditions'|'immunities'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>,spell:SpellTraits&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'name'|'sourceBook'|'rank'|'ruleStatus'>>):string[]{
  const traits=normalized(spell.traits);
  const senses=sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:traits});
- const result:string[]=[];
- if(traits.includes('mental')&&normalized(target.immunities).includes('mental'))result.push('mental');
+ const result=explicitEffectTraitImmunities(target,traits);
+ if(wispSpellImmune(target,spell))result.push('spell-immunity');
  if(senses.auditoryImmune)result.push('auditory');
  if(senses.visualImmune)result.push('visual');
  return result;

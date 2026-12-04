@@ -1,0 +1,166 @@
+import type { Combatant, CombatLogEntry, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
+import type { PlayerActionKind } from '../../playerRules';
+import { eligibleSpellstrike, withinSpellAura, baneAffected } from '../../playerRules';
+import {spellEffectImmunity} from './spellDisruption';
+import {hasReviewedWispImmunity} from './wispSpellImmunity';
+import type { CastOption } from '../../spellcasting';
+import { planCastResources, type CastSelection } from './spellCastResources';
+import { resolveCastVariant, availableCastCosts } from './spellCastVariants';
+import { getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave } from '../../combatEngine';
+import { rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
+import type { BoardMoveMode } from './combatTargetingPreview';
+
+type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
+type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
+type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: PlayerActionKind, preserveSpellshape?: boolean) => void;
+type Point = { x: number; y: number };
+type CanPay = (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
+type SpellstrikeTarget = { actorId: string; targetId: string; weaponId: string };
+
+interface BoardSpellEntryContext {
+  activeCombatant: Combatant | null | undefined;
+  combatants: Combatant[];
+  spellstrikeTarget: SpellstrikeTarget | null;
+  activeActionsRemaining: number;
+  executeStrike: (attacker: Combatant, target: Combatant, weapon: WeaponAttack, options: {
+    actionCost: number; mapIncrement: number; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
+  }) => boolean;
+  setCombatants: CombatantUpdater;
+  setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
+  pushLog: PushLog;
+  canPay: CanPay;
+  castChoiceRef: { current: CastSelection | null };
+  executeSpellCast: (spell: SpellEntry, cost: 1 | 2 | 3, target: Combatant | null, tile: Point | null) => void;
+  setAdjNote: (note: string) => void;
+  setShowAdjudicate: (show: boolean) => void;
+  setPendingSpellCast: (pending: { spell: SpellEntry; actionCost: 1 | 2 | 3 } | null) => void;
+  setSpellHoverTile: (tile: Point | null) => void;
+  setMoveMode: (mode: BoardMoveMode) => void;
+  setRunicTargetId: (id: string | null) => void;
+  setMultiSpellTargetIds: (ids: string[]) => void;
+  focusActionAndReturn: (points: Point[], holdMs?: number) => void;
+}
+
+/** Resolve the selected casting option before entering target selection or execution. */
+export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
+    spellOrOption: SpellEntry | CastOption,
+    actionOverride?: 1 | 2 | 3,
+    slotRank?: number
+  ): void {
+    if (!activeCombatant || activeCombatant.side !== 'pc') return;
+    const requestedOption:CastOption|null='kind' in spellOrOption&&'spell' in spellOrOption?spellOrOption:null;
+    const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank}:null;
+    const plan=selection?planCastResources(activeCombatant,selection):null;
+    if(plan&&!plan.ok)return;
+    const option=plan?.ok?plan.option:null;
+    const rank=selection?.rank;
+    let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
+    if(spellstrikeTarget?.actorId===activeCombatant.id){
+      const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
+      const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
+      if(!option||!eligibleSpellstrike(option)||!target||!weapon||activeCombatant.spellstrikeSpent||activeActionsRemaining<2)return;
+      const rankUsed=rank??spell.rank;
+      if(option.ranks.length&&!option.ranks.some(r=>r.rank===rankUsed&&r.free>0))return;
+      const immune=spellEffectImmunity(target,spell).length>0;
+      if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,extraSpellDamage:immune?undefined:{formula:spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c));
+      if(immune)pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune to the spell component; weapon Strike resolves normally.'});
+      setSpellstrikeTarget(null);return;
+    }
+    // Choose a reviewed variant at the actual cast rank, never a default
+    // action count for a missing/invalid explicit table.
+    if(spell.castVariants!==undefined){
+      if(actionOverride===undefined)return;
+      const variant=resolveCastVariant(spell,actionOverride,activeCombatant.level);
+      if(!variant.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:variant.reason});return;}
+      spell=variant.spell;
+    }
+    if(spell.manualOnly&&spell.actions==='variable'&&actionOverride!==undefined){
+      if(!canPay(activeCombatant,actionOverride))return;
+      // Numeric selection for a manual variable spell is an explicit player decision.
+      castChoiceRef.current=selection;
+      executeSpellCast(spell,actionOverride,null,null);return;
+    }
+    if (spell.manualOnly && typeof spell.actions !== 'number') {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: 'Manual rule: '+spell.description+' Resolve the casting time or trigger at the table.' });
+      setAdjNote(spell.name+': '+spell.description);
+      setShowAdjudicate(true);
+      return;
+    }
+    const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
+    if (!canPay(activeCombatant,cost)) return;
+    if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
+
+    if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
+    if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
+      const choice = option.ranks.find((r) => r.rank === rank);
+      if (!choice || choice.free <= 0) return;
+    }
+    castChoiceRef.current = selection;
+
+    const lower = spell.name.toLowerCase();
+    const isImmediateNoTarget =
+      spell.manualOnly || spell.targetType === 'self' ||
+      spell.targetType === 'emanation' ||
+      (['heal','harm'].includes(lower) && cost === 3) ||
+      (Boolean(spell.lightEffect) && typeof spell.lightEffect === 'object') ||
+      lower.includes('eidolon');
+
+    if (isImmediateNoTarget) {
+      setPendingSpellCast(null);
+      setSpellHoverTile(null);
+      executeSpellCast(spell, cost, null, null);
+      return;
+    }
+
+    setMoveMode('none');
+    setRunicTargetId(null);setMultiSpellTargetIds([]);
+    setPendingSpellCast({ spell, actionCost: cost });
+    setSpellHoverTile(null);
+
+    // Smoothly zoom/pan if needed so the caster & closest potential targets are clearly visible
+    const isAlly =
+      !spell.summonSubtype &&
+      spell.lightEffect !== 'darkness' &&
+      spell.targetType !== 'aoeBurst' &&
+      spell.targetType !== 'aoeLine' &&
+      spell.targetType !== 'aoeCone' &&
+      (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
+    const cands = combatants.filter((c) => !c.defeated && (isAlly ? (c.side==='enemy')===(activeCombatant.side==='enemy') : (c.side==='enemy')!==(activeCombatant.side==='enemy')));
+    if (cands.length > 0) {
+      focusActionAndReturn(
+        [{ x: activeCombatant.x, y: activeCombatant.y }, ...cands.slice(0, 3).map((c) => ({ x: c.x, y: c.y }))],
+        1200
+      );
+    }
+  }
+
+interface BoardAuraContext {
+  combatants: Combatant[];
+  tileMap: Map<string, GridTile>;
+  pushLog: PushLog;
+  round: number;
+  canPay: CanPay;
+  spendActions: SpendActions;
+  setCombatants: CombatantUpdater;
+}
+
+/** Preserve legacy aura save and sustain behavior in a shared action adapter. */
+export function createBoardAuraActions({ combatants, tileMap, pushLog, round, canPay, spendActions, setCombatants }: BoardAuraContext) {
+  const rollBaneSaves=(caster:Combatant,radius:number,dc:number,previous:string[])=>{
+    const results=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&!previous.includes(c.id)&&!hasReviewedWispImmunity(c)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
+      const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(c,'will'),dc);
+      pushLog({actorName:caster.name,side:'pc',action:'Bane',detail:c.name+' — '+degreeLabel(deg),degree:deg});return {id:c.id,failed:deg==='failure'||deg==='criticalFailure'};
+    });return baneAffected(previous,results);
+  };
+  const sustainAura=(caster:Combatant,name:'Bless Aura'|'Bane Aura')=>{
+    const aura=caster.conditions.find(c=>c.name===name);
+    if(!aura||aura.sustainedRound===round||!canPay(caster,1))return;
+    const radius=(aura.auraRadiusFt??(name==='Bless Aura'?15:10))+10;
+    const affected=name==='Bane Aura'?rollBaneSaves(caster,radius,aura.spellDC??0,aura.affectedIds??[]):undefined;
+    spendActions(caster.id,1);
+    setCombatants(prev=>prev.map(c=>c.id===caster.id?{...c,conditions:c.conditions.map(k=>k.name===name?{...k,auraRadiusFt:radius,sustainedRound:round,affectedIds:affected}:k)}:c));
+    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:'Aura expands to '+radius+' ft.'});
+  };
+  return { rollBaneSaves, sustainAura };
+}

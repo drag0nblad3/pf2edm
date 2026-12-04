@@ -1,7 +1,10 @@
-import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSkillState,WeaponAttack } from '../../../types/pf2e';
+import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import raw from '../../../data/compendium/runtime-worn-item-rules.json';
 import rawSaves from '../../../data/compendium/runtime-worn-save-rules.json';
+import {EIDOLON_PRESETS} from '../../pf2eCompanions';
+import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
+import {sharedEidolonResilient} from './eidolonEquipment';
 import { explicitRuneTier } from './equipmentProvenance';
 export type WornSkillSelector=SkillKey|'perception';
 type Selector=WornSkillSelector;
@@ -41,6 +44,25 @@ export function activeWornItems(pc:WornOwner){
  }
  return {active,issues};
 }
+/** Existing valid worn items retain priority when restoring an older save.
+ * Count only reviewed active records; unsupported investments stay manual.
+ * A confirmed linked source may reserve one additional investment and glove slot. */
+export function reviewedInvestmentUsage(pc:CharacterSheet){
+ const {active}=activeWornItems(pc);
+ const count=active.filter(i=>i.invested).length;
+ const source=confirmedEidolonInvestment(pc);
+ const issues:string[]=[];
+ if((pc.eidolonInvestedWeaponId||pc.eidolonInvestedHandwraps)&&!source)issues.push('Invalid linked investment selection');
+ if(source&&count>=10)issues.push('Investment limit: linked eidolon source');
+ if(source?.slot&&active.some(i=>i.usage===source.slot))issues.push('Conflicting worn slot: linked handwraps');
+ const eidolonActive=!!source&&!issues.length;
+ return {count:count+Number(eidolonActive),limit:10,eidolonActive,issues};
+}
+export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps',id:string|undefined):CharacterSheet{
+ const next={...pc,eidolonInvestedWeaponId:kind==='weapon'?id:undefined,eidolonInvestedHandwraps:kind==='handwraps'?id:undefined};
+ if(!id)return next;
+ return reviewedInvestmentUsage(next).eidolonActive?next:pc;
+}
 function wornCandidates(items:readonly WornCatalogItem[],selector:Selector):NumericModifier[]{
  return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector).map(m=>({source:item.id+'/rule:'+m.index,type:'item' as const,value:m.value})));
 }
@@ -66,7 +88,9 @@ export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean
  const catalogById=new Map(catalog.map(x=>[x.id,x]));
  const retained=previous.filter(x=>{const other=catalogById.get(x.sourceId);return other&&norm(other.name)!==norm(item.name)&&(item.usage==='worn'||other.usage!==item.usage);});
  if(item.invested&&retained.filter(x=>x.invested).length>=10)return pc;
- return {...pc,wornItemRules:[...retained,{sourceId,invested:item.invested}]};
+ const next={...pc,wornItemRules:[...retained,{sourceId,invested:item.invested}]};
+ if(reviewedInvestmentUsage(pc).eidolonActive&&!reviewedInvestmentUsage(next).eidolonActive)return pc;
+ return next;
 }
 
 /** Store only verified active source IDs and the explicitly included rune
@@ -77,6 +101,31 @@ export function projectWornSaveState(pc:CharacterSheet):WornSaveState|undefined{
  return {resilient,sourceIds:activeWornItems(pc).active.filter(i=>i.saveModifiers?.length).map(i=>i.id)};
 }
 
+
+/** Independent authority comes from the actual campaign sheet before its
+ * projected encounter statistics are calculated, never from the saved combat
+ * source list. No physical item copy/charge identity is inferred. */
+export function expectedWornSaveAcquisitions(party:readonly CharacterSheet[]):ReadonlyMap<string,WornSaveAcquisition>{
+ const result=new Map<string,WornSaveAcquisition>();
+ const counts=new Map<string,number>();
+ const companionCounts=new Map<string,number>();
+ for(const pc of party){counts.set(pc.id,(counts.get(pc.id)??0)+1);for(const comp of pc.companions??[])companionCounts.set(comp.id,(companionCounts.get(comp.id)??0)+1);}
+ for(const pc of party){
+  if(!pc.id||counts.get(pc.id)!==1)continue;
+  const state=projectWornSaveState(pc);
+  const actorId=`comb-pc-${pc.id}`;
+  if(state)result.set(actorId,{actorId,characterId:pc.id,revision:rawSaves.revision,
+   resilient:state.resilient,sourceIds:[...state.sourceIds].sort()});
+  for(const comp of pc.companions??[]){
+   if(companionCounts.get(comp.id)!==1)continue;
+   const tier=sharedEidolonResilient(pc,comp);
+   if(tier===undefined)continue;
+   const id=`comb-comp-${comp.id}`;
+   result.set(id,{actorId:id,characterId:pc.id,companionId:comp.id,revision:rawSaves.revision,resilient:tier,sourceIds:[]});
+  }
+ }
+ return result;
+}
 
 /** Record the exact item subtotal included in the projected encounter stats.
  * Old or unknown imported bases must not declare this provenance. */
@@ -90,11 +139,56 @@ export function projectWornSkillState(pc:CharacterSheet):WornSkillState|undefine
  return {sourceIds:active.map(i=>i.id),included};
 }
 
+/** Shared invested skill bonuses are derived independently from the owner's
+ * current inventory, not from the combatant or the owner's projected totals.
+ * Only the four native preset statistics with known unmodified bases qualify. */
+export function expectedSharedEidolonSkills(party:readonly CharacterSheet[]):ReadonlyMap<string,WornSkillState>{
+ const result=new Map<string,WornSkillState>(),owners=new Map<string,number>(),companions=new Map<string,number>();
+ for(const pc of party){owners.set(pc.id,(owners.get(pc.id)??0)+1);for(const c of pc.companions??[])companions.set(c.id,(companions.get(c.id)??0)+1);}
+ for(const pc of party){
+  if(!pc.id||owners.get(pc.id)!==1||pc.className.trim().toLowerCase()!=='summoner'||
+    pc.passiveItemBase!=='pathbuilder-skill-perception-v1'||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)continue;
+  const linked=(pc.companions??[]).filter(c=>c.kind==='eidolon');
+  if(linked.length!==1)continue;
+  const comp=linked[0],preset=EIDOLON_PRESETS.find(p=>p.subtype===comp.subtype);
+  if(!comp.id||companions.get(comp.id)!==1||!preset||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1')continue;
+  const def=pc.level+(pc.level>=11?4:2);
+  if(comp.perception!==preset.wisMod+pc.level+(pc.level>=3?4:2)||comp.skills.athletics!==preset.strMod+def||
+    comp.skills.acrobatics!==preset.dexMod+def||comp.skills.intimidation!==2+def)continue;
+  const selectors=['perception','athletics','acrobatics','intimidation'] as const;
+  const active=activeWornItems(pc).active.filter(i=>i.invested&&i.modifiers.some(m=>selectors.includes(m.selector as typeof selectors[number])));
+  if(!active.length)continue;
+  const included:WornSkillState['included']={};
+  for(const selector of selectors)included[selector]=stackModifiers(wornCandidates(active,selector)).total;
+  result.set('comb-comp-'+comp.id,{sourceIds:active.map(i=>i.id).sort(),included,sharedOwner:{characterId:pc.id,companionId:comp.id,revision:raw.revision}});
+ }
+ return result;
+}
+type SkillOwner=Pick<Combatant,'wornSkillState'|'id'|'side'|'companionKind'|'masterCombatantId'>;
+export function sharedEidolonSkillIssue(actor:SkillOwner,expected?:ReadonlyMap<string,WornSkillState>):string|undefined{
+ const s=actor.wornSkillState,p=s?.sharedOwner;
+ if(p===undefined)return actor.companionKind==='eidolon'&&s!==undefined?'Missing shared skill owner':undefined;
+ if(!p||actor.side!=='pc'||actor.companionKind!=='eidolon'||typeof p.characterId!=='string'||!p.characterId||
+    typeof p.companionId!=='string'||!p.companionId||actor.id!=='comb-comp-'+p.companionId||
+    actor.masterCombatantId!=='comb-pc-'+p.characterId||p.revision!==raw.revision||!Array.isArray(s?.sourceIds)||
+    new Set(s.sourceIds).size!==s.sourceIds.length||!s.included)return 'Invalid shared skill ownership';
+ const items=s.sourceIds.map(id=>catalogById.get(id));
+ if(items.some(i=>!i?.invested||!i.modifiers.length))return 'Invalid shared invested skill source';
+ const selectors=['perception','athletics','acrobatics','intimidation'] as const;
+ if(Object.keys(s.included).length!==selectors.length||selectors.some(k=>s.included[k]!==stackModifiers(wornCandidates(items as WornCatalogItem[],k)).total))return 'Invalid shared skill subtotal';
+ if(expected){
+  const t=expected.get(actor.id);
+  if(!t?.sharedOwner||t.sharedOwner.characterId!==p.characterId||t.sharedOwner.companionId!==p.companionId||
+     t.sharedOwner.revision!==p.revision||JSON.stringify([...t.sourceIds].sort())!==JSON.stringify([...s.sourceIds].sort())||
+     selectors.some(k=>t.included[k]!==s.included[k]))return 'Shared skill ownership differs from character sheet';
+ }
+}
 /** Rebuild the typed contributions only when the saved subtotal matches the
  * verified catalog. A stale or malformed checkpoint keeps its baked total. */
-export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>,selector:Selector){
+export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partial<SkillOwner>,selector:Selector){
  const state=actor.wornSkillState;
  if(!state||!Array.isArray(state.sourceIds)||!state.included)return;
+ if((state.sharedOwner!==undefined||actor.companionKind==='eidolon')&&sharedEidolonSkillIssue(actor as SkillOwner))return;
  const included=state.included[selector];
  if(!Number.isSafeInteger(included))return;
  const items:WornCatalogItem[]=[];

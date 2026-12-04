@@ -4,6 +4,14 @@ import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib
 import { rebaseSavedAssets } from './lib/assetPaths';
 import { downloadTextFile } from './lib/handoffPacket';
 import { applyClassSpellRules } from './lib/spellcasting';
+import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
+import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
+import type {CharacterBuilderDraft} from './lib/pf2eBuilderData';
+import type {RestrictedSpellSelection} from './lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {createCombinedCampaignCharacter} from './lib/rules/integration/combinedCampaignAcquisitions';
+import {replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,validateRestrictedSpellCampaign} from './lib/rules/integration/restrictedSpellJournal';
+import {hasRestrictedSpellCandidate} from './lib/rules/integration/restrictedSpellAuthority';
+import {useDmMode} from './lib/dmMode';
 import {
   CampaignState,
   CharacterSheet,
@@ -16,11 +24,11 @@ import {
   SessionModule,
   SkillKey,
 } from './types/pf2e';
-import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialCampaign';
-import { INITIAL_SESSION_TWO } from './data/sessionTwo';
-import { INITIAL_SESSION_THREE } from './data/sessionThree';
-import { INITIAL_SESSION_FOUR } from './data/sessionFour';
-import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
+import { createCampaignState } from './data/campaigns/factory';
+import { supportsGeneratedSessions } from './data/campaigns/definitions';
+import { sanitizeAndMigrateSlot as migrateSlot } from './lib/campaigns/saveMigration';
+import { matchLootToConsumable } from './data/outfitterCatalog';
+import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
   applyPf2eLevelUp,
   EarnIncomeResult,
@@ -47,7 +55,6 @@ import { SessionRunner } from './components/SessionRunner';
 import { StandaloneArena } from './components/StandaloneArena';
 import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
-import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl, resolveRequestedTokenAsset } from './data/tokenAssets';
 import { sliceCharacterFromBlueprint } from './lib/pathbuilderParser';
 
 const LEGACY_STORAGE_KEY = 'wayfinder_chronicle_pf2e_v2';
@@ -59,109 +66,9 @@ interface CampaignSlotStore {
   campaigns: CampaignState[];
 }
 
-function deriveDefaultPartyName(campaign: CampaignState, index: number): string {
-  if (campaign.partyName?.trim()) return campaign.partyName.trim();
-  const active = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
-  const names = active.map((c) => c.name.split(' ')[0]);
-  if (
-    names.length === 4 &&
-    names.includes('Valeros') &&
-    names.includes('Kyra') &&
-    names.includes('Merisiel') &&
-    names.includes('Ezren')
-  ) {
-    return index === 0 ? 'Pathfinder Iconics' : `Pathfinder Iconics #${index + 1}`;
-  }
-  return names.length > 0 ? `${names[0]}’s Squad` : `Campaign Slot ${index + 1}`;
-}
-
+// Browser-specific asset rebasing stays at the UI boundary; migration is headless-testable.
 function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false): CampaignState {
-  parsed = rebaseSavedAssets(parsed);
-  const freshDefaults = createInitialCampaignState();
-
-  const sanitizedRoster = parsed.roster.map((pc) => {
-    const def = freshDefaults.roster.find((d) => d.id === pc.id);
-    const cleanUrl = isLegacyCodeArtUrl(pc.portraitUrl) ? undefined : pc.portraitUrl;
-    const nextPortrait =
-      resolveRequestedTokenAsset(pc.tokenArtRequest?.id) ||
-      cleanUrl ||
-      def?.portraitUrl ||
-      resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className });
-    const nextCompanions = pc.companions?.map((c) => ({
-      ...c,
-      portraitUrl: resolveRequestedTokenAsset(c.tokenArtRequest?.id) || (isLegacyCodeArtUrl(c.portraitUrl) ? undefined : c.portraitUrl),
-    }));
-    return {
-      ...pc,
-      portraitUrl: nextPortrait,
-      companions: nextCompanions,
-    };
-  });
-
-  const mergedNpcs: CampaignState['knownNpcs'] = [...(parsed.knownNpcs ?? [])].map((existing) => {
-    const def = freshDefaults.knownNpcs.find((n) => n.id === existing.id);
-    const cleanUrl = isLegacyCodeArtUrl(existing.portraitUrl) ? undefined : existing.portraitUrl;
-    return {
-      ...existing,
-      portraitUrl: cleanUrl || def?.portraitUrl,
-    };
-  });
-  for (const npc of freshDefaults.knownNpcs) {
-    if (!mergedNpcs.some((existing) => existing.id === npc.id)) {
-      mergedNpcs.push(npc);
-    }
-  }
-
-  const hasResumableProgress = (sess: CampaignState['sessions'][number] | undefined): boolean => {
-    if (preserveSessions) return true;
-    if (!sess) return false;
-    try {
-      const raw =
-        localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${parsed.id}:${sess.id}`) ??
-        (parsed.id === 'camp-starstone-echoes' ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${sess.id}`) : null);
-      const progress = raw ? JSON.parse(raw) : null;
-      return !!progress && (progress.schemaVersion ?? 0) === (sess.schemaVersion ?? 0) && Boolean(sess.nodes[progress.currentNodeId]);
-    } catch {
-      return false;
-    }
-  };
-
-  const s1 = parsed.sessions.find((s) => s.sessionNumber === 1 && s.authoredBy === 'builtin');
-  const s1Resumable = hasResumableProgress(s1);
-  let upgradedSessions =
-    !s1Resumable && s1 && (s1.schemaVersion ?? 0) < (INITIAL_SESSION_ONE.schemaVersion ?? 10)
-      ? parsed.sessions.map((s) => (s.id === s1.id ? INITIAL_SESSION_ONE : s))
-      : [...parsed.sessions];
-
-  let activeSessionId =
-    !s1Resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
-
-  // Automatically bundle or upgrade built-in Sessions 2–4 for existing saved campaigns
-  // (never overwrites a custom imported session or a resumable mid-session run).
-  for (const builtinSession of [INITIAL_SESSION_TWO, INITIAL_SESSION_THREE, INITIAL_SESSION_FOUR]) {
-    const existing = upgradedSessions.find((s) => s.sessionNumber === builtinSession.sessionNumber);
-    if (!existing) {
-      upgradedSessions = [...upgradedSessions, builtinSession];
-    } else if (existing.authoredBy === 'builtin') {
-      const isResumable = hasResumableProgress(existing);
-      if (!isResumable && (existing.schemaVersion ?? 0) < (builtinSession.schemaVersion ?? 1)) {
-        upgradedSessions = upgradedSessions.map((s) => (s.id === existing.id ? builtinSession : s));
-        if (activeSessionId === existing.id) activeSessionId = builtinSession.id;
-      }
-    }
-  }
-
-  return migrateCampaignState({
-    ...parsed,
-    partyName: deriveDefaultPartyName(parsed, index),
-    lastPlayedAt: parsed.lastPlayedAt || new Date().toISOString(),
-    roster: sanitizedRoster,
-    arcTitle: parsed.arcTitle || freshDefaults.arcTitle,
-    overarchingPlot: parsed.overarchingPlot || freshDefaults.overarchingPlot,
-    knownNpcs: mergedNpcs,
-    sessions: upgradedSessions,
-    activeSessionId,
-  });
+  return migrateSlot(rebaseSavedAssets(parsed), index, preserveSessions);
 }
 
 function loadCampaignStore(): CampaignSlotStore {
@@ -204,7 +111,7 @@ function loadCampaignStore(): CampaignSlotStore {
     // fallback to clean initial campaign
   }
 
-  const fresh = createInitialCampaignState();
+  const fresh = createCampaignState();
   const initial: CampaignState = {
     ...fresh,
     roster: fresh.roster.map(applyClassSpellRules),
@@ -232,6 +139,7 @@ function clearCampaignScopedSessionStorage(campaignId: string) {
 }
 
 export default function App() {
+  const {dmMode}=useDmMode();
   const [store, setStore] = useState<CampaignSlotStore>(loadCampaignStore);
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const [openImportModal, setOpenImportModal] = useState(false);
@@ -275,8 +183,10 @@ export default function App() {
         campaigns: prevStore.campaigns.map((slot) => {
           if (slot.id !== targetId) return slot;
           const next = updater(slot);
+          if(!validateRestrictedSpellCampaign(next).ok)return slot;
           return {
             ...next,
+            reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(next),
             lastPlayedAt: new Date().toISOString(),
           };
         }),
@@ -304,7 +214,7 @@ export default function App() {
   };
 
   const handleCreateCampaignSlot = (options: NewCampaignSlotOptions) => {
-    const fresh = createInitialCampaignState();
+    const fresh = createCampaignState(options.campaignDefinitionId, options.campaignTitle);
     const allIconics = fresh.roster;
     const slotNum = store.campaigns.length + 1;
     const cleanName =
@@ -391,7 +301,7 @@ export default function App() {
     setStore((prev) => {
       const remaining = prev.campaigns.filter((c) => c.id !== campaignId);
       if (remaining.length === 0) {
-        const base = createInitialCampaignState();
+        const base = createCampaignState();
         const fresh: CampaignState = {
           ...base,
           roster: base.roster.map(applyClassSpellRules),
@@ -433,7 +343,34 @@ export default function App() {
 
   // ---------- Roster & Party Handlers ----------
 
-  const handleAddCharacter = (char: CharacterSheet) => {
+  // Stage outside the React state updater: a human approval prompt must not
+  // replay if React retries an updater. Commit both journals and roster together.
+  const handleCreateRestricted = (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection):
+    {ok:true;id:string}|{ok:false;reason:string} => {
+    if(!dmMode)return {ok:false,reason:'Enable DM Mode and ask the GM to review access and the selected source before creating this character.'};
+    const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>{
+      const source=request.kind==='curriculum'?request.schoolId:request.deityId+' / '+request.choice;
+      const accepted=window.confirm('GM review required (not automatic rules verification).\nCharacter: '+draft.name+
+        '\nOwner: '+request.ownerId+'\nClass: '+draft.className+' / '+draft.subclassName+' / level '+draft.level+
+        '\nSelected source: '+source+'\nFeature: '+request.featureId+'\nSource revision: '+request.revision+
+        '\nConfirm that you independently checked acquisition, choice and access for this character. Cancel if not reviewed.');
+      return accepted?request:undefined;
+    });
+    if(!staged.ok)return {ok:false,reason:'Restricted creation rejected: '+staged.reason};
+    const id=staged.character.id;
+    setStore(prev=>{
+      if(prev.activeCampaignId!==campaign.id||prev.campaigns.find(c=>c.id===campaign.id)!==campaign)return prev;
+      const next={...staged.state,lastPlayedAt:new Date().toISOString(),
+        activePartyIds:campaign.activePartyIds.length<4?[...campaign.activePartyIds,id]:campaign.activePartyIds};
+      return {...prev,campaigns:prev.campaigns.map(c=>c.id===campaign.id?next:c)};
+    });
+    return {ok:true,id};
+  };
+
+  const handleAddCharacter = (char: CharacterSheet, approvals:readonly ReviewedFeatAcquisition[] = []) => {
+    if(char.spellcasters.some(hasRestrictedSpellCandidate)){
+      window.alert('Restricted acquisitions must be created through the reviewed native builder, not imported as a character sheet.');return;
+    }
     const stipendGp =
       typeof char.startingWealthStipendGp === 'number' && char.startingWealthStipendGp > 0
         ? char.startingWealthStipendGp
@@ -463,11 +400,14 @@ export default function App() {
             ].slice(0, 40)
           : prev.downtimeLog;
 
+      const nextRoster=[...prev.roster,applyClassSpellRules(persistedChar)];
+      const reviewedGeneralAcquisitions=recordGeneralCreation({...prev,roster:nextRoster},persistedChar,approvals);
       return {
         ...prev,
         treasuryGp: nextTreasury,
         downtimeLog: nextDowntimeLog,
-        roster: [...prev.roster, applyClassSpellRules(persistedChar)],
+        reviewedGeneralAcquisitions,
+        roster: nextRoster,
         activePartyIds:
           prev.activePartyIds.length < 4
             ? [...prev.activePartyIds, persistedChar.id]
@@ -495,18 +435,25 @@ export default function App() {
   };
 
   const handleUpdateCharacter = (updated: CharacterSheet) => {
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      roster: prev.roster.map((c) => (c.id === updated.id ? applyClassSpellRules(updated) : c)),
-    }));
+    const normalized=applyClassSpellRules(updated);
+    const checked=replaceRestrictedSpellRosterMember(campaign,normalized);
+    if(!checked.ok){window.alert('Character update rejected: '+checked.reason);return;}
+    updateActiveCampaign(prev=>{
+      const result=replaceRestrictedSpellRosterMember(prev,normalized);
+      return result.ok?result.state:prev;
+    });
   };
 
   const handleDeleteCharacter = (id: string) => {
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      roster: prev.roster.filter((c) => c.id !== id),
-      activePartyIds: prev.activePartyIds.filter((pid) => pid !== id),
-    }));
+    const checked=removeRestrictedSpellRosterMember(campaign,id);
+    if(!checked.ok){window.alert('Character deletion rejected: '+checked.reason);return;}
+    updateActiveCampaign(prev=>{
+      const result=removeRestrictedSpellRosterMember(prev,id);
+      if(!result.ok)return prev;
+      // Legacy campaigns without a journal do not need an empty one.
+      return {...result.state,restrictedSpellJournal:prev.restrictedSpellJournal?result.state.restrictedSpellJournal:undefined,
+        activePartyIds:prev.activePartyIds.filter(pid=>pid!==id)};
+    });
   };
 
   const handleTogglePartyMember = (id: string) => {
@@ -609,6 +556,7 @@ export default function App() {
     let addedNewSession = false;
 
     if (!targetSession) {
+      if (!supportsGeneratedSessions(prev)) return prev;
       const chapter = findRoadmapChapterByNumber(prev, targetSessionNumber);
       if (!chapter) return prev;
       targetSession = buildRoadmapSessionModule(chapter, prev);
@@ -789,19 +737,22 @@ export default function App() {
     });
   };
 
-  const handleBuyLodgeSupply = (item: OutfitterSupplyItem, targetPcId: string) => {
+  const handleBuyLodgeSupply = (offer: MerchantOffer, targetPcId: string) => {
     updateActiveCampaign((prev) => {
       const treasury = prev.treasuryGp ?? 24;
-      if (treasury < item.priceGp) return prev;
+      const level=Math.max(1,...prev.roster.filter(p=>prev.activePartyIds.includes(p.id)).map(p=>p.level));
+      const item=merchantStock(prev.id,nextMerchantSession(prev),level).find(i=>i.id===offer.id);
+      if (!item || treasury < item.priceGp || !prev.activePartyIds.includes(targetPcId)) return prev;
       const targetPc = prev.roster.find((c) => c.id === targetPcId);
       if (!targetPc) return prev;
 
-      const newConsumable: ConsumableItem = {
-        id: `lodge-${item.catalogId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      const purchaseId=`lodge-${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const newConsumable: ConsumableItem | undefined = item.kind==='supply' ? {
+        id: purchaseId,
         quantity: 1,
         usedThisSession: 0,
-        ...item.template,
-      };
+        ...item.supply.template,
+      } : undefined;
       const entry: DowntimeActivityRecord = {
         id: `dt-buy-${Date.now()}`,
         timestamp: new Date().toISOString(),
@@ -816,8 +767,9 @@ export default function App() {
       return {
         ...prev,
         treasuryGp: Math.round((treasury - item.priceGp) * 100) / 100,
+        vaultItems: item.kind==='equipment' ? [...(prev.vaultItems??[]),{...merchantEquipmentLoot(item,purchaseId,targetPcId),originSession:prev.completedSessions.length,isConsumable:false}] : prev.vaultItems,
         roster: prev.roster.map((c) =>
-          c.id === targetPcId
+          c.id === targetPcId && newConsumable
             ? { ...c, consumables: [...(c.consumables ?? []), newConsumable] }
             : c
         ),
@@ -830,7 +782,7 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
       if (!item) return prev;
-      const saleGp = Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+      const saleGp = item.equipmentSourceId ? Math.max(0,Math.floor(item.gpValue*50+1e-8)/100) : Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
       const entry: DowntimeActivityRecord = {
         id: `dt-sell-${Date.now()}`,
         timestamp: new Date().toISOString(),
@@ -867,7 +819,7 @@ export default function App() {
       if (!item) return prev;
       const targetPc = prev.roster.find((c) => c.id === pcId) ?? prev.roster[0];
       if (!targetPc) return prev;
-      const consumable = matchLootToConsumable(item.name, `vault-${item.id}`);
+      const consumable = item.equipmentSourceId ? null : matchLootToConsumable(item.name, `vault-${item.id}`);
       if (!consumable) return prev;
 
       return {
@@ -955,6 +907,7 @@ export default function App() {
               defaultShowImport={openImportModal}
               onCloseDefaultImport={() => setOpenImportModal(false)}
               onAddCharacter={handleAddCharacter}
+              onCreateRestricted={handleCreateRestricted}
               onUpdateCharacter={handleUpdateCharacter}
               onDeleteCharacter={handleDeleteCharacter}
               onTogglePartyMember={handleTogglePartyMember}

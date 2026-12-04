@@ -16,13 +16,17 @@ export interface TraitRef {
 }
 export type TraitDomain = 'action' | 'weapon' | 'spell' | 'effect' | 'creature';
 export type TraitSets = Readonly<Partial<Record<TraitDomain, readonly TraitRef[]>>>;
+/** A complete numeric fact is a finite scalar or an explicitly complete finite list. */
+export type NumericOperand = { readonly fact: string } | { readonly constant: number };
+export type NumericComparison = { readonly operator: 'gt' | 'gte' | 'lt' | 'lte'; readonly left: NumericOperand; readonly right: NumericOperand };
 export type Predicate =
   | { readonly all: readonly Predicate[] }
   | { readonly any: readonly Predicate[] }
   | { readonly not: Predicate }
   | { readonly option: string }
   | { readonly trait: { readonly domain: TraitDomain; readonly id: string; readonly parameter?: string | number } }
-  | { readonly fact: string; readonly equals: Json };
+  | { readonly fact: string; readonly equals: Json }
+  | { readonly numeric: NumericComparison };
 /** E creates child instances within the root transaction; callers cannot authorize a child by inventing a request. */
 export interface ActionInstance {
   readonly id: string;

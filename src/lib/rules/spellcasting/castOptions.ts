@@ -1,0 +1,244 @@
+import { fontChoiceShapeValid } from '../integration/fontChoice';
+import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
+import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
+import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
+import { resolveSpellEntry } from '../../pf2eCompendium';
+import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell } from './preparation';
+
+// ---------------------------------------------------------------------------
+// What can be cast right now
+// ---------------------------------------------------------------------------
+
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff';
+
+export interface CastRankChoice {
+  rank: number;
+  free: number;
+}
+
+export interface CastOption {
+  key: string;
+  kind: CastKind;
+  /** Index into the combatant's spellcasters (for DC and attack); -1 for focus spells. */
+  casterIndex: number;
+  /** The spell at its default cast rank (heightened). */
+  spell: SpellEntry;
+  /** Slot ranks this option can be cast from, with free slots in each (slot spells only). */
+  ranks: CastRankChoice[];
+  /** Default slot rank to cast from (slot spells only). */
+  defaultRank: number | null;
+  /** Free uses left: slots for slot spells, Focus Points for focus spells, Infinity for cantrips. */
+  remaining: number;
+  /** Total prepared copies (prepared casters). */
+  prepared?: number;
+  /** The exact prepared resource pool. Undefined is the ordinary legacy pool. */
+  preparedPool?: 'ordinary' | 'divine-font' | 'curriculum';
+  isSignature?: boolean;
+  /** Staff spells: charges this casting costs. */
+  staffCost?: number;
+  usable: boolean;
+}
+
+export interface CasterLike {
+  id?: string;
+  sourceCharacterId?: string;
+  level: number;
+  spellcasters?: SpellcasterProfile[];
+  focusSpells?: SpellEntry[];
+  focusPointsCurrent?: number;
+  daily?: DailyResources;
+}
+
+export function buildCastOptions(pc: CasterLike): CastOption[] {
+  const out: CastOption[] = [];
+  (pc.spellcasters ?? []).forEach((rawSc, ci) => {
+    const owner=pc.sourceCharacterId??pc.id;
+    if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
+        (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
+        (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
+    const seenCantrips = new Set<string>();
+    const sc = ensurePreparedSlots(rawSc);
+    const castableCantrips =
+      isPreparedCaster(sc) && sc.preparedCantrips
+        ? [...sc.preparedCantrips, ...(sc.curriculum?.cantripName && isCurriculumChoice(sc,0,sc.curriculum.cantripName) ? [sc.curriculum.cantripName] : [])].map((n) => findOrResolveSpell(sc, n, pc.level))
+        : cantrips(sc);
+    for (const sp of castableCantrips) {
+      const k = normalizeRulesName(sp.name);
+      if (seenCantrips.has(k)) continue;
+      seenCantrips.add(k);
+      out.push({
+        key: `c${ci}-${sp.id}`,
+        kind: 'cantrip',
+        casterIndex: ci,
+        spell: refreshCantrip(sp, pc.level),
+        ranks: [],
+        defaultRank: null,
+        remaining: Infinity,
+        usable: true,
+      });
+    }
+
+    if (sc.castingType === 'innate') {
+      for (const entry of rankedSpells(sc)) {
+        const sp=refreshPublishedRanked(entry,pc.level);
+        const key=`i${ci}-${sp.id}`;
+        const remaining=sp.innateUsesPerDay===undefined?Infinity:Math.max(0,sp.innateUsesPerDay-(pc.daily?.innateUsed?.[key]??0));
+        out.push({ key, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining, usable:remaining>0 });
+      }
+      return;
+    }
+
+    if (isPreparedCaster(sc)) {
+      // One row per (spell, slot rank), counting prepared copies and how many are left.
+      const groups = new Map<string, { name: string; rank: number; total: number; free: number; pool: 'ordinary' | 'divine-font' | 'curriculum' }>();
+      for (const r of slotRanks(sc)) {
+        for (const slot of sc.preparedSlots?.[r] ?? []) {
+          if (!slot.spellName) continue;
+          if(slot.curriculum&&!isCurriculumChoice(sc,r,slot.spellName))continue;
+          const pool = slot.curriculum ? 'curriculum' : slot.font ? 'divine-font' : 'ordinary';
+          const k = `${normalizeRulesName(slot.spellName)}@${r}@${pool}`;
+          const g = groups.get(k) ?? { name: slot.spellName, rank: r, total: 0, free: 0, pool };
+          g.total++;
+          if (!slot.expended) g.free++;
+          groups.set(k, g);
+        }
+      }
+      for (const g of groups.values()) {
+        const base = findOrResolveSpell(sc, g.name, pc.level);
+        out.push({
+          key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}${g.pool === 'divine-font' ? '-font' : g.pool === 'curriculum' ? '-curriculum' : ''}`,
+          kind: 'prepared',
+          casterIndex: ci,
+          spell: heightenSpell(base, g.rank),
+          ranks: [{ rank: g.rank, free: g.free }],
+          defaultRank: g.rank,
+          remaining: g.free,
+          prepared: g.total,
+          preparedPool: g.pool,
+          usable: g.free > 0,
+        });
+      }
+      return;
+    }
+
+    // Spontaneous
+    const signatures = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
+    const allRanks = slotRanks(sc);
+    for (const sp of rankedSpells(sc)) {
+      const isSig = signatures.has(normalizeRulesName(sp.name));
+      const ranks = allRanks
+        .filter((r) => (isSig ? r >= sp.rank : r === sp.rank))
+        .map((r) => ({ rank: r, free: freeSlots(sc, r) }));
+      const firstFree = ranks.find((r) => r.free > 0);
+      const defaultRank = firstFree?.rank ?? ranks[0]?.rank ?? sp.rank;
+      const remaining = ranks.reduce((n, r) => n + r.free, 0);
+      out.push({
+        key: `s${ci}-${sp.id}`,
+        kind: 'spontaneous',
+        casterIndex: ci,
+        spell: heightenSpell(refreshPublishedRanked(sp,pc.level), defaultRank),
+        ranks,
+        defaultRank,
+        remaining,
+        isSignature: isSig,
+        usable: remaining > 0,
+      });
+    }
+  });
+
+  // Spells from today's prepared staff: spend charges equal to the spell's rank.
+  const staffState = pc.daily?.staff;
+  const staff = staffState ? lookupStaff(staffState.name) : undefined;
+  if (staff && staffState) {
+    const casters = pc.spellcasters ?? [];
+    let best = -1;
+    casters.forEach((sc, i) => {
+      if (sc.castingType !== 'innate' && (best < 0 || sc.spellDC > casters[best].spellDC)) best = i;
+    });
+    const sc = best >= 0 ? casters[best] : undefined;
+    for (const entry of staff.sp) {
+      const base = sc
+        ? findOrResolveSpell({ ...sc, spells: [] }, entry.n, pc.level)
+        : resolveSpellEntry(entry.n, entry.r, 'arcane', pc.level);
+      const isCantrip = entry.r === 0;
+      const spell = isCantrip ? base : heightenSpell(base, entry.r);
+      const cost = isCantrip ? 0 : entry.r;
+      out.push({
+        key: `st-${normalizeRulesName(entry.n)}-${entry.r}`,
+        kind: 'staff',
+        casterIndex: best,
+        spell: { ...spell, id: `${spell.id}-staff-${entry.r}` },
+        ranks: [],
+        defaultRank: isCantrip ? null : entry.r,
+        remaining: isCantrip ? Infinity : Math.floor(staffState.charges / cost),
+        staffCost: cost,
+        usable: staffState.charges >= cost,
+      });
+    }
+  }
+
+  const fp = pc.focusPointsCurrent ?? 0;
+  const focusRank = Math.max(1, Math.ceil(pc.level / 2));
+  for (const sp of pc.focusSpells ?? []) {
+    const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
+    out.push({
+      key: `f-${sp.id}`,
+      kind: isFocusCantrip ? 'cantrip' : 'focus',
+      casterIndex: -1,
+      spell: isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank)),
+      ranks: [],
+      defaultRank: null,
+      remaining: isFocusCantrip ? Infinity : fp,
+      usable: isFocusCantrip || fp > 0,
+    });
+  }
+  return out;
+}
+
+/** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
+export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
+  if (option.kind !== 'prepared' && option.kind !== 'spontaneous') return spellcasters;
+  return spellcasters.map((raw, i) => {
+    if (i !== option.casterIndex || !curriculumShapeValid(raw) || !fontChoiceShapeValid(raw)) return raw;
+    const sc = ensurePreparedSlots(raw);
+    if (option.kind === 'prepared' && sc.preparedSlots) {
+      const list = (sc.preparedSlots[rank] ?? []).map((s) => ({ ...s }));
+      const target = list.find(
+        (s) => !s.expended && Boolean(s.font) === (option.preparedPool === 'divine-font') && Boolean(s.curriculum) === (option.preparedPool === 'curriculum') && (!s.curriculum || isCurriculumChoice(sc,rank,s.spellName)) && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.spell.name)
+      );
+      if (!target) return raw;
+      target.expended = true;
+      const preparedSlots = { ...sc.preparedSlots, [rank]: list };
+      return { ...sc, preparedSlots, slotsUsed: usedFromPrepared(preparedSlots, sc.slotsUsed) };
+    }
+    const used = sc.slotsUsed?.[rank] ?? 0;
+    if (used >= (sc.slotsMax?.[rank] ?? 0)) return sc;
+    return { ...sc, slotsUsed: { ...sc.slotsUsed, [rank]: used + 1 } };
+  });
+}
+
+/** Daily preparations: every slot comes back. Prepared choices stay until changed. */
+export function refreshSlots(sc: SpellcasterProfile): SpellcasterProfile {
+  const slotsUsed: Record<number, number> = {};
+  for (const r of Object.keys(sc.slotsMax ?? {})) slotsUsed[Number(r)] = 0;
+  const preparedSlots = sc.preparedSlots
+    ? Object.fromEntries(Object.entries(sc.preparedSlots).map(([r, list]) => [r, list.map((s) => ({ ...s, expended: false }))]))
+    : undefined;
+  return { ...sc, slotsUsed, ...(preparedSlots ? { preparedSlots } : {}) };
+}
+
+export interface SlotSummary {
+  rank: number;
+  max: number;
+  free: number;
+}
+
+export function slotSummary(sc: SpellcasterProfile): SlotSummary[] {
+  const s = ensurePreparedSlots(sc);
+  return slotRanks(s).map((r) => ({ rank: r, max: s.slotsMax[r] ?? 0, free: freeSlots(s, r) }));
+}
+
+/** True when any slot or Focus Point has been spent since the last daily preparations. */
+export function hasSpentResources(sc: SpellcasterProfile): boolean {
+  return slotSummary(sc).some((s) => s.free < s.max);
+}

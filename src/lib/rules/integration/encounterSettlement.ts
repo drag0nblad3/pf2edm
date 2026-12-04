@@ -1,0 +1,106 @@
+import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
+import type { RestrictedSpellAuthority } from './restrictedSpellAuthority';
+import { mergeRestrictedSpellSettlement } from './restrictedSpellSession';
+
+export interface CombatCompletionPayload {
+  victory: boolean;
+  rounds: number;
+  survivingHp: Record<string, number>;
+  consumablesUsedByPc: Record<string, string[]>;
+  adjudicationNotes: string[];
+  summary: string;
+  /** Spell slots and prepared spells after the fight, so spent slots stay spent until daily preparations. */
+  spellcastersByPc?: Record<string, SpellcasterProfile[]>;
+  /** Focus Points left after the fight. */
+  focusByPc?: Record<string, number>;
+  /** Staff charges, vials and other daily resources left after the fight. */
+  dailyByPc?: Record<string, DailyResources>;
+  /** Hero Points left after the fight (they carry across scenes). */
+  heroPointsByPc?: Record<string, number>;
+  /** Lasting conditions (Wounded, Doomed, Drained, Fatigued) that outlive the encounter. */
+  conditionsByPc?: Record<string, ConditionInstance[]>;
+  /** For each PC, the PCs they are now immune to Battle Medicine from (until daily rest). */
+  battleMedicineImmunity?: Record<string, string[]>;
+  /** Shield HP after the fight (damaged shields stay damaged until Repaired). */
+  shieldHpByPc?: Record<string, number>;
+  /** Session flags earned by completing secondary combat objectives. */
+  completedObjectiveFlags?: string[];
+  /** Bonus loot items unlocked by completing secondary combat objectives. */
+  bonusObjectiveLoot?: Array<{ name: string; gpValue: number; description: string }>;
+}
+
+interface EncounterSettlementContext {
+  party: CharacterSheet[];
+  combatants: Combatant[];
+  initialRestrictedAuthority: RestrictedSpellAuthority;
+  encounter: CombatEncounterData;
+  completedObjectiveIds: string[];
+  battleOutcome: 'active' | 'victory' | 'defeat';
+  round: number;
+  consumablesUsedByPc: Record<string, string[]>;
+  adjudicationNotes: string[];
+}
+
+/** Validate restricted resources before producing any encounter completion payload. */
+export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
+  { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
+    const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
+    if(!restrictedSettlement.ok)return restrictedSettlement;
+    const settledParty=new Map(restrictedSettlement.party.map(p=>[p.id,p]));
+    const survivingHp: Record<string, number> = {};
+    const spellcastersByPc: Record<string, SpellcasterProfile[]> = {};
+    const focusByPc: Record<string, number> = {};
+    const dailyByPc: Record<string, DailyResources> = {};
+    const heroPointsByPc: Record<string, number> = {};
+    const conditionsByPc: Record<string, ConditionInstance[]> = {};
+    const battleMedicineImmunity: Record<string, string[]> = {};
+    const shieldHpByPc: Record<string, number> = {};
+    const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued'];
+    for (const c of combatants) {
+      if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
+        survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
+        if (c.spellcasters) {
+          const expected=initialRestrictedAuthority.get(c.id);
+          const settled=settledParty.get(c.sourceCharacterId);
+          spellcastersByPc[c.sourceCharacterId]=c.spellcasters.map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
+        }
+        if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
+        if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
+        heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
+        conditionsByPc[c.sourceCharacterId] = c.conditions
+          .filter((cond) => LASTING_CONDITIONS.includes(cond.name))
+          .map((cond) => ({ name: cond.name, value: cond.value }));
+        battleMedicineImmunity[c.sourceCharacterId] = [];
+        if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
+      }
+    }
+    // Battle Medicine immunity is tracked on the medic by combat id; map it back to sheet ids per patient.
+    for (const medic of combatants) {
+      if (medic.side !== 'pc' || !medic.sourceCharacterId) continue;
+      for (const patientId of medic.battleMedicineUsedOn ?? []) {
+        const patient = combatants.find((x) => x.id === patientId);
+        if (!patient?.sourceCharacterId || !battleMedicineImmunity[patient.sourceCharacterId]) continue;
+        if (!battleMedicineImmunity[patient.sourceCharacterId].includes(medic.sourceCharacterId)) {
+          battleMedicineImmunity[patient.sourceCharacterId].push(medic.sourceCharacterId);
+        }
+      }
+    }
+    const completedObjs = (encounter.objectives ?? []).filter((o) => completedObjectiveIds.includes(o.id));
+    return { ok: true, payload: {
+      heroPointsByPc,
+      conditionsByPc,
+      battleMedicineImmunity,
+      shieldHpByPc,
+      spellcastersByPc,
+      focusByPc,
+      dailyByPc,
+      victory: battleOutcome === 'victory',
+      rounds: round,
+      survivingHp,
+      consumablesUsedByPc,
+      adjudicationNotes,
+      completedObjectiveFlags: completedObjs.map((o) => o.setsFlagOnComplete).filter((f): f is string => Boolean(f)),
+      bonusObjectiveLoot: completedObjs.map((o) => o.bonusLoot).filter((l): l is NonNullable<CombatObjective['bonusLoot']> => Boolean(l)),
+      summary: `${encounter.title} concluded in ${round} rounds (${battleOutcome === 'victory' ? 'Victory' : 'Retreat'}).`,
+    } };
+}

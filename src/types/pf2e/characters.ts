@@ -1,0 +1,291 @@
+import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup } from './core';
+import type { WeaponAttack } from './equipment';
+import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
+import type { ConditionName, ConditionInstance } from './combat';
+
+export interface FeatRuleChoice {
+  occurrenceId:string;
+  rawFingerprint:string;
+  value:string|number|boolean;
+}
+export interface FeatSourceLink {
+  acquisitionId:string;
+  documentId:string;
+  revision:string;
+  fingerprint:string;
+  selectionKey:string;
+  choices?:FeatRuleChoice[];
+}
+export interface ImportedFeat {
+  sourceLink?: FeatSourceLink;
+  id: string;
+  name: string;
+  category: 'Class' | 'Ancestry' | 'Skill' | 'General' | 'Archetype' | 'Feature';
+  level: number;
+  extra?: string;
+  /** The Pathbuilder slot this feat filled, e.g. "Free Archetype 2" or "Fighter Feat 4". */
+  slot?: string;
+  /** True when the feat was taken with a Free Archetype variant-rule slot. */
+  isFreeArchetype?: boolean;
+  /** Set when the feat is a daily choice (e.g. Combat Flexibility); replaced at the next daily preparations. */
+  dailyChoice?: string;
+  actions?: 1 | 2 | 3 | 'reaction' | 'free' | 'passive';
+  summary: string;
+  /** Full rules text from the bundled compendium, when known. */
+  rulesText?: string;
+  traits?: string[];
+  prerequisites?: string;
+  trigger?: string;
+  frequency?: string;
+  sourceBook?: string;
+  combatActionKey?:
+    | 'sudden_charge'
+    | 'vicious_swing'
+    | 'double_slice'
+    | 'slam_down'
+    | 'intimidating_strike'
+    | 'rage'
+    | 'hunt_prey'
+    | 'hunted_shot'
+    | 'flurry_of_blows'
+    | 'confident_finisher'
+    | 'spellstrike'
+    | 'elemental_blast'
+    | 'exploit_vulnerability'
+    | 'devise_stratagem'
+    | 'battle_medicine'
+    | 'lay_on_hands'
+    | 'reactive_strike'
+    | 'shield_block'
+    | 'nimble_dodge'
+    | 'champions_reaction'
+    | 'reach_spell'
+    | 'custom_active';
+  customRule?: {
+    actions: 1 | 2 | 3 | 'reaction' | 'free';
+    rollType: 'none' | 'strike' | 'skill' | 'save';
+    skillOrSave?: SkillKey | SaveKey;
+    damageFormula?: string;
+    damageType?: string;
+    healFormula?: string;
+    conditionName?: ConditionName;
+    conditionValue?: number;
+    notes: string;
+  };
+  ruleStatus: 'automated' | 'resolved' | 'custom';
+}
+
+export interface ConsumableItem {
+  id: string;
+  name: string;
+  quantity: number;
+  usedThisSession: number;
+  category: 'potion' | 'elixir' | 'scroll' | 'bomb' | 'talisman' | 'other';
+  priceGp?: number;
+  healFormula?: string;
+  damageFormula?: string;
+  damageType?: string;
+  splashDamage?: number;
+  autoHit?: boolean;
+  persistentDamage?: { formula: string; type: string };
+  appliesConditionToTarget?: { name: ConditionName; value?: number; durationRounds?: number };
+  appliesConditionToSelf?: { name: ConditionName; value?: number; durationRounds?: number };
+  partyBuffCondition?: { name: ConditionName; value?: number; durationRounds?: number };
+  removesConditions?: ConditionName[];
+  effectNote?: string;
+}
+
+export interface ShieldProfile {
+  name: string;
+  acBonus: number;
+  hardness: number;
+  maxHp: number;
+  currentHp: number;
+  /** Broken Threshold (defaults to half max HP). A broken shield gives no AC bonus. */
+  brokenThreshold?: number;
+}
+
+export type CompanionKind = 'animal_companion' | 'eidolon' | 'minion' | 'familiar';
+
+export type SupportEffectKey =
+  | 'wolf_offguard'
+  | 'bear_bonus_damage'
+  | 'cat_offguard'
+  | 'bird_dazzle_bleed'
+  | 'horse_charge_bonus'
+  | 'badger_rage_damage'
+  | 'generic_support';
+
+export interface CompanionProfile {
+  id: string;
+  name: string;
+  kind: CompanionKind;
+  subtype: string;
+  size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
+  isMature?: boolean;
+  isMount?: boolean;
+  supportBenefit?: string;
+  supportEffectKey?: SupportEffectKey;
+  /** Known native factory contribution already included in eidolon AC. Not owner authority. */
+  eidolonArmorBase?: {version:'native-eidolon-ac-v1';includedPotency:0|1|2|3};
+  maxHp: number;
+  ac: number;
+  speedFt: number;
+  perception: number;
+  vision: VisionType;
+  saves: Record<SaveKey, number>;
+  skills: Partial<Record<SkillKey, number>>;
+  weapons: WeaponAttack[];
+  specialAbilities?: string[];
+  /** Familiars: abilities chosen at today's daily preparations (familiar and master abilities). */
+  dailyAbilities?: string[];
+  /** Speed and vision before today's familiar abilities, and the HP that Tough currently adds. */
+  baseStats?: { speedFt: number; vision: VisionType; hpBonus: number };
+  portraitColor: string;
+  portraitUrl?: string;
+  tokenArtRequest?: TokenArtRequest;
+}
+
+export type ClericDoctrineChoice = 'Warpriest' | 'Cloistered Cleric';
+
+export interface PathbuilderBlueprint {
+  rawBuild: Record<string, unknown>;
+  /** Explicitly confirmed import choice; not inferred from arbitrary export labels. */
+  clericDoctrine?: ClericDoctrineChoice;
+  sourceLevel: number;
+  autoSyncLevel?: boolean;
+  /** User-confirmed group for the source-level Fighter; remains dormant below level 5. */
+  fighterWeaponGroup?: WeaponGroup;
+}
+
+export interface TokenArtRequest {
+  id: string;
+  requestedAt: string;
+}
+
+export interface ExternalRuleRequest {
+  requestId: string;
+  kind: 'spell' | 'feat';
+  name: string;
+  rankOrLevel: number;
+  tradition?: SpellEntry['tradition'];
+  requestedAt: string;
+}
+export interface CharacterSheet {
+  id: string;
+  source: 'pathbuilder' | 'iconic' | 'builder';
+  pathbuilderId?: string;
+  pathbuilderBlueprint?: PathbuilderBlueprint;
+  /** Pending half-boosts from native iconic advancement; no effect until paired. */
+  iconicPartialBoosts?: AttributeKey[];
+  lastUpdatedAt: string;
+  name: string;
+  ancestry: string;
+  size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
+  heritage: string;
+  background: string;
+  className: string;
+  subclass?: string;
+  /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
+  fighterWeaponGroup?: WeaponGroup;
+  /** Inert builder selection hints; never sufficient to authorize a compiled rule. */
+  generalFeatSourceChoices?: {slotLabel:string;documentId:string;revision:string}[];
+  level: number;
+  xp: number;
+  faction: PfsFaction;
+  sanctification?: 'None' | 'Holy' | 'Unholy';
+  vision: VisionType;
+  keyAbility: AttributeKey;
+  attributes: Record<AttributeKey, number>;
+  maxHp: number;
+  currentHp: number;
+  tempHp: number;
+  ac: number;
+  speedFt: number;
+  perception: number;
+  classDC: number;
+  saves: Record<SaveKey, number>;
+  skills: Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
+  lores: Array<{ name: string; modifier: number; profRank: ProficiencyRank }>;
+  weapons: WeaponAttack[];
+  shield?: ShieldProfile;
+  spellcasters: SpellcasterProfile[];
+  focusPointsMax: number;
+  focusPointsCurrent: number;
+  focusSpells: SpellEntry[];
+  rituals: string[];
+  feats: ImportedFeat[];
+  specials: string[];
+  languages: string[];
+  equipment: string[];
+  /** Confirmed worn item source IDs; invested is an explicit daily choice. */
+  wornItemRules?: {sourceId:string;invested:boolean}[];
+  /** Explicit invested held weapon for the native Summoner eidolon. */
+  eidolonInvestedWeaponId?:string;
+  /** Explicit confirmation of one owned, worn and invested handwraps inventory entry. */
+  eidolonInvestedHandwraps?:string;
+  /** Only rebuilt non-item skill and Perception bases are eligible initially. */
+  passiveItemBase?: 'pathbuilder-skill-perception-v1';
+  /** Save base reconstructed from attribute, proficiency and explicit resilient rune only. */
+  passiveSaveBase?: 'pathbuilder-resilient-v1';
+  consumables: ConsumableItem[];
+  heroPoints: number;
+  hasReactiveStrike: boolean;
+  hasShieldBlock: boolean;
+  hasNimbleDodge: boolean;
+  hasChampionsReaction: boolean;
+  hasBattleMedicine: boolean;
+  hasGangUp: boolean;
+  hasCatFall: boolean;
+  hasBravery: boolean;
+  sneakAttackDice: number;
+  /** Sneak attack die size (6 = d6). Archetype Sneak Attacker uses d4 until 6th level. Defaults to 6. */
+  sneakAttackDie?: number;
+  rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  explorationActivity: ExplorationActivity;
+  portraitColor: string;
+  portraitUrl?: string;
+  /** Durable external art request; cleared by a manual replacement or cancellation. */
+  tokenArtRequest?: TokenArtRequest;
+  externalRuleRequests?: ExternalRuleRequest[];
+  // Player-authored story identity (preserved across Pathbuilder re-imports!)
+  physicalDescription: string;
+  backgroundSummary: string;
+  personalHooks: string;
+  companions?: CompanionProfile[];
+  /** Staff, vials, tactics and other daily-preparation resources. */
+  daily?: DailyResources;
+  sessionsPlayed: number[];
+  pendingLevelUp?: boolean;
+  downtimeCompletedSession?: number;
+  downtimeUsage?: { sessionNumber: number; days: number };
+  startingWealthStipendGp?: number;
+  equipmentResetNote?: string;
+  /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */
+  importReport?: CharacterImportReport;
+  /** Conditions that outlast an encounter (Wounded, Doomed, Drained, Fatigued...), carried by the session. */
+  persistentConditions?: ConditionInstance[];
+  /** Medics (character ids) whose Battle Medicine this character is immune to until the next daily preparations. */
+  battleMedicineImmuneFrom?: string[];
+  /** Tracked armor fundamental rune tiers (+0..+3 potency, 0..3 resilient) for PF2e rune transfers. */
+  armorPotency?: number;
+  armorResilient?: number;
+}
+
+export interface CharacterDiffItem {
+  field: string;
+  before: string;
+  after: string;
+}
+
+/** What happened to each part of a Pathbuilder export during import. */
+export interface CharacterImportReport {
+  /** Feats/features with no built-in rule; they import but need Auto-Fill or GM adjudication. */
+  needsAdjudication: string[];
+  /** Entries that could not be read and were left out. */
+  skipped: string[];
+  /** Other things the GM should check (e.g. free archetype slot mismatches). */
+  warnings: string[];
+  /** Feats Pathbuilder placed in free archetype slots. */
+  freeArchetypeFeats: string[];
+}

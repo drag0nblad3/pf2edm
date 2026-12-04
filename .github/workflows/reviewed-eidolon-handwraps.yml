@@ -1,0 +1,24 @@
+name: Reviewed eidolon handwraps
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/imports/eidolonWeaponLink.ts'
+      - 'src/lib/characterSync.ts'
+      - 'src/components/RosterManager.tsx'
+      - 'src/types/pf2e.ts'
+      - 'tests/integration-eidolon-handwraps.test.ts'
+      - '.github/workflows/reviewed-eidolon-handwraps.yml'
+  push:
+    branches: [main, integration/agent-a-eidolon-handwraps]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linked-handwraps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-eidolon-handwraps.test.ts
+      - run: bun tests/integration-eidolon-weapons.test.ts

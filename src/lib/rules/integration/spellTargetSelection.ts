@@ -1,3 +1,5 @@
+import { isSizeSpell } from '../combat/sizeEffects';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellTargetCount} from '../../../types/pf2e';
 import {getPf2eDistanceFt3D} from '../../combatEngine';
 import {validateSpellPoint} from './spellTargeting';
@@ -7,7 +9,7 @@ const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeIntege
 export function validateSpellTargetCount(spell:TargetRuleSource):string|undefined{
  const rule:unknown=spell.targetCount;
  if(rule===undefined)return;
- if(spell.targetType!=='multiEnemy'||spell.isSpellAttack)return 'Target count requires a supported multi-target save or effect spell';
+ if((spell.targetType!=='multiEnemy'&&!(spell.targetType==='singleAlly'&&isSizeSpell(spell)))||spell.isSpellAttack)return 'Target count requires a supported multi-target save or effect spell';
  if(!rule||typeof rule!=='object'||Array.isArray(rule))return 'Invalid target count';
  const r=rule as Record<string,unknown>;
  if(!Object.keys(r).every(k=>['min','max','pairwiseWithinFt'].includes(k))||
@@ -33,10 +35,12 @@ export function resolveSpellTargetSelection<T extends Actor>(caster:Actor,spell:
  for(const id of requestedIds){
    const matches=actors.filter(a=>a.id===id);
    const target=matches[0];
-   if(matches.length!==1||!target||target.defeated||target.id===caster.id||(caster.side==='enemy'?target.side==='enemy':target.side!=='enemy'))return {ok:false,reason:'invalid-target'};
+   if(matches.length!==1||!target||target.defeated)return {ok:false,reason:'invalid-target'};
+   const sameFaction=(caster.side==='enemy')===(target.side==='enemy');
+   if(spell.targetType==='singleAlly'? !sameFaction : target.id===caster.id||sameFaction)return {ok:false,reason:'invalid-target'};
    const point=validateSpellPoint(caster,target,rangeFt,encounter,tileMap);
    if(!point.ok)return {ok:false,reason:point.reason};
-   if(rule.pairwiseWithinFt!==undefined&&targets.some(t=>getPf2eDistanceFt3D(t.x,t.y,t.zFt,target.x,target.y,target.zFt)>rule.pairwiseWithinFt!))return {ok:false,reason:'separation'};
+   if(rule.pairwiseWithinFt!==undefined&&targets.some(t=>creatureDistanceFt(t,target)>rule.pairwiseWithinFt!))return {ok:false,reason:'separation'};
    targets.push(target);
  }
  return {ok:true,targets};

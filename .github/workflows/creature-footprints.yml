@@ -1,0 +1,40 @@
+name: Creature footprint regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/**'
+      - 'src/components/CombatBoardTokens.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/types/**'
+      - 'tests/creature-footprints.test.ts'
+      - 'tests/campaign-creature-placement.test.ts'
+      - 'src/data/campaigns/**'
+      - '.github/workflows/creature-footprints.yml'
+  push:
+    branches: [feature/creature-footprints]
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/creature-footprints.test.ts
+      - if: ${{ !cancelled() }}
+        run: bun tests/campaign-exploration.test.ts
+      - if: ${{ !cancelled() }}
+        run: bun tests/rules-basic-combat-actions.test.ts
+      - if: ${{ !cancelled() }}
+        run: bun tests/bestiary-runtime.test.ts
+      - if: ${{ !cancelled() }}
+        run: bun tests/rules-atomic-strike.test.ts
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - if: ${{ !cancelled() }}
+        run: bun tests/campaign-creature-placement.test.ts

@@ -1,3 +1,5 @@
+import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
+import { sizeSpellPatch } from './rules/combat/sizeEffects';
 /**
  * Bundled PF2e rules compendium: every feat (levels 1–20) and every spell (cantrips,
  * ranks 1–10 and focus spells), generated from the
@@ -12,6 +14,7 @@ import familiarData from '../data/compendium/familiar-abilities.json';
 import stavesData from '../data/compendium/staves.json';
 import tacticsData from '../data/compendium/tactics.json';
 import type { ImportedFeat, SpellEntry } from '../types/pf2e';
+import {equalJson} from './rules/core/predicates';
 
 export interface CompendiumFeat {
   n: string; // name
@@ -339,6 +342,35 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
   return {...structuredClone(patch),rangeFt:record.rangeFt,manualOnly:false};
 }
 
+/** Narrow gateway ownership list, separate from generic compendium resolution.
+ * Only sources whose entire direct-save payload has been reviewed for this
+ * route may override the broad resolved-status exclusion. Keep the generic
+ * resolved flag, and compare against an independent canonical materialization
+ * rather than trusting a saved status or explicit table alone. */
+const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
+ 'spells:nplNt08TvokZUxtR':[3,4,5,6,7,8,9,10],
+ 'spells:J7Y7tl0bbdz7TcCc':[1,2,3], // Enfeeble, exact remaster source
+ 'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy, exact remaster source
+};
+export function reviewedAtomicDirectSaveSource(spell:SpellEntry):string|undefined{
+  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||spell.targetType!=='singleEnemy'||spell.actions!==2||
+     spell.isFocus||spell.isCantrip||spell.isInnate||spell.innateUsesPerDay!==undefined||
+     !Number.isSafeInteger(spell.rank)||spell.rank<1||spell.rank>10)return;
+  const hit=lookupCompendiumSpell(spell.name);
+  if(!hit||hit.n!==spell.name||hit.src!==spell.sourceBook)return;
+  const matches=reviewedSpellSaveRecords.filter(r=>reviewedAtomicDirectSaveRanks[r.id]?.includes(spell.rank)&&r.name===hit.n&&r.publication.title===hit.src&&
+    Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&r.area===null&&!r.focus&&
+    spell.rank>=r.baseRank&&Object.hasOwn(r.ranks,String(spell.rank)));
+  if(matches.length!==1)return;
+  const expected=spellFromCompendium(hit,{id:spell.id,name:hit.n,rank:spell.rank,tradition:spell.tradition,isFocus:false,isCantrip:false,isInnate:false},spell.rank);
+  if(!expected.saveOutcomes||expected.manualOnly!==false)return;
+  // Normalize optional false flags and omitted undefined properties only.
+  // Preserve *all* other fields, including additional unknown mechanics.
+  const canonical=(v:SpellEntry)=>JSON.parse(JSON.stringify({...v,isFocus:!!v.isFocus,isCantrip:!!v.isCantrip,isInnate:!!v.isInnate}));
+  if(!equalJson(canonical(spell),canonical(expected)))return;
+  return matches[0].id;
+}
+
 /** Builds a SpellEntry from compendium data, heightening damage to `effRank`. */
 export function spellFromCompendium(
   hit: CompendiumSpell,
@@ -388,6 +420,7 @@ export function spellFromCompendium(
 
   return {
     ...base,
+    publishedSpellSourceId:reviewedWispExceptionSource(hit,base.name),
     actions: spellActions(hit.a),
     targetType,
     rangeFt: rangeFt || (targetType === 'self' ? 0 : 30),
@@ -409,5 +442,6 @@ export function spellFromCompendium(
     manualOnly: (!damageFormula && !healFormula) || Boolean(hit.sv && !hit.b) || (hit.dm?.length ?? 0) > 1 || Boolean(hit.dm?.some(d => d.m)) || spellActions(hit.a) === 'variable' || spellActions(hit.a) === 'reaction' || spellActions(hit.a) === 'free',
     traits,
     ...reviewedSpellSavePatch(hit,base,effRank),
+    ...sizeSpellPatch(base,effRank),
   };
 }

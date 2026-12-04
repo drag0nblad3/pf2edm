@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {activeWornItems,setWornItemRule,setEidolonInvestment,expectedSharedEidolonSkills,expectedWornSaveAcquisitions,reviewedInvestmentUsage} from '../src/lib/rules/imports/wornItemModifiers';
+import {expectedEidolonArmor} from '../src/lib/rules/imports/eidolonEquipment';
+import {expectedEidolonWeaponLinks} from '../src/lib/rules/imports/eidolonWeaponLink';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import type {CharacterSheet,Combatant,CombatEncounterData} from '../src/types/pf2e';
+const encounter={id:'combined-link',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData;
+const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',5),subclassName:'Dragon Eidolon',attachCompanion:true,companionKind:'eidolon'});
+const comp=base.companions!.find(c=>c.kind==='eidolon')!,id='comb-comp-'+comp.id,master='comb-pc-'+base.id;
+const wrap='+1 Striking Handwraps of Mighty Blows';
+const seen=new Set<string>();
+const item=catalog.records.find(i=>i.invested&&i.usage==='worn'&&i.modifiers.some(m=>['perception','athletics','acrobatics','intimidation'].includes(m.selector)))!;
+assert.ok(item);
+seen.add(item.name.toLowerCase());
+const other=catalog.records.filter(i=>i.invested&&i.usage==='worn'&&!seen.has(i.name.toLowerCase())&&!!seen.add(i.name.toLowerCase())).slice(0,9);
+assert.equal(other.length,9);
+const sheet:CharacterSheet={...base,equipment:[wrap,item.name,...other.map(i=>i.name)],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:1,saves:{fortitude:base.saves.fortitude+1,reflex:base.saves.reflex+1,will:base.saves.will+1},wornItemRules:[]};
+const nine=[item,...other.slice(0,8)].reduce((pc,i)=>setWornItemRule(pc,i.id,true),sheet);
+const selected=setEidolonInvestment(nine,'handwraps',wrap);
+assert.equal(reviewedInvestmentUsage(selected).count,10);
+const actors=initializeCombatants([selected],encounter,[]);
+const eid=actors.find(c=>c.id===id)!;
+assert.ok(eid.wornSaveAcquisition?.companionId);
+assert.ok(eid.wornSkillState?.sharedOwner);
+assert.ok(eid.eidolonWeaponLink?.handwraps);
+const checkpoint=(state:Combatant[]):EncounterCheckpoint=>({version:1,identity:'combined-link',snapshot:initialCombatantSnapshot(state),ownerId:id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'});
+const decode=(state:Combatant[],pc:CharacterSheet=selected)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(state)),'combined-link',new Map(),expectedWornSaveAcquisitions([pc]),expectedSharedEidolonSkills([pc]),expectedEidolonWeaponLinks([pc]),expectedEidolonArmor([pc]));
+assert.equal(decode(actors).snapshot.state.length,actors.length);
+const armor=expectedEidolonArmor([selected]);
+assert.equal(armor.get(id)?.ac,eid.ac);
+assert.equal(armor.get(id)?.characterId,selected.id);
+assert.equal(expectedEidolonArmor([selected,{...selected,id:'other-owner'}]).size,0);
+assert.equal(expectedEidolonArmor([selected,{...selected,companions:[]}]).size,0);
+assert.equal(expectedEidolonArmor([{...selected,armorPotency:undefined}]).size,0);
+assert.throws(()=>decode(actors.map(c=>c.id===id?{...c,ac:c.ac+1}:c)),/Linked armor AC differs/);
+assert.throws(()=>decode(actors.filter(c=>c.id!==id)),/Missing or invalid expected linked armor recipient/);
+assert.throws(()=>decode(actors,{...selected,armorPotency:3}),/Linked armor AC differs/);
+// A pending snapshot is validated before its transaction metadata. A corrupted
+// working AC must be rejected by the same external party authority.
+const corruptPending=checkpoint(actors);
+const corruptWorking=actors.map(c=>c.id===id?{...c,ac:c.ac+1}:c);
+const pendingRaw=JSON.stringify({...corruptPending,snapshot:{...corruptPending.snapshot,pending:{workingState:corruptWorking}}});
+assert.throws(()=>decodeEncounterCheckpoint(pendingRaw,'combined-link',new Map(),expectedWornSaveAcquisitions([selected]),expectedSharedEidolonSkills([selected]),expectedEidolonWeaponLinks([selected]),armor),/Linked armor AC differs/);
+
+for(const key of ['wornSaveAcquisition','wornSkillState','eidolonWeaponLink'] as const){
+ assert.throws(()=>decode(actors.map(c=>c.id===id?{...c,[key]:undefined}:c)),/Missing expected linked/);
+}
+assert.throws(()=>decode(actors.filter(c=>c.id!==master)),/Missing or invalid linked (?:equipment|armor) master/);
+assert.throws(()=>decode(actors.map(c=>c.id===master?{...c,sourceCharacterId:'foreign'}:c)),/Missing or invalid linked (?:equipment|armor) master|Invalid or stale/);
+assert.strictEqual(setWornItemRule(selected,other[8].id,true),selected);
+const stale={...selected,wornItemRules:[...selected.wornItemRules!,{sourceId:other[8].id,invested:true}]};
+assert.equal(activeWornItems(stale).active.length,10);
+assert.equal(expectedEidolonWeaponLinks([stale]).has(id),false);
+assert.throws(()=>decode(actors,stale),/differs from character sheet/);
+const newActors=initializeCombatants([stale],encounter,[]);
+assert.equal(newActors.find(c=>c.id===id)!.eidolonWeaponLink,undefined);
+assert.ok(newActors.find(c=>c.id===id)!.wornSkillState?.sharedOwner);
+assert.ok(newActors.find(c=>c.id===id)!.wornSaveAcquisition?.companionId);
+decode(newActors,stale);
+console.log('Combined linked equipment: all three proofs, complete owner graph, ten-slot conflict, stale checkpoint and fresh encounter passed.');

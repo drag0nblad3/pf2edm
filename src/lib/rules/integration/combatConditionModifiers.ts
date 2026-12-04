@@ -42,6 +42,7 @@ export function combatStatusPenalty(actor:Owner,tag:CombatPenaltyTag,attribute?:
 export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-fear'):NumericModifier[]{
  const names=effectiveConditions(projectCombatConditions(actor));
  const result:NumericModifier[]=[];
+ if(tag==='attack'&&names.has('bosun-command-attack'))result.push({source:'bosun-command',type:'status',value:2});
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
  return result;
@@ -52,4 +53,9 @@ export function combatStatusBonus(actor:Owner,tag:'attack'|'damage'|'save-fear')
 /** Selected weapon attribute, when the imported data explicitly provides it. */
 export function weaponConditionAttribute(weapon:Pick<WeaponAttack,'attackAttribute'|'isRanged'>):ConditionCheck['attribute']{
  return weapon.attackAttribute??(weapon.isRanged?'dex':'str');
+}
+
+/** The native typed stack owns both benefits; never add them to baked weapon or save totals. */
+export function dockhandSwigModifiers(actor:Owner,selector:'melee-damage'|'fear-save'):NumericModifier[]{
+ return effectiveConditions(projectCombatConditions(actor)).has('dockhand-swig')?[{source:'dockhand-swig:'+selector,type:'item',value:2}]:[];
 }

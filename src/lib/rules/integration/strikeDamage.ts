@@ -1,11 +1,14 @@
+import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { liveWeaponTraitProfile } from './weaponHistory';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
+import {dockhandSwigModifiers} from './combatConditionModifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
 import { countAlliesWithMeleeReach } from './meleeReach';
 import { sneakAttackWeaponEligible } from './sneakAttack';
+import {reviewedPackAttack,isPackAnimalRoot} from './packAnimals';
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
@@ -46,7 +49,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
     const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
-    const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost);
+    const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost,weapon.isRanged?0:sizeMeleeDamageBonus(attacker));
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const damageModifiers=stackModifiers([
@@ -54,6 +57,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
       ...inherited.candidates,
+      ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
     // Rage: +2 on melee Strikes, halved for agile attacks.
@@ -81,6 +85,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
     if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
     for(const rider of monsterStrikeRiders(attacker)){
+      if(rider.predicate==='pack'&&attacker.monsterSaveRoot&&isPackAnimalRoot(attacker.monsterSaveRoot.parentId)&&!reviewedPackAttack(attacker))continue;
       const eligible=rider.predicate==='off-guard'?isOffGuard:countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2;
       if(!eligible)continue;
       const amount=formula(rider.formula).total;

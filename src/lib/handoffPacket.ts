@@ -8,7 +8,7 @@ import {
   CompletedSessionRecord,
   SessionModule,
 } from '../types/pf2e';
-import { describeWorldFlag, STARSTONE_ECHOES_ROADMAP } from '../data/campaignFramework';
+import { campaignRoadmap, describeCampaignFlag } from '../data/campaigns/definitions';
 import { formatGpAmount } from './campaignEngine';
 import { formatSessionLevelLabel } from './pf2eRules';
 
@@ -149,9 +149,7 @@ export function buildChatHandoffPacket(
   const deployed = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
 
   const nextSessionNum = (rec?.sessionNumber ?? campaign.sessions.length) + 1;
-  const arc = campaign.campaignArc && campaign.campaignArc.length > 0
-    ? campaign.campaignArc
-    : STARSTONE_ECHOES_ROADMAP;
+  const arc = campaignRoadmap(campaign);
   const nextChapter = arc
     .flatMap((a) => a.chapters)
     .find((ch) => ch.sessionNumber === nextSessionNum);
@@ -171,7 +169,7 @@ export function buildChatHandoffPacket(
       ? [
           `## Key World Consequences & Ripples`,
           ...campaign.worldFlags.filter((f) => !isChoiceFlag(f)).map((f) => {
-            const meta = describeWorldFlag(f);
+            const meta = describeCampaignFlag(campaign, f);
             return `- **${meta.title}** (\`${f}\`): ${meta.rippleEffect}`;
           }),
           ``,
@@ -276,9 +274,9 @@ export function buildChatHandoffPacket(
     `6. End with a \`downtime\` node (NPC vignettes, one per character, with \`responses\` that carry \`choice\` objects using \`scope: "character"\`) before the \`debrief\`, and add 3–4 \`reflectionQuestions\` gated on this session's flags plus one ungated fallback.`,
     ``,
     `## Bundled Pre-Generated Art Assets (Ready to Reference)`,
-    `- **Future-Session Battlemap Keys (\`backgroundMapUrl\` / \`backdropUrl\`):** \`precipice_townhouse\` & \`precipice_alley\` (Session 2), \`puddles_transfer\` & \`clockwork_quarter\` (Session 3), \`cairnlands_watchroad\` (Session 4), \`diobel_cove\` (Session 5), \`aroden_beacon\` (Session 7), \`alkenstar_rail\` (Sessions 9–10), \`sothis_spire\` (Sessions 13 & 15), \`wati_tomb\` (Session 14), \`azlant_choir\` (Sessions 19–20).`,
-    `- **NPC Portraits:** Ambrus Valsin, Tessa Vane, Marcos Farabellus, Kreighton Shaine, Sorrina Westyr, Dalen Korr, Calisro Benarry.`,
-    `- **Auto-Matched Creature Standees:** Aspis agents/assassins/infiltrators/arcanists/crossbowmen/alchemists/bruisers/captains, Factor Korvyn, Clockwork Warden, Resonance Construct, Clockwork Siege Hound, Guard Mastiff, Skeleton Guard, Sewer Ooze/Slime, Giant Sewer Rat/Vermin, Undead Specter/Wraith/Ghost, Osirian Mummy Tomb Lord, Sea Devil/Aquatic Raider, Alghollthu Veiled Master/Aberration, Alkenstar Gunslinger/Saboteur/Pirate.`
+    `- **Battlemap Keys (\`backgroundMapUrl\` / \`backdropUrl\`):** \`tavern_commonroom\`, \`forest_camp\`, \`goblin_cave\`, \`precipice_townhouse\` & \`precipice_alley\` (Session 2), \`puddles_transfer\` & \`clockwork_quarter\` (Session 3), \`cairnlands_watchroad\` (Session 4), \`diobel_cove\` (Session 5), \`escadar_fortress\` (Sessions 6 & 8), \`aroden_beacon\` (Session 7), \`alkenstar_rail\` (Sessions 9–10), \`mana_wastes_canyon\` (Sessions 11 & 16), \`alkenstar_gala\` (Session 12), \`sothis_spire\` (Sessions 13 & 15), \`wati_tomb\` (Session 14), \`expedition_ship\` (Session 17), \`clockwork_library\` (Session 18), \`azlant_choir\` (Sessions 19–20), \`maze_open_road\` (Session 22), \`starstone_nexus\` (Sessions 21 & 23–26).`,
+    `- **NPC Portraits:** Ambrus Valsin, Tessa Vane, Marcos Farabellus, Kreighton Shaine, Sorrina Westyr, Dalen Korr, Calisro Benarry, Stella Fane, Norden Balentiir, Decemvirate Envoy.`,
+    `- **Auto-Matched Creature Standees:** Kobold Scout/Xulgath/Lizardfolk, Goblin Raider, Orc Brute/Ogre/Troll, Dire Wolf/Warg/Bear, Giant Spider, Giant Sewer Rat, Zombie Shambler/Ghoul/Wight, Skeleton Guard, Sewer Ooze/Slime, Undead Specter/Wraith/Ghost, Dark Fey/Leshy/Plant, Primal Elemental, Cairnlands Raider/Bandit, Aspis agents/assassins/infiltrators/arcanists/crossbowmen/alchemists/bruisers/captains, Factor Korvyn, Split-Astrolabe Overseer, Clockwork Warden/Enforcer/Siege Hound, Guard Mastiff, Smog-Ward Alchemist, Salvage Captain, Sea Devil/Brine Predator, Faceless Stalker, Alghollthu Master, Osirian Mummy/Cultist, Mana Wastes Rift Beast, Glass-Choir Golem, Veiled Choir Adept, Axiomite Herald, Planar Fiend, Starstone Drake/Dragon.`
   );
 
   lines.push('', ...creatureHandoff(nextChapter?.levelRange.min ?? deployed[0]?.level ?? 2, nextChapter?.premise ?? ''), ...tokenArtHandoff(campaign.roster), ...externalRulesHandoff(campaign.roster));
