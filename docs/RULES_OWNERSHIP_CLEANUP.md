@@ -36,3 +36,6 @@ A cohesive class action domain handles Rage preparation and effects, Battle Medi
 
 ### Session progression and campaign policy
 SessionRunner delegates milestone XP, generic transition XP, merchant access, skill actor selection and completed session records to a campaign progression module. Starstone-authored milestones, bypass exclusions, merchant nodes and NPC ties live in its content pack and are gated by campaignDefinitionId (legacy missing identity still maps to Starstone). Other packs retain generic awards without inheriting Starstone-specific rules.
+
+### Combat presentation
+The camera hook owns viewport state, clamping, resizing, animation, zoom, pinch and drag handling, and camera cleanup. The board retains gameplay-driven focus requests and token movement animation. Camera behavior and gesture thresholds are preserved.
