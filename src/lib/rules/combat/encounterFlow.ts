@@ -1,10 +1,10 @@
-import type { Combatant, CombatObjective, GridTile } from '../../../types/pf2e';
+import type { Combatant, CombatObjective, GridTile, CombatEncounterData } from '../../../types/pf2e';
 import { getConditionValue, hasCondition, cannotAct, lowerFrightened, addOrUpdateCondition, removeCondition, tickConditionDurations } from './conditionState';
 import { playerTurnActions } from '../../playerRules';
 import { evaluateDegreeOfSuccess, getLevelDC, rollFormula } from '../../pf2eRules';
 import type { DieRoller } from '../resolution/checks';
 import { getEffectiveSkill, getEffectiveSave } from './statistics';
-import { getPf2eDistanceFt3D } from './gridGeometry';
+import { getPf2eDistanceFt3D,getTileElevationFt } from './gridGeometry';
 
 // Turn Advance
 /** Choose the next primary actor and capture all rule inputs at the boundary. */
@@ -181,4 +181,61 @@ export function resolveTileHazard(actor:Combatant,tile:GridTile|undefined,encoun
  const raw=rollFormula(tile.hazardDamage??'1d8',roll).total;
  const damage=degree==='criticalSuccess'?0:degree==='success'?Math.floor(raw/2):degree==='criticalFailure'?raw*2:raw;
  return {dc,nat,total,degree,raw,damage,label:tile.label??'Hazard'};
+}
+
+import { findOpenTileNear } from './areaGeometry';
+
+/** Only living linked units of a primary player character can be controlled. */
+export function linkedTurnCompanions(owner:Combatant|undefined,actors:readonly Combatant[]):Combatant[]{
+ return owner&&owner.side==='pc'&&!owner.masterCombatantId?actors.filter(c=>c.masterCombatantId===owner.id&&!c.defeated):[];
+}
+
+export function canCommandCompanion(owner:Combatant|undefined,comp:Combatant,ownerActions:number):boolean{
+ return !!owner&&ownerActions>=1&&!comp.commandedThisTurn;
+}
+export function applyCommandCompanion(state:Combatant[],compId:string):Combatant[]{
+ return state.map(c=>c.id===compId?{...c,actionsRemaining:2,commandedThisTurn:true,sustainedThisTurn:c.isSummoned?true:c.sustainedThisTurn}:c);
+}
+
+export function canUseMatureCompanion(owner:Combatant|undefined,comp:Combatant):boolean{
+ return !!owner&&!!comp.isMature&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed;
+}
+export function applyMatureCompanion(state:Combatant[],compId:string):Combatant[]{
+ return state.map(c=>c.id===compId?{...c,actionsRemaining:1,matureFreeActionUsed:true}:c);
+}
+
+export function planActTogether(owner:Combatant|undefined,linked:readonly Combatant[],activeId:string|undefined){
+ if(!owner||owner.actTogetherUsedThisTurn)return undefined;
+ const eidolon=linked.find(c=>c.companionKind==='eidolon');
+ if(!eidolon)return undefined;
+ const recipient=activeId===eidolon.id?owner:eidolon;
+ return {ownerId:owner.id,eidolonId:eidolon.id,recipient};
+}
+export function applyActTogether(state:Combatant[],plan:NonNullable<ReturnType<typeof planActTogether>>):Combatant[]{
+ return state.map(c=>c.id===plan.ownerId?{...c,actTogetherUsedThisTurn:true,tandemBonusAction:c.id===plan.recipient.id?true:c.tandemBonusAction}:
+  c.id===plan.eidolonId?{...c,tandemBonusAction:c.id===plan.recipient.id?true:c.tandemBonusAction}:c);
+}
+export function canSupportCompanion(comp:Combatant):boolean{
+ return comp.companionKind==='animal_companion'&&comp.actionsRemaining>=1&&!comp.supportBenefitActive;
+}
+export function applyCompanionSupport(state:Combatant[],compId:string):Combatant[]{
+ return state.map(c=>c.id===compId?{...c,supportBenefitActive:true}:c);
+}
+
+type MountPlan={kind:'mount'|'dismount';riderId:string;mountId:string;x:number;y:number;zFt:number}|{kind:'range';distance:number};
+/** Keep the legacy adjacent-square search and rider/mount link semantics. */
+export function planCompanionMount(owner:Combatant|undefined,comp:Combatant,ownerActions:number,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,actors:Combatant[]):MountPlan|undefined{
+ if(!owner||!comp.isMount||ownerActions<1)return undefined;
+ if(owner.mountedOnId===comp.id){
+  const pos=findOpenTileNear(comp.x,comp.y,encounter,tileMap,actors);
+  return {kind:'dismount',riderId:owner.id,mountId:comp.id,...pos,zFt:getTileElevationFt(pos.x,pos.y,tileMap)};
+ }
+ const distance=getPf2eDistanceFt3D(owner.x,owner.y,owner.zFt,comp.x,comp.y,comp.zFt);
+ if(distance>5)return {kind:'range',distance};
+ return {kind:'mount',riderId:owner.id,mountId:comp.id,x:comp.x,y:comp.y,zFt:comp.zFt};
+}
+export function applyCompanionMount(state:Combatant[],plan:Exclude<MountPlan,{kind:'range'}>):Combatant[]{
+ const mounting=plan.kind==='mount';
+ return state.map(c=>c.id===plan.riderId?{...c,x:plan.x,y:plan.y,zFt:plan.zFt,mountedOnId:mounting?plan.mountId:undefined}:
+  c.id===plan.mountId?{...c,mountedRiderId:mounting?plan.riderId:undefined}:c);
 }

@@ -27,3 +27,6 @@ Spell targeting owns the shared preview/cast range, target-mode eligibility, leg
 
 ### Enemy action ownership
 Enemy AI now owns follow-up validation/checks, Grab and Knockdown transitions, authored area ability geometry, shared-HP damage grouping and persistent riders. Escape planning retains the existing NPC modifier policy but shares the player Escape state transition. Board timers, hero-point prompts and damage dispatch remain in the UI. The legacy area pool dispatch recipient is deliberately unchanged.
+
+### Companion turn ownership
+Encounter flow owns linked-unit selection, Command/Sustain, Mature Companion, Act Together, Support and mount/dismount planning and state transitions. Shared action-pool views belong to combat action debit. The board still controls camera, selection, timing and debit dispatch. Existing action availability and mount-search behavior are unchanged.

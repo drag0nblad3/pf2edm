@@ -1,3 +1,5 @@
+import { linkedTurnCompanions,canCommandCompanion,applyCommandCompanion,canUseMatureCompanion,applyMatureCompanion,planActTogether,applyActTogether,canSupportCompanion,applyCompanionSupport,planCompanionMount,applyCompanionMount } from '../lib/rules/combat/encounterFlow';
+import { effectiveCombatActions,canPayLegacyCombatAction } from '../lib/rules/integration/combatActionDebit';
 import { availableConsumable,planOffensiveConsumable,resolveConsumableBombCheck,resolveConsumableBombDamage,recordConsumableAttack,applyConsumableHitConditions,applyConsumableSupport,recordConsumableUse } from '../lib/rules/combat/consumables';
 import {planEscape,applyEscape,planManeuver,prepareManeuverCheck,commitManeuverPreparation,maneuverConditionOutcome,applyManeuverOutcome,hasAdjacentCover,applyTakeCover,applyRegrip} from '../lib/rules/combat/tacticalSkills';
 import {planPreparedAid,consumePreparedAid,selectAidRecipient,prepareAidFor} from '../lib/rules/integration/combatReactions';
@@ -180,7 +182,7 @@ import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
-import {eligibleSpellstrike,devisedForTarget,canDualWield,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
+import {eligibleSpellstrike,devisedForTarget,canDualWield,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
 import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
 import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
@@ -660,9 +662,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const checkpointBlocked=restoration.status==='invalid';
   const linkedCompanions = useMemo(
     () =>
-      turnOwner && turnOwner.side === 'pc' && !turnOwner.masterCombatantId
-        ? combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)
-        : [],
+      linkedTurnCompanions(turnOwner,combatants),
     [combatants, turnOwner]
   );
   const activeCombatant = useMemo(() => {
@@ -673,20 +673,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     return turnOwner;
   }, [turnOwner, controlledUnitId, linkedCompanions]);
 
-  const getEffectiveActions = (unit: Combatant | undefined): number => {
-    if (!unit) return 0;
-    if (unit.companionKind === 'eidolon') {
-      const master = combatants.find((c) => c.id === unit.masterCombatantId);
-      return (master?.actionsRemaining ?? 0) + (unit.tandemBonusAction ? 1 : 0);
-    }
-    return unit.actionsRemaining + (unit.tandemBonusAction ? 1 : 0);
-  };
-
-  const activeActionsRemaining = getEffectiveActions(activeCombatant);
-  const canPay=(unit:Combatant,cost:number,kind:PlayerActionKind='ordinary')=>{
-    const regular=unit.companionKind==='eidolon'?(combatants.find(c=>c.id===unit.masterCombatantId)?.actionsRemaining??0):unit.actionsRemaining;
-    return !!playerActionPayment(regular,!!unit.quickenedAction,!!unit.tandemBonusAction,cost,kind);
-  };
+  const getEffectiveActions=(unit:Combatant|undefined)=>effectiveCombatActions(combatants,unit);
+  const activeActionsRemaining=getEffectiveActions(activeCombatant);
+  const canPay=(unit:Combatant,cost:number,kind:PlayerActionKind='ordinary')=>canPayLegacyCombatAction(combatants,unit,cost,kind);
   const ownerActionsRemaining = getEffectiveActions(turnOwner);
   const selectedTarget = combatants.find((c) => c.id === selectedTargetId) ?? null;
 
@@ -3994,20 +3983,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * PF2e Remastered Companion, Eidolon & Minion RAW Controls
    */
   const handleCommandOrSustainMinion = (comp: Combatant) => {
-    if (!turnOwner || ownerActionsRemaining < 1 || comp.commandedThisTurn) return;
+    if (!turnOwner || !canCommandCompanion(turnOwner,comp,ownerActionsRemaining)) return;
     spendActions(turnOwner.id, 1);
-    setCombatants((prev) =>
-      prev.map((c) =>
-        c.id === comp.id
-          ? {
-              ...c,
-              actionsRemaining: 2,
-              commandedThisTurn: true,
-              sustainedThisTurn: c.isSummoned ? true : c.sustainedThisTurn,
-            }
-          : c
-      )
-    );
+    setCombatants(prev=>applyCommandCompanion(prev,comp.id));
     setControlledUnitId(comp.id);
     setMoveMode('none');
     centerCameraOn(comp.x, comp.y);
@@ -4021,14 +3999,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const handleMatureFreeAction = (comp: Combatant) => {
-    if (!turnOwner || !comp.isMature || comp.commandedThisTurn || comp.matureFreeActionUsed) return;
-    setCombatants((prev) =>
-      prev.map((c) =>
-        c.id === comp.id
-          ? { ...c, actionsRemaining: 1, matureFreeActionUsed: true }
-          : c
-      )
-    );
+    if (!turnOwner || !canUseMatureCompanion(turnOwner,comp)) return;
+    setCombatants(prev=>applyMatureCompanion(prev,comp.id));
     setControlledUnitId(comp.id);
     setMoveMode('none');
     centerCameraOn(comp.x, comp.y);
@@ -4042,29 +4014,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const handleActTogether = () => {
-    if (!turnOwner || turnOwner.actTogetherUsedThisTurn) return;
-    const eidolon = linkedCompanions.find((c) => c.companionKind === 'eidolon');
-    if (!eidolon) return;
-    // Grant the +1 Tandem Bonus Action to whichever partner you are NOT currently focused on (default: Eidolon)
-    const recipient = activeCombatant?.id === eidolon.id ? turnOwner : eidolon;
-    setCombatants((prev) =>
-      prev.map((c) => {
-        if (c.id === turnOwner.id) {
-          return {
-            ...c,
-            actTogetherUsedThisTurn: true,
-            tandemBonusAction: recipient.id === turnOwner.id ? true : c.tandemBonusAction,
-          };
-        }
-        if (c.id === eidolon.id) {
-          return {
-            ...c,
-            tandemBonusAction: recipient.id === eidolon.id ? true : c.tandemBonusAction,
-          };
-        }
-        return c;
-      })
-    );
+    const plan=planActTogether(turnOwner,linkedCompanions,activeCombatant?.id);
+    if(!turnOwner||!plan)return;
+    const {recipient}=plan;
+    setCombatants(prev=>applyActTogether(prev,plan));
     playSfx('heal');
     pushLog({
       actorName: turnOwner.name,
@@ -4075,11 +4028,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const handleCompanionSupport = (comp: Combatant) => {
-    if (comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive) return;
+    if (!canSupportCompanion(comp)) return;
     spendActions(comp.id, 1);
-    setCombatants((prev) =>
-      prev.map((c) => (c.id === comp.id ? { ...c, supportBenefitActive: true } : c))
-    );
+    setCombatants(prev=>applyCompanionSupport(prev,comp.id));
     playSfx('heal');
     pushLog({
       actorName: comp.name,
@@ -4090,57 +4041,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const handleToggleMount = (comp: Combatant) => {
-    if (!turnOwner || !comp.isMount || ownerActionsRemaining < 1) return;
-    if (turnOwner.mountedOnId === comp.id) {
-      const dismountPos = findOpenTileNear(comp.x, comp.y, encounter, tileMap, combatants);
-      const dz = getTileElevationFt(dismountPos.x, dismountPos.y, tileMap);
-      spendActions(turnOwner.id, 1);
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === turnOwner.id
-            ? { ...c, x: dismountPos.x, y: dismountPos.y, zFt: dz, mountedOnId: undefined }
-            : c.id === comp.id
-            ? { ...c, mountedRiderId: undefined }
-            : c
-        )
-      );
-      playSfx('move');
-      pushLog({
-        actorName: turnOwner.name,
-        side: 'pc',
-        action: 'Dismount (1◆)',
-        detail: `Dismounted ${comp.name} into adjacent square (${dismountPos.x}, ${dismountPos.y}).`,
-      });
+    const plan=planCompanionMount(turnOwner,comp,ownerActionsRemaining,encounter,tileMap,combatants);
+    if(!turnOwner||!plan)return;
+    if(plan.kind==='range'){
+      pushLog({actorName:turnOwner.name,side:'pc',action:'Mount',detail:`Must be adjacent (within 5 ft) to mount ${comp.name} (currently ${plan.distance} ft away).`});
       return;
     }
-
-    const dist = getPf2eDistanceFt3D(turnOwner.x, turnOwner.y, turnOwner.zFt, comp.x, comp.y, comp.zFt);
-    if (dist > 5) {
-      pushLog({
-        actorName: turnOwner.name,
-        side: 'pc',
-        action: 'Mount',
-        detail: `Must be adjacent (within 5 ft) to mount ${comp.name} (currently ${dist} ft away).`,
-      });
-      return;
-    }
-    spendActions(turnOwner.id, 1);
-    setCombatants((prev) =>
-      prev.map((c) =>
-        c.id === turnOwner.id
-          ? { ...c, x: comp.x, y: comp.y, zFt: comp.zFt, mountedOnId: comp.id }
-          : c.id === comp.id
-          ? { ...c, mountedRiderId: turnOwner.id }
-          : c
-      )
-    );
+    spendActions(turnOwner.id,1);
+    setCombatants(prev=>applyCompanionMount(prev,plan));
     playSfx('move');
-    pushLog({
-      actorName: turnOwner.name,
-      side: 'pc',
-      action: 'Mount (1◆)',
-      detail: `Mounted ${comp.name}! Rider and Mount now move together and share MAP per PF2e RAW.`,
-    });
+    pushLog({actorName:turnOwner.name,side:'pc',action:plan.kind==='dismount'?'Dismount (1◆)':'Mount (1◆)',
+      detail:plan.kind==='dismount'?`Dismounted ${comp.name} into adjacent square (${plan.x}, ${plan.y}).`:`Mounted ${comp.name}! Rider and Mount now move together and share MAP per PF2e RAW.`});
   };
 
   /**

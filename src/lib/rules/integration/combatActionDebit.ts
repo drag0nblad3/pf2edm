@@ -40,3 +40,15 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
   return next;
  });
 }
+
+/** Shared display/eligibility view: an eidolon draws from the master's regular pool.
+ * Quickened is intentionally not counted in the ordinary-action display. */
+export function regularCombatActions(state:readonly Combatant[],actor:Combatant):number{
+ return actor.companionKind==='eidolon'?(state.find(c=>c.id===actor.masterCombatantId)?.actionsRemaining??0):actor.actionsRemaining;
+}
+export function effectiveCombatActions(state:readonly Combatant[],actor:Combatant|undefined):number{
+ return actor?regularCombatActions(state,actor)+(actor.tandemBonusAction?1:0):0;
+}
+export function canPayLegacyCombatAction(state:readonly Combatant[],actor:Combatant,cost:number,kind:PlayerActionKind='ordinary'):boolean{
+ return !!playerActionPayment(regularCombatActions(state,actor),!!actor.quickenedAction,!!actor.tandemBonusAction,cost,kind);
+}

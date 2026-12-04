@@ -324,3 +324,43 @@ assert.equal(areaPools.get(skillActor.id)?.notes.length,2);
 const areaPersistent=applyEnemyAreaPersistent([skillActor,areaEidolon],new Set([areaEidolon.id]),{formula:'1d4',type:'fire'});
 assert.equal(areaPersistent[0].conditions.length,0);
 assert.equal(areaPersistent[1].conditions[0].damageFormula,'1d4');
+
+import {linkedTurnCompanions,canCommandCompanion,applyCommandCompanion,canUseMatureCompanion,applyMatureCompanion,planActTogether,applyActTogether,canSupportCompanion,applyCompanionSupport,planCompanionMount,applyCompanionMount} from '../src/lib/rules/combat/encounterFlow';
+import {effectiveCombatActions,canPayLegacyCombatAction} from '../src/lib/rules/integration/combatActionDebit';
+const companionOwner={...skillActor,actionsRemaining:2};
+const matureComp={...aidAlly,masterCombatantId:companionOwner.id,companionKind:'animal_companion' as const,isMature:true,isMount:true,actionsRemaining:0,x:2,y:1};
+const summonComp={...matureComp,id:'summon-test',companionKind:'minion' as const,isSummoned:true};
+assert.equal(linkedTurnCompanions(companionOwner,[matureComp,summonComp,{...matureComp,id:'defeated',defeated:true}]).length,2);
+assert.equal(canCommandCompanion(companionOwner,matureComp,2),true);
+const commandedComp=applyCommandCompanion([matureComp],matureComp.id)[0];
+assert.equal(commandedComp.actionsRemaining,2);
+assert.equal(canCommandCompanion(companionOwner,commandedComp,2),false);
+assert.equal(applyCommandCompanion([summonComp],summonComp.id)[0].sustainedThisTurn,true);
+assert.equal(canUseMatureCompanion(companionOwner,matureComp),true);
+const matureActed=applyMatureCompanion([matureComp],matureComp.id)[0];
+assert.equal(matureActed.actionsRemaining,1);
+assert.equal(canUseMatureCompanion(companionOwner,matureActed),false);
+assert.equal(canSupportCompanion(matureActed),true);
+assert.equal(canSupportCompanion(applyCompanionSupport([matureActed],matureActed.id)[0]),false);
+const tandemEidolon={...areaEidolon,actionsRemaining:0,tandemBonusAction:false};
+const tandemPlan=planActTogether(companionOwner,[tandemEidolon],companionOwner.id)!;
+const tandemState=applyActTogether([companionOwner,tandemEidolon],tandemPlan);
+assert.equal(tandemState[0].actTogetherUsedThisTurn,true);
+assert.equal(tandemState[1].tandemBonusAction,true);
+assert.equal(effectiveCombatActions(tandemState,tandemState[1]),3);
+assert.equal(canPayLegacyCombatAction(tandemState,tandemState[1],3),true);
+assert.equal(planActTogether(tandemState[0],[tandemState[1]],tandemEidolon.id),undefined);
+const mountPlan=planCompanionMount(companionOwner,matureComp,2,aimEncounter,new Map(),[companionOwner,matureComp]);
+assert.ok(mountPlan&&mountPlan.kind==='mount');
+if(mountPlan&&mountPlan.kind!=='range'){
+ const mounted=applyCompanionMount([companionOwner,matureComp],mountPlan);
+ assert.equal(mounted[0].mountedOnId,matureComp.id);
+ assert.equal(mounted[1].mountedRiderId,companionOwner.id);
+ const dismount=planCompanionMount(mounted[0],mounted[1],1,aimEncounter,new Map(),mounted);
+ assert.ok(dismount&&dismount.kind==='dismount');
+ if(dismount&&dismount.kind!=='range'){
+  const dismounted=applyCompanionMount(mounted,dismount);
+  assert.equal(dismounted[0].mountedOnId,undefined);
+  assert.equal(dismounted[1].mountedRiderId,undefined);
+ }
+}
