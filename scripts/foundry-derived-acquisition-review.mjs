@@ -57,3 +57,64 @@ export function buildDerivedAcquisitionReview(root,archive,report,compact,policy
  return {revision:report.revision,scope:'Exact derived cohort printing and acquisition-route review only; no approval, legal eligibility or runtime activation',
   records,summary:{inputRoots:records.length,exactPrintingRoots:records.filter(r=>r.printing.ownMatch).length,ordinaryGeneralDrafts:records.filter(r=>r.generalSlotDraft).length,routes,runtimeBound:0,executable:0,verified:0}};
 }
+
+// The ancestry document's exact name slug and its own trait must both
+// agree before a direct route is proposed. Shared traits (humanoid, plant)
+// must never silently grant all ancestries access.
+const slug=n=>typeof n==='string'?n.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):'';
+export function ancestryAccessCandidates(featTraits,ancestries,heritages){
+ const tags=new Set(featTraits),direct=[],heritage=[],unconfirmed=[];
+ for(const a of ancestries){
+  const identity=slug(a.name);
+  if(!tags.has(identity))continue;
+  const traits=a.system.traits?.value??[];
+  if(traits.includes(identity))direct.push({tag:identity,documentId:a.id});
+  else unconfirmed.push({tag:identity,documentId:a.id,reason:'ancestry-name-slug-only'});
+ }
+ for(const h of heritages){
+  // The heritage's source trait is a possible route, not legal access.
+  // For bound heritages retain the exact parent reference for reconciliation.
+  const matches=(h.system.traits?.value??[]).filter(t=>tags.has(t));
+  for(const tag of matches)heritage.push({tag,documentId:h.id,parentReference:h.system.ancestry?.uuid??null,parentName:h.system.ancestry?.name??null});
+ }
+ return {direct,heritage,unconfirmed};
+}
+export function buildDerivedAncestryAccessReview(root,archive,report,acquisition){
+ check(archive.integrityVerified&&archive.manifest.revision===report.revision&&acquisition.revision===report.revision,'Unverified ancestry acquisition revision');
+ check(acquisition.summary?.runtimeBound===0&&acquisition.summary.executable===0&&acquisition.summary.verified===0,'Invalid acquisition readiness');
+ const ancestries=readPack(root,archive,'ancestries').filter(r=>r.type==='ancestry'&&!r.parentId);
+ const heritages=readPack(root,archive,'heritages').filter(r=>r.type==='heritage'&&!r.parentId);
+ const feats=readPack(root,archive,'feats'),raw=index([...ancestries,...heritages,...feats],r=>r.id),docs=index(report.documents,d=>d.id);
+ const source=id=>{
+  const d=docs.get(id),r=raw.get(id);
+  check(d&&r&&!d.parentId&&d.revision===report.revision&&hash(d.sourceFingerprint)&&d.archiveFingerprint===archive.documentFingerprints.get(id),'Stale ancestry access source '+id);
+  return {documentId:id,revision:report.revision,fingerprint:d.sourceFingerprint,archiveFingerprint:d.archiveFingerprint,name:r.name,publication:r.publication,rarity:r.system.traits?.rarity??null};
+ };
+ const records=[];
+ for(const r of acquisition.records.filter(x=>x.route==='ancestry-or-heritage-slot')){
+  const s=source(r.id),f=raw.get(r.id);
+  check(r.source.fingerprint===s.fingerprint&&r.source.archiveFingerprint===s.archiveFingerprint&&same(r.traits,f.system.traits.value)&&same(r.prerequisites,f.system.prerequisites?.value??null),'Stale ancestry feat evidence '+r.id);
+  const candidates=ancestryAccessCandidates(r.traits,ancestries,heritages);
+  const direct=candidates.direct.map(x=>({...x,source:source(x.documentId),evidence:'exact-name-slug-and-own-source-trait'}));
+  const heritage=candidates.heritage.map(x=>{
+   const h=raw.get(x.documentId),p=x.parentReference;
+   const match=typeof p==='string'&&/^Compendium\.pf2e\.ancestries\.Item\.([A-Za-z0-9]+)$/.exec(p);
+   const parentId=match?'ancestries:'+match[1]:null;
+   const parent=parentId&&raw.get(parentId)?.type==='ancestry'&&raw.get(parentId).name===x.parentName?source(parentId):null;
+   return {...x,source:source(x.documentId),parentSource:parent,heritageKind:h.system.ancestry===null?'versatile-heritage-source':parent?'exact-parent-source':'unresolved-parent-source',evidence:'explicit-heritage-source-trait'};
+  });
+  const unconfirmed=candidates.unconfirmed.map(x=>({...x,source:source(x.documentId)}));
+  const status=!r.printing.ownMatch?'printing-unresolved':direct.length===1&&!heritage.length&&!unconfirmed.length?'direct-ancestry-source-review':heritage.length||direct.length||unconfirmed.length?'alternative-access-policy-review':'no-exact-access-route';
+  records.push({id:r.id,name:r.name,source:r.source,printing:r.printing,level:r.level,traits:r.traits,prerequisites:r.prerequisites,rarity:r.rarity,
+   direct,heritage,unconfirmed,status,
+   // Baseline ancestry slot schedule is a proposed policy, not a source field
+   // or owner-specific assignment. No bonus/heritage grant inferred.
+   slotPolicy:{baselineLevels:[1,5],status:'review-required',minFeatLevel:r.level},
+   requires:['native-builder-ancestry-and-heritage-source-mapping','actual-historical-slot-assignment','access-and-prerequisite-review','repeatability-and-duplicate-ownership','native-proficiency-overlap','independent-verification'],
+   readiness:{runtimeBound:false,executable:false,verified:false}});
+ }
+ const counts=status=>records.filter(r=>r.status===status).length;
+ return {revision:report.revision,scope:'Exact archive ancestry/heritage access evidence; not legal acquisition or native builder support',records,
+  summary:{inputRoots:records.length,directAncestryDrafts:counts('direct-ancestry-source-review'),alternativeAccessDrafts:counts('alternative-access-policy-review'),
+   noExactAccessRoute:counts('no-exact-access-route'),printingUnresolved:counts('printing-unresolved'),runtimeBound:0,executable:0,verified:0}};
+}

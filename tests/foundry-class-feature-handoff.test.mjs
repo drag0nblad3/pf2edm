@@ -1,4 +1,4 @@
-import {buildDerivedAcquisitionReview,acquisitionPolicyKind} from '../scripts/foundry-derived-acquisition-review.mjs';
+import {buildDerivedAcquisitionReview,acquisitionPolicyKind,buildDerivedAncestryAccessReview,ancestryAccessCandidates} from '../scripts/foundry-derived-acquisition-review.mjs';
 import {buildItemConsumerReview,indexTagPredicateConsumers,tagOptionToken,describeDescriptionShape} from '../scripts/foundry-passive-item-consumer-review.mjs';
 import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
 import * as nativeTraitRegistry from '../src/lib/rules/traits/traitRegistry.ts';
@@ -126,6 +126,13 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  console.log('Native trait mutation review '+JSON.stringify({summary:traitMutations.summary,capabilities:traitMutations.capabilityRequirements.map(({id,scope,owner,transition,uniqueRoots})=>({id,scope,owner,transition,uniqueRoots}))}));
  const policy=buildDerivedPolicyFromComposition(a,r,composition);
  const acquisition=buildDerivedAcquisitionReview(root,a,r,passiveCompact,policy);
+ const ancestryAccess=buildDerivedAncestryAccessReview(root,a,r,acquisition);
+ assert.equal(ancestryAccess.summary.inputRoots,acquisition.records.filter(x=>x.route==='ancestry-or-heritage-slot').length);
+ assert.ok(ancestryAccess.summary.directAncestryDrafts>0);
+ assert.ok(ancestryAccess.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ const android=ancestryAccess.records.find(x=>x.id==='feats:1r514EjD9YrZJ5rk');
+ assert.equal(android.direct.length,1);assert.equal(android.direct[0].source.name,'Android');
+ console.log('Derived ancestry access review '+JSON.stringify({summary:ancestryAccess.summary,routes:ancestryAccess.records.map(x=>({id:x.id,name:x.name,status:x.status,direct:x.direct.map(a=>a.source.name),heritage:x.heritage.map(h=>h.source.name),unconfirmed:x.unconfirmed.map(a=>a.source.name)}))}));
  assert.equal(acquisition.summary.inputRoots,policy.summary.uniqueShadowDraftRoots);
  assert.ok(acquisition.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
  const diehardAcq=acquisition.records.find(x=>x.id==='feats:I0BhPWqYf1bbzEYg');
@@ -450,4 +457,14 @@ test('derived acquisition routing does not treat skill or dedication feats as or
  assert.equal(acquisitionPolicyKind('general',['general'],[{value:'Expert in a skill'}],'common'),'explicit-acquisition-policy-required');
  assert.equal(acquisitionPolicyKind('ancestry',['elf'],[],'common'),'ancestry-or-heritage-slot');
  assert.equal(acquisitionPolicyKind('archetype',['archetype','dedication'],[],'common'),'archetype-slot-and-dedication');
+});
+
+test('ancestry access evidence cannot use shared traits or silently approve heritage routes',()=>{
+ const ancestry=(id,name,traits)=>({id,name,system:{traits:{value:traits}}});
+ const heritage={id:'h',name:'Dragonblood',system:{traits:{value:['dragonblood']},ancestry:null}};
+ const a=[ancestry('a','Elf',['elf','humanoid']),ancestry('b','Human',['human','humanoid']),ancestry('c','Poppet',['construct','humanoid'])];
+ assert.deepEqual(ancestryAccessCandidates(['humanoid'],a,[heritage]).direct,[]);
+ assert.deepEqual(ancestryAccessCandidates(['elf'],a,[heritage]).direct,[{tag:'elf',documentId:'a'}]);
+ assert.equal(ancestryAccessCandidates(['poppet'],a,[heritage]).unconfirmed[0].reason,'ancestry-name-slug-only');
+ assert.deepEqual(ancestryAccessCandidates(['dragonblood'],a,[heritage]).heritage,[{tag:'dragonblood',documentId:'h',parentReference:null,parentName:null}]);
 });
