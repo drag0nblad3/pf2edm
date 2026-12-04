@@ -81,6 +81,8 @@ export interface TurnWeaponAttempt {
  outcome:'criticalSuccess'|'success'|'failure'|'criticalFailure';
 }
 export interface WeaponAttack {
+  /** Explicitly closed source inventories; absent fields are unknown. */
+  damageSourceInventory?: {materials?: string[]; propertyRunesKnown?: true};
   /** Published additional strike damage and on-hit effect names. */
   damageComponents?: DamageComponent[];
   attackEffects?: string[];
@@ -825,6 +827,8 @@ export interface WornSkillState { sourceIds:string[]; included:Partial<Record<Sk
 
 /** Encounter placement-derived proof, distinct from embedded ability IDs. */
 export interface MonsterSaveRoot {
+  /** Encounter flag suppresses a reviewed construct resistance. */
+  resistanceSuppressed?: true;
   parentId: string;
   revision: string;
   placementId: string;
