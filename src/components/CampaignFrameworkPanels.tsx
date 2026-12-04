@@ -200,7 +200,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
             <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold">
               {dmMode ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <span>Campaign Architecture · Levels 2–20 · {arc.length} Acts</span>
+                  <span>Campaign Architecture · {arc.length} Acts</span>
                   <DmTag label="DM Outline" />
                 </span>
               ) : (

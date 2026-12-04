@@ -1175,6 +1175,14 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 </section>
               )}
 
+              {!activeSession && (
+                <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3.5 space-y-2">
+                  <h3 className="font-display text-base font-bold text-[#F3F4F6]">No sessions loaded</h3>
+                  <p className="text-xs text-[#B4BAC6]">This campaign has its own session library. Import a SessionModule JSON to begin.</p>
+                  <button type="button" onClick={() => setLodgeTab('roadmap')} className="rounded-md bg-[#D4A24C] text-[#11141B] px-3 py-2 text-xs font-semibold">Open session importer</button>
+                </section>
+              )}
+
               {/* Active Party Details (Long-press to inspect full stats) */}
               <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
