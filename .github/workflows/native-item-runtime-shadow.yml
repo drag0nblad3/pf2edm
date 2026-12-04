@@ -1,0 +1,31 @@
+name: Native item runtime shadow
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/**'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'scripts/build-passive-composition.mjs'
+      - 'scripts/foundry-*.mjs'
+      - 'tests/automatic-integration-item-runtime-shadow.test.mjs'
+      - 'data/pf2e-source/**'
+      - '.github/workflows/native-item-runtime-shadow.yml'
+  push:
+    branches: [main, integration/agent-a-native-item-shadow]
+permissions:
+  contents: read
+jobs:
+  item-shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/passive-composition.json"
+      - run: bun tests/automatic-integration-item-runtime-shadow.test.mjs "$RUNNER_TEMP/passive-composition.json"
+      - run: bun run lint
