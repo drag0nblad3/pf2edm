@@ -1,3 +1,4 @@
+import {buildIsolatedDerivedPolicyReview,candidateIdsFromComposition} from '../scripts/foundry-passive-derived-policy-review.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -89,6 +90,12 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  for(const c of structured.optionDependencies.consumers)for(const requirement of c.requirements)for(const match of requirement.matches){
   assert.equal(producerMap.get(match.occurrenceId).option,requirement.option);
  }
+ const derivedPolicy=buildIsolatedDerivedPolicyReview(a,r,["feats:1r514EjD9YrZJ5rk","feats:2piYyNIoMJAZeOOW","feats:5qJBjjitpHjkX5Wh","feats:9Mmp4Pc2iBRsAbUl","feats:AlhyF8LCW011w9kq","feats:E5TRKeB63rC910PC","feats:I0BhPWqYf1bbzEYg","feats:IAXWdFXwjFChojeb","feats:JQTP0XdI1XVAvBIn","feats:NB8AiwWXLbOsKhOE","feats:NYcgVwO4xLerJ9lO","feats:RJClD7YYsAFutxNs","feats:VZDJgGm5LGb1Pdck","feats:XAsPe0mfxfQpgvCR","feats:ZFDb4EsYReQUdBPG","feats:axDwTLGN32Qfv0SD","feats:b60ZCgKoaVDgMhBk","feats:eWUTE7Ln3MwX6uer","feats:j54VJmwwAQZBlS6J","feats:kBxgo589ctJsBwJj","feats:nyhQ9xB0rkoAoNbf","feats:pgsSUJehsKZXlRp7","feats:qZStZXyAj6kSAKQo","feats:vNDCXpumBONpk5JO","feats:wTT8ieLvfWsZZaWT","feats:xjwI1DlJvb7Rg6TG","feats:yCaWcKlpbAfebqlO","feats:yEbXxbD317IZgtsN","feats:BwDIwjHasZwcd61Z","feats:MJg24e9fJd7OASvF","feats:QCs1P1yEDITX0fld","feats:SNhhx0hPWlERpQRr","feats:Tt6WVxyR4YjmvZLO","feats:luKAFJAvdbAgEwV7","feats:nRyfLEs9JfEX2CTc","feats:uiX2xS6vTBRBjxdA","feats:QCUylerXd0VB9jU9","feats:7ZwXUlnqjj9zEYbO"]);
+ assert.ok(derivedPolicy.summary.shadowDrafts>0);
+ const diehard=derivedPolicy.records.find(x=>x.id==='feats:I0BhPWqYf1bbzEYg');
+ assert.equal(diehard.status,'isolated-derived-shadow-draft');assert.equal(diehard.slot,'dying:max');assert.equal(diehard.fixtureCases[0].expected,5);
+ assert.ok(derivedPolicy.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ console.log('Derived isolated policy review '+JSON.stringify({summary:derivedPolicy.summary,drafts:derivedPolicy.records.filter(x=>x.status==='isolated-derived-shadow-draft').map(x=>({id:x.id,name:x.name,slot:x.slot,fixtureCases:x.fixtureCases}))}));
  assert.deepEqual(buildStructuredClassReview(root,a,r),structured);
  const structuredRow=r.occurrences.find(x=>x.id===racket.choice.id);
  const priorHash=structuredRow.rawFingerprint;
@@ -289,4 +296,9 @@ test('passive batch gap review counts unique roots and co-blockers without promo
  assert.equal(report.summary.executable,0);
  assert.throws(()=>analyzePassiveGaps({...batch,records:[...records,records[0]]}),/Invalid passive root/);
  assert.throws(()=>analyzePassiveGaps({...batch,summary:{...batch.summary,blockers:[]}}),/Blocker census/);
+});
+
+test('composition candidate adapter rejects mismatched counts and does not accept baseline candidates',()=>{
+ const packet={schemaVersion:1,summary:{runtimeBound:0,executable:0,verified:0,additionalShapeCandidates:1},records:[{id:'a',status:'complete-operation-shape-candidate',baselineStatus:'blocked'},{id:'b',status:'complete-operation-shape-candidate',baselineStatus:'complete-structured-handoff-candidate'}]};
+ assert.deepEqual(candidateIdsFromComposition(packet),['a']);assert.throws(()=>candidateIdsFromComposition({...packet,summary:{...packet.summary,additionalShapeCandidates:2}}),/census mismatch/);
 });
