@@ -1,6 +1,6 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import { meleeReachFt } from './sizeEffects';
-import { creatureDistanceFt, canStandInFootprint } from './gridGeometry';
+import { creatureDistanceFt, withinCreatureReach, canStandInFootprint } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
@@ -103,7 +103,7 @@ export function decideEnemyAction(
     const hasMeleeTarget =
       meleeWep &&
       livePcs.some(
-        (pc) => creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWep)
+        (pc) => withinCreatureReach(enemy,pc,meleeReachFt(enemy,meleeWep))
       );
     if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
       if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
@@ -121,7 +121,7 @@ export function decideEnemyAction(
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
-  if(lastTarget&&lastWeapon&&creatureDistanceFt(enemy,lastTarget)<=meleeReachFt(enemy,lastWeapon)&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
+  if(lastTarget&&lastWeapon&&withinCreatureReach(enemy,lastTarget,meleeReachFt(enemy,lastWeapon))&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
     if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
@@ -203,7 +203,7 @@ export function decideEnemyAction(
   for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
-        creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWeapon) && !checkCreatureLine(enemy,pc,tileMap).blocked
+        withinCreatureReach(enemy,pc,meleeReachFt(enemy,meleeWeapon)) && !checkCreatureLine(enemy,pc,tileMap).blocked
     );
     if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
       const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
