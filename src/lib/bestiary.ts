@@ -15,6 +15,10 @@ export interface CreatureRecord {
 const creatures=raw as unknown as CreatureRecord[];
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
+/** Authored overrides win; older linked statblocks can recover published size by source ID. */
+export function enemyCreatureSize(enemy:Pick<EnemyStatblock,'size'|'compendiumId'|'traits'>){
+ return normalizeCreatureSize(enemy.size)??(enemy.compendiumId?normalizeCreatureSize(lookupCreature(enemy.compendiumId)?.size):undefined)??normalizeCreatureSize(enemy.traits.find(t=>normalizeCreatureSize(t)!==undefined))??'Medium';
+}
 export function searchCreatures(o:{query?:string;minLevel?:number;maxLevel?:number;trait?:string;limit?:number}={}){
  const q=o.query?.trim().toLowerCase();
  return creatures.filter(c=>(o.minLevel===undefined||c.level>=o.minLevel)&&(o.maxLevel===undefined||c.level<=o.maxLevel)&&(!o.trait||c.traits.includes(o.trait.toLowerCase()))&&(!q||[c.name,c.source,...c.traits].some(v=>v.toLowerCase().includes(q)))).slice(0,o.limit??creatures.length);

@@ -2,7 +2,8 @@ import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance,
 import { expectedMonsterSaveRoots } from '../imports/monsterSaveModifiers';
 import { publishedMonsterFeatures } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
-import { getTileElevationFt, nearestLegalAnchor, normalizeCreatureSize } from './gridGeometry';
+import { enemyCreatureSize } from '../../bestiary';
+import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { hasCondition } from './conditionState';
@@ -32,7 +33,7 @@ export function spawnEncounterEnemies(
         ? []
         : enemy.resistances;
 
-    const size=normalizeCreatureSize(enemy.size)??normalizeCreatureSize(enemy.traits.find(t=>normalizeCreatureSize(t)!==undefined))??'Medium';
+    const size=enemyCreatureSize(enemy);
     const pos=nearestLegalAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
     if(!pos)throw new Error('No legal spawn space for '+enemy.name);
     combatants.push({

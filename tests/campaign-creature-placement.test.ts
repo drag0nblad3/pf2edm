@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { INITIAL_SESSION_ONE as s1 } from '../src/data/campaigns/starstone/sessionOne';
+import { INITIAL_SESSION_TWO as s2 } from '../src/data/campaigns/starstone/sessionTwo';
+import { INITIAL_SESSION_THREE as s3 } from '../src/data/campaigns/starstone/sessionThree';
+import { INITIAL_SESSION_FOUR as s4 } from '../src/data/campaigns/starstone/sessionFour';
+import { INITIAL_SESSION_FIVE as s5 } from '../src/data/campaigns/starstone/sessionFive';
+import { INITIAL_SESSION_SIX as s6 } from '../src/data/campaigns/starstone/sessionSix';
+import { INITIAL_SESSION_SEVEN as s7 } from '../src/data/campaigns/starstone/sessionSeven';
+import { STANDALONE_ENCOUNTERS } from '../src/data/campaigns/starstone/standaloneEncounters';
+import { createStarterRoster } from '../src/lib/pathbuilderParser';
+import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
+import { buildTileMap, canShareFootprint, footprintFits, footprintWidth, creatureDistanceFt, normalizeCreatureSize } from '../src/lib/rules/combat/gridGeometry';
+import { enemyCreatureSize, lookupCreature } from '../src/lib/bestiary';
+import type { CombatEncounterData } from '../src/types/pf2e';
+const encounters=new Map<string,CombatEncounterData>();
+for(const session of [s1,s2,s3,s4,s5,s6,s7])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
+for(const encounter of STANDALONE_ENCOUNTERS)encounters.set(encounter.id,encounter);
+assert.ok(encounters.size>=27);
+const roster=createStarterRoster();
+const parties=[roster.slice(0,4),roster.slice(0,6)];
+let configurations=0,placements=0,largePlacements=0;
+const moved=new Map<string,{encounter:string;enemy:string;size:string;from:string;to:string}>();
+for(const encounter of encounters.values()){
+  const tiles=buildTileMap(encounter.terrainTiles);
+  const flags=[...new Set(encounter.enemies.flatMap(e=>e.conditionalFlag?[e.conditionalFlag]:[]))];
+  assert.ok(flags.length<=10,'Unexpectedly large conditional spawn combination in '+encounter.id);
+  for(let mask=0;mask<2**flags.length;mask++){
+    const active=flags.filter((_,i)=>mask&(1<<i));
+    const expected=encounter.enemies.filter(e=>!e.conditionalFlag||active.includes(e.conditionalFlag)===!!e.spawnOnlyIfFlag);
+    for(const party of parties){
+      const state=initializeCombatants(party,encounter,active);
+      configurations++;
+      const foes=state.filter(c=>c.side==='enemy');
+      assert.equal(foes.length,expected.length,encounter.id+' spawn count');
+      for(const actor of state){
+        assert.ok(footprintFits(actor,encounter,tiles),encounter.id+' invalid '+actor.name+' anchor');
+        assert.ok(canShareFootprint(actor,state),encounter.id+' overlaps '+actor.name);
+        placements++;
+      }
+      for(const stat of expected){
+        const actor=foes.find(c=>c.sourceEnemyId===stat.id)!;
+        assert.ok(actor,encounter.id+' missing '+stat.id);
+        assert.equal(actor.size,enemyCreatureSize(stat));
+        if(stat.compendiumId&&!stat.size){
+          const size=normalizeCreatureSize(lookupCreature(stat.compendiumId)?.size);
+          if(size)assert.equal(actor.size,size);
+        }
+        if(footprintWidth(actor)>1)largePlacements++;
+        if(actor.x!==stat.spawnX||actor.y!==stat.spawnY){
+          const key=encounter.id+':'+stat.id+':'+actor.x+','+actor.y;
+          moved.set(key,{encounter:encounter.id,enemy:stat.name,size:actor.size??'Medium',from:stat.spawnX+','+stat.spawnY,to:actor.x+','+actor.y});
+        }
+      }
+    }
+  }
+}
+assert.ok(largePlacements>0,'Campaign must exercise larger published creatures');
+console.log(JSON.stringify({encounters:encounters.size,configurations,placements,largePlacements,relocated:[...moved.values()]},null,2));
+console.log('All authored and standalone encounter spawn footprints are legal across conditional enemy rosters and two party sizes.');
