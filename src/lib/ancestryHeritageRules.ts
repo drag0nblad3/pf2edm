@@ -182,3 +182,16 @@ export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCat
  const distance=hasActorHeritage(actor,'Goblin','Unbreakable Goblin')?dropFt/2:dropFt;
  return calculateFallingDamage(distance,actor.hasCatFall,actor.skillRanks?.acrobatics??0);
 }
+
+/** Explicit maneuver context only; do not change the actor's ordinary save DC. */
+export function heritageManeuverDefense(actor:HeritageActor,action:string):NumericModifier[]{
+ if(!['shove','trip','reposition'].includes(action))return [];
+ const applies=hasActorHeritage(actor,'Dwarf','Rock Dwarf')||hasActorHeritage(actor,'Leshy','Root Leshy');
+ return applies?[{source:'heritage:'+actor.playerHeritage,type:'circumstance',value:2}]:[];
+}
+export function heritageForcedMovementDistance(actor:HeritageActor,distanceFt:number):number{
+ return distanceFt>=10&&hasActorHeritage(actor,'Dwarf','Rock Dwarf')?distanceFt/2:distanceFt;
+}
+export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):NumericModifier[]{
+ return (action==='climb'||action==='swim')&&hasActorHeritage(actor,'Orc','Rainfall Orc')?[{source:'heritage:Rainfall Orc',type:'circumstance',value:2}]:[];
+}
