@@ -1,0 +1,81 @@
+name: Agent D cumulative passive batch audit
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'scripts/integration-passive-composition-review.mjs'
+      - 'scripts/compare-passive-batch-evidence.mjs'
+      - '.github/workflows/integration-passive-cumulative.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - batch: 2
+            revision: ce00a2868a83ca9a1d29b1bb357137f08841e71c
+          - batch: 3
+            revision: 824d2dc727f7d58fa37328642727f63c156e5abb
+          - batch: 4
+            revision: ef5b75edf32cda81195d720e1295c9cc2985090a
+          - batch: 5
+            revision: 22b14997c19ba09d724afc82fd91200b8644a2b3
+          - batch: 6
+            revision: 3a3be7fdb7dfe9c3d7d9e09d7055929d55c9ac8c
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          path: batch-candidate
+          persist-credentials: false
+      - name: Generate exact pinned packet
+        run: |
+          test "$(git -C batch-candidate rev-parse HEAD)" = "${{ matrix.revision }}"
+          cd batch-candidate
+          node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/composition.json"
+      - name: Independent cumulative source audit
+        run: node scripts/integration-passive-composition-review.mjs "$RUNNER_TEMP/composition.json" ${{ matrix.revision }} "$RUNNER_TEMP/batch-${{ matrix.batch }}.json"
+      - name: Reproduce original batch fixtures
+        working-directory: batch-candidate
+        run: |
+          for test in tests/automatic-integration-passive*composition.test.mjs; do
+            bun "$test" "$RUNNER_TEMP/composition.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: passive-batch-${{ matrix.batch }}
+          path: ${{ runner.temp }}/batch-${{ matrix.batch }}.json
+          if-no-files-found: error
+  compare:
+    needs: audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: passive-batch-*
+          merge-multiple: true
+          path: evidence
+      - run: node scripts/compare-passive-batch-evidence.mjs "$RUNNER_TEMP/transitions.json" evidence/batch-{2,3,4,5,6}.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cumulative-candidate-transitions
+          path: ${{ runner.temp }}/transitions.json
+          if-no-files-found: error
