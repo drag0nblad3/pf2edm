@@ -1,4 +1,5 @@
 import { advanceSkills } from '../skillAdvancement';
+import {advanceAdditionalLores} from '../rules/exploration/skillTrainingFeats';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -261,10 +262,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     highlights.push(`${label} → ${rankName} (+${increase})`);
   }
 
-  const updatedLores = pc.lores.map((l) => ({
-    ...l,
-    modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
-  }));
+  const updatedLores = advanceAdditionalLores(pc,toLevel,attrDeltas.int);
 
   // 6. Weapons (level + prof + potency + ability mod + striking dice + weapon spec)
   const updatedWeapons = pc.weapons.map((w) => {

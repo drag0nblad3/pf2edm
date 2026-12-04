@@ -2,12 +2,15 @@ import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import catalog from '../data/compendium/runtime-feat-rules.json';
 import {assuranceSkill} from './rules/exploration/medicineFeats';
+import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from './rules/exploration/skillTrainingFeats';
 
 export interface GeneralFeatSlot { level:number; label:string }
 export interface GeneralFeatSelection {
   level:number; ancestryName:string; heritageName:string; selectedFeats:string[];
   className?:string; subclassName?:string;
   trainedSkills?:readonly string[];
+  trainedLores?:readonly string[];
+  intelligence?:number;
   reviewedGeneralChoices?: readonly {slotLabel:string;documentId:string}[];
 }
 // Exact source choices are intentionally scoped to the reviewed M3/M4 pilots.
@@ -44,7 +47,8 @@ export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
 /** Repeatable skill-specific Assurance choices are separate acquisitions. */
 export function generalSkillFeatIdentity(name:string):string{
  const skill=assuranceSkill(name);
- return skill?'assurance:'+skill:canonicalFeatName(name);
+ const lore=loreAssuranceChoice(name),extraLore=additionalLoreChoice(name),training=skillTrainingChoice(name);
+ return skill?'assurance:'+skill:lore?'assurance:lore:'+lore:extraLore?'additional lore:'+extraLore:training?'skill training:'+training:canonicalFeatName(name);
 }
 export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>){
   return featKind(feat)==='skill'||featKind(feat)==='archetype'&&feat.t.includes('skill')&&!feat.t.includes('dedication');
@@ -54,7 +58,7 @@ export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompend
 function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot,name:string){
   if(!slot.allowedSkills)return true;
   const pre=feat.pre?.trim().toLowerCase()??'';
-  const skill=assuranceSkill(name)??/^(?:trained|expert|master|legendary) in ([a-z]+)$/.exec(pre)?.[1];
+  const skill=assuranceSkill(name)??(loreAssuranceChoice(name)||additionalLoreChoice(name)?'lore':undefined)??skillTrainingChoice(name)??/^(?:trained|expert|master|legendary) in ([a-z]+)$/.exec(pre)?.[1];
   return !!skill&&slot.allowedSkills.includes(skill);
 }
 export function exactGeneralFeat(documentId:string){
@@ -112,8 +116,12 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
   };
   for(let i=0;i<skillChoices.length;i++){
     const choice=skillChoices[i],key=generalSkillFeatIdentity(choice.name);
-    const chosenSkill=assuranceSkill(choice.name);
-    if((canonicalFeatName(choice.name)==='assurance'&&(!chosenSkill||!d.trainedSkills?.includes(chosenSkill)))||seen.has(key)||!place(i,new Set())){skillUnmatched.push(skillChoices[i].name);continue;}
+    const chosenSkill=assuranceSkill(choice.name),chosenLore=loreAssuranceChoice(choice.name),additionalLore=additionalLoreChoice(choice.name),training=skillTrainingChoice(choice.name);
+    const kind=canonicalFeatName(choice.name),baseLores=d.trainedLores?.map(loreIdentity)??[];
+    const invalid=kind==='assurance'&&!(chosenSkill&&d.trainedSkills?.includes(chosenSkill)||chosenLore&&baseLores.includes(chosenLore))||
+      kind==='additional lore'&&(!additionalLore||baseLores.includes(additionalLore))||
+      kind==='skill training'&&(!training||(d.intelligence??0)<1||!d.trainedSkills||d.trainedSkills.includes(training));
+    if(invalid||seen.has(key)||!place(i,new Set())){skillUnmatched.push(skillChoices[i].name);continue;}
     seen.add(key);
   }
   const skillAssigned=new Map<number,SkillFeatSlot>();

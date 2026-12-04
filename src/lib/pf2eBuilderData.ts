@@ -23,6 +23,7 @@ import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeapon
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
+import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -255,7 +256,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
-  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]))},feats.map(f=>f.name));
+  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills])),trainedLores:[bg.loreName],intelligence:mods.int},feats.map(f=>f.name));
   for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
@@ -385,6 +386,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Skills
   const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  for(const feat of feats){const skill=skillTrainingChoice(feat.name,feat.extra);if(skill&&feat.category==='Skill'&&feat.slot&&!feat.isFreeArchetype)trainedSet.add(skill);}
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
@@ -546,7 +548,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     classDC,
     saves,
     skills,
-    lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 }],
+    lores: builderAdditionalLores(feats,[{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 }],lvl,mods.int),
     weapons,
     shield,
     spellcasters,
