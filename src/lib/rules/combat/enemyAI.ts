@@ -4,6 +4,7 @@ import { creatureDistanceFt, canStandInFootprint } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
+import {reviewedSedacthyJaws} from '../integration/sedacthy';
 import {clockworkDefenseIssue} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
@@ -201,6 +202,8 @@ export function decideEnemyAction(
   const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
   if(pounce)return {type:'astral-pounce',pounce};
 
+  const bleedingJaws=enemy.weapons.find(w=>reviewedSedacthyJaws(enemy,w));
+  if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=meleeReachFt(enemy,bleedingJaws)&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
   // Melee strike if within reach
   for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(

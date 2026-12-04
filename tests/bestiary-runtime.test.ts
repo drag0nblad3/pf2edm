@@ -1,5 +1,6 @@
 import {normalizeCreatureSize} from '../src/lib/rules/combat/gridGeometry';
 import assert from 'node:assert/strict';
+import {makeSedacthyJaws} from '../src/lib/rules/integration/sedacthy';
 import {DOCKHAND_BOTTLE_ID,makeDockhandBottle,ORC_JAVELIN_ID,makeOrcJavelin,SCAVENGER_ROOT,SCAVENGER_DAGGER_ID,makeScavengerDagger} from '../src/lib/rules/integration/dockhandBottle';
 import {dockhandRootId} from '../src/lib/rules/integration/dockhandSwig';
 import {publishedMonsterStrikeRider} from '../src/lib/monsterRules';
@@ -28,11 +29,13 @@ for (const ability of wolf.abilities) assert.ok(enemy.abilities.some(a => a.name
 for (const c of searchCreatures({minLevel:-1,maxLevel:4}).filter(c=>c.strikes.length)) {
  const instantiated=instantiateCreature({compendiumId:c.id,id:'audit',spawnX:0,spawnY:0});
  assert.equal(instantiated.maxHp,c.hp); assert.equal(instantiated.ac,c.ac); assert.deepEqual(instantiated.saves,c.saves);
- // Only exact reviewed archive-only thrown strikes may extend compact parity.
+ // Only exact reviewed archive-only strikes may extend compact parity.
  const addedBottle=c.id===dockhandRootId&&!c.strikes.some(w=>w.id===DOCKHAND_BOTTLE_ID);
  const addedJavelin=c.id==='pathfinder-monster-core:YReM6QbqwUz3UTP7'&&!c.strikes.some(w=>w.id===ORC_JAVELIN_ID);
  const addedDagger=c.id===SCAVENGER_ROOT&&!c.strikes.some(w=>w.id===SCAVENGER_DAGGER_ID);
- assert.equal(instantiated.weapons.length,c.strikes.length+(addedBottle?1:0)+(addedJavelin?1:0)+(addedDagger?1:0));
+ const jaws=makeSedacthyJaws(c.id);const addedJaws=jaws&&!c.strikes.some(w=>w.id===jaws.id);
+ assert.equal(instantiated.weapons.length,c.strikes.length+(addedBottle?1:0)+(addedJavelin?1:0)+(addedDagger?1:0)+(addedJaws?1:0));
+ if(addedJaws)assert.deepEqual(instantiated.weapons[c.strikes.length],jaws);
  if(addedDagger)assert.deepEqual(instantiated.weapons[c.strikes.length],makeScavengerDagger());
  if(addedJavelin)assert.deepEqual(instantiated.weapons[c.strikes.length],makeOrcJavelin());
  if(addedBottle)assert.deepEqual(instantiated.weapons[c.strikes.length],makeDockhandBottle());
