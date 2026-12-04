@@ -436,3 +436,16 @@ const emptyBottles=bottleSnapshot.state[0];
 assert.ok(bottleStockIssue(emptyBottles,{encounterId:bottleEncounter.id,round:4}),'three carried empty bottles exhausted across rounds and restore');
 assert.ok(bottleDrawIssue(emptyBottles,bottleSnapshot.state,{encounterId:bottleEncounter.id,round:4},bottleGeometry.tileMap));
 console.log('Dockhand carried Bottle draw, native throws, miss, finite stock and restore passed.');
+
+const afterEmpty=initialCombatantSnapshot(bottleSnapshot.state.map(c=>c.id===bottleActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+const nextBottleGeometry={...bottleGeometry,strike:{...bottleGeometry.strike,round:4}};
+assert.equal(dispatchCombatAction(afterEmpty,dockhandBottleDrawRequest('empty-stock',bottleActor.id),0,nextBottleGeometry,{next:()=>0}).snapshot.revision,0);
+const fakeBottleActor={...bottleActor,monsterSaveRoot:undefined};
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([fakeBottleActor,bottleTarget]),dockhandBottleDrawRequest('foreign-draw',fakeBottleActor.id),0,bottleGeometry,{next:()=>0}).snapshot.revision,0);
+const readyBottle=dispatchCombatAction(bottleInit,dockhandBottleDrawRequest('range-draw',bottleActor.id),0,bottleGeometry,{next:()=>0.5}).snapshot.state[0];
+assert.deepEqual(strikePilotIssues([readyBottle,{...bottleTarget,x:18}],readyBottle.id,bottleTarget.id,bottle.id,bottleGeometry.strike,'ordinary',1),[]);
+assert.ok(strikePilotIssues([readyBottle,{...bottleTarget,x:19}],readyBottle.id,bottleTarget.id,bottle.id,bottleGeometry.strike,'ordinary',1).length);
+const aiBottleActor={...bottleActor,attacksThisTurn:1};
+assert.equal(decideEnemyAction(aiBottleActor,[aiBottleActor,bottleTarget],bottleEncounter,bottleGeometry.tileMap,1).type,'draw-bottle');
+const aiDrawn={...readyBottle,attacksThisTurn:1};
+assert.equal(decideEnemyAction(aiDrawn,[aiDrawn,bottleTarget],bottleEncounter,bottleGeometry.tileMap,1).weapon?.id,bottle.id);
