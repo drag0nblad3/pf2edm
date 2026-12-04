@@ -104,7 +104,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
       !['completed','disrupted'].includes(r.status)||!Array.isArray(r.changes)||!Array.isArray(r.events)||!Array.isArray(r.trace))throw Error('Malformed receipt history');
    validateEvents(r.request,r);ids.add(r.request.id);prior=r.revision;
  }
- if(s.receipts.some(r=>r.request.actionId===HEFT_CRATE||r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE))){
+ if(s.receipts.some(r=>r.request.actionId===HEFT_CRATE||r.changes.some((c:import('../core/contracts').StateChange)=>c.type===CRATE_TERRAIN_CHANGE))){
    if(!expectedBattlefield)throw Error('Crate terrain requires authoritative encounter map');
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
  }

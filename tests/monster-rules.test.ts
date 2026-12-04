@@ -488,3 +488,16 @@ assert.deepEqual(dispatchCombatAction(hefted.snapshot,crateReq,0,crateGeometry,{
 const forgedCrateReceipt={...hefted.snapshot.receipts[0],changes:hefted.snapshot.receipts[0].changes.map(c=>c.type===CRATE_TERRAIN_CHANGE?{...c,data:{...c.data,cells:['7,7']}}:c)};
 assert.throws(()=>projectBattlefieldTiles(crateEncounter,[forgedCrateReceipt],crateRestored.state),/crate terrain/);
 console.log('Heft Crate source, friendly fire, native damage, terrain journal, stale geometry and restore passed.');
+
+import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+const crateAuthority=expectedMonsterSaveRoots(crateEncounter.enemies);
+const checkpointCrateState=crateRestored.state.map(c=>({...c,wornSaveAcquisition:undefined,wornSkillState:undefined,eidolonWeaponLink:undefined}));
+const crateCheckpoint:EncounterCheckpoint={version:1,identity:'crate-checkpoint',snapshot:{...crateRestored,state:checkpointCrateState},ownerId:crateActor.id,round:1,sequence:1,presentedReceipts:1,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+const crateRaw=JSON.stringify(crateCheckpoint);
+assert.throws(()=>decodeEncounterCheckpoint(crateRaw,crateCheckpoint.identity,crateAuthority),/authoritative encounter map/);
+const loadedCrate=decodeEncounterCheckpoint(crateRaw,crateCheckpoint.identity,crateAuthority,undefined,undefined,undefined,undefined,undefined,crateEncounter);
+assert.equal(projectBattlefieldTiles(crateEncounter,loadedCrate.snapshot.receipts,loadedCrate.snapshot.state).get('3,1')?.terrain,'difficult');
+assert.throws(()=>decodeEncounterCheckpoint(crateRaw,crateCheckpoint.identity,crateAuthority,undefined,undefined,undefined,undefined,undefined,{...crateEncounter,terrainTiles:[]}),/crate terrain/);
+const movementTester={...crateTarget,x:4,y:1,actionsRemaining:3};
+assert.equal(computeReachableCells(movementTester,crateEncounter,debris,[movementTester],'stride').get('3,1')?.cost,10,'debris costs extra movement');
+assert.ok(chooseHeftCrate(crateActor,[crateActor,crateTarget],crateEncounter,crateTiles));
