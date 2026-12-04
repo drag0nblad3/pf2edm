@@ -160,3 +160,12 @@ test('Godless Healing adds five on successful treatment only, owned by the patie
  assert.equal(godlessHealingBonus(owner,'criticalFailure'),0);
  assert.equal(godlessHealingBonus({feats:[]},'success'),0);
 });
+
+test('Assurance works for a Medicine check at any eligible DC, even when the fixed result cannot succeed',()=>{
+ const owner={feats:[{name:'Assurance (Medicine)'}]};
+ const fixed=assuranceResult(owner,'medicine',3,4);
+ assert.equal(fixed,17);
+ assert.equal(treatWoundsDegree('assurance',-20,15,undefined,fixed).degree,'success');
+ assert.equal(treatWoundsDegree('assurance',20,20,undefined,fixed).degree,'failure');
+ assert.equal(treatWoundsDegree('assurance',20,30,undefined,fixed).degree,'criticalFailure');
+});
