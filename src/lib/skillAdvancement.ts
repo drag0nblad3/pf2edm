@@ -13,11 +13,14 @@ export function advanceSkills(
   toLevel: number,
   attributeDeltas: Record<AttributeKey, number>,
   grantIncrease: boolean,
+  preferred: readonly SkillKey[] = [],
 ): { skills: CharacterSheet['skills']; promotedSkill: SkillKey | null; increase: number } {
   const cap = toLevel >= 15 ? 8 : toLevel >= 7 ? 6 : 4;
   const candidates = (Object.keys(skills) as SkillKey[]).filter(k => skills[k].profRank < cap);
+  const preference = (key: SkillKey) => { const index = preferred.indexOf(key); return index < 0 ? preferred.length : index; };
   candidates.sort((a, b) =>
     Number(skills[b].profRank > 0) - Number(skills[a].profRank > 0) ||
+    preference(a) - preference(b) ||
     Number(skillAbilities[b] === keyAbility) - Number(skillAbilities[a] === keyAbility) ||
     skills[b].modifier - skills[a].modifier
   );

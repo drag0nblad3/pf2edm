@@ -466,6 +466,8 @@ export interface CharacterSheet {
   source: 'pathbuilder' | 'iconic' | 'builder';
   pathbuilderId?: string;
   pathbuilderBlueprint?: PathbuilderBlueprint;
+  /** Pending half-boosts from native iconic advancement; no effect until paired. */
+  iconicPartialBoosts?: AttributeKey[];
   lastUpdatedAt: string;
   name: string;
   ancestry: string;

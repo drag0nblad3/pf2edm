@@ -42,6 +42,7 @@ jobs:
           node --test tests/act-one-balance.test.mjs
           bun tests/campaign-exploration.test.ts
           bun tests/standalone.test.ts
+          bun tests/iconic-level-plans.test.ts
           bun tests/low-level-rules.test.ts
           bun tests/damage-packets.test.ts
           bun tests/monster-rules.test.ts
