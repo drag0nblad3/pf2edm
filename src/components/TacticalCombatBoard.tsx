@@ -452,6 +452,8 @@ export interface CombatCompletionPayload {
   shieldHpByPc?: Record<string, number>;
 }
 
+import type {ReviewedInitiativeAuthority} from '../lib/rules/integration/reviewedInitiativeReplacement';
+
 interface TacticalCombatBoardProps {
   encounter: CombatEncounterData;
   party: CharacterSheet[];
@@ -460,6 +462,7 @@ interface TacticalCombatBoardProps {
   onComplete: (payload: CombatCompletionPayload) => void;
   /** Scoped session checkpoint key; omitted for transient boards. */
   checkpointKey?: string;
+  reviewedInitiativeAuthority?: readonly ReviewedInitiativeAuthority[];
 }
 
 const MIN_TILE_PX = 12;
@@ -473,6 +476,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   worldFlags,
   subtierTemplate = 'none',
   checkpointKey,
+  reviewedInitiativeAuthority = [],
   onComplete,
 }) => {
   const { inspect, longPressProps } = useInspect();
@@ -490,7 +494,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const restored=restoration.status==='loaded'?restoration.value:undefined;
   const [checkpointWarning,setCheckpointWarning]=useState(restoration.status==='invalid'?restoration.reason:'');
   const [initBundle] = useState(() =>
-    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
+    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate, reviewedInitiativeAuthority)
   );
   const [combatantSnapshot, setCombatantSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
   const storedCombatants = combatantSnapshot.state;
