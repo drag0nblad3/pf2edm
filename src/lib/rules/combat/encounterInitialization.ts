@@ -264,7 +264,8 @@ export function initializeEncounterWithExploration(
       ARMOR_CATALOG.some(a=>a.category!=='unarmored'&&armorNames.includes(a.name));
     const nativeClassLandSpeed=pc.source==='builder'
       ? pc.className==='Monk'&&!armored?'unarmored-monk' as const
-        : pc.className==='Barbarian'?'barbarian' as const:undefined
+        : pc.className==='Barbarian'?'barbarian' as const
+        : pc.className==='Swashbuckler'?'swashbuckler' as const:undefined
       :undefined;
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
     const playerWeapons=pc.weapons.map(w=>{

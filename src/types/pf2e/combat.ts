@@ -377,7 +377,7 @@ export interface Combatant {
   rageDamageType?: string;
   heavyArmor?: boolean;
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
-  nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian';
+  nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
