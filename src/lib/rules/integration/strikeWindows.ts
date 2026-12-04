@@ -98,7 +98,7 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
  const defender=target(result.state,plan.targetId)!;
  const attacker=target(result.state,plan.attackerId);
  const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
- const mitigated=resolveDamagePackets(defender,plan.packets,exploit);
+ const mitigated=resolveDamagePackets(defender,plan.packets,exploit,plan.damageSource);
  const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total});
  if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
  const done=finishStrikeDamage(result.state,input.instance,plan,random);
