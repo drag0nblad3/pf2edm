@@ -240,3 +240,21 @@ assert.equal(canDemoralizeWhileRaging(noFeat),false);
 assert.equal(canDemoralizeWhileRaging({...noFeat,conditions:[]}),true);
 assert.equal(canDemoralizeWhileRaging({...angry,className:'Fighter'}),false);
 console.log('Raging Intimidation: conditional Intimidating Glare and Demoralize eligibility regressions passed.');
+
+ 
+// Monastic Weaponry: generic Flurry requirement only. Source-backed Staff
+// trait is preserved in the native weapon catalog; other martial access and
+// rank changes are not claimed by this scoped activity binding.
+import {monkFlurryWeaponEligible} from '../src/lib/playerRules';
+const staffMonk=buildCharacterSheetFromDraft({...createRecommendedDraft('Monk',1),selectedFeats:['Monastic Weaponry'],primaryWeaponId:'staff',secondaryWeaponId:'',attachCompanion:false});
+const staffActor=initializeCombatants([staffMonk],speedEncounter,[]).find(c=>c.side==='pc');
+assert.ok(staffActor);
+const staff=staffActor.weapons[0];
+assert.ok(staff.traits.some(t=>t.toLowerCase()==='monk'));
+assert.equal(monkFlurryWeaponEligible(staffActor,staff),true);
+assert.equal(monkFlurryWeaponEligible({...staffActor,feats:staffActor.feats?.filter(f=>f.name!=='Monastic Weaponry')},staff),false);
+assert.equal(monkFlurryWeaponEligible(staffActor,{...staff,isRanged:true}),false);
+assert.equal(monkFlurryWeaponEligible(staffActor,{...staff,traits:['finesse']}),false);
+assert.equal(monkFlurryWeaponEligible(staffActor,{...staff,traits:['Unarmed']}),true);
+assert.equal(monkFlurryWeaponEligible({...staffActor,className:'Fighter'},staff),false);
+console.log('Monastic Weaponry: acquired feat and generic Flurry weapon eligibility regressions passed.');

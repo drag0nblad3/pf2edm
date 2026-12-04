@@ -1,6 +1,6 @@
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
-import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices } from '../../playerRules';
+import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, monkFlurryWeaponEligible } from '../../playerRules';
 import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
@@ -272,8 +272,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(rangedWpn.reload!==0)return;
       combined('Hunted Shot',[rangedWpn,rangedWpn],1);
     } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1) {
-      const unarmed=activeCombatant.weapons.find(w=>!w.isRanged&&w.traits.includes('unarmed'));
-      if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack.'});return;}
+      const unarmed=activeCombatant.weapons.find(w=>monkFlurryWeaponEligible(activeCombatant,w)&&weaponReady(activeCombatant,w));
+      if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack or eligible Monastic Weaponry.'});return;}
       combined('Flurry of Blows',[unarmed,unarmed],1);
     } else if (key === 'confident_finisher' && activeActionsRemaining >= 1 && meleeWpn) {
       if(!hasCondition(activeCombatant,'Panache')||!meleeWpn.traits.some(t=>['agile','finesse'].includes(t))){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and an agile or finesse melee attack.'});return;}

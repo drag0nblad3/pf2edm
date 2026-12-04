@@ -7,7 +7,7 @@ import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
 import { applyChanges } from '../core/transactions';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
 import { createActivity,startActivityStep,finishActivityStep,interruptActivity } from '../resolution/activities.mjs';
-import { canDualWield,combineStrikePackets,weaponReady } from '../../playerRules';
+import { canDualWield,combineStrikePackets,weaponReady,monkFlurryWeaponEligible } from '../../playerRules';
 import { cannotAct,hasCondition } from '../../combatEngine';
 import { STRIKE,applyStrikeChange,finishStrikeDamage,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
 import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
@@ -24,7 +24,6 @@ export function pairedActivityDefinition(id:PairedActivityId):ActionDefinition{
    costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:1,max:1,kind:'creature'},
    effects:[{id:actionId+':resolve',type:'activity.paired-strikes',data:{activity:id}}]};
 }
-const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.toLowerCase()==='unarmed');
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 /** All choices are checked against the saved actor and exact feature grant.
@@ -48,7 +47,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  if(id==='double-slice'||id==='twin-takedown'){
    if(first.id===second.id||!canDualWield(first)||!canDualWield(second)||!a.heldWeaponHands||a.heldWeaponHands[first.id]!==1||a.heldWeaponHands[second.id]!==1||a.shieldHeld)return ['Requires a distinct melee weapon in each hand'];
  }
- if(id==='flurry-of-blows'&&(!unarmed(first)||!unarmed(second)||first.isRanged||second.isRanged))return ['Flurry requires unarmed attacks'];
+ if(id==='flurry-of-blows'&&(!monkFlurryWeaponEligible(a,first)||!monkFlurryWeaponEligible(a,second)))return ['Flurry requires unarmed attacks or eligible Monastic Weaponry'];
  if(id==='hunted-shot'&&(!first.isRanged||first.reload!==0||first.id!==second.id))return ['Hunted Shot requires one reload-0 ranged weapon'];
  if((id==='hunted-shot'||id==='twin-takedown')&&a.huntedPreyId!==t.id)return ['Target must be hunted prey'];
  for(const w of [first,second]){

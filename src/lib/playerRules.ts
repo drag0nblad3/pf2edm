@@ -12,6 +12,15 @@ export function eligibleSpellstrike(option:CastOption):boolean{
 export function devisedForTarget(actor:Pick<Combatant,'devisedTargetId'|'devisedRoll'>,id:string):number|undefined{
  return actor.devisedTargetId===id&&typeof actor.devisedRoll==='number'?actor.devisedRoll:undefined;
 }
+/** Monastic Weaponry (feats:YW4FdWgzTwRFneFF): the generic unarmed
+ * requirement of Flurry accepts melee monk weapons. Specific stance attack
+ * requirements are intentionally not widened by this helper. */
+export function monkFlurryWeaponEligible(actor:Pick<Combatant,'className'|'level'|'feats'>,weapon:WeaponAttack):boolean{
+ if(weapon.isRanged)return false;
+ const traits=weapon.traits.map(t=>t.trim().toLowerCase());
+ return traits.includes('unarmed')||traits.includes('monk')&&actor.className?.trim().toLowerCase()==='monk'&&
+  !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='monastic weaponry'&&f.level<=actor.level);
+}
 export function canDualWield(w:WeaponAttack):boolean{
  return !w.isRanged&&weaponHands(w)===1&&!w.traits.some(t=>/unarmed/i.test(t));
 }
