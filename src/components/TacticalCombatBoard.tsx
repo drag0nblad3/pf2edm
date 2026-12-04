@@ -27,6 +27,7 @@ import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } 
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
+import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
 import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
 import {projectBattlefieldTiles,HEFT_CRATE} from '../lib/rules/integration/battlefieldObjects';
 import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
@@ -632,6 +633,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         playSfx('move');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
+      }
+      else if(receipt.request.actionId===ASTRAL_BLINK){
+        spawnFloat(actor.x,actor.y,'ASTRAL BLINK','info');
+        pushLog({actorName:actor.name,side:actor.side,action:'Astral Blink (1◆)',detail:'Teleported to ('+actor.x+', '+actor.y+').'});
       }
       else if(receipt.request.actionId===HEFT_CRATE){
         const hits=receipt.events.filter(e=>e.type==='damage.after');
@@ -3124,7 +3129,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
-      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round);
+      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones);
       if (decision.type === 'end') {
         handleEndTurn();
         return;
@@ -3301,6 +3306,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if(decision.type==='feed'){
         if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='astral-blink'&&decision.destX!==undefined&&decision.destY!==undefined){
+        if(!dispatchBoardTransaction(astralBlinkRequest('board:astral-blink:'+(++pilotSequence.current),activeCombatant.id,decision.destX,decision.destY),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='heft-crate'&&decision.crateThrow){
         if(!dispatchBoardTransaction(heftCrateRequest('board:heft-crate:'+(++pilotSequence.current),activeCombatant.id,decision.crateThrow),boardStrikeGeometry()))handleEndTurn();return;

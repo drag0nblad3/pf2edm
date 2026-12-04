@@ -1,6 +1,7 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
+import {chooseAstralBlink} from '../integration/astralBlink';
 import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
@@ -30,7 +31,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -50,7 +51,8 @@ export function decideEnemyAction(
   allCombatants: Combatant[],
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
-  round?:number
+  round?:number,
+  lightSources:MapLightSource[]=encounter.lightSources??[],darknessZones:DarknessZone[]=encounter.darknessZones??[]
 ): EnemyDecision {
   // Legacy AI can otherwise choose a Strike or special action despite a
   // hard condition restriction. This AI has no mental-only action choices.
@@ -217,6 +219,8 @@ export function decideEnemyAction(
   // Move to close distance (or set up a flank on the 24x30 Flip-Mat!)
   const flight=reviewedFlySpeed(enemy)!==undefined;
   const reachable = flight?reviewedHorizontalFlightCells(enemy,encounter,tileMap,allCombatants):computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
+  const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
+  if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   if (reachable.size > 0) {
     let bestCell: { x: number; y: number; score: number } | null = null;
     const reach = meleeWeapon?.reachFt ?? 5;
