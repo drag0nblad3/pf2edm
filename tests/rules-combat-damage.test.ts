@@ -412,3 +412,26 @@ assert.equal(canAccessSessionMerchant(starstonePack,transitionSession,'node-apot
 assert.equal(canAccessSessionMerchant(otherPack,transitionSession,'node-apothecary'),false);
 const transitionAward=sessionTransitionXp(starstonePack,transitionSession,'node-apothecary','node-lodge-absalom-hub')!;
 assert.equal(addXpEntry(addXpEntry([],transitionAward),transitionAward).length,1);
+
+import {planLegacyCastDebit,applyLegacyCastDebit} from '../src/lib/rules/integration/spellCastResources';
+import {revealSpellCaster,applyGuidanceSpell,applyRunicWeaponSpell,applyInitialSpellAura,legacySpellImmunityReason,applySureStrikeImmunity} from '../src/lib/rules/integration/spellChecks';
+const focusActor={...skillActor,focusPointsCurrent:1};
+const focusSpell={...healEntry,isFocus:true,isCantrip:false};
+const focusDebit=planLegacyCastDebit(focusActor,focusSpell,undefined)!;
+assert.equal(applyLegacyCastDebit([focusActor],focusActor.id,focusDebit)[0].focusPointsCurrent,0);
+assert.equal(planLegacyCastDebit({...focusActor,focusPointsCurrent:0},focusSpell,undefined),undefined);
+assert.equal(planLegacyCastDebit({...focusActor,focusPointsCurrent:0},focusSpell,undefined,{})?.kind,'selected');
+const guidanceTarget=applyGuidanceSpell([skillTarget],skillActor.id,skillTarget.id)[0];
+assert.equal(guidanceTarget.conditions.find(c=>c.name==='Guidance')?.expiresOnId,skillActor.id);
+assert.equal(guidanceTarget.conditions.find(c=>c.name==='Guidance Immunity')?.durationRounds,600);
+assert.equal(legacySpellImmunityReason(skillActor,{...healEntry,name:'Guidance'},guidanceTarget),'guidance');
+const runeTarget=applyRunicWeaponSpell(applyRunicWeaponSpell([skillActor],skillActor.id,skillActor.id,'sword',1),skillActor.id,skillActor.id,'sword',2)[0];
+assert.equal(runeTarget.conditions.length,1);
+assert.equal(runeTarget.conditions[0].value,2);
+const auraStart=applyInitialSpellAura([skillActor],skillActor.id,'Bane Aura',3,18,[skillTarget.id])[0];
+assert.equal(auraStart.conditions[0].auraRadiusFt,10);
+assert.equal(auraStart.conditions[0].sustainedRound,3);
+assert.deepEqual(auraStart.conditions[0].affectedIds,[skillTarget.id]);
+const exposed=revealSpellCaster([{...skillActor,conditions:[{name:'Hidden'},{name:'Undetected'},{name:'Frightened',value:1}]}],skillActor.id)[0];
+assert.deepEqual(exposed.conditions.map(c=>c.name),['Frightened']);
+assert.equal(legacySpellImmunityReason(applySureStrikeImmunity([skillActor],skillActor.id)[0],{...healEntry,name:'Sure Strike'},undefined),'sure-strike');

@@ -169,7 +169,7 @@ import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
-import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,planLegacyVitalSpell,resolveLegacyVitalTarget } from '../lib/rules/integration/spellChecks';
+import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,planLegacyVitalSpell,resolveLegacyVitalTarget,legacySpellRestriction,revealSpellCaster,legacySpellImmunityReason,applyRunicWeaponSpell,applyGuidanceSpell,applyInitialSpellAura,applySureStrikeImmunity } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint,legacyCastRange,legacySpellTargetMode,legacyImmediateCast,legacyValidSpellTargets,planLegacySpellAim,legacyOffensiveSpellTargets,legacyBuffTargets,applyLegacySpellBuff} from '../lib/rules/integration/spellTargeting';
@@ -183,7 +183,7 @@ import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifie
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
-import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
+import {planCastResources,planCastExecution,planLegacyCastDebit,applyLegacyCastDebit,type CastSelection} from '../lib/rules/integration/spellCastResources';
 import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
 import { spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -2155,10 +2155,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
-    if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
-    if(activeCombatant.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return;
-    if(cannotAct(activeCombatant))return;
-    if (hasCondition(activeCombatant, 'Restrained')&&(!spell.traits||spell.traits.includes('manipulate')||spell.traits.includes('attack')||spell.isSpellAttack)) {
+    const restriction=legacySpellRestriction(activeCombatant,spell);
+    if(restriction==='rage'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
+    if(restriction==='finisher'||restriction==='cannot-act')return;
+    if(restriction==='restrained') {
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -2177,9 +2177,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const lowerSpellName = spell.name.toLowerCase();
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
     if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked))return;
-    if(lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
-    if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
-    if(lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
+    const immunityReason=legacySpellImmunityReason(activeCombatant,spell,chosenTarget);
+    if(immunityReason==='shield'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
+    if(immunityReason==='sure-strike'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
+    if(immunityReason==='guidance'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
     const effectiveRange=legacyCastRange(spell,cost,reachSpellActive);
     const aim=planLegacySpellAim(spell,activeCombatant,cost,chosenTarget,chosenTile,combatants,effectiveRange,encounter,tileMap);
     if(!aim.ok){
@@ -2279,29 +2280,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setRunicTargetId(null);setMultiSpellTargetIds([]);
 
-    // Commit the current resource plan. Legacy direct spell entry points
-    // retain their compatibility behavior until all callers use option IDs.
-    if(castPlan?.ok){
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...castPlan.resources}:c));
-    }else if(spell.isFocus&&!spell.isCantrip){
-      if((activeCombatant.focusPointsCurrent??0)<=0)return;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,focusPointsCurrent:Math.max(0,(c.focusPointsCurrent??1)-1)}:c));
-    }else if(!spell.isCantrip&&!spell.isInnate&&sc){
-      const used=sc.slotsUsed[spell.rank]??0,max=sc.slotsMax[spell.rank]??0;
-      if(used>=max)return;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellcasters:c.spellcasters?.map((s,i)=>i===0?{...s,slotsUsed:{...s.slotsUsed,[spell.rank]:used+1}}:s)}:c));
-    }
+    const debit=planLegacyCastDebit(activeCombatant,spell,sc,castPlan?.ok?castPlan.resources:undefined);
+    if(!debit)return;
+    if(debit.kind!=='none')setCombatants(prev=>applyLegacyCastDebit(prev,activeCombatant.id,debit));
     castChoiceRef.current = null;
 
     spendActions(activeCombatant.id, cost,0,'ordinary',true);
     setReachSpellActive(false);
 
-    // Casting a spell reveals a hidden or undetected caster.
-    setCombatants((prev) =>
-      prev.map((c) =>
-        c.id === activeCombatant.id ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') } : c
-      )
-    );
+    setCombatants(prev=>revealSpellCaster(prev,activeCombatant.id));
     // Only manipulate spells provoke Reactive Strike (legacy entries without traits retain prior behavior).
     const isManipulate=spellActionTraits(spell,true).includes('manipulate');
     if(isManipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
@@ -2319,23 +2306,23 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     if(runic&&chosenTarget&&selection?.weaponId){
       const weaponId=selection.weaponId;
-      setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:[...c.conditions.filter(k=>!(k.name==='Runic Weapon'&&k.weaponId===weaponId)),{name:'Runic Weapon',weaponId,value:Math.max(1,spell.rank),durationRounds:10,expiresOnId:activeCombatant.id,expiresAt:'start'}]}:c));
+      setCombatants(prev=>applyRunicWeaponSpell(prev,activeCombatant.id,chosenTarget.id,weaponId,spell.rank));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' — '+chosenTarget.weapons.find(w=>w.id===weaponId)?.name+' empowered for 1 minute.'});return;
     }
     if(lowerSpellName==='guidance'&&chosenTarget){
-      setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(addOrUpdateCondition(c.conditions,{name:'Guidance',durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}),{name:'Guidance Immunity',durationRounds:600})}:c));
+      setCombatants(prev=>applyGuidanceSpell(prev,activeCombatant.id,chosenTarget.id));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' can arm Guidance for an eligible roll before it expires.'});return;
     }
     if(lowerSpellName==='bane'){
       const affected=rollBaneSaves(activeCombatant,10,spellDC,[]);
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bane Aura',durationRounds:10,auraRadiusFt:10,spellDC,affectedIds:affected,expiresAt:'start',sustainedRound:round})}:c));
+      setCombatants(prev=>applyInitialSpellAura(prev,activeCombatant.id,'Bane Aura',round,spellDC,affected));
       return;
     }
     if(lowerSpellName==='bless'){
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bless Aura',durationRounds:10,auraRadiusFt:15,expiresAt:'start',sustainedRound:round})}:c));
+      setCombatants(prev=>applyInitialSpellAura(prev,activeCombatant.id,'Bless Aura',round));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'15-ft moving aura. Sustain once on subsequent turns to expand 10 ft.'});return;
     }
-    if(['sure strike','true strike'].includes(lowerSpellName))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Sure Strike Immunity',durationRounds:100})}:c));
+    if(['sure strike','true strike'].includes(lowerSpellName))setCombatants(prev=>applySureStrikeImmunity(prev,activeCombatant.id));
     const spellColors = vfxColorForDamageType(spell.damageType);
 
     // Summon Spells

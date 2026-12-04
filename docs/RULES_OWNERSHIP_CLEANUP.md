@@ -39,3 +39,6 @@ SessionRunner delegates milestone XP, generic transition XP, merchant access, sk
 
 ### Combat presentation
 The camera hook owns viewport state, clamping, resizing, animation, zoom, pinch and drag handling, and camera cleanup. The board retains gameplay-driven focus requests and token movement animation. Camera behavior and gesture thresholds are preserved.
+
+### Casting resource and condition ownership
+Legacy direct spell debits now share a pure resource plan/apply boundary, without replacing selected casting authority. Spell checks own cast restrictions, concealment removal, temporary immunity checks and the Runic Weapon, Guidance, Bless/Bane and Sure Strike condition transitions. Existing durations and legacy slot conventions are preserved.

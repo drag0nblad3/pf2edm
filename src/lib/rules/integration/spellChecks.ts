@@ -6,7 +6,7 @@ import { combatConditionCandidates, combatStatusCandidates } from './combatCondi
 import { applyDegreeAdjustments, evaluateCheckDegree, multipleAttackPenalty } from '../resolution/checks';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { evaluateDegreeOfSuccess, computeMAP, rollFormula } from '../../pf2eRules';
-import { cannotAct, hasCondition } from '../combat/conditionState';
+import { cannotAct, hasCondition,addOrUpdateCondition } from '../combat/conditionState';
 import type { DieRoller } from '../resolution/checks';
 
 // Spell Checks
@@ -142,4 +142,36 @@ export function resolveLegacyVitalTarget(plan:LegacyVitalPlan,caster:Combatant,t
    condition:plan.lay&&(degree==='failure'||degree==='criticalFailure')?condition('Lay on Hands Penalty'):undefined} as const;
  }
  return {mode:'none'} as const;
+}
+
+/** Legacy casting restrictions. Geometry and weapon selection are validated
+ * separately, before any resources are spent. */
+export function legacySpellRestriction(caster:Combatant,spell:SpellEntry):'rage'|'finisher'|'cannot-act'|'restrained'|undefined{
+ if(hasCondition(caster,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!caster.feats?.some(f=>f.name.toLowerCase()==='moment of clarity'))return 'rage';
+ if(caster.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return 'finisher';
+ if(cannotAct(caster))return 'cannot-act';
+ if(hasCondition(caster,'Restrained')&&(!spell.traits||spell.traits.includes('manipulate')||spell.traits.includes('attack')||spell.isSpellAttack))return 'restrained';
+}
+export function revealSpellCaster(state:Combatant[],casterId:string):Combatant[]{
+ return state.map(c=>c.id===casterId?{...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c);
+}
+export function legacySpellImmunityReason(caster:Combatant,spell:SpellEntry,target:Combatant|null|undefined):'shield'|'sure-strike'|'guidance'|undefined{
+ const name=spell.name.toLowerCase();
+ if(name==='shield'&&hasCondition(caster,'Shield Spell Immunity'))return 'shield';
+ if(['sure strike','true strike'].includes(name)&&hasCondition(caster,'Sure Strike Immunity'))return 'sure-strike';
+ if(name==='guidance'&&(!target||hasCondition(target,'Guidance Immunity')))return 'guidance';
+}
+export function applyRunicWeaponSpell(state:Combatant[],casterId:string,targetId:string,weaponId:string,rank:number):Combatant[]{
+ return state.map(c=>c.id===targetId?{...c,conditions:[...c.conditions.filter(k=>!(k.name==='Runic Weapon'&&k.weaponId===weaponId)),{name:'Runic Weapon',weaponId,value:Math.max(1,rank),durationRounds:10,expiresOnId:casterId,expiresAt:'start'}]}:c);
+}
+export function applyGuidanceSpell(state:Combatant[],casterId:string,targetId:string):Combatant[]{
+ return state.map(c=>c.id===targetId?{...c,conditions:addOrUpdateCondition(addOrUpdateCondition(c.conditions,{name:'Guidance',durationRounds:1,expiresOnId:casterId,expiresAt:'start'}),{name:'Guidance Immunity',durationRounds:600})}:c);
+}
+export function applyInitialSpellAura(state:Combatant[],casterId:string,name:'Bless Aura'|'Bane Aura',round:number,dc?:number,affected?:string[]):Combatant[]{
+ const condition:ConditionInstance=name==='Bane Aura'?{name,durationRounds:10,auraRadiusFt:10,spellDC:dc,affectedIds:affected,expiresAt:'start',sustainedRound:round}:
+  {name,durationRounds:10,auraRadiusFt:15,expiresAt:'start',sustainedRound:round};
+ return state.map(c=>c.id===casterId?{...c,conditions:addOrUpdateCondition(c.conditions,condition)}:c);
+}
+export function applySureStrikeImmunity(state:Combatant[],casterId:string):Combatant[]{
+ return state.map(c=>c.id===casterId?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Sure Strike Immunity',durationRounds:100})}:c);
 }

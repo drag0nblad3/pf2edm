@@ -1,4 +1,4 @@
-import type {SpellEntry} from '../../../types/pf2e';
+import type {SpellEntry,Combatant,SpellcasterProfile} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
 import {resolveCastVariant} from './spellCastVariants';
@@ -59,4 +59,26 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  const variant=resolveCastVariant(plan.spell,selection.actionCost,actor.level);
  if(!variant.ok)return variant;
  return {...plan,spell:variant.spell};
+}
+
+/** Transitional compatibility for direct SpellEntry callers only. An
+ * authoritative selected cast keeps its exclusive resource plan. */
+type LegacyDebit={kind:'selected';resources:Resources}|{kind:'focus'}|{kind:'slot';rank:number;used:number}|{kind:'none'};
+export function planLegacyCastDebit(actor:Combatant,spell:SpellEntry,caster:SpellcasterProfile|undefined,selected?:Resources):LegacyDebit|undefined{
+ if(selected!==undefined)return {kind:'selected',resources:selected};
+ if(spell.isFocus&&!spell.isCantrip)return (actor.focusPointsCurrent??0)>0?{kind:'focus'}:undefined;
+ if(!spell.isCantrip&&!spell.isInnate&&caster){
+  const used=caster.slotsUsed[spell.rank]??0,max=caster.slotsMax[spell.rank]??0;
+  return used<max?{kind:'slot',rank:spell.rank,used}:undefined;
+ }
+ return {kind:'none'};
+}
+export function applyLegacyCastDebit(state:Combatant[],actorId:string,debit:LegacyDebit):Combatant[]{
+ if(debit.kind==='none')return state;
+ return state.map(c=>{
+  if(c.id!==actorId)return c;
+  if(debit.kind==='selected')return {...c,...debit.resources};
+  if(debit.kind==='focus')return {...c,focusPointsCurrent:Math.max(0,(c.focusPointsCurrent??1)-1)};
+  return {...c,spellcasters:c.spellcasters?.map((s,i)=>i===0?{...s,slotsUsed:{...s.slotsUsed,[debit.rank]:debit.used+1}}:s)};
+ });
 }
