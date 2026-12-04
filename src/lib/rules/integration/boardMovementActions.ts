@@ -23,7 +23,7 @@ interface BoardMovementContext {
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
   pushLog: PushLog;
   setMoveMode: (mode: BoardMoveMode) => void;
-  reachableCells: ReadonlyMap<string, { cost: number; passedEnemyId?: string; dropFt?: number }>;
+  reachableCells: ReadonlyMap<string, { cost: number; passedEnemyId?: string; dropFt?: number; path?:readonly string[] }>;
   chargeDraft: ChargePreviewDraft | null;
   boardStrikeGeometry: () => GroundGeometry;
   storedCombatants: Combatant[];
@@ -191,7 +191,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     const riderId = activeCombatant.mountedRiderId;
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
-    setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ));
+    setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ,cellInfo.path));
     playSfx('move');
 
     // Check Arcane Sigil Hazard

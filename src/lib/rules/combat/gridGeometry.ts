@@ -145,3 +145,16 @@ export function defaultAncestrySize(ancestry?:string):CreatureSize{
   if(['centaur','minotaur'].includes(a))return 'Large';
   return 'Medium';
 }
+
+/** Count actual anchor translations, not the number of occupied squares. */
+export function countPathDiagonals(path:readonly string[]):number{
+  let total=0;
+  for(let i=1;i<path.length;i++){
+    const [ax,ay]=path[i-1].split(',').map(Number),[bx,by]=path[i].split(',').map(Number);
+    if(Math.abs(bx-ax)===1&&Math.abs(by-ay)===1)total++;
+  }
+  return total;
+}
+export function diagonalSteps(actor:{diagonalStepsThisTurn?:number}):number{
+  return Number.isSafeInteger(actor.diagonalStepsThisTurn)&&actor.diagonalStepsThisTurn!>=0?actor.diagonalStepsThisTurn!:0;
+}

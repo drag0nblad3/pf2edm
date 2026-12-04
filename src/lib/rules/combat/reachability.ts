@@ -3,7 +3,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { adjustedSpeed } from '../effects/movement';
 import { panacheSpeedBonus } from '../../playerRules';
 import { hasCondition, getConditionValue } from './conditionState';
-import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint } from './gridGeometry';
+import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 import { isWall } from './visibility';
 
 /**
@@ -62,11 +62,12 @@ export function computeReachableCells(
   const maxDropMap = new Map<string, number>();
   const paths = new Map<string, readonly string[]>();
   const startKey = tileKey(actor.x, actor.y);
-  visited.set(stateKey(startKey,0),0);
+  const initialDiagonalCount=diagonalSteps(actor);
+  visited.set(stateKey(startKey,initialDiagonalCount),0);
   bestCost.set(startKey, 0);
 
   const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: 0, path:[startKey], dropFt:0 },
+    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0 },
   ];
 
   const dirs = [

@@ -1,3 +1,4 @@
+import { diagonalSteps } from '../combat/gridGeometry';
 import { SUDDEN_CHARGE, suddenChargeDefinition, createSuddenChargeHandler, type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, quickDrawDefinition, createQuickDrawHandler } from './quickDraw';
@@ -119,7 +120,7 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
     if(typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number')throw Error('Invalid movement delta');
-    const moved=state.map(c=>c.id===actor.id?{...c,x,y,zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:
+    const moved=state.map(c=>c.id===actor.id?{...c,x,y,zFt,diagonalStepsThisTurn:diagonalSteps(c)+Number(c.x!==x&&c.y!==y),conditions:removeCondition(c.conditions,'Taking Cover')}:
       {...c,conditions:c.conditions.filter(k=>!((k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===actor.id))});
     if(actor.side!=='enemy')return moved;
     const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
