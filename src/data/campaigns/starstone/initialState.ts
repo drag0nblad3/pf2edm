@@ -8,6 +8,7 @@ import { INITIAL_SESSION_THREE } from './sessionThree';
 import { INITIAL_SESSION_FOUR } from './sessionFour';
 import { INITIAL_SESSION_FIVE } from './sessionFive';
 import { INITIAL_SESSION_SIX } from './sessionSix';
+import { INITIAL_SESSION_SEVEN } from './sessionSeven';
 import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
 import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
 import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
@@ -138,6 +139,7 @@ export function createInitialCampaignState(): CampaignState {
       INITIAL_SESSION_FOUR,
       INITIAL_SESSION_FIVE,
       INITIAL_SESSION_SIX,
+      INITIAL_SESSION_SEVEN,
     ],
     completedSessions: [],
     activeSessionId: null,

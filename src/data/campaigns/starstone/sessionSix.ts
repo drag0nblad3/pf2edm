@@ -38,7 +38,7 @@ const S6_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_SIX: SessionModule = {
   id: 'session-06-cartographers-reef',
-  schemaVersion: 5,
+  schemaVersion: 6,
   sessionNumber: 6,
   title: 'The Cartographer’s Reef',
   subtitle: 'Act II, Side Story · Coastal Salvage, Salt-Marsh Ecology & Reef Predators (Level 6 → 6.5)',

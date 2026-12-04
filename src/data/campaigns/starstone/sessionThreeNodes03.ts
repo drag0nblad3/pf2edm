@@ -7,7 +7,7 @@ import {
 import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
 import { BONDED_YARD_ENCOUNTER, FOUNDRY_RAID_ENCOUNTER, PIER_AMBUSH_ENCOUNTER, WAREHOUSE_BREACH_ENCOUNTER, VAULT_CLIMAX_ENCOUNTER } from './sessionThreeEncounters';
 
-const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
+const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
 const puddlesBondedYardMap = FUTURE_SESSION_BATTLEMAPS.puddlesBondedYardMap;
 
 export const nodes: Record<string, SessionNode> = {
@@ -46,7 +46,7 @@ export const nodes: Record<string, SessionNode> = {
       type: 'conversation',
       title: 'Ash & Pyrite: The Alkenstar Ledger',
       location: 'The Puddles · Factor’s Office',
-      backdropUrl: puddlesTransferMap,
+      backdropUrl: alkenstarLedgerVaultMap,
       npcId: 's3-overseer-vexen',
       introNarration:
         'You kick the bronze brazier clear and snatch the iron-clasped Alkenstar Ledger out of the embers. Overseer Vexen wipes soot from his cracked mask and stares up with cold amusement.',

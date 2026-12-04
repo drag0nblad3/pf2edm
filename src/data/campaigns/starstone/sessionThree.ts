@@ -54,7 +54,7 @@ const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_THREE: SessionModule = {
   id: 'session-03-alkenstar-ledger',
-  schemaVersion: 10,
+  schemaVersion: 11,
   sessionNumber: 3,
   advancementXp: 1000,
   downtimeDays: 3,

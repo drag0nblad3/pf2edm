@@ -890,10 +890,46 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         xp: 80,
         category: 'accomplishment',
       });
+    } else if (currentNodeId === 'node-s7-slack-tide-deck' && targetId === 'node-s7-outer-ring-approach') {
+      awardXp({
+        id: 'xp-s7-slack-tide-deck',
+        label: 'Slack-Tide Dive Briefing Above Aroden’s Arch (Minor)',
+        xp: 10,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s7-outer-ring-approach' && (targetId === 'node-s7-beacon-patrol' || targetId === 'node-s7-beacon-slipped-past')) {
+      awardXp({
+        id: 'xp-s7-outer-ring-approach',
+        label: 'Aroden’s Arch Outer Signal Ring Approach (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s7-clockwork-sluice-chamber' && targetId === 'node-s7-guardian-solo-boss') {
+      awardXp({
+        id: 'xp-s7-gearworks-airlock',
+        label: 'Pressurized Gearworks Airlock Breached (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s7-arch-resolution' && targetId === 'node-s7-downtime') {
+      awardXp({
+        id: 'xp-s7-arch-resolution',
+        label: 'Aroden’s Arch Stabilized & Escadar Trail Secured (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s7-downtime' && targetId === 'node-s7-debrief') {
+      awardXp({
+        id: 'xp-s7-chronicle-closed',
+        label: 'The Sunken Beacon of Aroden’s Arch Closed (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
     } else if (
       currentNodeId === 'node-s5-customs-walkin' ||
       currentNodeId === 'node-s5-cove-slipped-past' ||
-      currentNodeId === 'node-s6-marsh-slipped-past'
+      currentNodeId === 'node-s6-marsh-slipped-past' ||
+      currentNodeId === 'node-s7-beacon-slipped-past'
     ) {
       // Bypass exploration rooms already awarded 80 XP on alternateRoutes entry
     } else if (session.sessionNumber > 1 && currentNode) {

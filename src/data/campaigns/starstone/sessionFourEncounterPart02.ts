@@ -9,7 +9,51 @@ import {
   FUTURE_SESSION_BATTLEMAPS,
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
-import { cairnlandsWatchroadMap, buildCairnlandsWatchroadFlipMatTiles } from './sessionFourEncounterPart01';
+import { cairnlandsWatchfortBreachMap } from './sessionFourEncounterPart01';
+
+function buildCairnlandsWatchfortBreachFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+  // North bastion rampart & shattered gate
+  for (let x = 1; x <= 22; x++) {
+    for (let y = 3; y <= 6; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Watch-Fort North Rampart' });
+    }
+  }
+  // West & East bastion curtain walls and corner watchtowers
+  for (let y = 7; y <= 25; y++) {
+    for (let x = 1; x <= 4; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'West Bastion Wall' });
+    }
+    for (let x = 19; x <= 22; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'East Bastion Wall' });
+    }
+  }
+  // South curtain wall flanks leaving central breach open (x=9..15)
+  for (const sx of [5, 6, 7, 8, 16, 17, 18]) {
+    for (let y = 23; y <= 25; y++) {
+      add({ x: sx, y, terrain: 'wall', blocksLight: true, label: 'Breached South Rampart' });
+    }
+  }
+  // Shattered masonry rubble choking the southern breach (Difficult Terrain)
+  for (let x = 9; x <= 15; x++) {
+    for (let y = 23; y <= 26; y++) {
+      add({ x, y, terrain: 'difficult', elevationFt: 0, label: 'South Breach Masonry Rubble' });
+    }
+  }
+  // Timber demolitionist barricades & banded powder kegs (Low Cover +2 AC)
+  for (let x = 8; x <= 16; x++) {
+    add({ x, y: 19, terrain: 'cover', blocksLight: false, label: 'Demolitionist Timber Barricade' });
+    add({ x, y: 20, terrain: 'cover', blocksLight: false, label: 'Banded Pyrite Kegs & Barricade' });
+  }
+  return tiles;
+}
 
 export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s4-watchfort-breach',
@@ -18,17 +62,23 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
   severity: 'Severe',
   xpReward: 120,
   description:
-    'South of the humming brass stake rises a roofless First Age watch-fort bastion. An Aspis demolitionist in a smoked-glass respirator braces pyrite charges along the curtain wall, flanked by a snarling clockwork siege-hound and a Cairnlands crossbow spotter.',
+    'South of the humming brass stake rises a roofless First Age watch-fort bastion. An Aspis demolitionist in a smoked-glass respirator braces pyrite charges behind timber barricades across the courtyard, flanked by a snarling clockwork siege-hound and a Cairnlands crossbow spotter.',
   gridWidth: 24,
   gridHeight: 32,
-  ambientLight: 'bright',
-  backgroundMapUrl: cairnlandsWatchroadMap,
-  terrainTiles: buildCairnlandsWatchroadFlipMatTiles(),
+  ambientLight: 'dim',
+  lightSources: [
+    { id: 'wf-b1', x: 7, y: 11, brightRadiusFt: 20, dimRadiusFt: 35, label: 'NW Courtyard Brazier' },
+    { id: 'wf-b2', x: 17, y: 11, brightRadiusFt: 20, dimRadiusFt: 35, label: 'NE Courtyard Brazier' },
+    { id: 'wf-b3', x: 7, y: 19, brightRadiusFt: 20, dimRadiusFt: 35, label: 'SW Barricade Brazier' },
+    { id: 'wf-b4', x: 17, y: 19, brightRadiusFt: 20, dimRadiusFt: 35, label: 'SE Barricade Brazier' },
+  ],
+  backgroundMapUrl: cairnlandsWatchfortBreachMap,
+  terrainTiles: buildCairnlandsWatchfortBreachFlipMatTiles(),
   pcSpawns: [
-    { x: 9, y: 22 },
-    { x: 10, y: 22 },
-    { x: 9, y: 24 },
-    { x: 10, y: 24 },
+    { x: 10, y: 28 },
+    { x: 11, y: 28 },
+    { x: 12, y: 28 },
+    { x: 13, y: 28 },
   ],
   flagEffects: [
     {
@@ -137,8 +187,8 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
       recallKnowledgeSkills: ['society', 'crafting'],
       falseRecallFact: 'Smog-Ward demolitionists carry volatile packs that explode automatically whenever they take bludgeoning damage.',
       tactics: 'ranged_skirmisher',
-      spawnX: 17,
-      spawnY: 25,
+      spawnX: 12,
+      spawnY: 14,
       tokenColor: '#B45309',
       portraitUrl: FULLBODY_TOKEN_ASSETS.smogAlchemist,
     },
@@ -191,8 +241,8 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
       recallKnowledgeSkills: ['arcana', 'crafting'],
       falseRecallFact: 'Clockwork siege-hounds are weakest to piercing arrows aimed through their iron ribcages.',
       tactics: 'melee_flanker',
-      spawnX: 16,
-      spawnY: 20,
+      spawnX: 11,
+      spawnY: 17,
       tokenColor: '#991B1B',
       portraitUrl: FULLBODY_TOKEN_ASSETS.siegeHound,
     },
@@ -248,8 +298,8 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
       recallKnowledgeSkills: ['society', 'survival'],
       falseRecallFact: 'Cairnlands spotters carry magical Truesight goggles that ignore all cover and concealment.',
       tactics: 'ranged_skirmisher',
-      spawnX: 20,
-      spawnY: 24,
+      spawnX: 16,
+      spawnY: 15,
       tokenColor: '#475569',
       portraitUrl: FULLBODY_TOKEN_ASSETS.aspisCrossbowman,
       conditionalFlag: 's4_relay_hound_caught',

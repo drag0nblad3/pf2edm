@@ -9,6 +9,65 @@ import { instantiateCreature } from '../../../lib/bestiary';
 import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
 import { precipiceTownhouseMap, buildPrecipiceTownhouseFlipMatTiles } from './sessionTwoEncounterPart01';
 
+const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
+
+function buildAbsalomFloodedCellarFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+  // Outer stone cellar masonry walls
+  for (let x = 0; x < 24; x++) {
+    add({ x, y: 0, terrain: 'wall', blocksLight: true, label: 'Cellar Masonry Wall' });
+    add({ x, y: 1, terrain: 'wall', blocksLight: true, label: 'Cellar Masonry Wall' });
+    add({ x, y: 31, terrain: 'wall', blocksLight: true, label: 'Cellar Masonry Wall' });
+  }
+  for (let y = 2; y < 31; y++) {
+    add({ x: 0, y, terrain: 'wall', blocksLight: true, label: 'Cellar Masonry Wall' });
+    add({ x: 23, y, terrain: 'wall', blocksLight: true, label: 'Cellar Masonry Wall' });
+  }
+  // SW sealed masonry corner beside astrolabe vault
+  for (let x = 8; x <= 10; x++) {
+    for (let y = 26; y <= 30; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Vault Foundation Wall' });
+    }
+  }
+  // Stacked floating crates & wine racks (Low Cover +2 AC)
+  for (const [cx, cy] of [
+    [7, 11], [8, 11], [9, 11], [7, 12], [8, 12],
+    [15, 10], [16, 10], [17, 11], [16, 11],
+    [5, 16], [6, 17],
+  ] as Array<[number, number]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label: 'Waterlogged Wine Racks & Crates' });
+  }
+  // Flooded cellar channels (-2.5 ft water)
+  for (let x = 2; x <= 9; x++) {
+    for (let y = 4; y <= 6; y++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Flooded North Cellar Basin' });
+    }
+  }
+  for (let x = 14; x <= 21; x++) {
+    for (let y = 4; y <= 6; y++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Flooded North Cellar Basin' });
+    }
+  }
+  for (let x = 8; x <= 14; x++) {
+    for (let y = 15; y <= 21; y++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Deep Cellar Sump' });
+    }
+  }
+  for (let x = 18; x <= 21; x++) {
+    for (let y = 10; y <= 17; y++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Flooded East Alcove' });
+    }
+  }
+  return tiles;
+}
+
 const RAW_TOWNHOUSE_UPPER_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s2-townhouse-upper',
   title: 'Risen Watch of House Vaelen',
@@ -79,18 +138,18 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'dark',
   lightSources: [
-    { id: 'cl-s1', x: 10, y: 16, brightRadiusFt: 10, dimRadiusFt: 25, label: 'Stairwell Sconce' },
-    { id: 'cl-s2', x: 20, y: 17, brightRadiusFt: 15, dimRadiusFt: 30, label: 'East Cellar Sconce' },
-    { id: 'cl-emerald', x: 16, y: 22, brightRadiusFt: 20, dimRadiusFt: 35, label: 'Haunted Emerald Lantern' },
+    { id: 'cl-s1', x: 11, y: 4, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Stairwell Sconce' },
+    { id: 'cl-s2', x: 16, y: 19, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Vault Archway Lanterns' },
+    { id: 'cl-emerald', x: 16, y: 23, brightRadiusFt: 20, dimRadiusFt: 35, label: 'Haunted Emerald Lantern' },
   ],
   darknessZones: [],
-  backgroundMapUrl: precipiceTownhouseMap,
-  terrainTiles: buildPrecipiceTownhouseFlipMatTiles(),
+  backgroundMapUrl: absalomFloodedCellarMap,
+  terrainTiles: buildAbsalomFloodedCellarFlipMatTiles(),
   pcSpawns: [
-    { x: 12, y: 14 },
-    { x: 13, y: 14 },
-    { x: 12, y: 15 },
-    { x: 13, y: 15 },
+    { x: 10, y: 7 },
+    { x: 11, y: 7 },
+    { x: 12, y: 7 },
+    { x: 13, y: 7 },
   ],
   lootDrops: [
     { name: '+1 Silvered Dagger (Potency Rune)', gpValue: 35, description: 'Etched with a clean +1 weapon potency rune; bypasses spectral defenses.' },
@@ -264,8 +323,8 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       falseRecallFact: 'This infiltrator is actually an illusory projection and cannot be harmed until the emerald lantern is smashed.',
       tactics: 'melee_flanker',
       spawnX: 15,
-      spawnY: 19,
-      spawnElevationFt: -2.5,
+      spawnY: 20,
+      spawnElevationFt: 0,
       tokenColor: '#6D28D9',
     },
 
@@ -304,9 +363,9 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       recallKnowledgeSkills: ['nature'],
       falseRecallFact: 'Flooded-cellar rats are actually shapechanged imps resistant to all non-silver weapons.',
       tactics: 'melee_flanker',
-      spawnX: 19,
-      spawnY: 18,
-      spawnElevationFt: -2.5,
+      spawnX: 16,
+      spawnY: 17,
+      spawnElevationFt: 0,
       tokenColor: '#8A6240',
       conditionalFlag: 's2_cutthroat_caught',
       spawnOnlyIfFlag: false,

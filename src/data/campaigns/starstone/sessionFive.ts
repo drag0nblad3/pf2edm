@@ -49,7 +49,7 @@ const S5_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FIVE: SessionModule = {
   id: 'session-05-shadows-over-diobel',
-  schemaVersion: 5,
+  schemaVersion: 6,
   sessionNumber: 5,
   title: 'Shadows Over Diobel',
   subtitle: 'Act II, Chapter 1 · Maritime Intrigue, Smuggler Coves & Naval Boarding (Level 5 → 6)',

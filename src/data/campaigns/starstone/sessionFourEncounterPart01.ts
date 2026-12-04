@@ -13,7 +13,66 @@ import { instantiateCreature } from '../../../lib/bestiary';
 
 export const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap;
 export const cairnlandsWolfGullyMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWolfGullyMap;
+export const bonekeepRaiderCampMap = FUTURE_SESSION_BATTLEMAPS.bonekeepRaiderCampMap;
+export const cairnlandsWatchfortBreachMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchfortBreachMap;
 const cairnlandsWagonCampMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWagonCampMap;
+
+function buildBonekeepRaiderCampFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+  // Ruined Bonekeep perimeter curtain walls (gate opening x=10..14, y=19..20)
+  for (let x = 5; x <= 19; x++) {
+    add({ x, y: 5, terrain: 'wall', blocksLight: true, label: 'Ruined Curtain Wall' });
+    add({ x, y: 6, terrain: 'wall', blocksLight: true, label: 'Ruined Curtain Wall' });
+  }
+  for (let y = 7; y <= 18; y++) {
+    add({ x: 2, y, terrain: 'wall', blocksLight: true, label: 'Ruined Curtain Wall' });
+    add({ x: 3, y, terrain: 'wall', blocksLight: true, label: 'Ruined Curtain Wall' });
+    add({ x: 20, y, terrain: 'wall', blocksLight: true, label: 'Ruined Curtain Wall' });
+    add({ x: 21, y, terrain: 'wall', blocksLight: true, label: 'Ruined Curtain Wall' });
+  }
+  for (const sx of [4, 5, 6, 7, 8, 9, 15, 16, 17, 18, 19]) {
+    add({ x: sx, y: 19, terrain: 'wall', blocksLight: true, label: 'Broken Gatehouse Wall' });
+    add({ x: sx, y: 20, terrain: 'wall', blocksLight: true, label: 'Broken Gatehouse Wall' });
+  }
+  // Central Campfire Pit
+  add({
+    x: 12,
+    y: 12,
+    terrain: 'hazard',
+    hazardDC: 17,
+    hazardDamage: '1d6 fire',
+    label: 'Raider Campfire Pit',
+  });
+  // Wooden Barricades, Crates & Patchwork Tents (Low Cover +2 AC)
+  for (const [cx, cy, label] of [
+    [8, 13, 'Wooden Barricade & Crates'], [9, 13, 'Wooden Barricade & Crates'],
+    [8, 14, 'Wooden Barricade & Crates'], [9, 14, 'Wooden Barricade & Crates'],
+    [8, 15, 'Wooden Barricade & Crates'], [9, 15, 'Wooden Barricade & Crates'],
+    [15, 13, 'Wooden Barricade & Crates'], [16, 13, 'Wooden Barricade & Crates'],
+    [15, 14, 'Wooden Barricade & Crates'], [16, 14, 'Wooden Barricade & Crates'],
+    [15, 15, 'Wooden Barricade & Crates'], [16, 15, 'Wooden Barricade & Crates'],
+    [5, 9, 'Raider Canvas Tent'], [6, 9, 'Raider Canvas Tent'], [6, 10, 'Raider Canvas Tent'],
+    [17, 9, 'Raider Canvas Tent'], [18, 9, 'Raider Canvas Tent'], [17, 10, 'Raider Canvas Tent'],
+    [7, 16, 'Raider Canvas Tent'], [8, 17, 'Raider Canvas Tent'],
+    [16, 16, 'Raider Canvas Tent'], [17, 17, 'Raider Canvas Tent'],
+  ] as Array<[number, number, string]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label });
+  }
+  // Southern scree boulders (Difficult Terrain)
+  for (const [rx, ry] of [
+    [6, 22], [7, 22], [8, 22], [16, 23], [17, 23], [5, 25], [18, 26],
+  ] as Array<[number, number]>) {
+    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Loose Cairnlands Scree' });
+  }
+  return tiles;
+}
 
 /**
  * 24x32 (3:4 portrait) Northern Cairnlands Watch-Road, Overturned Caravan & Brass Survey Watch-Fort Flip-Mat.
@@ -160,14 +219,17 @@ export const RAW_RAIDER_CAMP_ENCOUNTER: CombatEncounterData = {
     'Smoke curls behind the shattered watch-tower off the Bonekeep Watch-Road. A scarred Cairnlands raider chief and a full seven-raider scavenger warband are dividing stolen pilgrim tack and brass survey canisters beside a staked pack-canvas!',
   gridWidth: 24,
   gridHeight: 32,
-  ambientLight: 'bright',
-  backgroundMapUrl: cairnlandsWatchroadMap,
-  terrainTiles: buildCairnlandsWatchroadFlipMatTiles(),
+  ambientLight: 'dim',
+  lightSources: [
+    { id: 'rc-fire', x: 12, y: 12, brightRadiusFt: 25, dimRadiusFt: 45, label: 'Raider Campfire Pit' },
+  ],
+  backgroundMapUrl: bonekeepRaiderCampMap,
+  terrainTiles: buildBonekeepRaiderCampFlipMatTiles(),
   pcSpawns: [
-    { x: 8, y: 2 },
-    { x: 9, y: 2 },
-    { x: 10, y: 2 },
-    { x: 11, y: 2 },
+    { x: 10, y: 26 },
+    { x: 11, y: 26 },
+    { x: 12, y: 26 },
+    { x: 13, y: 26 },
   ],
   flagEffects: [
     {
@@ -225,14 +287,14 @@ export const RAW_RAIDER_CAMP_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-npc-core:FBq4bqtKUBpJUCMU',id:'s4-raider-chief',name:'Cairnlands Raider Chief',spawnX:17,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#991B1B'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-1',name:'Bonekeep Scavenger (West)',spawnX:15,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#B45309'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-2',name:'Bonekeep Scavenger (East)',spawnX:19,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisFireSapper,tokenColor:'#B45309'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-3',name:'Bonekeep Scavenger (South)',spawnX:16,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#B45309'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-4',name:'Cairnlands Orc Scrapper (North)',spawnX:18,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#A16207'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-5',name:'Bonekeep Camp Lookout (East)',spawnX:20,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#B45309',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-6',name:'Cairnlands Orc Scrapper (Road)',spawnX:11,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#A16207',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-7',name:'Cairnlands Orc Scrapper (Flank)',spawnX:12,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#A16207',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:FBq4bqtKUBpJUCMU',id:'s4-raider-chief',name:'Cairnlands Raider Chief',spawnX:12,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#991B1B'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-1',name:'Bonekeep Scavenger (West)',spawnX:10,spawnY:11,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#B45309'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-2',name:'Bonekeep Scavenger (East)',spawnX:14,spawnY:11,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisFireSapper,tokenColor:'#B45309'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-3',name:'Bonekeep Scavenger (South)',spawnX:11,spawnY:14,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#B45309'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-4',name:'Cairnlands Orc Scrapper (North)',spawnX:13,spawnY:14,portraitUrl:FULLBODY_TOKEN_ASSETS.orcBrute,tokenColor:'#A16207'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-5',name:'Bonekeep Camp Lookout (East)',spawnX:12,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#B45309',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-6',name:'Cairnlands Orc Scrapper (Road)',spawnX:11,spawnY:21,portraitUrl:FULLBODY_TOKEN_ASSETS.orcBrute,tokenColor:'#A16207',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-7',name:'Cairnlands Orc Scrapper (Flank)',spawnX:14,spawnY:21,portraitUrl:FULLBODY_TOKEN_ASSETS.orcBrute,tokenColor:'#A16207',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
   ],
 };
 

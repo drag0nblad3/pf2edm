@@ -129,6 +129,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Rewards Azlanti rubric rubbings from Kreighton Shaine and Tessa Vane’s archival ciphers.',
         ],
+        linkedSessionId: 'session-07-sunken-beacon',
       },
       {
         chapterNumber: 8,
