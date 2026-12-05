@@ -350,10 +350,12 @@ export function parsePathbuilderJson(
   if (options?.auditEquipmentWealth !== false) {
     const gearAudit = estimatePathbuilderGearValueGp(build);
     const expectedGp = getExpectedWealthGp(level);
+    const valuationComplete = gearAudit.unresolvedItems.length === 0;
+    if (!valuationComplete) report.warnings.push('Equipment valuation incomplete; wealth reset not inferred from partial prices. Review: '+gearAudit.unresolvedItems.join(', '));
     const overBudget =
-      gearAudit.totalGp > expectedGp * 1.5 || gearAudit.hasOverLevelRunesFor(level);
+      (valuationComplete && gearAudit.totalGp > expectedGp * 1.5) || gearAudit.hasOverLevelRunesFor(level);
     const underBudget =
-      level >= 2 &&
+      valuationComplete && level >= 2 &&
       gearAudit.totalGp < expectedGp * 0.25 &&
       consumables.length === 0;
 
