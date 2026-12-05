@@ -224,7 +224,8 @@
     "testCandidate": "tests/integration-early-witch.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/witchHexEffects.ts: shared debit",
-      "src/lib/rules/integration/boardSpellEntry.ts: fixed aura benefit"
+      "src/lib/rules/integration/boardSpellEntry.ts: fixed aura benefit",
+      "src/components/TacticalCombatBoard.tsx: generic action plan and spell-only free Sustain selection"
     ]
   },
   {
@@ -541,7 +542,10 @@
       "src/lib/rules/integration/spellSaveOutcomes.ts: validate and materialize declared sustain clock",
       "src/lib/rules/integration/witchHexEffects.ts: same unique source selection and renewal for Sustain and Cackle",
       "src/components/TacticalCombatBoard.tsx: source-defined Witch sustain choices and canonical action payment",
-      "src/lib/rules/integration/combatSustain.ts: application-specific renewal and source-bound clock"
+      "src/lib/rules/integration/combatSustain.ts: application-specific renewal and source-bound clock",
+      "src/lib/rules/effects/durations.ts: canonical condition clock",
+      "src/lib/rules/integration/combatSustain.ts: whole-cast renewal by source and application",
+      "src/lib/rules/integration/bardHymn.ts: shared clock for duration plus source-adapter benefit"
     ]
   },
   {
@@ -811,6 +815,18 @@
     "testCandidate": "tests/rules-effects-lifecycle.test.ts"
   },
   {
+    "id": "effect.inactive-owner-duration",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatTurnSettlement.ts",
+      "symbol": "advanceInactiveTurnDurations"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: skipped defeated initiative slots"
+    ]
+  },
+  {
     "id": "effect.summon-sustain",
     "stage": "integrated",
     "implementation": {
@@ -821,6 +837,19 @@
     "integrationEvidence": [
       "src/components/TacticalCombatBoard.tsx: summon sustain",
       "src/lib/rules/integration/boardTurnLifecycle.ts: summon lifetime"
+    ]
+  },
+  {
+    "id": "effect.sustain-application",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "refreshSustainApplication"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/witchHexEffects.ts: Cackle renews entire spell application",
+      "src/components/TacticalCombatBoard.tsx: one choice per cast application"
     ]
   },
   {
@@ -1251,6 +1280,18 @@
     ]
   },
   {
+    "id": "vitality.knockout-initiative",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "shiftKnockedOutInitiative"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: first lethal or nonlethal primary-PC knockout"
+    ]
+  },
+  {
     "id": "vitality.recovery",
     "stage": "integrated",
     "implementation": {
@@ -1285,7 +1326,9 @@
     "integrationEvidence": [
       "src/lib/rules/integration/combatHealing.ts: shared cap",
       "src/lib/rules/integration/combatDamage.ts: massive damage threshold",
-      "src/lib/rules/integration/combatConditionGrants.ts: linked condition settlement"
+      "src/lib/rules/integration/combatConditionGrants.ts: linked condition settlement",
+      "src/lib/rules/integration/combatDamage.ts: active shared current HP baseline",
+      "src/lib/rules/integration/combatHealing.ts: same active shared current HP baseline"
     ]
   }
 ]
