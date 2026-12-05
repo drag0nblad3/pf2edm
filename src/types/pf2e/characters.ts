@@ -173,6 +173,8 @@ export interface ExternalRuleRequest {
   tradition?: SpellEntry['tradition'];
   requestedAt: string;
 }
+export type WizardThesis = 'Experimental Spellshaping' | 'Improved Familiar Attunement' | 'Spell Blending' | 'Spell Substitution' | 'Staff Nexus';
+
 export interface CharacterSheet {
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
@@ -188,6 +190,7 @@ export interface CharacterSheet {
   background: string;
   className: string;
   subclass?: string;
+  wizardThesis?: WizardThesis;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
   fighterWeaponGroup?: WeaponGroup;
   /** Inert builder selection hints; never sufficient to authorize a compiled rule. */

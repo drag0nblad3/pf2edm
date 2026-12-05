@@ -17,6 +17,8 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { cantripExpansionBonus } from '../lib/spellcasting';
+import { WIZARD_THESES, EXPERIMENTAL_SPELLSHAPE_FEATS, wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
+import type {WizardThesis} from '../types/pf2e';
 import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
 import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
@@ -300,6 +302,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(draft.className==='Wizard'&&(!draft.wizardThesis||draft.wizardThesis==='Experimental Spellshaping'&&!wizardThesisFeatGrant('Wizard',draft.wizardThesis,draft.wizardExperimentalFeat))){setFeatError('Choose an arcane thesis and its required feat.');setStep(2);return;}
+    if(draft.className==='Wizard'&&slotAudit.unmatched.length){setFeatError('No eligible wizard class feat slot for: '+slotAudit.unmatched.join(', '));setStep(3);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
@@ -562,6 +566,34 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <p className="text-xs text-[#B4BAC6]">
                 {selectedClass.roleSummary}
               </p>
+
+              {selectedClass.name==='Wizard'&&(
+                <div className="space-y-2 border-t border-white/10 pt-2">
+                  <label className="block text-xs font-medium text-[#B4BAC6]">Arcane thesis
+                    <select value={draft.wizardThesis??''} onChange={e=>{
+                      const wizardThesis=(e.target.value||undefined) as WizardThesis|undefined;
+                      const wizardExperimentalFeat=wizardThesis==='Experimental Spellshaping'?'Reach Spell':undefined;
+                      const grant=wizardThesisFeatGrant('Wizard',wizardThesis,wizardExperimentalFeat);
+                      setDraft(prev=>({...prev,wizardThesis,wizardExperimentalFeat,
+                        selectedFeats:prev.selectedFeats.filter(n=>n!==grant),
+                        ...(wizardThesis==='Improved Familiar Attunement'?{attachCompanion:true,companionKind:'familiar' as const}:{})}));
+                    }} className="block w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-sm">
+                      <option value="">Choose a thesis</option>
+                      {WIZARD_THESES.map(n=><option key={n}>{n}</option>)}
+                    </select>
+                  </label>
+                  {draft.wizardThesis==='Experimental Spellshaping'&&(
+                    <label className="block text-xs text-[#B4BAC6]">Bonus 1st-level spellshape feat
+                      <select value={draft.wizardExperimentalFeat??''} onChange={e=>setDraft(prev=>({...prev,wizardExperimentalFeat:e.target.value,selectedFeats:prev.selectedFeats.filter(n=>n!==e.target.value)}))}
+                        className="block w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-sm">
+                        {EXPERIMENTAL_SPELLSHAPE_FEATS.map(n=><option key={n}>{n}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {draft.wizardThesis==='Improved Familiar Attunement'&&<p className="text-[11px] text-[#9CA3AF]">Grants Familiar without a class feat slot and one additional familiar ability. Drain Familiar replaces Drain Bonded Item.</p>}
+                  {['Spell Blending','Spell Substitution','Staff Nexus'].includes(draft.wizardThesis??'')&&<p className="text-[11px] text-[#9CA3AF]">Thesis is recorded; unsupported preparation or staff effects require manual adjudication.</p>}
+                </div>
+              )}
 
               {/* Remastered Attribute Boost Matrix */}
               <div className="space-y-3 pt-2 border-t border-white/10">

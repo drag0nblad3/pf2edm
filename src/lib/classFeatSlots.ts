@@ -1,8 +1,9 @@
+import { wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
 export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' }
-export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[] }
+export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[]; wizardThesis?:string; wizardExperimentalFeat?:string }
 /** Explicit native builder option mapping, not an import-name inference or
  * authorization to restore a saved provider. Only the reviewed first-doctrine
  * Shield Block route is represented; its other rules remain separate. */
@@ -62,6 +63,8 @@ export function classFeatSlots(d: ClassFeatSelection): ClassFeatSlot[] {
  */
 export function auditClassFeatSlots(d: ClassFeatSelection) {
   const grants = new Set(subclassFeatGrants(d.className,d.subclassName).map(canonicalFeatName));
+  const thesisGrant=wizardThesisFeatGrant(d.className,d.wizardThesis,d.wizardExperimentalFeat);
+  if(thesisGrant)grants.add(canonicalFeatName(thesisGrant));
   const slots = classFeatSlots(d);
   const choices = d.selectedFeats.flatMap((name,index)=>{
     const f=lookupCompendiumFeat(name);

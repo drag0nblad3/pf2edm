@@ -27,6 +27,8 @@ import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
+import type { WizardThesis } from '../types/pf2e';
 import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -56,6 +58,8 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  wizardThesis?: WizardThesis;
+  wizardExperimentalFeat?: string;
   keyAbility: AttributeKey;
   freeBoostsLvl1: AttributeKey[];
   freeBoostsLvl5: AttributeKey[];
@@ -190,6 +194,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     backgroundFreeBoost: bgFree,
     className: cls.name,
     subclassName: cls.subclasses[0],
+    ...(cls.name==='Wizard'?{wizardThesis:'Spell Substitution' as const}:{}),
     keyAbility: key,
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
@@ -233,6 +238,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
+  const wizardThesis=wizardThesisChoice(cls.name,draft.wizardThesis);
+  const thesisGrant=wizardThesisFeatGrant(cls.name,wizardThesis,draft.wizardExperimentalFeat);
 
   const vision: VisionType = heritage.visionOverride ?? anc.vision;
 
@@ -265,6 +272,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
+  if(thesisGrant)addFeat(thesisGrant,'Feature',1,'Thesis grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
@@ -279,8 +287,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if(kind==='general'&&!assigned)continue;
+    if(cls.name==='Wizard'&&kind==='class'&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
+  if(cls.name==='Wizard'&&feats.some(f=>f.name==='Spellbook Prodigy'&&f.slot))
+    addFeat('Magical Shorthand','Skill',1,'Spellbook Prodigy grant');
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
     .slice(0, Math.floor(lvl / 2))
@@ -495,7 +506,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
-  if (draft.attachCompanion) {
+  if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
+    companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
+  }else if (draft.attachCompanion&&cls.name!=='Wizard') {
     if (draft.companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
       const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
@@ -552,6 +565,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const specials: string[] = [
     ...(draft.subclassName ? [draft.subclassName] : []),
+    ...(wizardThesis?[wizardThesis]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
@@ -570,6 +584,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    wizardThesis,
     fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
     generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
     level: lvl,
