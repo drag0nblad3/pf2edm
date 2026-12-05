@@ -42,11 +42,11 @@ export function addOrUpdateCondition(
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
-    (!['Clinging Ice','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name)||c.sourceId===incoming.sourceId);
+    (!['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name)||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
-  if (existing && !['Clinging Ice','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
+  if (existing && !['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
       value: Math.max(existing.value, effectiveValue),

@@ -230,6 +230,13 @@ export function resolveSpellEntry(
   if(isFocus&&norm==='needle of vengeance'){
     return {...base,actions:1,targetType:'utility',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Choose a protected creature; hostile actions against it trigger a save.'};
   }
+  if (isFocus&&norm==='evil eye') {
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','curse','hex','manipulate','witch'],description:compendiumHit?.d??'Sickened on a failed Will save; sustaining maintains the recovery restriction while the caster can see the target.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},
+      failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:1},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
+  }
   if (norm === 'evil eye') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Sickened', value: 1, onSuccess: false }, description: 'Hex cantrip: Will save or Sickened 1 (Sickened 2 on Critical Failure).' };
   }

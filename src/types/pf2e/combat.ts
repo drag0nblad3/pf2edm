@@ -81,6 +81,7 @@ export type ConditionName =
   | 'Enlarged'
   | 'Shrunken'
   | 'Clinging Ice'
+  | 'Evil Eye'
   | 'Stoke the Heart'
   | 'Life Boost'
   | 'Familiar Luck Bonus'

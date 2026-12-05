@@ -174,3 +174,33 @@ assert.deepEqual(mitigated.state[1].resistances,[]);
 const followup=applyCombatDamage(mitigated.state,{targetId:phaseFam.id,rawDamage:3,damageType:'fire'},phaseWitch.id,()=>20);
 assert.equal(followup.damage,3);
 console.log('Phase Familiar range, reaction resource and triggering damage regressions passed');
+
+
+import {evilEyeSickenedFloor} from '../src/lib/rules/integration/witchHexEffects';
+import {applySpellOutcomeConditions} from '../src/lib/rules/integration/spellSaveOutcomes';
+const eye=resolveSpellEntry('Evil Eye',0,'occult',3,true);
+assert.equal(validateSpellSaveOutcomes(eye,3),undefined);
+for(const [degree,sick] of [['criticalSuccess',0],['success',0],['failure',1],['criticalFailure',2]] as const){
+ const outcome=resolveSpellSaveOutcome(eye,degree,[],{casterId:witch.id,casterLevel:3,targetId:foe.id});
+ assert.equal(outcome.conditions.find(c=>c.name==='Sickened')?.value??0,sick);
+ assert.equal(outcome.conditions.some(c=>c.name==='Evil Eye'),sick>0);
+ const marker=outcome.conditions.find(c=>c.name==='Evil Eye');
+ if(marker){assert.equal(marker.sourceId,witch.id);assert.equal(marker.hexSustainRemaining,10);}
+}
+const eyeOut=resolveSpellSaveOutcome(eye,'criticalFailure',[],{casterId:witch.id,casterLevel:3,targetId:foe.id});
+const eyeTarget=applySpellOutcomeConditions({...foe,conditions:[]},eyeOut.conditions);
+const eyeState=[{...witch,conditions:[],actionsRemaining:3},eyeTarget];
+assert.equal(evilEyeSickenedFloor(eyeState,foe.id,()=>true),1);
+assert.equal(evilEyeSickenedFloor(eyeState,foe.id,()=>false),0);
+assert.equal(evilEyeSickenedFloor([{...eyeState[0],conditions:[{name:'Blinded'}]},eyeTarget],foe.id,()=>true),0);
+assert.equal(applySpellOutcomeConditions({...foe,conditions:[],immunities:['sickened']},eyeOut.conditions).conditions.length,0);
+let eyeNext=tickConditionDurations(eyeState,[witch.id],'end').combatants;
+eyeNext=tickConditionDurations(eyeNext,[witch.id],'start').combatants;
+assert.ok(sustainHexChoices(eyeNext,witch.id).some(c=>c.name==='Evil Eye'));
+const eyeSustained=planSustainHex(eyeNext,witch.id,witch.id,foe.id,'Evil Eye');
+assert.ok(eyeSustained);
+assert.equal(eyeSustained[0].actionsRemaining,2);
+const eyeExpired=tickConditionDurations(eyeNext,[witch.id],'end').combatants;
+assert.equal(evilEyeSickenedFloor(eyeExpired,foe.id,()=>true),0);
+assert.equal(eyeExpired[1].conditions.find(c=>c.name==='Sickened')?.value,2);
+console.log('Evil Eye four-degree, separate condition lifetime and vision-floor regressions passed');
