@@ -86,3 +86,17 @@ assert.deepEqual(spellTargetCount(resolveSpellEntry('Fear', 3, 'arcane', 5)), { 
 assert.equal(resolveSpellEntry('Slow', 3, 'arcane', 5).targetType, 'singleEnemy');
 assert.deepEqual(spellTargetCount(resolveSpellEntry('Slow', 6, 'arcane', 11)), { min: 1, max: 10 });
 console.log('Heightened Fear and Slow targets passed');
+
+import { heritageSeekModifiers } from '../src/lib/ancestryHeritageRules';
+import { keenEyesTargetDC } from '../src/lib/rules/integration/keenEyes';
+// Whisper Elf and Sensate Gnome senses.
+const whisper = { side: 'pc', sourceCharacterId: 'e', playerAncestry: 'Elf', playerHeritage: 'Whisper Elf', conditions: [] } as unknown as Combatant;
+assert.equal(keenEyesTargetDC(whisper, 11), 9);
+assert.equal(keenEyesTargetDC(whisper, 5), 3);
+assert.equal(keenEyesTargetDC({ ...whisper, conditions: [{ name: 'Deafened' }] } as Combatant, 11), 11);
+assert.equal(heritageSeekModifiers(whisper, 30, 'hidden')[0]?.value, 2);
+assert.equal(heritageSeekModifiers(whisper, 35, 'hidden').length, 0);
+const sensate = { ...whisper, playerAncestry: 'Gnome', playerHeritage: 'Sensate Gnome' } as Combatant;
+assert.equal(heritageSeekModifiers(sensate, 20, 'undetected')[0]?.value, 2);
+assert.equal(heritageSeekModifiers(sensate, 20, 'hidden').length, 0);
+console.log('Whisper Elf and Sensate Gnome passed');

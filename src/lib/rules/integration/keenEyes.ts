@@ -1,5 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
+import {whisperElfHears} from '../../ancestryHeritageRules';
 
 export const streetWatcherRootId='pathfinder-monster-core:FWLTPQZzrVsokXHb';
 const keenEyesText="Published rule (manual unless separately automated): The halfling gains a +2 circumstance bonus when using the @UUID[Compendium.pf2e.actionspf2e.Item.Seek] action to find @UUID[Compendium.pf2e.conditionitems.Item.Hidden] or @UUID[Compendium.pf2e.conditionitems.Item.Undetected] creatures within 30 feet of it.\n\nWhenever the halfling targets a creature that is @UUID[Compendium.pf2e.conditionitems.Item.Concealed] or hidden from them, reduce the DC of the flat check to @Check[flat|dc:3] for a concealed target or @Check[flat|dc:9] for a hidden one.";
@@ -12,7 +13,7 @@ export function hasReviewedKeenEyes(actor:Combatant):boolean{
 }
 export type TargetingFlatDC=0|3|5|9|11;
 export function keenEyesTargetDC(actor:Combatant,dc:0|5|11):TargetingFlatDC{
- return hasReviewedKeenEyes(actor)?dc===5?3:dc===11?9:0:dc;
+ return hasReviewedKeenEyes(actor)||whisperElfHears(actor)?dc===5?3:dc===11?9:0:dc;
 }
 /** Seek consumes this typed candidate only for a target
  * which is actually Hidden/Undetected and within the printed distance. */

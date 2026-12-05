@@ -210,3 +210,19 @@ export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combata
 export function ownsSureFeet(actor:Partial<Pick<Combatant,'feats'|'level'>>):boolean{
  return !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='sure feet'&&(actor.level===undefined||f.level<=actor.level));
 }
+
+/** Whisper Elf: hearing a concealed or hidden target lowers the targeting
+ * flat check to 3 or 9. Requires that you can hear (not Deafened). */
+export function whisperElfHears(actor:HeritageActor&Partial<Pick<Combatant,'conditions'>>):boolean{
+ return hasActorHeritage(actor,'Elf','Whisper Elf')&&!actor.conditions?.some(c=>c.name==='Deafened');
+}
+/** Seek bonuses from Whisper Elf (hidden or undetected within 30 ft, if you
+ * can hear) and Sensate Gnome (undetected within its 30-ft scent). Both are
+ * circumstance bonuses, so they don't stack. Ported from stale PR #14. */
+export function heritageSeekModifiers(actor:HeritageActor&Partial<Pick<Combatant,'conditions'>>,distanceFt:number,state:'observed'|'hidden'|'undetected'):NumericModifier[]{
+ if(!Number.isFinite(distanceFt)||distanceFt<0||distanceFt>30||state==='observed')return [];
+ const out:NumericModifier[]=[];
+ if(whisperElfHears(actor))out.push({source:'heritage:Whisper Elf',type:'circumstance',value:2});
+ if(state==='undetected'&&hasActorHeritage(actor,'Gnome','Sensate Gnome'))out.push({source:'heritage:Sensate Gnome',type:'circumstance',value:2});
+ return out;
+}
