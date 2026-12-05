@@ -97,3 +97,19 @@ assert.ok(collectActionGrants(actor).some(g=>g.actionId==='activity:double-slice
 const bastion=buildCharacterSheetFromDraft({...native,freeArchetypeFeats:['Bastion Dedication']});
 assert.ok(collectActionGrants({...actor,feats:bastion.feats}).some(g=>g.actionId==='reaction:reactive-shield'));
 
+
+import { hasMedicDedication, medicineTiers, medicHealingBonus, medicImmunityException, chooseMedicineTier } from '../src/lib/pf2eRules';
+import { medicineChoices } from '../src/lib/playerRules';
+import { refreshDailyResources } from '../src/lib/dailyResources';
+const medicFeats=[{name:'Medic Dedication',sourceBook:'Pathfinder Player Core 2'}];
+assert.equal(hasMedicDedication(medicFeats),true);
+assert.equal(hasMedicDedication([{name:'Medic Dedication',sourceBook:'Unrelated'}]),false);
+assert.deepEqual(medicineTiers(4,true).map(t=>[t.dc,t.bonus]),[[15,0],[20,15]]);
+assert.deepEqual(medicineChoices(8,true).map(t=>[t.dc,t.bonus]),[[15,0],[20,15],[30,40],[40,65]]);
+assert.deepEqual(medicineChoices(4).map(t=>[t.dc,t.bonus]),[[15,0],[20,10]]);
+assert.equal(medicHealingBonus(15,true),0);assert.equal(medicHealingBonus(20,false),0);
+assert.equal(chooseMedicineTier(18,4,true).bonus,15);
+assert.equal(medicImmunityException(medicFeats,undefined),true);
+assert.equal(medicImmunityException(medicFeats,true),false);
+assert.equal(medicImmunityException([],false),false);
+assert.equal(refreshDailyResources(sheet,{medicImmunityUsed:true}).medicImmunityUsed,undefined);

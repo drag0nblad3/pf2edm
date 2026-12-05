@@ -1,3 +1,4 @@
+import { medicineTiers } from './pf2eRules';
 import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
@@ -62,7 +63,7 @@ export function baneAffected(previous:readonly string[],results:readonly {id:str
  return Array.from(new Set([...previous,...results.filter(r=>r.failed).map(r=>r.id)]));
 }
 export function withinSpellAura(radius:number,distance:number,blocked:boolean):boolean{return distance<=radius&&!blocked;}
-export function medicineChoices(rank:number){return [{dc:15,bonus:0,rank:2},{dc:20,bonus:10,rank:4},{dc:30,bonus:30,rank:6},{dc:40,bonus:50,rank:8}].filter(t=>rank>=t.rank);}
+export function medicineChoices(rank:number,medic=false){return medicineTiers(rank,medic);}
 export const magicShieldHardness=(level:number)=>5*Math.max(1,Math.ceil(Math.ceil(level/2)/2));
 /** Double Slice allows precision on one Strike only. Keep the larger eligible contribution. */
 export function combineStrikePackets(hits:readonly DamagePacket[][],precisionOnce=false):DamagePacket[]{

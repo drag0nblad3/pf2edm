@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, resolveNodeRestRules, takeDailyRest, takeShortRest, treatWoundsCooldown, type RestClock } from '../restTracking';
-import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
+import { hasMedicDedication, chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { familiarFocusAvailable, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
@@ -127,7 +127,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if (rank < 2) return; // Treat Wounds requires being trained in Medicine.
     const mod = medic.skills?.medicine?.modifier ?? 0;
     // DC tiers by proficiency: trained 15, expert 20 (+10 HP), master 30 (+30), legendary 40 (+50).
-    const tier = chooseMedicineTier(mod, rank);
+    const tier = chooseMedicineTier(mod, rank,hasMedicDedication(medic.feats));
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat + mod, tier.dc);
     let heal = 0;

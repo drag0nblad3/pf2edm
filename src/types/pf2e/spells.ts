@@ -174,6 +174,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Medic Dedication: daily use of the Battle Medicine immunity exception. */
+  medicImmunityUsed?:boolean;
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */
