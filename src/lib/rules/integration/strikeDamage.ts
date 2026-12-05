@@ -6,7 +6,7 @@ import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
-import { titanSlingerApplies, graspingReachActive, stepDamageDie, burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
+import { titanSlingerApplies, graspingReachActive, burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
@@ -22,6 +22,7 @@ import { supportedAdditionalDamage } from '../../damagePackets';
 import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rangerPreyActive, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
 import { rageInstinctText } from './dedicationCombatEffects';
 import { doubledDamageFormula } from '../resolution/damageFormula';
+import {resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDamage';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
 
@@ -49,11 +50,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // base damage remains authoritative when a legacy save has no grip data.
     const fatalDie=isCrit?profile.fatalDie:undefined;
     const deadlyDie=isCrit?profile.deadly?.sides:undefined;
-    let effectiveNormalDie=profile.normalDie;
-    if(titanSlingerApplies(attacker,target,weapon))effectiveNormalDie=stepDamageDie(effectiveNormalDie,1);
-    if(graspingReachActive(attacker,weapon))effectiveNormalDie=stepDamageDie(effectiveNormalDie,-1);
-    const dieSides=fatalDie??effectiveNormalDie;
-    const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
+    const diceOverrides:WeaponDiceOverride[]=[];
+    if(titanSlingerApplies(attacker,target,weapon))diceOverrides.push({id:'ancestry:die-upgrade',priority:0,mode:'upgrade'});
+    if(graspingReachActive(attacker,weapon))diceOverrides.push({id:'ancestry:die-downgrade',priority:0,mode:'downgrade'});
+    const baseProfile=resolveWeaponDice({count:weapon.damageDice,faces:profile.normalDie},isCrit,diceOverrides);
+    const dieSides=fatalDie??baseProfile.faces;
+    const totalDice = baseProfile.count + (options?.extraDice ?? 0);
     let baseDiceCount = totalDice;
     let critExtraDiceCount = 0;
     const isAgile = traitsLower.includes('agile');
@@ -61,9 +63,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const history=profile.history;
 
     let diceRolled = 0;
-    for (let i = 0; i < weapon.damageDice; i++) diceRolled += roll(dieSides);
+    for (let i = 0; i < baseProfile.count; i++) diceRolled += roll(dieSides);
     let baseDmg = weapon.damageBonus + diceRolled;
-    for (let i = weapon.damageDice; i < totalDice; i++) baseDmg += roll(dieSides);
+    for (let i = baseProfile.count; i < totalDice; i++) baseDmg += roll(dieSides);
 
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
     const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
