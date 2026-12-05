@@ -495,3 +495,8 @@ const boundedBreak=settleGroupedEffectAction([boundedGroup],{...boundedRequest,o
 assert.ok(boundedBreak.ok);
 if(boundedBreak.ok)assert.equal(boundedBreak.cleanup[0].reason,'disrupted');
 assert.equal(settleEffectAction(active,{...request,nowSeconds:undefined},binding).ok,false);
+
+assert.equal(grantTemporaryHp(temp,0,'clear',true).temporarySource,undefined);
+assert.throws(()=>grantTemporaryHp(hp,5,''));
+assert.equal(grantTemporaryHp(temp,3,'chosen',true).temporarySource,'chosen');
+assert.equal(expireTemporaryHp(grantTemporaryHp(temp,3,'chosen',true),'a').temporaryHp,3);

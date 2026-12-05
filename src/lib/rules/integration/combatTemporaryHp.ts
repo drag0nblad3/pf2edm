@@ -1,5 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import {grantTemporaryHp,expireTemporaryHp,type Vitality} from '../effects/vitality';
+import {advanceDuration} from '../effects/durations';
 type Pool=Pick<Combatant,'tempHp'|'temporaryHpSource'|'temporaryHpExpiresWith'|'temporaryHpExpiresAtStartOf'|'rageTempHp'|'chaliceTempHp'|'hymnTempHpSourceId'>;
 function vitality(actor:Pool):Vitality{
  return {hp:0,maxHp:0,temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:0,wounded:0,doomed:0,drained:0,dead:false};
@@ -38,4 +39,19 @@ export function grantSustainedTemporaryHp(actor:Combatant,condition:import('../.
  if(condition.sustainBenefit!=='refresh-temporary-hp'||!owner||!Number.isSafeInteger(amount)||amount<=0||amount<actor.tempHp)return actor;
  const source=JSON.stringify(['sustain-temp',owner,condition.name,condition.applicationId??null]);
  return grantCombatTemporaryHp(actor,amount,source,true,{name:condition.name,sourceId:owner,applicationId:condition.applicationId},owner);
+}
+
+/** Legacy chalice grants already carry their exact owner and turn-end clock.
+ * Advance that clock at the shared condition boundary, including skipped
+ * initiative slots. The selected pool is the only pool that can expire. */
+export const CHALICE_TEMP_HP_SOURCE='class:drink-from-the-chalice';
+export function expireChaliceTempHp<T extends Pool>(actor:T,endingIds:ReadonlySet<string>):T{
+ const grant=actor.chaliceTempHp;
+ if(!grant)return actor;
+ const source=CHALICE_TEMP_HP_SOURCE+':'+grant.sourceId;
+ if(actor.tempHp<=0||actor.temporaryHpSource!==source)return {...actor,chaliceTempHp:undefined};
+ if(!endingIds.has(grant.sourceId))return actor;
+ const remaining=advanceDuration({kind:'turns',actorId:grant.sourceId,boundary:'end',remaining:grant.turnEndsRemaining},
+  {kind:'turn',actorId:grant.sourceId,boundary:'end'});
+ return remaining?.kind==='turns'&&remaining.remaining===1?{...actor,chaliceTempHp:{...grant,turnEndsRemaining:1}}:expireCombatTemporaryHp(actor,source);
 }

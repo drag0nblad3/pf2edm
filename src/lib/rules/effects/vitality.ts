@@ -18,7 +18,9 @@ function checkDeath(v:Vitality, base=4):Vitality {
 /** Temporary HP never stacks. A caller chooses whether to replace a pool;
  * default keeps the greater amount. Source expiry only removes its own pool. */
 export function grantTemporaryHp(v:Vitality, hp:number, source:string, replace=hp>v.temporaryHp):Vitality {
-  amount(hp); return replace ? {...v,temporaryHp:hp,temporarySource:source}:v;
+  amount(hp);
+  if(hp>0&&(typeof source!=='string'||!source.trim()))throw Error('Invalid temporary HP source');
+  return replace ? {...v,temporaryHp:hp,temporarySource:hp>0?source:undefined}:v;
 }
 export function expireTemporaryHp(v:Vitality, source:string):Vitality {
   return v.temporarySource===source?{...v,temporaryHp:0,temporarySource:undefined}:v;

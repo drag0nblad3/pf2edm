@@ -139,3 +139,32 @@ const escapeBound=grantCombatTemporaryHp({...escapeActor,tempHp:0},5,'hold-a',tr
 assert.equal(settleEscapeConditions(escapeBound,holdA,'failure').tempHp,5);
 assert.equal(settleEscapeConditions(escapeBound,holdA,'success').tempHp,0);
 assert.equal(settleEscapeConditions(escapeBound,holdB,'success').tempHp,5);
+
+ 
+import {expireCombatTemporaryHp,settleCombatTemporaryHp,CHALICE_TEMP_HP_SOURCE} from '../src/lib/rules/integration/combatTemporaryHp';
+import {advanceInactiveTurnDurations} from '../src/lib/rules/integration/combatTurnSettlement';
+const emptyPool={...turnActor,id:'recipient',conditions:[],tempHp:0};
+const firstPool=grantCombatTemporaryHp(emptyPool,7,'source:one');
+assert.equal(grantCombatTemporaryHp(firstPool,3,'source:two',false),firstPool);
+const selectedPool=grantCombatTemporaryHp(firstPool,3,'source:two',true);
+assert.equal(selectedPool.tempHp,3);assert.equal(selectedPool.temporaryHpSource,'source:two');
+assert.equal(expireCombatTemporaryHp(selectedPool,'source:one'),selectedPool);
+assert.equal(settleCombatTemporaryHp(selectedPool,1).temporaryHpSource,'source:two');
+assert.equal(settleCombatTemporaryHp(selectedPool,0).temporaryHpSource,undefined);
+assert.equal(expireCombatTemporaryHp(selectedPool,'source:two').tempHp,0);
+const giver={...emptyPool,id:'giver'};
+const chalice={...grantCombatTemporaryHp(emptyPool,5,CHALICE_TEMP_HP_SOURCE+':giver',true),chaliceTempHp:{sourceId:'giver',turnEndsRemaining:2 as const}};
+let lifecycle=[giver,chalice];
+lifecycle=tickConditionDurations(lifecycle,['recipient'],'end').combatants;
+assert.equal(lifecycle[1].chaliceTempHp?.turnEndsRemaining,2);
+lifecycle=tickConditionDurations(lifecycle,['giver'],'end').combatants;
+assert.equal(lifecycle[1].chaliceTempHp?.turnEndsRemaining,1);
+assert.equal(lifecycle[1].tempHp,5);
+lifecycle=tickConditionDurations(lifecycle,['giver'],'start').combatants;
+assert.equal(lifecycle[1].tempHp,5);
+lifecycle=advanceInactiveTurnDurations(lifecycle.map(c=>c.id==='giver'?{...c,defeated:true}:c),'giver');
+assert.equal(lifecycle[1].tempHp,0);
+assert.equal(lifecycle[1].temporaryHpSource,undefined);
+assert.equal(lifecycle[1].chaliceTempHp,undefined);
+const displaced=grantCombatTemporaryHp(chalice,8,'source:unrelated',true);
+assert.equal(tickConditionDurations([giver,displaced],['giver'],'end').combatants[1].tempHp,8);

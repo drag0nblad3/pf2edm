@@ -4,7 +4,6 @@ import {heldImplementBonus} from './thaumaturge';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../types/pf2e';
-import {expireChaliceTempHp} from './thaumaturgeActions';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
 import {applyLifeBoostAtTurnStart} from './witchHexEffects';
 import {advanceSummonSustain} from './combatSustain';
@@ -242,7 +241,6 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       const healedState=startHymnTurn(startState,[nextActor.id,...nextLinkedIds]);
       const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
-        c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
         c=reconcilePsychicUnconscious(c);
