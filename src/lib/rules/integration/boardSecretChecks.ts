@@ -1,12 +1,15 @@
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
-import { getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
+import { getEnemyKnowledge, getRecallEscalationInfo, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
 import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {resolveSeekPerception} from '../combat/statistics';
 import {recordMastermindIdentification} from '../../playerRules';
 import { playSfx } from '../../sfx';
+import { planLoremasterEtude } from './bardReactions';
+import { clearBardComposition } from './bardComposition';
+import { rollSpellDisruption } from './spellDisruption';
 
 interface BoardSecretContext {
   activeCombatant: Combatant | null | undefined;
@@ -28,7 +31,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
-    skillOption: RecallSkillOption
+    skillOption: RecallSkillOption,
+    etudeCasterId?:string
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) {
       setRecallModalTargetId(null);
@@ -43,6 +47,21 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     if(!verifiedSkill)return;
     skillOption=verifiedSkill;
 
+    const intel=getEnemyKnowledge(target);
+    const willRoll=!intel.rkSecretFailedPcIds.includes(activeCombatant.id)&&!getRecallEscalationInfo(intel).exhausted;
+    let fortune=false;
+    if(etudeCasterId&&willRoll){
+      const caster=combatants.find(c=>c.id===etudeCasterId);
+      const plan=caster&&planLoremasterEtude(caster,activeCombatant,combatants,tileMap);
+      if(!caster||!plan)return;
+      const disruption=rollSpellDisruption(caster,plan.spell,()=>rollD20());
+      fortune=disruption.success;
+      setCombatants(prev=>{
+        const next=prev.map(c=>c.id===caster.id?{...c,...plan.resources,reactionAvailable:false,compositionUsedThisTurn:true}:c);
+        return fortune?clearBardComposition(next,caster.id):next;
+      });
+      pushLog({actorName:caster.name,side:'pc',action:"Loremaster's Etude",detail:fortune?'Reaction and 1 Focus Point spent; the secret Recall Knowledge check uses fortune.':'Reaction and Focus Point spent; the composition was disrupted.'});
+    }
     spendActions(activeCombatant.id, 1);
     playSfx('click');
 
@@ -51,7 +70,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       target,
       primaryQuestion,
       bonusQuestion,
-      skillOption
+      skillOption,
+      fortune
     );
 
     setCombatants((prev) =>

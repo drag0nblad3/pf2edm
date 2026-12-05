@@ -203,6 +203,7 @@ import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeCondi
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
+import { loremasterEtudeOptions } from '../lib/rules/integration/bardReactions';
 import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
 import { isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
@@ -5974,6 +5975,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           <RecallKnowledgeModal
             actor={activeCombatant}
             target={rkTarget}
+            etudeOptions={loremasterEtudeOptions(activeCombatant,combatants,tileMap)}
             onCancel={() => setRecallModalTargetId(null)}
             onConfirm={handleConfirmRecallKnowledge}
           />

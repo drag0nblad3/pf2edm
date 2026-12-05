@@ -205,3 +205,15 @@ if(lowSoothe.ok){
  assert.equal(lowSoothe.resources.spellcasters?.[0].slotsUsed[1],1);
  assert.equal(lowSoothe.resources.spellcasters?.[0].slotsUsed[2],0);
 }
+
+import { rollSecretCheck } from '../src/lib/pf2eRules';
+import { planLoremasterEtude } from '../src/lib/rules/integration/bardReactions';
+const etudeSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Enigma Muse',selectedFeats:["Loremaster's Etude"]});
+const etudeActor={...bardActor,id:'etude',className:'Bard',side:'pc',level:2,focusSpells:etudeSheet.focusSpells,focusPointsCurrent:etudeSheet.focusPointsCurrent,feats:etudeSheet.feats,reactionAvailable:true,defeated:false,x:0,y:0,zFt:0,weapons:[]} as Combatant;
+const etudePlan=planLoremasterEtude(etudeActor,etudeActor,[etudeActor],new Map());
+assert.equal(etudePlan?.resources.focusPointsCurrent,(etudeActor.focusPointsCurrent??0)-1);
+assert.equal(planLoremasterEtude({...etudeActor,reactionAvailable:false},etudeActor,[etudeActor],new Map()),undefined);
+assert.equal(planLoremasterEtude({...etudeActor,compositionUsedThisTurn:true},etudeActor,[etudeActor],new Map()),undefined);
+const fortuneDice=[3,17];
+assert.equal(rollSecretCheck(5,20,true,()=>fortuneDice.shift()!).natural,17);
+assert.equal(fortuneDice.length,0);

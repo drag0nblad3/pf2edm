@@ -225,10 +225,11 @@ export function resolveOrganizedPlayRecallKnowledge(
   target: Combatant,
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
-  skillOption: RecallSkillOption
+  skillOption: RecallSkillOption,
+  fortune=false
 ): RecallResolutionResult {
   const gm: { detail?: string; degree?: DegreeOfSuccess } = {};
-  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm);
+  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune);
   return { ...res, gmDetail: gm.detail, settledDegree: gm.degree };
 }
 
@@ -238,7 +239,8 @@ function resolveRecallKnowledgeInner(
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  gm: { detail?: string; degree?: DegreeOfSuccess }
+  gm: { detail?: string; degree?: DegreeOfSuccess },
+  fortune:boolean
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(currentIntel);
@@ -266,10 +268,10 @@ function resolveRecallKnowledgeInner(
 
   const baseDC = target.recallKnowledgeDC ?? 16;
   const effectiveDC = baseDC + esc.adjustment + skillOption.dcAdjustment;
-  const secretRoll = rollSecretCheck(skillOption.modifier, effectiveDC);
+  const secretRoll = rollSecretCheck(skillOption.modifier, effectiveDC,fortune);
   const { degree } = secretRoll;
   gm.degree=degree;
-  gm.detail = `${skillOption.label}: ${formatSecretRollText(secretRoll)}${
+  gm.detail = `${skillOption.label}${fortune?' (fortune: higher of two dice)':''}: ${formatSecretRollText(secretRoll)}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
   }`;
 
