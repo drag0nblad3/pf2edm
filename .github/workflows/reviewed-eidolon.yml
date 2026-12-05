@@ -1,0 +1,73 @@
+name: Reviewed eidolon regression
+on:
+  pull_request:
+    paths:
+      - 'src/components/CharacterBuilder.tsx'
+      - 'src/components/RosterManager.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/lib/characterSync.ts'
+      - 'src/lib/combatEngine.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/pf2eCompanions.ts'
+      - 'src/lib/rules/imports/eidolonEquipment.ts'
+      - 'src/lib/rules/imports/eidolonWeaponLink.ts'
+      - 'src/lib/rules/imports/wornItemModifiers.ts'
+      - 'src/lib/rules/imports/wornSaveModifiers.ts'
+      - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'src/lib/rules/integration/equipmentActions.ts'
+      - 'src/types/pf2e.ts'
+      - 'tests/integration-eidolon-acquisition.test.ts'
+      - 'tests/integration-eidolon-armor.test.ts'
+      - 'tests/integration-eidolon-handwraps.test.ts'
+      - 'tests/integration-eidolon-progression.test.ts'
+      - 'tests/integration-eidolon-resilient.test.ts'
+      - 'tests/integration-eidolon-skills.test.ts'
+      - 'tests/integration-eidolon-weapons.test.ts'
+      - '.github/workflows/reviewed-eidolon-armor.yml'
+      - '.github/workflows/reviewed-eidolon-resilient.yml'
+      - '.github/workflows/reviewed-eidolon-skills.yml'
+      - '.github/workflows/reviewed-eidolon-weapons.yml'
+      - '.github/workflows/reviewed-eidolon-handwraps.yml'
+      - '.github/workflows/reviewed-eidolon-acquisition.yml'
+      - '.github/workflows/reviewed-eidolon-progression.yml'
+      - '.github/workflows/reviewed-eidolon.yml'
+  push:
+    branches: [main, integration/agent-a-eidolon-armor, integration/agent-a-eidolon-resilient, integration/agent-a-eidolon-skills, integration/agent-a-eidolon-weapons, integration/agent-a-eidolon-handwraps, integration/agent-a-eidolon-acquisition, integration/agent-a-eidolon-progression]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  eidolon-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: integration-eidolon-armor.test.ts
+        run: bun tests/integration-eidolon-armor.test.ts
+      - name: integration-eidolon-acquisition.test.ts
+        if: ${{ !cancelled() }}
+        run: bun tests/integration-eidolon-acquisition.test.ts
+      - name: integration-eidolon-progression.test.ts
+        if: ${{ !cancelled() }}
+        run: bun tests/integration-eidolon-progression.test.ts
+      - name: integration-eidolon-resilient.test.ts
+        if: ${{ !cancelled() }}
+        run: bun tests/integration-eidolon-resilient.test.ts
+      - name: rules-worn-save-ownership.test.ts
+        if: ${{ !cancelled() }}
+        run: bun tests/rules-worn-save-ownership.test.ts
+      - name: integration-eidolon-skills.test.ts
+        if: ${{ !cancelled() }}
+        run: bun tests/integration-eidolon-skills.test.ts
+      - name: integration-eidolon-weapons.test.ts
+        if: ${{ !cancelled() }}
+        run: bun tests/integration-eidolon-weapons.test.ts
+      - name: integration-eidolon-handwraps.test.ts
+        if: ${{ !cancelled() }}
+        run: bun tests/integration-eidolon-handwraps.test.ts

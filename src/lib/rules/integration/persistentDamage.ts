@@ -40,6 +40,6 @@ export function planPersistentDamageTicks(conditions:readonly ConditionInstance[
   const type=persistentDamageType(condition);
   const rawDamage=rollFormula(condition.damageFormula!,sides=>checkedDie(roll,sides)).total;
   const recovery=resolveFlatCheck(15,roll);
-  return {type,rawDamage,recovery};
+  return {type,rawDamage,recovery,formula:condition.damageFormula!};
  });
 }
