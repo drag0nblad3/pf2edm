@@ -1,3 +1,5 @@
+import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkinShape';
+import {canDragonbloodBreath,dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
@@ -7,7 +9,7 @@ import {combatActionRestrictions} from '../lib/rules/integration/combatCondition
 import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
 import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
-import {maneuverDefenseDC,strikeLethality,nativeNonlethal} from '../lib/rules/combat/statistics';
+import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
 import {ancestryFallingDamage,heritageForcedMovementDistance} from '../lib/ancestryHeritageRules';
 import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
@@ -1647,7 +1649,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       strike:true,
       criticalAttack:isCrit,
       nonlethal,
-      damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,mixed:(extraPackets.length>0&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
+      damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
     });
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
@@ -2774,6 +2776,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
+  const handleDragonbloodBreath=()=>{
+    if(!activeCombatant||!turnOwner||!selectedTarget||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active')return;
+    const run=(state:Combatant[])=>planDragonbloodBreath(state,activeCombatant.id,turnOwner.id,round,selectedTarget,encounter,tileMap);
+    const plan=run(combatants);if(!plan)return;
+    const recharge=rollFormula('1d4').total;
+    setCombatants(prev=>{const current=run(prev);return current?spendDragonbloodBreath(prev,current,round,recharge):prev;});
+    setReachSpellActive(false);
+    const damage=rollFormula(plan.spec.dice+'d4').total;
+    const notes:string[]=[];
+    for(const item of plan.targets){
+      const foe=combatants.find(c=>c.id===item.id);if(!foe)continue;
+      const save=resolveRolledEffectSave(foe,plan.spec.save,rollD20(),plan.spec.dc,plan.spec.traits,[{source:'area:cover',type:'circumstance',value:item.cover}],activeCombatant.traits);
+      const amount=basicDamage(damage,save.degree);
+      if(amount>0)applyDamageToCombatant(foe.id,amount,plan.spec.damageType,save.degree==='criticalFailure','Breath of the Dragon',{magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
+      notes.push(foe.name+' '+degreeLabel(save.degree)+' ('+amount+')');
+    }
+    pushLog({actorName:activeCombatant.name,side:'pc',action:'Breath of the Dragon',detail:plan.spec.range+' ft '+plan.spec.shape+', '+plan.spec.dc+' '+plan.spec.save+' DC; '+(notes.join('; ')||'no creatures affected')+'; recharge '+recharge+' rounds.'});
+  };
   const handlePsiBurst=(mode:PsiBurstMode)=>{
     if(!activeCombatant||!turnOwner||!selectedTarget||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active')return;
     const run=(state:Combatant[])=>planPsiBurst(state,activeCombatant.id,selectedTarget.id,turnOwner.id,round,mode,encounter,tileMap);
@@ -3163,7 +3183,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const skillStratagem=!assuranceSkill&&activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
     const weaponItem= maneuverWeaponItemModifier(traitWeapon,kind);
     const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,maneuverSkill,skillMap.dc):undefined;
-    const effectiveMod = fixed?0:resolveCombatSkillCheck(activeCombatant,maneuverSkill,[
+    const effectiveMod = fixed?0:resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
       ...(weaponItem?[weaponItem]:[]),
       {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
@@ -3174,7 +3194,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
-    ],kind==='disarm'||kind==='feint'?undefined:'rolled-skill').total;
+    ]).total;
     if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:isAttackManeuver?consumeMonsterHunterReward(consumeGuidance(c.conditions),'Monster Hunter',target.id):consumeGuidance(c.conditions)}:c));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
@@ -5482,6 +5502,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     {activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-40" disabled={!canRetch(activeCombatant)} onClick={()=>retch(activeCombatant)}>Retch (1◆)</button>}
                     {activeCombatant.className?.toLowerCase()==='psychic'&&<div className="flex items-center gap-2 text-xs"><span>Psyche: {activeCombatant.psychicPsyche?.activeTurns?('unleashed ('+activeCombatant.psychicPsyche.activeTurns+' turns)'):activeCombatant.psychicPsyche?.recoveryTurns?('recovering ('+activeCombatant.psychicPsyche.recoveryTurns+' turns)'):'calm'}</span>{canUnleashPsyche(activeCombatant)&&<button type="button" className="border rounded px-2 py-1 text-[#E5B85C]" disabled={checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!!pendingSpellCast||activeCombatant.id!==turnOwner?.id} onClick={()=>{if(pilotBusyRef.current||!canUnleashPsyche(activeCombatant))return;setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?unleashPsyche(c):c));pushLog({actorName:activeCombatant.name,side:'pc',action:'Unleash Psyche',detail:'Psychic damage bonus active for two rounds.'});}}>Unleash Psyche (free)</button>}</div>}
                     {(()=>{const action=ownedPsycheAction(activeCombatant);if(!action||!canUsePsycheAction(activeCombatant,action))return null;const blocked=!canPay(activeCombatant,1)||checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!!pendingSpellCast||activeCombatant.id!==turnOwner?.id;return action==='Restore the Mind'?<div className="flex flex-wrap items-center gap-1 text-xs"><span>Restore the Mind (select ally)</span>{(['heal','mental'] as const).map(mode=><button key={mode} type="button" disabled={blocked||!selectedTarget||!restoreMindEligible(activeCombatant,selectedTarget,tileMap)} className="border rounded px-2 py-1 disabled:opacity-35" onClick={()=>handlePsycheAction(action,mode)}>{mode==='heal'?'Heal '+(2+2*activeCombatant.level)+' HP':'+1 mental saves'} · 1◆</button>)}</div>:<button type="button" disabled={blocked} className="border rounded px-2 py-1 text-xs disabled:opacity-35" onClick={()=>handlePsycheAction(action)}>{action} (1◆)</button>;})()}
+                    {beastkinOwner(activeCombatant)&&activeCombatant.beastkinForm&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-35" disabled={!canPay(activeCombatant,1)||checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!!pendingSpellCast||activeCombatant.id!==turnOwner?.id} onClick={()=>{const form=activeCombatant.beastkinForm==='hybrid'?'humanoid':'hybrid';const plan=planBeastkinShape(combatants,activeCombatant.id,turnOwner!.id,form);if(!plan)return;setCombatants(prev=>planBeastkinShape(prev,activeCombatant.id,turnOwner!.id,form)??prev);pushLog({actorName:activeCombatant.name,side:'pc',action:'Change Shape',detail:'Assumes '+form+' form.'});}}>Change Shape: {activeCombatant.beastkinForm==='hybrid'?'Humanoid':'Hybrid'} · 1◆</button>}
+                    {dragonbloodBreathSpec(activeCombatant)&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-35" disabled={!canDragonbloodBreath(activeCombatant,round)||!canPay(activeCombatant,2)||checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!!pendingSpellCast||activeCombatant.id!==turnOwner?.id||!selectedTarget} onClick={handleDragonbloodBreath}>Breath of the Dragon · {dragonbloodBreathSpec(activeCombatant)!.range} ft {dragonbloodBreathSpec(activeCombatant)!.shape} · 2◆ (aim at selected creature)</button>}
                     {canPsiBurst(activeCombatant,round)&&<div className="flex flex-wrap gap-1 items-center text-xs"><span>Psi Burst (select foe)</span>{(['bludgeoning','mental'] as const).map(mode=><button key={mode} type="button" className="border rounded px-2 py-1 disabled:opacity-35" disabled={!canPay(activeCombatant,1)||checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!!pendingSpellCast||activeCombatant.id!==turnOwner?.id||!selectedTarget||selectedTarget.side==='pc'||selectedTarget.defeated||creatureDistanceFt(activeCombatant,selectedTarget)>30||checkCreatureLine(activeCombatant,selectedTarget,tileMap).blocked} onClick={()=>handlePsiBurst(mode)}>{mode==='mental'?'Mental (Will)':'Bludgeoning (Reflex)'} · 1◆</button>)}</div>}
                     {activeCombatant.quickTemperAvailable&&<button type="button" className="border rounded px-2 py-1 text-xs text-[#E5B85C]" onClick={()=>handleClassFeat(activeCombatant.feats!.find(f=>f.combatActionKey==='rage')!)}>Quick-Tempered: Rage (free)</button>}
                     {rageChoice?.actorId===activeCombatant.id&&(()=>{const instinct=[activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' ');const elements=elementalRageChoices(activeCombatant),dragon=recordedDragonRageType(instinct);const choices: Array<{mode:'normal'|'spirit'|'dragon'|'elemental';type?:string;label:string}>=elements.length?elements.map(type=>({mode:'elemental' as const,type,label:type})):[{mode:'normal',label:'Weapon type'},...(/spirit instinct/i.test(instinct)?[{mode:'spirit' as const,label:'Spirit'}]:[]),...(dragon?[{mode:'dragon' as const,type:dragon,label:dragon}]:[])];return <div className="flex flex-wrap gap-1 text-xs">Choose Rage damage: {choices.flatMap(choice=>(canSecondWind(activeCombatant)?[false,true]:[false]).map(wind=><button key={choice.mode+(choice.type??'')+String(wind)} type="button" className="border rounded px-2 py-1" onClick={()=>startRage(choice.mode,choice.type,rageChoice.free,wind)}>{choice.label}{wind?' · Second Wind':''}</button>))}<button type="button" className="border rounded px-2 py-1" onClick={()=>setRageChoice(null)}>Cancel</button></div>;})()}
@@ -5742,7 +5764,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             {isThaumaturge(activeCombatant)&&activeCombatant.thaumaturgeImplement&&activeCombatant.thaumaturgeImplement!=='weapon'&&<button type="button" className="w-full text-xs border rounded px-2 py-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!implementHeld(activeCombatant)&&availableHands(activeCombatant)<1} onClick={()=>dispatchEquipment(activeCombatant,implementHeld(activeCombatant)?'basic:stow':'basic:draw',{kind:'implement'})}>{implementHeld(activeCombatant)?'Stow':'Draw'} {activeCombatant.thaumaturgeImplement} implement (1◆)</button>}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
                             <label className="flex items-center gap-2 text-xs text-[#9CA3AF]"><input type="checkbox" checked={nonlethalStrikes} onChange={e=>setNonlethalStrikes(e.target.checked)}/>Nonlethal attacks (−2 with a weapon that lacks the nonlethal trait)</label>
-                            {activeCombatant.weapons.filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
+                            {activeCombatant.weapons.filter(w=>!w.requiresBeastkinHybrid||activeCombatant.beastkinForm==='hybrid').filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
                               const lethality = nonlethalStrikes!==nativeNonlethal(w)?{nonlethal:nonlethalStrikes}:undefined;
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round),nonlethal:lethality?.nonlethal});
                               const needsReload = w.reload > 0 && w.loaded === false;

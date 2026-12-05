@@ -1,3 +1,4 @@
+import {resolveVersatileChoices,VERSATILE_ATTACKS,type VersatileChoices} from './versatileHeritageChoices';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
@@ -45,6 +46,10 @@ const loreRows:readonly {feat:string;name:string;skills:readonly SkillKey[]}[]=[
   {feat:'Catfolk Lore',name:'Catfolk Lore',skills:['acrobatics','survival']},
   {feat:'Kobold Lore',name:'Kobold Lore',skills:['stealth','thievery']},
   {feat:'Leshy Lore',name:'Leshy Lore',skills:['nature','stealth']},
+  {feat:'Changeling Lore',name:'Hag Lore',skills:['deception','occultism']},
+  {feat:'Vampire Lore',name:'Vampire Lore',skills:['religion','society']},
+  {feat:'Dragon Lore',name:'Dragon Lore',skills:['diplomacy','intimidation']},
+  {feat:'Duskwalker Lore',name:'Boneyard Lore',skills:['medicine','religion']},
 ];
 export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,int:number){
   const profRank:ProficiencyRank=level>=15?8:level>=7?6:level>=3?4:2;
@@ -54,12 +59,11 @@ export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,in
   if(name)rows.push({feat:'Gnome Obsession',name,skills:[],profRank,modifier:int+level+profRank});
   return rows;
 }
-export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[]){
+export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[],replaceableHeritage:readonly SkillKey[]=[]){
  const locked=new Set(base);
- // A duplicate fixed heritage training grant has no published substitute in
- // the supported heritage cohort; only explicit Lore replacements count.
- for(const s of heritage)locked.add(s);
+ // Only source-reviewed duplicate replacement grants increase the free budget.
  let replacements=0;
+ for(const s of heritage){if(locked.has(s)&&replaceableHeritage.includes(s))replacements++;else locked.add(s);}
  const fallbackFeats:AncestryBonusGrant[]=[];
  for(const lore of ancestryLoreGrants(feats,1,0))for(const skill of lore.skills){
    if(locked.has(skill))replacements++;else locked.add(skill);
@@ -74,6 +78,7 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
 }
 export function mergeAncestryLores(base:readonly {name:string;modifier:number;profRank:ProficiencyRank}[],feats:readonly ImportedFeat[],level:number,int:number){
  const out=base.map(l=>({...l}));
+ if(hasNativeAncestryFeat(feats,'Hellspawn')&&!out.some(l=>normalizeRulesName(l.name)==='legal lore'))out.push({name:'Legal Lore',profRank:2,modifier:int+level+2});
  for(const grant of ancestryLoreGrants(feats,level,int)){
    const previous=out.find(l=>normalizeRulesName(l.name)===normalizeRulesName(grant.name));
    if(previous){if(previous.profRank<grant.profRank){previous.profRank=grant.profRank;previous.modifier=grant.modifier;}}
@@ -81,17 +86,25 @@ export function mergeAncestryLores(base:readonly {name:string;modifier:number;pr
  }
  return out;
 }
-type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number};
-const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec}[]=[
+type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;materials?:string[]};
+const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTrait?:string}[]=[
  {feats:['Tusks (Orc)','Tusks'],strike:{id:'tusks',name:'Tusks',die:6,type:'piercing',traits:['finesse','unarmed']}},
  {feats:['Saber Teeth'],strike:{id:'saber-teeth',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
  {feats:['Seedpod'],strike:{id:'seedpod',name:'Seedpod',die:4,type:'bludgeoning',traits:['manipulate','unarmed'],range:30}},
+ {feats:['Hag Claws'],heritageTrait:'changeling',strike:{id:'hag-claws',name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']}},
+ {feats:['Slag May'],heritageTrait:'changeling',strike:{id:'slag-may-claw',name:'Claw',die:6,type:'slashing',traits:['grapple','unarmed'],materials:['cold-iron']}},
+ {feats:['Fangs'],heritageTrait:'dhampir',strike:{id:'dhampir-fangs',name:'Fangs',die:6,type:'piercing',traits:['grapple','unarmed']}},
+ {feats:['Tusks (Half-Orc)'],heritageTrait:'dromaar',strike:{id:'dromaar-tusks',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
+ {feats:['Smashing Tail'],heritageTrait:'nephilim',strike:{id:'nephilim-tail',name:'Tail',die:6,type:'bludgeoning',traits:['sweep','unarmed']}},
 ];
-export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,spec:number,thief=false):WeaponAttack[]{
- return strikeRows.filter(r=>r.feats.some(n=>hasNativeAncestryFeat(feats,n))).map(({strike:s})=>{
+export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,spec:number,thief=false,ancestry='',heritage='',choices?:VersatileChoices):WeaponAttack[]{
+ const selected=resolveVersatileChoices(heritage,feats,choices).choices;
+ const chosen: {strike:StrikeSpec}[]=[];
+ for(const [name,pick] of [['Draconic Aspect',selected.draconicAspect],['Bestial Manifestation',selected.bestialManifestation]] as const){const a=VERSATILE_ATTACKS[name].find(x=>x.name===pick);if(a)chosen.push({strike:{...a,id:name.toLowerCase().replace(/ /g,'-')+'-'+a.name.toLowerCase(),traits:[...a.traits]}});}
+ return [...strikeRows.filter(r=>(!r.heritageTrait||matchesAncestryFeat([r.heritageTrait],ancestry,heritage))&&r.feats.some(n=>hasNativeAncestryFeat(feats,n))),...chosen].map(({strike:s})=>{
   const finesse=s.traits.includes('finesse'),attribute=s.range||finesse&&mods.dex>mods.str?'dex':'str';
-  return {id:'ancestry-feat-'+s.id,name:s.name,group:s.range?'other':'brawling',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
-   potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},handsRequired:0,attackHands:0,
+  return {id:'ancestry-feat-'+s.id,name:s.name,group:s.range?'other':'brawling',weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
+   potency:0,striking:0,damageSourceInventory:{materials:s.materials??[],propertyRunesKnown:true},handsRequired:0,attackHands:0,
    damageDice:1,damageDie:s.die,damageBonus:(s.range?0:thief&&finesse?mods.dex:mods.str)+spec,damageType:s.type,
    propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:5,reload:0,loaded:true,traits:[...s.traits]};
  });
@@ -122,14 +135,15 @@ export function ancestryFeatCantripOptions(feat:AncestryMagicFeat,ancestry:strin
  return heritageCantripOptions(ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice));
 }
 export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile[]{
- return ancestryMagicFeats.flatMap(feat=>{
+ const fixed=[{feat:'Moon May',spell:'Guidance'},{feat:'Virga May',spell:'Electric Arc'}].filter(r=>ancestryIdentity(heritage)==='changeling'&&hasNativeAncestryFeat(feats,r.feat)).map(r=>({name:r.feat+' (Innate)',tradition:'occult' as const,castingType:'innate' as const,ability:'cha' as const,attackBonus:level+Math.max(2,rank)+cha,spellDC:10+level+Math.max(2,rank)+cha,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(r.spell,0,'occult',level,false,true)]}));
+ return [...fixed,...ancestryMagicFeats.flatMap(feat=>{
    if(!hasNativeAncestryFeat(feats,feat))return [];
    const tradition=ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice);
    const choice=ancestryFeatCantripOptions(feat,ancestry,heritage,heritageChoice).find(s=>normalizeRulesName(s.n)===normalizeRulesName(choices?.[feat]??''));
    if(!choice)return [];
    const attackBonus=level+Math.max(2,rank)+cha;
    return [{name:feat+' (Innate)',tradition,castingType:'innate' as const,ability:'cha' as const,attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(choice.n,0,tradition,level,false,true)]}];
- });
+ })];
 }
 
 /** Reviewed native weapon familiarity, limited to actual granted feats.
@@ -144,6 +158,7 @@ const familiarityRows:readonly {feat:string;trait:string;names:readonly string[]
  {feat:'Orc Weapon Familiarity',trait:'orc',names:['falchion','greataxe']},
  {feat:'Catfolk Weapon Familiarity',trait:'catfolk',names:['kama','kukri','scimitar','sickle']},
  {feat:'Kobold Weapon Familiarity',trait:'kobold',names:['greatpick','light pick','pick']},
+ {feat:'Duskwalker Weapon Familiarity',trait:'duskwalker',names:['bo staff','longbow','composite longbow','scythe','staff']},
 ];
 type FamiliarWeapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;traits:readonly string[]};
 export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly ImportedFeat[]):WeaponProficiencyCategory{
@@ -211,12 +226,53 @@ const ancestryTrainingRows:readonly {feat:string;skill:SkillKey}[]=[
  {feat:"Stonemason's Eye",skill:'crafting'},
  {feat:'Childlike Plant',skill:'deception'},
  {feat:'Prairie Rider',skill:'nature'},
+ {feat:'Bouncy Goblin',skill:'acrobatics'},
+ {feat:'Extra Squishy',skill:'acrobatics'},
+ {feat:'Eye for Treasure',skill:'crafting'},
+ {feat:'Earned Glory',skill:'performance'},
+ {feat:'Round Ears',skill:'deception'},
+ {feat:'Sociable',skill:'diplomacy'},
+ {feat:'Overlooked Mastermind',skill:'deception'},
+ {feat:'Ru-shi',skill:'society'},
+ {feat:'Svetocher',skill:'diplomacy'},
+ {feat:'Angelkin',skill:'society'},
+ {feat:'Battleblooded',skill:'intimidation'},
+ {feat:'Beastbrood',skill:'society'},
+ {feat:'Hellspawn',skill:'deception'},
+ {feat:'Idyllkin',skill:'nature'},
+ {feat:'Riftmarked',skill:'occultism'},
+ {feat:'Arcane Dragonblood',skill:'arcana'},
+ {feat:'Divine Dragonblood',skill:'religion'},
+ {feat:'Occult Dragonblood',skill:'occultism'},
+ {feat:'Primal Dragonblood',skill:'nature'},
+ {feat:"Nosoi's Mask",skill:'intimidation'},
 ];
 const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Hobnobber',category:'Skill',sourceFeat:'Well-Met Traveler'},
  {name:'Snare Crafting',category:'Skill',sourceFeat:'Snare Setter'},
  {name:'Shameless Request',category:'Skill',sourceFeat:'Harmlessly Cute'},
  {name:'Ride',category:'General',sourceFeat:'Rough Rider'},
+ {name:"Crafter's Appraisal",category:'Skill',sourceFeat:'Eye for Treasure'},
+ {name:'Quick Squeeze',category:'Skill',sourceFeat:'Slither'},
+ {name:'Impressive Performance',category:'Skill',sourceFeat:'Earned Glory'},
+ {name:'Hobnobber',category:'Skill',sourceFeat:'Sociable'},
+ {name:'Charming Liar',category:'Skill',sourceFeat:'Callow May'},
+ {name:'Lie to Me',category:'Skill',sourceFeat:'Veil May'},
+ {name:'Eye for Numbers',category:'Skill',sourceFeat:'Ru-shi'},
+ {name:'Intimidating Glare',category:'Skill',sourceFeat:'Battleblooded'},
+ {name:'Courtly Graces',category:'Skill',sourceFeat:'Beastbrood'},
+ {name:'Lie to Me',category:'Skill',sourceFeat:'Hellspawn'},
+ {name:'Natural Medicine',category:'Skill',sourceFeat:'Idyllkin'},
+ {name:'Oddity Identification',category:'Skill',sourceFeat:'Riftmarked'},
+ {name:'Arcane Sense',category:'Skill',sourceFeat:'Arcane Dragonblood'},
+ {name:'Oddity Identification',category:'Skill',sourceFeat:'Occult Dragonblood'},
+ {name:'Combat Climber',category:'Skill',sourceFeat:'Summiting Dragonblood'},
+ {name:'Intimidating Glare',category:'Skill',sourceFeat:"Nosoi's Mask"},
+ {name:'Fast Recovery',category:'General',sourceFeat:'Shackleborn'},
+ {name:'Diehard',category:'General',sourceFeat:'Grimspawn'},
+ {name:'Multilingual',category:'Skill',sourceFeat:'Angelkin'},
+ {name:'Steady Balance',category:'Skill',sourceFeat:'Vestigial Wings'},
+ {name:'Cat Fall',category:'Skill',sourceFeat:'Vestigial Wings'},
 ];
 export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
  return [...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g}));
@@ -243,9 +299,8 @@ export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
 }
 /** Only explicitly authored terrain causes qualify. A forest/mountain map
  * theme alone does not establish what made an individual square difficult.
- * Wildwood Halfling ignores foliage difficult terrain; Rock Runner ignores
- * stone. Remaster Woodland Elf only changes Climb speed and Take Cover, so it
- * does not ignore difficult terrain. */
+ * Remaster Woodland Elf only changes Climb speed and Take Cover, so it does
+ * not ignore difficult terrain. */
 export function ignoresAncestryTerrain(actor:AncestryActor,tile:GridTile|undefined):boolean{
  if(tile?.terrain!=='difficult')return false;
  const cause=tile.ancestryTerrainCause;
@@ -257,7 +312,8 @@ export function burnItAlchemicalFireBonus(actor:AncestryActor,weapon:Pick<Weapon
  if(!ownsAncestryFeat(actor,'goblin','Burn It!')||weapon.damageType.toLowerCase()!=='fire'||!weapon.traits.some(t=>normalizeRulesName(t)==='alchemical'))return 0;
  // Item level, not character level. The minimum is safe if an old import has
  // no item-level provenance; higher item-level scaling needs that provenance.
- return Math.max(1,Math.floor((itemLevel??0)/4));
+ const level=typeof itemLevel==='number'&&Number.isSafeInteger(itemLevel)&&itemLevel>=0?itemLevel:0;
+ return Math.max(1,Math.floor(level/4));
 }
 export function applyBurnItPersistentFire<T extends Pick<DamageComponent,'formula'|'type'>>(actor:AncestryActor,packets:readonly T[]):T[]{
  const eligible=ownsAncestryFeat(actor,'goblin','Burn It!');
@@ -274,6 +330,7 @@ export function ancestryFeatSaveDegree(actor:AncestryActor,degree:DegreeOfSucces
   if(degree==='failure')return 'success';
   if(degree==='success')return 'criticalSuccess';
  }
+ if(degree==='success'&&((hasTrait(traits,'emotion')&&(ownsAncestryFeat(actor,'nephilim','Lawbringer')||ownsAncestryFeat(actor,'nephilim','Irrepressible (Nephilim)')||ownsAncestryFeat(actor,'dhampir','Adhyabhau')))))return 'criticalSuccess';
  return degree;
 }
 export function unwaveringMienDuration(actor:AncestryActor,rounds:number,traits?:readonly string[]):number{
@@ -282,10 +339,34 @@ export function unwaveringMienDuration(actor:AncestryActor,rounds:number,traits?
 export function feyFellowshipModifiers(actor:AncestryActor,originTraits?:readonly string[]):NumericModifier[]{
  return ownsAncestryFeat(actor,'gnome','Fey Fellowship')&&hasTrait(originTraits,'fey')?[{source:'Fey Fellowship',type:'circumstance',value:2}]:[];
 }
+/** Only actual checks against explicitly identified sources or effects.
+ * A creature's traits and the traits of its current effect are distinct. */
+export function ancestrySourceCheckModifiers(actor:AncestryActor,originTraits?:readonly string[]):NumericModifier[]{
+ const candidates=feyFellowshipModifiers(actor,originTraits);
+ if(ownsAncestryFeat(actor,'kobold','Draconic Sycophant')&&hasTrait(originTraits,'dragon'))
+   candidates.push({source:'Draconic Sycophant',type:'circumstance',value:2});
+ return candidates;
+}
+export function ancestryIllusionModifiers(actor:AncestryActor,statistic:'perception'|'will'|'fortitude'|'reflex',effectTraits?:readonly string[]):NumericModifier[]{
+ return (statistic==='perception'||statistic==='will')&&ownsAncestryFeat(actor,'gnome','Illusion Sense')&&hasTrait(effectTraits,'illusion')
+   ?[{source:'Illusion Sense',type:'circumstance',value:1}]:[];
+}
 export function dragonsPresenceDemoralizeModifier(actor:AncestryActor,target:Pick<Combatant,'level'>):NumericModifier|undefined{
  return ownsAncestryFeat(actor,'kobold',"Dragon's Presence")&&ancestryIdentity(actor.playerHeritage??'')==='dragonscaled kobold'&&target.level<=(actor.level??0)
   ?{source:"Dragon's Presence",type:'circumstance',value:1}:undefined;
 }
 export function harmlesslyCuteInitiativeModifier(actor:AncestryActor,skill:string):NumericModifier|undefined{
  return ownsAncestryFeat(actor,'leshy','Harmlessly Cute')&&normalizeRulesName(skill)==='deception'?{source:'Harmlessly Cute',type:'circumstance',value:1}:undefined;
+}
+
+/** Scoped versatile feat save candidates; caller provides actual save/effect traits. */
+export function versatileFeatSaveModifiers(actor:AncestryActor,save:'fortitude'|'reflex'|'will',traits?:readonly string[]):NumericModifier[]{
+ const rows=[{trait:'changeling',name:'Dream May',value:2,traits:['sleep','dream']},{trait:'dhampir',name:'Cel Rau',value:1,traits:['darkness','light','shadow']},{trait:'dhampir',name:'Adhyabhau',value:1,traits:['emotion'],save:'will'},{trait:'nephilim',name:'Emberkin',value:1,traits:['fire']},{trait:'nephilim',name:'Lawbringer',value:1,traits:['emotion']},{trait:'nephilim',name:'Plumekith',value:2,traits:['air']}];
+ return rows.filter(r=>(!r.save||r.save===save)&&r.traits.some(t=>hasTrait(traits,t))&&ownsAncestryFeat(actor,r.trait,r.name)).map(r=>({source:r.name,type:'circumstance',value:r.value}));
+}
+
+/** Fixed lineage language grants, not elective Multilingual choices. */
+export function versatileFeatLanguages(feats:readonly ImportedFeat[],heritage:string):string[]{
+ if(ancestryIdentity(heritage)!=='nephilim')return [];
+ return [...(hasNativeAncestryFeat(feats,'Angelkin')?['Empyrean']:[]),...(hasNativeAncestryFeat(feats,'Idyllkin')?['Fey']:[])];
 }

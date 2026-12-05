@@ -1,3 +1,4 @@
+import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
@@ -58,7 +59,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const reactionResistance=extra?.reactionResistance;
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target);
+  const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
   const reacted={...target,resistances:[...(target.resistances??[]),
+    ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
