@@ -74,3 +74,94 @@ assert.equal(spellCastingIssue(ragingActor,testCast),'Concentrate prohibited whi
 assert.equal(spellCastingIssue({...ragingActor,conditions:[...ragingActor.conditions,{name:'Moment of Clarity'}]},testCast),undefined);
 assert.equal(spellCastingIssue(restrainedActor,{...testCast,traits:[' Manipulate ']}),'Casting action restricted');
 assert.equal(spellCastingIssue({...reactor,finisherUsed:true},{...testCast,isSpellAttack:true}),'Attack prohibited after Finisher');
+
+import {applyIncapacitation,incapacitationEligibility,type IncapacitationContext} from '../src/lib/rules/resolution/checks';
+import {applySpellIncapacitation} from '../src/lib/rules/integration/spellChecks';
+// Recipient and origin are opposite roll roles, regardless of the statistic.
+const incap:IncapacitationContext={traits:[' INCAPACITATION '],source:{kind:'non-spell',generatingLevel:2},targetLevel:3,checkRole:'target-resisting'};
+for(const [initial,defender,origin] of [
+ ['criticalFailure','failure','criticalFailure'],['failure','success','criticalFailure'],
+ ['success','criticalSuccess','failure'],['criticalSuccess','criticalSuccess','success'],
+] as const){
+ assert.equal(applyIncapacitation(incap,initial).degree,defender);
+ assert.equal(applyIncapacitation({...incap,checkRole:'source-incapacitating'},initial).degree,origin);
+ assert.equal(applyIncapacitation({...incap,targetLevel:2},initial).degree,initial);
+ assert.equal(applySpellIncapacitation({rank:1,traits:['incapacitation']},5,3,'save',initial).degree,defender);
+ assert.equal(applySpellIncapacitation({rank:1,traits:['incapacitation']},5,3,'attack',initial).degree,origin);
+}
+assert.equal(incapacitationEligibility({...incap,traits:undefined}),'unknown');
+assert.equal(incapacitationEligibility({...incap,targetLevel:NaN}),'unknown');
+assert.equal(incapacitationEligibility({...incap,source:{kind:'spell',effectiveRank:1.5}}),'unknown');
+assert.equal(incapacitationEligibility({...incap,traits:['not-incapacitation']}),'unknown');
+assert.equal(incapacitationEligibility({...incap,traits:[]}),'not-applicable');
+assert.equal(incapacitationEligibility({...incap,traits:['incapacitation','unrecognized-sibling']}),'unknown');
+assert.equal(incapacitationEligibility({...incap,checkRole:'unrelated'}),'not-applicable');
+assert.equal(incapacitationEligibility({...incap,source:{kind:'non-spell',generatingLevel:-1},targetLevel:0}),'applies');
+assert.equal(applySpellIncapacitation({rank:0,isCantrip:true,traits:['incapacitation']},5,6,'save','failure').degree,'failure');
+assert.equal(applySpellIncapacitation({rank:0,isCantrip:true,traits:['incapacitation']},5,7,'save','failure').degree,'success');
+
+import {multipleAttackPenalty} from '../src/lib/rules/resolution/checks';
+import {computeMAP} from '../src/lib/pf2eRules';
+import {resolveSpellAttackModifier} from '../src/lib/rules/integration/spellChecks';
+const mapCandidates=[{sourceId:'scoped-map',penalty:-2}];
+for(const attacks of [0,1,2,3]){
+ const expected=attacks===0?0:attacks===1?-2:-4;
+ assert.equal(multipleAttackPenalty({previousAttacks:attacks,onOwnTurn:true,agile:false,candidates:mapCandidates}),expected);
+ assert.equal(computeMAP(attacks,[],false,mapCandidates),expected);
+}
+assert.equal(multipleAttackPenalty({previousAttacks:2,onOwnTurn:false,agile:false,candidates:mapCandidates}),0);
+assert.equal(multipleAttackPenalty({previousAttacks:2,onOwnTurn:true,agile:true,flurry:'masterful',candidates:mapCandidates}),-2);
+assert.equal(computeMAP(2,['agile'],false,[{sourceId:'worse',penalty:-6}]),-8);
+assert.throws(()=>multipleAttackPenalty({previousAttacks:1,onOwnTurn:true,agile:false,candidates:[{sourceId:'bad',penalty:1}]}));
+assert.throws(()=>multipleAttackPenalty({previousAttacks:1,onOwnTurn:true,agile:false,candidates:[...mapCandidates,...mapCandidates]}));
+const mapCaster={id:'map-caster',level:2,attacksThisTurn:2,conditions:[],side:'pc'} as unknown as Combatant;
+assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:true,mapCandidates}).mapPenalty,-4);
+assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:true}).mapPenalty,-10);
+assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:false,mapCandidates}).mapPenalty,0);
+
+import {resolveSpellAttackRoll,resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
+const scopedCaster={...mapCaster,attacksThisTurn:0,feats:[],weapons:[],skills:{},saves:{fortitude:10,reflex:10,will:10}};
+const scopedTarget={...scopedCaster,id:'scoped-target',side:'enemy' as const,level:3};
+const scopedSpell={rank:1,traits:['incapacitation']};
+const scopedAdjustments={
+ modifierAdjustments:[{id:'fixture:adjust',priority:0,target:{source:'fixture:bonus'},mode:'override' as const,value:3}],
+ degreeAdjustments:[{source:'fixture:degree',from:'failure' as const,shift:1 as const}],
+};
+const scopedBonus=[{source:'fixture:bonus',type:'status' as const,value:1}];
+const attackResult=resolveSpellAttackRoll(scopedCaster,scopedTarget,scopedSpell,10,5,20,{onOwnTurn:true,extra:scopedBonus,...scopedAdjustments});
+assert.equal(attackResult.rollTotal,18);
+assert.equal(attackResult.rawDegree,'failure');
+assert.equal(attackResult.preIncapacitationDegree,'success');
+assert.equal(attackResult.degree,'failure');
+assert.equal(attackResult.scopedDegreeAdjustmentTrace.length,1);
+const saveResult=resolveSpellSave(scopedCaster,scopedTarget,scopedSpell,'fortitude',5,20,scopedBonus,scopedAdjustments);
+assert.equal(saveResult.rollTotal,18);
+assert.equal(saveResult.rawDegree,'failure');
+assert.equal(saveResult.preIncapacitationDegree,'success');
+assert.equal(saveResult.degree,'criticalSuccess');
+assert.equal(resolveSpellSave(scopedCaster,scopedTarget,scopedSpell,'fortitude',5,20,scopedBonus).degree,'success');
+assert.equal(scopedBonus[0].value,1);
+
+import {rollSpellSave,rollSpellAttack} from '../src/lib/rules/integration/spellChecks';
+const ordinarySpell={rank:1,traits:[]};
+let fortuneDice=[3,15];
+const fortunateSave=rollSpellSave(scopedCaster,scopedTarget,ordinarySpell,'fortitude',20,()=>fortuneDice.shift()!,{fortune:'fixture:fortune'});
+assert.equal(fortunateSave.natural,15);
+assert.equal(fortunateSave.degree,'success');
+assert.equal(fortuneDice.length,0);
+let cancelledSaveDraws=0;
+const cancelledSave=rollSpellSave(scopedCaster,scopedTarget,ordinarySpell,'fortitude',20,()=>{cancelledSaveDraws++;return 5},{fortune:'fixture:fortune',misfortune:'fixture:misfortune'});
+assert.equal(cancelledSave.d20.fortuneCancelled,true);
+assert.equal(cancelledSaveDraws,1);
+assert.equal(cancelledSave.degree,'failure');
+const substitutedSave=rollSpellSave(scopedCaster,scopedTarget,scopedSpell,'fortitude',20,()=>{throw Error('unexpected RNG')},{substitution:{source:'fixture:fixed',value:1,effectType:'misfortune'}});
+assert.equal(substitutedSave.rawDegree,'criticalFailure');
+assert.equal(substitutedSave.degree,'failure');
+const nextSave=rollSpellSave(scopedCaster,{...scopedTarget,id:'second-target'},ordinarySpell,'fortitude',20,()=>10);
+assert.equal(nextSave.natural,10);
+assert.equal(nextSave.degree,'success');
+let spellAttackDice=[20,5];
+const unfortunateAttack=rollSpellAttack(scopedCaster,scopedTarget,ordinarySpell,10,20,{onOwnTurn:true},()=>spellAttackDice.shift()!,{misfortune:'fixture:misfortune'});
+assert.equal(unfortunateAttack.degree,'failure');
+assert.equal(unfortunateAttack.natural,5);
+assert.equal(spellAttackDice.length,0);

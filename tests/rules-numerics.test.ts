@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { stackModifiers, proficiencyBonus, resolveDC } from '../src/lib/rules/resolution/modifiers';
-import { resolveCheck, resolveFlatCheck, multipleAttackPenalty, checkDistribution, applyDegreeAdjustments, dieRollerFromRandom } from '../src/lib/rules/resolution/checks';
+import {rollStrikeCheck} from '../src/lib/rules/integration/strikeCheck';
+import type {Combatant,WeaponAttack} from '../src/types/pf2e';
+import { stackModifiers, proficiencyBonus, resolveDC, type NumericModifier, type NumericModifierAdjustment } from '../src/lib/rules/resolution/modifiers';
+import { resolveD20, resolveCheck, resolveFlatCheck, multipleAttackPenalty, checkDistribution, applyDegreeAdjustments, dieRollerFromRandom } from '../src/lib/rules/resolution/checks';
 import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents, scaleDamageRoll, resolveShieldBlock, maximumResistanceAssignment, groupSharedPoolDamage, splitDamageTransfer } from '../src/lib/rules/resolution/damage';
 const stack = stackModifiers([
   { source: 'shield', type: 'circumstance', value: 2 },
@@ -17,6 +19,34 @@ assert.equal(stack.total, -6);
 assert.equal(stack.trace[0].suppressedBy, 'cover');
 assert.equal(stack.trace[3].suppressedBy, 'sickened');
 assert.equal(stack.trace[6].reason, 'inapplicable');
+// Scoped changes precede typed stacking and never mutate the source candidates.
+const baseCandidates: NumericModifier[]=[
+ {source:'first',type:'status',value:1},
+ {source:'second',type:'status',value:3},
+ {source:'penalty',type:'status',value:-2},
+ {source:'circ',type:'circumstance',value:-1},
+ {source:'inactive',type:'status',value:8,applicable:false},
+];
+const changes: NumericModifierAdjustment[]=[
+ {id:'add',priority:20,target:{source:'first'},mode:'add',value:3},
+ {id:'suppress',priority:50,target:{type:'circumstance',sign:'penalty'},mode:'suppress'},
+ {id:'inactive',priority:20,target:{source:'inactive'},mode:'override',value:99},
+ {id:'multiply',priority:10,target:{source:'first'},mode:'multiply',value:2},
+ {id:'later',priority:60,target:{source:'circ'},mode:'override',value:10},
+];
+const adjustedStack=stackModifiers(baseCandidates,changes);
+assert.equal(adjustedStack.total,3); // first +5 wins over second +3, penalty -2
+assert.equal(adjustedStack.trace[1].suppressedBy,'first');
+assert.equal(adjustedStack.trace[3].reason,'inapplicable');
+assert.deepEqual(adjustedStack.adjustmentTrace?.map(t=>t.id),['multiply','add','suppress']);
+assert.deepEqual(stackModifiers(baseCandidates,[...changes].reverse()),adjustedStack);
+assert.equal(baseCandidates[0].value,1);
+assert.equal(baseCandidates[3].applicable,undefined);
+assert.equal(stackModifiers(baseCandidates).total,0); // fresh action
+assert.equal(resolveCheck({baseModifier:0,dc:10,modifiers:baseCandidates,modifierAdjustments:changes},()=>7).degree,'success');
+assert.throws(()=>stackModifiers(baseCandidates,[changes[0],changes[0]]));
+assert.throws(()=>stackModifiers(baseCandidates,[{id:'overflow',priority:1,target:{all:true},mode:'multiply',value:Number.MAX_VALUE}]));
+assert.throws(()=>stackModifiers(baseCandidates,[{id:'malformed',priority:1,target:{} as never,mode:'suppress'}]));
 assert.equal(proficiencyBonus(7, 0), 0);
 assert.equal(proficiencyBonus(7, 4), 11);
 assert.equal(resolveDC(10, [{ source: 'clumsy', type: 'status', value: -2 }]).dc, 18);
@@ -27,6 +57,26 @@ assert.equal(resolveCheck({ baseModifier: 10, dc: 20 }, () => 10).degree, 'succe
 assert.equal(resolveCheck({ baseModifier: 10, dc: 20 }, () => 20).degree, 'criticalSuccess');
 assert.equal(resolveCheck({ baseModifier: 0, dc: 20 }, () => 10).degree, 'criticalFailure');
 assert.equal(resolveCheck({ baseModifier: 0, dc: 20, degreeAdjustments: [{ source: 'incapacitation', shift: 1 }] }, () => 10).degree, 'failure');
+// Selected degree operations preserve explicit GM order, including fixed outcomes.
+for(const [from,better,worse] of [
+ ['criticalFailure','success','criticalFailure'],['failure','criticalSuccess','criticalFailure'],
+ ['success','criticalSuccess','criticalFailure'],['criticalSuccess','criticalSuccess','failure'],
+] as const){
+ assert.equal(applyDegreeAdjustments(from,[{source:'better',shift:2}]).degree,better);
+ assert.equal(applyDegreeAdjustments(from,[{source:'worse',shift:-2}]).degree,worse);
+ assert.equal(applyDegreeAdjustments(from,[{source:'fixed',to:'failure'}]).degree,'failure');
+}
+const fixedOutcome=resolveCheck({baseModifier:0,dc:20,degreeAdjustments:[
+ {source:'only-success',from:'success',to:'failure'},
+ {source:'only-crit',from:'criticalSuccess',to:'success'},
+]},()=>20);
+assert.equal(fixedOutcome.initialDegree,'criticalSuccess');
+assert.equal(fixedOutcome.degree,'success');
+assert.equal(fixedOutcome.adjustmentTrace[0].applicable,false);
+assert.equal(fixedOutcome.adjustmentTrace[1].applicable,true);
+let invalidDegreeDraws=0;
+assert.throws(()=>resolveCheck({baseModifier:0,dc:20,degreeAdjustments:[{source:'bad',shift:0 as never}]},()=>{invalidDegreeDraws++;return 10}));
+assert.equal(invalidDegreeDraws,0);
 let rolls = [2, 18];
 assert.equal(resolveCheck({ baseModifier: 4, dc: 20, fortune: 'roll-twice' }, () => rolls.shift()!).natural, 18);
 rolls = [2, 18];
@@ -34,6 +84,36 @@ assert.equal(resolveCheck({ baseModifier: 4, dc: 20, misfortune: 'roll-twice' },
 let calls = 0;
 assert.equal(resolveCheck({ baseModifier: 4, dc: 20, fortune: 'f', misfortune: 'm' }, () => { calls++; return 8; }).fortuneCancelled, true);
 assert.equal(calls, 1);
+// Preselected substitutions participate in fortune cancellation, not hidden RNG.
+// Selection is per check; the caller owns consuming an effect after resolution.
+const fixedFortune = {source:'occurrence:fixed',value:20,effectType:'fortune'} as const;
+const fixedMisfortune = {source:'occurrence:bad',value:1,effectType:'misfortune'} as const;
+const noRoll = () => { throw Error('Unexpected die'); };
+const fixed = resolveCheck({baseModifier:0,dc:20,substitution:fixedFortune,fortune:'other'},noRoll);
+assert.equal(fixed.degree,'criticalSuccess');
+assert.deepEqual(fixed.dice,[]);
+assert.equal(fixed.selectedSubstitution?.source,'occurrence:fixed');
+assert.equal(resolveCheck({baseModifier:0,dc:1,substitution:fixedMisfortune},noRoll).degree,'failure');
+assert.deepEqual(checkDistribution({baseModifier:0,dc:20,substitution:fixedFortune}),
+  {counts:{criticalFailure:0,failure:0,success:0,criticalSuccess:1},denominator:1,mode:'substitute'});
+let cancellationDraws=0;
+const cancelled=resolveD20({substitution:fixedFortune,misfortune:'opposing'},()=>{cancellationDraws++;return 8});
+assert.equal(cancelled.fortuneCancelled,true);
+assert.equal(cancelled.selectedSubstitution,undefined);
+assert.deepEqual(cancelled.dice,[8]);
+assert.equal(cancellationDraws,1);
+assert.equal(resolveD20({substitution:fixedMisfortune,fortune:'opposing'},()=>12).natural,12);
+assert.throws(()=>resolveD20({substitution:{...fixedFortune,value:21}},noRoll));
+assert.throws(()=>resolveD20({substitution:{...fixedFortune,value:0}},noRoll));
+assert.equal(resolveD20({},()=>9).natural,9);
+// Native Strike uses the same zero-draw substitution and natural adjustment.
+{
+ const finesse={id:'sword',name:'Sword',attackBonus:9,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['finesse'],propertyRunes:[]} as WeaponAttack;
+ const devised={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:1,actionsRemaining:3,currentHp:20,maxHp:20,tempHp:0,conditions:[],weapons:[finesse],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false,devisedTargetId:'enemy',devisedRoll:15} as unknown as Combatant;
+ const fortune: Combatant={...devised,conditions:[{name:'Sure Strike'}]};
+ assert.equal(rollStrikeCheck(fortune,'enemy',finesse,9,20,noRoll).nat,15);
+ assert.equal(rollStrikeCheck({...devised,devisedRoll:20},'enemy',finesse,9,29,noRoll).degree,'criticalSuccess');
+}
 assert.equal(resolveFlatCheck(21, () => { throw Error('No roll'); }).success, false);
 assert.equal(resolveFlatCheck(1, () => { throw Error('No roll'); }).success, true);
 assert.equal(resolveFlatCheck(5, () => 5).success, true);

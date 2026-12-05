@@ -3,6 +3,8 @@ import type {RuleContext,RuleIssue,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import type {FeatRuleCatalog} from './runtimeModifiers';
+import {checkedDie} from '../resolution/checks';
+import {alterDamageDice,type DamageDiceAlteration} from '../resolution/damageAlterations';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {sneakAttackWeaponEligible} from '../integration/sneakAttack';
 import {devisedForTarget} from '../../playerRules';
@@ -20,9 +22,13 @@ const reviewed=new Set([
 ]);
 const norm=(s:string)=>s.trim().toLowerCase();
 const allowedFields=new Set(['key','selector','diceNumber','dieSize','damageType','category','critical','predicate']);
+const damageTypes=new Set(['acid','bleed','poison','bludgeoning','piercing','slashing','cold','electricity','fire','force','mental','sonic','spirit','vitality','void']);
 export interface StrikeDamageRider {
  id:string; source:RuleSource; count:number;sides:number;type:string;
  category:'precision'|'persistent'|'ordinary';criticalOnly:boolean;
+ /** Explicit false is damage present on both success and critical success, not doubled.
+  * Omitted doubles ordinary damage on a critical unless it is critical-only. */
+ doubleOnCritical?:boolean;
 }
 export interface StrikeRiderContext {
  critical:boolean;offGuard:boolean;
@@ -55,7 +61,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
      const occurrence=record.id+'/rule:'+i;
      if(!reviewed.has(occurrence))continue;
      const issue=(code:string,message:string)=>issues.push({code,ruleId:occurrence,message});
-     if(rule.key!=='DamageDice'||Object.keys(rule).some(k=>!allowedFields.has(k))||rule.critical!==undefined&&rule.critical!==true){issue('unsupported-rider','Unsupported damage dice field');continue;}
+     if(rule.key!=='DamageDice'||Object.keys(rule).some(k=>!allowedFields.has(k))||rule.critical!==undefined&&rule.critical!==null&&typeof rule.critical!=='boolean'){issue('unsupported-rider','Unsupported damage dice field');continue;}
      if(rule.selector!=='strike-damage'&&!(rule.selector==='unarmed-damage'&&unarmed))continue;
      if(rule.critical===true&&!scope.critical)continue;
      const translated=translatePredicate(rule.predicate??[],options);
@@ -73,21 +79,40 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
      // PF2e bleed is persistent, including the source shorthand without a category.
      const category=rule.category??(rule.damageType==='bleed'?'persistent':'ordinary');
      const type=rule.damageType??weapon.damageType;
-     if(!['ordinary','precision','persistent'].includes(String(category))||typeof type!=='string'||!['acid','bleed','poison','bludgeoning','piercing','slashing','cold','electricity','fire','force','mental','sonic','spirit','vitality','void'].includes(type)){issue('unsupported-rider-type','Unsupported damage category/type');continue;}
-     riders.push({id:JSON.stringify([owner.id,occurrence]),source,count,sides,type,category:category as StrikeDamageRider['category'],criticalOnly:rule.critical===true});
+     if(!['ordinary','precision','persistent'].includes(String(category))||typeof type!=='string'||!damageTypes.has(type)){issue('unsupported-rider-type','Unsupported damage category/type');continue;}
+     riders.push({id:JSON.stringify([owner.id,occurrence]),source,count,sides,type,category:category as StrikeDamageRider['category'],criticalOnly:rule.critical===true,...(rule.critical===false?{doubleOnCritical:false}:{})});
    }
  }
  return {riders,issues};
 }
-/** A critical-only rider is added after doubling; ordinary and precision
- * riders double with the hit. Persistent formulas are deferred to turn-end
- * and use the existing doubled-dice convention on critical hits. */
-export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],critical:boolean,roll:(sides:number)=>number){
+/** Adapt pinned Foundry's critical inclusion modes: critical-only, doubled
+ * on crit, or always included without doubling. Preserve PF2EDM's existing
+ * deferred persistent formulas and packet mitigation. A separately typed
+ * precision rider must never be folded into the weapon's damage type. */
+export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],critical:boolean,roll:(sides:number)=>number,baseType:string,criticalImmune=false,alterations:readonly DamageDiceAlteration[]=[]){
+ const ids=new Set<string>();
+ for(const r of riders){
+   if(!r.id||ids.has(r.id)||!Number.isSafeInteger(r.count)||r.count<1||r.count>10||
+      ![4,6,8,10,12].includes(r.sides)||!damageTypes.has(r.type)||
+      !['precision','persistent','ordinary'].includes(r.category)||typeof r.criticalOnly!=='boolean'||
+      (r.doubleOnCritical!==undefined&&typeof r.doubleOnCritical!=='boolean')||
+      (r.criticalOnly&&r.doubleOnCritical===true))throw Error('Invalid Strike damage rider: '+r.id);
+   ids.add(r.id);
+ }
+ const altered=alterations.length?alterDamageDice(riders,alterations):undefined;
+ const settled=altered?.terms??riders;
+ const multiplierFor=(r:StrikeDamageRider)=>critical&&!r.criticalOnly&&r.doubleOnCritical!==false&&(!criticalImmune||r.category==='persistent')?2:1;
+ // Bleed is persistent. A type conversion alone cannot authorize a timing change.
+ if(settled.some(r=>r.count&&r.type==='bleed'&&r.category!=='persistent'))
+   throw Error('Bleed conversion requires persistent damage timing');
+ // Native deferred formulas are bounded at 100 dice; never silently truncate.
+ if(settled.some(r=>r.category==='persistent'&&(!r.criticalOnly||critical)&&r.count*multiplierFor(r)>100))
+   throw Error('Altered persistent dice exceed native formula bounds');
  let precision=0;
  const packets:{amount:number;type:string;precision?:number}[]=[],persistent:DamageComponent[]=[],notes:string[]=[];
- for(const r of riders){
-   if(r.criticalOnly&&!critical)continue;
-   const multiplier=critical&&!r.criticalOnly?2:1;
+ for(const r of settled){
+   if(!r.count||r.criticalOnly&&!critical)continue;
+   const multiplier=multiplierFor(r);
    if(r.category==='persistent'){
      const formula=(r.count*multiplier)+'d'+r.sides;
      persistent.push({formula,type:r.type,category:'persistent'});
@@ -95,11 +120,11 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
      continue;
    }
    let amount=0;
-   for(let n=0;n<r.count;n++)amount+=roll(r.sides);
+   for(let n=0;n<r.count;n++)amount+=checkedDie(roll,r.sides);
    amount*=multiplier;
-   if(r.category==='precision')precision+=amount;
-   else packets.push({amount,type:r.type});
-   notes.push(r.source.name+': +'+amount+' '+(r.category==='precision'?'precision':r.type));
+   if(r.category==='precision'&&norm(r.type)===norm(baseType))precision+=amount;
+   else packets.push({amount,type:r.type,...(r.category==='precision'?{precision:amount}:{})});
+   notes.push(r.source.name+': +'+amount+' '+(r.category==='precision'?(norm(r.type)===norm(baseType)?'precision':r.type+' precision'):r.type));
  }
- return {precision,packets,persistent,notes};
+ return {precision,packets,persistent,notes,...(altered?{alterationTrace:altered.trace}:{})};
 }
