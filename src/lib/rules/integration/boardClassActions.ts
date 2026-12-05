@@ -4,13 +4,13 @@ import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
 import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement } from '../../playerRules';
-import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
+import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition, resolveRolledEffectSave } from '../../combatEngine';
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
-import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, recordedElementalRageType, hasBarbarianFeat, canSecondWind, applyRageFatigue } from '../../playerRules';
+import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, recordedElementalRageType, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened } from '../../playerRules';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
@@ -131,6 +131,19 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(key==='shake_it_off'){
+      if(!hasBarbarianFeat(activeCombatant,'shake it off',2)||!hasCondition(activeCombatant,'Raging')||!canPay(activeCombatant,1))return;
+      const sickened=activeCombatant.conditions.find(c=>c.name==='Sickened');
+      if(sickened&&(!Number.isSafeInteger(sickened.spellDC)||sickened.spellDC!<=0)){
+        setAdjNote('Shake it Off requires the DC of the effect that caused Sickened. Resolve this using its original DC; no action has been charged.');setShowAdjudicate(true);return;
+      }
+      spendActions(activeCombatant.id,1);
+      const save=sickened?resolveRolledEffectSave(activeCombatant,'fortitude',rollD20(),sickened.spellDC!):undefined;
+      const reduction=save?shakeItOffReduction(save.degree):0;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:lowerFrightened(c.conditions).flatMap(k=>k.name!=='Sickened'?[k]:(k.value??1)>reduction?[{...k,value:(k.value??1)-reduction}]:[])}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Shake it Off',detail:'Reduce Frightened by 1.'+(save?' Fortitude '+degreeLabel(save.degree)+'; reduce Sickened by '+reduction+'.':'')});
+      return;
+    }
     if(key==='moment_of_clarity'){
       if(activeCombatant.className?.toLowerCase()!=='barbarian'||!activeCombatant.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='moment of clarity'&&f.level<=activeCombatant.level)||!hasCondition(activeCombatant,'Raging')||hasMomentOfClarity(activeCombatant)||!canPay(activeCombatant,1))return;
       spendActions(activeCombatant.id,1);
