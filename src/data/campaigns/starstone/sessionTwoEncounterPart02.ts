@@ -334,6 +334,7 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
     {
       id: 's2-cutthroat-rat',
       name: 'Cellar Plague Rat',
+      size: 'Small',
       level: -1,
       traits: ['Animal'],
       vision: 'low-light',
