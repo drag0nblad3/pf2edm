@@ -268,7 +268,7 @@ assert.equal(planRetch([{...retchPermission,conditions:[...independentRecovery.c
 const iceContext={casterId:witch.id,casterLevel:3,targetId:foe.id};
 const strongIce=resolveSpellSaveOutcome(ice,'criticalFailure',[],iceContext).conditions;
 const weakIce=resolveSpellSaveOutcome(ice,'failure',[],iceContext).conditions;
-assert.equal(strongIce[0].hexSustainRemaining,10);
+assert.equal(strongIce[0].sustainClock?.maximumStartsRemaining,10);
 assert.equal(weakIce[0].refreshValue,'replace');
 const iced=applySpellOutcomeConditions({...foe,conditions:[]},strongIce);
 const recastIce=applySpellOutcomeConditions(iced,weakIce);
@@ -286,12 +286,12 @@ assert.equal(applyIndependentCondition([ordinaryRefresh],{...ordinaryRefresh,val
 const declaredSustain={...ice,saveOutcomes:{...ice.saveOutcomes!,failure:{damageMultiplier:1 as const,conditions:[{name:'Clumsy' as const,value:1,durationRounds:2,expiresOn:'caster' as const,expiresAt:'end' as const,sustainRounds:4}]}}};
 assert.equal(validateSpellSaveOutcomes(declaredSustain,3),undefined);
 const declared=resolveSpellSaveOutcome(declaredSustain,'failure',[],iceContext).conditions[0];
-assert.equal(declared.hexSustainRemaining,4);
+assert.equal(declared.sustainClock?.maximumStartsRemaining,4);
 assert.equal(declared.sourceId,witch.id);
 const malformedSustain={...declaredSustain,saveOutcomes:{...declaredSustain.saveOutcomes,failure:{...declaredSustain.saveOutcomes.failure,conditions:[{...declaredSustain.saveOutcomes.failure.conditions[0],durationRounds:1}]}}};
 assert.ok(validateSpellSaveOutcomes(malformedSustain,3));
 
-const eligibleSustain={...declared,durationRounds:1,hexSustainedThisTurn:false};
+const eligibleSustain={...declared,durationRounds:1,sustainClock:{...declared.sustainClock!,remainingEnds:1 as const}};
 const unrelatedCondition={name:'Clumsy' as const,value:2,sourceId:witch.id,applicationId:'unrelated'};
 const readySustainTarget={...foe,conditions:[eligibleSustain,unrelatedCondition]};
 const readySustainCaster={...witch,actionsRemaining:0,quickenedAction:true,conditions:[{name:'Quickened' as const,extraActions:['sustain']}]};
@@ -300,7 +300,7 @@ const declaredRenewal=planSustainHex([readySustainCaster,readySustainTarget],wit
 assert.ok(declaredRenewal);
 assert.equal(declaredRenewal[0].quickenedAction,false);
 assert.equal(declaredRenewal[1].conditions[0].durationRounds,2);
-assert.equal(declaredRenewal[1].conditions[0].hexSustainedThisTurn,true);
+assert.equal(declaredRenewal[1].conditions[0].sustainClock?.remainingEnds,2);
 assert.deepEqual(declaredRenewal[1].conditions[1],unrelatedCondition);
 const multiSustain={...readySustainTarget,conditions:[eligibleSustain,{...eligibleSustain,applicationId:'second'}]};
 assert.equal(sustainHexChoices([readySustainCaster,multiSustain],witch.id).length,2);
