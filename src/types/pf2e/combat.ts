@@ -460,6 +460,8 @@ export interface Combatant {
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */
   lastRaiseShieldAction?: boolean;
   shieldAgileGrip?: boolean;
+  /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
+  damageSourceIdsSinceTurnEnd?: string[];
   heldWeaponHands?:Record<string,number>;
   shieldHeld?:boolean;
   className?: string;

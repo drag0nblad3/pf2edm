@@ -1618,19 +1618,19 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
  import {fighterShieldGripRequest} from '../src/lib/rules/integration/basicCombatActions';
  import {effectiveShieldHardness,effectiveShieldWeapon,availableHands as shieldGripHands,weaponReady as shieldGripReady} from '../src/lib/playerRules';
  const shieldBoss={...sword,id:'boss',name:'Shield Boss',traits:[],damageDie:6};
- const gripHero={...hero,heldWeaponHands:{},shieldHeld:true,freeHands:1,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},weapons:[shieldBoss],feats:[{...exactFeat,name:'Everstand Stance'},{...exactFeat,name:'Agile Shield Grip'}]};
- const gripInit=initialCombatantSnapshot([gripHero,exactEnemy]);
- assert.equal(shieldGripReady(gripHero,shieldBoss),true);
- const stanceGrip=dispatchCombatAction(gripInit,fighterShieldGripRequest('everstand','hero',true),0,geometry,{next:()=>0.5});
+ const fighterShieldHero={...hero,heldWeaponHands:{},shieldHeld:true,freeHands:1,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},weapons:[shieldBoss],feats:[{...exactFeat,name:'Everstand Stance'},{...exactFeat,name:'Agile Shield Grip'}]};
+ const fighterShieldInit=initialCombatantSnapshot([fighterShieldHero,exactEnemy]);
+ assert.equal(shieldGripReady(fighterShieldHero,shieldBoss),true);
+ const stanceGrip=dispatchCombatAction(fighterShieldInit,fighterShieldGripRequest('everstand','hero',true),0,geometry,{next:()=>0.5});
  assert.ok(stanceGrip.route.route==='resolver'&&stanceGrip.route.result.status==='completed',JSON.stringify(stanceGrip.route));
  assert.equal(shieldGripHands(stanceGrip.snapshot.state[0]),0);
  assert.equal(effectiveShieldHardness(stanceGrip.snapshot.state[0]),7);
  assert.equal(effectiveShieldWeapon(stanceGrip.snapshot.state[0],shieldBoss).damageDie,8);
  assert.equal(stanceGrip.snapshot.state[0].weapons[0].damageDie,6);
- const brokenGrip=updateSnaggingFixture(stanceGrip.snapshot,s=>s.map(c=>c.id==='hero'?{...c,shield:{...gripHero.shield,currentHp:1}}:c));
+ const brokenGrip=updateSnaggingFixture(stanceGrip.snapshot,s=>s.map(c=>c.id==='hero'?{...c,shield:{...fighterShieldHero.shield,currentHp:1}}:c));
  assert.equal(effectiveShieldHardness(brokenGrip.state[0]),5);
  assert.equal(shieldGripHands(brokenGrip.state[0]),1);
- const agileGrip=dispatchCombatAction(gripInit,fighterShieldGripRequest('agile','hero',false),0,geometry,{next:()=>0.5});
+ const agileGrip=dispatchCombatAction(fighterShieldInit,fighterShieldGripRequest('agile','hero',false),0,geometry,{next:()=>0.5});
  assert.ok(agileGrip.route.route==='resolver'&&agileGrip.route.result.status==='completed',JSON.stringify(agileGrip.route));
  const agileBoss=effectiveShieldWeapon(agileGrip.snapshot.state[0],shieldBoss);
  assert.equal(agileBoss.damageDie,4);
@@ -1639,3 +1639,22 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
  assert.ok(normalGrip.route.route==='resolver'&&normalGrip.route.result.status==='completed');
  assert.equal(effectiveShieldWeapon(normalGrip.snapshot.state[0],shieldBoss).damageDie,6);
  console.log('Shield grip: hands, Hardness, damage dice, agile toggle and cleanup.');
+
+ // United Assault: distinct attributed sources, self exclusion, cap,
+ // normal damage on an empty history and shared Flourish expenditure.
+ import {unitedAssaultRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {unitedAssaultBonus} from '../src/lib/rules/integration/strikeDamage';
+ const unitedHero={...hero,level:2,feats:[{...exactFeat,name:'United Assault',level:2}]};
+ const unitedFoe={...exactEnemy,damageSourceIdsSinceTurnEnd:['hero','ally1','ally1','ally2','ally3','ally4','ally5']};
+ assert.equal(unitedAssaultBonus(unitedHero,unitedFoe),4);
+ assert.equal(unitedAssaultBonus(unitedHero,{damageSourceIdsSinceTurnEnd:['hero','ally1','ally1']}),1);
+ assert.equal(unitedAssaultBonus(unitedHero,exactEnemy),0);
+ const unitedInit=initialCombatantSnapshot([unitedHero,unitedFoe]);
+ const unitedResult=dispatchCombatAction(unitedInit,unitedAssaultRequest('united','hero','enemy','sword'),0,geometry,{next:()=>0.5});
+ assert.ok(unitedResult.route.route==='resolver'&&unitedResult.route.result.status==='completed',JSON.stringify(unitedResult.route));
+ assert.equal(unitedResult.snapshot.state[0].actionsRemaining,2);
+ assert.equal(unitedResult.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(unitedResult.snapshot.state[0].flourishUsed,true);
+ const unitedAgain=previewBasicAction(unitedResult.snapshot,unitedAssaultRequest('united-repeat','hero','enemy','sword'),geometry);
+ assert.ok(unitedAgain.route==='resolver'&&!unitedAgain.result.allowed);
+ console.log('United Assault: distinct sources, cap and Flourish.');

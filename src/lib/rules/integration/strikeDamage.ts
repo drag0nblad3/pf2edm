@@ -22,12 +22,15 @@ import { countFormulaDice } from '../combat/attackVfx';
 
 export interface StrikeDamageOptions {
  tileMap?:Map<string,GridTile>;
- extraDice?:number; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
+ extraDice?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
 }
 /** Preserve the board's damage rules, returning a plan rather than mutating
  * combatants or applying damage. Critical specialization and defensive
  * reactions are separate execution phases. All rolls are injected. */
+export function unitedAssaultBonus(attacker:Pick<Combatant,'id'>,target:Pick<Combatant,'damageSourceIdsSinceTurnEnd'>):number{
+ return Math.min(4,new Set((target.damageSourceIdsSinceTurnEnd??[]).filter(id=>id!==attacker.id)).size);
+}
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
  weapon=effectiveShieldWeapon(attacker,weapon);
@@ -63,6 +66,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
+      {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);

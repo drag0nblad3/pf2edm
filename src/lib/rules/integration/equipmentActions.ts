@@ -11,7 +11,7 @@ import type { ActionDefinition, RuleIssue, StateChange } from '../core/contracts
 import type { EffectHandler } from '../core/effectRegistry';
 import { actionDisruption } from '../effects/conditionChecks';
 import { dieRollerFromRandom, resolveFlatCheck } from '../resolution/checks';
-import { availableHands, weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, duelingParryBonus } from '../../playerRules';
+import { availableHands, isShieldAttachment, everstandGrip, weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, duelingParryBonus } from '../../playerRules';
 import { checkLineAndCover, hasCondition, removeCondition } from '../../combatEngine';
 import { combatActionRestrictions, projectCombatConditions } from './combatConditionProjection';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
@@ -50,17 +50,17 @@ export function lightningSwapLoadout(actor:Combatant,selection:LightningSwapSele
  const heldWeaponHands:Record<string,number>={};
  for(const id of selection.weaponIds){
    const weapon=actor.weapons.find(w=>w.id===id);
-   if(!weapon||weaponHands(weapon)===0)return null;
+   if(!weapon||weaponHands(weapon)===0||actor.shield&&isShieldAttachment(weapon))return null;
    heldWeaponHands[id]=actor.heldWeaponHands[id]??weaponHands(weapon);
    if(![1,2].includes(heldWeaponHands[id]))return null;
  }
- const used=Number(selection.shield)+Object.values(heldWeaponHands).reduce((n,h)=>n+h,0)+(actor.combatGrabHands??0);
+ const used=(selection.shield&&everstandGrip(actor)?2:Number(selection.shield))+Object.values(heldWeaponHands).reduce((n,h)=>n+h,0)+(actor.combatGrabHands??0);
  if(used>2)return null;
  if(selection.shield===!!actor.shieldHeld&&Object.keys(actor.heldWeaponHands).length===selection.weaponIds.length&&selection.weaponIds.every(id=>actor.heldWeaponHands?.[id]===heldWeaponHands[id]))return null;
  return {heldWeaponHands,shieldHeld:selection.shield,freeHands:availableHands({...actor,heldWeaponHands,shieldHeld:selection.shield})};
 }
 export function lightningSwapChoices(actor:Combatant):{selection:LightningSwapSelection;label:string}[]{
- const weapons=actor.weapons.filter(w=>weaponHands(w)>0);
+ const weapons=actor.weapons.filter(w=>weaponHands(w)>0&&!(actor.shield&&isShieldAttachment(w)));
  const options:LightningSwapSelection[]=[{kind:'swap',weaponIds:[],shield:false}];
  if(actor.shield)options.push({kind:'swap',weaponIds:[],shield:true});
  for(let i=0;i<weapons.length;i++){

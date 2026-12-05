@@ -169,6 +169,7 @@ export function classifyImportedFeat(
     'agile shield grip': { actions: 1, summary: 'Toggle a one-handed shield attachment grip: d4 damage die and agile trait while active.', combatActionKey: 'agile_shield_grip' },
     'devoted guardian': { actions: 1, summary: 'Immediately after Raise a Shield, choose an adjacent ally. Grants +1 circumstance AC (+2 with a tower shield) while adjacent and your shield remains raised.', combatActionKey: 'devoted_guardian' },
     'lightning swap': { actions: 1, summary: 'Flourish: switch to a chosen legal weapon/shield loadout with one action (Strikes tab). Uses the native Interact reaction window.', combatActionKey: 'lightning_swap' },
+    'united assault': { actions: 1, summary: 'Flourish: Strike with +1 circumstance damage per distinct other creature that dealt attributed damage to the target since its last turn ended (maximum +4). Unattributed damage is manual.', combatActionKey: 'united_assault' },
     'combat assessment': { actions: 1, summary: 'Melee Strike; on hit optionally Recall Knowledge for no extra action, with +2 circumstance on a critical hit. Target immunity is tracked for the current encounter only.', combatActionKey: 'combat_assessment' },
     'brutish shove': { actions: 1, summary: 'Press: Strike with a two-handed melee grip. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional free Shove/follow movement is manual.', combatActionKey: 'brutish_shove' },
     'dragging strike': { actions: 1, summary: 'Press: melee Strike. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional 5-ft pull/follow movement is manual.', combatActionKey: 'dragging_strike' },
@@ -229,7 +230,7 @@ export function classifyImportedFeat(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['lunge','assisting shot','combat grab','brutish shove','dragging strike','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['lunge','assisting shot','combat grab','brutish shove','dragging strike','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip','united assault'].includes(norm)?'resolved':'automated',
     };
   }
 
