@@ -6,7 +6,6 @@ import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {canConcentrateWhileRaging} from '../../playerRules';
 import {resolveSeekPerception} from '../combat/statistics';
-import {getRecallSkillOptions} from '../combat/recallKnowledge';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem} from '../../playerRules';
 import { playSfx } from '../../sfx';
 
