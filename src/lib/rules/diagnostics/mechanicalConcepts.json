@@ -327,10 +327,13 @@
       "path": "src/lib/rules/combat/conditionState.ts",
       "symbol": "addOrUpdateCondition"
     },
-    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "testCandidate": "tests/rules-dying-state.test.ts",
     "integrationEvidence": [
       "src/lib/rules/combat/conditionState.ts: source actor and grant identity participate in live condition application",
-      "src/lib/rules/integration/combatDamage.ts: applies conditions through shared combatEngine export"
+      "src/lib/rules/integration/combatDamage.ts: applies conditions through shared combatEngine export",
+      "src/lib/rules/integration/combatConditionGrants.ts: shared recipient application and condition removal, linked vitality and temporary HP reconciliation",
+      "src/lib/rules/integration/boardConsumableActions.ts: source-owned item grants and removal",
+      "src/lib/rules/integration/spellSaveOutcomes.ts: delegates generic condition application"
     ]
   },
   {

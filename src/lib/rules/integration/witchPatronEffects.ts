@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,cannotAct,removeCondition} from '../../combatEngine';
@@ -63,9 +64,9 @@ export function planWitchPatronBenefit(state:readonly Combatant[],casterId:strin
   }
   if(benefit==='stalking-night'){
    const condition={name:'Frightened' as const,value:1};
-   return explicitConditionImmunity(c,condition)?c:{...c,conditions:addOrUpdateCondition(c.conditions,condition,c.hasBravery)};
+   return applyCombatConditionGrants(c,[condition]);
   }
   const name:ConditionName=benefit==='flowing-script'?'Familiar Flowing Script':benefit==='luck-bonus'?'Familiar Luck Bonus':'Familiar Luck Penalty';
-  return {...c,conditions:addOrUpdateCondition(c.conditions,{name,value:1,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start'})};
+  return applyCombatConditionGrants(c,[{name,value:1,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start'}]);
  });
 }
