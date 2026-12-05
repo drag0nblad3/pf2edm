@@ -13,7 +13,6 @@ import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
-import { creatureDistanceFt } from '../combat/gridGeometry';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
 import type { ActionRequest } from '../core/contracts';
