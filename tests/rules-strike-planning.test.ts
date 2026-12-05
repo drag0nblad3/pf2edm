@@ -230,3 +230,8 @@ assert.equal(getEffectiveAttackBonus(flurry,weapon,alternate,1).mapPenalty,-5);
 assert.equal(outwitSkillBonus({...companion,rangerEdge:'outwit'},target.id,'stealth'),2);
 assert.equal(outwitSkillBonus({...companion,rangerEdge:'outwit'},alternate.id,'stealth'),0);
 console.log('Ranger companion Hunt Prey, independent Precision, Flurry and Outwit scope regressions passed.');
+
+const magicHide={...actor,ac:18,conditions:[{name:'Magic Hide' as const,durationRounds:10}]};
+assert.equal(getEffectiveAC(magicHide,null,[magicHide],tiles).ac,19);
+const stackedHide={...magicHide,conditions:[...magicHide.conditions,{name:'Lay on Hands AC' as const,value:2}]};
+assert.equal(getEffectiveAC(stackedHide,null,[stackedHide],tiles).ac,20);

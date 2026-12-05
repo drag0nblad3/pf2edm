@@ -49,7 +49,13 @@ function validVariant(v:unknown):v is SpellCastVariant{
 function materialize(base:SpellEntry,v:SpellCastVariant):SpellEntry{
  const {castVariants,actions,targetType,targetCount,rangeFt,areaRadiusFt,saveType,isSpellAttack,damageFormula,damageType,damageComponents,
  healFormula,persistentDamage,saveOutcomes,saveImmunity,conditionApplied,compiledEffect,...identity}=base;
- return {...identity,...v};
+ const resolved={...identity,...v};
+ // Heal Companion's concentrate trait applies only to the two-action form.
+ if(base.isFocus&&base.name.toLowerCase()==='heal companion'){
+   const traits=(resolved.traits??[]).filter(t=>t.toLowerCase()!=='concentrate');
+   return {...resolved,traits:[...new Set([...traits,'manipulate',...(v.actions===2?['concentrate']:[])])]};
+ }
+ return resolved;
 }
 export function validateCastVariants(spell:SpellEntry,casterLevel:number):string|undefined{
  const table:unknown=spell.castVariants;
