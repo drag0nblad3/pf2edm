@@ -3,7 +3,7 @@ import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCur
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
 import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
-import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell } from './preparation';
+import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell, signatureMinimumRank } from './preparation';
 
 // ---------------------------------------------------------------------------
 // What can be cast right now
@@ -124,10 +124,14 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     // Spontaneous
     const signatures = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
     const allRanks = slotRanks(sc);
+    const seenSignatures=new Set<string>();
     for (const sp of rankedSpells(sc)) {
-      const isSig = signatures.has(normalizeRulesName(sp.name));
+      const name=normalizeRulesName(sp.name),isSig=signatures.has(name);
+      if(isSig&&seenSignatures.has(name))continue;
+      if(isSig)seenSignatures.add(name);
+      const minimum=isSig?signatureMinimumRank(sp):sp.rank;
       const ranks = allRanks
-        .filter((r) => (isSig ? r >= sp.rank : r === sp.rank))
+        .filter((r) => (isSig ? r >= minimum : r === sp.rank))
         .map((r) => ({ rank: r, free: freeSlots(sc, r) }));
       const firstFree = ranks.find((r) => r.free > 0);
       const defaultRank = firstFree?.rank ?? ranks[0]?.rank ?? sp.rank;
