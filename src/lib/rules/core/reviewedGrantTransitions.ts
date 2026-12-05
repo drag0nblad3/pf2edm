@@ -1,4 +1,5 @@
 import type { RuleIssue } from './contracts';
+import type { StampedRuntimeSource } from './reviewedRollProjection';
 import { validGrantPathOccurrence, type ReviewedGrantInventory, type ReviewedGrantedSource, type ReviewedGrantSelection, type ReviewedRootSelections } from './reviewedGrantInventory';
 
 /** Pure acquisition delta for a caller holding the previous and next trusted
@@ -17,6 +18,9 @@ export interface ReviewedGrantTransition {
  /** Changes to validated intrinsic flags, including choices that grant no
   * item. This is not a request to remove the root itself. */
  readonly rootChoiceChanges?:readonly {before?:ReviewedRootSelections;after?:ReviewedRootSelections;reason:'selection-added'|'selection-removed'|'selection-changed'|'definition-changed'}[];
+ /** Explicit intrinsic activation transitions from complete suppression
+  * snapshots. Suppression does not delete or re-acquire a native item. */
+ readonly rootActivationChanges?:readonly {before?:StampedRuntimeSource;after?:StampedRuntimeSource;reason:'acquired'|'removed'|'suppressed'|'restored'|'definition-changed'}[];
  readonly issues:readonly RuleIssue[];
 }
 const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
@@ -34,6 +38,39 @@ function validSelections(documentId:string,selections:readonly ReviewedGrantSele
   (text(c.value)||typeof c.value==='boolean'||typeof c.value==='number'&&Number.isFinite(c.value)));
 }
 const rootKey=(r:ReviewedRootSelections)=>r.stamp.acquisition.instanceId;
+const stampKey=(s:StampedRuntimeSource)=>s.acquisition.instanceId;
+function validIntrinsicStamp(ownerId:string,s:StampedRuntimeSource):boolean{
+ const a=s?.acquisition;
+ return !!a&&a.ownerId===ownerId&&a.kind==='intrinsic'&&['active','inactive'].includes(a.activation)&&
+  text(a.instanceId)&&text(a.documentId)&&text(s.revision)&&hash(s.fingerprint);
+}
+const sameStamp=(a:StampedRuntimeSource,b:StampedRuntimeSource)=>a.acquisition.documentId===b.acquisition.documentId&&
+ a.revision===b.revision&&a.fingerprint===b.fingerprint;
+function validRootSnapshot(ownerId:string,inventory:ReviewedGrantInventory):boolean{
+ const roots=inventory.rootSources;
+ if(!roots)return inventory.suppressedSources===undefined;
+ if(!Array.isArray(roots)||roots.length>4096||Array.from(roots).some(s=>!validIntrinsicStamp(ownerId,s))||
+    !unique(roots.map(stampKey))||!unique(roots.map(s=>s.acquisition.documentId)))return false;
+ const index=new Map(roots.map(s=>[stampKey(s),s]));
+ const grantIds=new Set(inventory.grants.map(key));
+ if(roots.some(r=>grantIds.has(stampKey(r))))return false;
+ const suppressed=inventory.suppressedSources;
+ if(!Array.isArray(suppressed)||suppressed.length>4096||Array.from(suppressed).some(s=>!s?.acquisition)||
+   !unique(suppressed.map(stampKey)))return false;
+ for(const s of suppressed){
+  const a=s.acquisition;
+  if(a.ownerId!==ownerId||a.activation!=='inactive'||!text(a.documentId)||!text(a.instanceId)||!text(s.revision)||!hash(s.fingerprint))return false;
+  if(a.kind==='intrinsic'){
+   const root=index.get(a.instanceId);
+   if(!root||root.acquisition.activation!=='inactive'||!sameStamp(root,s))return false;
+  }else if(a.kind!=='grant'||a.instanceId!==JSON.stringify(['reviewed-grant',ownerId,a.documentId])||grantIds.has(a.instanceId))return false;
+ }
+ for(const row of inventory.rootSelections??[]){
+  const root=index.get(rootKey(row));
+  if(!root||root.acquisition.activation!=='active'||!sameStamp(root,row.stamp))return false;
+ }
+ return true;
+}
 function validRoot(ownerId:string,root:ReviewedRootSelections):boolean{
  const stamp=root?.stamp,a=stamp?.acquisition;
  return !!a&&a.ownerId===ownerId&&a.kind==='intrinsic'&&a.activation==='active'&&text(a.instanceId)&&text(a.documentId)&&
@@ -66,6 +103,9 @@ export function diffReviewedGrantInventories(ownerId:string,before:ReviewedGrant
   issues.push(...before.issues,...after.issues);
   issues.push({code:'unresolved-grant-transition',ruleId:ownerId,message:'Cannot settle source changes from a blocked projection'});return empty();
  }
+ if((before.rootSources===undefined)!==(after.rootSources===undefined)){
+  issues.push({code:'incomplete-root-activation-transition',ruleId:ownerId,message:'Both snapshots must have matching complete root activation scope'});return empty();
+ }
  for(const inventory of [before,after]){
   if(!Array.isArray(inventory.grants)||inventory.grants.some(g=>!validGrant(ownerId,g))||!unique(inventory.grants.map(key))){
    issues.push({code:'invalid-grant-transition',ruleId:ownerId,message:'Unique exact owner and occurrence-path provenance required'});return empty();
@@ -74,6 +114,9 @@ export function diffReviewedGrantInventories(ownerId:string,before:ReviewedGrant
   if(!Array.isArray(roots)||roots.length>4096||Array.from(roots).some(r=>!validRoot(ownerId,r))||
     !unique(roots.map(rootKey))||roots.some(r=>inventory.grants.some(g=>key(g)===rootKey(r)))){
    issues.push({code:'invalid-root-choice-transition',ruleId:ownerId,message:'Exact unique active intrinsic choice provenance required'});return empty();
+  }
+  if(!validRootSnapshot(ownerId,inventory)){
+   issues.push({code:'invalid-root-activation-transition',ruleId:ownerId,message:'Complete exact intrinsic activation inventory required'});return empty();
   }
  }
  const previous=new Map(before.grants.map(g=>[key(g),g])),next=new Map(after.grants.map(g=>[key(g),g]));
@@ -107,5 +150,20 @@ export function diffReviewedGrantInventories(ownerId:string,before:ReviewedGrant
   if(selectionsKey(old.selections)!==selectionsKey(current.selections))
    rootChoiceChanges.push({before:old,after:current,reason:'selection-changed'});
  }
- return {activated,deactivated,retained,rebind,...(rootChoiceChanges.length?{rootChoiceChanges}:{}),issues};
+ const previousActivation=new Map((before.rootSources??[]).map(s=>[stampKey(s),s]));
+ const nextActivation=new Map((after.rootSources??[]).map(s=>[stampKey(s),s]));
+ const rootActivationChanges:NonNullable<ReviewedGrantTransition['rootActivationChanges']>[number][]=[];
+ for(const id of [...new Set([...previousActivation.keys(),...nextActivation.keys()])].sort()){
+  const old=previousActivation.get(id),current=nextActivation.get(id);
+  if(!old&&current){rootActivationChanges.push({after:current,reason:'acquired'});continue;}
+  if(old&&!current){rootActivationChanges.push({before:old,reason:'removed'});continue;}
+  if(!old||!current)continue;
+  if(!sameStamp(old,current)){
+   rootActivationChanges.push({before:old,after:current,reason:'definition-changed'});continue;
+  }
+  if(old.acquisition.activation!==current.acquisition.activation)
+   rootActivationChanges.push({before:old,after:current,reason:current.acquisition.activation==='inactive'?'suppressed':'restored'});
+ }
+ return {activated,deactivated,retained,rebind,...(rootChoiceChanges.length?{rootChoiceChanges}:{}),
+  ...(rootActivationChanges.length?{rootActivationChanges}:{}),issues};
 }

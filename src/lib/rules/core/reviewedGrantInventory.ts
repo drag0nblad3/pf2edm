@@ -114,6 +114,8 @@ export interface ReviewedGrantInventory {
  /** Inactive reviewed sources after explicit combined suppression. Retain
   * acquisition identity; consumers must not execute them. */
  readonly suppressedSources?:readonly StampedRuntimeSource[];
+ /** Complete intrinsic activation inventory when suppression is requested. */
+ readonly rootSources?:readonly StampedRuntimeSource[];
  readonly issues:readonly RuleIssue[];
 }
 const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;

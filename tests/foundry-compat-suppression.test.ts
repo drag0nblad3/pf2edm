@@ -53,3 +53,22 @@ const invalid={...base,grants:base.grants.map(g=>g.acquisition.documentId===gran
 assert.ok(projectReviewedSuppression(owner,roots,suppression,invalid).issues.some(i=>i.code==='unbound-suppression-path'));
 assert.deepEqual(names(project(2,[...roots].reverse(),[...documents].reverse(),[...suppression].reverse())),names(high));
 console.log('Combined feature suppression: exact source eligibility, descendants, shared paths, restoration and cycle rejection');
+
+const suppressIndependent=suppression.map(r=>r.documentId===source?review(source,independent):r);
+const intrinsicOff=project(2,roots,documents,suppressIndependent);
+const intrinsicOn=project(1,roots,documents,suppressIndependent);
+assert.deepEqual(intrinsicOff.issues,[]);
+assert.equal(intrinsicOff.inventory?.rootSources?.find(s=>s.acquisition.documentId===independent)?.acquisition.activation,'inactive');
+assert.equal(intrinsicOff.inventory?.grants.find(g=>g.acquisition.documentId===child)?.paths.length,1);
+const intrinsicDelta=diffReviewedGrantInventories(owner,intrinsicOn.inventory!,intrinsicOff.inventory!);
+assert.deepEqual(intrinsicDelta.issues,[]);
+assert.equal(intrinsicDelta.rootActivationChanges?.[0].reason,'suppressed');
+assert.equal(intrinsicDelta.rootActivationChanges?.[0].before?.acquisition.instanceId,'root:'+independent);
+assert.equal(intrinsicDelta.rootActivationChanges?.[0].after?.acquisition.instanceId,'root:'+independent);
+const wake=diffReviewedGrantInventories(owner,intrinsicOff.inventory!,intrinsicOn.inventory!);
+assert.equal(wake.rootActivationChanges?.[0].reason,'restored');
+const removedIntrinsic=project(2,[roots[0]],documents,suppressIndependent);
+assert.equal(diffReviewedGrantInventories(owner,intrinsicOff.inventory!,removedIntrinsic.inventory!).rootActivationChanges?.[0].reason,'removed');
+assert.ok(diffReviewedGrantInventories(owner,intrinsicOff.inventory!,base).issues.some(i=>i.code==='incomplete-root-activation-transition'));
+const forgedRoot={...intrinsicOff.inventory!,rootSources:intrinsicOff.inventory!.rootSources!.map(s=>({...s,acquisition:{...s.acquisition,ownerId:'foreign'}}))};
+assert.ok(diffReviewedGrantInventories(owner,intrinsicOn.inventory!,forgedRoot).issues.some(i=>i.code==='invalid-root-activation-transition'));
