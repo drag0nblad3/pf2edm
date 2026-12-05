@@ -1,3 +1,4 @@
+import {consumeFeintAttackEffects} from './feintAttackEffects';
 import {isSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -123,7 +124,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
     return state.map(c=>c.id===actor.id?next:c);
   }
   if(change.type==='strike.consume'){
-   return state.map(c=>c.id===change.entityId?{...c,
+   return state.map(c=>c.id===change.entityId?{...consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),
      conditions:(c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
      weapons:d.reload===true?c.weapons.map(w=>w.id===d.weaponId?{...w,loaded:false}:w):c.weapons,
@@ -219,7 +220,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  else if(!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(isReviewedThrownWeaponId(weaponId))append(weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
- append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0});
+ append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0,targetId,ranged:weapon.isRanged});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  const sure=hasCondition(attacker,'Sure Strike');
  const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);

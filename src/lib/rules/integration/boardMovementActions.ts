@@ -1,3 +1,4 @@
+import {ownsTumbleBehind,recordTumbleBehind} from './feintAttackEffects';
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
@@ -115,11 +116,11 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
         }
 
         // Tumble Behind feat makes foe Off-Guard!
-        const hasTumbleBehind = activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('tumble behind'));
+        const hasTumbleBehind = ownsTumbleBehind(activeCombatant);
         if (hasTumbleBehind) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', vsId: activeCombatant.id, consumeOnAttack: true, durationRounds: 1, expiresOnId: activeCombatant.id }) } : c
+              c.id === activeCombatant.id ? recordTumbleBehind(c,foe.id,deg) : c
             )
           );
         }

@@ -67,6 +67,7 @@ import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
+import {recordBasicFeint,consumeFeintAttackEffects} from '../lib/rules/integration/feintAttackEffects';
 import { outwitSkillBonus, recordScoundrelFeint, applyDistractingFeint, scoundrelCanStepAfterFeint } from '../lib/playerRules';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
@@ -1138,7 +1139,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
         if(isReviewedWispShock(c,weapon))nextConds=revealWispShock(c,nextConds);
         return {
-          ...c,
+          ...consumeFeintAttackEffects(c,target.id,!weapon.isRanged),
           devisedRoll: devisedForTarget(attacker,target.id)!==undefined?null:c.devisedRoll,
           devisedTargetId:devisedForTarget(attacker,target.id)!==undefined?undefined:c.devisedTargetId,
           aidBonus: undefined,
@@ -2294,6 +2295,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Spell attacks are attacks: multiple attack penalty, status penalties/bonuses, and concealment flat checks apply.
       const sure=hasCondition(activeCombatant,'Sure Strike');
       spendActions(activeCombatant.id,0,1);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?consumeFeintAttackEffects(c,primaryTarget.id,false):c));
       const immunities=spellEffectImmunity(primaryTarget,spell);
       if(immunities.length){spawnImmunityOverlay(primaryTarget);spawnFloat(primaryTarget.x,primaryTarget.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:primaryTarget.name+' immune ('+immunities.join(', ')+').'});return;}
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
@@ -2848,6 +2850,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (c.id !== activeCombatant.id) return c;
         return {
           ...c,
+          ...(isAttackManeuver?consumeFeintAttackEffects(c,target.id,false):c),
           // Using an attack or manipulate action ends Take Cover's benefit only when attacking.
           conditions: isAttackManeuver ? removeCondition(c.conditions, 'Taking Cover') : c.conditions,
           demoralizedTargetIds:
@@ -3039,24 +3042,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?recordScoundrelFeint(c,target.id,deg):c.id===target.id?applyDistractingFeint(activeCombatant,c,deg):c));
           extraNote=deg==='criticalSuccess'?' Off-guard against all melee attacks until the end of your next turn.':' Off-guard against your melee attacks until the end of your next turn.';
         } else {
-        // Standard Feint.
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Off-Guard',
-                    vsId: activeCombatant.id,
-                    consumeOnAttack: deg !== 'criticalSuccess',
-                    durationRounds: deg === 'criticalSuccess' ? 2 : 1,
-                    expiresOnId: activeCombatant.id,
-                    expiresAt: 'end',
-                  }),
-                }
-              : c
-          )
-        );
+          setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?recordBasicFeint(c,target.id,deg):c));
+          extraNote=deg==='criticalSuccess'?' Off-guard against your melee attacks until the end of your next turn.':' Off-guard against your next melee attack against this target this turn.';
         }
       }
       if (appliedLabel) spawnFloat(target.x, target.y, appliedLabel, 'condition');
@@ -3103,21 +3090,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         spawnFloat(activeCombatant.x, activeCombatant.y, 'OFF-GUARD!', 'miss');
         extraNote = ` Critical Failure: ${activeCombatant.name} overextends and is off-guard until the start of their next turn!`;
       } else if (kind === 'feint') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Off-Guard',
-                    vsId: target.id,
-                    durationRounds: 2,
-                    expiresAt: 'end',
-                  }),
-                }
-              : c
-          )
-        );
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?recordBasicFeint(c,target.id,deg):c));
         spawnFloat(activeCombatant.x, activeCombatant.y, 'OFF-GUARD!', 'miss');
         extraNote = ` Critical Failure: ${activeCombatant.name} is off-guard against ${target.name}'s melee attacks until the end of their next turn!`;
       } else {
