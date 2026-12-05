@@ -3,7 +3,8 @@ import {ancestryIdentity} from './ancestryFeatSlots';
 import type {ImportedFeat,CharacterSheet,Combatant} from '../types/pf2e';
 // Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
 export const DRACONIC_EXEMPLARS=exemplars;
-export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string}
+export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string}
+export const ELF_ATAVISM_OPTIONS=['Cavern Elf','Arctic Elf','Desert Elf','Seer Elf','Whisper Elf'] as const;
 export const VERSATILE_ATTACKS={
  'Draconic Aspect':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['forceful','unarmed']},{name:'Tail',die:6,type:'bludgeoning',traits:['sweep','trip','unarmed']}],
  'Bestial Manifestation':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed','versatile p']},{name:'Hoof',die:6,type:'bludgeoning',traits:['finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['finesse','unarmed']},{name:'Tail',die:4,type:'bludgeoning',traits:['agile','finesse','unarmed']}]
@@ -29,6 +30,10 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
   if(owned(feats,'Draconic Aspect')){const attack=VERSATILE_ATTACKS['Draconic Aspect'].find(x=>x.name===choices?.draconicAspect);if(attack)out.draconicAspect=attack.name;else issues.push('Choose the Draconic Aspect attack.');}
  }
  if(h==='nephilim'&&owned(feats,'Bestial Manifestation')){const attack=VERSATILE_ATTACKS['Bestial Manifestation'].find(x=>x.name===choices?.bestialManifestation);if(attack)out.bestialManifestation=attack.name;else issues.push('Choose the Bestial Manifestation attack.');}
+ if(h==='aiuvarin'&&owned(feats,'Elf Atavism')){
+  const heritage=ELF_ATAVISM_OPTIONS.find(x=>x===choices?.elfAtavism);
+  if(heritage)out.elfAtavism=heritage;else if(choices?.elfAtavism==='manual')out.elfAtavism='manual';else issues.push('Choose an Elf Atavism heritage or manual adjudication.');
+ }
  if(h==='beastkin'){
   const animal=choices?.inherentAnimal?.trim().replace(/\s+/g,' ');
   if(animal&&animal.length<=80)out.inherentAnimal=animal;else issues.push('Choose the Beastkin inherent animal.');
@@ -45,4 +50,9 @@ export function draconicResistance(heritage:string,feats:readonly ImportedFeat[]
 export function actorDraconicResistance(actor:Combatant,source?:Combatant){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerHeritage)return undefined;
  return draconicResistance(actor.playerHeritage,actor.feats??[],actor.versatileChoices,actor.level,source?.traits);
+}
+
+export function elfAtavismHeritage(heritage:string,feats:readonly ImportedFeat[],choices?:VersatileChoices){
+ const choice=resolveVersatileChoices(heritage,feats,choices).choices.elfAtavism;
+ return ELF_ATAVISM_OPTIONS.find(x=>x===choice);
 }

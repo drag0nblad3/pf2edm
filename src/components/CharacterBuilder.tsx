@@ -1,4 +1,4 @@
-import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS} from '../lib/versatileHeritageChoices';
+import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -1077,6 +1077,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 {generalTrainingActive&&<label className="block text-xs text-[#B4BAC6]">General Training — bonus 1st-level general feat (prerequisite-free choices)
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.generalTrainingChoice??''} onChange={e=>setDraft(prev=>({...prev,generalTrainingChoice:e.target.value}))}>
                     <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{f.n}</option>)}
+                  </select>
+                </label>}
+                {hasNativeAncestryFeat(livePreview.feats,'Elf Atavism')&&<label className="block text-xs text-[#B4BAC6]">Elf Atavism — GM-approved inherited heritage
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.elfAtavism??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,elfAtavism:e.target.value}}))}>
+                    <option value="">Choose elf heritage</option>{ELF_ATAVISM_OPTIONS.map(h=><option key={h}>{h}</option>)}<option value="manual">Other elf heritage (manual)</option>
                   </select>
                 </label>}
                 {draft.heritageName==='Beastkin'&&<label className="block text-xs text-[#B4BAC6]">Inherent animal (GM-approved species)

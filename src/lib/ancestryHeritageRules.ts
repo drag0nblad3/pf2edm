@@ -1,3 +1,4 @@
+import {elfAtavismHeritage} from './versatileHeritageChoices';
 import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import { heritagePassive } from '../data/characterBuilder/ancestryArchive';
 import naturalStrikeArchive from '../data/characterBuilder/ancestryNaturalStrikes.json';
@@ -16,10 +17,11 @@ export function heritageMatches(ancestry:string,heritage:string,row:{ancestry:st
     (row.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(row.ancestry));
 }
 /** Structured archive projection; unknown/conditional effects stay manual. */
-export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'>):NonNullable<Combatant['resistances']>{
+export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'|'versatileChoices'>>):NonNullable<Combatant['resistances']>{
  if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return [];
  const byType=new Map<string,number>();
- for(const row of heritagePassive(pc.ancestry,pc.heritage)?.resistances??[]){
+ const atavism=elfAtavismHeritage(pc.heritage,pc.feats??[],pc.versatileChoices);
+ for(const row of [...(heritagePassive(pc.ancestry,pc.heritage)?.resistances??[]),...(atavism?heritagePassive('Elf',atavism)?.resistances??[]:[])]){
   const value=typeof row.value==='number'?row.value:Math.max(row.value==='half-min1'?1:0,Math.floor(pc.level/2));
   if(value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
  }
@@ -74,6 +76,7 @@ const magicRows:readonly MagicRow[]=[
   {ancestry:'Goblin',heritage:'Dokkaebi Goblin',traditions:['occult'],fixed:'Figment'},
   {ancestry:'Kholo',heritage:'Witch Kholo',traditions:['occult'],fixed:'Figment'},
   {ancestry:'Goloma',heritage:'Vigilant Goloma',traditions:['arcane'],fixed:'Detect Magic'},
+  {ancestry:null,heritage:'Talos',traditions:['arcane'],fixed:'Detect Metal'},
 ];
 export function heritageMagicSpec(ancestry:string,heritage:string){return magicRows.find(r=>heritageMatches(ancestry,heritage,r));}
 export function heritageCantripOptions(tradition:InnateTradition){
@@ -99,10 +102,10 @@ export function heritageInnateCaster(ancestry:string,heritage:string,choice:Heri
 
 /** Ancestry identity is projected from the owning character at encounter
  * initialization. No creature's name, damage type or feat text implies it. */
-type HeritageActor=Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>&Partial<Pick<Combatant,'masterCombatantId'>>;
+type HeritageActor=Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>&Partial<Pick<Combatant,'masterCombatantId'|'feats'|'versatileChoices'>>;
 export function hasActorHeritage(actor:HeritageActor,ancestry:string,heritage:string):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
-  heritageMatches(actor.playerAncestry,actor.playerHeritage,{ancestry,heritage});
+  (heritageMatches(actor.playerAncestry,actor.playerHeritage,{ancestry,heritage})||ancestryIdentity(ancestry)==='elf'&&elfAtavismHeritage(actor.playerHeritage,actor.feats??[],actor.versatileChoices)===heritage);
 }
 const heritageSaveRows:readonly {ancestry:string;heritage:string;traits:readonly string[];value:number;save?:'fortitude'|'reflex'|'will'}[]=[
  {ancestry:'Orc',heritage:'Grave Orc',traits:['death','void'],value:1},
@@ -155,7 +158,8 @@ export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughne
 export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCatFall'|'skillRanks'>,dropFt:number):number{
  if(hasActorHeritage(actor,'Leshy','Leaf Leshy')||hasActorHeritage(actor,'Surki','Elytron Surki')||hasActorHeritage(actor,'Poppet','Stuffed Poppet')||hasActorHeritage(actor,'Awakened Animal','Flying Animal')||hasActorHeritage(actor,'Tengu','Skyborn Tengu'))return 0;
  const distance=hasActorHeritage(actor,'Goblin','Unbreakable Goblin')?dropFt/2:dropFt;
- return calculateFallingDamage(distance,actor.hasCatFall,actor.skillRanks?.acrobatics??0);
+ const plumekith=actor.playerHeritage&&ancestryIdentity(actor.playerHeritage)==='nephilim'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name==='Plumekith');
+ return Math.floor(calculateFallingDamage(distance,actor.hasCatFall,actor.skillRanks?.acrobatics??0)*(plumekith?0.5:1));
 }
 
 /** Explicit maneuver context only; do not change the actor's ordinary save DC. */

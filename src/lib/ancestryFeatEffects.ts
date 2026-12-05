@@ -157,6 +157,7 @@ const familiarityRows:readonly {feat:string;trait:string;names:readonly string[]
  {feat:'Orc Weapon Familiarity',trait:'orc',names:['falchion','greataxe']},
  {feat:'Catfolk Weapon Familiarity',trait:'catfolk',names:['kama','kukri','scimitar','sickle']},
  {feat:'Kobold Weapon Familiarity',trait:'kobold',names:['greatpick','light pick','pick']},
+ {feat:'Duskwalker Weapon Familiarity',trait:'duskwalker',names:['bo staff','longbow','composite longbow','scythe','staff']},
 ];
 type FamiliarWeapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;traits:readonly string[]};
 export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly ImportedFeat[]):WeaponProficiencyCategory{
@@ -269,6 +270,7 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Fast Recovery',category:'General',sourceFeat:'Shackleborn'},
  {name:'Steady Balance',category:'Skill',sourceFeat:'Vestigial Wings'},
  {name:'Cat Fall',category:'Skill',sourceFeat:'Vestigial Wings'},
+ {name:'Diehard',category:'General',sourceFeat:'Grimspawn'},
 ];
 export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
  return [...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g}));
