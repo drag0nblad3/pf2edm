@@ -77,3 +77,23 @@ assert.ok(cleric.feats.some(f=>f.name==='Domain Initiate'));
 assert.ok(!cleric.feats.some(f=>f.name==='Shield Block'));
 assert.equal(isRepeatableFeat(feat(undefined,{d:'You can take this feat up to three times.'})),true);
 console.log('Class feat slot and fixed subclass grant regressions passed.');
+
+// Player Core 2 Investigator methodology grants do not consume the ordinary class slots.
+const investigatorDraft=createRecommendedDraft('Investigator',3);
+for(const [method,skill,grants] of [
+ ['Empiricism','occultism',["That's Odd",'Expeditious Inspection']],
+ ['Forensic Medicine','medicine',['Forensic Acumen','Battle Medicine']],
+ ['Interrogation','diplomacy',['No Cause for Alarm','Pointed Question']],
+ ['Alchemical Sciences','crafting',['Alchemical Crafting','Quick Tincture']],
+] as const){
+ const d={...investigatorDraft,subclassName:method,investigatorMethodologySkill:'occultism' as const,selectedFeats:[...grants],trainedSkills:[]};
+ const sheet=buildCharacterSheetFromDraft(d);
+ assert.ok(sheet.skills[skill].profRank>=2);
+ assert.ok(sheet.skills.society.profRank>=2);
+ for(const name of [...grants,'On the Case','Devise a Stratagem','Strategic Strike','Keen Recollection','Skillful Lessons'])assert.ok(sheet.feats.some(f=>f.name===name),method+': '+name);
+ assert.equal(auditClassFeatSlots(d).used,0);
+ assert.equal(classFeatSlots(d).length,2);
+}
+const earlyInvestigator=buildCharacterSheetFromDraft({...investigatorDraft,level:1,subclassName:'Interrogation',trainedSkills:[],selectedFeats:[]});
+assert.ok(!earlyInvestigator.feats.some(f=>f.name==='Keen Recollection'||f.name==='Skillful Lessons'));
+assert.equal(earlyInvestigator.skills.diplomacy.profRank,2);

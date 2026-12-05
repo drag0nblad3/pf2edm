@@ -55,6 +55,8 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  /** Explicit Empiricism methodology training; Arcana is the recommended default. */
+  investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
   keyAbility: AttributeKey;
   freeBoostsLvl1: AttributeKey[];
   freeBoostsLvl5: AttributeKey[];
@@ -154,6 +156,26 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
   }
 
   return mods;
+}
+
+export function investigatorMethodologySkill(className:string,subclassName:string,choice?:CharacterBuilderDraft['investigatorMethodologySkill']):SkillKey|undefined {
+  if(className.toLowerCase()!=='investigator')return undefined;
+  switch(subclassName.toLowerCase()){
+    case 'empiricism': return choice&&(['arcana','crafting','occultism','society'] as string[]).includes(choice)?choice:'arcana';
+    case 'forensic medicine':return 'medicine';
+    case 'interrogation':return 'diplomacy';
+    case 'alchemical sciences':return 'crafting';
+    default:return undefined;
+  }
+}
+export function builderLockedSkills(cls:ClassOption,backgroundSkill:SkillKey,subclassName:string,choice?:CharacterBuilderDraft['investigatorMethodologySkill']):SkillKey[]{
+  const method=investigatorMethodologySkill(cls.name,subclassName,choice);
+  return Array.from(new Set([...cls.autoSkills,backgroundSkill,...(method?[method]:[])]));
+}
+/** Duplicate mandatory training becomes an additional free skill choice. */
+export function builderSkillOverlap(cls:ClassOption,backgroundSkill:SkillKey,subclassName:string,choice?:CharacterBuilderDraft['investigatorMethodologySkill']):number{
+  if(cls.name!=='Investigator')return 0;
+  return Math.max(0,cls.autoSkills.length+1+Number(!!investigatorMethodologySkill(cls.name,subclassName,choice))-builderLockedSkills(cls,backgroundSkill,subclassName,choice).length);
 }
 
 export function createRecommendedDraft(className = 'Fighter', level = 2): CharacterBuilderDraft {
@@ -259,10 +281,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
-  if (lvl>=3&&cls.name==='Investigator') addFeat('Keen Recollection','Feature',3);
+  if (lvl>=3&&cls.name==='Investigator') {addFeat('Keen Recollection','Feature',3);addFeat('Skillful Lessons','Feature',3);}
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
-  for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
+  for (const name of subclassFeatGrants(cls.name,draft.subclassName)) {
+    const kind=lookupCompendiumFeat(name);
+    addFeat(name,cls.name==='Investigator'&&kind&&featKind(kind)==='skill'?'Skill':'Feature',1,'Subclass grant');
+  }
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
@@ -396,7 +421,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const locked=builderLockedSkills(cls,bg.trainedSkill,draft.subclassName,draft.investigatorMethodologySkill);
+  const trainedSet = new Set<SkillKey>([...locked, ...draft.trainedSkills]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
