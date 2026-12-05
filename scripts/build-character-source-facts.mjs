@@ -10,6 +10,7 @@ const heritages=rows('heritages').map(r=>({
  id:r.id,name:r.name,ancestry:r.system.ancestry?.slug??null,
  traits:r.system.traits?.value??[],
  countsAs:(r.system.rules??[]).filter(x=>x.key==='ActiveEffectLike'&&x.path==='system.details.ancestry.countsAs'&&x.mode==='add'&&typeof x.value==='string'&&!(x.predicate?.length)).map(x=>x.value),
+ resistances:(r.system.rules??[]).filter(x=>x.key==='Resistance'&&Object.keys(x).every(k=>['key','type','value'].includes(k))&&typeof x.type==='string'&&/^[a-z-]+$/.test(x.type)&&(Number.isSafeInteger(x.value)||['max(1,floor(@actor.level/2))','floor(@actor.level/2)'].includes(x.value))).map(x=>({type:x.type,value:x.value})),
  extraLanguageCount:(r.system.rules??[]).filter(x=>x.key==='ActiveEffectLike'&&x.path==='system.build.languages.max'&&x.mode==='add'&&Number.isSafeInteger(x.value)&&!(x.predicate?.length)).reduce((sum,x)=>sum+x.value,0),
  senses:(r.system.rules??[]).filter(x=>x.key==='Sense'&&['darkvision','low-light-vision'].includes(x.selector)).map(x=>({selector:x.selector,predicate:x.predicate??[]}))
 })).sort(byId);
