@@ -44,3 +44,24 @@ const adopted = auditAncestryFeatSlots({ ...human, selectedFeats: ['Adopted Ance
 assert.deepEqual(adopted.unmatched, []);
 assert.equal(adopted.used, 1);
 console.log('Adopted Ancestry passed');
+
+import { heritageAthleticsDegree } from '../src/lib/ancestryHeritageRules';
+import { isOffGuardAgainst } from '../src/lib/rules/combat/statistics';
+import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
+import type { Combatant } from '../src/types/pf2e';
+// Sure Feet: Climb/Balance success becomes a critical success; not off-guard while climbing.
+const sure = { side: 'pc', playerAncestry: 'Halfling', playerHeritage: 'Gutsy Halfling', level: 1, feats: [{ name: 'Sure Feet', level: 1 }] } as unknown as Combatant;
+assert.equal(heritageAthleticsDegree(sure, 'climb', 'success'), 'criticalSuccess');
+assert.equal(heritageAthleticsDegree(sure, 'balance', 'success'), 'criticalSuccess');
+assert.equal(heritageAthleticsDegree({ ...sure, feats: [] }, 'climb', 'success'), 'success');
+const climber = { ...sure, id: 'h', conditions: [{ name: 'Climbing' }] } as unknown as Combatant;
+assert.equal(isOffGuardAgainst(climber, null, []).offGuard, false);
+assert.equal(isOffGuardAgainst({ ...climber, feats: [] }, null, []).offGuard, true);
+
+// Iron Fists: fists lose nonlethal and gain shove.
+const orc = { ...createRecommendedDraft('Fighter', 1), ancestryName: 'Orc', heritageName: 'Hold-Scarred Orc', secondaryWeaponId: 'fist' };
+const fistTraits = (feats: string[]) => buildCharacterSheetFromDraft({ ...orc, selectedFeats: [...orc.selectedFeats, ...feats] }).weapons.find((w) => w.id === 'wpn-b-fist')!.traits;
+assert.ok(fistTraits([]).includes('Nonlethal'));
+assert.ok(!fistTraits(['Iron Fists']).includes('Nonlethal'));
+assert.ok(fistTraits(['Iron Fists']).includes('Shove'));
+console.log('Sure Feet and Iron Fists passed');
