@@ -375,7 +375,7 @@ export interface Combatant {
   kineticAuraActive?: boolean;
   rageTempHp?: boolean;
   rageTempCooldown?: number;
-  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
+  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental';
   rageDamageType?: string;
   heavyArmor?: boolean;
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */

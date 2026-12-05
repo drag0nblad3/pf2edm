@@ -1156,7 +1156,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Concealed / Hidden Flat Check from Lighting or Conditions!
     const hasSureStrike = hasCondition(attacker, 'Sure Strike');
-    const vis = getTargetVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones);
+    const vis = getTargetVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged);
     // Sure Strike ignores the flat check for a concealed or hidden target.
     if (vis.flatCheckDC > 0 && !hasSureStrike) {
       const flatRoll = rollD20();
