@@ -248,7 +248,7 @@
     "path": "src/lib/rules/integration/ancestryActions.ts",
     "marker": "createGoblinSongHandler",
     "note": "Resolver check, target scaling, condition, immunity and expiration. Full cross-session immunity and alternate checks not certified.",
-    "test": "tests/level1-ancestry-rules.test.ts",
+    "test": "tests/player-verification/goblin-song.test.ts",
     "testMarker": "Goblin Song"
   },
   {
@@ -259,7 +259,7 @@
     "path": "src/lib/rules/integration/ancestryActions.ts",
     "marker": "createCatfolkDanceHandler",
     "note": "Adjacent target check, typed Reflex penalty and critical off-guard; persistence and overlapping effects need review.",
-    "test": "tests/level1-ancestry-rules.test.ts",
+    "test": "tests/player-verification/catfolk-dance.test.ts",
     "testMarker": "Catfolk Dance"
   },
   {
@@ -270,7 +270,7 @@
     "path": "src/lib/rules/integration/ancestryActions.ts",
     "marker": "createGraspingReachHandler",
     "note": "Grip toggle, reach and damage die, equipment invalidation; manipulate reaction and all alternate weapon routes need review.",
-    "test": "tests/level1-ancestry-rules.test.ts",
+    "test": "tests/player-verification/grasping-reach.test.ts",
     "testMarker": "Grasping Reach"
   },
   {
@@ -281,7 +281,7 @@
     "path": "src/lib/rules/integration/ancestryActions.ts",
     "marker": "createScamperHandler",
     "note": "Composed Stride, adjacency, Speed and Reactive Strike modifier; all movement variants need review.",
-    "test": "tests/level1-ancestry-rules.test.ts",
+    "test": "tests/player-verification/scamper.test.ts",
     "testMarker": "Scamper"
   },
   {
@@ -292,7 +292,7 @@
     "path": "src/lib/ancestryReactions.ts",
     "marker": "cringeEligible",
     "note": "Critical Strike reaction and reduction; 24-hour immunity persistence needs review.",
-    "test": "tests/level1-ancestry-rules.test.ts",
+    "test": "tests/player-verification/cringe.test.ts",
     "testMarker": "Cringe"
   },
   {
@@ -303,7 +303,7 @@
     "path": "src/lib/ancestryFeatEffects.ts",
     "marker": "titanSlingerApplies",
     "note": "Sling-group damage die against Large+ targets; critical and imported weapon variants need review.",
-    "test": "tests/level1-ancestry-rules.test.ts",
+    "test": "tests/player-verification/titan-slinger.test.ts",
     "testMarker": "Titan Slinger"
   },
   {
@@ -459,5 +459,332 @@
     "note": "Vision projection; full source eligibility and import parity need review.",
     "test": "tests/level1-ancestry-rules.test.ts",
     "testMarker": "Orc Sight"
+  },
+  {
+    "kind": "feat",
+    "name": "Dwarven Lore",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryLoreGrants",
+    "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Dwarven Lore"
+  },
+  {
+    "kind": "feat",
+    "name": "Elven Lore",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryLoreGrants",
+    "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Elven Lore"
+  },
+  {
+    "kind": "feat",
+    "name": "Goblin Lore",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryLoreGrants",
+    "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Goblin Lore"
+  },
+  {
+    "kind": "feat",
+    "name": "Halfling Lore",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryLoreGrants",
+    "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Halfling Lore"
+  },
+  {
+    "kind": "feat",
+    "name": "Orc Lore",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryLoreGrants",
+    "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Orc Lore"
+  },
+  {
+    "kind": "feat",
+    "name": "Catfolk Lore",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryLoreGrants",
+    "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Catfolk Lore"
+  },
+  {
+    "kind": "feat",
+    "name": "Kobold Lore",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryLoreGrants",
+    "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Kobold Lore"
+  },
+  {
+    "kind": "feat",
+    "name": "Leshy Lore",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryLoreGrants",
+    "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Leshy Lore"
+  },
+  {
+    "kind": "feat",
+    "name": "Elven Weapon Familiarity",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "nativeFamiliarCategory",
+    "note": "Native weapon category and rank projection; access and imported totals remain open.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Elven Weapon Familiarity"
+  },
+  {
+    "kind": "feat",
+    "name": "Dwarven Weapon Familiarity",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "nativeFamiliarCategory",
+    "note": "Native weapon category and rank projection; access and imported totals remain open.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Dwarven Weapon Familiarity"
+  },
+  {
+    "kind": "feat",
+    "name": "Gnome Weapon Familiarity",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "nativeFamiliarCategory",
+    "note": "Native weapon category and rank projection; access and imported totals remain open.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Gnome Weapon Familiarity"
+  },
+  {
+    "kind": "feat",
+    "name": "Goblin Weapon Familiarity",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "nativeFamiliarCategory",
+    "note": "Native weapon category and rank projection; access and imported totals remain open.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Goblin Weapon Familiarity"
+  },
+  {
+    "kind": "feat",
+    "name": "Halfling Weapon Familiarity",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "nativeFamiliarCategory",
+    "note": "Native weapon category and rank projection; access and imported totals remain open.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Halfling Weapon Familiarity"
+  },
+  {
+    "kind": "feat",
+    "name": "Orc Weapon Familiarity",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "nativeFamiliarCategory",
+    "note": "Native weapon category and rank projection; access and imported totals remain open.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Orc Weapon Familiarity"
+  },
+  {
+    "kind": "feat",
+    "name": "Catfolk Weapon Familiarity",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "nativeFamiliarCategory",
+    "note": "Native weapon category and rank projection; access and imported totals remain open.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Catfolk Weapon Familiarity"
+  },
+  {
+    "kind": "feat",
+    "name": "Kobold Weapon Familiarity",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "nativeFamiliarCategory",
+    "note": "Native weapon category and rank projection; access and imported totals remain open.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Kobold Weapon Familiarity"
+  },
+  {
+    "kind": "feat",
+    "name": "Tusks (Orc)",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryFeatWeapons",
+    "note": "Native unarmed attack generation; source-specific traits and import parity require review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Tusks (Orc)"
+  },
+  {
+    "kind": "feat",
+    "name": "Saber Teeth",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryFeatWeapons",
+    "note": "Native unarmed attack generation; source-specific traits and import parity require review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Saber Teeth"
+  },
+  {
+    "kind": "feat",
+    "name": "Seedpod",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryFeatWeapons",
+    "note": "Native unarmed attack generation; source-specific traits and import parity require review.",
+    "test": "tests/ancestry-passive-batch.test.ts",
+    "testMarker": "Seedpod"
+  },
+  {
+    "kind": "feat",
+    "name": "Gnome Obsession",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "gnomeObsessionAssurance",
+    "note": "Lore choice, rank and Assurance helper; live Lore integration unverified.",
+    "test": "tests/class-feats.test.ts",
+    "testMarker": "Gnome Obsession"
+  },
+  {
+    "kind": "feat",
+    "name": "General Training",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "resolveGeneralTraining",
+    "note": "Prerequisite-free common general feat choices; other prerequisites remain open.",
+    "test": "tests/class-feats.test.ts",
+    "testMarker": "General Training"
+  },
+  {
+    "kind": "feat",
+    "name": "Otherworldly Magic",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryFeatInnateCasters",
+    "note": "Native cantrip selection and spell profile; spell effects not certified.",
+    "test": "tests/class-feats.test.ts",
+    "testMarker": "Otherworldly Magic"
+  },
+  {
+    "kind": "feat",
+    "name": "First World Magic",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryFeatInnateCasters",
+    "note": "Native cantrip choice and tradition; spell effects and heritage variants unverified."
+  },
+  {
+    "kind": "feat",
+    "name": "Natural Skill",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "resolveAncestrySkillChoices",
+    "note": "Distinct skill choices; imported advancement parity unverified.",
+    "test": "tests/class-feats.test.ts",
+    "testMarker": "Natural Skill"
+  },
+  {
+    "kind": "feat",
+    "name": "Dwarven Doughtiness",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestryFrightenedReduction",
+    "note": "Frightened decay helper; encounter variants need testing."
+  },
+  {
+    "kind": "feat",
+    "name": "Unburdened Iron",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "ancestrySpeedPenalties",
+    "note": "Nonarmor speed penalty reduction; armor and selection not complete."
+  },
+  {
+    "kind": "feat",
+    "name": "Halfling Luck",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryReactions.ts",
+    "marker": "ancestryLuckOptions",
+    "note": "Daily fortune choice; alternate check routes and day settlement need verification."
+  },
+  {
+    "kind": "feat",
+    "name": "Cat's Luck",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/ancestryReactions.ts",
+    "marker": "ancestryLuckOptions",
+    "note": "Daily fortune choice; alternate check routes and day settlement need verification."
+  },
+  {
+    "kind": "feat",
+    "name": "Orc Ferocity",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryReactions.ts",
+    "marker": "orcFerocityEligible",
+    "note": "Transactional damage survival and daily use; alternate damage routes unverified.",
+    "test": "tests/rules-atomic-strike.test.ts",
+    "testMarker": "Orc Ferocity"
+  },
+  {
+    "kind": "feat",
+    "name": "Iron Fists",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/pf2eBuilderData.ts",
+    "marker": "Iron Fists",
+    "note": "Native fist trait mutation; imported and alternate unarmed attacks need review."
+  },
+  {
+    "kind": "feat",
+    "name": "Sure Feet",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryHeritageRules.ts",
+    "marker": "ownsSureFeet",
+    "note": "Climb and Balance degree/off-guard helpers; live contexts need review."
   }
 ]

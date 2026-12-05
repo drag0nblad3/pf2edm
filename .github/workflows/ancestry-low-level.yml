@@ -9,6 +9,7 @@ on:
       - 'src/lib/compendium/characterRules.ts'
       - 'src/types/pf2e/**'
       - 'tests/level1-ancestry-rules.test.ts'
+      - 'tests/ancestry-passive-batch.test.ts'
       - 'tests/player-verification/**'
       - 'scripts/player-automation-evidence.json'
       - 'src/lib/rules/effects/afflictions.ts'
@@ -46,6 +47,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       # These pure runtime regression scripts consume checked-in data and
       # require no third-party packages. Existing frozen install/build gates remain.
+      - run: bun tests/ancestry-passive-batch.test.ts
       - run: bun tests/level1-ancestry-rules.test.ts
       - run: bun test tests/player-verification/goblin-song.test.ts tests/player-verification/catfolk-dance.test.ts tests/player-verification/grasping-reach.test.ts tests/player-verification/scamper.test.ts tests/player-verification/cringe.test.ts tests/player-verification/titan-slinger.test.ts
       - run: bun tests/class-feats.test.ts
