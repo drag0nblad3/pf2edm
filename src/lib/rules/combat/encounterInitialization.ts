@@ -14,6 +14,8 @@ import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type Initia
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
 import { lookupEquipmentByName } from '../../equipmentCompendium';
+import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
+import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
 import { classifyImportedFeat } from '../../pf2eCompendium';
 
@@ -36,31 +38,19 @@ export interface EncounterInitResult {
 
 /** Weapon/attack proficiency rank by class progression (remaster class tables). */
 export function attackProfRankFor(className: string, level: number): ProficiencyRank {
-  const c = (className || '').toLowerCase();
-  if (c.includes('fighter') || c.includes('gunslinger')) return level >= 13 ? 8 : level >= 5 ? 6 : 4;
-  const martial = ['barbarian', 'champion', 'monk', 'ranger', 'rogue', 'swashbuckler', 'investigator', 'thaumaturge',
-    'magus', 'inventor', 'guardian', 'exemplar', 'commander', 'summoner'];
-  if (martial.some((m) => c.includes(m))) return level >= 13 ? 6 : level >= 5 ? 4 : 2;
-  if (c.includes('alchemist')) return level >= 7 ? 4 : 2;
-  if (c.includes('kineticist')) return level >= 5 ? 4 : 2;
-  return level >= 11 ? 4 : 2;
+  const source=classSourceFacts(className);
+  if(!source)return 0;
+  const profile=getClassProgressionProfile(source.name);
+  // Legacy actor-level statistic, not a per-weapon attack proficiency.
+  const starting=clampProfRank(2*Math.max(source.attacks.simple,source.attacks.martial,source.attacks.unarmed));
+  const bumps=source.name==='Summoner'||source.name==='Kineticist'?[11]:profile.weaponBumpLevels;
+  return computeProfAtLevel(starting,bumps,level);
 }
 
-/**
- * Whether the class grants critical specialization effects at this level
- * (Fighter Weapon Mastery, Ranger/Inventor Weapon Expertise, Weapon Tricks, Expert Strikes, Brutality, ...).
- * Barbarian's Brutality only applies while raging; the strike code checks that.
- */
+/** Availability of direct acquired source rules, not unconditional permission
+ * to apply an effect to any weapon or target. */
 export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 'level' | 'subclass' | 'feats' | 'specials'>): boolean {
-  const c = (pc.className || '').toLowerCase();
-  const at5 = ['fighter', 'ranger', 'rogue', 'monk', 'swashbuckler', 'gunslinger', 'inventor', 'commander', 'thaumaturge', 'barbarian'];
-  if (at5.some((m) => c.includes(m)) && pc.level >= 5) return true;
-  if (c.includes('cleric') && /warpriest/i.test(pc.subclass ?? '') && pc.level >= 7) return true;
-  if (c.includes('bard') && pc.level >= 11) return true;
-  // Champion armament specialization is per weapon, not a blanket grant.
-  if(c==='champion')return false;
-  const names = [...(pc.feats ?? []).map((f) => f.name), ...(pc.specials ?? [])].join('|').toLowerCase();
-  return /blessed armament|critical specialization|initiate benefit \(weapon\)/.test(names);
+  return classCriticalRules(pc.className,pc.level).length>0;
 }
 
 
@@ -263,7 +253,7 @@ export function initializeEncounterWithExploration(
 
     const armorNames=pc.equipment.map(n=>n.replace(/^\+\d+\s+/,'').replace(/\s*\(×\d+\)$/,''));
     const armorRecords=armorNames.map(lookupEquipmentByName).filter(a=>a?.type==='armor');
-    const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||/\b(full plate|half plate|splint mail|banded mail)\b/i.test(armorNames.join(' '));
+    const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||ARMOR_CATALOG.some(a=>a.category==='heavy'&&armorNames.includes(a.name));
     // The native builder's ancestry + Fleet Speed has no baked class bonus.
     // A Pathbuilder/iconic total may already include it; never add to an opaque baseline.
     const armored=armorRecords.some(a=>a?.category!=='unarmored')||
@@ -367,6 +357,8 @@ export function initializeEncounterWithExploration(
       ) as Partial<Record<SkillKey, ProficiencyRank>>,
       attackProfRank: attackProfRankFor(pc.className, pc.level),
       hasCritSpecialization: hasCritSpecializationFor(pc),
+      criticalSpecializationFromClass:true,
+      playerFighterWeaponGroup:pc.fighterWeaponGroup,
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,

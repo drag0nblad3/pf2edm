@@ -437,6 +437,7 @@ export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
     {
       id: 's3-vault-warden',
       name: 'Vault Clockwork Warden',
+      size: 'Large',
       level: 3,
       traits: ['Construct', 'Clockwork', 'Mindless'],
       vision: 'darkvision',
