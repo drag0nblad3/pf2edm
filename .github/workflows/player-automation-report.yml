@@ -2,7 +2,7 @@ name: Player automation report
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '13,43 * * * *'
   push:
     branches: [main]
     paths:
