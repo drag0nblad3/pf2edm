@@ -102,6 +102,9 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
  const altered=alterations.length?alterDamageDice(riders,alterations):undefined;
  const settled=altered?.terms??riders;
  const multiplierFor=(r:StrikeDamageRider)=>critical&&!r.criticalOnly&&r.doubleOnCritical!==false&&(!criticalImmune||r.category==='persistent')?2:1;
+ // Bleed is persistent. A type conversion alone cannot authorize a timing change.
+ if(settled.some(r=>r.count&&r.type==='bleed'&&r.category!=='persistent'))
+   throw Error('Bleed conversion requires persistent damage timing');
  // Native deferred formulas are bounded at 100 dice; never silently truncate.
  if(settled.some(r=>r.category==='persistent'&&(!r.criticalOnly||critical)&&r.count*multiplierFor(r)>100))
    throw Error('Altered persistent dice exceed native formula bounds');
