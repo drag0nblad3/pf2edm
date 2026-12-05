@@ -4,7 +4,7 @@ import { expectedMonsterSaveRoots, orcScrapperRootId } from '../imports/monsterS
 import {reviewedNpcLanguages} from '../integration/bosunCommand';
 import { publishedMonsterFeatures } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
-import { enemyCreatureSize } from '../../bestiary';
+import { enemyCreatureSize, lookupCreature } from '../../bestiary';
 import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -75,7 +75,7 @@ export function spawnEncounterEnemies(
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,
       recallKnowledgeDC: enemy.recallKnowledgeDC,
       recallKnowledgeSkills: enemy.recallKnowledgeSkills,
-      recallLoreSubjects: enemy.recallLoreSubjects,
+      recallLoreSubjects: enemy.recallLoreSubjects ?? (rawEnemy.compendiumId ? (()=>{const source=lookupCreature(rawEnemy.compendiumId);return source?{specific:[source.name]}:undefined;})():undefined),
       falseRecallFact: enemy.falseRecallFact,
       recalledIntel: [],
       intel: createInitialEnemyKnowledge(),
