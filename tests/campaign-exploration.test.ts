@@ -96,3 +96,9 @@ assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,distanceFt:65,dc:17},unde
 assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:27},undefined,undefined,true),{ok:true,crossed:false,stuck:true,minutes:1,degree:'criticalFailure',total:17});
 assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:17},stuck,undefined,true),{ok:true,crossed:false,stuck:false,minutes:1,degree:'success',total:17});
 console.log('Quick Squeeze: round-rate crossing, conservative session time and unchanged stuck checks passed.');
+
+const hiddenA={...h,isSecret:true,dc:30,alternateLore:{names:['Azlanti'],dc:1}};
+const hiddenB={...hiddenA,dc:1,alternateLore:{names:['Azlanti'],dc:30}};
+assert.equal(resolveExplorationCheck(hiddenA,[a,b],'auto')?.actor.id,'a');
+assert.equal(resolveExplorationCheck(hiddenB,[a,b],'auto')?.actor.id,'a');
+assert.equal(resolveExplorationAssurance(animalHotspot,[assured,empathic],'auto'),undefined);

@@ -677,7 +677,15 @@
   },
   {
     "id": "downtime.earn-income",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/earnIncome.ts",
+      "symbol": "resolveEarnIncomeTask"
+    },
+    "testCandidate": "tests/earn-income.test.ts",
+    "integrationEvidence": [
+      "src/lib/campaigns/earnIncome.ts: campaign check delegates task resolution to shared rules module"
+    ]
   },
   {
     "id": "effect.action-settlement",
