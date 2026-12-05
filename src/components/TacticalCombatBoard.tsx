@@ -1,3 +1,4 @@
+import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
@@ -1372,9 +1373,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Critical specialization (only for creatures with the feature)
     let critSpecText = '';
-    const critSpecActive =
-      attacker.hasCritSpecialization &&
-      (!/barbarian/i.test(attacker.className ?? '') || (hasCondition(attacker, 'Raging') && !weapon.isRanged));
+    const critSpecActive = criticalSpecializationActive(attacker,weapon);
     if (isCrit && critSpecActive) {
       const spec = getCritSpecDescription(weapon.group);
       if (spec.label) critSpecText = ` ${spec.label}`;

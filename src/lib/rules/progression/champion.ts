@@ -1,4 +1,4 @@
-import type { Combatant } from '../../../types/pf2e';
+import type { Combatant, ShieldProfile, WeaponAttack } from '../../../types/pf2e';
 import { hasScopedEffect,refreshScopedEffect } from '../effects/sourceScopedEffects';
 /** Native Champion cause selection. An explicit subclass wins over stale legacy
  * grants; imported labels must identify exactly one cause. No Justice default. */
@@ -102,4 +102,35 @@ export function ironCommandEligible(foe:Pick<Combatant,'traits'|'immunities'>):b
 export function ironCommandDecision(foe:Pick<Combatant,'conditions'|'currentHp'|'tempHp'|'immunities'>,dice:number):'kneel'|'refuse'{
  if((foe.immunities??[]).some(t=>t.toLowerCase()==='prone'))return 'refuse';
  return foe.conditions.some(c=>c.name==='Prone')||foe.currentHp+foe.tempHp<=dice*3.5?'kneel':'refuse';
+}
+
+/** class-features:QQP0mu0cyWIwNUh9; reinforcing rune values from pinned
+ * equipment documents. Apply only to the native unmodified catalog shield. */
+export function blessedShieldFromNativeBase(shield:ShieldProfile,level:number):ShieldProfile {
+ if(!Number.isSafeInteger(level)||level<3||level>20)return shield;
+ const [hard,hp,capHard,capHp]=level>=19?[7,108,20,160]:level>=16?[5,84,17,136]:
+  level>=13?[5,80,15,120]:level>=10?[3,64,13,104]:level>=7?[3,52,10,80]:[3,44,8,64];
+ const hardness=Math.max(shield.hardness,Math.min(capHard,shield.hardness+hard));
+ const maxHp=Math.max(shield.maxHp,Math.min(capHp,shield.maxHp+hp));
+ const added=maxHp-shield.maxHp;
+ return {...shield,hardness,maxHp,currentHp:Math.min(maxHp,shield.currentHp+added),
+  brokenThreshold:(shield.brokenThreshold??Math.floor(shield.maxHp/2))+Math.floor(added/2)};
+}
+/** class-features:EtltLdiy9kNfHU0c. The selected owned weapon receives
+ * critical specialization and the reviewed Ghost Touch property rune. */
+export function blessedArmamentFromNativeBase(weapon:WeaponAttack):WeaponAttack {
+ if(weapon.propertyRunes.some(r=>normalize(r.name)==='ghost touch'))return weapon;
+ return {...weapon,propertyRunes:[...weapon.propertyRunes,{name:'Ghost Touch'}]};
+}
+export function blessedArmamentCritical(actor:Combatant,weaponId:string):boolean{
+ return actor.side==='pc'&&actor.className==='Champion'&&actor.level>=3&&
+  actor.championBlessing?.kind==='armament'&&actor.championBlessing.weaponId===weaponId&&actor.weapons.some(w=>w.id===weaponId);
+}
+/** class-features:Z6E1O8X7CFcyczB1. The mount receives the speed
+ * bonus instead of the mounted champion. */
+export function blessedSwiftnessSpeed(actor:Combatant,actors:readonly Combatant[]=[]):number{
+ const eligible=(c:Combatant)=>c.side==='pc'&&c.className==='Champion'&&c.level>=3&&c.championBlessing?.kind==='swiftness'&&!c.defeated;
+ if(eligible(actor)&&!actor.mountedOnId)return 5;
+ if(actor.mountedRiderId&&actors.some(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&eligible(c)))return 5;
+ return 0;
 }
