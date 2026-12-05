@@ -35,7 +35,7 @@ import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 export { BUILDER_ANCESTRIES };
 import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
 export { BUILDER_BACKGROUNDS };
-import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
+import { BUILDER_CLASSES, psychicMind, psychicSubconscious, PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../data/characterBuilder/classes';
 export { BUILDER_CLASSES };
 import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 export { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG };
@@ -55,6 +55,8 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  psychicSubconscious?: PsychicSubconscious;
+  psychicSignatures?: Record<number,string>;
   keyAbility: AttributeKey;
   freeBoostsLvl1: AttributeKey[];
   freeBoostsLvl5: AttributeKey[];
@@ -190,6 +192,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     backgroundFreeBoost: bgFree,
     className: cls.name,
     subclassName: cls.subclasses[0],
+    ...(mind ? {psychicSubconscious: 'Gathered Lore' as const} : {}),
     keyAbility: key,
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
@@ -222,6 +225,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
 
 export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void): CharacterSheet {
+  const subconscious = draft.className === 'Psychic' ? psychicSubconscious(draft.psychicSubconscious,draft.keyAbility) : undefined;
+  if(subconscious) draft={...draft,keyAbility:PSYCHIC_SUBCONSCIOUS[subconscious].ability};
   const lvl = Math.max(1, Math.min(20, draft.level));
   const prog = getClassProgressionProfile(draft.className);
   // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
@@ -252,6 +257,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
+  if(subconscious){addFeat(subconscious,'Feature',1);addFeat(PSYCHIC_SUBCONSCIOUS[subconscious].action,'Feature',1);}
   if (lvl >= 3 && cls.name === 'Psychic') addFeat('Signature Spells','Feature',3);
   if (cls.name==='Sorcerer') addFeat('Sorcerous Potency','Feature',1);
   if (cls.name==='Monk') addFeat('Powerful Fist','Feature',1);
@@ -469,7 +475,19 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
         spells.push(draft.subclassName==='The Oscillating Wave'?{...granted,manualOnly:true}:granted);
       }
     }
+    const signatureSpells:string[]=[];
+    if(cls.name==='Psychic'&&lvl>=3){
+      for(let rank=1;rank<=maxRank;rank++){
+        const choices=spells.filter(s=>s.rank===rank&&!s.isCantrip&&!signatureSpells.some(n=>n.toLowerCase()===s.name.toLowerCase()));
+        const requested=draft.psychicSignatures?.[rank];
+        const chosen=requested?choices.find(s=>s.name.toLowerCase()===requested.toLowerCase()):undefined;
+        // Default recommendation is displayed in the picker; stale choices
+        // are replaced only by an actually owned spell of the same learned rank.
+        if(chosen??choices[0])signatureSpells.push((chosen??choices[0]).name);
+      }
+    }
     spellcasters.push({
+      ...(signatureSpells.length?{signatureSpells}:{}),
       name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
       tradition,
       castingType: cls.castingType,
@@ -548,6 +566,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const specials: string[] = [
     ...(draft.subclassName ? [draft.subclassName] : []),
+    ...(subconscious?[subconscious,PSYCHIC_SUBCONSCIOUS[subconscious].action]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
