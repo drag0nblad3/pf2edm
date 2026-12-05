@@ -1,3 +1,4 @@
+import {phaseFamiliarCandidate} from './witchHexEffects';
 import type { Combatant, GridTile, CombatLogEntry, DamagePacket, DamageComponent, FloatingText, PendingReaction } from '../../../types/pf2e';
 import type { CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import type { DamageSourceContext } from '../imports/monsterDamageDefenses';
@@ -39,10 +40,14 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; nonlethal?:boolean; damageSource?:DamageSourceContext }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; nonlethal?:boolean; damageSource?:DamageSourceContext; phaseFamiliarResistance?:number; defensiveReactionResolved?:boolean }
   ): number => {
     const receiver=combatants.find(c=>c.id===targetId);
-    if(extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
+    const phase=!extra?.defensiveReactionResolved&&rawDamage>0?phaseFamiliarCandidate(combatants,targetId):undefined;
+    if(phase&&receiver){
+      setPendingReaction({type:'phase_familiar',reactorId:phase.caster.id,allyProtectedId:targetId,triggerActorId:extra?.attackerId??activeCombatant?.id??targetId,triggerActionLabel:sourceName+' would damage '+receiver.name,incomingDamage:rawDamage,damagePackets:extra?.packets,persistentOnHit:extra?.persistent,precisionDamage:extra?.precision,damageType,isCrit,magicalDamage:extra?.magical,criticalAttack:extra?.criticalAttack,nonlethalDamage:extra?.nonlethal,phaseFamiliarDamage:true});return 0;
+    }
+    if(!extra?.defensiveReactionResolved&&extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
       setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true,criticalAttack:extra.criticalAttack});return 0;
     }
     let finalApplied=0;
