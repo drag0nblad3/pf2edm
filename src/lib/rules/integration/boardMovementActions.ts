@@ -12,7 +12,7 @@ import { runningReloadRequest } from './basicCombatActions';
 import type { LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
-import {jumpCells,chooseJumpLanding,longJumpDistance} from '../combat/jumping';
+import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
 import {assuranceResult,resolveSkillAssurance} from '../exploration/medicineFeats';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -22,7 +22,7 @@ type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: 
 interface BoardMovementContext {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
-  assuranceChoice?:{actorId:string;mode:'climb'|'tumble'}|null;
+  assuranceChoice?:{actorId:string;mode:'climb'|'tumble'|'quick_jump'}|null;
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
   pushLog: PushLog;
   setMoveMode: (mode: BoardMoveMode) => void;
@@ -62,7 +62,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     let cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
     if(assuranceChoice){
-      const skill=moveMode==='climb'?'athletics':'acrobatics';
+      const skill=moveMode==='tumble'?'acrobatics':'athletics';
       if(assuranceChoice.actorId!==activeCombatant.id||assuranceChoice.mode!==moveMode||assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0)===undefined){setMoveMode('none');return;}
       // A Tumble Assurance choice is a check, not an implicit free Stride.
       if(moveMode==='tumble'&&!combatants.some(c=>c.id===cellInfo.passedEnemyId&&!c.defeated))return;
@@ -97,13 +97,17 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       const requested=cells.get(tileKey(x,y));
       if(!requested){setMoveMode('none');return;}
       if(moveMode==='quick_jump'){
-        const mod=resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'rolled-skill').total;
-        const nat=rollD20(),total=nat+mod,degree=evaluateDegreeOfSuccess(nat,total,15);
-        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+        const fixed=assuranceChoice?quickJumpAssurance(activeCombatant):undefined;
+        if(assuranceChoice&&!fixed){setMoveMode('none');return;}
+        const mod=fixed?0:resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'rolled-skill').total;
+        const nat=fixed?undefined:rollD20();
+        const total=fixed?fixed.total:(nat??0)+mod;
+        const degree=fixed?fixed.degree:evaluateDegreeOfSuccess(nat!,total,15);
+        if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
         spendActions(activeCombatant.id,1);
         const landing=chooseJumpLanding(cells,requested,longJumpDistance(activeCombatant,total,degree));
         if(degree==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
-        pushLog({actorName:activeCombatant.name,side:'pc',action:'Quick Jump · Long Jump',detail:`Athletics ${total} vs DC 15 → ${degreeLabel(degree)}; ${landing?landing.cell.cost:0} ft.`,degree});
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Quick Jump · Long Jump',detail:`Athletics ${fixed?'Assurance ':''}${total} vs DC 15 → ${degreeLabel(degree)}; ${landing?landing.cell.cost:0} ft.`,degree});
         if(!landing){triggerReactiveStrikes(activeCombatant,activeCombatant,'jump','departure');setMoveMode('none');return;}
         [x,y]=landing.key.split(',').map(Number);cellInfo=landing.cell;
       }else cellInfo=requested;
