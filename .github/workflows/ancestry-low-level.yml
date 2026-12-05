@@ -3,6 +3,14 @@ on:
   pull_request:
     paths:
       - 'src/lib/ancestry*.ts'
+      - 'src/lib/rules/integration/ancestry*.ts'
+      - 'src/lib/rules/integration/basicCombatActions.ts'
+      - 'src/lib/rules/integration/strikeDamage.ts'
+      - 'src/lib/compendium/characterRules.ts'
+      - 'src/types/pf2e/**'
+      - 'tests/level1-ancestry-rules.test.ts'
+      - 'tests/player-verification/**'
+      - 'scripts/player-automation-evidence.json'
       - 'src/lib/rules/effects/afflictions.ts'
       - 'src/lib/rules/integration/afflictionComposition.ts'
       - 'tests/rules-effects-lifecycle.test.ts'
@@ -38,6 +46,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       # These pure runtime regression scripts consume checked-in data and
       # require no third-party packages. Existing frozen install/build gates remain.
+      - run: bun tests/level1-ancestry-rules.test.ts
+      - run: bun test tests/player-verification/goblin-song.test.ts tests/player-verification/catfolk-dance.test.ts tests/player-verification/grasping-reach.test.ts tests/player-verification/scamper.test.ts tests/player-verification/cringe.test.ts tests/player-verification/titan-slinger.test.ts
       - run: bun tests/class-feats.test.ts
       - run: bun test tests/rest-tracking.test.ts
       - run: bun tests/rules-effects-lifecycle.test.ts

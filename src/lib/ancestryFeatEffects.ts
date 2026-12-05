@@ -1,9 +1,10 @@
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile, WeaponGroup, Combatant } from '../types/pf2e';
+import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile, WeaponGroup, Combatant, GridTile, DegreeOfSuccess, DamageComponent } from '../types/pf2e';
 import { heritageCantripOptions, resolveHeritageMagic, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { resolveSpellEntry } from './pf2eCompendium';
+import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 /** Native builder grants require an assigned ancestry acquisition. No source
  * approval is inferred from a display name on an arbitrary imported sheet. */
@@ -59,10 +60,17 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
  // the supported heritage cohort; only explicit Lore replacements count.
  for(const s of heritage)locked.add(s);
  let replacements=0;
+ const fallbackFeats:AncestryBonusGrant[]=[];
  for(const lore of ancestryLoreGrants(feats,1,0))for(const skill of lore.skills){
    if(locked.has(skill))replacements++;else locked.add(skill);
  }
- return {locked,replacements,extraNaturalSkillPicks:hasNativeAncestryFeat(feats,'Natural Skill')?2:0};
+ for(const row of ancestryTrainingRows){
+   if(!hasNativeAncestryFeat(feats,row.feat))continue;
+   if(!locked.has(row.skill))locked.add(row.skill);
+   else if(row.feat==="Stonemason's Eye")fallbackFeats.push({name:'Specialty Crafting',category:'Skill',sourceFeat:row.feat,extra:'Stonemasonry'});
+   else replacements++;
+ }
+ return {locked,replacements,fallbackFeats,extraNaturalSkillPicks:hasNativeAncestryFeat(feats,'Natural Skill')?2:0};
 }
 export function mergeAncestryLores(base:readonly {name:string;modifier:number;profRank:ProficiencyRank}[],feats:readonly ImportedFeat[],level:number,int:number){
  const out=base.map(l=>({...l}));
@@ -185,4 +193,98 @@ export function ancestryFrightenedReduction(actor:Combatant):number{
 export function ancestrySpeedPenalties(actor:Combatant,penalties:readonly number[]):number{
  const valid=penalties.map(p=>Math.max(0,p));
  return valid.reduce((n,p)=>n+p,0)-(hasDwarfFeat(actor,'Unburdened Iron')?Math.min(5,Math.max(0,...valid)):0);
+}
+
+/** Level-one ancestry effect helpers restored after a reconciliation dropped
+ * their definitions but retained the resolver imports. Native, slotted feats
+ * and exact ancestry identity only; opaque imported bonuses are not inferred. */
+type AncestryActor = Partial<Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'graspingReachWeaponId'>>;
+export function ownsAncestryFeat(actor:AncestryActor,trait:string,name:string):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
+  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&
+  !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&normalizeRulesName(f.name)===normalizeRulesName(name));
+}
+type AncestryBonusGrant={name:string;category:'Skill'|'General';sourceFeat:string;extra?:string};
+const ancestryTrainingRows:readonly {feat:string;skill:SkillKey}[]=[
+ {feat:'Well-Met Traveler',skill:'diplomacy'},
+ {feat:'Snare Setter',skill:'crafting'},
+ {feat:"Stonemason's Eye",skill:'crafting'},
+ {feat:'Childlike Plant',skill:'deception'},
+ {feat:'Prairie Rider',skill:'nature'},
+];
+const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
+ {name:'Hobnobber',category:'Skill',sourceFeat:'Well-Met Traveler'},
+ {name:'Snare Crafting',category:'Skill',sourceFeat:'Snare Setter'},
+ {name:'Shameless Request',category:'Skill',sourceFeat:'Harmlessly Cute'},
+ {name:'Ride',category:'General',sourceFeat:'Rough Rider'},
+];
+export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
+ return [...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g}));
+}
+export function stepDamageDie(die:number,step:number):number{
+ const steps=[4,6,8,10,12],i=steps.indexOf(die);
+ return i<0||!Number.isInteger(step)?die:steps[Math.min(steps.length-1,Math.max(0,i+step))];
+}
+export function titanSlingerApplies(actor:AncestryActor,target:Pick<Combatant,'size'>,weapon:Pick<WeaponAttack,'group'>):boolean{
+ return ownsAncestryFeat(actor,'halfling','Titan Slinger')&&weapon.group==='sling'&&['Large','Huge','Gargantuan'].includes(target.size);
+}
+type GraspWeapon=Pick<WeaponAttack,'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'>;
+export function graspingReachWeaponEligible(actor:AncestryActor,weapon:GraspWeapon):boolean{
+ return ownsAncestryFeat(actor,'leshy','Grasping Reach')&&!weapon.isRanged&&weapon.handsRequired===2&&
+  actor.heldWeaponHands?.[weapon.id]===2&&weapon.damageDie>=6&&weapon.reachFt<=5&&
+  !weapon.traits.some(t=>normalizeRulesName(t)==='reach');
+}
+export function graspingReachActive(actor:AncestryActor,weapon:GraspWeapon):boolean{
+ return actor.graspingReachWeaponId===weapon.id&&graspingReachWeaponEligible(actor,weapon);
+}
+export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
+ const base=Math.max(0,Math.floor(speed/10)*5);
+ return ownsAncestryFeat(actor,'goblin','Very Sneaky')?Math.min(speed,base+5):base;
+}
+/** Only explicitly authored terrain causes qualify. A forest/mountain map
+ * theme alone does not establish what made an individual square difficult. */
+export function ignoresAncestryTerrain(actor:AncestryActor,tile:GridTile|undefined):boolean{
+ if(tile?.terrain!=='difficult')return false;
+ const cause=tile.ancestryTerrainCause;
+ const wildwood=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
+  ancestryIdentity(actor.playerAncestry??'')==='halfling'&&ancestryIdentity(actor.playerHeritage??'')==='wildwood halfling';
+ return (wildwood&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone')||
+  (actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='elf'&&
+   ancestryIdentity(actor.playerHeritage??'')==='woodland elf'&&cause==='foliage');
+}
+export function burnItAlchemicalFireBonus(actor:AncestryActor,weapon:Pick<WeaponAttack,'damageType'|'traits'>,itemLevel?:number):number{
+ if(!ownsAncestryFeat(actor,'goblin','Burn It!')||weapon.damageType.toLowerCase()!=='fire'||!weapon.traits.some(t=>normalizeRulesName(t)==='alchemical'))return 0;
+ // Item level, not character level. The minimum is safe if an old import has
+ // no item-level provenance; higher item-level scaling needs that provenance.
+ return Math.max(1,Math.floor((itemLevel??0)/4));
+}
+export function applyBurnItPersistentFire<T extends Pick<DamageComponent,'formula'|'type'>>(actor:AncestryActor,packets:readonly T[]):T[]{
+ const eligible=ownsAncestryFeat(actor,'goblin','Burn It!');
+ return packets.map(p=>eligible&&p.type.toLowerCase()==='fire'?{...p,formula:p.formula+'+1'}:{...p});
+}
+const hasTrait=(traits:readonly string[]|undefined,trait:string)=>traits?.some(t=>normalizeRulesName(t)===trait)===true;
+export function ancestryFeatSaveDegree(actor:AncestryActor,degree:DegreeOfSuccess,traits?:readonly string[]):DegreeOfSuccess{
+ if(ownsAncestryFeat(actor,'kobold',"Dragon's Presence")&&ancestryIdentity(actor.playerHeritage??'')==='dragonscaled kobold'&&hasTrait(traits,'fear')){
+  if(degree==='success')return 'criticalSuccess';
+  if(degree==='failure')return 'criticalFailure';
+ }
+ if(ownsAncestryFeat(actor,'elf','Unwavering Mien')&&hasTrait(traits,'sleep')){
+  if(degree==='criticalFailure')return 'failure';
+  if(degree==='failure')return 'success';
+  if(degree==='success')return 'criticalSuccess';
+ }
+ return degree;
+}
+export function unwaveringMienDuration(actor:AncestryActor,rounds:number,traits?:readonly string[]):number{
+ return rounds>=2&&ownsAncestryFeat(actor,'elf','Unwavering Mien')&&hasTrait(traits,'mental')?rounds-1:rounds;
+}
+export function feyFellowshipModifiers(actor:AncestryActor,originTraits?:readonly string[]):NumericModifier[]{
+ return ownsAncestryFeat(actor,'gnome','Fey Fellowship')&&hasTrait(originTraits,'fey')?[{source:'Fey Fellowship',type:'circumstance',value:2}]:[];
+}
+export function dragonsPresenceDemoralizeModifier(actor:AncestryActor,target:Pick<Combatant,'level'>):NumericModifier|undefined{
+ return ownsAncestryFeat(actor,'kobold',"Dragon's Presence")&&ancestryIdentity(actor.playerHeritage??'')==='dragonscaled kobold'&&target.level<=(actor.level??0)
+  ?{source:"Dragon's Presence",type:'circumstance',value:1}:undefined;
+}
+export function harmlesslyCuteInitiativeModifier(actor:AncestryActor,skill:string):NumericModifier|undefined{
+ return ownsAncestryFeat(actor,'leshy','Harmlessly Cute')&&normalizeRulesName(skill)==='deception'?{source:'Harmlessly Cute',type:'circumstance',value:1}:undefined;
 }
