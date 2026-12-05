@@ -26,6 +26,7 @@ import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
+import { lookupEquipmentByName } from './equipmentCompendium';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -386,7 +387,16 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const weapons: WeaponAttack[] = [];
   const w1 = makeWeapon(draft.primaryWeaponId);
-  if (w1) weapons.push(w1);
+  if (w1) {
+    const item=WEAPON_CATALOG.find(w=>w.id===draft.primaryWeaponId);
+    const record=item&&lookupEquipmentByName(item.name);
+    // The primary weapon is the free personal oversized weapon only when the
+    // native catalog proves common access and the unadjusted price cap.
+    const giant=cls.name==='Barbarian'&&draft.subclassName.toLowerCase()==='giant instinct'&&
+      item&&!item.traits.some(t=>t.toLowerCase()==='unarmed')&&record?.type==='weapon'&&record.ra==='common'&&
+      typeof record.priceGp==='number'&&record.priceGp<=9;
+    weapons.push(giant?{...w1,titanMaulerOversized:true}:w1);
+  }
   if (draft.secondaryWeaponId && draft.secondaryWeaponId !== draft.primaryWeaponId) {
     const w2 = makeWeapon(draft.secondaryWeaponId);
     if (w2) weapons.push(w2);

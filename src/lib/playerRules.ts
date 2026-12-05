@@ -264,6 +264,11 @@ export function spiritRageGhostTouch(actor:Pick<Combatant,'conditions'>&Partial<
   /spirit instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&
   actor.conditions.some(c=>c.name==='Raging')&&!weapon.isRanged;
 }
+/** The damage benefit is bound to the selected larger weapon, not to Rage alone. */
+export function titanMaulerWeapon(actor:Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'>,weapon:WeaponAttack):boolean{
+ return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&
+  /giant instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&weapon.titanMaulerOversized===true;
+}
 export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
 export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}
 

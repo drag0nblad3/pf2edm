@@ -160,3 +160,12 @@ const spiritWeapon={isRanged:false} as import('../src/types/pf2e').WeaponAttack;
 assert.equal(barbarianRules.spiritRageGhostTouch(spiritActor,spiritWeapon),true);
 assert.equal(barbarianRules.spiritRageGhostTouch({...spiritActor,conditions:[]},spiritWeapon),false);
 assert.equal(barbarianRules.spiritRageGhostTouch(spiritActor,{...spiritWeapon,isRanged:true}),false);
+
+const giantActor={side:'pc' as const,className:'Barbarian',playerSubclass:'Giant Instinct',playerSpecials:[]};
+assert.equal(barbarianRules.titanMaulerWeapon(giantActor,{...spiritWeapon,titanMaulerOversized:true}),true);
+assert.equal(barbarianRules.titanMaulerWeapon(giantActor,spiritWeapon),false);
+assert.equal(barbarianRules.titanMaulerWeapon({...giantActor,playerSubclass:'Fury Instinct'},{...spiritWeapon,titanMaulerOversized:true}),false);
+import {projectCombatConditions as projectBarbarianConditions} from '../src/lib/rules/integration/combatConditionProjection';
+const titanWeapon={...spiritWeapon,id:'titan-weapon',titanMaulerOversized:true as const};
+assert.equal(projectBarbarianConditions({...giantActor,weapons:[titanWeapon],conditions:[],heldWeaponHands:{'titan-weapon':2}}).some(c=>c.name==='clumsy'&&c.value===1),true);
+assert.equal(projectBarbarianConditions({...giantActor,weapons:[titanWeapon],conditions:[],heldWeaponHands:{}}).some(c=>c.name==='clumsy'),false);

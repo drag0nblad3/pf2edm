@@ -13,6 +13,8 @@ export interface TurnWeaponAttempt {
  outcome:'criticalSuccess'|'success'|'failure'|'criticalFailure';
 }
 export interface WeaponAttack {
+  /** Explicit larger personal weapon selected by a native Giant Instinct build. */
+  titanMaulerOversized?:true;
   /** Explicitly closed source inventories; absent fields are unknown. */
   damageSourceInventory?: {materials?: string[]; propertyRunesKnown?: true};
   /** Published additional strike damage and on-hit effect names. */
