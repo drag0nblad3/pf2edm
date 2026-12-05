@@ -109,3 +109,11 @@ export function chooseExploit(actor:Combatant,requested:Pick<VulnerabilitySelect
 export function exploitMakesStrikeMagical(actor:Partial<Combatant>|undefined,targetId:string|undefined):boolean{
  return !!actor&&isThaumaturge(actor)&&!!targetId&&(actor.exploitedVulnerability?.targetId===targetId||actor.exploitPending?.targetId===targetId);
 }
+
+export const wandDamageDice=(level:number)=>1+Math.floor((Math.max(1,level)-1)/2);
+export function wandBoostAvailable(actor:Partial<Combatant>,round:number):boolean{
+ return isThaumaturge(actor)&&actor.thaumaturgeImplement==='wand'&&implementHeld(actor)&&(actor.wandBoostReadyRound??0)<=round;
+}
+export function rechargeWandOnCritical(actor:Combatant,degree:DegreeOfSuccess):Combatant{
+ return isThaumaturge(actor)&&actor.thaumaturgeImplement==='wand'&&degree==='criticalSuccess'?{...actor,wandBoostReadyRound:undefined}:actor;
+}
