@@ -190,3 +190,13 @@ const falling={targetId:'hero',rawDamage:5,damageType:'bludgeoning',extra:{falli
 assert.equal(applyCombatDamage([base],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),true);
 assert.equal(applyCombatDamage([{...base,resistances:[{type:'bludgeoning',value:5}]}],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),false);
 assert.equal(applyCombatDamage([{...base,tempHp:10}],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),true);
+
+import {reconcileReachBoundConditions} from '../src/lib/rules/combat/conditionState';
+const reachGrant={name:'Clumsy' as const,value:1,sourceId:'missing-source',applicationId:'reach-a',endsOutsideSourceHandReach:true};
+const reachPool=grantCombatTemporaryHp({...base,tempHp:0,conditions:[reachGrant,{...reachGrant,applicationId:'independent',endsOutsideSourceHandReach:false}]},6,'grant:reach-a',true,{name:reachGrant.name,sourceId:reachGrant.sourceId,applicationId:reachGrant.applicationId});
+const reachExpired=reconcileReachBoundConditions([reachPool])[0];
+assert.equal(reachExpired.tempHp,0);
+assert.equal(reachExpired.temporaryHpSource,undefined);
+assert.equal(reachExpired.conditions.length,1);
+assert.equal(reachExpired.conditions[0].applicationId,'independent');
+assert.equal(reconcileReachBoundConditions([grantCombatTemporaryHp(reachPool,9,'other-grant')])[0].tempHp,9);
