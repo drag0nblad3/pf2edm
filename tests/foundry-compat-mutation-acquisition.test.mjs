@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture,flat,grant,revision} from './foundry-capability-inventory.test.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
+import {buildOwnedWeaponChoiceDraft} from '../scripts/foundry-choice-query-review.mjs';
 import {inspectEphemeralTarget} from '../scripts/foundry-lifecycle-review.mjs';
 import {buildPreparationHandoff} from '../scripts/foundry-preparation-handoff.mjs';
 import {buildDerivedHandoff} from '../scripts/foundry-derived-handoff.mjs';
@@ -200,4 +201,31 @@ test('ephemeral effects need exact contextual target type and complete synchrono
  assert.equal(inspectEphemeralTarget(row,source,{...dest,type:'feat'},members,edge).code,'ephemeral-source-target-identity');
  assert.equal(inspectEphemeralTarget(row,source,dest,[{...members[0],key:'GrantItem'}],edge).code,'ephemeral-target-rule-or-dependency-unsupported');
  assert.equal(r.summary.executable,0);
+});
+
+test('owned weapon and bounded feat query filters remain review-only',()=>{
+ const raw={key:'ChoiceSet',flag:'weapon',choices:{ownedItems:true,types:['weapon'],predicate:['item:category:martial',{or:['item:trait:agile','item:trait:finesse']},{not:'item:trait:unarmed'}]},predicate:['eligible']};
+ const feat={key:'ChoiceSet',flag:'feat',choices:{itemType:'feat',pack:'pf2e.feats-srd',filter:['item:category:skill','item:trait:general',{lte:['item:level','self:level']},{gte:['item:level',1]}]}};
+ const r=compileArchive(fixture([raw,feat])),row=r.occurrences[0],d=r.documents.find(d=>d.id===row.sourceId);
+ assert.equal(row.reviewOperation.status,'lowered-review',JSON.stringify(row.reviewOperation));
+ assert.deepEqual(row.reviewOperation.operation.choiceQuery.filter,{kind:'owned-weapon-cohort',categories:['martial'],anyTraits:['agile','finesse'],excludedTraits:['unarmed']});
+ assert.deepEqual(r.occurrences[1].reviewOperation.operation.choiceQuery.filter,{kind:'reviewed-feat-cohort',categories:['skill'],allTraits:['general'],maxLevel:'actor-level',minLevel:1});
+ assert.ok(r.occurrences[1].reviewOperation.capabilityNeeds.includes('maximum-feat-takability'));
+ assert.equal(r.grantReview[0].status,'blocked'); // query is not an exact grant target
+ const b={sourceFingerprint:d.sourceFingerprint,rawFingerprint:row.rawFingerprint,options:new Map([['eligible','native:eligible']])};
+ const draft=buildOwnedWeaponChoiceDraft(d,row,b);assert.equal(draft.status,'native-owned-weapon-choice-shape-review');assert.equal(draft.inventoryComplete,false);
+ assert.equal(draft.choice.ownedWeaponFilter.revision,d.revision);
+ assert.equal(Object.hasOwn(draft.choice,'alternatives'),false);
+ assert.equal(buildOwnedWeaponChoiceDraft(d,row,{...b,options:new Map()}).code,'unmapped-option');
+ assert.equal(r.summary.executable,0);
+ const bad=compileArchive(fixture([
+  {...raw,choices:{...raw.choices,includeHandwraps:true}},
+  {...raw,choices:{...raw.choices,predicate:['self:level:3']}},
+  {...raw,choices:{...raw.choices,predicate:[{or:['item:trait:agile','item:category:martial']}]}},
+  {...raw,choices:{...raw.choices,predicate:['item:category:simple','item:category:martial']}},
+  {...feat,choices:{itemType:'feat',filter:feat.choices.filter}},
+  {...feat,choices:{...feat.choices,filter:[{lte:['item:level','self:level']}]}},
+  {...feat,choices:{...feat.choices,slugsAsValues:true}}
+ ]));
+ assert.ok(bad.occurrences.every(x=>x.reviewOperation.status==='blocked'));
 });
