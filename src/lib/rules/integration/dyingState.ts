@@ -1,4 +1,4 @@
-import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,type Vitality} from '../effects/vitality';
+import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
 import {ownsHeritageDiehard} from './ancestryAuthority';
 import type {CharacterSheet,Combatant,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
 import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../../combatEngine';
@@ -60,16 +60,27 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess):{act
  const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor));
  const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
- const conditions=value===0
+ let conditions=value===0
   ?addOrUpdateCondition(without,{name:'Wounded',value:recovered.wounded})
   :addOrUpdateCondition(without,{name:'Dying',value});
- return {actor:{...actor,conditions,defeated:recovered.dead},value};
+ if(actor.currentHp===0&&!recovered.dead&&!conditions.some(c=>c.name==='Unconscious'))conditions=addOrUpdateCondition(conditions,{name:'Unconscious'});
+ return {actor:{...actor,conditions,defeated:recovered.dead,...(recovered.dead?{actionsRemaining:0,quickenedAction:false,reactionAvailable:false}:{})},value};
+}
+
+/** All remaining Hero Points are paid only on a live Dying actor.
+ * The caller owns the timing window (turn start or impending Dying increase). */
+export function settleHeroicRecovery(actor:Combatant):Combatant|null{
+ if(actor.defeated||!Number.isSafeInteger(actor.heroPoints)||actor.heroPoints<=0||!hasCondition(actor,'Dying'))return null;
+ const recovered=stabilizeVitality(combatVitality(actor));
+ let conditions=removeCondition(actor.conditions,'Dying');
+ if(recovered.hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions=addOrUpdateCondition(conditions,{name:'Unconscious'});
+ return {...actor,heroPoints:0,currentHp:recovered.hp,conditions};
 }
 
 /** Live combat stores base max HP; the universal vitality record uses effective max HP. */
 export function combatVitality(actor:Combatant):Vitality{
  const drained=getConditionValue(actor,'Drained');
- return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),temporaryHp:actor.tempHp,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
+ return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
 }
 
 /** Apply consequences of a condition-list mutation exactly once, after immunity
@@ -104,7 +115,9 @@ export function settleLinkedVitality(state:readonly Combatant[],targetId:string,
   const hp=Math.min(a.currentHp,settled.currentHp);
   if(hp>0)return {...a,currentHp:hp};
   const dying=dyingAfterDamage(a,false);
-  const defeated=a.companionKind==='eidolon'||settled.defeated||a.defeated||dying.dead;
+  // The eidolon unmanifesting is not the summoner's death. Evaluate the
+  // partner's own death threshold and never copy the recipient's defeated flag.
+  const defeated=a.companionKind==='eidolon'||a.defeated||dying.dead;
   const conditions=defeated?a.conditions:addOrUpdateCondition(addOrUpdateCondition(addOrUpdateCondition(a.conditions,{name:'Unconscious'}),{name:'Prone'}),{name:'Dying',value:dying.value});
   return {...a,currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
  });
