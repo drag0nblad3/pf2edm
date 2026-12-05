@@ -1,0 +1,31 @@
+name: One-off obsolete CI queue cleanup
+on:
+  push:
+    branches: [ops/ci-queue-cleanup]
+    paths:
+      - '.github/workflows/ops-ci-queue-cleanup.yml'
+      - 'scripts/ops-ci-queue-cleanup.mjs'
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write
+concurrency:
+  group: ops-ci-queue-cleanup
+  cancel-in-progress: false
+jobs:
+  cancel-obsolete:
+    if: github.repository == 'drag0nblad3/pf2edm' && github.ref == 'refs/heads/ops/ci-queue-cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/ops-ci-queue-cleanup.mjs --self-test
+      - name: Cancel superseded PR runs only
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ops-ci-queue-cleanup.mjs --apply
