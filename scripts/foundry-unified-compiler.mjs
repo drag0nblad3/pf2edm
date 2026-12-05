@@ -23,7 +23,7 @@ import {runCompilerCLI} from './foundry-unified-cli.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const literal=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
-const families=new Set(['FlatModifier','RollOption','ActiveEffectLike','ItemAlteration','DamageDice','GrantItem','Aura','ChoiceSet']);
+const families=new Set(['FlatModifier','RollOption','ActiveEffectLike','ItemAlteration','DamageDice','GrantItem','Aura','ChoiceSet','AdjustModifier','AdjustDegreeOfSuccess','RollTwice','SubstituteRoll']);
 const sorted=xs=>[...new Set(xs)].sort(cmp);
 const canonical=x=>Array.isArray(x)?x.map(canonical):object(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
 const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
