@@ -176,11 +176,12 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
   if([...n.gaps].some(g=>g.startsWith('reference:')||g.startsWith('compiler:')))n.rank=0;
   if(n.gaps.has('conflict:duplicate-active-handler'))n.rank=Math.min(n.rank,1);
  }
+ const outputById=new Map(ruleOutput.map(row=>[row.id,row]));
  const scopedChecks=[],scopeKeys=new Set(),scopeSummary=new Map(),scopeRuleIds=new Map(),observations=[];
  for(const check of evidence?.scopedChecks??[]){
   const meta=node(check.id).meta,key=JSON.stringify([check.id,check.scope]);
   if(!nonempty(check.scope)||!nonempty(check.test)||check.sourceFile!==meta.file||!nonempty(check.sourceFile)||scopeKeys.has(key))throw Error('Invalid or duplicate scoped check: '+check.id);
-  if(check.ruleIds!==undefined&&(!Array.isArray(check.ruleIds)||!check.ruleIds.length||new Set(check.ruleIds).size!==check.ruleIds.length||check.ruleIds.some(id=>!actualIds.has(id)||ruleRows.get(id)?.sourceId!==check.id||evidenceRank(ruleEvidence.get(id))<3)))throw Error('Scoped rule evidence missing or invalid: '+check.id);
+  if(check.ruleIds!==undefined&&(!Array.isArray(check.ruleIds)||!check.ruleIds.length||new Set(check.ruleIds).size!==check.ruleIds.length||check.ruleIds.some(id=>outputById.get(id)?.sourceId!==check.id||!['executable','mechanicallyVerified'].includes(outputById.get(id)?.stage))))throw Error('Scoped rule evidence missing or invalid: '+check.id);
   if(check.variants!==undefined&&(!Array.isArray(check.variants)||!check.variants.length||new Set(check.variants).size!==check.variants.length||check.variants.some(rank=>!Number.isInteger(rank)||rank<0||rank>10)))throw Error('Invalid scoped variants: '+check.id);
   let rootMeta=meta;while(rootMeta.parentId)rootMeta=node(rootMeta.parentId).meta;
   const scopedRules=scopeRuleIds.get(check.scope)??new Set();for(const id of check.ruleIds??[])scopedRules.add(id);scopeRuleIds.set(check.scope,scopedRules);
@@ -198,7 +199,6 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
   n.gaps.add('route:'+x.reason);n.rank=Math.min(n.rank,1);addFinding('blocked-runtime-scope',x.id,x.reason);
  }
  const observationKeys=new Set(),observedRules=new Set();
- const outputById=new Map(ruleOutput.map(row=>[row.id,row]));
  for(const o of evidence?.observations??[]){
   if(!nonempty(o.code)||!nonempty(o.scope)||!nonempty(o.test)||!nonempty(o.detail)||!Array.isArray(o.ruleIds)||!o.ruleIds.length||new Set(o.ruleIds).size!==o.ruleIds.length||observationKeys.has(o.code)||o.ruleIds.some(id=>!scopeRuleIds.get(o.scope)?.has(id)))throw Error('Invalid scoped observation: '+o.code);
   observationKeys.add(o.code);observations.push({code:o.code,scope:o.scope,detail:o.detail,test:o.test,ruleIds:sorted(o.ruleIds),affectedOccurrences:o.ruleIds.length});
