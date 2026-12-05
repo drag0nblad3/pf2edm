@@ -1,3 +1,4 @@
+import {versatileActorTraits,versatileHeritageAllowed} from '../src/data/characterBuilder/versatileHeritages';
 import assert from 'node:assert/strict';
 import {ARCHIVE_ANCESTRIES,ARCHIVE_HERITAGES,archiveAncestry} from '../src/data/characterBuilder/ancestryArchive';
 import {BUILDER_ANCESTRIES} from '../src/data/characterBuilder/ancestries';
@@ -11,12 +12,12 @@ for(const source of ARCHIVE_ANCESTRIES){
  const builder=BUILDER_ANCESTRIES.find(x=>x.sourceId===source.id)!;
  assert.ok(builder);assert.equal(builder.hp,source.hp);assert.equal(builder.speedFt,source.speedFt);assert.equal(builder.freeBoosts,source.freeBoosts);assert.deepEqual(builder.fixedBoosts,source.fixedBoosts);assert.equal(builder.flaw,source.flaw);
  assert.equal(defaultAncestrySize(source.name),source.size);assert.equal(resolveAncestryVision(source.name,''),source.vision);assert.deepEqual(ancestryStartingLanguages(source.name),source.languages);
- for(const h of ARCHIVE_HERITAGES.filter(h=>h.ancestry===source.name||h.ancestry===null))assert.ok(builder.heritages.some(x=>x.sourceId===h.id),source.name+' / '+h.name);
+ for(const h of ARCHIVE_HERITAGES.filter(h=>h.ancestry===source.name||h.ancestry===null&&versatileHeritageAllowed(source.name,h.name)))assert.ok(builder.heritages.some(x=>x.sourceId===h.id),source.name+' / '+h.name);
  for(const h of builder.heritages.filter(h=>h.sourceId)){const raw=ARCHIVE_HERITAGES.find(x=>x.id===h.sourceId)!;assert.ok(raw.ancestry===null||raw.ancestry===source.name);}
  assert.equal(new Set(builder.heritages.map(h=>h.name)).size,builder.heritages.length);
  const picks=(['str','dex','con','int','wis','cha'] as const).filter(k=>!source.fixedBoosts.includes(k)).slice(0,source.freeBoosts);
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:source.name,heritageName:builder.heritages[0].name,ancestryFreeBoosts:picks,selectedFeats:[]});
- assert.deepEqual(sheet.ancestryTraits,source.traits);assert.ok(sheet.ancestryManualReview?.every(n=>!sheet.specials.includes(n)));assert.equal(sheet.ancestry,source.name);assert.equal(sheet.size,archiveHeritageSize(source.name,builder.heritages[0].name)??source.size);assert.equal(sheet.heritage,builder.heritages[0].name);assert.ok(Number.isFinite(sheet.maxHp));assert.ok(sheet.languages.includes(source.languages[0]));
+ assert.deepEqual(sheet.ancestryTraits,versatileActorTraits(source.name,builder.heritages[0].name,source.traits));assert.ok(sheet.ancestryManualReview?.every(n=>!sheet.specials.includes(n)));assert.equal(sheet.ancestry,source.name);assert.equal(sheet.size,archiveHeritageSize(source.name,builder.heritages[0].name)??source.size);assert.equal(sheet.heritage,builder.heritages[0].name);assert.ok(Number.isFinite(sheet.maxHp));assert.ok(sheet.languages.includes(source.languages[0]));
 }
 assert.equal(archiveAncestry('Gnoll')?.name,'Kholo');assert.equal(defaultAncestrySize('Jotunborn'),'Large');assert.equal(defaultAncestrySize('Dragonet'),'Tiny');assert.equal(defaultAncestrySize('Kashrishi'),'Small');
 assert.ok(ancestryLanguagePlan('Tengu','',2).options.length>0);
@@ -107,3 +108,44 @@ for(const [a,h,tradition,spell] of [['Goblin','Dokkaebi Goblin','occult','Figmen
 assert.equal(resolveHeritageMagic('Shisk','Spellkeeper Shisk').complete,false);
 assert.equal(resolveHeritageMagic('Automaton','Mage Automaton',{cantrip:'Detect Magic'}).complete,true);
 console.log('Expanded heritage scoped saves, falling, climbing and innate acquisition passed');
+
+import {ancestryFeatWeapons,ancestryFeatInnateCasters,versatileFeatSaveModifiers,ancestryFeatSaveDegree,ancestryFeatBonusGrants} from '../src/lib/ancestryFeatEffects';
+import {classifyImportedFeat} from '../src/lib/compendium/characterRules';
+import {nativeBuilderSpeedBonus} from '../src/lib/rules/integration/reviewedDerivedSpeed';
+import {vitalSpellMode} from '../src/lib/spellEffects';
+import {initializeEncounterWithExploration} from '../src/lib/combatEngine';
+const owned=(name:string)=>({...classifyImportedFeat(name,'Ancestry',1),slot:'Ancestry Feat 1'});
+assert.ok(versatileActorTraits('Human','Aiuvarin (Half-Elf)',['humanoid','human']).includes('elf'));
+assert.ok(versatileActorTraits('Human','Dromaar (Half-Orc)',['humanoid','human']).includes('orc'));
+assert.ok(versatileActorTraits('Human','Nephilim',['humanoid','human']).includes('nephilim'));
+assert.equal(versatileHeritageAllowed('Skeleton','Beastkin'),false);
+assert.equal(matchesAncestryFeat(['beastkin'],'Skeleton','Beastkin'),false);
+assert.equal(matchesAncestryFeat(['geniekin'],'Human','Talos'),true);
+assert.equal(resolveAncestryVision('Human','Changeling',["Hag's Sight"]),'darkvision');
+assert.equal(resolveAncestryVision('Human','Dhampir',['Eyes of Night']),'darkvision');
+assert.equal(resolveAncestryVision('Human','Nephilim',['Nephilim Eyes']),'darkvision');
+assert.equal(resolveAncestryVision('Human','Duskwalker',['Gravesight']),'darkvision');
+assert.equal(resolveAncestryVision('Human','Dragonblood',['Draconic Sight']),'low-light');
+assert.equal(resolveAncestryVision('Elf','Dragonblood',['Draconic Sight']),'darkvision');
+assert.ok(ancestryLanguagePlan('Halfling','Dragonblood',1,['Draconic']).selected.includes('Draconic'));
+assert.equal(heritageSaveDegree(actor('Human','Dragonblood'),'success',['fear']),'criticalSuccess');
+assert.equal(heritageSaveDegree(actor('Human','Dragonblood'),'success',['emotion']),'success');
+assert.equal(ancestryFeatWeapons([owned('Hag Claws')],1,mods,2,0,false,'Human','Changeling')[0]?.damageDie,4);
+assert.equal(ancestryFeatWeapons([owned('Hag Claws')],1,mods,2,0,false,'Human','Dhampir').length,0);
+assert.equal(ancestryFeatWeapons([owned('Fangs')],1,mods,2,0,false,'Human','Dhampir')[0]?.damageDie,6);
+assert.equal(ancestryFeatWeapons([owned('Smashing Tail')],1,mods,2,0,false,'Human','Nephilim')[0]?.damageType,'bludgeoning');
+assert.equal(ancestryFeatInnateCasters([owned('Virga May')],'Human','Changeling',undefined,undefined,1,3,2)[0]?.spells[0]?.name,'Electric Arc');
+assert.equal(ancestryFeatInnateCasters([owned('Moon May')],'Human','Changeling',undefined,undefined,1,3,2)[0]?.spells[0]?.name,'Guidance');
+assert.equal(ancestryFeatBonusGrants([owned('Vestigial Wings')]).length,2);
+assert.equal(nativeBuilderSpeedBonus([owned('Nimble Hooves'),owned('Nimble Elf')]),5);
+const neph={...actor('Human','Nephilim'),level:1,feats:[owned('Lawbringer')]};
+assert.equal(versatileFeatSaveModifiers(neph,'will',['emotion'])[0]?.value,1);
+assert.equal(ancestryFeatSaveDegree(neph,'success',['emotion']),'criticalSuccess');
+assert.equal(versatileFeatSaveModifiers({...neph,playerHeritage:'Dhampir'},'will',['emotion']).length,0);
+const draft={...createRecommendedDraft('Fighter',1),heritageName:'Dhampir',selectedFeats:[]};
+const dhampir=buildCharacterSheetFromDraft(draft);
+const encounter={id:'dhampir-test',title:'Dhampir',subtitle:'Fixture',description:'Fixture',severity:'Low' as const,xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright' as const,enemies:[]};
+const vampire=initializeEncounterWithExploration([dhampir],encounter,[]).combatants[0];
+assert.equal(vampire.voidHealing,true);assert.ok(vampire.traits?.includes('dhampir'));assert.ok(!vampire.traits?.includes('undead'));
+assert.equal(vitalSpellMode('heal',vampire,true),'damage');assert.equal(vitalSpellMode('harm',vampire,true),'heal');
+console.log('Versatile heritage acquisition, traits, scoped effects, and void healing routing passed');

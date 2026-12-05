@@ -1,3 +1,4 @@
+import {versatileHeritageAllowed} from './versatileHeritages';
 import type { AncestryOption } from './types';
 
 import { ARCHIVE_ANCESTRIES, ARCHIVE_HERITAGES, type ArchiveHeritage } from './ancestryArchive';
@@ -172,7 +173,7 @@ const projectedHeritage=(h:ArchiveHeritage):AncestryOption['heritages'][number]=
 function assembleAncestry(name:string):AncestryOption {
  const base=ARCHIVE_ANCESTRIES.find(a=>a.name===name)!;
  const reviewed=reviewedAncestries.find(a=>a.name===name);
- const options=ARCHIVE_HERITAGES.filter(h=>h.ancestry===name||h.ancestry===null);
+ const options=ARCHIVE_HERITAGES.filter(h=>h.ancestry===name||h.ancestry===null&&versatileHeritageAllowed(name,h.name));
  const existing=(reviewed?.heritages??[]).map(h=>({...h,sourceId:options.find(x=>heritageKey(x.name)===heritageKey(h.name))?.id}));
  const seen=new Set(existing.map(h=>heritageKey(h.name)));
  const extra=options.filter(h=>!seen.has(heritageKey(h.name))).sort((a,b)=>Number(a.ancestry===null)-Number(b.ancestry===null)||a.name.localeCompare(b.name)).map(projectedHeritage);

@@ -1,3 +1,4 @@
+import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import { archiveAncestry } from '../data/characterBuilder/ancestryArchive';
 import type { AttributeKey, VisionType } from '../types/pf2e';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
@@ -14,7 +15,7 @@ const versatile = new Set(['aiuvarin','dromaar','ardande','beastkin','changeling
 export function matchesAncestryFeat(traits:readonly string[], ancestry:string, heritage:string):boolean {
   const a=ancestryIdentity(ancestry), h=ancestryIdentity(heritage);
   const access=new Set([a]);
-  if(versatile.has(h))access.add(h);
+  if(versatile.has(h)&&versatileHeritageAllowed(ancestry,heritage)){access.add(h);for(const t of versatileHeritage(heritage)?.additionalFeatTraits??[])access.add(t);}
   if(h==='aiuvarin'||a==='aiuvarin'){access.add('elf');access.add('aiuvarin');}
   if(h==='dromaar'||a==='dromaar'){access.add('orc');access.add('dromaar');}
   return traits.some(t=>access.has(ancestryIdentity(t)));
@@ -118,6 +119,8 @@ export function resolveAncestryVision(ancestry:string,heritage:string,features:r
   if(base==='darkvision')return base;
   const row=heritageSight.find(r=>r.name===h&&(r.ancestry===null||r.ancestry===a));
   const names=new Set(features.map(key));
+  if((h==='changeling'&&names.has("hag's sight"))||(h==='dhampir'&&names.has('eyes of night'))||(h==='duskwalker'&&names.has('gravesight'))||(h==='nephilim'&&names.has('nephilim eyes')))return 'darkvision';
+  if(h==='dragonblood'&&names.has('draconic sight'))return base==='low-light'?'darkvision':'low-light';
   if((h==='dromaar'||a==='dromaar')&&names.has('orc sight')&&(base==='low-light'||row?.vision==='low-light'))return 'darkvision';
   if(row?.vision==='darkvision'||(row?.vision==='upgrade'&&base==='low-light')||names.has('darkvision')||names.has('greater darkvision'))return 'darkvision';
   if(base==='low-light'||row?.vision==='low-light'||row?.vision==='upgrade'||names.has('low light vision'))return 'low-light';
@@ -137,7 +140,7 @@ export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,
  const identity=ancestryIdentity(ancestry),base=ancestryStartingLanguages(ancestry);
  const facts=archiveAncestry(identity),extra=facts?.additionalLanguageCount??0,nomadic=identity==='halfling'&&ancestryIdentity(heritage)==='nomadic halfling'?2:0;
  const maximum=Math.max(0,Math.floor(Number.isFinite(int)?int:0))+extra+nomadic;
- const optionPool=identity==='human'||nomadic?[...commonLanguages,...(facts?.additionalLanguages??[])]:facts?.additionalLanguages??[];
+ const optionPool=[...(identity==='human'||nomadic?[...commonLanguages,...(facts?.additionalLanguages??[])]:facts?.additionalLanguages??[]),...(versatileHeritage(heritage)?.extraLanguages??[])];
  const options=[...new Set(optionPool)].filter(n=>!base.some(b=>key(b)===key(n))).sort();
  const selected:string[]=[];
  for(const choice of choices){
