@@ -3,7 +3,7 @@ import {ancestryIdentity} from './ancestryFeatSlots';
 import type {ImportedFeat,CharacterSheet,Combatant} from '../types/pf2e';
 // Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
 export const DRACONIC_EXEMPLARS=exemplars;
-export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string}
+export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string}
 export const VERSATILE_ATTACKS={
  'Draconic Aspect':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['forceful','unarmed']},{name:'Tail',die:6,type:'bludgeoning',traits:['sweep','trip','unarmed']}],
  'Bestial Manifestation':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed','versatile p']},{name:'Hoof',die:6,type:'bludgeoning',traits:['finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['finesse','unarmed']},{name:'Tail',die:4,type:'bludgeoning',traits:['agile','finesse','unarmed']}]
@@ -29,6 +29,10 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
   if(owned(feats,'Draconic Aspect')){const attack=VERSATILE_ATTACKS['Draconic Aspect'].find(x=>x.name===choices?.draconicAspect);if(attack)out.draconicAspect=attack.name;else issues.push('Choose the Draconic Aspect attack.');}
  }
  if(h==='nephilim'&&owned(feats,'Bestial Manifestation')){const attack=VERSATILE_ATTACKS['Bestial Manifestation'].find(x=>x.name===choices?.bestialManifestation);if(attack)out.bestialManifestation=attack.name;else issues.push('Choose the Bestial Manifestation attack.');}
+ if(h==='beastkin'){
+  const animal=choices?.inherentAnimal?.trim().replace(/\s+/g,' ');
+  if(animal&&animal.length<=80)out.inherentAnimal=animal;else issues.push('Choose the Beastkin inherent animal.');
+ }
  return {choices:out,issues};
 }
 export function draconicResistance(heritage:string,feats:readonly ImportedFeat[],choices:VersatileChoices|undefined,level:number,originTraits?:readonly string[]){

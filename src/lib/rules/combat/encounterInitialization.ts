@@ -308,6 +308,7 @@ export function initializeEncounterWithExploration(
       voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
+      beastkinForm:versatileHeritage(pc.heritage)?.name==='Beastkin'&&versatileHeritageAllowed(pc.ancestry,pc.heritage)&&pc.versatileChoices?.inherentAnimal?'hybrid':undefined,
       heritageDiehard: projectHeritageDiehard(pc),
       diehardAcquisition: diehardAcquisitions.get(`comb-pc-${pc.id}`),
       name: pc.name,
