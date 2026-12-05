@@ -135,6 +135,37 @@ for(const [type,property,mode,base,value,expected] of matrix){
   {...target,itemId:'fixture:sibling',provenance:'fresh-native',values:{[property]:base}}];
  exercise(items,syntheticRow(target,property,mode,value),expected,target.itemId);syntheticCases++;
 }
+// Damage face changes are discrete steps, not numeric max/min. Two-hand
+// coupling and per-preparation upgrade suppression are independently expected.
+{
+ const target={ownerId:'fixture:owner',itemId:'fixture:face',type:'weapon'};
+ const base={...target,provenance:'fresh-native',values:{'damage-dice-faces':6},weaponDamageProfile:{twoHandFaces:10}};
+ const sibling={...base,itemId:'fixture:sibling'};
+ const scopeFor=(item,row)=>scope(target.ownerId,row.occurrence.source,item.itemId);
+ const step=(mode,value,order)=>syntheticRow(target,'damage-dice-faces',mode,value,order,20);
+ const project=(rows,items=[base,sibling])=>projectOwnedItemAlterations(target.ownerId,items,rows,scopeFor);
+ const one=step('upgrade',null,0),two=step('upgrade',null,1),down=step('downgrade',null,2);
+ const p=project([down,two,one]);
+ assert.deepEqual(p.issues,[]);assert.deepEqual(p.trace.map(x=>[x.after,x.twoHandAfter]),[[8,12],[8,12],[6,10]]);
+ assert.deepEqual(p.items[1],sibling);assert.deepEqual(project([one,two,down]),p);
+ assert.deepEqual(project([]).items,[base,sibling]);
+ const overridden=project([step('override',10,0),two]);
+ assert.deepEqual(overridden.trace.map(x=>[x.after,x.twoHandAfter]),[[10,12],[10,12]]);
+ const plain={...base,weaponDamageProfile:{twoHandFaces:null}};
+ assert.deepEqual(project([one],[plain]).items[0].weaponDamageProfile,{twoHandFaces:null});
+ const cap={...base,values:{'damage-dice-faces':12},weaponDamageProfile:{twoHandFaces:12}};
+ assert.equal(project([one],[cap]).items[0].values['damage-dice-faces'],12);
+ const floor={...base,values:{'damage-dice-faces':4},weaponDamageProfile:{twoHandFaces:6}};
+ assert.equal(project([down],[floor]).items[0].values['damage-dice-faces'],4);
+ for(const bad of [step('upgrade',8,0),step('override',null,0),step('override',7,0),step('add',2,0)]){
+  const result=project([bad]);assert.ok(result.issues.length);assert.deepEqual(result.items,[base,sibling]);assert.deepEqual(result.trace,[]);
+ }
+ const {weaponDamageProfile,...unknown}=base;
+ assert.ok(project([one],[unknown]).issues.some(x=>x.code==='unsupported-item-binding'));
+ assert.ok(project([one],[{...base,provenance:'baked'}]).issues.length);
+ const inactive={...one,stamp:{...one.stamp,acquisition:{...one.stamp.acquisition,activation:'inactive'}}};
+ assert.deepEqual(project([inactive]).items,[base,sibling]);
+}
 // Ordered multi-operation composition is atomic, independent of input order.
 const target={ownerId:'fixture:owner',itemId:'fixture:armor',type:'armor'};
 const items=[{...target,provenance:'fresh-native',values:{'check-penalty':-5}}];
