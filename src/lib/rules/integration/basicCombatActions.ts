@@ -1,6 +1,8 @@
 import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, exploitDefinition, createExploitHandler, applyExploitChange, FLING_MAGIC, flingMagicDefinition, createWandHandler, applyWandChange, DRINK_CHALICE, drinkChaliceDefinition, createChaliceHandler, applyChaliceChange } from './thaumaturgeActions';
-import { duelingParryWeapon } from '../../playerRules';
+import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
+import { CLASS_STANCE_EFFECT, classStanceDefinitions, classStanceActionIds, createClassStanceHandler, applyClassStanceChange, classStancePlan } from './classStanceActions';
+import { classStanceFromActionId } from '../../earlyClassFeatures';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { SUDDEN_CHARGE, suddenChargeDefinition, createSuddenChargeHandler, type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } from './runningReload';
@@ -83,6 +85,7 @@ registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'au
  export function fighterShieldGripRequest(id:string,actorId:string,stance:boolean):ActionRequest{return {id,actorId,actionId:stance?EVERSTAND_STANCE:AGILE_SHIELD_GRIP,targetIds:[]};}
  registry.registerAction({id:POINT_BLANK_STANCE,source:pointBlankSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:'stance.point-blank',data:{}}]});
+for(const d of classStanceDefinitions)registry.registerAction(d);
 export function pointBlankStanceRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:POINT_BLANK_STANCE,targetIds:[]};}
 export const DUELING_PARRY='feat:dueling-parry';
 const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
@@ -91,6 +94,14 @@ registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automat
  effects:[{id:DUELING_PARRY+':benefit',type:'parry.activate',data:{}}]});
 export function duelingParryRequest(id:string,actorId:string):ActionRequest{
  return {id,actorId,actionId:DUELING_PARRY,targetIds:[]};
+}
+export const TWIN_PARRY='feat:twin-parry';
+const twinParrySource={id:'feats:Y8LHfkzGyOhPlUou',kind:'feat',name:'Twin Parry'} as const;
+registry.registerAction({id:TWIN_PARRY,source:twinParrySource,automation:'automated',traits:{action:[]},
+ costs:[{id:TWIN_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[{id:TWIN_PARRY+':benefit',type:'parry.twin',data:{}}]});
+export function twinParryRequest(id:string,actorId:string):ActionRequest{
+ return {id,actorId,actionId:TWIN_PARRY,targetIds:[]};
 }
 const standSource = { id: STAND, kind: 'basic', name: 'Stand' } as const;
 registry.registerAction({
@@ -217,8 +228,17 @@ function parryIssues(state:readonly Combatant[],id:string):RuleIssue[]{
  if(hasCondition(actor,'Dueling Parry'))return reject('Already parrying');
  return [];
 }
+function twinParryIssues(state:readonly Combatant[],id:string):RuleIssue[]{
+ const actor=actorFor(state,id);
+ const reject=(message:string):RuleIssue[]=>[{code:'twin-parry-unavailable',ruleId:TWIN_PARRY,source:twinParrySource,message}];
+ if(!actor||actor.side!=='pc'||actor.level<4||!actor.feats?.some(f=>f.name.trim().toLowerCase()==='twin parry'&&f.level<=actor.level))return reject('Acquired Twin Parry required');
+ if(combatActionRestrictions(actor,{id:TWIN_PARRY,traits:[]}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return reject('Cannot voluntarily parry');
+ if(!twinParryWeapons(actor))return reject('Wield two melee weapons, one in each hand');
+ if(hasCondition(actor,'Twin Parry'))return reject('Already parrying');
+ return [];
+}
 function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
-  return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):[];
+  return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change))));
@@ -279,6 +299,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
         if(!agileGripAvailable(c))throw Error('Agile Shield Grip unavailable');
         return {...c,shieldAgileGrip:!c.shieldAgileGrip};
       }
+      case CLASS_STANCE_EFFECT: return applyClassStanceChange(c,change);
       case 'stance.point-blank': {
         const planned=pointBlankPlan(c,true);
         if(!planned.ok)throw Error(planned.reason);
@@ -288,6 +309,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
         const weapon=duelingParryWeapon(c);
         if(!weapon||weapon.id!==change.data.weaponId)throw Error('Parry weapon unavailable');
         return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Dueling Parry',weaponId:weapon.id,durationRounds:1,expiresOnId:c.id,expiresAt:'start'})};
+      }
+      case 'parry.twin': {
+        if(!twinParryWeapons(c))throw Error('Twin Parry weapons unavailable');
+        return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Twin Parry',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})};
       }
       case 'shield.raise': return { ...c, lastRaiseShieldAction:true, conditions: addOrUpdateCondition(c.conditions,
         { name: 'Shield Raised', durationRounds: 1, expiresOnId: c.id, expiresAt: 'start' }) };
@@ -301,6 +326,12 @@ effects.register({type:'parry.activate',validate:(state,invocation)=>parryIssues
    const actorId=invocation.action.context.actorId,actor=actorFor(state,actorId);
    if(!actor||parryIssues(state,actorId).length)throw Error('Parry no longer available');
    return {status:'continue',changes:[{id:invocation.occurrenceId,entityId:actorId,type:'parry.activate',source:parrySource,data:{weaponId:duelingParryWeapon(actor)!.id}}],events:[],trace:[]};
+ }});
+effects.register({type:'parry.twin',validate:(state,invocation)=>twinParryIssues(state,invocation.action.context.actorId),
+ begin:(state,invocation)=>{
+   const actorId=invocation.action.context.actorId;
+   if(twinParryIssues(state,actorId).length)throw Error('Twin Parry no longer available');
+   return {status:'continue',changes:[{id:invocation.occurrenceId,entityId:actorId,type:'parry.twin',source:twinParrySource,data:{}}],events:[],trace:[]};
  }});
 
 effects.register({
@@ -455,16 +486,18 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
   },
   mutate,
 });
+localEffects.register(createClassStanceHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(movementHandler);
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===DRINK_CHALICE||action.definition.id===FLING_MAGIC||action.definition.id===EXPLOIT_VULNERABILITY||action.definition.id===DEVOTED_GUARDIAN||action.definition.id===POINT_BLANK_STANCE||action.definition.id===EVERSTAND_STANCE||action.definition.id===AGILE_SHIELD_GRIP||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===WOLF_WORRY||action.definition.id===MORAY_PHARYNGEAL_JAWS||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||action.definition.id===LIGHTNING_SWAP||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===HUNTERS_AIM||action.definition.id===ASSISTING_SHOT||action.definition.id===COMBAT_GRAB||action.definition.id===COMBAT_ASSESSMENT||action.definition.id===UNITED_ASSAULT||action.definition.id===BRUTISH_SHOVE||action.definition.id===DRAGGING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE||action.definition.id===SNAGGING_STRIKE||action.definition.id===LUNGE_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>classStanceActionIds.includes(action.definition.id)||action.definition.id===DRINK_CHALICE||action.definition.id===FLING_MAGIC||action.definition.id===EXPLOIT_VULNERABILITY||action.definition.id===DEVOTED_GUARDIAN||action.definition.id===POINT_BLANK_STANCE||action.definition.id===EVERSTAND_STANCE||action.definition.id===AGILE_SHIELD_GRIP||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===WOLF_WORRY||action.definition.id===MORAY_PHARYNGEAL_JAWS||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||action.definition.id===LIGHTNING_SWAP||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===HUNTERS_AIM||action.definition.id===ASSISTING_SHOT||action.definition.id===COMBAT_GRAB||action.definition.id===COMBAT_ASSESSMENT||action.definition.id===UNITED_ASSAULT||action.definition.id===BRUTISH_SHOVE||action.definition.id===DRAGGING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE||action.definition.id===SNAGGING_STRIKE||action.definition.id===LUNGE_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
     if(d.id===EVERSTAND_STANCE){const a=actorFor(state,r.actorId);facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&everstandPlan(a,geometry?.strike?.turnOwnerId===a.id).ok;}
+     {const stance=classStanceFromActionId(d.id);const a=stance&&actorFor(state,r.actorId);if(stance){facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&classStancePlan(a,stance,geometry?.strike?.turnOwnerId===a.id).ok;}}
      if(d.id===POINT_BLANK_STANCE){const a=actorFor(state,r.actorId);facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&pointBlankPlan(a,geometry?.strike?.turnOwnerId===a.id).ok;}
     if(d.id===DRINK_CHALICE&&(r.choices?.mode==='sip'||r.choices?.mode==='drain'))facts['chalice.mode']=r.choices.mode;
     if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;}
@@ -574,7 +607,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[HUNTERS_AIM,'resolver' as const],[DRINK_CHALICE,'resolver' as const],[FLING_MAGIC,'resolver' as const],[EXPLOIT_VULNERABILITY,'resolver' as const],[POINT_BLANK_STANCE,'resolver' as const],[EVERSTAND_STANCE,'resolver' as const],[AGILE_SHIELD_GRIP,'resolver' as const],[DEVOTED_GUARDIAN,'resolver' as const],[LIGHTNING_SWAP,'resolver' as const],[LUNGE_STRIKE,'resolver' as const],[SNAGGING_STRIKE,'resolver' as const],[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[ASSISTING_SHOT,'resolver' as const],[COMBAT_GRAB,'resolver' as const],[COMBAT_ASSESSMENT,'resolver' as const],[UNITED_ASSAULT,'resolver' as const],[BRUTISH_SHOVE,'resolver' as const],[DRAGGING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[WOLF_WORRY,'resolver' as const],[MORAY_PHARYNGEAL_JAWS,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([...classStanceActionIds.map(id=>[id,'resolver' as const] as const),[HUNTERS_AIM,'resolver' as const],[DRINK_CHALICE,'resolver' as const],[FLING_MAGIC,'resolver' as const],[EXPLOIT_VULNERABILITY,'resolver' as const],[POINT_BLANK_STANCE,'resolver' as const],[EVERSTAND_STANCE,'resolver' as const],[AGILE_SHIELD_GRIP,'resolver' as const],[DEVOTED_GUARDIAN,'resolver' as const],[LIGHTNING_SWAP,'resolver' as const],[LUNGE_STRIKE,'resolver' as const],[SNAGGING_STRIKE,'resolver' as const],[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[ASSISTING_SHOT,'resolver' as const],[COMBAT_GRAB,'resolver' as const],[COMBAT_ASSESSMENT,'resolver' as const],[UNITED_ASSAULT,'resolver' as const],[BRUTISH_SHOVE,'resolver' as const],[DRAGGING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[TWIN_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[WOLF_WORRY,'resolver' as const],[MORAY_PHARYNGEAL_JAWS,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function devotedGuardianRequest(id:string,actorId:string,targetId:string):ActionRequest{
  return {id,actorId,actionId:DEVOTED_GUARDIAN,targetIds:[targetId]};

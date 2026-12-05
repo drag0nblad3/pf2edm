@@ -123,7 +123,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     baseTrainedSkills: 4,
     autoSkills: ['nature', 'survival'],
     autoFeats: ['Hunt Prey'],
-    recommendedFeats: ['Hunted Shot', 'Animal Companion', 'Mature Animal Companion', 'Quick Draw', 'Twin Takedown', 'Toughness'],
+    recommendedFeats: ['Hunted Shot', 'Animal Companion', 'Mature Animal Companion (Ranger)', 'Quick Draw', 'Twin Takedown', 'Toughness'],
     defaultWeaponId: 'longbow',
     defaultSecondaryWeaponId: 'shortsword',
     defaultArmorId: 'studded_leather',

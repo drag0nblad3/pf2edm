@@ -7,6 +7,7 @@ import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {isReviewedWispShock} from './wispAbilities';
 import {monsterDamageRevision} from '../imports/monsterDamageDefenses';
 import {spiritRageGhostTouch} from '../../playerRules';
+import {activeClassStance} from '../../earlyClassFeatures';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
@@ -24,7 +25,7 @@ export function mysticStrikeIsMagical(attacker:Partial<Pick<Combatant,'side'|'cl
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean;targetId?:string}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean;targetId?:string}={}):DamageSourceContext|undefined{
  if(options.mixed)return;
  if(weapon.isRanged)return exploitMakesStrikeMagical(attacker,options.targetId)?{magical:true}:undefined;
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
@@ -34,7 +35,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
- const cascade=attacker.side==='pc'&&attacker.conditions.some(c=>c.name==='Arcane Cascade');
+ const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';
  const magical=exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;

@@ -1,5 +1,5 @@
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance} from '../../earlyClassFeatures';
+import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
@@ -56,9 +56,11 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
   const reactionResistance=extra?.reactionResistance;
-  const reacted=Number.isSafeInteger(reactionResistance)&&reactionResistance!>0
-    ? {...target,resistances:[...(target.resistances??[]),{type:'all',value:reactionResistance!}]}
-    : target;
+  // Cobra Stance: poison resistance equal to half level.
+  const poisonResistance=stancePoisonResistance(target);
+  const reacted={...target,resistances:[...(target.resistances??[]),
+    ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
+    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;

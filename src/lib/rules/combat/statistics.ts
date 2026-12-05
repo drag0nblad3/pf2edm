@@ -1,11 +1,11 @@
 import { heldImplementBonus } from '../integration/thaumaturge';
-import { stanceAcModifiers } from '../../earlyClassFeatures';
+import { stanceAcModifiers, stanceFortitudeBonus } from '../../earlyClassFeatures';
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {pointBlankActive} from '../integration/fighterStances';
 import { wellVersedModifiers } from '../integration/bardFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
-import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
+import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, twinParryBonus, dreadStrikerOffGuard, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
@@ -264,7 +264,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
-  const offGuard=flanked||hidden||surprise||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
+  const offGuard=flanked||hidden||surprise||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&dreadStrikerOffGuard(attacker,names.has('frightened'))||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 
@@ -294,6 +294,7 @@ export function getEffectiveAC(
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
+    {source:'Twin Parry',type:'circumstance',value:twinParryBonus(target)},
     ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
     {source:'Calculate Threats',type:'circumstance',value:hasCondition(target,'Calculate Threats')?2:0},
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
@@ -423,6 +424,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    {source:'Restore the Mind',type:'status',value:effectTraits?.some(t=>t.trim().toLowerCase()==='mental')&&hasCondition(c,'Restore the Mind')?1:0},
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
+   {source:'Cobra Stance',type:'circumstance',value:save==='fortitude'?stanceFortitudeBonus(c):0},
    ...extra,
  ]);
  return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,wornIssues:worn.issues};

@@ -10,7 +10,7 @@
  * for the stances these classes enter live together so the rules for one
  * feature are read in one place. The board only dispatches to these helpers.
  */
-import type { Combatant, ConditionName, WeaponAttack } from '../types/pf2e';
+import type { Combatant, WeaponAttack } from '../types/pf2e';
 
 // ---------------------------------------------------------------- Monk
 
@@ -21,13 +21,13 @@ export const MONK_FIRST_LEVEL_FEATS = [
   'Stumbling Stance', 'Monastic Archer Stance', 'Monastic Weaponry', 'Qi Spells',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
   /** feats:<id> in the pinned archive. */
   sourceId: string;
-  attack: { name: string; die: 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing'; traits: string[] };
+  attack: { name: string; die: 4 | 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing'; traits: string[] };
   /** "The only Strikes you can make are ..." */
   exclusiveAttack?: boolean;
   /** Mountain Stance: +4 item bonus to AC with a Dex cap of +0. */
@@ -38,13 +38,18 @@ export interface MonkStanceDefinition {
   speedPenaltyFt?: number;
   /** Tiger Stance: 1d4 persistent bleed on a damaging critical hit. */
   critPersistentBleed?: string;
+  /** Cobra Stance: +1 circumstance to Fortitude saves and DC, poison resistance half level. */
+  fortitudeCircumstance?: number;
+  poisonResistanceHalfLevel?: boolean;
+  /** Mountain Stance: "touching the ground". */
+  requiresGround?: boolean;
 }
 
 export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
   'Mountain Stance': {
     sourceId: 'feats:ZL5UU9quCTvcWzfY',
     attack: { name: 'Falling Stone', die: 8, damageType: 'bludgeoning', traits: ['Forceful', 'Nonlethal', 'Unarmed'] },
-    exclusiveAttack: true, acItemBonus: 4, dexCap: 0, speedPenaltyFt: 5,
+    exclusiveAttack: true, acItemBonus: 4, dexCap: 0, speedPenaltyFt: 5, requiresGround: true,
   },
   'Tiger Stance': {
     sourceId: 'feats:VCjAlOvjNvFJOsG5',
@@ -63,6 +68,12 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
   'Wolf Stance': {
     sourceId: 'feats:AN9jY1JVcU20Qdw6',
     attack: { name: 'Wolf Jaw', die: 8, damageType: 'piercing', traits: ['Agile', 'Backstabber', 'Finesse', 'Nonlethal', 'Unarmed'] },
+  },
+  // Level 4 monk feat (Player Core 2).
+  'Cobra Stance': {
+    sourceId: 'feats:AkV4Jyllo6nlK2Sl',
+    attack: { name: 'Cobra Fang', die: 4, damageType: 'piercing', traits: ['Agile', 'Deadly d10', 'Finesse', 'Unarmed', 'Venomous'] },
+    exclusiveAttack: true, fortitudeCircumstance: 1, poisonResistanceHalfLevel: true,
   },
 };
 
@@ -149,27 +160,51 @@ export function kineticGateElements(subclass: string): string[] {
 
 // ---------------------------------------------------------------- Combat helpers
 
-type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'shieldHeld' | 'freeHands'>>;
+type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'shieldHeld' | 'freeHands' | 'stanceState'>>;
+type HasStance = Partial<Pick<Combatant, 'stanceState'>>;
 
-export function activeClassStance(actor: Pick<Combatant, 'conditions'>): ClassStanceName | undefined {
-  return actor.conditions.find(c => isClassStance(c.name))?.name as ClassStanceName | undefined;
+/** Class stances share the engine's single stance slot (src/lib/rules/effects/stances.ts)
+ * with every other stance, so entering any stance ends the previous one. */
+export const CLASS_STANCE_PREFIX = 'feat:class-stance:';
+export function classStanceActionId(stance: ClassStanceName): string {
+  return CLASS_STANCE_PREFIX + stance.toLowerCase().replace(/[^a-z]+/g, '-');
+}
+export function classStanceFromActionId(id: string | undefined): ClassStanceName | undefined {
+  return CLASS_STANCES.find(s => classStanceActionId(s) === id);
+}
+export function activeClassStance(actor: HasStance): ClassStanceName | undefined {
+  return classStanceFromActionId(actor.stanceState?.active?.id);
+}
+/** Test/fixture helper: a stance state with this class stance active. */
+export function classStanceState(stance: ClassStanceName): NonNullable<Combatant['stanceState']> {
+  const id = classStanceActionId(stance);
+  return { active: { id, effectIds: [id] }, lastEnteredTurn: 0 };
 }
 
-/** A character may enter a stance only if it has the stance and is not already
- * in it; unarmored requirement is checked against the encounter armor flag. */
+/** Requirements beyond the shared stance rules: the stance is acquired, and monk
+ * stances need the monk to be unarmored (and Mountain Stance on the ground). */
 export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, stance: ClassStanceName): string | undefined {
-  if (activeClassStance(actor) === stance) return `Already in ${stance}.`;
+  const owned = !!actor.feats?.some(f => f.name.trim().toLowerCase() === stance.toLowerCase() && f.level <= actor.level);
+  if (actor.side !== 'pc' || !owned) return `${stance} is not one of your abilities.`;
+  if (actor.conditions.some(c => ['Dying', 'Unconscious', 'Paralyzed', 'Petrified'].includes(c.name))) return `You can't enter ${stance} now.`;
   if (isMonkStance(stance) && actor.armored) return `${stance} requires you to be unarmored.`;
+  if (isMonkStance(stance) && MONK_STANCES[stance].requiresGround && actor.conditions.some(c => c.name === 'Flying')) return `${stance} requires you to touch the ground.`;
   return undefined;
 }
 
-/** Stances are mutually exclusive: entering one ends any other. */
-export function withStance(conditions: Combatant['conditions'], stance: ClassStanceName): Combatant['conditions'] {
-  return [...conditions.filter(c => !isClassStance(c.name)), { name: stance as ConditionName }];
+/** Cobra Stance: circumstance bonus to Fortitude saves (and Fortitude DC). */
+export function stanceFortitudeBonus(actor: HasStance): number {
+  const stance = activeClassStance(actor);
+  return stance && isMonkStance(stance) ? MONK_STANCES[stance].fortitudeCircumstance ?? 0 : 0;
+}
+/** Cobra Stance: poison resistance equal to half level. */
+export function stancePoisonResistance(actor: HasStance & Pick<Combatant, 'level'>): number {
+  const stance = activeClassStance(actor);
+  return stance && isMonkStance(stance) && MONK_STANCES[stance].poisonResistanceHalfLevel ? Math.floor(actor.level / 2) : 0;
 }
 
 /** Strikes allowed while in a stance; returns a reason when the Strike is barred. */
-export function stanceStrikeProblem(actor: Pick<Combatant, 'conditions'> & Partial<Pick<Combatant, 'weapons'>>, weapon: WeaponAttack): string | undefined {
+export function stanceStrikeProblem(actor: HasStance & Partial<Pick<Combatant, 'weapons'>>, weapon: WeaponAttack): string | undefined {
   const stance = activeClassStance(actor);
   if (weapon.requiresStance && weapon.requiresStance !== stance) return `${weapon.name} requires ${weapon.requiresStance}.`;
   // Imported characters without a recorded stance attack keep their own attacks.
@@ -182,7 +217,7 @@ export function stanceStrikeProblem(actor: Pick<Combatant, 'conditions'> & Parti
 /** AC adjustment from a stance, relative to the combatant's recorded AC.
  * Mountain Stance replaces the Dex contribution with a +4 item bonus (it stacks
  * with explorer's clothing potency, which the recorded AC already includes). */
-export function stanceAcModifiers(actor: Pick<Combatant, 'conditions'> & Partial<Pick<Combatant, 'playerAttributes'>>): { item: number; circumstance: number } {
+export function stanceAcModifiers(actor: HasStance & Partial<Pick<Combatant, 'playerAttributes'>>): { item: number; circumstance: number } {
   const stance = activeClassStance(actor);
   if (!stance || !isMonkStance(stance)) return { item: 0, circumstance: 0 };
   const def = MONK_STANCES[stance];
@@ -205,8 +240,7 @@ export function arcaneCascadeStrikeDamage(actor: StanceActor, weapon: WeaponAtta
   if (actor.side !== 'pc' || activeClassStance(actor) !== 'Arcane Cascade' || weapon.isRanged) return undefined;
   let amount = arcaneCascadeAmount(actor.level);
   if (/laughing shadow/i.test(actor.playerSubclass ?? '') && targetOffGuard && hasCompletelyFreeHand(actor, weapon)) amount = laughingShadowAmount(actor.level);
-  const typed = actor.conditions.find(c => c.name === 'Arcane Cascade')?.damageType;
-  return { amount, type: typed ?? 'force' };
+  return { amount, type: 'force' };
 }
 function hasCompletelyFreeHand(actor: StanceActor, weapon: WeaponAttack): boolean {
   if (!actor.heldWeaponHands) return false;
@@ -215,7 +249,7 @@ function hasCompletelyFreeHand(actor: StanceActor, weapon: WeaponAttack): boolea
 }
 
 /** Arcane Cascade resistance to damage from spells. */
-export function arcaneCascadeSpellResistance(actor: Pick<Combatant, 'conditions' | 'level'>): number {
+export function arcaneCascadeSpellResistance(actor: HasStance & Pick<Combatant, 'level'>): number {
   return activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0;
 }
 

@@ -2,13 +2,15 @@
  * Arcane Cascade combat hooks, cross-checked against the pinned Foundry archive. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import type { Combatant, WeaponAttack } from '../src/types/pf2e';
+import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
+import { initialCombatantSnapshot, previewBasicAction, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
+import { classStanceRequest } from '../src/lib/rules/integration/classStanceActions';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, BUILDER_CLASSES } from '../src/lib/pf2eBuilderData';
 import { classFeatSlots, subclassFeatGrants } from '../src/lib/classFeatSlots';
 import { knownKineticElements } from '../src/lib/playerRules';
 import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import {
-  MONK_STANCES, MAGUS_HYBRID_STUDIES, KINETIC_GATES, MONK_FIRST_LEVEL_FEATS, withStance, stanceStrikeProblem, stanceAcModifiers,
+  MONK_STANCES, MAGUS_HYBRID_STUDIES, KINETIC_GATES, MONK_FIRST_LEVEL_FEATS, classStanceState, stanceFortitudeBonus, stancePoisonResistance, activeClassStance, stanceStrikeProblem, stanceAcModifiers,
   stanceSpeedModifierFt, arcaneCascadeStrikeDamage, arcaneCascadeSpellResistance, inexorableIronTempHp, withSpellResistance,
   arcaneCascadeAmount, kineticGateElements,
 } from '../src/lib/earlyClassFeatures';
@@ -112,9 +114,29 @@ const base = { id: 'hero', name: 'Hero', side: 'pc', x: 0, y: 0, zFt: 0, level: 
 const target = { ...base, id: 'enemy', name: 'Enemy', side: 'enemy' as const, x: 1 };
 const tiles = new Map();
 
-// Stances are exclusive and replace each other.
-const both = withStance(withStance([], 'Tiger Stance'), 'Mountain Stance');
-assert.deepEqual(both.map(c => c.name), ['Mountain Stance']);
+// Stances go through the rules engine: 1 action, shared stance slot, one-round lockout.
+const engineMonk = { ...base, className: 'Monk', level: 2, wearingArmor: false,
+  feats: [{ id: 'f1', name: 'Tiger Stance', level: 1 }, { id: 'f2', name: 'Mountain Stance', level: 1 }] } as unknown as Combatant;
+const engineEncounter = { gridWidth: 8, gridHeight: 8, ambientLight: 'bright' } as CombatEncounterData;
+const engineGeometry = { encounter: engineEncounter, tileMap: tiles, strike: { encounter: engineEncounter, tileMap: tiles, lightSources: [], darknessZones: [], round: 1, turnOwnerId: 'hero' } };
+const entered = dispatchCombatAction(initialCombatantSnapshot([engineMonk, target]), classStanceRequest('tiger-1', 'hero', 'Tiger Stance'), 0, engineGeometry, { next: () => 0.5 });
+assert.ok(entered.route.route === 'resolver' && entered.route.result.status === 'completed', JSON.stringify(entered.route));
+assert.equal(entered.snapshot.state[0].actionsRemaining, 2);
+assert.equal(activeClassStance(entered.snapshot.state[0]), 'Tiger Stance');
+const tooSoon = previewBasicAction(entered.snapshot, classStanceRequest('mountain-1', 'hero', 'Mountain Stance'), engineGeometry);
+assert.ok(tooSoon.route === 'resolver' && !tooSoon.result.allowed, 'one-round stance lockout');
+const notOwned = previewBasicAction(initialCombatantSnapshot([engineMonk, target]), classStanceRequest('crane-1', 'hero', 'Crane Stance'), engineGeometry);
+assert.ok(notOwned.route === 'resolver' && !notOwned.result.allowed, 'stance must be acquired');
+const armored = previewBasicAction(initialCombatantSnapshot([{ ...engineMonk, wearingArmor: true }, target]), classStanceRequest('tiger-2', 'hero', 'Tiger Stance'), engineGeometry);
+assert.ok(armored.route === 'resolver' && !armored.result.allowed, 'monk stances need no armor');
+const outOfTurn = previewBasicAction(initialCombatantSnapshot([engineMonk, target]), classStanceRequest('tiger-3', 'hero', 'Tiger Stance'), { ...engineGeometry, strike: { ...engineGeometry.strike, turnOwnerId: 'enemy' } });
+assert.ok(outOfTurn.route === 'resolver' && !outOfTurn.result.allowed, 'stances need your encounter turn');
+
+// Cobra Stance: +1 circumstance to Fortitude, poison resistance half level.
+const cobra = { ...base, level: 4, stanceState: classStanceState('Cobra Stance') };
+assert.equal(stanceFortitudeBonus(cobra), 1);
+assert.equal(stancePoisonResistance(cobra), 2);
+assert.equal(stanceFortitudeBonus(base), 0);
 
 // Mountain Stance: only falling stone Strikes; AC swaps Dex for +4 item; −5 ft Speed.
 const stoneW: WeaponAttack = { ...weapon, id: 'stone', requiresStance: 'Mountain Stance', traits: ['Forceful', 'Unarmed'] };
@@ -122,7 +144,7 @@ const fistW: WeaponAttack = { ...weapon, id: 'fist', traits: ['Agile', 'Finesse'
 const monkC = { ...base, className: 'Monk', weapons: [fistW, stoneW], playerAttributes: { str: 2, dex: 3, con: 1, int: 0, wis: 1, cha: 0 } } as Combatant;
 assert.equal(validateStrike(monkC, target, stoneW, [monkC, target], tiles, 1, true).allowed, false, 'stance attack needs the stance');
 assert.equal(validateStrike(monkC, target, fistW, [monkC, target], tiles, 1, true).allowed, true);
-const mountain = { ...monkC, conditions: withStance([], 'Mountain Stance') };
+const mountain = { ...monkC, stanceState: classStanceState('Mountain Stance') };
 assert.equal(validateStrike(mountain, target, fistW, [mountain, target], tiles, 1, true).allowed, false);
 assert.equal(validateStrike(mountain, target, stoneW, [mountain, target], tiles, 1, true).allowed, true);
 assert.deepEqual(stanceAcModifiers(mountain), { item: 1, circumstance: 0 });
@@ -132,21 +154,21 @@ assert.equal(stanceSpeedModifierFt(mountain), -5);
 const imported = { ...mountain, weapons: [fistW] };
 assert.equal(stanceStrikeProblem(imported, fistW), undefined);
 // Crane Stance +1 circumstance AC.
-const crane = { ...monkC, conditions: withStance([], 'Crane Stance') };
+const crane = { ...monkC, stanceState: classStanceState('Crane Stance') };
 assert.equal(getEffectiveAC(crane, target, [crane, target], tiles).ac, 19);
 // Tiger claw crit: 1d4 persistent bleed.
 const clawW: WeaponAttack = { ...fistW, id: 'claw', requiresStance: 'Tiger Stance', critPersistentDamage: { formula: '1d4', type: 'bleed' } };
-const tiger = { ...monkC, weapons: [clawW], conditions: withStance([], 'Tiger Stance') };
+const tiger = { ...monkC, weapons: [clawW], stanceState: classStanceState('Tiger Stance') };
 assert.deepEqual(planStrikeDamage(tiger, target, clawW, [tiger, target], 1, true, false, false, undefined, () => 4).persistentOnHit,
   [{ formula: '1d4', type: 'bleed', category: 'persistent' }]);
 assert.equal(planStrikeDamage(tiger, target, clawW, [tiger, target], 1, false, false, false, undefined, () => 4).persistentOnHit.length, 0);
 
 // Arcane Cascade: +1 force on melee Strikes (doubled on a crit), resistance 1 to spells.
-const magusC = { ...base, className: 'Magus', playerSubclass: 'Inexorable Iron', conditions: withStance([], 'Arcane Cascade') } as Combatant;
+const magusC = { ...base, className: 'Magus', playerSubclass: 'Inexorable Iron', stanceState: classStanceState('Arcane Cascade') } as Combatant;
 const hit = planStrikeDamage(magusC, target, weapon, [magusC, target], 1, false, false, false, undefined, () => 4);
 assert.deepEqual(hit.extraPackets, [{ amount: 1, type: 'force' }]);
 assert.deepEqual(planStrikeDamage(magusC, target, weapon, [magusC, target], 1, true, false, false, undefined, () => 4).extraPackets, [{ amount: 2, type: 'force' }]);
-assert.equal(planStrikeDamage({ ...magusC, conditions: [] }, target, weapon, [magusC, target], 1, false, false, false, undefined, () => 4).extraPackets.length, 0);
+assert.equal(planStrikeDamage({ ...magusC, stanceState: undefined }, target, weapon, [magusC, target], 1, false, false, false, undefined, () => 4).extraPackets.length, 0);
 assert.equal(arcaneCascadeStrikeDamage(magusC, { ...weapon, isRanged: true }, false), undefined);
 assert.equal(arcaneCascadeSpellResistance(magusC), 1);
 assert.deepEqual(withSpellResistance([{ amount: 6, type: 'fire' }, { amount: 1, type: 'fire' }, { amount: 3, type: 'cold' }], 1),

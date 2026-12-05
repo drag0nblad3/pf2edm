@@ -11,6 +11,7 @@ import {
   acquireNativeEidolon,
   canAcquireNativeEidolon,
   createFamiliar,
+  hasMatureCompanionFeat,
 } from '../lib/pf2eCompanions';
 
 /** Draft state stays at roster scope so switching tabs does not reset it. */
@@ -62,7 +63,7 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
         ? createFamiliar(selected.level, selected.ac, compName.trim() || 'Pip')
         : createAnimalCompanion(compSubtype, selected.level, {
             name: compName,
-            isMature: compMature,
+            isMature: hasMatureCompanionFeat(selected.feats, selected.level),
             isMount: compMount,
           });
     if (!created) return;
@@ -259,11 +260,12 @@ export function RosterCompanionsPanel({ selected, workflow }: {
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
-                checked={compMature}
-                onChange={(e) => setCompMature(e.target.checked)}
+                checked={hasMatureCompanionFeat(selected.feats, selected.level)}
+                disabled
+                readOnly
                 className="accent-[#D4A24C]"
               />
-              <span>Mature Companion (1 free Stride/Strike if not Commanded)</span>
+              <span>Mature Companion (from a Mature … Companion feat: 1 free Stride/Strike if not Commanded)</span>
             </label>
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input

@@ -55,6 +55,7 @@ export interface ImportedFeat {
     | 'lunge_strike'
     | 'point_blank_stance'
     | 'dueling_parry'
+    | 'twin_parry'
     | 'vicious_swing'
     | 'double_slice'
     | 'twin_feint'

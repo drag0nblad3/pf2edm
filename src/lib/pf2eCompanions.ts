@@ -297,7 +297,8 @@ export function createAnimalCompanion(
     ANIMAL_COMPANION_PRESETS.find((p) => p.subtype.toLowerCase() === subtype.toLowerCase()) ??
     ANIMAL_COMPANION_PRESETS[0];
   const lvl = Math.max(1, Math.min(20, masterLevel));
-  const isMature = options?.isMature ?? lvl >= 4;
+  // Maturity comes only from a Mature ... Companion feat, never from level alone.
+  const isMature = options?.isMature ?? false;
   const matureBump = isMature ? 1 : 0;
   const prof = lvl + (lvl >= 8 ? 4 : 2); // Trained -> Expert at Nimble/Savage
   const dex = preset.dexMod + matureBump;
@@ -484,13 +485,24 @@ export function createFamiliar(masterLevel: number, masterAc: number, name = 'Pi
  * Rescales an existing Animal Companion, Eidolon, or Familiar when its master levels up,
  * preserving identity (id, name, mount status, custom portrait).
  */
+/** Feats whose text makes a companion mature (pinned Foundry archive). Maturity is
+ * never granted by level alone; no class feature grants it. "Mature Animal Companion"
+ * is the pre-remaster name still found in older imports. */
+export const MATURE_COMPANION_FEATS: ReadonlySet<string> = new Set([
+  'mature animal companion (druid)', 'mature animal companion (ranger)', 'mature animal companion',
+  'mature beastmaster companion', 'mature dragon companion', 'mature trained companion', 'mature megafauna companion',
+  'impressive mount', 'impressive unicorn', 'loyal warhorse', 'battle-tested companion',
+]);
+export function hasMatureCompanionFeat(feats: readonly { name: string; level?: number }[] | undefined, masterLevel: number): boolean {
+  return !!feats?.some((f) => MATURE_COMPANION_FEATS.has(f.name.trim().toLowerCase()) && (f.level ?? 0) <= masterLevel);
+}
 export function rescaleCompanionToLevel(
   comp: CompanionProfile,
   newMasterLevel: number,
   newMasterMaxHp: number,
   newMasterAc: number,
-  /** Caller can prohibit implicit maturity when a feat governs progression. */
-  matureAtLevelFour = true
+  /** Whether the master has a Mature ... Companion feat (see hasMatureCompanionFeat). */
+  mature = comp.isMature ?? false
 ): CompanionProfile {
   const rebuilt =
     comp.kind === 'eidolon'
@@ -499,7 +511,7 @@ export function rescaleCompanionToLevel(
       ? createFamiliar(newMasterLevel, newMasterAc, comp.name)
       : createAnimalCompanion(comp.subtype, newMasterLevel, {
           name: comp.name,
-          isMature: comp.isMature || (matureAtLevelFour&&newMasterLevel >= 4),
+          isMature: mature,
           isMount: comp.isMount,
         });
   return {

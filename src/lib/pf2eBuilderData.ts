@@ -24,7 +24,7 @@ import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
 import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
-import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
+import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
 import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
@@ -1044,6 +1044,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
+  // Companions become mature only through a Mature ... Companion feat (druid 4, ranger 6,
+  // Mature Beastmaster Companion 4, ...), not automatically at a level.
+  const matureCompanion = hasMatureCompanionFeat(feats, lvl);
   // The initial order grants a companion even when the generic optional toggle is off.
   // Do not turn an order grant into a different creature via stale draft fields.
   const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
@@ -1055,7 +1058,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }else if(rangerCompanion){
     companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
       name:draft.companionName,
-      isMature:lvl>=6&&feats.some(f=>f.category==='Class'&&/^mature animal companion(?: \(ranger\))?$/i.test(f.name.trim()))
+      isMature:matureCompanion
     }));
   }else if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
     companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
@@ -1071,7 +1074,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       companions.push(
         createAnimalCompanion(draft.companionSubtype, lvl, {
           name: draft.companionName,
-          isMature: order&&lvl<=3?false:draft.companionMature,
+          isMature: matureCompanion,
           isMount: draft.companionMount,
         })
       );
@@ -1087,10 +1090,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (c.kind === 'familiar') {
       if (!companions.some((x) => x.kind === 'familiar')) companions.push(createFamiliar(lvl, ac, draft.companionKind === 'familiar' && draft.companionName ? draft.companionName : 'Pip'));
     } else if (!companions.some((x) => x.kind === 'animal_companion')) {
-      // Dedication companions start young; Mature Animal Companion is a follow-up feat.
+      // Dedication companions start young; a Mature ... Companion archetype feat grows them.
       companions.push(createAnimalCompanion(draft.companionKind === 'animal_companion' ? draft.companionSubtype : 'Wolf', lvl, {
         name: draft.companionKind === 'animal_companion' && draft.companionName ? draft.companionName : undefined,
-        isMature: false,
+        isMature: matureCompanion,
         isMount: c.kind === 'mount',
       }));
     }
