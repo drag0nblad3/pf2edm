@@ -37,6 +37,9 @@ export function inheritedResistance(actor:Actor,sourceId:string):number{
  if(actor.side!=='pc'||!Number.isSafeInteger(level)||level<1||level>20)return 0;
  const record=raw.records.find(r=>r.id===sourceId);
  if(!record)return 0;
+ const sourceClass=sourceId==='feats:UtRW3hYBTFG8HQLh'?'psychic':'druid';
+ const minLevel=sourceId==='feats:qbH9ns3HMYBxIvEQ'?4:sourceId==='feats:0lieFKdwgNVXep7u'?2:1;
+ if(actor.className?.trim().toLowerCase()!==sourceClass||level<minLevel||!actor.feats?.some(f=>f.category==='Class'&&norm(f.name)===norm(record.name)&&f.level<=level))return 0;
  const scope=resistanceActorOptions(actor);
  let result=0;
  for(const rule of record.system.rules){
