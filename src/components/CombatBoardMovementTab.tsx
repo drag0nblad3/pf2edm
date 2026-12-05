@@ -1,0 +1,130 @@
+import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
+import {
+  addOrUpdateCondition,
+  resolveRolledEffectSave,
+  buildTileMap,
+  cannotAct,
+  checkLineAndCover,
+  getAreaCoverBonus,
+  resolveCombatPerceptionDC,
+  getEffectiveSkill,
+  resolveCombatSkillCheck,
+  isOffGuardAgainst,
+  isShieldBroken,
+  statusBonus,
+  statusPenalty,
+  tickConditionDurations,
+  unseenStateFor,
+  computeReachableCells,
+  computeSquareLightLevel,
+  decideEnemyAction,
+  findOpenTileNear,
+  getBurstCells,
+  getConeCells,
+  getConditionValue,
+  getEffectiveAC,
+  getEffectiveAttackBonus,
+  getEffectiveSave,
+  resolveAthleticsDefenseDC,
+  getEmanationCells,
+  getLineCells,
+  getPf2eDistanceFt3D,
+  getTargetVisibilityState,
+  getTileElevationFt,
+  hasCondition,
+  initializeEncounterWithExploration,
+  isFlankedBy,
+  removeCondition,
+  tileKey,
+  occupiedSquareKeys,
+  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+} from '../lib/combatEngine';
+import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
+import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+
+export function CombatBoardMovementTab({context}: {context:TacticalBoardViewContext}) {
+  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, stand, spendActions, movementActions } = context;
+  if(!activeCombatant)return null;
+  return (<>
+                        {/* TAB: Movement */}
+                        {actionTab === 'move' && (
+                          <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
+                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)).map((m) => (
+                              <button
+                                key={m.mode}
+                                type="button"
+                                {...longPressProps(() => ({
+                                  title: `${m.label} (1◆)`,
+                                  subtitle: 'Movement Action',
+                                  badge: m.shortDesc,
+                                  accent: 'green',
+                                  sections: [{ heading: 'PF2e Movement Rule', body: m.rules }],
+                                }))}
+                                disabled={!canPay(activeCombatant,1,m.mode)}
+                                onClick={() => setMoveMode(moveMode === m.mode&&!moveAssurance ? 'none' : m.mode)}
+                                className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs cursor-pointer ${
+                                  moveMode === m.mode&&!moveAssurance
+                                    ? 'bg-[#62C38E]/20 border-[#62C38E] text-[#F3F4F6]'
+                                    : 'bg-[#11141B] border-white/10 text-[#F3F4F6]'
+                                }`}
+                              >
+                                <div className="font-semibold leading-tight truncate">{m.label}</div>
+                                <div className="text-[10px] text-[#9CA3AF] truncate">{m.shortDesc}</div>
+                              </button>
+                            ))}
+                            {!hasCondition(activeCombatant,'Prone')&&(['climb','tumble','quick_jump'] as const).map(mode=>{
+                              const skill=mode==='tumble'?'acrobatics':'athletics';
+                              if(mode==='quick_jump'&&!quickJumpAvailable(activeCombatant))return null;
+                              const fixed=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              if(fixed===undefined)return null;
+                              const chosen=moveAssurance?.actorId===activeCombatant.id&&moveAssurance.mode===mode&&moveMode===mode;
+                              return <button key={'assurance-'+mode} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{if(chosen){setMoveMode('none');return;}setMoveModeRaw(mode);setMoveAssurance({actorId:activeCombatant.id,mode});}} className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs disabled:opacity-40 ${chosen?'bg-[#62C38E]/20 border-[#62C38E]':'bg-[#D4A24C]/10 border-[#D4A24C]/50'}`}><div className="font-semibold">{mode==='climb'?'Climb':mode==='tumble'?'Tumble':'Quick Jump'} Assurance</div><div className="text-[10px] text-[#E5B85C]">{skill} · {fixed}</div></button>;
+                            })}
+                            {hasCondition(activeCombatant, 'Prone') ? (
+                              <button
+                                type="button"
+                                {...longPressProps(() => ({
+                                  title: 'Stand Up (1◆)',
+                                  subtitle: 'Move Action',
+                                  accent: 'gold',
+                                  sections: [{ heading: 'PF2e Rule', body: 'Remove Prone if your space is not occupied by another non-Tiny creature. Crawl or Shove to clear your space first. Triggers Reactive Strike from foes within reach.' }],
+                                }))}
+                                disabled={!canStand}
+                                onClick={stand}
+                                className="px-2 py-2 min-h-[44px] rounded-lg bg-[#D4A24C]/20 border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] cursor-pointer"
+                              >
+                                Stand (1◆)
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                {...longPressProps(() => ({
+                                  title: 'Take Cover (1◆)',
+                                  subtitle: 'Defensive Action',
+                                  badge: '+2/+4 AC',
+                                  accent: 'blue',
+                                  sections: [{ heading: 'PF2e Rule', body: 'Take Cover raises standard cover to greater cover (+4 circumstance to AC, Reflex and Stealth), or gives +2 when you have no cover (or +4 against ranged attacks while prone). Lasts until you move, attack, become unconscious, or end it.' }],
+                                }))}
+                                disabled={activeActionsRemaining < 1}
+                                onClick={() => {
+                                  spendActions(activeCombatant.id, 1);
+                                  setCombatants((prev) =>
+                                    prev.map((c) =>
+                                      c.id === activeCombatant.id
+                                        ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Taking Cover' }) }
+                                        : c
+                                    )
+                                  );
+                                  pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Take Cover (1◆)', detail: 'Taking Cover: +4 behind standard cover (or prone vs ranged), otherwise +2.' });
+                                }}
+                                className="px-2 py-2 min-h-[44px] rounded-lg bg-[#11141B] border border-white/10 text-left text-xs text-[#F3F4F6] cursor-pointer"
+                              >
+                                <div className="font-semibold leading-tight truncate">Cover</div>
+                                <div className="text-[10px] text-[#9CA3AF]">+2/+4 AC</div>
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+  </>);
+}
