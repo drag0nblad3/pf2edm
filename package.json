@@ -16,8 +16,9 @@
     "compendium:refresh": "node scripts/refresh-compendiums.mjs rules",
     "compendium:refresh-all": "node scripts/refresh-compendiums.mjs all",
     "compendium:check": "node scripts/check-compendiums.mjs",
-    "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts",
-    "campaign:test": "bun tests/campaign-pack-modularity.test.ts"
+    "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts && bun run classification:test",
+    "campaign:test": "bun tests/campaign-pack-modularity.test.ts",
+    "classification:test": "bun tests/derived-classification.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
