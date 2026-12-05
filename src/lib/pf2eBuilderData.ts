@@ -21,7 +21,7 @@ import { ragingIntimidationGrantsGlare } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
@@ -70,6 +70,8 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
+  /** Voice of Nature grants one of these feats, outside class feat slots. */
+  druidVoiceOfNature?: 'Animal Empathy' | 'Plant Empathy';
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
@@ -231,6 +233,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
+  const order = druidOrder(cls.name,draft.subclassName);
 
   const vision: VisionType = heritage.visionOverride ?? anc.vision;
 
@@ -263,6 +266,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
+  if(order){
+    addFeat(draft.druidVoiceOfNature==='Plant Empathy'?'Plant Empathy':'Animal Empathy','Feature',1,'Voice of Nature grant');
+    addFeat('Voice of Nature','Feature',1);
+    addFeat('Wildsong','Feature',1);
+  }
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
@@ -396,7 +404,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills, ...(order?[order.skill]:[])]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
@@ -471,20 +479,30 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
 
+  if(order) for(const name of order.spells) {
+    const spell=resolveSpellEntry(name,1,'focus',lvl,true);
+    focusSpells.push(spell);
+  }
+
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
-  if (draft.attachCompanion) {
-    if (draft.companionKind === 'eidolon') {
+  // The initial order grants a companion even when the generic optional toggle is off.
+  // Do not turn an order grant into a different creature via stale draft fields.
+  const companionKind=order?.companion ?? draft.companionKind;
+  const attachCompanion=order && lvl<=3 ? Boolean(order.companion) : draft.attachCompanion || Boolean(order?.companion);
+  if (attachCompanion) {
+    if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
       const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
       if(eidolon) companions.push(eidolon);
-    } else if (draft.companionKind === 'familiar') {
-      companions.push(createFamiliar(lvl, ac, draft.companionName || 'Pip'));
+    } else if (companionKind === 'familiar') {
+      const familiar=createFamiliar(lvl, ac, draft.companionName || 'Pip');
+      companions.push(order?.companion==='familiar'?{...familiar,subtype:'Leshy'}:familiar);
     } else {
       companions.push(
         createAnimalCompanion(draft.companionSubtype, lvl, {
           name: draft.companionName,
-          isMature: draft.companionMature,
+          isMature: order&&lvl<=3?false:draft.companionMature,
           isMount: draft.companionMount,
         })
       );
@@ -570,13 +588,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: focusSpells.length > 0 ? 1 : 0,
-    focusPointsCurrent: focusSpells.length > 0 ? 1 : 0,
+    focusPointsMax: order ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0,
+    focusPointsCurrent: order ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0,
     focusSpells,
     rituals: [],
     feats,
     specials,
-    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : [])],
+    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : []), ...(order?['Wildsong']:[])],
     equipment,
     consumables,
     companions,
