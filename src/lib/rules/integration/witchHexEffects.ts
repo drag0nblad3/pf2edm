@@ -3,6 +3,7 @@ import {applyCombatHealing} from './combatHealing';
 import {isLiving} from '../../spellEffects';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {cannotAct,hasCondition} from '../../combatEngine';
+import {rollSpellDisruption} from './spellDisruption';
 import {combatActionRestrictions} from './combatConditionProjection';
 
 export type SustainedHexName='Clinging Ice'|'Stoke the Heart';
@@ -46,4 +47,32 @@ export function applyLifeBoostAtTurnStart(state:Combatant[],ids:readonly string[
   next=applyCombatHealing(next,id,amount).state;
  }
  return next;
+}
+
+function freeHexCaster(state:readonly Combatant[],casterId:string,turnOwnerId:string,name:string){
+ const caster=state.find(c=>c.id===casterId);
+ if(!caster||casterId!==turnOwnerId||caster.hexCastThisTurn||(caster.focusPointsCurrent??0)<1||
+  cannotAct(caster)||hasCondition(caster,'Confused')||hasCondition(caster,'Fleeing'))return;
+ const spell=caster.focusSpells?.find(s=>s.isFocus&&!s.isCantrip&&s.actions==='free'&&s.name.replace(/[’']/g,'').toLowerCase()===name);
+ if(!spell||combatActionRestrictions(caster,{id:spell.id,traits:spell.traits??[]}).length||
+  hasCondition(caster,'Raging')&&spell.traits?.includes('concentrate'))return;
+ return {caster,spell};
+}
+export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turnOwnerId:string,kind:'puppet'|'cackle',targetId:string,name:SustainedHexName|undefined,natural:number){
+ const found=freeHexCaster(state,casterId,turnOwnerId,kind==='puppet'?'patrons puppet':'cackle');
+ if(!found||!Number.isInteger(natural)||natural<1||natural>20)return null;
+ const {caster,spell}=found;
+ const target=state.find(c=>c.id===targetId);
+ if(!target||target.defeated)return null;
+ if(kind==='puppet'){
+  if(!caster.witchPuppetWindow||target.masterCombatantId!==casterId||target.companionKind!=='familiar'||target.commandedThisTurn||cannotAct(target))return null;
+ }else if(!name||!sustainHexChoices(state,casterId).some(c=>c.targetId===targetId&&c.name===name))return null;
+ const disrupted=!rollSpellDisruption(caster,spell,()=>natural).success;
+ const next=state.map(c=>{
+  if(c.id===casterId)c={...c,focusPointsCurrent:(caster.focusPointsCurrent??0)-1,hexCastThisTurn:true,witchPuppetWindow:false};
+  if(disrupted||c.id!==targetId)return c;
+  if(kind==='puppet')return {...c,actionsRemaining:2,commandedThisTurn:true};
+  return {...c,conditions:c.conditions.map(k=>k.name===name&&k.sourceId===casterId?{...k,durationRounds:2,hexSustainedThisTurn:true}:k)};
+ });
+ return {state:next,disrupted};
 }
