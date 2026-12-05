@@ -162,8 +162,9 @@ export interface SecretRollResult {
   dc: number;
 }
 
-export function rollSecretCheck(modifier: number, dc: number): SecretRollResult {
-  const nat = rollD20();
+export function rollSecretCheck(modifier: number, dc: number, fortune=false, roll:()=>number=rollD20): SecretRollResult {
+  const first=roll();
+  const nat = fortune?Math.max(first,roll()):first;
   const total = nat + modifier;
   const degree = evaluateDegreeOfSuccess(nat, total, dc);
   // Raw numbers are only ever surfaced in DM Mode (see lib/dmMode.tsx)

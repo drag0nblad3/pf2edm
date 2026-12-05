@@ -151,7 +151,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
     setCombatants((prev) => {
       const mapped = prev.map((c, idx) => {
-        let updated = c;
+        let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
         if(c.firstRoundActive===true&&wrapped)updated={...updated,firstRoundActive:false};
         if(c.firstTurnStarted===false&&(c.id===nextActor.id||c.masterCombatantId===nextActor.id))
           updated={...updated,firstTurnStarted:true};
