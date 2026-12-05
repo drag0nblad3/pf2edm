@@ -8,7 +8,8 @@ export type EffectDuration =
   | { kind: 'elapsed'; expiresAtSeconds: number }
   | { kind: 'encounter'; encounterId: string }
   | { kind: 'daily-preparations'; actorId: string }
-  | SustainedDuration;
+  | SustainedDuration
+  | TurnSustainedDuration;
 /** Remaster sustained duration. Turn expiry and absolute game-time cap
  * are independent; neither renewal nor a repeated Sustain resets the cap. */
 export interface SustainedDuration {
@@ -17,6 +18,8 @@ export interface SustainedDuration {
   remaining:1|2;
   expiresAtSeconds:number;
 }
+/** Encounter-only duration; no fabricated elapsed timestamp. */
+export interface TurnSustainedDuration extends TurnSustainClock { kind:'sustained-turn' }
 export type DurationEvent =
   | { kind: 'turn'; actorId: string; boundary: Boundary }
   | { kind: 'time'; nowSeconds: number }
@@ -33,6 +36,10 @@ export function advanceDuration(duration: EffectDuration, event: DurationEvent):
       if(event.kind==='time'&&event.nowSeconds>=duration.expiresAtSeconds)return null;
       if(event.kind!=='turn'||event.actorId!==duration.actorId||event.boundary!=='end')return duration;
       return duration.remaining===1?null:{...duration,remaining:1};
+    case 'sustained-turn': {
+      const clock=advanceTurnSustainClock(duration,event);
+      return clock?clock===duration?duration:{...clock,kind:'sustained-turn'}:null;
+    }
     case 'elapsed':
       return event.kind === 'time' && event.nowSeconds >= duration.expiresAtSeconds ? null : duration;
     case 'encounter':
@@ -68,6 +75,7 @@ export function isValidEffectDuration(duration:unknown):duration is EffectDurati
   case 'elapsed':return validTime(d.expiresAtSeconds);
   case 'encounter':return validId(d.encounterId);
   case 'daily-preparations':return validId(d.actorId);
+  case 'sustained-turn':return validTurnSustainClock(d as unknown as TurnSustainClock);
   case 'sustained':return validId(d.actorId)&&(d.remaining===1||d.remaining===2)&&validTime(d.expiresAtSeconds);
   default:return false;
  }
