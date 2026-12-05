@@ -1,3 +1,4 @@
+import { exploitChoices, personalAntithesisAmount } from './rules/integration/thaumaturge';
 import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
@@ -175,14 +176,8 @@ export function rangerPrecisionDice(level:number,hits:number):number{
 export function furyRageDamage(level:number,agile:boolean,fury:boolean):number{
  const damage=fury?(level>=15?13:level>=7?7:3):2;return agile?Math.floor(damage/2):damage;
 }
-export function personalAntithesis(level:number){return 2+Math.floor(level/2);}
-export function vulnerabilityChoices(level:number,degree:DegreeOfSuccess,weaknesses:readonly {type:string;value:number}[]){
- if(degree==='criticalFailure')return [];
- const choices=[{mode:'personal' as const,type:'personal antithesis',amount:personalAntithesis(level)}];
- if(degree==='failure')return choices;
- const highest=weaknesses.reduce((max,w)=>Math.max(max,w.value),0);
- return [...choices,...weaknesses.filter(w=>w.value===highest&&highest>0).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
-}
+export const personalAntithesis=personalAntithesisAmount;
+export const vulnerabilityChoices=exploitChoices;
 
 export const blastElements={air:{die:6,range:60,types:['electricity','slashing']},earth:{die:8,range:30,types:['bludgeoning','piercing']},fire:{die:6,range:60,types:['fire']},metal:{die:8,range:30,types:['piercing','slashing']},water:{die:8,range:30,types:['bludgeoning','cold']},wood:{die:8,range:30,types:['bludgeoning','vitality']}} as const;
 export type BlastElement=keyof typeof blastElements;
