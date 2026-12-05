@@ -35,6 +35,7 @@ import {
   INITIAL_WARDEN_SPELLS,
   rangerWardenChoiceCount,
   selectedRangerWardenSpells,
+  rangerAnimalCompanionGranted,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -1127,16 +1128,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={draft.attachCompanion}
+                    checked={rangerAnimalCompanionGranted(draft)||draft.attachCompanion}
+                    disabled={rangerAnimalCompanionGranted(draft)}
                     onChange={(e) => setDraft({ ...draft, attachCompanion: e.target.checked })}
                   />
                   <span>Include Animal Companion, Summoner Eidolon, or Familiar</span>
                 </label>
 
-                {draft.attachCompanion && (
+                {(draft.attachCompanion||rangerAnimalCompanionGranted(draft)) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     <select
-                      value={draft.companionKind}
+                      value={rangerAnimalCompanionGranted(draft)?'animal_companion':draft.companionKind}
+                      disabled={rangerAnimalCompanionGranted(draft)}
                       onChange={(e) => {
                         const k = e.target.value as CompanionKind;
                         setDraft((prev) => ({
@@ -1152,12 +1155,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       }}
                       className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                     >
-                      <option value="animal_companion">Animal Companion</option>
+                      <option value="animal_companion" disabled={draft.className==='Ranger'&&draft.level<=3&&!rangerAnimalCompanionGranted(draft)}>Animal Companion</option>
                       <option value="eidolon" disabled={draft.className !== 'Summoner'}>Summoner Eidolon</option>
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
-                    {draft.companionKind !== 'familiar' && (
+                    {(rangerAnimalCompanionGranted(draft)||draft.companionKind !== 'familiar') && (
                       <select
                         value={draft.companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
                         disabled={draft.companionKind === 'eidolon'}
@@ -1186,12 +1189,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                     />
 
-                    {draft.companionKind === 'animal_companion' && (
+                    {(rangerAnimalCompanionGranted(draft)||draft.companionKind === 'animal_companion') && (
                       <div className="sm:col-span-3 flex flex-wrap gap-4 text-xs text-[#B4BAC6] pt-1">
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={draft.companionMature}
+                            checked={draft.className==='Ranger'&&draft.level<=3?false:draft.companionMature}
+                            disabled={draft.className==='Ranger'&&draft.level<=3}
                             onChange={(e) => setDraft({ ...draft, companionMature: e.target.checked })}
                           />
                           <span>Mature Companion (1 free Stride/Strike if not Commanded)</span>
@@ -1199,7 +1203,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={draft.companionMount}
+                            checked={rangerAnimalCompanionGranted(draft)?(ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===draft.companionSubtype)?.isMount??false):draft.companionMount}
+                            disabled={rangerAnimalCompanionGranted(draft)}
                             onChange={(e) => setDraft({ ...draft, companionMount: e.target.checked })}
                           />
                           <span>Mount Trait (Rideable in Combat)</span>

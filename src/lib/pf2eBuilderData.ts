@@ -95,6 +95,13 @@ export interface CharacterBuilderDraft {
   personalHooks: string;
 }
 
+/** The allocated Ranger class feat grants a young animal companion; the
+ * optional companion form is not an independent source of class benefits. */
+export function rangerAnimalCompanionGranted(draft:CharacterBuilderDraft):boolean{
+ if(draft.className!=='Ranger')return false;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return draft.selectedFeats.some((name,i)=>assigned.has(i)&&/^animal companion(?: \(ranger\))?$/i.test(name.trim()));
+}
 export const INITIAL_WARDEN_SPELLS = ['Gravity Weapon', 'Heal Companion', 'Magic Hide'] as const;
 export function rangerWardenChoiceCount(draft: CharacterBuilderDraft): number {
   if (draft.className !== 'Ranger') return 0;
@@ -293,7 +300,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if(kind==='general'&&!assigned)continue;
-    if(cls.name==='Ranger'&&canonicalFeatName(name)==='initiate warden'&&!assigned)continue;
+    if(cls.name==='Ranger'&&kind==='class'&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
@@ -500,7 +507,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
-  if (draft.attachCompanion) {
+  const rangerCompanion=rangerAnimalCompanionGranted(draft);
+  if(rangerCompanion){
+    companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
+      name:draft.companionName,
+      isMature:lvl>=6&&feats.some(f=>f.category==='Class'&&/^mature animal companion(?: \(ranger\))?$/i.test(f.name.trim()))
+    }));
+  } else if (draft.attachCompanion && !(cls.name==='Ranger'&&lvl<=3&&draft.companionKind==='animal_companion')) {
     if (draft.companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
       const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
