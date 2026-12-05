@@ -39,7 +39,7 @@ function validGrant(ownerId:string,g:ReviewedGrantedSource):boolean{
  }
  if(!unique(g.paths.map(pathKey)))return false;
  if(g.choiceSelections!==undefined){
-  if(!Array.isArray(g.choiceSelections)||!unique(g.choiceSelections.map(c=>c.flag))||!unique(g.choiceSelections.map(c=>c.occurrenceId)))return false;
+  if(!Array.isArray(g.choiceSelections)||Array.from(g.choiceSelections).some(c=>!c||typeof c!=='object')||!unique(g.choiceSelections.map(c=>c.flag))||!unique(g.choiceSelections.map(c=>c.occurrenceId)))return false;
   for(const c of g.choiceSelections){
    const prefix=a.documentId+'/rule:';
    if(!c.occurrenceId.startsWith(prefix)||!/^(0|[1-9][0-9]*)$/.test(c.occurrenceId.slice(prefix.length))||!hash(c.rawFingerprint)||

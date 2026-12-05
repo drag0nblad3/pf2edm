@@ -153,3 +153,21 @@ assert.ok(foreign.issues.some(i=>i.code==='invalid-grant-transition'));
 const forgedPath={...full,grants:[{...fullChild,paths:fullChild.paths.map(p=>({...p,occurrences:['wrong/rule:0']}))}]};
 assert.ok(diffReviewedGrantInventories(owner,forgedPath,oneRoot).issues.some(i=>i.code==='invalid-grant-transition'));
 console.log('Grant transition delta: exact ownership hops, last-path removal, choice rebind, blocked projection safety');
+
+// Unsupported review fields must be explicit blockers rather than silently
+// accepted semantics; malformed JSON rows must not throw or grant anything.
+for(const badEdge of [
+ {...edge('root-a',0,target('leaf-a')),onDeleteActions:{granter:'restrict'}},
+ {...edge('root-a',0,target('leaf-a')),target:{...target('leaf-a'),query:'untrusted'}},
+ null
+]){
+ const bad=document('root-a',[badEdge as unknown as ReviewedGrantEdge]);
+ const rejected=run(2,[root('root-a')],[bad,...leaves]);
+ assert.deepEqual(rejected.grants,[]);
+ assert.ok(rejected.issues.length);
+}
+const unsupportedChoice=document('root-a',[],[{
+ occurrenceId:'root-a/rule:0',rawFingerprint,flag:'unsupported',alternatives:[{value:'a'}],allowNoSelection:true,actorFlag:true
+} as unknown as ReviewedGrantDocument['choices'][number]]);
+assert.ok(run(2,[root('root-a')],[unsupportedChoice,...leaves]).issues.some(i=>i.code==='invalid-grant-document'));
+assert.ok(run(2,[root('root-a')],[null as unknown as ReviewedGrantDocument]).issues.some(i=>i.code==='invalid-grant-inventory'));
