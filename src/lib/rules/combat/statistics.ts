@@ -1,6 +1,8 @@
+import {clockworkDefenseAC} from '../integration/clockworkSoldier';
+import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
-import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
+import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
 import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers } from '../../ancestryHeritageRules';
@@ -107,6 +109,11 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
  const degree:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':evaluateDegreeOfSuccess(natural,rollTotal,dc);
  return {...result,natural,rollTotal,dc,degree};
 }
+/** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
+export function resolveSeekPerception(c:Combatant,targetId:string){
+ const hunting=c.side==='pc'&&c.className?.trim().toLowerCase()==='ranger'&&c.huntedPreyId===targetId;
+ return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},hunting?[{source:'Hunt Prey',type:'circumstance',value:2}]:[]);
+}
 /** Passive Perception DC is not a sensory check. Check-only conditions
  * (deafened, blinded, fascinated) do not reduce it. */
 export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,extra:readonly NumericModifier[]=[]){
@@ -166,7 +173,7 @@ export function isFlankedBy(
   const attackerMelee = attacker.weapons.filter(w=>!w.isRanged);
   if(!attackerMelee.length)return false;
   const attackerReach = Math.max(...attackerMelee.map(w=>meleeReachFt(attacker,w)));
-  if (creatureDistanceFt(attacker,target) > attackerReach) {
+  if (!withinCreatureReach(attacker,target,attackerReach)) {
     return false;
   }
 
@@ -174,14 +181,14 @@ export function isFlankedBy(
   if (attacker.hasGangUp) {
     return allies.some((ally) => {
       const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
-      return creatureDistanceFt(ally,target) <= allyReach;
+      return withinCreatureReach(ally,target,allyReach);
     });
   }
 
 
   return allies.some((ally) => {
     const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
-    if (creatureDistanceFt(ally,target) > allyReach) {
+    if (!withinCreatureReach(ally,target,allyReach)) {
       return false;
     }
     return oppositeSides(attacker,ally,target);
@@ -211,14 +218,29 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
   return cover;
 }
 
+/** Rogue edge qx6de, class-features:w6rMqmGzhUahdnA7. An actual
+ * Stealth/Deception initiative roll and first-round state are required.
+ * Old/unknown encounter snapshots do not infer eligibility from initiative totals. */
+export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boolean{
+ return attacker.id!==target.id&&attacker.side==='pc'&&attacker.className?.trim().toLowerCase()==='rogue'&&
+  attacker.level>=1&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&
+  target.firstTurnStarted===false&&(attacker.initiativeStatistic==='stealth'||attacker.initiativeStatistic==='deception');
+}
 /** Is the target off-guard against this attacker? */
 export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
   offGuard: boolean;
   flanked: boolean;
 } {
-  const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
+  // Rogue level 3, progression edge sjjee, class-features:PNpmVmD21zViDtGC.
+  // This protects against the individual attacker, not against the geometry
+  // they provide to a higher-level ally. Explicit Off-Guard remains separate.
+  const denies=!!attacker&&target.side==='pc'&&target.className?.trim().toLowerCase()==='rogue'&&
+    Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
+  const flanked = attacker ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
+  const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
-  const offGuard=flanked||names.has('off-guard')||names.has('climbing');
+  const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
+  const offGuard=flanked||hidden||surprise||!!attacker&&mastermindOffGuard(attacker,target.id)||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
 }
 
@@ -240,6 +262,9 @@ export function getEffectiveAC(
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
+    {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
+    {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
+    {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target)},
   ];
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
@@ -314,9 +339,12 @@ export function getEffectiveAttackBonus(
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
-    if(weapon.rangeIncrementFt){
-      const increments=Math.max(0,Math.ceil(dist/weapon.rangeIncrementFt)-1);
-      if(increments)candidates.push({source:'Range',type:'untyped',value:-2*increments});
+    const rangeIncrement=strikeRangeIncrement(attacker,weapon);
+    if(rangeIncrement){
+      const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
+      // Hunt Prey (actions:JYi4MnsdFu618hPm) waives the second increment only.
+      const huntedSecond=attacker.side==='pc'&&attacker.className?.trim().toLowerCase()==='ranger'&&attacker.huntedPreyId===target.id&&increments===1;
+      if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
     if(volley&&dist<=Number(volley[1]))candidates.push({source:'Volley',type:'untyped',value:-2});

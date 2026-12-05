@@ -12,6 +12,7 @@ import {getAreaCoverBonus,resolveRolledEffectSave} from '../combat/statistics';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {applyCombatDamage} from './combatDamage';
+import {planBoneArmor,type BoneArmorPlan} from './ruggedTravel';
 import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,readCrateThrow,crateTerrainPlan,validateCrateTerrainChange,type CrateThrow} from './battlefieldObjects';
 
 const source={id:HEFT_CRATE,kind:'creature' as const,name:'Heft Crate'};
@@ -58,9 +59,9 @@ export function chooseHeftCrate(actor:Combatant,state:readonly Combatant[],encou
 }
 export const heftCrateDefinition:ActionDefinition={id:HEFT_CRATE,source,automation:'automated',traits:{action:[{id:'manipulate'}]},costs:[{id:HEFT_CRATE+':cost',resource:'actions',amount:2}],target:{min:0,max:0,kind:'self'},effects:[{id:HEFT_CRATE+':effect',type:HEFT_CRATE,data:{}}]};
 export function heftCrateRequest(id:string,actorId:string,choice:CrateThrow):ActionRequest{return {id,actorId,actionId:HEFT_CRATE,targetIds:[],choices:{...choice}};}
-function damageState(state:readonly Combatant[],targetId:string,actorId:string,amount:number,critical:boolean,roll:DieRoller){
- if(!amount)return {state:[...state],damage:0,hpDamage:0};
- return applyCombatDamage([...state],{targetId,rawDamage:amount,damageType:'bludgeoning',isCrit:critical,extra:{attackerId:actorId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},actorId,roll);
+function damageState(state:readonly Combatant[],targetId:string,actorId:string,amount:number,critical:boolean,roll:DieRoller,boneArmor?:BoneArmorPlan){
+ if(!amount)return {state:[...state],damage:0,hpDamage:0,boneArmor:undefined};
+ return applyCombatDamage([...state],{targetId,rawDamage:amount,damageType:'bludgeoning',isCrit:critical,extra:{attackerId:actorId,criticalAttack:false,boneArmor,damageSource:{magical:false,ghostTouch:false,materials:[]}}},actorId,roll);
 }
 export function applyHeftCrateChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data;
@@ -74,7 +75,7 @@ export function applyHeftCrateChange(state:readonly Combatant[],change:StateChan
  }
  if(change.type!=='dockhand.crate-damage'||change.source.id!==HEFT_CRATE||typeof d.actorId!=='string'||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||d.amount>28||typeof d.critical!=='boolean'||!Array.isArray(d.recoveryDice)||!state.some(c=>c.id===change.entityId)||!state.some(c=>c.id===d.actorId))throw Error('Invalid crate damage');
  const tape=[...d.recoveryDice];
- const result=damageState(state,change.entityId,d.actorId,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid crate recovery die');return n;});
+ const result=damageState(state,change.entityId,d.actorId,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid crate recovery die');return n;},d.boneArmor===undefined?undefined:d.boneArmor as unknown as BoneArmorPlan);
  if(tape.length)throw Error('Unused crate recovery dice');
  return result.state;
 }
@@ -96,11 +97,17 @@ export function createHeftCrateHandler(g:StrikeGeometry):EffectHandler<Combatant
    const cover=getAreaCoverBonus(target,p.choice.x,p.choice.y,p.impactTiles);
    const check=resolveRolledEffectSave(target,'reflex',roll(20),p.dc,['manipulate'],cover?[{source:'Area cover',type:'circumstance',value:cover}]:[]);
    const amount=scaleDamage(base,basicSaveMultiplier(check.degree)),recoveryDice:number[]=[];
-   const result=damageState(working,target.id,actorId,amount,check.degree==='criticalFailure',sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
+   const current=working.find(c=>c.id===target.id)!;
+   const armor=amount>0?planBoneArmor(current,working,p.impactTiles):undefined;
+   const result=damageState(working,target.id,actorId,amount,check.degree==='criticalFailure',sides=>{const n=roll(sides);recoveryDice.push(n);return n;},armor);
    working=result.state;
-   changes.push({id:i.occurrenceId+':damage:'+target.id,type:'dockhand.crate-damage',entityId:target.id,source,data:{actorId,amount,critical:check.degree==='criticalFailure',recoveryDice}});
+   changes.push({id:i.occurrenceId+':damage:'+target.id,type:'dockhand.crate-damage',entityId:target.id,source,data:{actorId,amount,critical:check.degree==='criticalFailure',recoveryDice,...(armor===undefined?{}:{boneArmor:JSON.parse(JSON.stringify(armor))})}});
    const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:i.occurrenceId+':'+suffix+':'+target.id,type,transactionId:requestId,actorId,actionId:HEFT_CRATE,targetIds:[target.id],data});
    events.push(event('save','check.degree',{subjectId:target.id,degree:check.degree}),event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage}));
+   for(const hit of result.boneArmor?.hits??[]){
+    const reaction=(type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event('bone-armor:'+type+':'+hit.targetId,type,data),actorId:target.id,actionId:'creature:bone-armor',targetIds:[hit.targetId]});
+    events.push(reaction('check.degree',{degree:hit.degree,saveType:'reflex'}),reaction('damage.after',{amount:hit.amount,hpLost:hit.hpLost}));
+   }
   }
   return {status:'continue',changes,events,trace:[{phase:'effect',ruleId:HEFT_CRATE,outcome:'applied',detail:'Crate thrown; '+base+' base bludgeoning, basic Reflex DC '+p.dc+'; burst becomes difficult terrain',source}]};
  }};

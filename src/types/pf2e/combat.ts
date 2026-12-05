@@ -34,6 +34,7 @@ export type ConditionName =
   | 'Wounded'
   | 'Persistent Damage'
   | 'Shield Raised'
+  | 'Dueling Parry'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -73,6 +74,7 @@ export type ConditionName =
   | 'Baned'
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
+  | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
   | 'Reinforced'
@@ -323,6 +325,10 @@ export interface Combatant {
   speedFt: number;
   perception: number;
   initiative: number;
+  /** Actual initiative statistic and encounter-local first-round lifecycle. Missing on old snapshots means unknown. */
+  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'other';
+  firstRoundActive?: boolean;
+  firstTurnStarted?: boolean;
   saves: Record<SaveKey, number>;
   /** Encounter-only verified worn item IDs and included resilient tier. */
   wornSaveState?: WornSaveState;
@@ -377,6 +383,8 @@ export interface Combatant {
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
   rageDamageType?: string;
   heavyArmor?: boolean;
+  /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
+  nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;

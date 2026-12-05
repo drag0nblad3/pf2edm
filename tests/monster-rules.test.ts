@@ -761,3 +761,353 @@ for(const animalName of ['Guard Dog','Wolf']){
  }
 }
 console.log('Guard Dog and Wolf bounded scent Seek, vision, observer scope, range, walls, secret roll and AI passed.');
+
+
+import {hasReviewedRuggedTravel} from '../src/lib/rules/integration/ruggedTravel';
+import {computeReachableCells as ruggedCells} from '../src/lib/rules/combat/reachability';
+import {planGroundMovement as ruggedPlan} from '../src/lib/rules/integration/groundMovement';
+const ruggedFight={...defenseEncounter('Bone Scavenger'),id:'rugged-fight',gridWidth:6,gridHeight:1};
+const ruggedActor={...initializeCombatants([],ruggedFight,[]).find(c=>c.side==='enemy')!,x:0,y:0,zFt:0};
+const ruggedTiles=buildTileMap([{x:1,y:0,terrain:'difficult'},{x:2,y:0,terrain:'difficult'},{x:3,y:0,terrain:'difficult'}]);
+assert.ok(hasReviewedRuggedTravel(ruggedActor));
+assert.equal(hasReviewedRuggedTravel({...ruggedActor,monsterSaveRoot:undefined}),false);
+assert.equal(hasReviewedRuggedTravel({...ruggedActor,abilities:[...ruggedActor.abilities!,...ruggedActor.abilities!]}),false);
+const ruggedStride=ruggedCells(ruggedActor,ruggedFight,ruggedTiles,[ruggedActor],'stride');
+assert.equal(ruggedStride.get('1,0')?.cost,5);
+assert.equal(ruggedStride.get('2,0')?.cost,15);
+assert.equal(ruggedStride.get('3,0')?.cost,25);
+assert.equal(ruggedStride.has('4,0'),false);
+const ruggedStep=ruggedPlan([ruggedActor],ruggedActor.id,'step',1,0,{encounter:ruggedFight,tileMap:ruggedTiles});
+assert.equal(ruggedStep.route,'resolver');
+if(ruggedStep.route==='resolver'){assert.equal(ruggedStep.cost,5);assert.equal(ruggedStep.suppressReactions,true);}
+const ruggedMoved={...ruggedActor,x:1};
+assert.equal(ruggedCells(ruggedMoved,ruggedFight,ruggedTiles,[ruggedMoved],'step').get('2,0')?.cost,5);
+assert.equal(ruggedCells({...ruggedActor,monsterSaveRoot:undefined},ruggedFight,ruggedTiles,[ruggedActor],'step').size,0);
+assert.equal(ruggedCells(ruggedActor,ruggedFight,buildTileMap([{x:1,y:0,terrain:'greater_difficult'}]),[ruggedActor],'step').size,0);
+assert.equal(ruggedCells({...ruggedActor,conditions:[{name:'Blinded'}]},ruggedFight,ruggedTiles,[ruggedActor],'step').size,0);
+assert.equal(ruggedCells(JSON.parse(JSON.stringify(ruggedActor)),ruggedFight,ruggedTiles,[ruggedActor],'stride').get('3,0')?.cost,25);
+console.log('Bone Scavenger Rugged Travel source, movement costs, per-action reset and restore passed.');
+
+import {hasReviewedOrcFerocity,orcScrapperRootId} from '../src/lib/rules/imports/monsterSaveModifiers';
+const orcFight={...defenseEncounter('Orc Scrapper'),id:'orc-ferocity-fight',enemies:[instantiateCreature({compendiumId:orcScrapperRootId,id:'orc-ferocity',spawnX:0,spawnY:0})]};
+const orc={...initializeCombatants([],orcFight,[]).find(c=>c.side==='enemy')!,reactionAvailable:true};
+assert.ok(hasReviewedOrcFerocity(orc));
+const orcHit=(actor:Combatant,amount:number,nonlethal=false)=>applyCombatDamage([actor],{targetId:actor.id,rawDamage:amount,damageType:'slashing',extra:{nonlethal}},undefined,()=>1).state.find(c=>c.id===actor.id)!;
+const wounded=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Wounded')?.value??0;
+const orcOrdinary=orcHit(orc,1);assert.equal(orcOrdinary.currentHp,orc.currentHp-1);assert.equal(orcOrdinary.reactionAvailable,true);assert.equal(wounded(orcOrdinary),0);
+let survivor=orc;
+for(let n=1;n<=3;n++){survivor=orcHit({...survivor,reactionAvailable:true},100);assert.equal(survivor.currentHp,1);assert.equal(survivor.defeated,false);assert.equal(survivor.reactionAvailable,false);assert.equal(wounded(survivor),n);survivor=JSON.parse(JSON.stringify(survivor));}
+assert.equal(orcHit({...survivor,reactionAvailable:true},100).defeated,true);
+const once=orcHit(orc,100);assert.equal(orcHit(once,100).defeated,true);
+assert.equal(orcHit({...orc,reactionAvailable:false},100).defeated,true);
+assert.equal(orcHit({...orc,conditions:[{name:'Stunned',value:1}]},100).defeated,true);
+assert.equal(orcHit({...orc,monsterSaveRoot:undefined},100).defeated,true);
+assert.equal(hasReviewedOrcFerocity({...orc,monsterSaveRoot:{...orc.monsterSaveRoot!,actorId:'foreign'}}),false);
+assert.equal(hasReviewedOrcFerocity({...orc,abilities:[...orc.abilities!,...orc.abilities!]}),false);
+assert.equal(hasReviewedOrcFerocity({...orc,abilities:orc.abilities!.map(a=>a.name==='Ferocity'?{...a,description:'altered'}:a)}),false);
+const nonlethalOrc=orcHit(orc,100,true);assert.equal(nonlethalOrc.currentHp,1);assert.equal(nonlethalOrc.reactionAvailable,false);assert.equal(nonlethalOrc.conditions.some(c=>c.name==='Unconscious'),false);
+console.log('Published Orc Scrapper Ferocity: exact source, damage trigger, reaction cost, Wounded cap, nonlethal and restore passed.');
+
+import {ORC_JAVELIN_ID,reviewedOrcJavelin,carriedThrowStockIssue} from '../src/lib/rules/integration/dockhandBottle';
+const javFight={...orcFight,gridWidth:40,gridHeight:2};
+const javActor={...initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!,x:0,y:0,zFt:0,actionsRemaining:3};
+const javTarget={...bottleTarget,x:6,y:0,zFt:0};
+const javGeometry={...bottleGeometry,encounter:javFight,strike:{...bottleGeometry.strike,encounter:javFight,turnOwnerId:javActor.id}};
+assert.equal(reviewedOrcJavelin(javActor)?.loaded,true);
+assert.equal(reviewedOrcJavelin({...javActor,monsterSaveRoot:undefined}),undefined);
+assert.equal(decideEnemyAction(javActor,[javActor,javTarget],javFight,javGeometry.tileMap,1).weapon?.id,ORC_JAVELIN_ID);
+let javSnapshot=initialCombatantSnapshot([javActor,javTarget]);
+for(let i=0;i<3;i++){
+ const g={...javGeometry,strike:{...javGeometry.strike,round:i+1}};
+ javSnapshot=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+ if(i>0){
+  assert.equal(decideEnemyAction(javSnapshot.state[0],javSnapshot.state,javFight,g.tileMap,i+1).type,'draw-bottle');
+  const draw=dispatchCombatAction(javSnapshot,dockhandBottleDrawRequest('jav-draw-'+i,javActor.id),0,g,{next:()=>0.5});
+  assert.ok(draw.route.route==='resolver'&&draw.route.result.status==='completed',JSON.stringify(draw.route));
+  assert.equal(draw.snapshot.state[0].actionsRemaining,2);javSnapshot=draw.snapshot;
+ }
+ const req=strikeRequest('jav-throw-'+i,javActor.id,javTarget.id,ORC_JAVELIN_ID);
+ const thrown=dispatchCombatAction(javSnapshot,req,javSnapshot.revision,g,{next:()=>0});
+ assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
+ assert.equal(thrown.snapshot.state[0].actionsRemaining,i===0?2:1);
+ assert.equal(thrown.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(reviewedOrcJavelin(thrown.snapshot.state[0])?.loaded,false);
+ assert.equal(thrown.snapshot.state[1].currentHp,javTarget.currentHp);
+ assert.deepEqual(dispatchCombatAction(thrown.snapshot,req,javSnapshot.revision,g,{next:()=>0}).snapshot,thrown.snapshot);
+ javSnapshot=JSON.parse(JSON.stringify(thrown.snapshot));
+}
+assert.ok(carriedThrowStockIssue(javSnapshot.state[0],{encounterId:javFight.id,round:4},ORC_JAVELIN_ID));
+const javEmpty=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+assert.equal(dispatchCombatAction(javEmpty,dockhandBottleDrawRequest('jav-empty',javActor.id),0,{...javGeometry,strike:{...javGeometry.strike,round:4}},{next:()=>0}).snapshot.revision,0);
+assert.equal(reviewedOrcJavelin(initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!)?.loaded,true);
+console.log('Orc Scrapper Javelin: held start, native draw/throw, three misses, replay, exhaustion and fresh combat passed.');
+
+import {SCAVENGER_DAGGER_ID,SCAVENGER_MELEE_DAGGER_ID,reviewedScavengerDagger,carriedMeleeReady} from '../src/lib/rules/integration/dockhandBottle';
+const daggerFight={...ruggedFight,id:'dagger-fight',gridWidth:16,gridHeight:2};
+const daggerActor={...initializeCombatants([],daggerFight,[]).find(c=>c.side==='enemy')!,x:0,y:0,zFt:0,actionsRemaining:3};
+const daggerTarget={...bottleTarget,x:2,y:0,zFt:0};
+const daggerGeometry={...bottleGeometry,encounter:daggerFight,strike:{...bottleGeometry.strike,encounter:daggerFight,turnOwnerId:daggerActor.id}};
+const meleeDagger=daggerActor.weapons.find(w=>w.id===SCAVENGER_MELEE_DAGGER_ID)!;
+assert.equal(reviewedScavengerDagger(daggerActor)?.loaded,true);
+assert.ok(carriedMeleeReady(daggerActor,meleeDagger));
+assert.equal(decideEnemyAction(daggerActor,[daggerActor,daggerTarget],daggerFight,daggerGeometry.tileMap,1).weapon?.id,SCAVENGER_DAGGER_ID);
+let daggerSnapshot=initialCombatantSnapshot([daggerActor,daggerTarget]);
+for(let i=0;i<2;i++){
+ const g={...daggerGeometry,strike:{...daggerGeometry.strike,round:i+1}};
+ daggerSnapshot=initialCombatantSnapshot(daggerSnapshot.state.map(c=>c.id===daggerActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+ if(i>0){
+  const draw=dispatchCombatAction(daggerSnapshot,dockhandBottleDrawRequest('dagger-draw',daggerActor.id),0,g,{next:()=>0.5});
+  assert.ok(draw.route.route==='resolver'&&draw.route.result.status==='completed',JSON.stringify(draw.route));
+  assert.ok(carriedMeleeReady(draw.snapshot.state[0],meleeDagger));daggerSnapshot=draw.snapshot;
+ }
+ const thrown=dispatchCombatAction(daggerSnapshot,strikeRequest('dagger-throw-'+i,daggerActor.id,daggerTarget.id,SCAVENGER_DAGGER_ID),daggerSnapshot.revision,g,{next:()=>0});
+ assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
+ assert.equal(thrown.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(thrown.snapshot.state[1].currentHp,daggerTarget.currentHp);
+ assert.equal(carriedMeleeReady(thrown.snapshot.state[0],meleeDagger),false);
+ daggerSnapshot=JSON.parse(JSON.stringify(thrown.snapshot));
+}
+const daggerEmpty={...daggerSnapshot.state[0],actionsRemaining:3,attacksThisTurn:0};
+assert.ok(carriedThrowStockIssue(daggerEmpty,{encounterId:daggerFight.id,round:3},SCAVENGER_DAGGER_ID));
+assert.ok(strikePilotIssues([daggerEmpty,{...daggerTarget,x:1}],daggerEmpty.id,daggerTarget.id,SCAVENGER_MELEE_DAGGER_ID,daggerGeometry.strike,'ordinary',1).length);
+assert.equal(decideEnemyAction(daggerEmpty,[daggerEmpty,{...daggerTarget,x:1}],daggerFight,daggerGeometry.tileMap,3).weapon?.name,'Jaws');
+console.log('Bone Scavenger dagger stock, shared held melee/throw state, exhaustion and jaws fallback passed.');
+
+import {boneArmorTemplate,planBoneArmor} from '../src/lib/rules/integration/ruggedTravel';
+const armorActor={...daggerActor,currentHp:16,reactionAvailable:true};
+const armorEnemy={...daggerActor,id:'armor-friendly',monsterSaveRoot:undefined,x:0,y:1,currentHp:30,maxHp:30,saves:{fortitude:0,reflex:0,will:0}};
+const armorPc={...bottleTarget,id:'armor-pc',x:1,y:0,currentHp:30,maxHp:30,saves:{fortitude:0,reflex:0,will:0},conditions:[]};
+const armorFar={...armorPc,id:'armor-far',x:3};
+const armorState=[armorActor,armorEnemy,armorPc,armorFar];
+assert.equal(boneArmorTemplate(armorActor),0);
+assert.equal(boneArmorTemplate({...armorActor,monsterSaveRoot:undefined}),undefined);
+assert.equal(boneArmorTemplate({...armorActor,abilities:[...armorActor.abilities!,...armorActor.abilities!]}),undefined);
+const armorPlan=planBoneArmor(armorActor,armorState,buildTileMap([]))!;
+assert.deepEqual(armorPlan.targets.map(x=>x.id),[armorEnemy.id,armorPc.id]);
+assert.equal(planBoneArmor(armorActor,[armorActor,armorEnemy],buildTileMap([])),undefined);
+const armorHit=(state:Combatant[],type:string,amount:number,roll:()=>number=()=>1)=>applyCombatDamage(state,{targetId:armorActor.id,rawDamage:amount,damageType:type,extra:{boneArmor:armorPlan}},armorPc.id,roll);
+const armorTriggered=armorHit(armorState,'bludgeoning',2);
+assert.equal(armorTriggered.state[0].currentHp,14);
+assert.equal(armorTriggered.state[0].reactionAvailable,false);
+assert.equal(armorTriggered.boneArmor?.hits.length,2);
+assert.equal(armorTriggered.state.find(c=>c.id===armorPc.id)?.currentHp,26);
+assert.equal(armorTriggered.state.find(c=>c.id===armorEnemy.id)?.currentHp,26);
+assert.equal(armorTriggered.state.find(c=>c.id===armorFar.id)?.currentHp,30);
+assert.equal(armorHit(armorState,'piercing',2).boneArmor,undefined);
+assert.equal(armorHit(armorState,'bludgeoning',0).boneArmor,undefined);
+assert.equal(armorHit(armorState,'bludgeoning',100).boneArmor,undefined);
+assert.equal(armorHit(armorTriggered.state,'bludgeoning',2).boneArmor,undefined);
+assert.equal(armorHit([{...armorActor,conditions:[{name:'Stunned',value:1}]},...armorState.slice(1)],'bludgeoning',2).boneArmor,undefined);
+const armorStrike=finishStrikeDamage(armorState,actionInstance,{targetId:armorActor.id,damageType:'bludgeoning',packets:one('bludgeoning',2),persistent:[],critical:false,attackerId:armorPc.id,turnOwnerId:armorPc.id,boneArmor:armorPlan},new SeededRandom(42));
+assert.deepEqual(applyStrikeChange(armorState,JSON.parse(JSON.stringify(armorStrike.changes[0]))),armorStrike.state);
+assert.equal(armorStrike.events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,2);
+console.log('Bone Armor source, adjacency, friendly fire, reaction debit, damage trigger and native Strike replay passed.');
+
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+const armorSpellContext={originId:armorPc.id,targetId:armorActor.id,turnOwnerId:armorPc.id,fallbackDamageType:'bludgeoning',criticalDamage:false,magical:true,tileMap:buildTileMap([])};
+const armorSpellOutcome={packets:one('bludgeoning',2),conditions:[],persistent:[]};
+const armorSpellDice:number[]=[];
+const armorSpell=settleSaveOutcome(armorState,armorSpellOutcome,armorSpellContext,sides=>{armorSpellDice.push(sides);return 1;});
+assert.equal(armorSpell.state[0].currentHp,14);
+assert.equal(armorSpell.state[0].reactionAvailable,false);
+assert.equal(armorSpell.state.find(c=>c.id===armorPc.id)?.currentHp,26);
+assert.deepEqual(armorSpellDice,[4,4,20,20]);
+assert.deepEqual(JSON.parse(JSON.stringify(settleSaveOutcome(JSON.parse(JSON.stringify(armorState)),armorSpellOutcome,armorSpellContext,()=>1).state)),JSON.parse(JSON.stringify(armorSpell.state)));
+assert.equal(settleSaveOutcome(armorState,armorSpellOutcome,{...armorSpellContext,tileMap:undefined},()=>1).state[0].reactionAvailable,true);
+assert.equal(settleSaveOutcome(armorState,{...armorSpellOutcome,packets:one('bludgeoning',0)},armorSpellContext,()=>1).state[0].reactionAvailable,true);
+console.log('Shared save damage Bone Armor geometry, zero damage and deterministic replay passed.');
+
+// Native Heft Crate friendly fire can trigger the exact published Bone Armor.
+import {applyHeftCrateChange} from '../src/lib/rules/integration/dockhandHeftCrate';
+// defenseActor fixtures reuse placement id 'test'; instantiate a distinct real placement.
+const crateArmorEncounter={...crateEncounter,enemies:[...crateEncounter.enemies,instantiateCreature({compendiumId:armorActor.monsterSaveRoot!.parentId,id:'crate-bone-scavenger',spawnX:2,spawnY:2})]};
+const crateArmor={...initializeCombatants([],crateArmorEncounter,[]).find(c=>c.sourceEnemyId==='crate-bone-scavenger')!,x:2,y:2,zFt:0,currentHp:30,maxHp:30,reactionAvailable:true,saves:{fortitude:0,reflex:0,will:0}};
+const crateArmorGeometry={...crateGeometry,encounter:crateArmorEncounter,strike:{...crateGeometry.strike,encounter:crateArmorEncounter}};
+const crateArmorPc={...armorPc,x:3,y:3,zFt:0};
+const crateArmorState=[crateActor,crateArmor,crateArmorPc];
+assert.equal(new Set(crateArmorState.map(c=>c.id)).size,crateArmorState.length);
+assert.ok(planBoneArmor(crateArmor,crateArmorState,planHeftCrate(crateActor,crateArmorState,crateArmorEncounter,crateTiles,crateChoice)!.impactTiles));
+const crateArmorInitial=initialCombatantSnapshot(crateArmorState);
+const crateArmorRequest=heftCrateRequest('heft-bone-armor',crateActor.id,crateChoice);
+const crateArmorResult=dispatchCombatAction(crateArmorInitial,crateArmorRequest,0,crateArmorGeometry,{next:()=>0.25});
+assert.ok(crateArmorResult.route.route==='resolver'&&crateArmorResult.route.result.status==='completed',JSON.stringify(crateArmorResult.route));
+const crateArmorReceipt=crateArmorResult.snapshot.receipts[0];
+assert.equal(crateArmorResult.snapshot.state.find(c=>c.id===crateActor.id)?.actionsRemaining,1);
+assert.equal(crateArmorResult.snapshot.state.find(c=>c.id===crateArmor.id)?.reactionAvailable,false);
+assert.equal(crateArmorResult.snapshot.state.find(c=>c.id===crateArmor.id)?.currentHp,26);
+assert.equal(crateArmorResult.snapshot.state.find(c=>c.id===crateArmorPc.id)?.currentHp,22);
+const crateArmorChanges=crateArmorReceipt.changes.filter(c=>c.type==='dockhand.crate-damage');
+assert.equal(crateArmorChanges.length,1,'adjacent PC outside the crate burst takes reaction damage only');
+assert.ok(crateArmorChanges[0].data.boneArmor);
+const replayedCrateArmor=applyHeftCrateChange(crateArmorState,JSON.parse(JSON.stringify(crateArmorChanges[0])));
+for(const id of [crateArmor.id,crateArmorPc.id])assert.deepEqual(JSON.parse(JSON.stringify(replayedCrateArmor.find(c=>c.id===id))),JSON.parse(JSON.stringify(crateArmorResult.snapshot.state.find(c=>c.id===id))));
+assert.equal(crateArmorReceipt.events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,2);
+assert.deepEqual(dispatchCombatAction(crateArmorResult.snapshot,crateArmorRequest,0,crateArmorGeometry,{next:()=>0}).snapshot,crateArmorResult.snapshot);
+const spentArmorState=initialCombatantSnapshot([crateActor,{...crateArmor,reactionAvailable:false},crateArmorPc]);
+const spentArmorResult=dispatchCombatAction(spentArmorState,heftCrateRequest('heft-spent-armor',crateActor.id,crateChoice),0,crateArmorGeometry,{next:()=>0.25});
+assert.equal(spentArmorResult.snapshot.state.find(c=>c.id===crateArmorPc.id)?.currentHp,30);
+console.log('Heft Crate Bone Armor friendly fire, one payment, reaction events, replay and spent reaction passed.');
+
+import {direWolfRootId,DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws} from '../src/lib/rules/integration/packAnimals';
+const direEncounter={...packEncounter,enemies:[instantiateCreature({compendiumId:direWolfRootId,id:'dire-wolf',spawnX:1,spawnY:1})]};
+const dire={...initializeCombatants([],direEncounter,[]).find(c=>c.sourceEnemyId==='dire-wolf')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+const direJaws=dire.weapons.find(w=>w.id===DIRE_WOLF_JAWS_ID)!;
+assert.equal(dire.size,'Large');assert.equal(direJaws.reachFt,10);assert.ok(reviewedDireWolfJaws(dire,direJaws));assert.ok(reviewedPackAttack(dire));
+assert.equal(reviewedDireWolfJaws({...dire,monsterSaveRoot:undefined},direJaws),false);
+assert.equal(reviewedDireWolfJaws(dire,{...direJaws,attackEffects:['knockdown']}),false);
+const direPrey={...guardTarget,id:'dire-prey',x:4,y:1,zFt:0,currentHp:100,maxHp:100,reactionAvailable:false,conditions:[]};
+const direAlly1={...defenseActor('Wolf'),id:'dire-ally-1',x:4,y:2,zFt:0};
+const direAlly2={...direAlly1,id:'dire-ally-2',x:5,y:1};
+const direState=[dire,direPrey,direAlly1,direAlly2];
+const direG={encounter:direEncounter,tileMap:packTiles,strike:{...pounceG.strike,encounter:direEncounter,tileMap:packTiles,turnOwnerId:dire.id}};
+const direDamage=(state:Combatant[],actor:Combatant,critical=false)=>planStrikeDamage(actor,direPrey,direJaws,state,1,critical,false,false,{tileMap:packTiles},sides=>sides);
+const soloDire=direDamage(direState.slice(0,3),dire),packedDire=direDamage(direState,dire);
+assert.equal(packedDire.baseDmg-soloDire.baseDmg,6);assert.equal(packedDire.precisionDmg,soloDire.precisionDmg);assert.equal(direDamage(direState,dire,true).baseDmg,2*packedDire.baseDmg);
+const unownedDire={...dire,monsterSaveRoot:undefined};assert.equal(direDamage([unownedDire,...direState.slice(1)],unownedDire).baseDmg,soloDire.baseDmg);
+const direBitten=dispatchCombatAction(initialCombatantSnapshot(direState),strikeRequest('dire-bite',dire.id,direPrey.id,direJaws.id),0,direG,{next:()=>0.99});
+assert.ok(direBitten.route.route==='resolver'&&direBitten.route.result.status==='completed',JSON.stringify(direBitten.route));
+const direAfter=direBitten.snapshot.state.find(c=>c.id===dire.id)!;
+assert.equal(direAfter.actionsRemaining,2);assert.equal(direAfter.attacksThisTurn,1);assert.equal(followupAbility(direAfter,direPrey,direJaws),'knockdown');
+assert.equal(decideEnemyAction(direAfter,direBitten.snapshot.state,direEncounter,packTiles,1,[],[],direG).followup,'knockdown');
+const direTrip=dispatchCombatAction(direBitten.snapshot,wolfKnockdownRequest('dire-knockdown',dire.id,direPrey.id),direBitten.snapshot.revision,direG,{next:()=>0.99});
+assert.ok(direTrip.route.route==='resolver'&&direTrip.route.result.status==='completed',JSON.stringify(direTrip.route));
+assert.equal(direTrip.snapshot.state.find(c=>c.id===dire.id)?.actionsRemaining,1);assert.equal(direTrip.snapshot.state.find(c=>c.id===dire.id)?.attacksThisTurn,1);assert.ok(direTrip.snapshot.state.find(c=>c.id===direPrey.id)?.conditions.some(c=>c.name==='Prone'));
+const direHidden:Combatant={...direPrey,x:5,y:1,skills:{...direPrey.skills,stealth:0},conditions:[{name:'Undetected',vsId:dire.id}]};
+const direDarkEncounter={...direEncounter,ambientLight:'dark' as const};const direDark={...direG,encounter:direDarkEncounter,strike:{...direG.strike,encounter:direDarkEncounter,lightSources:[],darknessZones:[]}};
+assert.equal(packSeekCandidates(dire,[dire,direHidden],direDark.strike)[0]?.precise,false,'15 feet from nearest occupied square');
+assert.equal(packSeekCandidates(dire,[dire,{...direHidden,x:6}],direDark.strike).length,0);
+const direSeek=dispatchCombatAction(initialCombatantSnapshot([dire,direHidden]),packSeekRequest('dire-seek',dire.id),0,direDark,{next:()=>0.99});assert.ok(direSeek.route.route==='resolver'&&direSeek.route.result.status==='completed');assert.equal(direSeek.snapshot.state.find(c=>c.id===direHidden.id)?.conditions.find(c=>c.vsId===dire.id)?.name,'Hidden');
+console.log('Dire Wolf exact-source Large jaws, 1d6 Pack Attack, native Knockdown and footprint-aware scent Seek passed.');
+
+import {CLOCKWORK_HALBERD,clockworkDefenseRequest,clockworkDefenseAC,reviewedClockworkHalberd} from '../src/lib/rules/integration/clockworkSoldier';
+import {getEffectiveAC as clockworkAC} from '../src/lib/rules/combat/statistics';
+import {tickConditionDurations as clockworkTick} from '../src/lib/rules/combat/conditionState';
+const soldierFight={...defenseEncounter('Clockwork Soldier'),gridWidth:8,gridHeight:8};
+const clockSoldier={...initializeCombatants([],soldierFight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+const clockTarget={...guardTarget,id:'clock-target',x:3,y:1,zFt:0,currentHp:100,maxHp:100,reactionAvailable:false,conditions:[]};
+const clockHalberd=clockSoldier.weapons.find(w=>w.id===CLOCKWORK_HALBERD)!;
+assert.ok(reviewedClockworkHalberd(clockSoldier,clockHalberd));assert.deepEqual(strikeDamageSource(clockSoldier,clockHalberd),{magical:true,ghostTouch:false,materials:[]});
+assert.equal(reviewedClockworkHalberd({...clockSoldier,monsterSaveRoot:undefined},clockHalberd),false);
+const clockG={encounter:soldierFight,tileMap:packTiles,strike:{...direG.strike,encounter:soldierFight,tileMap:packTiles,turnOwnerId:clockSoldier.id}};
+const clockInit=initialCombatantSnapshot([clockSoldier,clockTarget]);
+const clockHit=dispatchCombatAction(clockInit,strikeRequest('clock-halberd',clockSoldier.id,clockTarget.id,clockHalberd.id),0,clockG,{next:()=>0.99});
+assert.ok(clockHit.route.route==='resolver'&&clockHit.route.result.status==='completed',JSON.stringify(clockHit.route));
+assert.equal(clockHit.snapshot.state[0].actionsRemaining,2);assert.equal(clockHit.snapshot.state[0].attacksThisTurn,1);
+const clockReq=clockworkDefenseRequest('clock-plate',clockSoldier.id);
+const clockDef=dispatchCombatAction(clockHit.snapshot,clockReq,clockHit.snapshot.revision,clockG,{next:()=>{throw Error('No dice for Activate Defenses');}});
+assert.ok(clockDef.route.route==='resolver'&&clockDef.route.result.status==='completed',JSON.stringify(clockDef.route));
+const defendedClock=clockDef.snapshot.state[0];assert.equal(defendedClock.actionsRemaining,1);assert.equal(defendedClock.attacksThisTurn,1);assert.equal(clockworkDefenseAC(defendedClock),2);
+assert.equal(clockworkAC(defendedClock,null,clockDef.snapshot.state,packTiles).ac,clockSoldier.ac+2);
+assert.equal(clockworkAC({...defendedClock,conditions:[...defendedClock.conditions,{name:'Taking Cover'}]},null,clockDef.snapshot.state,packTiles).ac,clockSoldier.ac+2);
+assert.equal(clockworkDefenseAC({...defendedClock,monsterSaveRoot:undefined}),0);
+assert.equal(clockworkDefenseAC(JSON.parse(JSON.stringify(defendedClock))),2);
+assert.equal(dispatchCombatAction(clockDef.snapshot,clockworkDefenseRequest('clock-duplicate',clockSoldier.id),clockDef.snapshot.revision,clockG,{next:()=>0}).snapshot.revision,clockDef.snapshot.revision);
+assert.deepEqual(dispatchCombatAction(clockDef.snapshot,clockReq,clockHit.snapshot.revision,clockG,{next:()=>0}).snapshot,clockDef.snapshot);
+assert.equal(clockworkDefenseAC(clockworkTick([defendedClock],[clockSoldier.id],'end').combatants[0]),2);
+assert.equal(clockworkDefenseAC(clockworkTick([defendedClock],[clockTarget.id],'start').combatants[0]),2);
+assert.equal(clockworkDefenseAC(clockworkTick([defendedClock],[clockSoldier.id],'start').combatants[0]),0);
+assert.equal(decideEnemyAction({...clockSoldier,actionsRemaining:1,attacksThisTurn:2},[clockSoldier,clockTarget],soldierFight,packTiles,1,[],[],clockG).type,'clockwork-defense');
+console.log('Clockwork Soldier magical halberd, native self-defense, typed stacking, expiry, replay and AI passed.');
+
+import {sedacthyScoutRoot,sedacthySpeakerRoot,makeSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident,SEDACTHY_TRIDENT,sedacthyExploitWeakness} from '../src/lib/rules/integration/sedacthy';
+for(const parent of [sedacthyScoutRoot,sedacthySpeakerRoot]){
+ const stat=instantiateCreature({compendiumId:parent,id:'sedacthy-test',spawnX:1,spawnY:1});
+ const fight={...packEncounter,enemies:[stat]};
+ const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const jaw=actor.weapons.find(w=>w.id===makeSedacthyJaws(parent)!.id)!;
+ assert.ok(reviewedSedacthyJaws(actor,jaw));assert.equal(reviewedSedacthyJaws({...actor,monsterSaveRoot:undefined},jaw),false);
+ const victim={...guardTarget,id:'sedacthy-prey',x:2,y:1,zFt:0,currentHp:100,maxHp:100,conditions:[],reactionAvailable:false};
+ const geom={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:actor.id}};
+ assert.equal(decideEnemyAction(actor,[actor,victim],fight,packTiles,1,[],[],geom).weapon?.id,jaw.id);
+ const plan=planStrikeDamage(actor,victim,jaw,[actor,victim],1,false,false,false,{tileMap:packTiles},()=>1);
+ assert.deepEqual(plan.persistentOnHit,[{formula:'1d4',type:'bleed',category:'persistent'}]);
+ const crit=planStrikeDamage(actor,victim,jaw,[actor,victim],1,true,false,false,{tileMap:packTiles},()=>1);
+ assert.equal(crit.persistentOnHit[0].formula,'2d4');
+ const req=strikeRequest('sedacthy-bite-'+parent,actor.id,victim.id,jaw.id);
+ const hit=dispatchCombatAction(initialCombatantSnapshot([actor,victim]),req,0,geom,{next:()=>0.99});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ assert.equal(hit.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ assert.equal(hit.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,1);
+ assert.ok(hit.snapshot.state.find(c=>c.id===victim.id)?.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));
+ const immune={...victim,immunities:['bleed']};
+ const immuneHit=dispatchCombatAction(initialCombatantSnapshot([actor,immune]),strikeRequest('sedacthy-immune-'+parent,actor.id,immune.id,jaw.id),0,geom,{next:()=>0.99});
+ assert.ok(immuneHit.route.route==='resolver'&&immuneHit.route.result.status==='completed');
+ assert.ok(!immuneHit.snapshot.state.find(c=>c.id===immune.id)?.conditions.some(c=>c.name==='Persistent Damage'));
+ if(parent===sedacthySpeakerRoot){
+  const trident=actor.weapons.find(w=>w.id===SEDACTHY_TRIDENT)!;assert.ok(reviewedSedacthyTrident(actor,trident));
+  assert.deepEqual(strikeDamageSource(actor,trident),{magical:true,ghostTouch:false,materials:[]});
+  const afraid:Combatant={...victim,conditions:[{name:'Frightened',value:1},{name:'Sickened',value:1}]};
+  assert.ok(sedacthyExploitWeakness(actor,afraid));assert.equal(sedacthyExploitWeakness({...actor,monsterSaveRoot:undefined},afraid),false);
+  const dmg=(target:Combatant,critical=false)=>planStrikeDamage(actor,target,trident,[actor,target],1,critical,false,false,{tileMap:packTiles},s=>s).baseDmg;
+  assert.equal(dmg(afraid)-dmg(victim),6);assert.equal(dmg(afraid,true)-dmg(victim,true),12);
+  const tridentHit=dispatchCombatAction(initialCombatantSnapshot([actor,afraid]),strikeRequest('speaker-trident',actor.id,afraid.id,trident.id),0,geom,{next:()=>0.99});
+  assert.ok(tridentHit.route.route==='resolver'&&tridentHit.route.result.status==='completed',JSON.stringify(tridentHit.route));
+ }
+}
+console.log('Sedacthy Scout and Speaker archive-only Jaws, bleed, immunity, AI, magical trident and Exploit Weakness passed.');
+
+import {giantRatRootId,giantMorayRootId,hasReviewedPackScent} from '../src/lib/rules/integration/packAnimals';
+import {reviewedGrabWeapon,monsterGrabRequest,monsterGrabIssue,chooseGrabRenewal} from '../src/lib/rules/integration/monsterGrab';
+for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C716BDIWeqDrLI'],[giantMorayRootId,'QUcIjJglRfQBcSRB'],['pathfinder-monster-core-2:vYpuSMLX0yQSDyFn','XUM2GwLpvy7pxzQZ'],['pathfinder-monster-core-2:QAa0xdLT9cBxw2zh','YLkCTcdR9HdGTGIc']] as const){
+ const fight={...packEncounter,enemies:[instantiateCreature({compendiumId:parent,id:'grabber',spawnX:1,spawnY:1})]};
+ const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const w=actor.weapons.find(w=>w.id===weaponId)!;
+ const prey:Combatant={...guardTarget,id:'grab-prey',x:actor.size==='Large'?3:2,y:1,zFt:0,size:'Medium',currentHp:100,maxHp:100,conditions:[],reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0}};
+ const g={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:actor.id}};
+ assert.ok(reviewedGrabWeapon(actor,w));assert.equal(reviewedGrabWeapon({...actor,monsterSaveRoot:undefined},w),false);
+ assert.ok(monsterGrabIssue([actor,prey],actor.id,prey.id,g.strike));
+ const hit=dispatchCombatAction(initialCombatantSnapshot([actor,prey]),strikeRequest('grab-hit-'+parent,actor.id,prey.id,w.id),0,g,{next:()=>0.99});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ const after=hit.snapshot.state.find(c=>c.id===actor.id)!;
+ assert.equal(decideEnemyAction(after,hit.snapshot.state,fight,packTiles,1,[],[],g).type,'monster-grab');
+ const req=monsterGrabRequest('grab-'+parent,actor.id,prey.id);
+ const grab=dispatchCombatAction(hit.snapshot,req,hit.snapshot.revision,g,{next:()=>0.99});
+ assert.ok(grab.route.route==='resolver'&&grab.route.result.status==='completed',JSON.stringify(grab.route));
+ assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,1);
+ assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.lastStrikeHit,undefined);
+ const held=grab.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained');assert.equal(held?.sourceId,actor.id);assert.equal(held?.durationRounds,2);
+ assert.deepEqual(dispatchCombatAction(grab.snapshot,req,hit.snapshot.revision,g,{next:()=>0}).snapshot,grab.snapshot);
+ const next=clockworkTick(grab.snapshot.state,[actor.id],'end').combatants.map(c=>c.id===actor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c);
+ assert.equal(chooseGrabRenewal(next.find(c=>c.id===actor.id)!,next,g.strike),prey.id);
+ const renewal=dispatchCombatAction(initialCombatantSnapshot(next),monsterGrabRequest('renew-'+parent,actor.id,prey.id),0,g,{next:()=>{throw Error('Renewal must not roll');}});
+ assert.ok(renewal.route.route==='resolver'&&renewal.route.result.status==='completed',JSON.stringify(renewal.route));
+ assert.equal(renewal.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained')?.durationRounds,2);
+ assert.equal(renewal.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,0);
+ assert.ok(monsterGrabIssue(next.map(c=>c.id===prey.id?{...c,x:7}:c),actor.id,prey.id,g.strike));
+}
+for(const parent of [giantRatRootId,giantMorayRootId]){
+ const fight={...packEncounter,ambientLight:'dark' as const,enemies:[instantiateCreature({compendiumId:parent,id:'scent-test',spawnX:1,spawnY:1})]};
+ const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3};
+ const prey:Combatant={...guardTarget,id:'scent-prey',x:3,y:1,zFt:0,conditions:[{name:'Undetected',vsId:actor.id}],skills:{...guardTarget.skills,stealth:0}};
+ const g={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:actor.id,lightSources:[],darknessZones:[]}};
+ assert.ok(hasReviewedPackScent(actor));assert.equal(hasReviewedPackScent({...actor,monsterSaveRoot:undefined}),false);
+ assert.equal(decideEnemyAction(actor,[actor,prey],fight,packTiles,1,[],[],g).type,'pack-seek');
+ const seek=dispatchCombatAction(initialCombatantSnapshot([actor,prey]),packSeekRequest('scent-'+parent,actor.id),0,g,{next:()=>0.99});
+ assert.ok(seek.route.route==='resolver'&&seek.route.result.status==='completed',JSON.stringify(seek.route));assert.equal(seek.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.vsId===actor.id)?.name,'Hidden');
+}
+console.log('Brine Shark, Giant Moray Eel and Mist Stalker native Grab and renewal; Giant Rat and Moray scent passed.');
+
+import {mistConstrictRequest,chooseMistConstrict,applyMistConstrict} from '../src/lib/rules/integration/monsterConstrict';
+const mistFight={...packEncounter,enemies:[instantiateCreature({compendiumId:'pathfinder-monster-core-2:vYpuSMLX0yQSDyFn',id:'mist-constrict',spawnX:1,spawnY:1})]};
+const mistActor={...initializeCombatants([],mistFight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1};
+const mistPrey:Combatant={...guardTarget,id:'mist-victim',x:3,y:1,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false,conditions:[{name:'Grabbed',sourceId:mistActor.id,durationRounds:2,expiresOnId:mistActor.id,expiresAt:'end'}]};
+const mistG={encounter:mistFight,tileMap:packTiles,strike:{...direG.strike,encounter:mistFight,tileMap:packTiles,turnOwnerId:mistActor.id}};
+assert.equal(chooseMistConstrict(mistActor,[mistActor,mistPrey],mistG.strike),mistPrey.id);
+assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,conditions:[]}],mistG.strike),undefined);
+assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,x:5}],mistG.strike),undefined);
+assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,conditions:[{...mistPrey.conditions[0],sourceId:'other'}]}],mistG.strike),undefined);
+assert.equal(decideEnemyAction(mistActor,[mistActor,mistPrey],mistFight,packTiles,1,[],[],mistG).type,'mist-constrict');
+for(const [natural,expected] of [[0,10],[0.99,2],[0.6,5]] as const){
+ const initial=initialCombatantSnapshot([mistActor,mistPrey]),req=mistConstrictRequest('mist-squeeze-'+natural,mistActor.id,mistPrey.id);
+ let n=0;const result=dispatchCombatAction(initial,req,0,mistG,{next:()=>n++===0?0:natural});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state.find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
+ assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.actionsRemaining,2);
+ assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.attacksThisTurn,1);
+ assert.equal(result.snapshot.state.find(c=>c.id===mistPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
+ const delta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type==='mist.constrict')!;
+ assert.ok(delta);
+ assert.equal(applyMistConstrict(initial.state,JSON.parse(JSON.stringify(delta))).find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
+ assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,mistG,{next:()=>0}).snapshot,result.snapshot);
+}
+console.log('Kelpie shared Grab and Mist Stalker Constrict, save degrees, held target, replay and no MAP passed.');

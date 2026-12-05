@@ -1,3 +1,8 @@
+import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
 import {dyingAfterDamage} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -11,12 +16,13 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
  mitigation?:ReturnType<typeof resolveDamagePackets>;
  initiativeShift?:{ownerIndex:number;actorId:string;actorName:string;detail:string};
+ boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
 }
 /** Pure post-reaction damage transition. The caller supplies the current turn
  * owner and explicit dice. Preserve existing packet mitigation and linked HP
@@ -50,7 +56,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&target.hasFerocity&&target.reactionAvailable&&!cannotAct(target)&&getConditionValue(target,'Wounded')<3;
+  const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&target.reactionAvailable&&!cannotAct(target)&&!combatActionRestrictions(target,{id:'reaction',traits:[]}).length&&getConditionValue(target,'Wounded')<3;
   const pcFerocity=extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
   if(extra?.orcFerocity===true&&!pcFerocity)throw Error('Orc Ferocity no longer eligible');
   const anyFerocity=ferocity||pcFerocity;
@@ -192,5 +198,26 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  if(source&&isCrit&&extra?.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
  }
- return {state:updatedList,damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift};
+ const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
+ const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
+ // Require a definite positive bludgeoning remainder even under the worst
+ // allocation of any Hardness applied to a mixed physical damage packet.
+ const definiteBludgeoning=bludgeoning-Math.max(0,result.total-dmg)>0;
+ let boneArmor:DamageTransition['boneArmor'];
+ if(armor&&reactor&&reactor.currentHp>0&&!reactor.defeated&&reactor.reactionAvailable&&!cannotAct(reactor)&&!combatActionRestrictions(reactor,{id:'reaction',traits:[]}).length&&definiteBludgeoning&&boneArmorPlanCurrent(reactor,updatedList,armor)){
+   updatedList=updatedList.map(c=>c.id===targetId?{...c,reactionAvailable:false}:c);
+   const dc=16+armor.delta,base=Math.max(0,roll(4)+roll(4)+armor.delta);
+   boneArmor={actorId:targetId,hits:[]};
+   for(const row of armor.targets){
+     const victim=updatedList.find(c=>c.id===row.id)!;
+     const check=resolveRolledEffectSave(victim,'reflex',roll(20),dc,[],row.cover?[{source:'Area cover',type:'circumstance',value:row.cover}]:[]);
+     const amount=scaleDamage(base,basicSaveMultiplier(check.degree));
+     const before=victim.currentHp;
+     const hit=applyCombatDamage(updatedList,{targetId:victim.id,rawDamage:amount,damageType:'piercing',isCrit:check.degree==='criticalFailure',extra:{attackerId:targetId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll);
+     updatedList=hit.state;
+     if(hit.initiativeShift)initiativeShift=hit.initiativeShift;
+     boneArmor.hits.push({targetId:victim.id,degree:check.degree,amount:hit.damage,hpLost:Math.max(0,before-(updatedList.find(c=>c.id===victim.id)?.currentHp??before))});
+   }
+ }
+ return {state:updatedList,damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
 }

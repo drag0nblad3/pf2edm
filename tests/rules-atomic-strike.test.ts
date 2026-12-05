@@ -1310,3 +1310,49 @@ assert.deepEqual(resumeCombatAction(orcResolved.snapshot,orcDecision,orcPending.
 const orcDeclined=resumeCombatAction(orcPending.snapshot,{...orcDecision,id:'orc-decline',choiceId:null},orcPending.snapshot.revision,defensiveGeometry,new SeededRandom(999));
 assert.equal(orcDeclined.snapshot.state.find(c=>c.id===orcDefender.id)?.currentHp,0);
 console.log('Orc Ferocity transaction accept, decline, restore and idempotency passed.');
+
+// Exacting Strike: real Press transaction, final degree controls MAP. A
+// prior attack is required and Haste's extra basic Strike cannot pay the cost.
+import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+const exactFeat={id:'exact',name:'Exacting Strike',category:'Class' as const,level:1,actions:1 as const,summary:'fixture',ruleStatus:'automated' as const};
+const exactHero={...hero,className:'Fighter',attacksThisTurn:1,feats:[exactFeat],weapons:[{...sword,attackBonus:10}]};
+const exactEnemy={...enemy,ac:15,currentHp:100,maxHp:100};
+for(const [natural,expectedDegree,expectedMap] of [[5,'failure',1],[1,'criticalFailure',2],[10,'success',2],[20,'criticalSuccess',2]] as const){
+ const fixture=initialCombatantSnapshot([exactHero,exactEnemy]);
+ const req=exactingStrikeRequest('exact-'+natural,'hero','enemy','sword');
+ let rolls=0;
+ const result=dispatchCombatAction(fixture,req,0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,expectedMap);
+ assert.ok(result.snapshot.receipts[0].changes.some(c=>c.type==='strike.check'&&c.data.degree===expectedDegree));
+}
+for(const patch of [{attacksThisTurn:0},{feats:[]},{actionsRemaining:0,quickenedAction:true}]){
+ const fixture=initialCombatantSnapshot([{...exactHero,...patch},exactEnemy]);
+ const p=previewBasicAction(fixture,exactingStrikeRequest('exact-illegal','hero','enemy','sword'),geometry);
+ assert.ok(p.route==='resolver'&&!p.result.allowed);
+}
+console.log('Exacting Strike: transactional Press, all four degrees and MAP regressions passed.');
+
+// Actual native direct-save action: exact published Bone Armor must trigger
+// within the same spell receipt, not a later side-effect transaction.
+const armorPublished=instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'spell-armor',spawnX:1,spawnY:0});
+const armorCastEncounter={...encounter,id:'armor-spell-fight',enemies:[armorPublished],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+const armorCastTarget={...initializeCombatants([],armorCastEncounter,[]).find(c=>c.side==='enemy')!,currentHp:20,maxHp:20,reactionAvailable:true,saves:{fortitude:0,reflex:0,will:0}};
+const armorCastSpell:SpellEntry={...directSpell,id:'test:armor-bludgeoning',damageType:'bludgeoning',damageFormula:'1d4',saveOutcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
+const armorCastHero={...spellHero,currentHp:30,maxHp:30,saves:{fortitude:0,reflex:0,will:0},spellcasters:[{...directCaster,spells:[armorCastSpell]}]};
+const armorCastGeometry={...spellGeometry,encounter:armorCastEncounter};
+const armorCastInitial=initialCombatantSnapshot([armorCastHero,armorCastTarget]);
+const armorCastSelection={...spellSelection,optionKey:buildCastOptions(armorCastHero)[0].key};
+const armorCastRequest=directSaveSpellRequest('armor-direct-cast',armorCastSelection,armorCastTarget.id);
+assert.ok(previewDirectSaveSpell(armorCastInitial,armorCastRequest,armorCastGeometry).allowed);
+const armorCast=executeDirectSaveSpell(armorCastInitial,armorCastRequest,0,armorCastGeometry,{next:()=>0});
+assert.equal(armorCast.status,'completed',JSON.stringify(armorCast));
+assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastTarget.id)?.currentHp,18);
+assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastTarget.id)?.reactionAvailable,false);
+assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastHero.id)?.currentHp,26);
+assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastHero.id)?.actionsRemaining,1);
+assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastHero.id)?.spellcasters?.[0].slotsUsed[1],1);
+assert.equal(armorCast.snapshot.receipts[0].events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,1);
+assert.equal(executeDirectSaveSpell(JSON.parse(JSON.stringify(armorCast.snapshot)),armorCastRequest,0,armorCastGeometry,{next:()=>{throw Error('Bone Armor duplicate replay rolled');}}).status,'replayed');
+console.log('Native direct save spell triggers Bone Armor in the same paid receipt and replays without rerolling.');
