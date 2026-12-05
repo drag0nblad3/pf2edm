@@ -136,6 +136,12 @@ export function recordScoundrelFeint(actor:Combatant,targetId:string,degree:Degr
  if(!scoundrelActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
  return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scoundrelScope(actor,targetId,degree==='criticalSuccess'),{kind:'turns',actorId:actor.id,boundary:'end',remaining:2})};
 }
+/** Distracting Feint shares the Scoundrel Feint's source-turn expiry. */
+export function applyDistractingFeint(actor:Combatant,target:Combatant,degree:DegreeOfSuccess):Combatant{
+ if(!scoundrelActive(actor)||!acquiredClassFeat(actor,'rogue','distracting feint',2)||actor.id===target.id||(degree!=='success'&&degree!=='criticalSuccess'))return target;
+ const conditions=target.conditions.filter(c=>c.name!=='Distracting Feint'||c.sourceId!==actor.id);
+ return {...target,conditions:[...conditions,{name:'Distracting Feint',sourceId:actor.id,expiresOnId:actor.id,expiresAt:'end',durationRounds:2}]};
+}
 export function scoundrelFeintOffGuard(targetId:string,attacker:Combatant,combatants:readonly Combatant[]):boolean{
  if(targetId===attacker.id)return false;
  return combatants.some(owner=>scoundrelActive(owner)&&(
