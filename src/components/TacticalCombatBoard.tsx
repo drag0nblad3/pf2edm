@@ -3363,7 +3363,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pr.isCrit ? 860 : 760
         );
       }
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true });
     } else if (accept) {
       playSfx('shieldBlock');
     }

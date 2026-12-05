@@ -162,6 +162,11 @@ function acquiredClassFeat(actor:ClassFeatActor,className:string,name:string,lev
  return actor.side==='pc'&&actor.className?.trim().toLowerCase()===className&&actor.level>=level&&
   !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=actor.level);
 }
+/** Brutal Beating's fear rider needs an acquired level-two class feat.
+ * Known unrelated publication sources cannot activate it by name alone. */
+export function brutalBeatingAvailable(actor:ClassFeatActor):boolean{
+ return acquiredClassFeat(actor,'rogue','brutal beating',2)&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='brutal beating'&&f.level<=actor.level&&(!f.sourceBook||['Pathfinder Player Core','Pathfinder Core Rulebook','Player Core','Core Rulebook'].includes(f.sourceBook)));
+}
 /** The active attack must be ranged; carrying a throwable melee weapon isn't enough. */
 export function isThrownStrike(weapon:WeaponAttack):boolean{
  return weapon.isRanged&&weapon.traits.some(t=>/^thrown(?:(?:-|\s+)\d+(?:\s*(?:ft\.?|feet))?)?$/i.test(t.trim()));
