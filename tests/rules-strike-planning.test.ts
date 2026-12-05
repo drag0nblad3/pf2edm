@@ -54,6 +54,9 @@ assert.equal(devisedForStrike({...takedown,stratagemMode:'skill'},target.id,club
 assert.equal(devisedForStrike(takedown,'other',club),undefined);
 const fortune={...actor,conditions:[{name:'Sure Strike' as const}]};
 const dice=[2,18];assert.equal(rollStrikeCheck(fortune,target.id,weapon,9,20,()=>dice.shift()!).nat,18);assert.equal(dice.length,0);
+const devisedAndFortune={...devised,conditions:fortune.conditions};
+assert.equal(rollStrikeCheck(devisedAndFortune,target.id,finesse,9,20,()=>{throw Error('Unexpected die')}).nat,15);
+assert.equal(rollStrikeCheck({...devised,devisedRoll:20},target.id,finesse,9,29,()=>{throw Error('Unexpected die')}).degree,'criticalSuccess');
 assert.equal(rollFormula('2d6+3',()=>4).total,11);
 const die=(s:number)=>{assert.equal(s,8);return 4};
 const hit=planStrikeDamage(actor,target,weapon,state,1,false,false,false,undefined,die);

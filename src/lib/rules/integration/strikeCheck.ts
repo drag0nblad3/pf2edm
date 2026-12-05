@@ -8,7 +8,7 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
-import { checkedDie, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
+import { resolveD20, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
  tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0):StrikePreflight{
@@ -36,12 +36,13 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  * die; Sure Strike rolls two only when no devised result is supplied. */
 export function rollStrikeCheck(attacker:Combatant,targetId:string,weapon:WeaponAttack,bonus:number,ac:number,roll:DieRoller){
  const devised=devisedForStrike(attacker,targetId,weapon);
- let nat:number,rollNote:string;
- if(devised!==undefined){nat=checkedDie(()=>devised,20);rollNote='Devised='+nat;}
- else{
-  nat=checkedDie(roll,20);rollNote='d20='+nat;
-  if(hasCondition(attacker,'Sure Strike')){const first=nat,second=checkedDie(roll,20);nat=Math.max(first,second);rollNote='Sure Strike max('+first+','+second+')';}
- }
+ const result=resolveD20({
+  fortune:hasCondition(attacker,'Sure Strike')?'Sure Strike':undefined,
+  substitution:devised===undefined?undefined:{source:'Devised',value:devised,effectType:'fortune'},
+ },roll);
+ const nat=result.natural;
+ const rollNote=result.selectedSubstitution?'Devised='+nat:
+  result.mode==='higher'?'Sure Strike max('+result.dice.join(',')+')':'d20='+nat;
  const total=nat+bonus;
  return {nat,rollNote,total,degree:evaluateCheckDegree(nat,total,ac)};
 }
