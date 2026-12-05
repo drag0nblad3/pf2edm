@@ -16,3 +16,12 @@ assert.equal(rested.totalMinutes, 600 + 9 * 60);
 assert.equal(rested.minutesSinceDailyPrep, 0);
 assert.equal(rested.day, 2);
 console.log('Ported core rules: falling and daily preparation timing passed');
+
+import { tacticalSkillTrainingAllows } from '../src/lib/rules/exploration/skillTrainingFeats';
+// Feint and Disarm are trained-only; Trip, Shove and Reposition are not.
+assert.equal(tacticalSkillTrainingAllows({ skillRanks: { deception: 0 } }, 'feint'), false);
+assert.equal(tacticalSkillTrainingAllows({ skillRanks: { deception: 2 } }, 'feint'), true);
+assert.equal(tacticalSkillTrainingAllows({ skillRanks: { athletics: 0 } }, 'disarm'), false);
+assert.equal(tacticalSkillTrainingAllows({ skillRanks: { athletics: 0 } }, 'reposition'), true);
+assert.equal(tacticalSkillTrainingAllows({ skillRanks: { athletics: 0 } }, 'trip'), true);
+console.log('Trained-only Feint and Disarm passed');

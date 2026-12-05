@@ -13,6 +13,7 @@ import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '
 import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,witchConditionValue,planFreeWitchHex,phaseFamiliarCandidate,planPhaseFamiliar,planRetch} from '../lib/rules/integration/witchHexEffects';
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
+import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
@@ -2800,6 +2801,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
     if(overextend&&(kind!=='feint'||!ownsOverextendingFeint(activeCombatant)))return;
+    // Player Core: Feint (Deception) and Disarm (Athletics) are trained-only actions.
+    if(!tacticalSkillTrainingAllows(activeCombatant,kind)){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:kind.charAt(0).toUpperCase()+kind.slice(1),
+        detail:`You must be trained in ${kind==='feint'?'Deception':'Athletics'} to ${kind==='feint'?'Feint':'Disarm'}.`});
+      return;
+    }
 
     // Restrained PCs may only attempt Escape!
     if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
