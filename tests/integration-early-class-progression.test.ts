@@ -485,3 +485,27 @@ import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveEffectiveS
  assert.equal(reflex(overlap),reflex(target));
  console.log('Distracting Feint: typed penalties, ownership, expiry, overlap and unaffected DCs passed.');
 }
+
+import {scoundrelCanStepAfterFeint} from '../src/lib/playerRules';
+import {scoundrelStepOptions,settleScoundrelStep} from '../src/lib/rules/integration/groundMovement';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Rogue',2),subclassName:'Scoundrel Racket',primaryWeaponId:'rapier',secondaryWeaponId:'',shieldId:'none',attachCompanion:false});
+ const native=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+ const actor:Combatant={...native,x:3,y:1,actionsRemaining:0,attacksThisTurn:2,quickenedAction:true,conditions:[{name:'Taking Cover'}]};
+ const geometry={encounter:speedEncounter,tileMap:speedTiles,strike:{turnOwnerId:actor.id} as import('../src/lib/rules/integration/atomicStrike').StrikeGeometry};
+ assert.equal(scoundrelCanStepAfterFeint(actor),true);
+ const choices=scoundrelStepOptions([actor],actor.id,geometry);
+ assert.ok(choices.length>0);
+ const east=choices.find(p=>p.x===4&&p.y===1)!;assert.ok(east);
+ assert.ok(east.suppressReactions);
+ const moved=settleScoundrelStep([actor],actor.id,east.x,east.y,geometry)[0];
+ assert.equal(moved.x,4);assert.equal(moved.actionsRemaining,0);assert.equal(moved.attacksThisTurn,2);assert.equal(moved.quickenedAction,true);
+ assert.equal(moved.conditions.some(c=>c.name==='Taking Cover'),false);
+ assert.equal(scoundrelStepOptions([{...actor,heldWeaponHands:{}}],actor.id,geometry).length,0);
+ assert.equal(scoundrelStepOptions([{...actor,playerSubclass:'Thief'}],actor.id,geometry).length,0);
+ assert.equal(scoundrelStepOptions([{...actor,conditions:[{name:'Immobilized'}]}],actor.id,geometry).length,0);
+ assert.equal(scoundrelStepOptions([actor],actor.id,{...geometry,strike:{...geometry.strike,turnOwnerId:'other'}}).length,0);
+ const hazard=new Map(speedTiles);hazard.set('4,1',{x:4,y:1,terrain:'hazard'});
+ assert.equal(scoundrelStepOptions([actor],actor.id,{...geometry,tileMap:hazard}).some(p=>p.x===4&&p.y===1),false);
+ console.log('Scoundrel free Step: held weapon, own turn, no resource debit, restrictions and supported destinations.');
+}
