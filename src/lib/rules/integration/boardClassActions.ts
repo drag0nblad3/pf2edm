@@ -10,7 +10,7 @@ import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
-import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, recordedElementalRageType, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
+import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
@@ -120,7 +120,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
     const instinct=[actor.playerSubclass,...(actor.playerSpecials??[])].join(' ');
-    if(mode==='spirit'&&!/spirit/i.test(instinct)||mode==='dragon'&&(!damageType||damageType!==recordedDragonRageType(instinct))||mode==='giant'||mode==='elemental'&&(!damageType||damageType!==recordedElementalRageType(instinct))||mode!=='elemental'&&!!recordedElementalRageType(instinct)||secondWind&&!canSecondWind(actor))return;
+    if(mode==='spirit'&&!/spirit/i.test(instinct)||mode==='dragon'&&(!damageType||damageType!==recordedDragonRageType(instinct))||mode==='giant'||mode==='elemental'&&(!damageType||!elementalRageChoices(actor).includes(damageType))||mode!=='elemental'&&elementalRageChoices(actor).length>0||secondWind&&!canSecondWind(actor))return;
     const rageTemp=(actor.rageTempCooldown??0)>0&&!secondWind?0:Math.max(0,actor.level+(actor.conMod??0));
     const healing=superstitionRageHealing(actor,rageTemp);
     if(!free)spendActions(actor.id,1);
@@ -197,8 +197,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     if(key==='rage'){
       if(cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging')||hasCondition(activeCombatant,'Fatigued')||!activeCombatant.quickTemperAvailable&&!canPay(activeCombatant,1))return;
       const instinct=[activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' ').toLowerCase();
-      if(instinct.includes('spirit')||recordedDragonRageType(instinct)||canSecondWind(activeCombatant))setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
-      else {const element=recordedElementalRageType(instinct);startRage(element?'elemental':'normal',element,!!activeCombatant.quickTemperAvailable);}
+      if(instinct.includes('spirit')||recordedDragonRageType(instinct)||canSecondWind(activeCombatant)||elementalRageChoices(activeCombatant).length>1)setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
+      else {const element=elementalRageChoices(activeCombatant)[0];startRage(element?'elemental':'normal',element,!!activeCombatant.quickTemperAvailable);}
       return;
     }
     if (key === 'reach_spell') {

@@ -233,8 +233,10 @@ export function canDemoralizeWhileRaging(actor:Pick<Combatant,'conditions'|'clas
 /** Player Core 2 dragon breath table. Require a specific recorded dragon. */
 const dragonBreaths:Record<string,string>={"adamantine":"bludgeoning","barrage":"force","bog":"acid","brine":"bludgeoning","cinder":"fire","cloud":"electricity","crystal":"piercing","conspirator":"poison","coral":"bludgeoning","delight":"spirit","despair":"sonic","diabolic":"fire","empyreal":"spirit","executor":"sonic","forest":"piercing","fortune":"force","horned":"poison","magma":"fire","mirage":"mental","mocking":"bludgeoning","oath":"spirit","omen":"mental","phase":"force","requiem":"spirit","resurrection":"void","rime":"cold","rune":"fire","sage":"mental","stormcrown":"electricity","time":"force","sea":"bludgeoning","sky":"electricity","sovereign":"mental","umbral":"void","underworld":"fire","vizier":"fire","vorpal":"void","wailing":"sonic","whisper":"mental","wish":"mental","black":"acid","blue":"electricity","brass":"fire","bronze":"electricity","copper":"acid","gold":"fire","green":"poison","silver":"cold","red":"fire","white":"cold"};
 export function recordedDragonRageType(instinct:string):string|undefined{
- const names=Object.keys(dragonBreaths).filter(n=>new RegExp('\\b'+n+'\\b','i').test(instinct));
- return /dragon/i.test(instinct)&&names.length===1?dragonBreaths[names[0]]:undefined;
+ const explicit=instinct.match(/dragon instinct\s*\(\s*([a-z]+)\s*\)/i);
+ if(explicit)return dragonBreaths[explicit[1].toLowerCase()];
+ const named=instinct.trim().match(/^([a-z]+) dragon instinct$/i);
+ return named?dragonBreaths[named[1].toLowerCase()]:undefined;
 }
 export function demoralizeHasIntimidatingGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
  return ragingIntimidationGrantsGlare(actor)||!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating glare'&&f.level<=actor.level);
@@ -249,6 +251,20 @@ export function recordedElementalRageType(instinct:string):string|undefined{
  if(!m)return;
  const types=elementalRageTypes[m[1].toLowerCase()],chosen=m[2]?.toLowerCase();
  return chosen?types.includes(chosen)?chosen:undefined:types.length===1?types[0]:undefined;
+}
+export function elementalEvolutionOptions(instinct:string):string[]{
+ const primary=recordedElementalRageType(instinct);
+ const element=instinct.match(/elemental instinct\s*\(\s*([a-z]+)/i)?.[1].toLowerCase();
+ if(!primary||!element||!elementalRageTypes[element])return [];
+ const added:Record<string,string>={air:'cold',earth:'poison',fire:'cold',metal:'electricity',water:'acid',wood:'poison'};
+ return [...new Set([...elementalRageTypes[element],added[element]])].filter(t=>t!==primary);
+}
+export function elementalRageChoices(actor:ClassFeatActor&Pick<Combatant,'playerSubclass'|'playerSpecials'>):string[]{
+ const instinct=[actor.playerSubclass,...(actor.playerSpecials??[])].join(' ');
+ const primary=recordedElementalRageType(instinct);
+ if(!primary)return [];
+ const extra=hasBarbarianFeat(actor,'elemental evolution',2)?actor.feats?.find(f=>f.name.toLowerCase()==='elemental evolution'&&f.category==='Class'&&f.level<=actor.level)?.extra?.trim().toLowerCase():undefined;
+ return extra&&elementalEvolutionOptions(instinct).includes(extra)?[primary,extra]:[primary];
 }
 export function elementalRageConceals(actor:Pick<Combatant,'conditions'|'side'|'className'|'rageDamageMode'>):boolean{
  return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&actor.rageDamageMode==='elemental'&&actor.conditions.some(c=>c.name==='Raging');

@@ -209,3 +209,9 @@ assert.equal(barbarianRules.witnessedSpellcaster({witnessedSpellcasters:{mage:1}
 assert.equal(barbarianRules.witnessedSpellcaster({witnessedSpellcasters:{mage:1}},'mage',601),false);
 assert.equal(barbarianRules.superstitionRageHealing({...superstitionActor,tempHp:0},6),6);
 assert.equal(barbarianRules.superstitionRageHealing({...superstitionActor,tempHp:0,superstitionHealCooldown:1},6),0);
+
+assert.deepEqual(barbarianRules.elementalEvolutionOptions('Elemental Instinct (Air, Slashing)'),['electricity','cold']);
+assert.deepEqual(barbarianRules.elementalEvolutionOptions('Elemental Instinct (Fire, Fire)'),['cold']);
+assert.deepEqual(barbarianRules.elementalRageChoices({...barbarianActor,playerSubclass:'Elemental Instinct (Air, Slashing)',feats:[{...classifyImportedFeat('Elemental Evolution','Class',2),extra:'cold'}]}),['slashing','cold']);
+assert.deepEqual(barbarianRules.elementalRageChoices({...barbarianActor,playerSubclass:'Elemental Instinct (Air, Slashing)',feats:[{...classifyImportedFeat('Elemental Evolution','Class',2),extra:'acid'}]}),['slashing']);
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Omen) Time Sense'),'mental');
