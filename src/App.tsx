@@ -35,6 +35,9 @@ import {
   formatGpAmount,
   migrateCampaignState,
   runEarnIncomeCheck,
+  vaultResaleGp,
+  incomeSkillData,
+  type IncomeSkill,
   settleCompletedSession,
 } from './lib/campaignEngine';
 import { prepareSessionAndPartyTokens } from './lib/sessionPrep';
@@ -676,14 +679,14 @@ export default function App() {
 
   const handleEarnIncome = (
     pcId: string,
-    skill: SkillKey,
+    skill: IncomeSkill,
     taskLevel: number,
     days: number
   ): EarnIncomeResult | null => {
     const pc = campaign.roster.find((c) => c.id === pcId);
     if (!pc) return null;
     const { sessionNumber: afterSessionNumber, remaining: availableDays, used } = getDowntimeBudget(campaign, pc);
-    if (afterSessionNumber === 0 || pc.downtimeCompletedSession === afterSessionNumber || !Number.isInteger(days) || days < 1 || days > availableDays || !(pc.skills[skill]?.profRank > 0)) return null;
+    if (afterSessionNumber === 0 || pc.downtimeCompletedSession === afterSessionNumber || !Number.isInteger(days) || days < 1 || days > availableDays || !((incomeSkillData(pc, skill)?.profRank ?? 0) >= 2)) return null;
 
     const result = runEarnIncomeCheck(pc, skill, taskLevel, days, afterSessionNumber);
     updateActiveCampaign((prev) => ({
@@ -782,7 +785,7 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
       if (!item) return prev;
-      const saleGp = item.equipmentSourceId ? Math.max(0,Math.floor(item.gpValue*50+1e-8)/100) : Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+      const saleGp = vaultResaleGp(item);
       const entry: DowntimeActivityRecord = {
         id: `dt-sell-${Date.now()}`,
         timestamp: new Date().toISOString(),

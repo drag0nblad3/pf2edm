@@ -122,9 +122,11 @@ export function recordForensicMedicine(clock:RestClock,previous:Record<string,st
  return {...clock,forensicMedicineUntil:until};
 }
 
-/** 8 hours of rest, then daily preparations: a new day begins. */
+/** Player Core: daily preparations take 1 hour after the 8-hour rest. */
+export const DAILY_PREPARATION_MINUTES = 60;
+/** 8 hours of rest, then 1 hour of daily preparations: a new day begins. */
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
-  const slept = advanceMinutes(clock, 8 * 60);
+  const slept = advanceMinutes(clock, 8 * 60 + DAILY_PREPARATION_MINUTES);
   return withLog(
     { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, forensicMedicineUntil: {}, treatWoundsUntil: {}, battleMedicineUntilTick: {} },
     'daily',

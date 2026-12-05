@@ -16,6 +16,7 @@ import type { LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
 import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
+import {coverStealthBonus,detectionFor,setDetectionFor,sheltered,sneakOutcome,type StealthShelter} from '../combat/stealthDetection';
 import {assuranceResult,resolveSkillAssurance} from '../exploration/medicineFeats';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -46,10 +47,12 @@ interface BoardMovementContext {
   triggerUnitSlide: (ids: string[], fromX: number, fromY: number, toX: number, toY: number, side: Combatant['side']) => number;
   encounterLevel: number;
   triggerReactiveStrikes: (actor: Combatant, from: { x: number; y: number; zFt: number }, reason: string, phase: LegacyTriggerPhase) => void;
+  /** Cover and concealment at a position against one observer (Sneak). */
+  stealthShelterFrom?: (actor: Combatant, observer: Combatant) => StealthShelter;
 }
 
 /** Execute a selected movement destination, preserving resolver-first routing and legacy fallback. */
-export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
+export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes , stealthShelterFrom }: BoardMovementContext, x: number, y: number): void {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode==='stride'?'stride':'ordinary'))return;
     if (activeCombatant.mountedOnId) {
@@ -209,7 +212,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
             ? 'Step'
             : moveMode === 'fly'
             ? 'Fly'
-            : moveMode === 'crawl' ? 'Crawl' : 'Stride',
+            : moveMode === 'crawl' ? 'Crawl' : moveMode === 'sneak' ? 'Sneak' : 'Stride',
         detail: `Moved to (${x}, ${y}) at ${nextZ >= 0 ? `+${nextZ}` : nextZ} ft elevation (${cellInfo.cost} ft).`,
       });
     }
@@ -235,6 +238,29 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
     setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ,cellInfo.path));
+
+    // Stealth (Player Core): Sneak rolls Stealth against each creature you were
+    // hidden from or undetected by; any other move except Step makes you observed.
+    const foes=combatants.filter(c=>c.side!==activeCombatant.side&&!c.defeated);
+    const unseenBy=foes.filter(f=>detectionFor(activeCombatant.conditions,f.id)!=='observed');
+    if(moveMode==='sneak'&&unseenBy.length){
+      const natural=rollD20(),stealth=activeCombatant.skills.stealth??0,rolls:string[]=[];
+      let conditions=activeCombatant.conditions;
+      for(const foe of unseenBy){
+        const shelter=stealthShelterFrom?.(movedActor,foe)??{cover:0,concealed:false};
+        const previous=detectionFor(conditions,foe.id);
+        if(!sheltered(shelter)){conditions=setDetectionFor(conditions,foe.id,'observed',foes.map(f=>f.id));rolls.push(foe.name+': no cover or concealment (observed)');continue;}
+        const modifier=stealth+coverStealthBonus(shelter),total=natural+modifier,dc=10+foe.perception;
+        const degree=evaluateDegreeOfSuccess(natural,total,dc),next=sneakOutcome(previous,degree,true);
+        conditions=setDetectionFor(conditions,foe.id,next,foes.map(f=>f.id));
+        rolls.push(`${foe.name}: ${total} vs DC ${dc} → ${degreeLabel(degree)} (${next})`);
+      }
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Sneak (Secret)',detail:'You move carefully, hoping to stay out of sight.',isSecret:true,gmDetail:rolls.join(' · ')});
+    }else if(moveMode!=='step'&&moveMode!=='sneak'&&unseenBy.length){
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Revealed',detail:'Moving openly gives away your position; you are observed.'});
+    }
     playSfx('move');
 
     // Check Arcane Sigil Hazard
