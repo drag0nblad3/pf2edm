@@ -476,11 +476,27 @@
   },
   {
     "id": "damage.massive",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "isMassiveDamage"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: applyCombatDamage"
+    ],
+    "testCandidate": "tests/rules-combat-damage.test.ts"
   },
   {
     "id": "damage.nonlethal",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "applyCombatDamage"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: nonlethal zero-HP branch"
+    ],
+    "testCandidate": "tests/rules-combat-damage.test.ts"
   },
   {
     "id": "damage.persistent-apply",
