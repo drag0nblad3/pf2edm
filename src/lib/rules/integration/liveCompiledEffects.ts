@@ -1,6 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
-import {activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,emptyCompiledEffects,validateCompiledEffect,type CompiledEffectDefinition,type CompiledEffectState} from '../effects/compiledEffects';
+import {activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState} from '../effects/compiledEffects';
 import {validateEffectGroups} from '../effects/effectGroups';
+import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
 const liveSelectors=new Set(['ac','attack','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
@@ -9,7 +10,7 @@ const liveSelectors=new Set(['ac','attack','fortitude','reflex','will','percepti
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
  const issue=validateCompiledEffect(def);
  if(issue)return issue;
- if(def.duration.kind!=='origin-start-or-elapsed')return 'Only finite origin-start durations are migrated';
+ if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6)))return 'Only finite origin-start or encounter-round sustained durations are migrated';
  if(def.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type)||!m.selectors.every(s=>liveSelectors.has(s))))return 'Unsupported live effect member';
 }
 /** Validate checkpoint state as a closed set of exact group/member bindings.
@@ -28,7 +29,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
   if(issue)return issue;
   const seen=new Set<string>(),sources=new Set<string>();
   for(const g of state.groups){
-   if(!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
+   if(!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
    sources.add(g.sourceId);
    for(const link of g.members){
     if(link.kind!=='modifier'||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
@@ -57,7 +58,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  const state=recipient.compiledEffects??emptyCompiledEffects();
  const invalid=validateLiveCompiledEffects(state,recipient.id,ids);
  if(invalid)throw Error(invalid);
- const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn'}});
+ const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  return actors.map(a=>a.id===recipient.id?{...a,compiledEffects:next}:a);
 }
 export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[]):NumericModifier[]{
@@ -68,4 +69,17 @@ export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string
  let state=actor.compiledEffects;
  for(const actorId of new Set(ownerIds))state=advanceCompiledEffects(state,{kind:'turn',actorId,boundary}).state;
  return {...actor,compiledEffects:state.groups.length?state:undefined};
+}
+
+/** Single live compiled lifecycle transition for both transaction resolver and
+ * board adapter. The caller owns action payment and explicit interruption. */
+export function settleLiveCompiledLifecycle(state:readonly Combatant[],recipientId:string,sourceId:string,request:EffectActionRequest,binding:EffectActionBinding):Combatant[]|null{
+ const target=state.find(a=>a.id===recipientId);
+ const ids=new Set(state.map(a=>a.id));
+ if(ids.size!==state.length||!target?.compiledEffects||validateCompiledActionState(target.compiledEffects,recipientId,ids))return null;
+ const group=target.compiledEffects.groups.find(g=>g.id===binding.effectId);
+ if(!group||group.ownerId!==binding.ownerId||group.sourceId!==sourceId)return null;
+ const result=settleCompiledEffectAction(target.compiledEffects,request,binding);
+ if(!result.ok||result.specialSustain)return null;
+ return state.map(a=>a.id===recipientId?{...a,compiledEffects:result.state.groups.length?result.state:undefined}:a);
 }
