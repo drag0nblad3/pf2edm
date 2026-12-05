@@ -31,6 +31,7 @@ try{
    node('scripts/build-spell-facts.mjs');
    node('scripts/build-feat-facts.mjs');
    node('scripts/build-compact-source-links.mjs');
+   node('scripts/build-source-databases.mjs');
  }
 }catch(e){console.error('Refresh failed. Restore partial generated changes from Git before retrying.');throw e;}
 finally{fs.rmSync(temp,{recursive:true,force:true});}
