@@ -94,6 +94,21 @@ export function sharedEffectiveMaxHp(actor:Combatant,peer?:Combatant):number{
  return peer&&!peer.defeated?Math.min(own,combatVitality(peer).maxHp):own;
 }
 
+/** Use the same active shared pool baseline for damage, healing and HP loss.
+ * A stale higher mirror cannot create HP; inactive partners are not recipients. */
+export function sharedCurrentHp(actor:Combatant,peer?:Combatant):number{
+ return peer&&!peer.defeated?Math.min(actor.currentHp,peer.currentHp,sharedEffectiveMaxHp(actor,peer)):Math.min(actor.currentHp,sharedEffectiveMaxHp(actor));
+}
+/** A primary PC knocked to zero moves just before the turn in which it fell.
+ * If that is already its own turn, or no encounter owner is supplied, do not reorder. */
+export function shiftKnockedOutInitiative(state:Combatant[],actorId:string,turnOwnerId:string|undefined):{state:Combatant[];shift?:{ownerIndex:number;actorId:string;actorName:string;detail:string}}{
+ const actor=state.find(c=>c.id===actorId),owner=state.find(c=>c.id===turnOwnerId);
+ if(!actor||!owner||actor.id===owner.id||actor.side!=='pc'||actor.masterCombatantId||actor.defeated||actor.currentHp!==0)return {state};
+ const next=state.filter(c=>c.id!==actorId),index=next.findIndex(c=>c.id===owner.id);
+ next.splice(index,0,{...actor,initiative:owner.initiative});
+ return {state:next,shift:{ownerIndex:index+1,actorId:actor.id,actorName:actor.name,detail:`${actor.name} was knocked out and moves in Initiative directly before ${owner.name} (PF2e RAW).`}};
+}
+
 /** Apply consequences of a condition-list mutation exactly once, after immunity
  * and stacking. Base maximum HP is unchanged; the effective cap is derived. */
 export function settleVitalityConditions(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant):Combatant{
@@ -104,7 +119,7 @@ export function settleVitalityConditions(actor:Combatant,conditions:Combatant['c
  if(drained===before.drained&&doomed===before.doomed)return next;
  const oldCap=sharedEffectiveMaxHp(actor,peer),newCap=sharedEffectiveMaxHp(next,peer);
  const changed=peer&&!peer.defeated
-  ? {...before,drained,maxHp:newCap,hp:Math.min(newCap,Math.max(0,before.hp-Math.max(0,oldCap-newCap)))}
+  ? {...before,drained,maxHp:newCap,hp:Math.min(newCap,Math.max(0,sharedCurrentHp(actor,peer)-Math.max(0,oldCap-newCap)))}
   : setDrained(before,drained,actor.level??1);
  const adjusted=setDoomed(changed,doomed,dyingMaximum(actor));
  if(adjusted.dead)return {...next,currentHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
@@ -127,9 +142,10 @@ export function settleLinkedVitality(state:readonly Combatant[],targetId:string,
  const partner=peer?.id;
  return state.map(a=>{
   if(a.id===targetId)return settled;
-  if(a.id!==partner||settled.currentHp===target.currentHp)return a;
+  if(a.id!==partner||a.defeated||settled.currentHp===target.currentHp)return a;
   const hp=Math.min(a.currentHp,settled.currentHp);
   if(hp>0)return {...a,currentHp:hp};
+  if(a.currentHp===0)return a;
   const dying=dyingAfterDamage(a,false);
   // The eidolon unmanifesting is not the summoner's death. Evaluate the
   // partner's own death threshold and never copy the recipient's defeated flag.
