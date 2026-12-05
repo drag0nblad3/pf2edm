@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {cleanText,actionCode,projectCompactFeat} from './foundry-compact-feat-projection.mjs';
+import {projectCompactSpell} from './foundry-compact-spell-projection.mjs';
 
 const args = process.argv.slice(2);
 const packsDir = args.find((a) => !a.startsWith('--'));
@@ -26,11 +27,17 @@ const flag = (name, def) => {
 };
 const MAX_FEAT_LEVEL = flag('--max-feat-level', 20);
 const MAX_SPELL_RANK = flag('--max-spell-rank', 10);
-const outDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../src/data/compendium');
+const outputArg=args.indexOf('--output-dir');
+const outDir=outputArg>=0?path.resolve(args[outputArg+1]):path.resolve(path.dirname(new URL(import.meta.url).pathname),'../src/data/compendium');
+const collisions=[];
+const sourceIdentity=(pack,d)=>{
+  if(typeof d._id!=='string'||!d._id)throw Error('Missing source identity: '+pack+'/'+d.name);
+  return pack+':'+d._id;
+};
 
 function walk(dir) {
   const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)) {
     const p = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...walk(p));
     else if (entry.name.endsWith('.json') && !entry.name.startsWith('_')) out.push(p);
@@ -39,10 +46,12 @@ function walk(dir) {
 }
 
 /** Keep the remastered printing when a legacy item shares its name. */
-function preferEntry(existing, incoming) {
+function preferEntry(existing, incoming, dataset) {
   if (!existing) return incoming;
-  if (incoming.rm && !existing.rm) return incoming;
-  return existing;
+  const winner=incoming.rm&&!existing.rm?incoming:existing;
+  const omitted=winner===incoming?existing:incoming;
+  collisions.push({dataset,name:incoming.n,selected:winner.sourceId,omitted:omitted.sourceId,reason:winner.rm&&!omitted.rm?'remaster-preferred':'same-name-display-collision'});
+  return winner;
 }
 
 // ---------- Feats ----------
@@ -57,9 +66,9 @@ for (const file of walk(path.join(packsDir, 'feats'))) {
   if (category === 'mythic' || file.includes(`${path.sep}mythic${path.sep}`)) continue;
   // Bonus feats are deity boons and adventure rewards, not character choices.
   if (category === 'bonus') continue;
-  const entry = projectCompactFeat(d);
+  const entry = {...projectCompactFeat(d),sourceId:sourceIdentity('feats',d)};
   const key = d.name.trim().toLowerCase();
-  feats[key] = preferEntry(feats[key], entry);
+  feats[key] = preferEntry(feats[key], entry,'feats');
 }
 
 // ---------- Spells ----------
@@ -75,55 +84,9 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
   const isRitual = Boolean(s.ritual) || file.includes(`${path.sep}rituals${path.sep}`);
   if (isRitual) continue;
   if (!isCantrip && rank > MAX_SPELL_RANK) continue;
-  const damageEntries=Object.entries(s.damage??{}).filter(([,dm])=>dm&&dm.formula);
-  const damage = damageEntries.map(([,dm]) => ({
-      f: dm.formula,
-      t: dm.type || 'untyped',
-      ...(dm.kinds?.includes('healing') && !dm.kinds?.includes('damage') ? { h: 1 } : {}),
-      ...(dm.category === 'persistent' ? { p: 1 } : {}),
-      ...(dm.applyMod ? { m: 1 } : {}),
-    }));
-  const hi = s.heightening;
-  let heighten;
-  if (hi?.type === 'interval') {
-    const dmg={};
-    damageEntries.forEach(([id],i)=>{if(hi.damage?.[id])dmg[i]=hi.damage[id];});
-    heighten = { i: hi.interval ?? 1, dmg };
-    if (hi.area) heighten.area = hi.area;
-  } else if (hi?.type === 'fixed') {
-    const levels = {};
-    for (const [lvl, v] of Object.entries(hi.levels ?? {})) {
-      const dmg = {};
-      damageEntries.forEach(([id],i)=>{const dv=v?.damage?.[id];if(dv?.formula)dmg[i]=dv.formula;});
-      if (Object.keys(dmg).length) levels[lvl] = dmg;
-    }
-    if (Object.keys(levels).length) heighten = { fixed: levels };
-  }
-  const save = s.defense?.save?.statistic;
-  const entry = {
-    n: d.name,
-    r: isCantrip ? 0 : rank,
-    a: s.time?.value || '2',
-    tr: s.traits?.traditions ?? [],
-    t: traits,
-    ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
-    ...(isFocus ? { fo: 1 } : {}),
-    ...(s.range?.value ? { rng: s.range.value } : {}),
-    ...(s.area?.type ? { ar: { t: s.area.type, v: s.area.value } } : {}),
-    ...(s.target?.value ? { tg: s.target.value } : {}),
-    ...(save ? { sv: save, ...(s.defense.save.basic ? { b: 1 } : {}) } : {}),
-    ...(s.defense?.passive?.statistic ? { pd: s.defense.passive.statistic } : {}),
-    ...(traits.includes('attack') ? { atk: 1 } : {}),
-    ...(damage.length ? { dm: damage } : {}),
-    ...(heighten ? { hi: heighten } : {}),
-    ...(s.duration?.value ? { du: s.duration.value } : {}),
-    ...(s.duration?.sustained ? { su: 1 } : {}),
-    d: cleanText(s.description?.value),
-    src: s.publication?.title ?? '',
-    rm: s.publication?.remaster ? 1 : 0,
-  };
+  const entry={...projectCompactSpell(d),sourceId:sourceIdentity('spells',d)};
   const key = d.name.trim().toLowerCase();
-  spells[key] = preferEntry(spells[key], entry);
+  spells[key] = preferEntry(spells[key], entry,'spells');
 }
 
 fs.mkdirSync(outDir, { recursive: true });
@@ -141,12 +104,13 @@ if (fs.existsSync(famDir)) {
     const key = d.name.trim().toLowerCase();
     fam[key] = preferEntry(fam[key], {
       n: d.name,
+      sourceId:sourceIdentity('familiar-abilities',d),
       ...(MASTER_ABILITIES.has(key) ? { m: 1 } : {}),
       ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
       d: cleanText(s.description?.value),
       src: s.publication?.title ?? '',
       rm: s.publication?.remaster ? 1 : 0,
-    });
+    },'fam');
   }
   fs.writeFileSync(path.join(outDir, 'familiar-abilities.json'), JSON.stringify(fam));
   console.log(`familiar abilities: ${Object.keys(fam).length}`);
@@ -174,12 +138,13 @@ if (fs.existsSync(equipDir)) {
     const key = d.name.trim().toLowerCase();
     staves[key] = preferEntry(staves[key], {
       n: d.name,
+      sourceId:sourceIdentity('equipment',d),
       l: s.level?.value ?? 0,
       ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
       sp: spells,
       src: s.publication?.title ?? '',
       rm: s.publication?.remaster ? 1 : 0,
-    });
+    },'staves');
   }
   fs.writeFileSync(path.join(outDir, 'staves.json'), JSON.stringify(staves));
   console.log(`staves: ${Object.keys(staves).length}`);
@@ -197,12 +162,13 @@ if (fs.existsSync(actionsDir)) {
     const key = d.name.trim().toLowerCase();
     tactics[key] = preferEntry(tactics[key], {
       n: d.name,
+      sourceId:sourceIdentity('actions',d),
       a: actionCode(s.actionType?.value, s.actions?.value),
       t: traits.filter((t) => t !== 'tactic' && t !== 'commander'),
       d: cleanText(s.description?.value),
       src: s.publication?.title ?? '',
       rm: s.publication?.remaster ? 1 : 0,
-    });
+    },'tactics');
   }
   fs.writeFileSync(path.join(outDir, 'tactics.json'), JSON.stringify(tactics));
   console.log(`tactics: ${Object.keys(tactics).length}`);
@@ -211,3 +177,9 @@ if (fs.existsSync(actionsDir)) {
 const size = (f) => (fs.statSync(path.join(outDir, f)).size / 1024).toFixed(0);
 console.log(`feats: ${Object.keys(feats).length} (level <= ${MAX_FEAT_LEVEL}), ${size('feats.json')} KB`);
 console.log(`spells: ${Object.keys(spells).length} (rank <= ${MAX_SPELL_RANK} + cantrips/focus), ${size('spells.json')} KB`);
+
+// A name-keyed display view still selects a printing. The mechanical archive
+// retains the omitted identities; never mistake this view for a complete catalog.
+const collisionArg=args.indexOf('--collision-report');
+if(collisionArg>=0)fs.writeFileSync(path.resolve(args[collisionArg+1]),JSON.stringify(collisions,null,2)+'\n');
+console.log('Same-name display collisions: '+collisions.length);

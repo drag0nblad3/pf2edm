@@ -8,6 +8,8 @@ import { sizeSpellPatch } from './rules/combat/sizeEffects';
  * Remastered printings win over legacy printings that share a name.
  */
 import featsData from '../data/compendium/feats.json';
+import featLinks from '../data/compendium/feats-source-links.json';
+import spellLinks from '../data/compendium/spells-source-links.json';
 import spellsData from '../data/compendium/spells.json';
 import reviewedSpellSaveData from '../data/compendium/runtime-spell-save-rules.json';
 import familiarData from '../data/compendium/familiar-abilities.json';
@@ -18,6 +20,8 @@ import {equalJson} from './rules/core/predicates';
 import {resolveSpellRankProfile} from './rules/integration/spellRankProfiles';
 
 export interface CompendiumFeat {
+  sourceId?:string; // explicit or unique exact pinned display projection
+
   n: string; // name
   l: number; // level
   c: string; // foundry category: class | ancestry | skill | general | bonus
@@ -34,6 +38,8 @@ export interface CompendiumFeat {
 }
 
 export interface CompendiumSpell {
+  sourceId?:string; // explicit or unique exact pinned display projection
+
   n: string;
   r: number; // base rank (0 = cantrip)
   a: string; // casting time: '1' | '2' | '3' | 'reaction' | 'free' | '1 to 3' | '10 minutes' ...
@@ -58,16 +64,24 @@ export interface CompendiumSpell {
 }
 
 // Snapshot keys historically used only lowercase; canonicalize both sides of lookup.
-function normalizedIndex<T extends {n:string;rm:number}>(records: Record<string,T>): Record<string,T> {
+function normalizedIndex<T extends {n:string;rm:number;sourceId?:string}>(records: Record<string,T>,links:Readonly<Record<string,string>>): Record<string,T> {
   const out: Record<string,T> = Object.create(null);
-  for (const record of Object.values(records)) {
+  for (const [displayKey,raw] of Object.entries(records)) {
+    const sourceId=raw.sourceId??(Object.hasOwn(links,displayKey)?links[displayKey]:undefined);
+    const record=sourceId?{...raw,sourceId}:raw;
     const key = normalizeRulesName(record.n);
     if (!out[key] || record.rm > out[key].rm) out[key] = record;
   }
   return out;
 }
-const FEATS = normalizedIndex(featsData as unknown as Record<string, CompendiumFeat>);
-const SPELLS = normalizedIndex(spellsData as unknown as Record<string, CompendiumSpell>);
+const FEATS = normalizedIndex(featsData as unknown as Record<string, CompendiumFeat>,featLinks.matches);
+const correctedSpellRecords=Object.fromEntries(Object.entries(spellsData as unknown as Record<string,CompendiumSpell>).map(([key,record])=>{
+  const correction=(spellLinks.corrections as unknown as Record<string,{sourceId:string;hi:CompendiumSpell['hi']|null}>)[key];
+  if(!Object.hasOwn(spellLinks.corrections,key)||!correction)return [key,record];
+  const {hi:old,...rest}=record;
+  return [key,{...rest,sourceId:correction.sourceId,...(correction.hi===null?{}:{hi:correction.hi})}];
+}));
+const SPELLS = normalizedIndex(correctedSpellRecords,spellLinks.matches);
 
 /** Lower-cases, unifies apostrophes/dashes and trims a rules name for lookup. */
 export function normalizeRulesName(name: string): string {
@@ -471,3 +485,6 @@ export function spellFromCompendium(
   };
   return reviewedVariantEntry(hit,entry,effRank)??entry;
 }
+
+export {lookupArchivedSpellMechanics,spellSourceEvidence} from '../data/compendium/spell-facts';
+export {lookupArchivedFeatMechanics,featSourceCandidates} from '../data/compendium/feat-facts';

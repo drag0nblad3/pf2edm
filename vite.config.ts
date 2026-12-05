@@ -125,6 +125,12 @@ export default defineConfig(() => {
           // long-lived chunk so app code changes don't re-download it.
           codeSplitting: {
             groups: [
+              // Keep each mechanical supplement independently cacheable offline.
+              { name: 'pf2e-creature-facts', test: /src[\\/]data[\\/]compendium[\\/]creature-facts[\\/]/ },
+              { name: 'pf2e-equipment-facts', test: /src[\\/]data[\\/]compendium[\\/]equipment-facts[\\/]/ },
+              { name: 'pf2e-spell-facts', test: /src[\\/]data[\\/]compendium[\\/]spell-facts[\\/]/ },
+              { name: 'pf2e-feat-facts', test: /src[\\/]data[\\/]compendium[\\/]feat-facts[\\/]/ },
+              { name: 'pf2e-source-links', test: /src[\\/]data[\\/]compendium[\\/](?:feats|spells)-source-links\.json/ },
               { name: 'pf2e-equipment', test: /src[\\/]data[\\/]compendium[\\/]equipment\.json/ },
               { name: 'pf2e-creatures', test: /src[\\/]data[\\/]compendium[\\/]creatures\.json/ },
               { name: 'pf2e-feats', test: /src[\\/]data[\\/]compendium[\\/]feats\.json/ },

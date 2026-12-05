@@ -9,6 +9,20 @@ import {auditClassFeatSlots} from '../src/lib/classFeatSlots';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
+ // Review reports fingerprint the immutable compact snapshot. Runtime lookups
+ // enrich that exact record with a separately verified source-ID supplement.
+ const compactFeats=JSON.parse(fs.readFileSync(new URL('../src/data/compendium/feats.json',import.meta.url),'utf8'));
+ const featLinks=JSON.parse(fs.readFileSync(new URL('../src/data/compendium/feats-source-links.json',import.meta.url),'utf8'));
+ function assertPrinting(runtime,printing){
+  assert.ok(runtime);
+  assert.ok(Object.hasOwn(compactFeats,printing.compactKey),'Missing reviewed compact key '+printing.compactKey);
+  const raw=compactFeats[printing.compactKey];
+  assert.equal(digest(raw),printing.compactFingerprint,'Immutable printing fingerprint '+printing.compactKey);
+  const sourceId=raw.sourceId??(Object.hasOwn(featLinks.matches,printing.compactKey)?featLinks.matches[printing.compactKey]:undefined);
+  assert.deepEqual(runtime,sourceId?{...raw,sourceId}:raw,'Runtime printing and source identity '+printing.compactKey);
+  if(sourceId)assert.ok(printing.matchingIds.includes(sourceId),'Source identity is not in the independently reviewed printing candidates '+printing.compactKey);
+ }
+
 const {acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites,derivedPolicy}=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const observations=builderAncestryRouteObservations(ancestryAccess,BUILDER_ANCESTRIES);
 assert.equal(observations.summary.inputRoots,ancestryAccess.summary.inputRoots);
@@ -16,7 +30,7 @@ const byId=new Map(acquisition.records.map(r=>[r.id,r]));
 let printingMatches=0,slotCases=0,materialized=0,prerequisiteBlocked=0;
 for(const r of [...observations.records,...archetypeRoutes.records]){
  const a=byId.get(r.id),f=lookupCompendiumFeat(r.name);
- assert.ok(f);assert.equal(digest(f),a.printing.compactFingerprint);printingMatches++;
+ assertPrinting(f,a.printing);printingMatches++;
 }
 for(const r of archetypeRoutes.records){
  for(const level of [1,2,3,4,5]){
@@ -45,13 +59,13 @@ const ctxBase=contextFromCharacter(before);
 let eligibleCases=0,negativeCases=0,opaqueCases=0;
 for(const r of dedicationPrerequisites.records){
  const f=lookupCompendiumFeat(r.name);
- assert.equal(digest(f),r.printing.compactFingerprint);
+ assertPrinting(f,r.printing);
  const ctx={...ctxBase,owned:new Set(),skills:Object.fromEntries(Object.keys(ctxBase.skills).map(k=>[k,0])),attributes:{str:0,dex:0,con:0,int:0,wis:0,cha:0}};
  for(const c of r.clauses){
   const s=c.shape;
   if(s.kind==='skill-rank-all')for(const k of s.skills)ctx.skills[k]=s.minRank;
   if(s.kind==='attribute-minimum')ctx.attributes[s.attribute]=s.minimum;
-  if(s.kind==='exact-feat-printing-required'){assert.equal(digest(lookupCompendiumFeat(s.name)),s.printing.compactFingerprint);ctx.owned.add(s.name.toLowerCase());}
+  if(s.kind==='exact-feat-printing-required'){assertPrinting(lookupCompendiumFeat(s.name),s.printing);ctx.owned.add(s.name.toLowerCase());}
  }
  if(r.status==='unresolved-prerequisite-prose'){
   assert.notEqual(checkFeatEligibility(f,ctx,{slotLevel:r.level}).status,'ok');opaqueCases++;continue;
@@ -137,7 +151,7 @@ for(const r of dedicationPrerequisites.records.filter(r=>r.status==='bounded-pre
  const pre=buildCharacterSheetFromDraft(d);
  assert.ok(!pre.feats.some(f=>f.name===r.name||/ dedication$/i.test(f.name)));
  const candidate=lookupCompendiumFeat(r.name);
- assert.equal(digest(candidate),r.printing.compactFingerprint);
+ assertPrinting(candidate,r.printing);
  const req=firstDedicationFixtureRequest(r);
  req.ownerId=pre.id;req.before.ownerId=pre.id;req.slot.ownerId=pre.id;
  req.before.skills=Object.fromEntries(Object.entries(pre.skills).map(([k,v])=>[k,v.profRank]));
@@ -146,7 +160,7 @@ for(const r of dedicationPrerequisites.records.filter(r=>r.status==='bounded-pre
  for(const c of r.clauses.filter(c=>c.shape.kind==='exact-feat-printing-required')){
   const q=c.shape, matches=pre.feats.filter(f=>f.name===q.name);
   assert.equal(matches.length,1);
-  assert.equal(digest(lookupCompendiumFeat(q.name)),q.printing.compactFingerprint);
+  assertPrinting(lookupCompendiumFeat(q.name),q.printing);
   const owned=req.before.owned.find(o=>o.source.documentId===q.source.documentId);
   preApprovals.push({...q.source,ownerId:pre.id,acquisitionId:owned.acquisitionId,selectionKey:featSelectionKey(matches[0])});
  }

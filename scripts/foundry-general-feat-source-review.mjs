@@ -15,7 +15,8 @@ export function comparePrinting(compact,records){
  if(!compact||typeof compact.n!=='string')return {status:'missing-compact-printing',matchingIds:[]};
  // Include non-general archived collisions before deciding whether a
  // display record uniquely corresponds to any one archived projection.
- const matches=records.filter(r=>r.type==='feat'&&equal(projectCompactFeat(r),compact)).map(r=>r.id).sort(cmp);
+ const {sourceId,...display}=compact;
+ const matches=records.filter(r=>r.type==='feat'&&(sourceId===undefined||sourceId===r.id)&&equal(projectCompactFeat(r),display)).map(r=>r.id).sort(cmp);
  return {status:matches.length===1?'unique-projection-candidate':matches.length?'ambiguous-projection':'projection-mismatch',matchingIds:matches,compactFingerprint:digest(compact)};
 }
 export function buildGeneralFeatSourceReview(root,archive,report,compact){
