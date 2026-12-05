@@ -129,3 +129,18 @@ assert.equal(availableHands(noShield),1);const bowAndSword={...noShield,...equip
 const bowOnly={...bowAndSword,...equipWeapon(bowAndSword,sword,false)};assert.equal(weaponReady(bowOnly,bow),true);
 assert.equal(initialHeldEquipment([great],true).shieldHeld,false);assert.equal(canDualWield(great),false);assert.equal(canDualWield({...sword,traits:['two-hand d10']}),true);
 assert.equal(canReloadWeapon(bowAndSword,bow),false);
+
+// Barbarian level 1–3: explicit Rage choice and paid Moment of Clarity.
+import * as barbarianRules from '../src/lib/playerRules';
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Diabolic)'), 'fire');
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Omen)'), 'mental');
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct'), undefined);
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Omen and Horned)'), undefined);
+assert.deepEqual(barbarianRules.rageDamageProfile(1,'Dragon Instinct (Empyreal)',false,'dragon','spirit'),{damage:4,damageType:'spirit'});
+assert.deepEqual(barbarianRules.rageDamageProfile(3,'Dragon Instinct (Diabolic)',true,'dragon','fire'),{damage:2,damageType:'fire'});
+assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'}]},['concentrate'],'cast-a-spell'),false);
+assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'}]},['concentrate'],'seek'),true);
+assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'}]},['concentrate','rage'],'moment-of-clarity'),true);
+assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'},{name:'Moment of Clarity'}]},['concentrate'],'cast-a-spell'),true);
+assert.equal(barbarianRules.canDemoralizeWhileRaging({className:'Barbarian',level:1,conditions:[{name:'Raging'},{name:'Moment of Clarity'}],feats:[]}),true);
+assert.equal(classifyImportedFeat('Moment of Clarity','Class',1).combatActionKey,'moment_of_clarity');

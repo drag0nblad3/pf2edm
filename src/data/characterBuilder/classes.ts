@@ -109,7 +109,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Barbarian',
     hpPerLevel: 12,
     keyAbilities: ['str'],
-    subclasses: ['Fury Instinct', 'Dragon Instinct', 'Giant Instinct', 'Spirit Instinct'],
+    subclasses: ['Fury Instinct', 'Dragon Instinct (Adamantine)', 'Dragon Instinct (Conspirator)', 'Dragon Instinct (Diabolic)', 'Dragon Instinct (Empyreal)', 'Dragon Instinct (Fortune)', 'Dragon Instinct (Horned)', 'Dragon Instinct (Mirage)', 'Dragon Instinct (Omen)', 'Giant Instinct', 'Spirit Instinct'],
     perceptionRank: 4,
     saves: { fortitude: 4, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -122,7 +122,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     defaultArmorId: 'hide',
     defaultShieldId: 'none',
     portraitColor: '#C4594B',
-    roleSummary: '12 HP/level bruiser with Remastered Free-Action Rage and massive melee damage.',
+    roleSummary: '12 HP/level bruiser with Quick-Tempered at initiative and powerful melee Rage.',
   },
   {
     name: 'Bard',

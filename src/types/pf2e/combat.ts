@@ -27,6 +27,7 @@ export type ConditionName =
   | 'Sure Strike'
   | 'Panache'
   | 'Raging'
+  | 'Moment of Clarity'
   | 'Flying'
   | 'Hunted Prey'
   | 'Exploited Vulnerability'
