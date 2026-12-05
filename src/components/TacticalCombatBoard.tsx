@@ -17,7 +17,7 @@ import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatS
 import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
 import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
-import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,witchConditionValue,planFreeWitchHex,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
+import {sustainedHexCondition,lifeBoostCondition,witchConditionValue,planFreeWitchHex,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
 import {planRetch,escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
@@ -240,7 +240,7 @@ import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIs
 import { loremasterEtudeOptions, counterPerformanceModes, planCounterPerformance, betterCounterResult, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
 import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
 import { beginHymn, hymnSustainTarget, planSustainHymn } from '../lib/rules/integration/bardHymn';
-import {planSustainSummon,summonSustainReady} from '../lib/rules/integration/combatSustain';
+import {planSustainSummon,summonSustainReady,sustainConditionChoices,planSustainCondition} from '../lib/rules/integration/combatSustain';
 import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
@@ -5485,10 +5485,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'puppet',fam.id,undefined,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Patron’s Puppet',detail:result.disrupted?'Hex disrupted; Focus Point spent.':fam.name+' gains two minion actions.'});
                     }}>Patron’s Puppet · {fam.name} (free, 1 FP)</button>)}
-                    {sustainHexChoices(combatants,activeCombatant.id).map(choice=><React.Fragment key={choice.key}><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1,'basic:sustain')||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
+                    {sustainConditionChoices(combatants,activeCombatant.id).map(choice=><React.Fragment key={choice.key}><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
-                      if(!planSustainHex(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId))return;
-                      setCombatants(prev=>{const next=planSustainHex(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId);return next?(choice.patronTrigger?openWitchPatronTrigger(next,activeCombatant.id,round):next):prev;});
+                      if(!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId))return;
+                      setCombatants(prev=>{const next=planSustainCondition(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId);return next?(choice.patronTrigger?openWitchPatronTrigger(next,activeCombatant.id,round):next):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+choice.name,detail:choice.targetName+' remains affected.'});
                     }}>Sustain {choice.name} · {choice.targetName}{choice.applicationId?' · '+choice.applicationId:''} (1◆)</button>
                     {activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
