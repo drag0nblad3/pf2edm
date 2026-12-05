@@ -184,3 +184,36 @@ const extraTypeWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashi
 const immuneTypedStrike=planStrikeDamage(hero,critImmune,extraTypeWeapon,[hero,critImmune],1,true,false,false,{tileMap:tiles},die);
 assert.equal(immuneTypedStrike.baseDmg,7);
 assert.equal(immuneTypedStrike.extraPackets.find(p=>p.type==='fire')?.amount,4);
+
+import {alterDamageDice,type DamageDiceAlteration} from '../src/lib/rules/resolution/damageAlterations';
+const changes:DamageDiceAlteration[]=[
+ {id:'count',targetId:'other-precision',priority:10,property:'dice-number',mode:'add',value:1},
+ {id:'faces',targetId:'other-precision',priority:20,property:'dice-faces',mode:'upgrade',value:null},
+ {id:'type',targetId:'other-precision',priority:30,property:'damage-type',mode:'override',value:'electricity'},
+ {id:'zero',targetId:'base-precision',priority:10,property:'dice-number',mode:'override',value:0},
+];
+const alterationResult=alterDamageDice(mixed,changes);
+assert.deepEqual(alterationResult,alterDamageDice(mixed,[...changes].reverse()));
+assert.equal(mixed[1].type,'fire');
+assert.equal(mixed[1].count,1);
+assert.equal(alterationResult.terms[1].type,'electricity');
+assert.equal(alterationResult.terms[1].count,2);
+assert.equal(alterationResult.terms[1].sides,6);
+const alteredRiders=settleStrikeDamageRiders(mixed,true,maxRoll,weapon.damageType,false,changes);
+assert.equal(alteredRiders.precision,0);
+assert.deepEqual(alteredRiders.packets,[{amount:12,type:'electricity',precision:12},{amount:4,type:'cold'}]);
+assert.equal(alteredRiders.alterationTrace?.length,4);
+assert.equal(resolveDamagePackets({...target,resistances:[{type:'electricity',value:5}]},alteredRiders.packets).total,11);
+assert.throws(()=>alterDamageDice(mixed,[{...changes[0],targetId:'not-present'}]));
+assert.throws(()=>alterDamageDice(mixed,[changes[0],changes[0]]));
+assert.throws(()=>settleStrikeDamageRiders(mixed,true,maxRoll,weapon.damageType,false,[{id:'huge',targetId:'persistent',priority:0,property:'dice-number',mode:'override',value:99},{id:'missing',targetId:'absent',priority:0,property:'damage-type',mode:'override',value:'fire'}]));
+const actualPackRider=collectStrikeDamageRiders(pack,target,weapon,[pack,target,ally1,ally2],{critical:false,offGuard:false,tileMap:tiles}).riders[0];
+assert.ok(actualPackRider);
+const packState=[pack,target,ally1,ally2];
+const alteredPack=planStrikeDamage(pack,target,weapon,packState,1,false,false,false,{tileMap:tiles,riderAlterations:[
+ {id:'fixture:pack-type',targetId:actualPackRider.id,priority:0,property:'damage-type',mode:'override',value:'fire'},
+]},die);
+assert.equal(alteredPack.baseDmg,7);
+assert.equal(alteredPack.precisionDmg,0);
+assert.deepEqual(alteredPack.extraPackets,[{type:'fire',amount:4,precision:4}]);
+assert.equal(plan(pack,weapon,false,false,packState).precisionDmg,4);

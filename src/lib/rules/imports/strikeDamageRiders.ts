@@ -4,6 +4,7 @@ import {isPredicate,matchesPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import type {FeatRuleCatalog} from './runtimeModifiers';
 import {checkedDie} from '../resolution/checks';
+import {alterDamageDice,type DamageDiceAlteration} from '../resolution/damageAlterations';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {sneakAttackWeaponEligible} from '../integration/sneakAttack';
 import {devisedForTarget} from '../../playerRules';
@@ -88,7 +89,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
  * on crit, or always included without doubling. Preserve PF2EDM's existing
  * deferred persistent formulas and packet mitigation. A separately typed
  * precision rider must never be folded into the weapon's damage type. */
-export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],critical:boolean,roll:(sides:number)=>number,baseType:string,criticalImmune=false){
+export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],critical:boolean,roll:(sides:number)=>number,baseType:string,criticalImmune=false,alterations:readonly DamageDiceAlteration[]=[]){
  const ids=new Set<string>();
  for(const r of riders){
    if(!r.id||ids.has(r.id)||!Number.isSafeInteger(r.count)||r.count<1||r.count>10||
@@ -98,11 +99,17 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
       (r.criticalOnly&&r.doubleOnCritical===true))throw Error('Invalid Strike damage rider: '+r.id);
    ids.add(r.id);
  }
+ const altered=alterations.length?alterDamageDice(riders,alterations):undefined;
+ const settled=altered?.terms??riders;
+ const multiplierFor=(r:StrikeDamageRider)=>critical&&!r.criticalOnly&&r.doubleOnCritical!==false&&(!criticalImmune||r.category==='persistent')?2:1;
+ // Native deferred formulas are bounded at 100 dice; never silently truncate.
+ if(settled.some(r=>r.category==='persistent'&&(!r.criticalOnly||critical)&&r.count*multiplierFor(r)>100))
+   throw Error('Altered persistent dice exceed native formula bounds');
  let precision=0;
  const packets:{amount:number;type:string;precision?:number}[]=[],persistent:DamageComponent[]=[],notes:string[]=[];
- for(const r of riders){
-   if(r.criticalOnly&&!critical)continue;
-   const multiplier=critical&&!r.criticalOnly&&r.doubleOnCritical!==false&&(!criticalImmune||r.category==='persistent')?2:1;
+ for(const r of settled){
+   if(!r.count||r.criticalOnly&&!critical)continue;
+   const multiplier=multiplierFor(r);
    if(r.category==='persistent'){
      const formula=(r.count*multiplier)+'d'+r.sides;
      persistent.push({formula,type:r.type,category:'persistent'});
@@ -116,5 +123,5 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
    else packets.push({amount,type:r.type,...(r.category==='precision'?{precision:amount}:{})});
    notes.push(r.source.name+': +'+amount+' '+(r.category==='precision'?(norm(r.type)===norm(baseType)?'precision':r.type+' precision'):r.type));
  }
- return {precision,packets,persistent,notes};
+ return {precision,packets,persistent,notes,...(altered?{alterationTrace:altered.trace}:{})};
 }
