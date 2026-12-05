@@ -1,3 +1,4 @@
+import {arcaneCascadeSpellResistance,withSpellResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
@@ -19,7 +20,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
+ extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -45,7 +46,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const nonlethal=extra?.nonlethal===true;
  if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
-  const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit,extra?.damageSource);
+  const incoming=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
+  // Arcane Cascade: resistance to damage from spells, applied per damage type.
+  const result = resolveDamagePackets(target, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);

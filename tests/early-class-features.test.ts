@@ -15,6 +15,9 @@ import {
 import { validateStrike } from '../src/lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
 import { getEffectiveAC } from '../src/lib/combatEngine';
+import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
+import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
+import { buildCastOptions } from '../src/lib/spellcasting';
 
 // ---- Archive cross-checks (data/pf2e-source)
 const records = (pack: string) => {
@@ -159,5 +162,17 @@ assert.equal(stanceSpeedModifierFt({ ...shadow, armored: true }), 5);
 assert.equal(arcaneCascadeStrikeDamage(shadow, weapon, true)?.amount, 3);
 assert.equal(arcaneCascadeStrikeDamage(shadow, weapon, false)?.amount, 1);
 assert.equal(arcaneCascadeStrikeDamage({ ...shadow, shieldHeld: true }, weapon, true)?.amount, 1);
+
+// Shared damage resolver: spell damage is reduced by Arcane Cascade; Strike damage is not.
+const noRoll = () => { throw Error('unexpected roll'); };
+const spellHit = applyCombatDamage([magusC, target], { targetId: magusC.id, rawDamage: 6, damageType: 'fire', extra: { spell: true, packets: [{ amount: 6, type: 'fire' }] } }, target.id, noRoll);
+assert.equal(spellHit.state[0].currentHp, 15);
+const swordHit = applyCombatDamage([magusC, target], { targetId: magusC.id, rawDamage: 6, damageType: 'slashing' }, target.id, noRoll);
+assert.equal(swordHit.state[0].currentHp, 14);
+// Shared cast resource plan: a conflux spell spends 1 Focus Point and recharges Spellstrike.
+const spentMagus = { ...build('Magus', 1), id: 'magus', spellstrikeSpent: true, focusPointsCurrent: 1 } as any;
+const conflux = buildCastOptions(spentMagus).find(o => o.spell.name === 'Thunderous Strike')!;
+const castPlan = planCastResources(spentMagus, { actorId: 'magus', optionKey: conflux.key, rank: conflux.defaultRank ?? conflux.spell.rank });
+assert.ok(castPlan.ok && castPlan.resources.spellstrikeSpent === false && castPlan.resources.focusPointsCurrent === 0);
 
 console.log('Monk, Magus, Summoner and Kineticist level 1–5 regressions passed.');

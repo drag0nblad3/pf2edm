@@ -213,7 +213,7 @@ import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
-import {MAGUS_CONFLUX_SPELLS,activeClassStance,stanceStrikeProblem,arcaneCascadeSpellResistance,withSpellResistance} from '../lib/earlyClassFeatures';
+import {activeClassStance,stanceStrikeProblem} from '../lib/earlyClassFeatures';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
 import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
@@ -1846,9 +1846,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Commit the current resource plan. Legacy direct spell entry points
     // retain their compatibility behavior until all callers use option IDs.
-    // Casting a conflux spell (at least 1 action) recharges Spellstrike.
-    if(spell.isFocus&&MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase())&&activeCombatant.spellstrikeSpent)
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:false}:c));
     if(castPlan?.ok){
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...castPlan.resources}:c));
     }else if(spell.isFocus&&!spell.isCantrip){
@@ -2065,7 +2062,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(amount>0){
             if(area) dealtVitalAreaDamage = true;
             else spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalFailure',diceCount:effectiveVfxDiceCount(rank,deg==='criticalFailure')},deg==='criticalFailure'?860:760);
-            applyDamageToCombatant(target.id,amount,vitalDmgType,deg==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id});
+            applyDamageToCombatant(target.id,amount,vitalDmgType,deg==='criticalFailure',spell.name,{spell:true,magical:true,attackerId:activeCombatant.id});
           }
           if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
           const panic=panicTheDeadConditions(activeCombatant,target,lowerSpellName,deg);
@@ -2100,7 +2097,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){notes.push(target.name+': missed (targeting flat check)');continue;}
         const projCol=vfxColorForDamageType(packet.type);
         spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:projCol.primary,secondaryColor:projCol.secondary,damageType:packet.type,affectedCells:cellsForCombatant(target),diceCount:countSpellDice(spell,count)},760);
-        applyDamageToCombatant(target.id,packet.amount,packet.type,false,spell.name,{packets:[packet],magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
+        applyDamageToCombatant(target.id,packet.amount,packet.type,false,spell.name,{spell:true,packets:[packet],magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
         notes.push(target.name+': '+count+' shards ('+packet.amount+' damage)');
       }
       playSfx('hit');
@@ -2137,7 +2134,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         760
       );
       playSfx('hit');
-      applyDamageToCombatant(target.id, total, 'force', false, spell.name);
+      applyDamageToCombatant(target.id, total, 'force', false, spell.name,{spell:true,magical:true});
       showResultBanner({
         actorName: activeCombatant.name,
         actionName: `${spell.name} (${cost}◆)`,
@@ -2395,7 +2392,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           },
           deg === 'criticalSuccess' ? 860 : 760
         );
-        if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false}});
+        if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{spell:true,packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false}});
         if(lowerSpellName==='hydraulic push'){
           let x=primaryTarget.x,y=primaryTarget.y;
           const dx=Math.sign(x-activeCombatant.x),dy=Math.sign(y-activeCombatant.y);
@@ -2524,7 +2521,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const outcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:foe.id});
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
       totalDamageDealt+=dmg;
-      if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
+      if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{spell:true,packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
       if(outcome.conditions.length||spell.saveImmunity){
         const blockedConditionImmunity=outcome.conditions.some(condition=>Boolean(explicitConditionImmunity(foe,condition)));
         const appliedConditions=outcome.conditions.filter(condition=>!explicitConditionImmunity(foe,condition));
@@ -3735,8 +3732,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:caster.id,casterLevel:caster.level,targetId:pc.id});
                   packets=saveOutcome.packets;
                 }
-                // Arcane Cascade: resistance to damage from spells, applied to each damage type.
-                packets=withSpellResistance(packets,arcaneCascadeSpellResistance(pc));
                 const damage=packets.reduce((sum,p)=>sum+p.amount,0);
                 const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
                 const isSpellCrit = spell.isSpellAttack ? deg === 'criticalSuccess' : deg === 'criticalFailure';
@@ -3745,7 +3740,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   const mainCol = vfxColorForDamageType(mainType);
                   spawnVfx({kind:'damage_icons',fromX:caster.x,fromY:caster.y,toX:pc.x,toY:pc.y,color:mainCol.primary,secondaryColor:mainCol.secondary,damageType:mainType,affectedCells:cellsForCombatant(pc),isCrit:isSpellCrit,diceCount:effectiveVfxDiceCount(enemySpellBaseDice,isSpellCrit)},isSpellCrit?860:760);
                 }
-                if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',isSpellCrit,spell.name,{packets,persistent,magical:true,attackerId:caster.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
+                if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',isSpellCrit,spell.name,{spell:true,packets,persistent,magical:true,attackerId:caster.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
                 if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){
                   const conditions=saveOutcome.conditions;
                   if(conditions.some(condition=>Boolean(explicitConditionImmunity(pc,condition))))spawnImmunityOverlay(pc);
