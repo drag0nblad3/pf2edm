@@ -8,7 +8,7 @@ import {rollSpellDisruption} from './spellDisruption';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 
-export type SustainedHexName='Clinging Ice'|'Stoke the Heart';
+export type SustainedHexName='Clinging Ice'|'Stoke the Heart'|'Evil Eye';
 export function sustainedHexCondition(name:SustainedHexName,value:number,casterId:string):ConditionInstance{
  return {name,value,sourceId:casterId,expiresOnId:casterId,expiresAt:'end',durationRounds:2,hexSustainRemaining:10,hexSustainedThisTurn:true};
 }
@@ -20,7 +20,7 @@ export function witchConditionValue(actor:Pick<Combatant,'conditions'>,name:Cond
 }
 export function sustainHexChoices(state:readonly Combatant[],casterId:string){
  return state.flatMap(target=>target.defeated?[]:target.conditions.filter(c=>
-  (c.name==='Clinging Ice'||c.name==='Stoke the Heart')&&c.sourceId===casterId&&
+  (c.name==='Clinging Ice'||c.name==='Stoke the Heart'||c.name==='Evil Eye')&&c.sourceId===casterId&&
   !c.hexSustainedThisTurn&&(c.hexSustainRemaining??0)>1&&c.durationRounds===1
  ).map(c=>({targetId:target.id,targetName:target.name,name:c.name as SustainedHexName})));
 }
@@ -95,4 +95,12 @@ export function planPhaseFamiliar(state:Combatant[],targetId:string,reactorId:st
  if(!candidate||candidate.caster.id!==reactorId||!Number.isInteger(natural)||natural<1||natural>20)return null;
  const disrupted=!rollSpellDisruption(candidate.caster,candidate.spell,()=>natural).success;
  return {state:state.map(c=>c.id===reactorId?{...c,focusPointsCurrent:(c.focusPointsCurrent??0)-1,reactionAvailable:false,hexCastThisTurn:true}:c),resistance:disrupted?0:candidate.resistance,disrupted};
+}
+
+/** Evil Eye prevents Sickened from dropping below 1 only while a source
+ * can actually see the recipient. The caller supplies authoritative vision. */
+export function evilEyeSickenedFloor(state:readonly Combatant[],targetId:string,canSee:(caster:Combatant,target:Combatant)=>boolean):number{
+ const target=state.find(c=>c.id===targetId);
+ if(!target)return 0;
+ return Number(target.conditions.some(k=>k.name==='Evil Eye'&&k.sourceId&&state.some(c=>c.id===k.sourceId&&!c.defeated&&!hasCondition(c,'Blinded')&&!hasCondition(c,'Unconscious')&&canSee(c,target))));
 }
