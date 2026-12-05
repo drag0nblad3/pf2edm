@@ -11,7 +11,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, viciousSwingRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, viciousSwingRequest, intimidatingStrikeRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -271,8 +271,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       combined('Double Slice',melee.slice(0,2),2,true,true);
     } else if (key === 'slam_down' && activeActionsRemaining >= 2 && meleeWpn) {
       if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, autoTripOnHit: true, labelOverride: 'Slam Down' })&&flourish)markFlourish();
-    } else if (key === 'intimidating_strike' && activeActionsRemaining >= 2 && meleeWpn) {
-      executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, frightenOnHit: true, labelOverride: 'Intimidating Strike' });
+    } else if (key === 'intimidating_strike' && canPay(activeCombatant,2) && meleeWpn) {
+      dispatchBoardTransaction(intimidatingStrikeRequest('board:intimidating:'+(++pilotSequence.current),activeCombatant.id,target.id,meleeWpn.id),boardStrikeGeometry());
     } else if (key === 'hunt_prey' && activeActionsRemaining >= 1) {
       spendActions(activeCombatant.id, 1);
       setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, huntedPreyId: target.id } : c)));
