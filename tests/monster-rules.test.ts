@@ -1045,3 +1045,44 @@ for(const parent of [sedacthyScoutRoot,sedacthySpeakerRoot]){
  }
 }
 console.log('Sedacthy Scout and Speaker archive-only Jaws, bleed, immunity, AI, magical trident and Exploit Weakness passed.');
+
+import {giantRatRootId,giantMorayRootId,hasReviewedPackScent} from '../src/lib/rules/integration/packAnimals';
+import {reviewedGrabWeapon,monsterGrabRequest,monsterGrabIssue,chooseGrabRenewal} from '../src/lib/rules/integration/monsterGrab';
+for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C716BDIWeqDrLI'],[giantMorayRootId,'QUcIjJglRfQBcSRB'],['pathfinder-monster-core-2:vYpuSMLX0yQSDyFn','XUM2GwLpvy7pxzQZ']] as const){
+ const fight={...packEncounter,enemies:[instantiateCreature({compendiumId:parent,id:'grabber',spawnX:1,spawnY:1})]};
+ const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const w=actor.weapons.find(w=>w.id===weaponId)!;
+ const prey:Combatant={...guardTarget,id:'grab-prey',x:actor.size==='Large'?3:2,y:1,zFt:0,size:'Medium',currentHp:100,maxHp:100,conditions:[],reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0}};
+ const g={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:actor.id}};
+ assert.ok(reviewedGrabWeapon(actor,w));assert.equal(reviewedGrabWeapon({...actor,monsterSaveRoot:undefined},w),false);
+ assert.ok(monsterGrabIssue([actor,prey],actor.id,prey.id,g.strike));
+ const hit=dispatchCombatAction(initialCombatantSnapshot([actor,prey]),strikeRequest('grab-hit-'+parent,actor.id,prey.id,w.id),0,g,{next:()=>0.99});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ const after=hit.snapshot.state.find(c=>c.id===actor.id)!;
+ assert.equal(decideEnemyAction(after,hit.snapshot.state,fight,packTiles,1,[],[],g).type,'monster-grab');
+ const req=monsterGrabRequest('grab-'+parent,actor.id,prey.id);
+ const grab=dispatchCombatAction(hit.snapshot,req,hit.snapshot.revision,g,{next:()=>0.99});
+ assert.ok(grab.route.route==='resolver'&&grab.route.result.status==='completed',JSON.stringify(grab.route));
+ assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,1);
+ assert.equal(grab.snapshot.state.find(c=>c.id===actor.id)?.lastStrikeHit,undefined);
+ const held=grab.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained');assert.equal(held?.sourceId,actor.id);assert.equal(held?.durationRounds,2);
+ assert.deepEqual(dispatchCombatAction(grab.snapshot,req,hit.snapshot.revision,g,{next:()=>0}).snapshot,grab.snapshot);
+ const next=clockworkTick(grab.snapshot.state,[actor.id],'end').combatants.map(c=>c.id===actor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c);
+ assert.equal(chooseGrabRenewal(next.find(c=>c.id===actor.id)!,next,g.strike),prey.id);
+ const renewal=dispatchCombatAction(initialCombatantSnapshot(next),monsterGrabRequest('renew-'+parent,actor.id,prey.id),0,g,{next:()=>{throw Error('Renewal must not roll');}});
+ assert.ok(renewal.route.route==='resolver'&&renewal.route.result.status==='completed',JSON.stringify(renewal.route));
+ assert.equal(renewal.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained')?.durationRounds,2);
+ assert.equal(renewal.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,0);
+ assert.ok(monsterGrabIssue(next.map(c=>c.id===prey.id?{...c,x:7}:c),actor.id,prey.id,g.strike));
+}
+for(const parent of [giantRatRootId,giantMorayRootId]){
+ const fight={...packEncounter,ambientLight:'dark' as const,enemies:[instantiateCreature({compendiumId:parent,id:'scent-test',spawnX:1,spawnY:1})]};
+ const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3};
+ const prey:Combatant={...guardTarget,id:'scent-prey',x:3,y:1,zFt:0,conditions:[{name:'Undetected',vsId:actor.id}],skills:{...guardTarget.skills,stealth:0}};
+ const g={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:actor.id,lightSources:[],darknessZones:[]}};
+ assert.ok(hasReviewedPackScent(actor));assert.equal(hasReviewedPackScent({...actor,monsterSaveRoot:undefined}),false);
+ assert.equal(decideEnemyAction(actor,[actor,prey],fight,packTiles,1,[],[],g).type,'pack-seek');
+ const seek=dispatchCombatAction(initialCombatantSnapshot([actor,prey]),packSeekRequest('scent-'+parent,actor.id),0,g,{next:()=>0.99});
+ assert.ok(seek.route.route==='resolver'&&seek.route.result.status==='completed',JSON.stringify(seek.route));assert.equal(seek.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.vsId===actor.id)?.name,'Hidden');
+}
+console.log('Brine Shark, Giant Moray Eel and Mist Stalker native Grab and renewal; Giant Rat and Moray scent passed.');

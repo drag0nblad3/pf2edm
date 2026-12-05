@@ -8,6 +8,7 @@ import {reviewedSedacthyJaws} from '../integration/sedacthy';
 import {clockworkDefenseIssue} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
+import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal} from '../integration/monsterGrab';
 import {hasReviewedPackScent,reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
@@ -42,7 +43,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   moveMode?:'stride'|'crawl';
   targetId?: string;
@@ -121,11 +122,15 @@ export function decideEnemyAction(
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
+  const renewal=nativeGeometry?.strike&&chooseGrabRenewal(enemy,allCombatants,nativeGeometry.strike);
+  if(renewal)return {type:'monster-grab',targetId:renewal};
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
   if(lastTarget&&lastWeapon&&creatureDistanceFt(enemy,lastTarget)<=meleeReachFt(enemy,lastWeapon)&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
-    if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
+    if(followup==='grab'&&isReviewedGrabWeapon(lastWeapon.id)){
+      if(nativeGeometry?.strike&&reviewedGrabWeapon(enemy,lastWeapon)&&!monsterGrabIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike))return {type:'monster-grab',targetId:lastTarget.id};
+    }else if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
   // Authored construct mending is a tactical priority only when enough HP is missing.
   for(const [i,ab] of (enemy.abilities??[]).entries()) {

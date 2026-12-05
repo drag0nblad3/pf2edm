@@ -33,5 +33,5 @@ export function reviewedSedacthyTrident(a:Owner,w:WeaponAttack):boolean{
 /** Exact passive ibcHqcbH6AzTkqNw: one ordinary die even if both
  * conditions apply. Not the Thaumaturge's similarly named ability. */
 export function sedacthyExploitWeakness(a:Combatant,t:Combatant):boolean{
- return owned(a,sedacthySpeakerRoot)&&a.abilities?.filter(v=>v.name==='Exploit Weakness').length===1&&a.abilities.some(v=>v.name==='Exploit Weakness'&&v.type==='passive'&&v.actions==='free'&&v.traits?.length===0&&v.description==="Published rule (manual unless separately automated): The speaker's Strikes deal 1d6 additional damage to creatures that are Frightened or Sickened.")&&t.conditions.some(c=>(c.name==='Frightened'||c.name==='Sickened')&&(c.value??1)>0);
+ return owned(a,sedacthySpeakerRoot)&&a.abilities?.filter(v=>v.name==='Exploit Weakness').length===1&&a.abilities.some(v=>v.name==='Exploit Weakness'&&v.type==='passive'&&v.actions==='free'&&v.traits?.length===0&&v.description==="Published rule (manual unless separately automated): The speaker's Strikes deal 1d6 additional damage to creatures that are @UUID[Compendium.pf2e.conditionitems.Item.Frightened] or @UUID[Compendium.pf2e.conditionitems.Item.Sickened].")&&t.conditions.some(c=>(c.name==='Frightened'||c.name==='Sickened')&&(c.value??1)>0);
 }
