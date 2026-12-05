@@ -72,3 +72,12 @@ const after = recoverPersistentDamage(persistent,ticks,()=>rolls.shift()!);
 assert.deepEqual(after.recovered,['fire']);
 assert.deepEqual(after.active.map(e=>e.id),['bleed']);
 console.log('Agent D effects and resource fixtures passed');
+
+// Arbitrary source contributions require no content-name branch in core.
+const custom:ConditionEffect={...effect('custom-effect','source-a'),againstActorId:'a',checkModifiers:[{kind:'check',selector:'reflex',type:'circumstance',value:-2}]};
+const unrelated:ConditionEffect={...effect('custom-other','source-b'),checkModifiers:[{kind:'check',selector:'perception',type:'status',value:-1}]};
+assert.deepEqual(conditionModifiers([custom,unrelated],{kind:'check',selector:'reflex',againstActorId:'a'}).map(m=>m.value),[-2]);
+assert.equal(conditionModifiers([custom],{kind:'check',selector:'reflex',againstActorId:'b'}).length,0);
+assert.equal(conditionModifiers([custom],{kind:'dc',selector:'reflex',againstActorId:'a'}).length,0);
+assert.deepEqual(conditionModifiers([unrelated],{kind:'check',selector:'perception'}).map(m=>m.value),[-1]);
+assert.equal(conditionModifiers(advanceEffects([{...custom,duration:{kind:'turns',actorId:'a',boundary:'end',remaining:1}}],{kind:'turn',actorId:'a',boundary:'end'}).active,{kind:'check',selector:'reflex',againstActorId:'a'}).length,0);
