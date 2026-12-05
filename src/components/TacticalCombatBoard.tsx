@@ -927,7 +927,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   // Reachable cells for active PC movement mode
-  const reachableCells = useMemo(() => buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft }), [activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft]);
+  const reachableCells = useMemo(() => buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId:moveAssurance?.mode==='quick_jump'?moveAssurance.actorId:undefined }), [activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, moveAssurance]);
 
   const lightGrid = useMemo(() => buildCombatLightGrid({ encounter, tileMap, lightSources, darknessZones }), [encounter, tileMap, lightSources, darknessZones]);
 
