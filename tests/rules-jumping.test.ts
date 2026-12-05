@@ -42,3 +42,12 @@ assert.equal(quickJumpAssurance({...assured,feats:assured.feats!.filter(f=>f.nam
 assert.equal(quickJumpAssurance({...assured,skillRanks:{athletics:0}}),undefined);
 assert.equal(quickJumpAssurance({...assured,feats:[...actor.feats!,{name:'Assurance (Acrobatics)'}] as Combatant['feats']}),undefined);
 console.log('Quick Jump Assurance: fixed result, fallback, and eligibility passed.');
+
+const fixedCells=jumpCells(assured,'quick_jump',enc,tiles,[assured],true);
+assert.equal(fixedCells.get('5,1')?.cost,20);
+assert.equal(fixedCells.has('6,1'),false);
+assert.equal(jumpCells(novice,'quick_jump',enc,tiles,[novice],true).get('3,1')?.cost,10);
+assert.equal(jumpCells(novice,'quick_jump',enc,tiles,[novice],true).has('4,1'),false);
+assert.equal(jumpCells(actor,'quick_jump',enc,tiles,[actor],true).size,0);
+assert.equal(jumpCells(assured,'leap',enc,tiles,[assured],true).size,0);
+assert.equal(jumpCells(assured,'quick_jump',enc,wall,[assured],true).has('4,1'),false);
