@@ -1,6 +1,8 @@
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant, ConditionInstance} from '../../../types/pf2e';
 import { applyCombatHealing } from './combatHealing';
+import {planSustainDebit,renewConditionSustain} from './combatSustain';
+import {applyCombatActionDebit} from './combatActionDebit';
 const hymn=(c:ConditionInstance,sourceId?:string)=>c.name==='Hymn of Healing'&&(!sourceId||c.sourceId===sourceId);
 const validTarget=(c:Combatant)=>!c.defeated&&!c.voidHealing&&!c.traits?.some(t=>t.toLowerCase()==='undead');
 /** Keep the greater existing temporary HP pool, or replace on ties. Never stack pools. */
@@ -12,18 +14,24 @@ export function beginHymn(state:Combatant[],sourceId:string,targetId:string,rank
  return state.map(c=>c.id===targetId&&validTarget(c)?grantHymnTemp({...c,conditions:[...c.conditions.filter(k=>!hymn(k,sourceId)),{name:'Hymn of Healing',value:2*rank,sourceId,expiresOnId:sourceId,expiresAt:'end',durationRounds:2,hymnRoundsRemaining:4,hymnSustainedThisTurn:true}]},sourceId,2*rank):c);
 }
 export function hymnSustainTarget(state:readonly Combatant[],sourceId:string):Combatant|undefined{
- return state.find(c=>validTarget(c)&&c.conditions.some(k=>hymn(k,sourceId)&&!k.hymnSustainedThisTurn&&(k.hymnRoundsRemaining??0)>0&&(k.durationRounds??0)>0));
+ return state.find(c=>validTarget(c)&&c.conditions.some(k=>hymn(k,sourceId)&&renewConditionSustain(k,sourceId)!==null));
 }
 export function sustainHymn(state:Combatant[],sourceId:string):Combatant[]{
  const target=hymnSustainTarget(state,sourceId);
  if(!target)return state;
  return state.map(c=>{
    if(c.id!==target.id)return c;
-   const effect=c.conditions.find(k=>hymn(k,sourceId))!;
-   return grantHymnTemp({...c,conditions:c.conditions.map(k=>k===effect?{...k,hymnSustainedThisTurn:true,durationRounds:2}:k)},sourceId,effect.value??0);
+   const effect=c.conditions.find(k=>hymn(k,sourceId)&&renewConditionSustain(k,sourceId)!==null)!;
+   return grantHymnTemp({...c,conditions:c.conditions.map(k=>k===effect?renewConditionSustain(k,sourceId)!:k)},sourceId,effect.value??0);
  });
 }
-/** After normal duration ticks, cap at four rounds and apply the largest fast healing value. */
+/** Debit and benefit are committed in the same state transition. */
+export function planSustainHymn(state:Combatant[],sourceId:string,turnOwnerId:string):Combatant[]|null{
+ const debit=planSustainDebit(state,sourceId,turnOwnerId);
+ if(!debit||!hymnSustainTarget(state,sourceId))return null;
+ return sustainHymn(applyCombatActionDebit(state,debit),sourceId);
+}
+/** After normal duration ticks, apply the largest fast healing value. */
 export function startHymnTurn(state:Combatant[],startingIds:readonly string[]):Combatant[]{
  const ids=new Set(startingIds);
  const activeSources=new Set(state.filter(c=>!c.defeated).map(c=>c.id));
@@ -32,9 +40,7 @@ export function startHymnTurn(state:Combatant[],startingIds:readonly string[]):C
    const conditions=c.conditions.flatMap(k=>{
      if(!hymn(k))return [k];
      if(!k.sourceId||!activeSources.has(k.sourceId))return [];
-     if(!ids.has(k.sourceId))return [k];
-     const left=(k.hymnRoundsRemaining??0)-1;
-     return left>0?[{...k,hymnRoundsRemaining:left,hymnSustainedThisTurn:false}]:[];
+     return [k];
    });
    return {...(expiredTemp?{...expireCombatTemporaryHp(c,'hymn:'+c.hymnTempHpSourceId),hymnTempHpSourceId:undefined}:c),conditions};
  });
