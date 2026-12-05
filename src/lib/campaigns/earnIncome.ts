@@ -75,7 +75,8 @@ export function runEarnIncomeCheck(
 ): EarnIncomeResult {
   // Campaign job availability policy (not a universal RAW character-level restriction).
   const clampedLevel = Math.max(0, Math.min(20, pc.level, Math.trunc(taskLevel)));
-  const clampedDays = Math.max(1, Math.min(14, Math.floor(days)));
+  if(!Number.isSafeInteger(days)||days<1)throw Error('Invalid requested downtime days');
+  const clampedDays=days;
   const skillData = incomeSkillData(pc, skill);
   const prof: ProficiencyRank = skillData?.profRank ?? 0;
   const modifier = skillData?.modifier ?? 0;
