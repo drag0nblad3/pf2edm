@@ -387,6 +387,12 @@ export interface Combatant {
   thaumaturgeImplementWeaponId?: string;
   thaumaturgeWandType?: 'cold'|'electricity'|'fire';
   wandBoostReadyRound?: number;
+  /** Encounter-local chalice frequency and last successful drink. */
+  chaliceUsedRound?: number;
+  chaliceLastDrinkRound?: number;
+  chaliceDrained?: boolean;
+  /** Temporary HP granted by a particular chalice, expiring at its owner's next turn end. */
+  chaliceTempHp?: {sourceId:string;turnEndsRemaining:1|2};
   exploitRound?: number;
   diverseLorePending?: {targetId:string;occurrenceId:string};
   exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};

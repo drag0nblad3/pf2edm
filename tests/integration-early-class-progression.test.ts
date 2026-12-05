@@ -509,3 +509,41 @@ assert.equal(canReloadWeapon({...reloader,className:'Fighter'},reloadWeapon),fal
 const magicalSource={magical:true,ghostTouch:false,materials:[]};
 assert.equal(resolveDamagePackets(shadow,[{type:'slashing',amount:20}],{mode:'personal',type:'personal antithesis',amount:3},magicalSource).total,18);
 assert.equal(resolveDamagePackets(shadow,[{type:'slashing',amount:20}],undefined,magicalSource).total,15);
+
+import {drinkChaliceRequest,chaliceCanDrain,expireChaliceTempHp} from '../src/lib/rules/integration/thaumaturgeActions';
+for(const level of [1,2,3]){
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',level),subclassName:'Chalice Implement',primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none',selectedFeats:[],attachCompanion:false});
+ const actor:Combatant={...initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,conditions:[],tempHp:0,maxHp:50,currentHp:10};
+ assert.equal(actor.thaumaturgeImplement,'chalice');
+ const ally:Combatant={...actor,id:'chalice-ally',name:'Chalice ally',className:'Fighter',x:actor.x+1,voidHealing:true};
+ const geometry={encounter:speedEncounter,tileMap:speedTiles,strike:{encounter:speedEncounter,tileMap:speedTiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+ const initial=initialCombatantSnapshot([actor,ally]);
+ const sip=dispatchCombatAction(initial,drinkChaliceRequest('sip-'+level,actor.id,ally.id,'sip'),0,geometry,{next:()=>0.5});
+ assert.equal(sip.route.route,'resolver');
+ assert.equal(sip.snapshot.state[0].actionsRemaining,2);
+ assert.equal(sip.snapshot.state[1].tempHp,3);
+ assert.equal(sip.snapshot.state[1].currentHp,10);
+ const repeat=previewBasicAction(sip.snapshot,drinkChaliceRequest('repeat-sip',actor.id,ally.id,'sip'),geometry);
+ assert.ok(repeat.route==='resolver'&&!repeat.result.allowed);
+ const afterAlly=expireChaliceTempHp(sip.snapshot.state[1],new Set([ally.id]));
+ assert.equal(afterAlly.tempHp,3);
+ const afterFirstEnd=expireChaliceTempHp(afterAlly,new Set([actor.id]));
+ assert.equal(afterFirstEnd.tempHp,3);
+ assert.equal(expireChaliceTempHp(afterFirstEnd,new Set([actor.id])).tempHp,0);
+ const drain=dispatchCombatAction(initial,drinkChaliceRequest('drain-'+level,actor.id,ally.id,'drain'),0,geometry,{next:()=>0.5});
+ assert.equal(drain.snapshot.state[1].currentHp,10+3*level);
+ assert.equal(drain.snapshot.state[0].chaliceDrained,true);
+ const spent=drain.snapshot.state[0];
+ assert.equal(chaliceCanDrain(spent,100),false);
+ assert.equal(chaliceCanDrain(spent,101),true);
+ const nextGeometry={...geometry,strike:{...geometry.strike,round:2}};
+ const second=dispatchCombatAction(initialCombatantSnapshot([{...spent,actionsRemaining:3},ally]),drinkChaliceRequest('sip-drained',actor.id,actor.id,'sip'),0,nextGeometry,{next:()=>0.5});
+ assert.equal(second.snapshot.state[0].tempHp,3);
+ assert.equal(chaliceCanDrain(second.snapshot.state[0],101),false);
+ assert.equal(chaliceCanDrain(second.snapshot.state[0],102),true);
+ const stowed=previewBasicAction(initialCombatantSnapshot([{...actor,heldWeaponHands:{}},ally]),drinkChaliceRequest('stowed',actor.id,ally.id,'sip'),geometry);
+ assert.ok(stowed.route==='resolver'&&!stowed.result.allowed);
+ const sick=previewBasicAction(initialCombatantSnapshot([actor,{...ally,conditions:[{name:'Sickened',value:1}]}]),drinkChaliceRequest('sick',actor.id,ally.id,'drain'),geometry);
+ assert.ok(sick.route==='resolver'&&!sick.result.allowed);
+}
+console.log('Chalice: remastered sip, drain, void healing, source-clock expiry, frequency, and refill fixtures passed.');

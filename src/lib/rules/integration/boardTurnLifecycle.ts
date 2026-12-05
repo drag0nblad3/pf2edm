@@ -1,3 +1,4 @@
+import {expireChaliceTempHp} from './thaumaturgeActions';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
@@ -224,6 +225,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       return startTick.combatants.map(c=>{
+        c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
