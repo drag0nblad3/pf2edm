@@ -1,0 +1,237 @@
+import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
+import assert from 'node:assert/strict';
+import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
+import {getEffectiveAC,getEffectiveAttackBonus,resolveEffectSave,resolveEffectiveSave,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,tickConditionDurations} from '../src/lib/combatEngine';
+import {snaggingStrikeRequest,updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
+import {tickConditionDurations as tickSnaggingFixture} from '../src/lib/rules/combat/conditionState';
+import { sword, hero, enemy, encounter, tileMap, geometry, preview, attack, unsupported, foe, scope } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { outcomeGeometry, grant, firstWeapon, secondWeapon, dual, armoredEnemy, twin, bow } from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-actions.cases';
+
+
+ // Assisting Shot's scope is native Strike rolls, not legacy/spell/skill attacks.
+ import {assistingShotRequest} from '../src/lib/rules/integration/basicCombatActions';
+ const assistBow={...sword,id:'assist-bow',name:'Bow',isRanged:true,rangeIncrementFt:30,traits:[],attackBonus:15};
+ const assistHero={...hero,level:2,attacksThisTurn:1,feats:[{...exactFeat,id:'assist',name:'Assisting Shot',level:2}],weapons:[assistBow]};
+ const assistAlly={...hero,id:'ally',x:0,y:1};
+ for(const nat of [1,10,20]){
+   const fixture=initialCombatantSnapshot([assistHero,exactEnemy,assistAlly]);
+   let rolls=0;
+   const result=dispatchCombatAction(fixture,assistingShotRequest('assist-'+nat,'hero','enemy',assistBow.id),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+   assert.equal(result.snapshot.state[0].actionsRemaining,2);
+   assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+   const mark=result.snapshot.state[1].conditions.find(c=>c.name==='Assisting Shot');
+   assert.equal(mark?.value??0,nat===1?0:nat===20?2:1);
+   if(!mark)continue;
+   assert.equal(tickSnaggingFixture(result.snapshot.state,['hero'],'start').combatants[1].conditions.some(c=>c.name==='Assisting Shot'),false);
+   const own=dispatchCombatAction(result.snapshot,strikeRequest('assist-own-'+nat,'hero','enemy',assistBow.id),result.snapshot.revision,geometry,{next:()=>0});
+   assert.ok(own.route.route==='resolver'&&own.route.result.status==='completed');
+   assert.equal(own.snapshot.state[1].conditions.some(c=>c.name==='Assisting Shot'),true);
+   const allyGeometry={...geometry,strike:{...geometry.strike,turnOwnerId:'ally'}};
+   const ally=dispatchCombatAction(own.snapshot,strikeRequest('assist-ally-'+nat,'ally','enemy','sword'),own.snapshot.revision,allyGeometry,{next:()=>0});
+   assert.ok(ally.route.route==='resolver'&&ally.route.result.status==='completed',JSON.stringify(ally.route));
+   assert.equal(ally.snapshot.state[1].conditions.some(c=>c.name==='Assisting Shot'),false);
+   const check=ally.snapshot.receipts[ally.snapshot.receipts.length-1]?.events.find(e=>e.type==='check.before'&&e.data.kind==='attack');
+   assert.equal(check?.data.bonus,sword.attackBonus+mark.value!);
+ }
+ for(const patch of [{attacksThisTurn:0},{feats:[]},{weapons:[{...assistBow,isRanged:false}]}]){
+   const preview=previewBasicAction(initialCombatantSnapshot([{...assistHero,...patch},exactEnemy]),assistingShotRequest('assist-invalid','hero','enemy',assistBow.id),geometry);
+   assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+ }
+ console.log('Assisting Shot: Press, success/critical bonus, self exclusion, consumption and expiry.');
+
+ // Combat Grab uses the same attack roll for damage and its hold; the source's
+ // free hand is reserved until the exact hold ends.
+ import {combatGrabRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {availableHands as grabAvailableHands,equipWeapon as grabEquipWeapon} from '../src/lib/playerRules';
+ const grabHero={...hero,level:2,attacksThisTurn:1,freeHands:1,heldWeaponHands:{sword:1},feats:[{...exactFeat,id:'combat-grab',name:'Combat Grab',level:2}]};
+ for(const nat of [1,10,20]){
+   const fixture=initialCombatantSnapshot([grabHero,exactEnemy]);
+   let rolls=0;
+   const result=dispatchCombatAction(fixture,combatGrabRequest('combat-grab-'+nat,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+   assert.equal(result.snapshot.state[0].actionsRemaining,2);
+   assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+   const hold=result.snapshot.state[1].conditions.find(c=>c.combatGrabHold);
+   assert.equal(!!hold,nat!==1);
+   assert.equal(grabAvailableHands(result.snapshot.state[0]),nat===1?1:0);
+   if(!hold)continue;
+   assert.equal(hold.name,'Grabbed');
+   assert.equal(hold.sourceId,'hero');
+   assert.equal(grabEquipWeapon(result.snapshot.state[0],{...sword,id:'other'},true),null);
+   const end=tickSnaggingFixture(result.snapshot.state,['hero'],'end').combatants;
+   assert.equal(grabAvailableHands(end[0]),0);
+   const expired=tickSnaggingFixture(end,['hero'],'end').combatants;
+   assert.equal(grabAvailableHands(expired[0]),1);
+   assert.equal(expired[1].conditions.some(c=>c.combatGrabHold),false);
+   const escaped=updateSnaggingFixture(result.snapshot,s=>s.map(c=>c.id==='enemy'?{...c,conditions:c.conditions.filter(k=>!k.combatGrabHold)}:c));
+   assert.equal(grabAvailableHands(escaped.state[0]),1);
+   const separated=updateSnaggingFixture(result.snapshot,s=>s.map(c=>c.id==='hero'?{...c,x:5}:c));
+   assert.equal(grabAvailableHands(separated.state[0]),1);
+ }
+ for(const patch of [{attacksThisTurn:0},{feats:[]},{heldWeaponHands:{sword:2},freeHands:0}]){
+   const preview=previewBasicAction(initialCombatantSnapshot([{...grabHero,...patch},exactEnemy]),combatGrabRequest('grab-invalid','hero','enemy','sword'),geometry);
+   assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+ }
+ console.log('Combat Grab: Press, one Strike, source hold, reserved hand, expiry and Escape cleanup.');
+
+ // Brutish Shove and Dragging Strike: the common Press check and distinct
+ // failure rider; optional reposition is not part of this native slice.
+ import {fighterManeuverStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+ for(const mode of ['brutish','dragging'] as const){
+   const name=mode==='brutish'?'Brutish Shove':'Dragging Strike';
+   const pressHero={...hero,level:2,size:'Medium' as const,attacksThisTurn:1,heldWeaponHands:{sword:2},freeHands:0,feats:[{...exactFeat,name,level:2}],weapons:[{...sword,attackBonus:15}]};
+   for(const [nat,size,want] of [[1,'Medium',false],[3,'Medium',true],[3,'Large',true],[10,'Medium',true],[10,'Large',false],[20,'Medium',true]] as const){
+     const foe={...exactEnemy,size,conditions:[{name:'Off-Guard' as const,vsId:'unrelated'}]};
+     let rolls=0;
+     const result=dispatchCombatAction(initialCombatantSnapshot([pressHero,foe]),fighterManeuverStrikeRequest('press-'+mode+'-'+nat+'-'+size,'hero','enemy','sword',mode),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+     assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+     assert.equal(result.snapshot.state[0].actionsRemaining,2);
+     assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+     assert.equal(result.snapshot.state[1].conditions.some(c=>c.fighterPressOffGuard),want);
+     const expired=tickSnaggingFixture(result.snapshot.state,['hero'],'end').combatants;
+     assert.equal(expired[1].conditions.some(c=>c.fighterPressOffGuard),false);
+     assert.equal(expired[1].conditions.some(c=>c.vsId==='unrelated'),true);
+   }
+   for(const patch of [{attacksThisTurn:0},{feats:[]},...(mode==='brutish'?[{heldWeaponHands:{sword:1}}]:[])]){
+     const preview=previewBasicAction(initialCombatantSnapshot([{...pressHero,...patch},exactEnemy]),fighterManeuverStrikeRequest('press-invalid','hero','enemy','sword',mode),geometry);
+     assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+   }
+ }
+ console.log('Fighter Press strikes: size-gated hits, failure effects, grip requirement and independent expiry.');
+
+ // Combat Assessment offers one immediate free secret check and tracks
+ // immunity for the encounter; only the board consumes the offer.
+ import {combatAssessmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+ const assessmentHero={...hero,feats:[{...exactFeat,id:'assessment',name:'Combat Assessment'}],weapons:[{...sword,attackBonus:10}]};
+ for(const [nat,bonus] of [[1,undefined],[4,undefined],[10,0],[20,2]] as const){
+   let rolls=0;
+   const result=dispatchCombatAction(initialCombatantSnapshot([assessmentHero,exactEnemy]),combatAssessmentRequest('assessment-'+nat,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+   assert.equal(result.snapshot.state[0].actionsRemaining,2);
+   assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+   assert.equal(result.snapshot.state[0].combatAssessmentOffer?.bonus,bonus);
+   assert.equal(result.snapshot.state[1].combatAssessmentUsed,true);
+   const repeat=previewBasicAction(result.snapshot,combatAssessmentRequest('assessment-repeat','hero','enemy','sword'),geometry);
+   assert.ok(repeat.route==='resolver'&&!repeat.result.allowed);
+ }
+ console.log('Combat Assessment: one Strike, success/critical free check, encounter immunity.');
+
+ // Lightning Swap: player-selected equipment loadout, one paid Flourish, no
+ // MAP, reserved grapple hands and unsupported loadouts rejected.
+ import {lightningSwapRequest,lightningSwapChoices} from '../src/lib/rules/integration/equipmentActions';
+ const swapHero={...hero,level:2,freeHands:0,heldWeaponHands:{sword:2},feats:[{...exactFeat,id:'swap',name:'Lightning Swap',level:2}],weapons:[sword,{...sword,id:'knife',name:'Knife'},{...sword,id:'axe',name:'Axe'}]};
+ const swapInit=initialCombatantSnapshot([swapHero,exactEnemy]);
+ const swapChoice={kind:'swap' as const,weaponIds:['knife','axe'],shield:false};
+ assert.ok(lightningSwapChoices(swapHero).some(c=>c.selection.weaponIds.join(',')==='knife,axe'));
+ const swapped=dispatchCombatAction(swapInit,lightningSwapRequest('swap','hero',swapChoice),0,geometry,{next:()=>0.5});
+ assert.ok(swapped.route.route==='resolver'&&swapped.route.result.status==='completed',JSON.stringify(swapped.route));
+ assert.deepEqual(swapped.snapshot.state[0].heldWeaponHands,{knife:1,axe:1});
+ assert.equal(swapped.snapshot.state[0].actionsRemaining,2);
+ assert.equal(swapped.snapshot.state[0].attacksThisTurn,0);
+ assert.equal(swapped.snapshot.state[0].flourishUsed,true);
+ const swapRepeat=previewBasicAction(swapped.snapshot,lightningSwapRequest('swap-repeat','hero',{kind:'swap',weaponIds:['sword'],shield:false}),geometry);
+ assert.ok(swapRepeat.route==='resolver'&&!swapRepeat.result.allowed);
+ for(const bad of [{kind:'swap' as const,weaponIds:['knife','knife'],shield:false},{kind:'swap' as const,weaponIds:['missing'],shield:false},{kind:'swap' as const,weaponIds:['sword','knife'],shield:false}]){
+   const preview=previewBasicAction(swapInit,lightningSwapRequest('swap-invalid','hero',bad),geometry);
+   assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+ }
+ console.log('Lightning Swap: selected legal loadout, single action, Flourish and validation.');
+
+ // Devoted Guardian: a real Raise a Shield creates an immediate action
+ // opportunity, and the ward's AC is a normal circumstance modifier.
+ import {devotedGuardianRequest,shieldRequest as guardianShieldRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {getEffectiveAC as guardianAC} from '../src/lib/rules/combat/statistics';
+ const guardianActor={...hero,level:2,shieldHeld:true,shield:{name:'Tower Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},feats:[{...exactFeat,id:'devoted',name:'Devoted Guardian',level:2}]};
+ const guardianAlly={...hero,id:'ward',x:0,y:1};
+ const guardianInit=initialCombatantSnapshot([guardianActor,exactEnemy,guardianAlly]);
+ const wardRequest=devotedGuardianRequest('ward','hero','ward');
+ const wardBefore=previewBasicAction(guardianInit,wardRequest,geometry);
+ assert.ok(wardBefore.route==='resolver'&&!wardBefore.result.allowed);
+ const guardianRaised=dispatchCombatAction(guardianInit,guardianShieldRequest('guardian-raise','hero'),0,geometry,{next:()=>0.5});
+ assert.ok(guardianRaised.route.route==='resolver'&&guardianRaised.route.result.status==='completed');
+ assert.equal(guardianRaised.snapshot.state[0].lastRaiseShieldAction,true);
+ const warded=dispatchCombatAction(guardianRaised.snapshot,wardRequest,guardianRaised.snapshot.revision,geometry,{next:()=>0.5});
+ assert.ok(warded.route.route==='resolver'&&warded.route.result.status==='completed',JSON.stringify(warded.route));
+ assert.equal(warded.snapshot.state[0].actionsRemaining,1);
+ assert.equal(warded.snapshot.state[2].conditions.find(c=>c.name==='Devoted Guardian')?.value,2);
+ assert.equal(guardianAC(warded.snapshot.state[2],null,warded.snapshot.state,tileMap).ac,guardianAlly.ac+2);
+ const separatedWard=updateSnaggingFixture(warded.snapshot,s=>s.map(c=>c.id==='ward'?{...c,y:4}:c));
+ assert.equal(separatedWard.state[2].conditions.some(c=>c.name==='Devoted Guardian'),false);
+ const loweredWard=updateSnaggingFixture(warded.snapshot,s=>s.map(c=>c.id==='hero'?{...c,conditions:[]}:c));
+ assert.equal(loweredWard.state[2].conditions.some(c=>c.name==='Devoted Guardian'),false);
+ const interruptedWard=dispatchCombatAction(guardianRaised.snapshot,strikeRequest('guardian-interrupt','hero','enemy','sword'),guardianRaised.snapshot.revision,geometry,{next:()=>0});
+ const wardAfterOtherAction=previewBasicAction(interruptedWard.snapshot,wardRequest,geometry);
+ assert.ok(wardAfterOtherAction.route==='resolver'&&!wardAfterOtherAction.result.allowed);
+ console.log('Devoted Guardian: immediately after Raise, typed AC, adjacency and shield lifecycle.');
+
+ // Shield-grip mechanics derive weapon statistics from the currently held
+ // shield without changing its imported base profile.
+ import {fighterShieldGripRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {effectiveShieldHardness,effectiveShieldWeapon,availableHands as shieldGripHands,weaponReady as shieldGripReady} from '../src/lib/playerRules';
+ const shieldBoss={...sword,id:'boss',name:'Shield Boss',traits:[],damageDie:6};
+ const fighterShieldHero={...hero,heldWeaponHands:{},shieldHeld:true,freeHands:1,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},weapons:[shieldBoss],feats:[{...exactFeat,name:'Everstand Stance'},{...exactFeat,name:'Agile Shield Grip'}]};
+ const fighterShieldInit=initialCombatantSnapshot([fighterShieldHero,exactEnemy]);
+ assert.equal(shieldGripReady(fighterShieldHero,shieldBoss),true);
+ const stanceGrip=dispatchCombatAction(fighterShieldInit,fighterShieldGripRequest('everstand','hero',true),0,geometry,{next:()=>0.5});
+ assert.ok(stanceGrip.route.route==='resolver'&&stanceGrip.route.result.status==='completed',JSON.stringify(stanceGrip.route));
+ assert.equal(shieldGripHands(stanceGrip.snapshot.state[0]),0);
+ assert.equal(effectiveShieldHardness(stanceGrip.snapshot.state[0]),7);
+ assert.equal(effectiveShieldWeapon(stanceGrip.snapshot.state[0],shieldBoss).damageDie,8);
+ assert.equal(stanceGrip.snapshot.state[0].weapons[0].damageDie,6);
+ const brokenGrip=updateSnaggingFixture(stanceGrip.snapshot,s=>s.map(c=>c.id==='hero'?{...c,shield:{...fighterShieldHero.shield,currentHp:1}}:c));
+ assert.equal(effectiveShieldHardness(brokenGrip.state[0]),5);
+ assert.equal(shieldGripHands(brokenGrip.state[0]),1);
+ const agileGrip=dispatchCombatAction(fighterShieldInit,fighterShieldGripRequest('agile','hero',false),0,geometry,{next:()=>0.5});
+ assert.ok(agileGrip.route.route==='resolver'&&agileGrip.route.result.status==='completed',JSON.stringify(agileGrip.route));
+ const agileBoss=effectiveShieldWeapon(agileGrip.snapshot.state[0],shieldBoss);
+ assert.equal(agileBoss.damageDie,4);
+ assert.ok(agileBoss.traits.includes('agile'));
+ const normalGrip=dispatchCombatAction(agileGrip.snapshot,fighterShieldGripRequest('normal','hero',false),agileGrip.snapshot.revision,geometry,{next:()=>0.5});
+ assert.ok(normalGrip.route.route==='resolver'&&normalGrip.route.result.status==='completed');
+ assert.equal(effectiveShieldWeapon(normalGrip.snapshot.state[0],shieldBoss).damageDie,6);
+ console.log('Shield grip: hands, Hardness, damage dice, agile toggle and cleanup.');
+
+ // United Assault: distinct attributed sources, self exclusion, cap,
+ // normal damage on an empty history and shared Flourish expenditure.
+ import {unitedAssaultRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {unitedAssaultBonus} from '../src/lib/rules/integration/strikeDamage';
+ const unitedHero={...hero,level:2,feats:[{...exactFeat,name:'United Assault',level:2}]};
+ const unitedFoe={...exactEnemy,damageSourceIdsSinceTurnEnd:['hero','ally1','ally1','ally2','ally3','ally4','ally5']};
+ assert.equal(unitedAssaultBonus(unitedHero,unitedFoe),4);
+ assert.equal(unitedAssaultBonus(unitedHero,{damageSourceIdsSinceTurnEnd:['hero','ally1','ally1']}),1);
+ assert.equal(unitedAssaultBonus(unitedHero,exactEnemy),0);
+ const unitedInit=initialCombatantSnapshot([unitedHero,unitedFoe]);
+ const unitedResult=dispatchCombatAction(unitedInit,unitedAssaultRequest('united','hero','enemy','sword'),0,geometry,{next:()=>0.5});
+ assert.ok(unitedResult.route.route==='resolver'&&unitedResult.route.result.status==='completed',JSON.stringify(unitedResult.route));
+ assert.equal(unitedResult.snapshot.state[0].actionsRemaining,2);
+ assert.equal(unitedResult.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(unitedResult.snapshot.state[0].flourishUsed,true);
+ const unitedAgain=previewBasicAction(unitedResult.snapshot,unitedAssaultRequest('united-repeat','hero','enemy','sword'),geometry);
+ assert.ok(unitedAgain.route==='resolver'&&!unitedAgain.result.allowed);
+ console.log('United Assault: distinct sources, cap and Flourish.');
+
+ // Twin Feint: separate damage, sequential MAP, second-only Off-Guard.
+ {
+ const rogue={...dual,className:'Rogue',level:1,feats:[grant('Twin Feint')],attacksThisTurn:0,sneakAttackDice:1,sneakAttackDie:6,weapons:[{...firstWeapon,attackBonus:30},{...secondWeapon,attackBonus:30,traits:['finesse']}]};
+ const foe={...armoredEnemy,ac:15,currentHp:1000,maxHp:1000,conditions:[]};
+ const req=pairedActivityRequest('twin-feint','twin-feint',rogue.id,foe.id,['sword','other']);
+ const res=dispatchCombatAction(initialCombatantSnapshot([rogue,foe]),req,0,outcomeGeometry,new SeededRandom(42));
+ assert.ok(res.route.route==='resolver'&&res.route.result.status==='completed',JSON.stringify(res.route));
+ assert.equal(res.snapshot.state[0].actionsRemaining,1);
+ assert.equal(res.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(Boolean(res.snapshot.state[0].flourishUsed),false);
+ const checks=res.snapshot.receipts[0].events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+ assert.deepEqual(checks.map(e=>e.data.map),[0,1]);
+ assert.equal(Number(checks[1].data.ac),Number(checks[0].data.ac)-2);
+ const damage=res.snapshot.receipts[0].changes.filter(c=>c.type==='strike.damage');
+ assert.equal(damage.length,2);
+ const precision=(d:typeof damage[number])=>(d.data.packets as unknown as {precision?:number}[]).reduce((n,p)=>n+(p.precision??0),0);
+ assert.equal(precision(damage[0]),0);assert.ok(precision(damage[1])>0);
+ assert.equal(res.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),false);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...rogue,feats:[]},foe]),req,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([rogue,foe]),{...req,choices:{weaponIds:['sword','sword']}},0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+ console.log('Twin Feint: two actions, two independent Strikes, second-only Off-Guard and precision, no Flourish or persistent condition.');
+ }

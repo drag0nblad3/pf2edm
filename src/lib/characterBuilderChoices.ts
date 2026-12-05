@@ -1,0 +1,226 @@
+import { rogueRacketName } from './rules/integration/sneakAttack';
+import {
+  AttributeKey,
+  CharacterSheet,
+  ChampionBlessing,
+  CompanionKind,
+  CompanionProfile,
+  ConsumableItem,
+  ImportedFeat,
+  PfsFaction,
+  ProficiencyRank,
+  RangerTerrain,
+  SaveKey,
+  ShieldProfile,
+  SkillKey,
+  SpellEntry,
+  SpellcasterProfile,
+  WeaponAttack,
+  WeaponGroup,
+} from '../types/pf2e';
+import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
+import { ALL_SKILLS } from './pf2eRules';
+import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
+import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
+import { lookupCompendiumFeat, normalizeRulesName, listCompendiumSpells } from './pf2eRulesCompendium';
+import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
+import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
+import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily, ALCHEMIST_RESEARCH_FIELDS } from './alchemistClass';
+import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
+import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
+import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_CLASSES, psychicMind, psychicSubconscious, PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../data/characterBuilder/classes';
+import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
+
+import type { CharacterBuilderDraft } from './characterBuilderDraft';
+
+/** Recommended oracle signature spells: the first known non-cantrip of each rank. */
+export function defaultOracleSignatures(spells:readonly SpellEntry[],level:number):Record<number,string>{
+ const out:Record<number,string>={};
+ for(let rank=1;rank<=Math.ceil(level/2);rank++){const s=spells.find(x=>x.rank===rank&&!x.isCantrip);if(s)out[rank]=s.name;}
+ return out;
+}
+/** The alchemist's formula book: the research field's two formulas plus chosen ones, within budget.
+ * Alchemist Dedication: Alchemical Crafting's 4 common formulas plus 4 more (feats:CJMkxlxHiHZQYDCz). */
+export function alchemistFormulaBook(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'|'alchemistFormulas'>,dedication=false):string[]{
+ const field=draft.className==='Alchemist'?alchemistResearchField(draft.subclassName):undefined;
+ if(!field){
+  if(!dedication)return [];
+  const fallback=defaultFormulaBook('Bomber',1);
+  return [...new Set((draft.alchemistFormulas??[...fallback.field,...fallback.chosen]).map(formulaFamily))].slice(0,8);
+ }
+ const defaults=defaultFormulaBook(field,draft.level);
+ const chosen=(draft.alchemistFormulas??defaults.chosen).map(formulaFamily).filter(f=>!defaults.field.includes(f));
+ return [...new Set([...defaults.field,...chosen])].slice(0,defaults.field.length+formulaBookBudget(draft.level).chosen);
+}
+
+export const ROGUE_MASTERMIND_SKILLS=['arcana','nature','occultism','religion'] as const;
+export function rogueKeyAbilities(subclass:string):AttributeKey[]{
+ switch(rogueRacketName(subclass)){
+  case 'ruffian':return ['dex','str'];
+  case 'scoundrel':return ['dex','cha'];
+  case 'mastermind':return ['dex','int'];
+  default:return ['dex'];
+ }
+}
+export function builderKeyAbility(draft:CharacterBuilderDraft):AttributeKey{
+ return draft.className==='Rogue'&&!rogueKeyAbilities(draft.subclassName).includes(draft.keyAbility)?'dex':draft.keyAbility;
+}
+export function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]{
+ const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
+ const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+ let racketSkills:SkillKey[]=[];
+ if(cls.name==='Rogue')switch(rogueRacketName(draft.subclassName)){
+  case 'thief':racketSkills=['thievery'];break;
+  case 'ruffian':racketSkills=['intimidation'];break;
+  case 'scoundrel':racketSkills=['deception','diplomacy'];break;
+  case 'mastermind':racketSkills=['society',draft.rogueMastermindSkill&&ROGUE_MASTERMIND_SKILLS.includes(draft.rogueMastermindSkill)?draft.rogueMastermindSkill:'arcana'];break;
+ }
+ const order=druidOrder(cls.name,draft.subclassName);
+ const method=investigatorMethodologySkill(cls.name,draft.subclassName,draft.investigatorMethodologySkill);
+ return [...cls.autoSkills,...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
+}
+export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
+ return new Set(builderLockedSkillGrants(draft));
+}
+export function builderFreeSkillBudget(draft:CharacterBuilderDraft,int:number):number{
+ const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
+ if(cls.name!=='Rogue'){
+  const order=druidOrder(cls.name,draft.subclassName);
+  const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+  const duplicateOrderSkill=order&&(cls.autoSkills.includes(order.skill)||bg.trainedSkill===order.skill);
+  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+(duplicateOrderSkill?1:0)+(cls.name==='Investigator'?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
+ }
+ const grants=builderLockedSkillGrants(draft);
+ return Math.max(0,7+int+grants.length-new Set(grants).size);
+}
+export function rogueSkillRanksThrough(draft:CharacterBuilderDraft,throughLevel:number,lockedOverride?:ReadonlySet<SkillKey>,budgetOverride?:number):Record<SkillKey,ProficiencyRank>{
+ const ranks=Object.fromEntries(ALL_SKILLS.map(s=>[s.key,0])) as Record<SkillKey,ProficiencyRank>;
+ if(draft.className!=='Rogue')return ranks;
+ const locked=lockedOverride??builderLockedSkills(draft);
+ const free=[...new Set(draft.trainedSkills)].filter(s=>!locked.has(s)&&ALL_SKILLS.some(k=>k.key===s)).slice(0,budgetOverride??builderFreeSkillBudget(draft,computeDraftAttributes(draft).int));
+ for(const key of [...locked,...free])ranks[key]=2;
+ for(let level=2;level<=Math.min(20,draft.level,throughLevel);level++){
+  const key=draft.rogueSkillIncreases?.[level-2];
+  const cap=level>=15?8:level>=7?6:4;
+  if(key&&ALL_SKILLS.some(s=>s.key===key)&&ranks[key]<cap)ranks[key]=(ranks[key]+2) as ProficiencyRank;
+ }
+ return ranks;
+}
+/** The allocated Ranger class feat grants a young animal companion; the
+ * optional companion form is not an independent source of class benefits. */
+export function rangerAnimalCompanionGranted(draft:CharacterBuilderDraft):boolean{
+ if(draft.className!=='Ranger')return false;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return draft.selectedFeats.some((name,i)=>assigned.has(i)&&/^animal companion(?: \(ranger\))?$/i.test(name.trim()));
+}
+export function rangerFavoredTerrainGranted(draft:CharacterBuilderDraft):boolean{
+ if(draft.className!=='Ranger'||draft.level<2)return false;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return draft.selectedFeats.some((name,i)=>assigned.has(i)&&canonicalFeatName(name)==='favored terrain');
+}
+export const INITIAL_WARDEN_SPELLS = ['Gravity Weapon', 'Heal Companion', 'Magic Hide'] as const;
+export function rangerWardenChoiceCount(draft: CharacterBuilderDraft): number {
+  if (draft.className !== 'Ranger') return 0;
+  const assigned = auditClassFeatSlots(draft).assigned;
+  return Math.min(3, draft.selectedFeats.filter((name,index) => canonicalFeatName(name)==='initiate warden' && assigned.has(index)).length);
+}
+export function selectedRangerWardenSpells(draft: CharacterBuilderDraft): string[] {
+  return [...new Set(draft.rangerWardenSpells ?? [])].filter(name => INITIAL_WARDEN_SPELLS.some(spell=>spell===name)).slice(0,rangerWardenChoiceCount(draft));
+}
+
+export function resolveClassTradition(
+  cls: ClassOption,
+  subclassName: string
+): 'arcane' | 'divine' | 'occult' | 'primal' | undefined {
+  const bloodline = sorcererBloodline(cls.name, subclassName);
+  if (bloodline) return bloodline.tradition;
+  const sub = subclassName.toLowerCase();
+  if(cls.name==='Witch'){const patron=witchPatron(subclassName);if(patron)return patron.tradition;}
+  if (sub.includes('divine')) return 'divine';
+  if (sub.includes('primal')) return 'primal';
+  if (sub.includes('occult')) return 'occult';
+  if (sub.includes('arcane')) return 'arcane';
+  if (cls.name === 'Summoner') {
+    if (sub.includes('beast')) return 'primal';
+    if (sub.includes('angel')) return 'divine';
+    if (sub.includes('phantom')) return 'occult';
+    return 'arcane';
+  }
+  return cls.tradition;
+}
+
+/** Native suggested familiar library. The patron's free spell is granted separately. */
+export function recommendedWitchBook(subclass:string,level:number) {
+ const patron=witchPatron(subclass);
+ if(!patron)return undefined;
+ const pool=SPELL_POOL_BY_TRADITION[patron.tradition];
+ const pick=(rank:number,preferred:string[],count:number)=>{
+  const eligible=listCompendiumSpells(s=>s.r===rank&&!s.fo&&s.tr.includes(patron.tradition)&&(!s.ra||s.ra==='common')&&
+   !s.t.includes('hex')&&(rank!==1||s.n.toLowerCase()!==patron.spell.toLowerCase()));
+  const names=new Map(eligible.map(s=>[s.n.toLowerCase(),s.n]));
+  return [...new Set([...preferred.map(n=>names.get(n.toLowerCase())).filter((n):n is string=>!!n),...names.values()])].slice(0,count);
+ };
+ return {selectedCantrips:pick(0,pool.cantrips,10),selectedRank1Spells:pick(1,pool.rank1,5+(level>=2?2:0)),
+  selectedRank2Spells:level>=3?pick(2,pool.rank2,2):[]};
+}
+
+export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<AttributeKey, number> {
+  const mods: Record<AttributeKey, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+  const anc = BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
+
+  // Step 1: Ancestry
+  if (draft.useAlternateAncestryBoosts) {
+    for (const k of validAncestryBoosts(draft.ancestryFreeBoosts,[],2)) mods[k] += 1;
+  } else {
+    for (const k of anc.fixedBoosts) mods[k] += 1;
+    if (anc.flaw) mods[anc.flaw] -= 1;
+    for (const k of validAncestryBoosts(draft.ancestryFreeBoosts,anc.fixedBoosts,anc.freeBoosts)) mods[k] += 1;
+  }
+
+  // Step 2: Background (2 unique boosts)
+  mods[draft.backgroundFixedBoost] += 1;
+  if (draft.backgroundFreeBoost !== draft.backgroundFixedBoost) {
+    mods[draft.backgroundFreeBoost] += 1;
+  }
+
+  // Step 3: Class Key Ability
+  mods[builderKeyAbility(draft)] += 1;
+
+  // Step 4: 4 Free Level 1 Boosts (unique)
+  for (const k of Array.from(new Set(draft.freeBoostsLvl1)).slice(0, 4)) {
+    mods[k] = Math.min(4, mods[k] + 1);
+  }
+
+  // Step 5: Boosts at 5, 10, 15 and 20 (4 distinct each). A boost to an attribute already at +4 or more
+  // is a partial boost: two partial boosts make +1 (Player Core).
+  const partial: Record<AttributeKey, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+  const tiers: Array<[number, AttributeKey[] | undefined]> = [
+    [5, draft.freeBoostsLvl5],
+    [10, draft.freeBoostsLvl10 ?? draft.freeBoostsLvl5],
+    [15, draft.freeBoostsLvl15 ?? draft.freeBoostsLvl5],
+    [20, draft.freeBoostsLvl20 ?? draft.freeBoostsLvl5],
+  ];
+  for (const [tierLevel, picks] of tiers) {
+    if (draft.level < tierLevel) continue;
+    for (const k of Array.from(new Set(picks ?? [])).slice(0, 4)) {
+      if (mods[k] < 4) mods[k] += 1;
+      else if (++partial[k] % 2 === 0) mods[k] += 1;
+    }
+  }
+
+  return mods;
+}
+
+export function investigatorMethodologySkill(className:string,subclassName:string,choice?:CharacterBuilderDraft['investigatorMethodologySkill']):SkillKey|undefined {
+  if(className.toLowerCase()!=='investigator')return undefined;
+  switch(subclassName.toLowerCase()){
+    case 'empiricism': return choice&&(['arcana','crafting','occultism','society'] as string[]).includes(choice)?choice:'arcana';
+    case 'forensic medicine':return 'medicine';
+    case 'interrogation':return 'diplomacy';
+    case 'alchemical sciences':return 'crafting';
+    default:return undefined;
+  }
+}

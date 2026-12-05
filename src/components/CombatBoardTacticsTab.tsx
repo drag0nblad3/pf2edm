@@ -1,0 +1,234 @@
+import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
+import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
+import {
+  ChevronDown,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Flame,
+  Footprints,
+  Gavel,
+  Heart,
+  Layers,
+  LocateFixed,
+  Minus,
+  Plus,
+  RotateCcw,
+  ScrollText,
+  Shield,
+  Sparkles,
+  Swords,
+  Wind,
+  X,
+  Zap,
+  CheckCircle2,
+  AlertTriangle,
+} from 'lucide-react';
+import {
+  addOrUpdateCondition,
+  resolveRolledEffectSave,
+  buildTileMap,
+  cannotAct,
+  checkLineAndCover,
+  getAreaCoverBonus,
+  resolveCombatPerceptionDC,
+  getEffectiveSkill,
+  resolveCombatSkillCheck,
+  isOffGuardAgainst,
+  isShieldBroken,
+  statusBonus,
+  statusPenalty,
+  tickConditionDurations,
+  unseenStateFor,
+  computeReachableCells,
+  computeSquareLightLevel,
+  decideEnemyAction,
+  findOpenTileNear,
+  getBurstCells,
+  getConeCells,
+  getConditionValue,
+  getEffectiveAC,
+  getEffectiveAttackBonus,
+  getEffectiveSave,
+  resolveAthleticsDefenseDC,
+  getEmanationCells,
+  getLineCells,
+  getPf2eDistanceFt3D,
+  getTargetVisibilityState,
+  getTileElevationFt,
+  hasCondition,
+  initializeEncounterWithExploration,
+  isFlankedBy,
+  removeCondition,
+  tileKey,
+  occupiedSquareKeys,
+  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+} from '../lib/combatEngine';
+import {
+  dcBoundToModBound,
+  deduceBaseTargetFromRoll,
+  deduceSaveModFromHiddenSave,
+  formatEnemyAcLabel,
+  formatEnemyHpStatus,
+  formatNumericBound,
+  getEnemyKnowledge,
+  getEnemyWoundStatus,
+  getRecallEscalationInfo,
+  mergeBound,
+  RecallSkillOption,
+  resolveOrganizedPlayRecallKnowledge,
+  updateCombatantsWithEnemyIntel,
+} from '../lib/enemyIntel';
+import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
+import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
+import {
+  buildCombatantInspect,
+  buildConsumableInspect,
+  buildFeatInspect,
+  buildSpellInspect,
+  buildWeaponInspect,
+  useInspect,
+} from './InspectOverlay';
+import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+
+export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
+  const { inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos } = context;
+  if(!activeCombatant)return null;
+  return (<>
+                        {/* TAB: Tactics, Secret Checks & Consumables */}
+                        {actionTab === 'tactics' && (
+                          <div className="space-y-2">
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {(
+                                [
+                                  {
+                                    key: 'recall',
+                                    label: (() => {
+                                      if (!selectedTarget || selectedTarget.side !== 'enemy') return 'Recall (1◆)';
+                                      const tIntel = getEnemyKnowledge(selectedTarget);
+                                      if (tIntel.rkFailedPcIds.includes(activeCombatant.id)) return 'Recall (Locked)';
+                                      const esc = getRecallEscalationInfo(tIntel);
+                                      if (esc.exhausted) return 'Recall (Maxed)';
+                                      return esc.adjustment > 0 ? `Recall (+${esc.adjustment} DC)` : 'Recall (1◆)';
+                                    })(),
+                                    needsEnemy: true,
+                                    secret: true,
+                                    onClick: () => handleSecretCombatCheck('recall'),
+                                  },
+                                  { key: 'hide', label: 'Hide (Secret)', needsEnemy: false, secret: true, onClick: () => handleSecretCombatCheck('hide') },
+                                  { key: 'seek', label: 'Seek (Secret)', needsEnemy: false, secret: false, onClick: () => handleSecretCombatCheck('seek') },
+                                  {
+                                    key: 'demoralize',
+                                    label:
+                                      selectedTarget?.side === 'enemy' && activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id)
+                                        ? 'Demoralize (Imm.)'
+                                        : 'Demoralize (1◆)',
+                                    needsEnemy: true,
+                                    secret: false,
+                                    onClick: () => handleTacticalSkill('demoralize'),
+                                  },
+                                  { key: 'trip', label: 'Trip (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('trip') },
+                                  { key: 'shove', label: 'Shove (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('shove') },
+                                  { key: 'reposition', label:'Reposition (1◆)',needsEnemy:false,secret:false,onClick:()=>handleTacticalSkill('reposition') },
+                                  { key: 'grapple', label: 'Grapple (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('grapple') },
+                                  { key: 'disarm', label: 'Disarm (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('disarm') },
+                                  { key: 'feint', label: 'Feint (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('feint') },
+                                  ...(ownsOverextendingFeint(activeCombatant)?[{key:'overextending_feint' as const,label:'Overextending Feint (1◆)',needsEnemy:true,secret:false,onClick:()=>handleTacticalSkill('feint',undefined,true)}]:[]),
+                                  { key: 'aid', label: 'Aid Ally (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('aid') },
+                                  { key: 'take_cover', label: 'Take Cover (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('take_cover') },
+                                  ...(hasCondition(activeCombatant, 'Grabbed') ||
+                                  hasCondition(activeCombatant, 'Restrained') ||
+                                  hasCondition(activeCombatant, 'Immobilized')
+                                    ? [{ key: 'escape' as const, label: 'Escape (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('escape') }]
+                                    : []),
+                                  ...(hasCondition(activeCombatant, 'Disarmed')
+                                    ? [{ key: 'regrip' as const, label: 'Regrip (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('regrip') }]
+                                    : []),
+                                ] as const
+                              ).map((act) => {
+                                const info = tacticalSkillInfos[act.key];
+                                const recallBlocked =
+                                  act.key === 'recall' &&
+                                  selectedTarget?.side === 'enemy' &&
+                                  (getRecallEscalationInfo(getEnemyKnowledge(selectedTarget)).exhausted ||
+                                    getEnemyKnowledge(selectedTarget).rkFailedPcIds.includes(activeCombatant.id));
+                                const demoralizeImmune =
+                                  act.key === 'demoralize' &&
+                                  selectedTarget?.side === 'enemy' &&
+                                  Boolean(activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id));
+                                return (
+                                  <button
+                                    key={act.key}
+                                    type="button"
+                                    {...longPressProps(() => ({
+                                      title: info.title,
+                                      subtitle: info.subtitle,
+                                      accent: act.secret ? 'gold' : 'purple',
+                                      sections: [{ heading: 'PF2e Tactical Action', body: info.body }],
+                                    }))}
+                                    disabled={
+                                      activeActionsRemaining < 1 ||
+                                      recallBlocked ||
+                                      demoralizeImmune ||
+                                      (act.needsEnemy && (!selectedTarget || selectedTarget.side !== 'enemy'))
+                                    }
+                                    onClick={act.onClick}
+                                    className={`px-2 py-1.5 min-h-[38px] rounded-lg border text-xs font-medium flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer ${
+                                      act.key === 'recall'
+                                        ? 'bg-[#D4A24C]/15 border-[#D4A24C]/40 text-[#E5B85C]'
+                                        : 'bg-[#11141B] border-white/10 text-[#F3F4F6]'
+                                    }`}
+                                  >
+                                    {act.secret && <EyeOff className="w-3 h-3 text-[#E5B85C] shrink-0" />}
+                                    <span className="truncate">{act.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {ownsBardFeat(activeCombatant,'Versatile Performance')&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
+
+                            {(['athletics','acrobatics','deception','intimidation'] as const).map(skill=>{
+                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              if(total===undefined)return null;
+                              const held=hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')||hasCondition(activeCombatant,'Immobilized');
+                              const kinds=skill==='athletics'?(['trip','shove','reposition','grapple','disarm',...(held?['escape' as const]:[])] as const):skill==='acrobatics'?(held?['escape' as const]:[]):skill==='deception'?['feint' as const]:['demoralize' as const];
+                              return kinds.length>0?<div key={skill} className="space-y-1"><div className="text-[10px] text-[#E5B85C] font-semibold">Assurance · {skill} {total}</div><div className="grid grid-cols-2 gap-1">{kinds.map(kind=><button key={kind} type="button" disabled={!canPay(activeCombatant,1)||(kind==='escape'?activeCombatant.escapeLockedThisTurn:!selectedTarget||selectedTarget.defeated||kind!=='reposition'&&selectedTarget.side!=='enemy'||hasCondition(activeCombatant,'Restrained')||kind==='demoralize'&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill(kind,undefined,false,false,skill)} className="px-2 py-1.5 min-h-[34px] rounded border border-[#D4A24C]/45 text-xs text-[#E5B85C] capitalize disabled:opacity-40">{kind} · {total}</button>)}</div></div>:null;
+                            })}
+
+                            {AID_ASSURANCE_SKILLS.map(skill=>{
+                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              if(total===undefined)return null;
+                              return <button key={'aid-assurance-'+skill} type="button" disabled={!canPay(activeCombatant,1)||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||!selectedTarget||selectedTarget.id===activeCombatant.id||selectedTarget.side!=='pc'||selectedTarget.defeated||hasCondition(selectedTarget,'Dying')} onClick={()=>handleTacticalSkill('aid',undefined,false,false,skill)} className="px-2 py-1.5 min-h-[34px] rounded border border-[#D4A24C]/45 text-xs text-[#E5B85C] disabled:opacity-40">Prepare Aid · {skill} Assurance {total}</button>;
+                            })}
+                            {/* Consumables */}
+                            {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (
+                              <div className="space-y-1">
+                                <div className="text-[10px] font-semibold text-[#9CA3AF]">
+                                  Supplies &amp; Consumables (1◆ · hold to inspect)
+                                </div>
+                                {activeCombatant.consumables
+                                  .filter((i) => i.quantity > i.usedThisSession)
+                                  .map((item) => (
+                                    <button
+                                      key={item.id}
+                                      type="button"
+                                      {...longPressProps(() => buildConsumableInspect(item))}
+                                      disabled={activeActionsRemaining < 1}
+                                      onClick={() => handleUseConsumable(item.id)}
+                                      className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
+                                    >
+                                      <span className="inline-flex items-center gap-1.5 truncate">
+                                        <Heart className="w-3.5 h-3.5 shrink-0" />
+                                        <span className="truncate">{item.name}</span>
+                                      </span>
+                                      <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
+                                    </button>
+                                  ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+  </>);
+}
