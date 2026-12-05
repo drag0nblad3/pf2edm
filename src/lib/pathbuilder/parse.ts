@@ -1,3 +1,4 @@
+import { archiveHeritageSize } from '../../data/characterBuilder/ancestryArchive';
 import { esotericLore, selectedImplement, resolveImplementWeapon } from '../rules/integration/thaumaturge';
 import { ancestryStartingLanguages } from '../ancestryFeatSlots';
 import { PSYCHIC_MINDS, psychicMind } from '../../data/characterBuilder/classes';
@@ -463,7 +464,7 @@ export function parsePathbuilderJson(
     lastUpdatedAt: new Date().toISOString(),
     name: String(build.name ?? 'Unnamed Pathfinder'),
     ancestry,
-    size:normalizeCreatureSize(typeof build.size==='string'?build.size:undefined)??defaultAncestrySize(ancestry),
+    size:normalizeCreatureSize(typeof build.size==='string'?build.size:undefined)??archiveHeritageSize(ancestry,heritage)??defaultAncestrySize(ancestry),
     heritage,
     background: String(build.background ?? 'Field Commissioned'),
     className,

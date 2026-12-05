@@ -9,3 +9,7 @@ Source: bundled Foundry ancestry, heritage and ancestry-feature archive. The nat
 ## Regeneration and tests
 
 Run `bun scripts/build-ancestry-catalog.mjs` and `bun scripts/build-ancestry-natural-strikes.mjs` after a source refresh; both support `--check`. The ancestry workflow includes both checks and a builder probe for all 54 ancestries. No new full automation certification is claimed.
+
+## Fixed heritage passive projection
+
+98 heritage records: 12 size overrides, 5 land Speed overrides, 12 HP overrides, 28 fixed skill grants, 29 reviewed feat inventory grants, and 32 resistance rules. Existing resistance cases are migrated, not counted as newly implemented. Duplicate training substitutions are permitted only for reviewed cases. Sturdy Skeleton Diehard uses the existing acquisition authority; Littlehorn Minotaur modifies its base horns. Granted feats are not automatically certified. Unmodeled choice requirements, secondary effects, special movement, gear resizing, and ancestry physiology remain review items. Regenerate with `bun scripts/build-heritage-passives.mjs`; CI checks the output.

@@ -54,12 +54,11 @@ export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,in
   if(name)rows.push({feat:'Gnome Obsession',name,skills:[],profRank,modifier:int+level+profRank});
   return rows;
 }
-export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[]){
+export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[],replaceableHeritage:readonly SkillKey[]=[]){
  const locked=new Set(base);
- // A duplicate fixed heritage training grant has no published substitute in
- // the supported heritage cohort; only explicit Lore replacements count.
- for(const s of heritage)locked.add(s);
+ // Only source-reviewed duplicate replacement grants increase the free budget.
  let replacements=0;
+ for(const s of heritage){if(locked.has(s)&&replaceableHeritage.includes(s))replacements++;else locked.add(s);}
  const fallbackFeats:AncestryBonusGrant[]=[];
  for(const lore of ancestryLoreGrants(feats,1,0))for(const skill of lore.skills){
    if(locked.has(skill))replacements++;else locked.add(skill);

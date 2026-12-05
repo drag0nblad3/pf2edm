@@ -1,3 +1,4 @@
+import { heritagePassive } from '../data/characterBuilder/ancestryArchive';
 import naturalStrikeArchive from '../data/characterBuilder/ancestryNaturalStrikes.json';
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
@@ -13,82 +14,28 @@ export function heritageMatches(ancestry:string,heritage:string,row:{ancestry:st
   return ancestryIdentity(heritage)===ancestryIdentity(row.heritage)&&
     (row.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(row.ancestry));
 }
-type ResistanceRow={heritage:string;ancestry:string|null;type:string;value:number|'half'|'half-min1';source:string};
-/** Reviewed unconditional Resistance elements in pinned heritages-001.jsonl.
- * Unknown selectors, choices, exceptions and predicates are deliberately omitted. */
-const resistanceRows:readonly ResistanceRow[]=[
-  {"heritage":"Arctic Elf","ancestry":"Elf","type":"cold","value":"half-min1","source":"heritages:1dYDucCIaZpCJqBc"},
-  {"heritage":"Benthic Azarketi","ancestry":"Azarketi","type":"cold","value":"half","source":"heritages:HFHSh2RWuxa4GhhQ"},
-  {"heritage":"Charhide Goblin","ancestry":"Goblin","type":"fire","value":"half-min1","source":"heritages:32oX6hHUY6K8N70Q"},
-  {"heritage":"Deny the Firstborn Pursuit","ancestry":"Yaksha","type":"mental","value":"half-min1","source":"heritages:AWLcCe69nzxZzWQc"},
-  {"heritage":"Desert Elf","ancestry":"Elf","type":"fire","value":"half-min1","source":"heritages:kiKxnKd7Dfegk9dM"},
-  {"heritage":"Forge Dwarf","ancestry":"Dwarf","type":"fire","value":"half-min1","source":"heritages:5CqsBKCZuGON53Hk"},
-  {"heritage":"Frozen Wind Kitsune","ancestry":"Kitsune","type":"cold","value":"half-min1","source":"heritages:kHT9dFJt5yTjeYoB"},
-  {"heritage":"Ghost Poppet","ancestry":"Poppet","type":"void","value":"half-min1","source":"heritages:Je15UGsLWYaaGJSW"},
-  {"heritage":"Glacier Cavern Minotaur","ancestry":"Minotaur","type":"cold","value":"half-min1","source":"heritages:jP9ORt0jgY5VHyD3"},
-  {"heritage":"Grave Orc","ancestry":"Orc","type":"void","value":"half-min1","source":"heritages:VvEAFoxuddYNBmNc"},
-  {"heritage":"Inured Azarketi","ancestry":"Azarketi","type":"poison","value":"half-min1","source":"heritages:7ZDCShtRg5QZggrU"},
-  {"heritage":"Koblak Bugbear","ancestry":"Bugbear","type":"void","value":"half-min1","source":"heritages:H16ph8CHJG0fpyqA"},
-  {"heritage":"Mountaineer Samsaran","ancestry":"Samsaran","type":"cold","value":"half-min1","source":"heritages:IZqIVO1IOK3fAp30"},
-  {"heritage":"Naari","ancestry":null,"type":"fire","value":"half-min1","source":"heritages:Svk2CHwvurK1QQhD"},
-  {"heritage":"Reef Merfolk","ancestry":"Merfolk","type":"poison","value":"half-min1","source":"heritages:Q5NrFWKDMCoVn9qR"},
-  {"heritage":"Sandstrider Lizardfolk","ancestry":"Lizardfolk","type":"fire","value":"half-min1","source":"heritages:6xxXtgj3fcCi53lt"},
-  {"heritage":"Shapewrought Fleshwarp","ancestry":"Fleshwarp","type":"mental","value":"half-min1","source":"heritages:uxtcKTkD62SmrUoh"},
-  {"heritage":"Smokeworker Hobgoblin","ancestry":"Hobgoblin","type":"fire","value":"half-min1","source":"heritages:n2eJEjA8pnOMiuCm"},
-  {"heritage":"Snow Goblin","ancestry":"Goblin","type":"cold","value":"half-min1","source":"heritages:gQyPU441J3rGt8mD"},
-  {"heritage":"Snow Rat","ancestry":"Ratfolk","type":"cold","value":"half-min1","source":"heritages:7lFPhRMAFXQsXUP2"},
-  {"heritage":"Stormtossed Tengu","ancestry":"Tengu","type":"electricity","value":"half-min1","source":"heritages:7vHLPleFpSqKAjWG"},
-  {"heritage":"Strong-Blooded Dwarf","ancestry":"Dwarf","type":"poison","value":"half-min1","source":"heritages:UV2sABrTC5teOXTE"},
-  {"heritage":"Talos","ancestry":null,"type":"electricity","value":"half-min1","source":"heritages:Ga7UEU186pjq7LBD"},
-  {"heritage":"Thickcoat Shoony","ancestry":"Shoony","type":"cold","value":"half-min1","source":"heritages:MhXHEh7utEfxBwmc"},
-  {"heritage":"Venom-Resistant Vishkanya","ancestry":"Vishkanya","type":"poison","value":"half-min1","source":"heritages:OBxrlZKg0IC5n238"},
-  {"heritage":"Venomshield Nagaji","ancestry":"Nagaji","type":"poison","value":"half-min1","source":"heritages:2jsWmnKtidCTpaQV"},
-  {"heritage":"Virtuous Tanuki","ancestry":"Tanuki","type":"poison","value":"half-min1","source":"heritages:JtrZ2TcPXP1uIcmd"},
-  {"heritage":"Vivacious Gnome","ancestry":"Gnome","type":"void","value":"half-min1","source":"heritages:ViKRoVgog172r163"},
-  {"heritage":"Wikkawak Bugbear","ancestry":"Bugbear","type":"cold","value":"half-min1","source":"heritages:dIou0yyQtW95xWzP"},
-  {"heritage":"Winter Catfolk","ancestry":"Catfolk","type":"cold","value":"half-min1","source":"heritages:6dMd4JG0ndrObEUj"},
-  {"heritage":"Winter Kholo","ancestry":"Kholo","type":"cold","value":"half-min1","source":"heritages:hwRWx3hWx8ahBdz0"},
-  {"heritage":"Wintertouched Human","ancestry":"Human","type":"cold","value":"half-min1","source":"heritages:KO33MNyY9VqNQmbZ"},
-];
+/** Structured archive projection; unknown/conditional effects stay manual. */
 export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'>):NonNullable<Combatant['resistances']>{
-  if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return [];
-  const byType=new Map<string,number>();
-  for(const row of resistanceRows){
-    if(!heritageMatches(pc.ancestry,pc.heritage,row))continue;
-    const value=typeof row.value==='number'?row.value:Math.max(row.value==='half-min1'?1:0,Math.floor(pc.level/2));
-    if(value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
-  }
-  return [...byType].map(([type,value])=>({type,value}));
+ if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return [];
+ const byType=new Map<string,number>();
+ for(const row of heritagePassive(pc.ancestry,pc.heritage)?.resistances??[]){
+  const value=typeof row.value==='number'?row.value:Math.max(row.value==='half-min1'?1:0,Math.floor(pc.level/2));
+  if(value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
+ }
+ return [...byType].map(([type,value])=>({type,value}));
 }
-
-/** Source-backed ancestry HP overrides, fixed skill/feat grants, and natural
- * Strikes for currently selectable native heritages. The grants are inventory
- * records; a feat without a verified runtime implementation stays manual. */
-const hpRows=[
-  {ancestry:'Goblin',heritage:'Unbreakable Goblin',hp:10},
-  {ancestry:'Orc',heritage:'Hold-Scarred Orc',hp:12},
-  {ancestry:'Leshy',heritage:'Root Leshy',hp:10},
-  {ancestry:'Kobold',heritage:'Dragonscaled Kobold',hp:10},
-];
 export function heritageAncestryHp(ancestry:string,heritage:string,fallback:number):number{
-  return hpRows.find(r=>heritageMatches(ancestry,heritage,r))?.hp??fallback;
+ const hp=heritagePassive(ancestry,heritage)?.hp;
+ return hp?.mode==='override'?hp.value:hp?.mode==='upgrade'?Math.max(fallback,hp.value):fallback;
 }
-const grantRows=[
-  {ancestry:'Orc',heritage:'Hold-Scarred Orc',feat:'Diehard'},
-  {ancestry:'Catfolk',heritage:'Nine Lives Catfolk',feat:'Diehard'},
-  {ancestry:'Orc',heritage:'Battle-Ready Orc',feat:'Intimidating Glare'},
-  // Pinned heritage 5A1wMPdzN1OWE4cY grants this even without prerequisites.
-  {ancestry:'Kobold',heritage:'Caveclimber Kobold',feat:'Combat Climber'},
-];
 export function fixedHeritageFeats(ancestry:string,heritage:string):string[]{
-  return grantRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>r.feat);
+ return [...new Set(heritagePassive(ancestry,heritage)?.feats??[])];
 }
-const skillRows:readonly {ancestry:string;heritage:string;skill:SkillKey}[]=[
-  {ancestry:'Orc',heritage:'Battle-Ready Orc',skill:'intimidation'},
-  {ancestry:'Orc',heritage:'Winter Orc',skill:'survival'},
-];
 export function fixedHeritageSkills(ancestry:string,heritage:string):SkillKey[]{
-  return skillRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>r.skill);
+ return (heritagePassive(ancestry,heritage)?.skills??[]).map(r=>r.skill);
+}
+export function replaceableHeritageSkills(ancestry:string,heritage:string):SkillKey[]{
+ return (heritagePassive(ancestry,heritage)?.skills??[]).filter(r=>r.replacement).map(r=>r.skill);
 }
 interface NaturalStrikeRow {sourceId:string;ancestry:string|null;heritage:string|null;id:string;name:string;type:string;die:number;group:'brawling'|'dart';traits:string[];range?:number;excludeHeritage?:string}
 const naturalRows=naturalStrikeArchive as NaturalStrikeRow[];
@@ -98,11 +45,12 @@ export function heritageNaturalWeapons(ancestry:string,heritage:string,level:num
  return naturalRows.filter(r=>(r.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(r.ancestry))&&
   (r.heritage===null||ancestryIdentity(heritage)===ancestryIdentity(r.heritage))&&
   (!r.excludeHeritage||ancestryIdentity(heritage)!==ancestryIdentity(r.excludeHeritage))).map(r=>{
+    const littlehorn=ancestryIdentity(ancestry)==='minotaur'&&ancestryIdentity(heritage)==='littlehorn minotaur'&&r.sourceId==='ancestry-features:hUpYTsbLcBg4UcVp';
     const finesse=r.traits.includes('finesse'),attribute=r.range||finesse&&mods.dex>mods.str?'dex':'str';
     return {id:'ancestry-heritage-'+r.id,name:r.name,group:r.group,weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),
     attackAttribute:attribute,potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},
-    handsRequired:0,attackHands:0,damageDice:1,damageDie:r.die,damageBonus:(r.range?0:thief&&finesse?mods.dex:mods.str)+specialization,damageType:r.type,
-    propertyRunes:[],isRanged:!!r.range,rangeIncrementFt:r.range,reachFt:5,reload:0,loaded:true,traits:[...r.traits]};
+    handsRequired:0,attackHands:0,damageDice:1,damageDie:littlehorn?6:r.die,damageBonus:(r.range?0:thief&&finesse?mods.dex:mods.str)+specialization,damageType:r.type,
+    propertyRunes:[],isRanged:!!r.range,rangeIncrementFt:r.range,reachFt:5,reload:0,loaded:true,traits:littlehorn?[...r.traits,'agile']:[...r.traits]};
   });
 }
 
