@@ -46,6 +46,7 @@ export interface ImportedFeat {
     | 'brutish_shove'
     | 'combat_assessment'
     | 'lightning_swap'
+    | 'devoted_guardian'
     | 'dragging_strike'
     | 'snagging_strike'
     | 'lunge_strike'

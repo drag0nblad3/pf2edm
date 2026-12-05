@@ -41,6 +41,7 @@ export type ConditionName =
   | 'Disarmed'
   | 'Aided'
   | 'Assisting Shot'
+  | 'Devoted Guardian'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'
@@ -456,6 +457,8 @@ export interface Combatant {
   combatAssessmentOffer?: {id:string;targetId:string;bonus:number};
   /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
   combatAssessmentUsed?: boolean;
+  /** Last positively identified paid Raise a Shield action, not a reactive raise. */
+  lastRaiseShieldAction?: boolean;
   heldWeaponHands?:Record<string,number>;
   shieldHeld?:boolean;
   className?: string;

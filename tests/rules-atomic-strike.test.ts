@@ -1585,3 +1585,30 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
    assert.ok(preview.route==='resolver'&&!preview.result.allowed);
  }
  console.log('Lightning Swap: selected legal loadout, single action, Flourish and validation.');
+
+ // Devoted Guardian: a real Raise a Shield creates an immediate action
+ // opportunity, and the ward's AC is a normal circumstance modifier.
+ import {devotedGuardianRequest,shieldRequest as guardianShieldRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {getEffectiveAC as guardianAC} from '../src/lib/rules/combat/statistics';
+ const guardianActor={...hero,level:2,shieldHeld:true,shield:{name:'Tower Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},feats:[{...exactFeat,id:'devoted',name:'Devoted Guardian',level:2}]};
+ const guardianAlly={...hero,id:'ward',x:0,y:1};
+ const guardianInit=initialCombatantSnapshot([guardianActor,exactEnemy,guardianAlly]);
+ const wardRequest=devotedGuardianRequest('ward','hero','ward');
+ const wardBefore=previewBasicAction(guardianInit,wardRequest,geometry);
+ assert.ok(wardBefore.route==='resolver'&&!wardBefore.result.allowed);
+ const guardianRaised=dispatchCombatAction(guardianInit,guardianShieldRequest('guardian-raise','hero'),0,geometry,{next:()=>0.5});
+ assert.ok(guardianRaised.route.route==='resolver'&&guardianRaised.route.result.status==='completed');
+ assert.equal(guardianRaised.snapshot.state[0].lastRaiseShieldAction,true);
+ const warded=dispatchCombatAction(guardianRaised.snapshot,wardRequest,guardianRaised.snapshot.revision,geometry,{next:()=>0.5});
+ assert.ok(warded.route.route==='resolver'&&warded.route.result.status==='completed',JSON.stringify(warded.route));
+ assert.equal(warded.snapshot.state[0].actionsRemaining,1);
+ assert.equal(warded.snapshot.state[2].conditions.find(c=>c.name==='Devoted Guardian')?.value,2);
+ assert.equal(guardianAC(warded.snapshot.state[2],null,warded.snapshot.state,tileMap).ac,guardianAlly.ac+2);
+ const separatedWard=updateSnaggingFixture(warded.snapshot,s=>s.map(c=>c.id==='ward'?{...c,y:4}:c));
+ assert.equal(separatedWard.state[2].conditions.some(c=>c.name==='Devoted Guardian'),false);
+ const loweredWard=updateSnaggingFixture(warded.snapshot,s=>s.map(c=>c.id==='hero'?{...c,conditions:[]}:c));
+ assert.equal(loweredWard.state[2].conditions.some(c=>c.name==='Devoted Guardian'),false);
+ const interruptedWard=dispatchCombatAction(guardianRaised.snapshot,strikeRequest('guardian-interrupt','hero','enemy','sword'),guardianRaised.snapshot.revision,geometry,{next:()=>0});
+ const wardAfterOtherAction=previewBasicAction(interruptedWard.snapshot,wardRequest,geometry);
+ assert.ok(wardAfterOtherAction.route==='resolver'&&!wardAfterOtherAction.result.allowed);
+ console.log('Devoted Guardian: immediately after Raise, typed AC, adjacency and shield lifecycle.');

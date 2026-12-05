@@ -163,7 +163,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
-          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined};
+          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const nextCond = updated.side==='pc'?lowerFrightened(updated.conditions):fr===1?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(updated.conditions,{name:'Frightened',value:fr-1});
