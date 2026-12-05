@@ -19,12 +19,14 @@ interface RecallKnowledgeModalProps {
   combatants?: readonly Combatant[];
   freeCheck?: boolean;
   tellableAllies?: readonly Combatant[];
+  etudeOptions?:readonly {id:string;name:string}[];
   onCancel: () => void;
   onConfirm: (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
     skillOption: RecallSkillOption,
-    toldIds?: readonly string[]
+    toldIds?: readonly string[],
+    etudeCasterId?:string
   ) => void;
 }
 
@@ -37,6 +39,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   tellableAllies=[],
   onCancel,
   onConfirm,
+  etudeOptions=[],
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
@@ -55,6 +58,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
 
   const [primaryQuestion, setPrimaryQuestion] = useState<RecallQuestionKey>(defaultPrimary);
   const [bonusQuestion, setBonusQuestion] = useState<RecallQuestionKey | null>(defaultBonus);
+  const [etudeCasterId,setEtudeCasterId]=useState('');
   const [selectedSkillId, setSelectedSkillId] = useState<string>(skillOptions[0]?.id ?? '');
 
   const selectedSkill =
@@ -175,6 +179,11 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
                 </div>
               </div>
 
+              {etudeOptions.length>0&&<label className="block text-xs text-[#D1D5DB]">Loremaster’s Etude (free action + 1 Focus Point)
+                <select className="block w-full bg-[#11141B] border border-white/15 rounded px-3 py-2 mt-1" value={etudeCasterId} onChange={e=>setEtudeCasterId(e.target.value)}>
+                  <option value="">Do not use fortune</option>{etudeOptions.map(c=><option value={c.id} key={c.id}>{c.name} — roll twice, keep higher</option>)}
+                </select>
+              </label>}
               {/* 2. Primary Question Picker */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -274,7 +283,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           {!blocked && selectedSkill && (
             <button
               type="button"
-              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill,toldIds)}
+              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill,toldIds,etudeCasterId||undefined)}
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />

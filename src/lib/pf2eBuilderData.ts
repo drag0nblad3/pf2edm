@@ -32,10 +32,11 @@ import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLan
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
-import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 import type { WizardThesis } from '../types/pf2e';
 import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
+import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
@@ -127,6 +128,9 @@ export interface CharacterBuilderDraft {
   selectedRank1Spells: string[];
   selectedRank2Spells: string[];
   sorcererSignatureChoices?: Record<number, string>;
+  bardSignatureChoices?: Record<number,string>;
+  /** One additional muse for the level-2 Multifarious Muse selection. */
+  bardAdditionalMuse?:string;
   selectedRank3Spells: string[];
   selectedRank4Spells?: string[];
   selectedRank5Spells?: string[];
@@ -348,7 +352,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
     selectedCantrips: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.slice(0, 5) : [],
-    selectedRank1Spells: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
+    selectedRank1Spells: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
     selectedRank2Spells: spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.slice(0, 2) : [],
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
@@ -466,6 +470,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if((kind==='general'||kind==='ancestry')&&!assigned)continue;
     if(cls.name==='Wizard'&&kind==='class'&&!assigned)continue;
     if(cls.name==='Ranger'&&kind==='class'&&!assigned)continue;
+    if(cls.name==='Bard'&&kind==='class'&&!assigned)continue;
     if(order&&lvl<=3&&kind==='class'){
       const key=canonicalFeatName(name);
       // Fixed order grants cannot be purchased independently of membership.
@@ -487,6 +492,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       const grant=classifyImportedFeat(name,'Skill',1);
       feats.push({...grant,id:obsessionFeat.id+'-'+name.toLowerCase().replace(/ /g,'-'),extra:obsessionLore,slot:'Gnome Obsession grant'});
     }
+  }
+  const additionalMuse=cls.name==='Bard'?resolveAdditionalMuse(draft.subclassName,draft.bardAdditionalMuse,lvl,feats):undefined;
+  if(additionalMuse){
+    for(const name of subclassFeatGrants('Bard',additionalMuse))addFeat(name,'Feature',2,'Multifarious Muse grant');
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
@@ -765,16 +774,20 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
     const wizard = cls.name==='Wizard';
     const lowWizard = wizard && lvl<=3;
+    const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
     const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
       : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
       : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
     const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
     const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
-      : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length) : draft.selectedRank1Spells;
-    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : lowWizard ? wizardRank2 : draft.selectedRank2Spells;
+      : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length)
+      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell) : draft.selectedRank1Spells;
+    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : lowWizard ? wizardRank2
+      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : draft.selectedRank2Spells;
     const spells: SpellEntry[] = [
       ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
       ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
+      ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
       ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
       ...(maxRank >= 4 ? (draft.selectedRank4Spells ?? []).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
@@ -792,6 +805,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slotsUsed,
       spells,
       ...(bloodline && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.sorcererSignatureChoices) } : {}),
+      ...(cls.name==='Bard'&&lvl>=3?{signatureSpells:bardSignatureSpells(spells,lvl,draft.bardSignatureChoices)}:{}),
       ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames.slice(0,cantripMax)}:{}),
     });
   }
@@ -814,8 +828,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   };
   const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)
     ? wizardSchoolSpells[draft.subclassName] : undefined;
+  if(cls.name==='Bard') {
+    for(const grant of bardFocusGrants(draft.subclassName,lvl,feats,additionalMuse))
+      focusSpells.push(resolveSpellEntry(grant.name,grant.cantrip?0:1,'occult',lvl,true));
+  }
   const classFocusSpells = [
-    ...(cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.defaultFocusSpells ?? []),
+    ...(cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.name === 'Bard' ? [] : cls.defaultFocusSpells ?? []),
     // Conflux Spells: the hybrid study's conflux spell.
     ...(cls.name === 'Magus' && MAGUS_HYBRID_STUDIES[draft.subclassName] ? [MAGUS_HYBRID_STUDIES[draft.subclassName].conflux] : []),
   ];
@@ -957,6 +975,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(draft.subclassName ? [draft.subclassName] : []),
     ...(exploration?[exploration.orderName]:[]),
     ...(wizardThesis?[wizardThesis]:[]),
+    ...(additionalMuse?[additionalMuse]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
@@ -1002,12 +1021,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     saves,
     skills,
     lores: [...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
-      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],
+      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: focusPool,
-    focusPointsCurrent: focusPool,
+    focusPointsMax: cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
+    focusPointsCurrent: cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
     focusSpells,
     rituals: [],
     feats,

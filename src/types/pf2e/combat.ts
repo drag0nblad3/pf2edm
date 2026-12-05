@@ -26,6 +26,9 @@ export type ConditionName =
   | 'Hidden'
   | 'Blessed'
   | 'Courageous'
+  | 'Song of Strength'
+  | 'Uplifting Overture'
+  | 'Hymn of Healing'
   | 'Sure Strike'
   | 'Panache'
   | 'Raging'
@@ -118,6 +121,12 @@ export interface ConditionInstance {
   combatGrabHold?: boolean;
   /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
   fighterPressOffGuard?: boolean;
+  /** Martial Performance extends each composition casting at most once. */
+  compositionExtended?: true;
+  /** The specific skill chosen for Uplifting Overture's prepared Aid. */
+  aidSkill?: SkillKey;
+  hymnRoundsRemaining?:number;
+  hymnSustainedThisTurn?:boolean;
   /** Exact Giant Moray Eel hold strengthened by Pharyngeal Jaws. */
   pharyngealJaws?: true;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
@@ -360,6 +369,7 @@ export interface Combatant {
   maxHp: number;
   currentHp: number;
   tempHp: number;
+  hymnTempHpSourceId?:string;
   ac: number;
   speedFt: number;
   perception: number;
@@ -528,6 +538,8 @@ export interface Combatant {
   /** Spellstrike is expended until Recharge Spellstrike. */
   spellstrikeSpent?: boolean;
   flourishUsed?: boolean;
+  /** Cast a composition during this actor's current turn. */
+  compositionUsedThisTurn?: boolean;
   finisherUsed?: boolean;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
@@ -652,7 +664,7 @@ export interface PendingReaction {
   choices?:DefensiveReactionChoice[];
   /** Resume a paused attack before any d20 roll or action expenditure. */
   onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'counter_performance';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;

@@ -6,6 +6,9 @@ import { getEnemyKnowledge } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
 import { outwitSkillBonus,activeSkillStratagem } from '../../playerRules';
 import { resolveCombatSkillCheck } from './statistics';
+import { bardicLoreModifier } from '../integration/bardFeatures';
+import { stackModifiers } from '../resolution/modifiers';
+import { combatConditionCandidates } from '../integration/combatConditionModifiers';
 
 export interface RecallQuestionSpec {
   key: RecallQuestionKey;
@@ -140,6 +143,12 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     });
   }
 
+  const bardic=bardicLoreModifier(actor);
+  if(bardic!==undefined){
+    const mods=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
+    options.push({id:'lore:Bardic Lore',label:'Bardic Lore',modifier:bardic+mods.total,dcAdjustment:0,notes:'Any topic; standard DC'});
+  }
+
   // Check PC Lore skills for Specific (-5) or Unspecific (-2) matches against creature name/traits
   const nameLower = target.name.toLowerCase();
   const traitsLower = (target.traits ?? []).map((t) => t.toLowerCase());
@@ -156,7 +165,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
 
   for (const lore of actor.lores ?? []) {
     const cleanLore = lore.name.toLowerCase().replace(/\blore\b/g, '').trim();
-    if (!cleanLore) continue;
+    if (!cleanLore||cleanLore==='bardic') continue;
 
     // Specific Lore (-5 DC): directly names the creature, faction (e.g. Aspis), or exact creature trait
     const tokens = cleanLore.split(/\s+/).filter((t) => t.length >= 4);
@@ -223,10 +232,11 @@ export function resolveOrganizedPlayRecallKnowledge(
   target: Combatant,
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
-  skillOption: RecallSkillOption
+  skillOption: RecallSkillOption,
+  fortune=false
 ): RecallResolutionResult {
   const gm: { detail?: string; degree?: DegreeOfSuccess } = {};
-  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm);
+  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune);
   return { ...res, gmDetail: gm.detail, settledDegree: gm.degree };
 }
 
@@ -236,7 +246,8 @@ function resolveRecallKnowledgeInner(
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  gm: { detail?: string; degree?: DegreeOfSuccess }
+  gm: { detail?: string; degree?: DegreeOfSuccess },
+  fortune:boolean
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(currentIntel);
@@ -264,10 +275,10 @@ function resolveRecallKnowledgeInner(
 
   const baseDC = target.recallKnowledgeDC ?? 16;
   const effectiveDC = baseDC + esc.adjustment + skillOption.dcAdjustment;
-  const secretRoll = rollSecretCheck(skillOption.modifier, effectiveDC);
+  const secretRoll = rollSecretCheck(skillOption.modifier, effectiveDC,fortune);
   const { degree } = secretRoll;
   gm.degree=degree;
-  gm.detail = `${skillOption.label}: ${formatSecretRollText(secretRoll)}${
+  gm.detail = `${skillOption.label}${fortune?' (fortune: higher of two dice)':''}: ${formatSecretRollText(secretRoll)}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
   }`;
 

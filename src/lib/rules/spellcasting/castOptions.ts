@@ -1,11 +1,12 @@
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
-import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
+import { projectPolymathSpell } from './bardPolymath';
+import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot, ImportedFeat } from '../../../types/pf2e';
 import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import { resolveElementalToss } from './sorcererAcquisition';
-import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell } from './preparation';
+import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell, signatureMinimumRank } from './preparation';
 
 // ---------------------------------------------------------------------------
 // What can be cast right now
@@ -51,6 +52,7 @@ export interface CasterLike {
   playerSubclass?: string;
   playerSpecials?: string[];
   wizardThesis?: CharacterSheet['wizardThesis'];
+  feats?:ImportedFeat[];
   level: number;
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
@@ -66,7 +68,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
     const seenCantrips = new Set<string>();
-    const sc = ensurePreparedSlots(rawSc);
+    const sc = projectPolymathSpell(pc,ensurePreparedSlots(rawSc));
     const castableCantrips =
       isPreparedCaster(sc) && sc.preparedCantrips
         ? [...sc.preparedCantrips, ...(sc.curriculum?.cantripName && isCurriculumChoice(sc,0,sc.curriculum.cantripName) ? [sc.curriculum.cantripName] : [])].map((n) => findOrResolveSpell(sc, n, pc.level))
@@ -148,10 +150,14 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     // Spontaneous
     const signatures = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
     const allRanks = slotRanks(sc);
+    const seenSignatures=new Set<string>();
     for (const sp of rankedSpells(sc)) {
-      const isSig = signatures.has(normalizeRulesName(sp.name));
+      const name=normalizeRulesName(sp.name),isSig=signatures.has(name);
+      if(isSig&&seenSignatures.has(name))continue;
+      if(isSig)seenSignatures.add(name);
+      const minimum=isSig?signatureMinimumRank(sp):sp.rank;
       const ranks = allRanks
-        .filter((r) => (isSig ? r >= sp.rank : r === sp.rank))
+        .filter((r) => (isSig ? r >= minimum : r === sp.rank))
         .map((r) => ({ rank: r, free: freeSlots(sc, r) }));
       const firstFree = ranks.find((r) => r.free > 0);
       const defaultRank = firstFree?.rank ?? ranks[0]?.rank ?? sp.rank;
