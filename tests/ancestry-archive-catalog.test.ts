@@ -170,3 +170,19 @@ assert.equal(strikeDamageSource(ghostActor,claw,{targetTraits:['incorporeal'],ma
 assert.equal(strikeDamageSource(ghostActor,{...claw,potency:1},{targetTraits:['incorporeal']})?.ghostTouch,true);
 assert.equal(strikeDamageSource(ghostActor,claw,{targetTraits:['humanoid'],magicalLight:false})?.magical,false);
 console.log('Versatile choice acquisition and target-aware damage source passed');
+
+import {dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath,canDragonbloodBreath} from '../src/lib/rules/integration/dragonbloodBreath';
+const breathActor={...vampire,playerHeritage:'Dragonblood',voidHealing:false,versatileChoices:{exemplar:'cinder'},feats:[owned('Breath of the Dragon (Dragonblood)')],classDC:18,spellcasters:[],actionsRemaining:3,x:1,y:1,conditions:[]};
+const breathAlly={...vampire,id:'ally',x:2,y:1};
+const breathEnemy={...vampire,id:'enemy',side:'enemy' as const,x:3,y:1};
+const breathState=[breathActor,breathAlly,breathEnemy];
+const breath=planDragonbloodBreath(breathState,breathActor.id,breathActor.id,1,{x:4,y:1},encounter,new Map());
+assert.ok(breath);assert.equal(breath.spec.dc,18);assert.equal(breath.spec.damageType,'fire');assert.equal(breath.spec.dice,1);
+assert.ok(breath.targets.some(t=>t.id==='ally'));assert.ok(breath.targets.some(t=>t.id==='enemy'));assert.ok(!breath.targets.some(t=>t.id===breathActor.id));
+const afterBreath=spendDragonbloodBreath(breathState,breath,1,3)[0];assert.equal(afterBreath.actionsRemaining,1);assert.equal(afterBreath.dragonbloodBreathReadyRound,4);
+assert.equal(canDragonbloodBreath(afterBreath,3),false);assert.equal(canDragonbloodBreath(afterBreath,4),true);
+assert.equal(dragonbloodBreathSpec({...breathActor,level:5})?.dice,3);
+assert.equal(dragonbloodBreathSpec({...breathActor,versatileChoices:{exemplar:'brine'}})?.range,30);
+assert.equal(dragonbloodBreathSpec({...breathActor,versatileChoices:{}}),undefined);
+assert.equal(planDragonbloodBreath(breathState,breathActor.id,'ally',1,{x:4,y:1},encounter,new Map()),undefined);
+console.log('Dragonblood breath geometry, action payment, scaling and recharge passed');
