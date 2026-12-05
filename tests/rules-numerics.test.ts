@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { stackModifiers, proficiencyBonus, resolveDC } from '../src/lib/rules/resolution/modifiers';
+import { stackModifiers, proficiencyBonus, resolveDC, type NumericModifier, type NumericModifierAdjustment } from '../src/lib/rules/resolution/modifiers';
 import { resolveD20, resolveCheck, resolveFlatCheck, multipleAttackPenalty, checkDistribution, applyDegreeAdjustments, dieRollerFromRandom } from '../src/lib/rules/resolution/checks';
 import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents, scaleDamageRoll, resolveShieldBlock, maximumResistanceAssignment, groupSharedPoolDamage, splitDamageTransfer } from '../src/lib/rules/resolution/damage';
 const stack = stackModifiers([
@@ -17,6 +17,34 @@ assert.equal(stack.total, -6);
 assert.equal(stack.trace[0].suppressedBy, 'cover');
 assert.equal(stack.trace[3].suppressedBy, 'sickened');
 assert.equal(stack.trace[6].reason, 'inapplicable');
+// Scoped changes precede typed stacking and never mutate the source candidates.
+const baseCandidates: NumericModifier[]=[
+ {source:'first',type:'status',value:1},
+ {source:'second',type:'status',value:3},
+ {source:'penalty',type:'status',value:-2},
+ {source:'circ',type:'circumstance',value:-1},
+ {source:'inactive',type:'status',value:8,applicable:false},
+];
+const changes: NumericModifierAdjustment[]=[
+ {id:'add',priority:20,target:{source:'first'},mode:'add',value:3},
+ {id:'suppress',priority:50,target:{type:'circumstance',sign:'penalty'},mode:'suppress'},
+ {id:'inactive',priority:20,target:{source:'inactive'},mode:'override',value:99},
+ {id:'multiply',priority:10,target:{source:'first'},mode:'multiply',value:2},
+ {id:'later',priority:60,target:{source:'circ'},mode:'override',value:10},
+];
+const adjustedStack=stackModifiers(baseCandidates,changes);
+assert.equal(adjustedStack.total,3); // first +5 wins over second +3, penalty -2
+assert.equal(adjustedStack.trace[1].suppressedBy,'first');
+assert.equal(adjustedStack.trace[3].reason,'inapplicable');
+assert.deepEqual(adjustedStack.adjustmentTrace?.map(t=>t.id),['multiply','add','suppress']);
+assert.deepEqual(stackModifiers(baseCandidates,[...changes].reverse()),adjustedStack);
+assert.equal(baseCandidates[0].value,1);
+assert.equal(baseCandidates[3].applicable,undefined);
+assert.equal(stackModifiers(baseCandidates).total,0); // fresh action
+assert.equal(resolveCheck({baseModifier:0,dc:10,modifiers:baseCandidates,modifierAdjustments:changes},()=>7).degree,'success');
+assert.throws(()=>stackModifiers(baseCandidates,[changes[0],changes[0]]));
+assert.throws(()=>stackModifiers(baseCandidates,[{id:'overflow',priority:1,target:{all:true},mode:'multiply',value:Number.MAX_VALUE}]));
+assert.throws(()=>stackModifiers(baseCandidates,[{id:'malformed',priority:1,target:{} as never,mode:'suppress'}]));
 assert.equal(proficiencyBonus(7, 0), 0);
 assert.equal(proficiencyBonus(7, 4), 11);
 assert.equal(resolveDC(10, [{ source: 'clumsy', type: 'status', value: -2 }]).dc, 18);

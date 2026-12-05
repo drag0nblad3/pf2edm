@@ -1,5 +1,5 @@
 import type { DegreeOfSuccess } from '../../../types/pf2e';
-import { stackModifiers, type NumericModifier } from './modifiers';
+import { stackModifiers, type NumericModifier, type NumericModifierAdjustment } from './modifiers';
 
 const degrees: readonly DegreeOfSuccess[] = ['criticalFailure', 'failure', 'success', 'criticalSuccess'];
 /** Shared degree thresholds; the legacy entry point delegates here as well. */
@@ -68,6 +68,7 @@ export interface CheckInput extends D20Selection {
   baseModifier: number;
   dc: number;
   modifiers?: readonly NumericModifier[];
+  modifierAdjustments?: readonly NumericModifierAdjustment[];
   /** Caller/GM supplies the order of applicable degree effects; not a stacking policy. */
   degreeAdjustments?: readonly DegreeAdjustment[];
 }
@@ -87,7 +88,7 @@ export function applyDegreeAdjustments(initialDegree: DegreeOfSuccess, adjustmen
 
 function prepareCheck(input: CheckInput) {
   if (![input.baseModifier, input.dc].every(Number.isSafeInteger)) throw new RangeError('Invalid check input');
-  const modifiers = stackModifiers(input.modifiers ?? []);
+  const modifiers = stackModifiers(input.modifiers ?? [], input.modifierAdjustments);
   const modifier = input.baseModifier + modifiers.total;
   return { modifiers, modifier, ...prepareD20(input) };
 }
