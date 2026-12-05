@@ -221,3 +221,5 @@ import './foundry-compat-owned-choices.test';
 import './foundry-compat-progression.test';
 
 import './foundry-compat-grant-deletions.test';
+
+import './foundry-compat-grant-manifest.test';
