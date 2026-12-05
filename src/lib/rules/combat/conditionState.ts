@@ -9,7 +9,8 @@ import { mergePersistentCondition } from '../integration/persistentDamage';
 import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
 import { reduceCondition,type ConditionEffect } from '../effects/conditions';
 import { recoverActions } from '../resolution/resources';
-import { advanceDuration } from '../effects/durations';
+import { advanceDuration,advanceTurnSustainClock } from '../effects/durations';
+import {conditionSustainClock,writeConditionSustainClock} from '../integration/combatSustain';
 import { advanceScopedEffects } from '../effects/sourceScopedEffects';
 import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
 import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
@@ -136,11 +137,16 @@ export function tickConditionDurations(
     const conds: ConditionInstance[] = [];
     for (const original of c.conditions) {
       let cond=original;
-      if(cond.hexSustainRemaining!==undefined&&cond.expiresOnId&&owners.has(cond.expiresOnId)){
-        changed=true;
-        if(phase==='start')cond={...cond,hexSustainedThisTurn:false};
-        else if(cond.hexSustainRemaining<=1){expired.push({combatantId:c.id,name:cond.name});continue;}
-        else cond={...cond,hexSustainRemaining:cond.hexSustainRemaining-1};
+      // Sustained applications own both the short renewal window and the cap.
+      // Do not also advance the ordinary duration or tick a second counter.
+      if(cond.hexSustainRemaining!==undefined||cond.hymnRoundsRemaining!==undefined){
+        const clock=conditionSustainClock(cond);
+        if(!clock){changed=true;expired.push({combatantId:c.id,name:cond.name});continue;}
+        const remaining=owners.has(clock.ownerId)?advanceTurnSustainClock(clock,{kind:'turn',actorId:clock.ownerId,boundary:phase}):clock;
+        if(!remaining){changed=true;expired.push({combatantId:c.id,name:cond.name});continue;}
+        if(remaining!==clock){changed=true;cond=writeConditionSustainClock(cond,remaining);}
+        conds.push(cond);
+        continue;
       }
       if (typeof cond.durationRounds !== 'number') {
         conds.push(cond);
