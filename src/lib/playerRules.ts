@@ -246,10 +246,10 @@ export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:b
  if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
  return {heldWeaponHands,shieldHeld,freeHands:2-used};
 }
-type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>;
+type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'|'combatGrabHands'>;
 export function availableHands(actor:HandState):number{
  if(!actor.heldWeaponHands)return actor.freeHands??2;
- return Math.max(0,2-Number(actor.shieldHeld??false)-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
+ return Math.max(0,2-(actor.combatGrabHands??0)-Number(actor.shieldHeld??false)-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
 }
 export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
 export function weaponGripTraits(w:WeaponAttack){
@@ -263,7 +263,7 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  if(!actor.heldWeaponHands||weaponHands(w)!==1||(!traits.twoHand&&!traits.fatalAim)||held!==3-hands)return null;
  if(hands===2&&availableHands(actor)<1)return null;
  const next={...actor.heldWeaponHands,[w.id]:hands};
- return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:next,shieldHeld:actor.shieldHeld})};
+ return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
 }
 export function weaponReady(actor:HandState,w:WeaponAttack){
  if(!actor.heldWeaponHands)return true;
@@ -279,7 +279,7 @@ export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
  if(!actor.heldWeaponHands||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};
  if(draw){if(weaponHands(w)>availableHands(actor))return null;hands[w.id]=weaponHands(w);}else delete hands[w.id];
- return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:hands,shieldHeld:actor.shieldHeld})};
+ return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:hands})};
 }
 export function equipShield(actor:HandState,draw:boolean){
  if(!actor.heldWeaponHands||draw===!!actor.shieldHeld||draw&&availableHands(actor)<1)return null;

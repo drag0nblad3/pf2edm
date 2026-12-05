@@ -1487,3 +1487,38 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
    assert.ok(preview.route==='resolver'&&!preview.result.allowed);
  }
  console.log('Assisting Shot: Press, success/critical bonus, self exclusion, consumption and expiry.');
+
+ // Combat Grab uses the same attack roll for damage and its hold; the source's
+ // free hand is reserved until the exact hold ends.
+ import {combatGrabRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {availableHands as grabAvailableHands,equipWeapon as grabEquipWeapon} from '../src/lib/playerRules';
+ const grabHero={...hero,level:2,attacksThisTurn:1,freeHands:1,heldWeaponHands:{sword:1},feats:[{...exactFeat,id:'combat-grab',name:'Combat Grab',level:2}]};
+ for(const nat of [1,10,20]){
+   const fixture=initialCombatantSnapshot([grabHero,exactEnemy]);
+   let rolls=0;
+   const result=dispatchCombatAction(fixture,combatGrabRequest('combat-grab-'+nat,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+   assert.equal(result.snapshot.state[0].actionsRemaining,2);
+   assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+   const hold=result.snapshot.state[1].conditions.find(c=>c.combatGrabHold);
+   assert.equal(!!hold,nat!==1);
+   assert.equal(grabAvailableHands(result.snapshot.state[0]),nat===1?1:0);
+   if(!hold)continue;
+   assert.equal(hold.name,'Grabbed');
+   assert.equal(hold.sourceId,'hero');
+   assert.equal(grabEquipWeapon(result.snapshot.state[0],{...sword,id:'other'},true),null);
+   const end=tickSnaggingFixture(result.snapshot.state,['hero'],'end').combatants;
+   assert.equal(grabAvailableHands(end[0]),0);
+   const expired=tickSnaggingFixture(end,['hero'],'end').combatants;
+   assert.equal(grabAvailableHands(expired[0]),1);
+   assert.equal(expired[1].conditions.some(c=>c.combatGrabHold),false);
+   const escaped=updateSnaggingFixture(result.snapshot,s=>s.map(c=>c.id==='enemy'?{...c,conditions:c.conditions.filter(k=>!k.combatGrabHold)}:c));
+   assert.equal(grabAvailableHands(escaped.state[0]),1);
+   const separated=updateSnaggingFixture(result.snapshot,s=>s.map(c=>c.id==='hero'?{...c,x:5}:c));
+   assert.equal(grabAvailableHands(separated.state[0]),1);
+ }
+ for(const patch of [{attacksThisTurn:0},{feats:[]},{heldWeaponHands:{sword:2},freeHands:0}]){
+   const preview=previewBasicAction(initialCombatantSnapshot([{...grabHero,...patch},exactEnemy]),combatGrabRequest('grab-invalid','hero','enemy','sword'),geometry);
+   assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+ }
+ console.log('Combat Grab: Press, one Strike, source hold, reserved hand, expiry and Escape cleanup.');
