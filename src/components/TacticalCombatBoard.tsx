@@ -1,4 +1,4 @@
-import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable, rechargeWandOnCritical } from '../lib/rules/integration/thaumaturge';
+import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, flingMagicRequest, chooseDiverseLore } from '../lib/rules/integration/thaumaturgeActions';
 import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
@@ -1379,7 +1379,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Calculate Damage (weapon dice, traits, status modifiers, Rage, precision, crits)
     const isCrit = degree === 'criticalSuccess';
-    if(isCrit&&attacker.thaumaturgeImplement==='wand')setCombatants(prev=>prev.map(c=>c.id===attacker.id?rechargeWandOnCritical(c,degree):c));
     const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,weaponHistoryTurnId:historyTurn,tileMap},rollDie);
     let {baseDmg}=damagePlan;
     const {precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;

@@ -452,14 +452,15 @@ for(const level of [1,2,3]){
 }
 console.log('Thaumaturge: implement ownership, native Exploit Vulnerability receipt, saved choice, scoped damage and progression fixtures passed.');
 
-import {wandDamageDice,wandBoostAvailable,rechargeWandOnCritical,diverseLoreQualified,exploitChoices} from '../src/lib/rules/integration/thaumaturge';
+import {wandDamageDice,wandBoostAvailable,diverseLoreQualified,exploitChoices} from '../src/lib/rules/integration/thaumaturge';
 import {flingMagicRequest,chooseDiverseLore} from '../src/lib/rules/integration/thaumaturgeActions';
 const wandSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',3),subclassName:'Wand Implement (Fire)',primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none',selectedFeats:['Diverse Lore'],attachCompanion:false});
 const wandActor:Combatant={...initializeCombatants([wandSheet],speedEncounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,conditions:[]};
 assert.equal(wandActor.thaumaturgeImplement,'wand');
 assert.equal(wandActor.thaumaturgeWandType,'fire');
-assert.equal(wandDamageDice(1),1);
-assert.equal(wandDamageDice(3),2);
+assert.equal(wandDamageDice(1),3);
+assert.equal(wandDamageDice(2),3);
+assert.equal(wandDamageDice(3),4);
 assert.ok(wandBoostAvailable(wandActor,1));
 const wandEnemy:Combatant={...wandActor,id:'wand-target',name:'Wand target',side:'enemy',sourceCharacterId:undefined,sourceEnemyId:'wand-test',className:undefined,conditions:[],reactionAvailable:false,x:wandActor.x+1,maxHp:100,currentHp:100,weaknesses:[],resistances:[],immunities:[],saves:{fortitude:0,reflex:-20,will:0},recallKnowledgeDC:10};
 const wandGeometry={encounter:speedEncounter,tileMap:speedTiles,strike:{encounter:speedEncounter,tileMap:speedTiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:wandActor.id}};
@@ -467,21 +468,21 @@ const wandInitial=initialCombatantSnapshot([wandActor,wandEnemy]);
 const boosted=dispatchCombatAction(wandInitial,flingMagicRequest('boosted',wandActor.id,wandEnemy.id,true),0,wandGeometry,{next:()=>0.5});
 assert.equal(boosted.route.route,'resolver');
 assert.equal(boosted.snapshot.state[0].actionsRemaining,1);
-assert.equal(boosted.snapshot.state[0].wandBoostReadyRound,4);
+assert.equal(boosted.snapshot.state[0].wandBoostReadyRound,3);
 assert.equal(boosted.snapshot.state[0].attacksThisTurn,wandActor.attacksThisTurn);
-assert.ok(boosted.snapshot.state[1].currentHp<100);
+// Constant .5 rolls give four d6 results of 4 and a critical failure save.
+assert.equal(boosted.snapshot.state[1].currentHp,68);
 const cooling={...boosted.snapshot.state[0],actionsRemaining:3};
 const coolingSnapshot=initialCombatantSnapshot([cooling,wandEnemy]);
-assert.equal(wandBoostAvailable(cooling,3),false);
-assert.equal(wandBoostAvailable(cooling,4),true);
-assert.equal(wandBoostAvailable(rechargeWandOnCritical(cooling,'criticalSuccess'),1),true);
-assert.equal(wandBoostAvailable(rechargeWandOnCritical(cooling,'success'),1),false);
+assert.equal(wandBoostAvailable(cooling,1),false);
+assert.equal(wandBoostAvailable(cooling,2),false);
+assert.equal(wandBoostAvailable(cooling,3),true);
 const unavailable=previewBasicAction(coolingSnapshot,flingMagicRequest('too-soon',wandActor.id,wandEnemy.id,true),wandGeometry);
 assert.ok(unavailable.route==='resolver'&&!unavailable.result.allowed);
 const ordinary=dispatchCombatAction(coolingSnapshot,flingMagicRequest('ordinary',wandActor.id,wandEnemy.id,false),0,wandGeometry,{next:()=>0.5});
 assert.equal(ordinary.snapshot.state[0].actionsRemaining,1);
-assert.equal(ordinary.snapshot.state[0].wandBoostReadyRound,4);
-assert.ok(ordinary.snapshot.state[1].currentHp>boosted.snapshot.state[1].currentHp);
+assert.equal(ordinary.snapshot.state[0].wandBoostReadyRound,3);
+assert.equal(ordinary.snapshot.state[1].currentHp,76);
 assert.ok(wandSheet.feats.some(f=>f.name==='Diverse Lore'));
 assert.equal(diverseLoreQualified(wandActor,'success',20,19),true);
 assert.equal(diverseLoreQualified(wandActor,'failure',20,19),false);

@@ -135,7 +135,7 @@ export function flingMagicRequest(id:string,actorId:string,targetId:string,boost
 }
 function wandIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:GroundGeometry):string|undefined{
  const context=i.action.context,actor=state.find(c=>c.id===context.actorId),target=state.find(c=>c.id===context.targetIds[0]);
- if(!actor||!isThaumaturge(actor)||actor.thaumaturgeImplement!=='wand'||!implementHeld(actor)||!actor.thaumaturgeWandType||!Number.isFinite(actor.classDC)||!Number.isFinite(actor.playerAttributes?.cha))return 'Held attuned wand and class DC required';
+ if(!actor||!isThaumaturge(actor)||actor.thaumaturgeImplement!=='wand'||!implementHeld(actor)||!actor.thaumaturgeWandType||!Number.isFinite(actor.classDC))return 'Held attuned wand and class DC required';
  if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id)return 'Acting turn and encounter geometry required';
  if(!target||target.side!=='enemy'||target.defeated||creatureDistanceFt(actor,target)>60||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose a hostile creature within 60 feet and line of effect';
  if(typeof context.facts['wand.boost']!=='boolean')return 'Choose normal or boosted Fling Magic';
@@ -147,8 +147,8 @@ export function applyWandChange(state:readonly Combatant[],change:StateChange):C
  const d=change.data;
  if(change.type==='thaumaturge.wand-recharge'){
   const actor=state.find(c=>c.id===change.entityId);
-  if(!actor||actor.thaumaturgeImplement!=='wand'||!isThaumaturge(actor)||typeof d.round!=='number'||typeof d.delay!=='number'||!Number.isInteger(d.delay)||d.delay<1||d.delay>4||!wandBoostAvailable(actor,d.round))throw Error('Invalid wand recharge');
-  return state.map(c=>c.id===actor.id?{...c,wandBoostReadyRound:Number(d.round)+Number(d.delay)}:c);
+  if(!actor||actor.thaumaturgeImplement!=='wand'||!isThaumaturge(actor)||typeof d.round!=='number'||!Number.isSafeInteger(d.round)||d.round<1||!wandBoostAvailable(actor,d.round))throw Error('Invalid wand recharge');
+  return state.map(c=>c.id===actor.id?{...c,wandBoostReadyRound:Number(d.round)+2}:c);
  }
  const actor=state.find(c=>c.id===d.actorId);
  if(change.type!=='thaumaturge.wand-damage'||!actor||actor.thaumaturgeImplement!=='wand'||d.damageType!==actor.thaumaturgeWandType||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice))throw Error('Invalid wand damage');
@@ -173,11 +173,11 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   if(flat){const result=resolveFlatCheck(flat.dc,roll);events.push(event('manipulate-flat','check.after',{kind:'flat',natural:result.natural,dc:flat.dc,success:result.success}));if(!result.success)return {status:'disrupted',changes,events,trace};}
   // Once the boosted energy is released, the recharge occurs even if the
   // visibility flat check or Reflex save prevents damage.
-  if(boost)changes.push({id:i.occurrenceId+':recharge',type:'thaumaturge.wand-recharge',entityId:actor.id,source:wandSource,data:{round,delay:roll(4)}});
+  if(boost)changes.push({id:i.occurrenceId+':recharge',type:'thaumaturge.wand-recharge',entityId:actor.id,source:wandSource,data:{round}});
   const visibility=getTargetVisibilityState(actor,target,geometry!.encounter,geometry!.tileMap,combatLightsForState(geometry!.strike!.lightSources,working),geometry!.strike!.darknessZones);
   if(visibility.flatCheckDC){const result=resolveFlatCheck(visibility.flatCheckDC,roll);events.push(event('targeting-flat','check.after',{kind:'flat',natural:result.natural,dc:visibility.flatCheckDC,success:result.success}));if(!result.success)return {status:'continue',changes,events,trace};}
   const dice=wandDamageDice(actor.level),sides=boost?6:4;
-  const base=Math.max(1,Array.from({length:dice},()=>roll(sides)).reduce((n,v)=>n+v,0)+actor.playerAttributes!.cha);
+  const base=Array.from({length:dice},()=>roll(sides)).reduce((n,v)=>n+v,0);
   const save=resolveRolledEffectSave(target,'reflex',roll(20),actor.classDC!,[...wandTraits,damageType]);
   const amount=scaleDamage(base,basicSaveMultiplier(save.degree)),recoveryDice:number[]=[];
   const result=amount?applyCombatDamage(working,{targetId:target.id,rawDamage:amount,damageType,isCrit:save.degree==='criticalFailure',extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=roll(sides);recoveryDice.push(n);return n;}):undefined;
