@@ -3868,8 +3868,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     {
       mode: 'crawl',
       label: 'Crawl',
-      shortDesc: '5 ft · Prone',
-      rules: 'While prone, move 5 feet and remain prone. This can leave an occupied space so you can stand on a later action. Triggers movement reactions.',
+      shortDesc: 'Prone · speed-based',
+      rules: 'While prone with Speed at least 10 feet, move 5 feet (or farther with Nimble Crawl or Skitter). Remain prone. This can leave an occupied space so you can stand on a later action. Triggers movement reactions.',
     },
     {
       mode: 'tumble',
