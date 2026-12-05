@@ -19,7 +19,7 @@ import { criticalSpecializationSupported, planCriticalSpecialization } from './c
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
-import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
+import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta,rangerPreyActive } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
 import {planBoneArmor,type BoneArmorPlan} from './ruggedTravel';
@@ -32,6 +32,14 @@ import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebi
 
 export const STRIKE='basic:strike';
 export const EXACTING_STRIKE='feat:exacting-strike';
+export const HUNTERS_AIM='feat:hunters-aim';
+/** Player Core Hunter's Aim: a two-action concentrate activity containing
+ * one ranged weapon Strike against the current prey. */
+export function huntersAimAvailable(actor:Combatant,targetId:string,weapon:WeaponAttack|undefined):boolean{
+ return actor.level>=2&&actor.className?.trim().toLowerCase()==='ranger'&&rangerPreyActive(actor,targetId)&&!actor.finisherUsed&&
+  !!weapon?.isRanged&&!weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase().replace(/’/g,"'")==="hunter's aim"&&f.level<=actor.level);
+}
 /** Exacting Strike, feats:8tS5NzytLmgbq5hF. Only a failed attack roll
  * (not a critical failure or failed targeting flat check) skips MAP. */
 export function exactingStrikeAvailable(actor:Combatant):boolean{
@@ -206,7 +214,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid);
  if(issues.length)throw Error(issues.join('; '));
  const attacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
- const exacting=instance.actionId===EXACTING_STRIKE;
+ const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
+ if(aim&&(mode!=='ordinary'||!huntersAimAvailable(attacker,targetId,weapon)))throw Error('Hunter\'s Aim requires the feat, current prey and a ranged weapon');
  if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
  const roll=dieRollerFromRandom(random);
  const changes:StateChange[]=[],events:RuleEvent[]=[];
@@ -223,7 +232,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  const sure=hasCondition(attacker,'Sure Strike');
  const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
- if(vis.flatCheckDC>0&&!sure){
+ if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
      if(exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
@@ -234,9 +243,9 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  }
  const map=mode==='reaction'?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForTarget(attacker,targetId)!==undefined&&investigatorWeapon(weapon);
- let bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{attackAttributeOverride:'int' as const}:{}),extraModifiers:[{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0}]}).bonus;
+ let bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{attackAttributeOverride:'int' as const}:{}),extraModifiers:[{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0}]}).bonus;
  if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
- const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{ranged:weapon.isRanged,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0});
+ const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{ranged:weapon.isRanged,ignoreLesserCover:aim,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0});
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac}));
  const check=rollStrikeCheck(attacker,targetId,bonus,ac,roll);

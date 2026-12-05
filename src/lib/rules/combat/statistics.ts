@@ -246,7 +246,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; ignoreLesserCover?:boolean }
 ) {
   const {offGuard:isOffGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants);
   // Geometry and legacy effect adapters contribute candidates; C owns the
@@ -282,6 +282,7 @@ export function getEffectiveAC(
     else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
     else coverBonus = Math.max(coverBonus, 2);
   }
+  if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
   const resolved=stackModifiers(candidates);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);

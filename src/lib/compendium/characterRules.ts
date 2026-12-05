@@ -129,6 +129,12 @@ export function classifyImportedFeat(
 ): ImportedFeat {
   const norm = name.trim().toLowerCase();
   const id = `feat-${norm.replace(/[^a-z0-9]/g, '_')}-${level}`;
+  // Native action binding takes precedence over a previously cached manual rule.
+  if(norm.replace(/’/g,"'")==="hunter's aim"&&category==='Class'){
+    const hit=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:2,summary:'Ranged Strike against hunted prey; +2 circumstance to hit; ignores concealment and lesser cover.',
+      combatActionKey:'hunters_aim',ruleStatus:'automated',rulesText:hit?.d,traits:hit?.t,prerequisites:hit?.pre,sourceBook:hit?.src};
+  }
   const cache = loadResolvedRulesCache();
   const cached = cache.feats[norm];
 
