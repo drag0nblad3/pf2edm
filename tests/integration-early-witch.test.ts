@@ -142,3 +142,35 @@ const script=planWitchPatronBenefit(openWitchPatronTrigger([inscribed,flankFam,f
 assert.ok(script);
 assert.equal(isFlankedBy(script[2],script[0],script),true);
 console.log('Witch armament and patron trigger regressions passed');
+
+
+import {phaseFamiliarCandidate,planPhaseFamiliar} from '../src/lib/rules/integration/witchHexEffects';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+const phaseSpell=resolveSpellEntry('Phase Familiar',1,'primal',3,true);
+assert.equal(phaseSpell.rangeFt,60);
+const phaseWitch={...witch,x:1,y:1,zFt:0,focusSpells:[phaseSpell],focusPointsCurrent:1,reactionAvailable:true,hexCastThisTurn:false,conditions:[]};
+const phaseFam={...familiar,x:13,y:1,zFt:0,currentHp:20,maxHp:20,tempHp:0,resistances:[],weaknesses:[],immunities:[],hasPrecisionImmunity:false,conditions:[]};
+const phaseState=[phaseWitch,phaseFam];
+assert.equal(phaseFamiliarCandidate(phaseState,phaseFam.id)?.resistance,7);
+assert.equal(phaseFamiliarCandidate([phaseWitch,{...phaseFam,x:14}],phaseFam.id),undefined);
+assert.equal(phaseFamiliarCandidate([{...phaseWitch,reactionAvailable:false},phaseFam],phaseFam.id),undefined);
+assert.equal(phaseFamiliarCandidate([{...phaseWitch,focusPointsCurrent:0},phaseFam],phaseFam.id),undefined);
+assert.equal(phaseFamiliarCandidate([{...phaseWitch,hexCastThisTurn:true},phaseFam],phaseFam.id),undefined);
+assert.equal(phaseFamiliarCandidate([phaseWitch,{...phaseFam,masterCombatantId:'other'}],phaseFam.id),undefined);
+assert.equal(planPhaseFamiliar(phaseState,phaseFam.id,phaseFam.id,20),null);
+const phased=planPhaseFamiliar(phaseState,phaseFam.id,phaseWitch.id,20);
+assert.ok(phased&&!phased.disrupted);
+assert.equal(phased.resistance,7);
+assert.equal(phased.state[0].focusPointsCurrent,0);
+assert.equal(phased.state[0].reactionAvailable,false);
+assert.equal(phased.state[0].hexCastThisTurn,true);
+assert.equal(planPhaseFamiliar(phased.state,phaseFam.id,phaseWitch.id,20),null);
+const incoming={targetId:phaseFam.id,rawDamage:15,damageType:'slashing',extra:{packets:[{type:'slashing',amount:12,precision:3},{type:'fire',amount:3}],phaseFamiliarResistance:phased.resistance}};
+const mitigated=applyCombatDamage(phased.state,incoming,phaseWitch.id,()=>20);
+assert.equal(mitigated.damage,2);
+assert.equal(mitigated.state[1].currentHp,18);
+assert.equal(mitigated.state[1].hasPrecisionImmunity,false);
+assert.deepEqual(mitigated.state[1].resistances,[]);
+const followup=applyCombatDamage(mitigated.state,{targetId:phaseFam.id,rawDamage:3,damageType:'fire'},phaseWitch.id,()=>20);
+assert.equal(followup.damage,3);
+console.log('Phase Familiar range, reaction resource and triggering damage regressions passed');

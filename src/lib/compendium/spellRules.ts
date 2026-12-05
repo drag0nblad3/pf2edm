@@ -209,7 +209,7 @@ export function resolveSpellEntry(
   }
   if(isFocus&&['phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''))){
     const phase=norm==='phase familiar';
-    return {...base,actions:phase?'reaction':'free',targetType:'utility',rangeFt:0,manualOnly:true,ruleStatus:'resolved',traits:phase?['focus','hex','manipulate','witch']:norm==='cackle'?['concentrate','focus','hex','witch']:['focus','hex','witch'],description:compendiumHit?.d??rawName+' — use the dedicated combat control.'};
+    return {...base,actions:phase?'reaction':'free',targetType:'utility',rangeFt:phase?60:0,manualOnly:true,ruleStatus:'resolved',traits:phase?['focus','hex','manipulate','witch']:norm==='cackle'?['concentrate','focus','hex','witch']:['focus','hex','witch'],description:compendiumHit?.d??rawName+' — use the dedicated combat control.'};
   }
   if(isFocus&&norm==='clinging ice'){
     return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'reflex',damageFormula:effRank+'d4',damageType:'cold',description:compendiumHit?.d??'Cold damage and a sustained Speed penalty.',

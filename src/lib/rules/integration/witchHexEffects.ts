@@ -6,6 +6,7 @@ import {cannotAct,hasCondition} from '../../combatEngine';
 import {canOfferReaction} from '../../playerRules';
 import {rollSpellDisruption} from './spellDisruption';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 
 export type SustainedHexName='Clinging Ice'|'Stoke the Heart';
 export function sustainedHexCondition(name:SustainedHexName,value:number,casterId:string):ConditionInstance{
@@ -84,7 +85,7 @@ export function phaseFamiliarCandidate(state:readonly Combatant[],targetId:strin
  const familiar=state.find(c=>c.id===targetId);
  if(!familiar||familiar.defeated||familiar.companionKind!=='familiar')return;
  const caster=state.find(c=>c.id===familiar.masterCombatantId);
- if(!caster||!canOfferReaction(caster)||cannotAct(caster)||caster.hexCastThisTurn||(caster.focusPointsCurrent??0)<1)return;
+ if(!caster||!canOfferReaction(caster)||cannotAct(caster)||caster.hexCastThisTurn||(caster.focusPointsCurrent??0)<1||creatureDistanceFt(caster,familiar)>60)return;
  const spell=caster.focusSpells?.find(s=>s.name.toLowerCase()==='phase familiar'&&s.isFocus&&!s.isCantrip&&s.actions==='reaction');
  if(!spell||combatActionRestrictions(caster,{id:'reaction',traits:spell.traits??['manipulate']}).length)return;
  return {caster,spell,resistance:5+2*(Math.max(1,Math.ceil(caster.level/2))-1)};
