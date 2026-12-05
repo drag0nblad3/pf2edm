@@ -217,6 +217,7 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
     {
       id: 'resonance-construct',
       name: 'Overcharged Resonance Construct',
+      size: 'Large',
       level: 1,
       traits: ['Construct', 'Arcane', 'Mindless'],
       vision: 'darkvision',
