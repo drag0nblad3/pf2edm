@@ -5,7 +5,7 @@ import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } f
 import { QUICK_DRAW, quickDrawDefinition, createQuickDrawHandler } from './quickDraw';
 import { equipmentActionIds, equipmentActionDefinitions, createEquipmentHandler, applyEquipmentChange, type EquipmentActionId, type EquipmentSelection } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
-import {ACTIVATE_DEFENSES,clockworkDefenseDefinition,createClockworkDefenseHandler,applyClockworkDefense} from './clockworkSoldier';
+import {ACTIVATE_DEFENSES,clockworkDefenseDefinition,createClockworkDefenseHandler,applyClockworkDefense,reconcileClockworkPlates} from './clockworkSoldier';
 import {BOSUN_COMMAND,bosunCommandDefinition,createBosunCommandHandler,applyBosunCommandChange} from './bosunCommand';
 import {PACK_SEEK,packSeekDefinition,createPackSeekHandler,applyPackSeekChange} from './packAnimalSeek';
 import {WOLF_WORRY,wolfWorryDefinition,MIST_CONSTRICT,mistConstrictDefinition,createMistConstrictHandler,applyMistConstrict} from './monsterConstrict';
@@ -120,7 +120,7 @@ export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot 
 export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[]): CombatantSnapshot {
   if (snapshot.pending) return snapshot;
   const updated = update(snapshot.state);
-  const state = updated===snapshot.state?updated:reconcileReviewedMonsterHolds(snapshot.state,updated);
+  const state = updated===snapshot.state?updated:reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated));
   return state === snapshot.state ? snapshot : { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
@@ -166,7 +166,7 @@ function actionIssues(state:readonly Combatant[],actionId:string,id:string):Rule
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):[];
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
-  return reconcileReviewedMonsterHolds(state,mutateRaw(state,change));
+  return reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change)));
 }
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
