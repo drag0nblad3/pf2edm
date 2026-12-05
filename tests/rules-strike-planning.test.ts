@@ -235,3 +235,10 @@ const magicHide={...actor,ac:18,conditions:[{name:'Magic Hide' as const,duration
 assert.equal(getEffectiveAC(magicHide,null,[magicHide],tiles).ac,19);
 const stackedHide={...magicHide,conditions:[...magicHide.conditions,{name:'Lay on Hands AC' as const,value:2}]};
 assert.equal(getEffectiveAC(stackedHide,null,[stackedHide],tiles).ac,20);
+
+const grav={...actor,conditions:[{name:'Gravity Weapon' as const,durationRounds:10},{name:'Courageous' as const}]};
+assert.equal(planned(grav,weapon).baseDmg,9);
+assert.equal(planned(grav,weapon,target,true).baseDmg,18);
+assert.equal(planned({...grav,lastWeaponStrikeRound:1},weapon).baseDmg,8);
+assert.equal(planned(grav,{...weapon,traits:['Unarmed']}).baseDmg,8);
+assert.equal(planStrikeDamage({...grav,lastWeaponStrikeRound:1},target,weapon,state,2,false,false,false,undefined,()=>4).baseDmg,9);

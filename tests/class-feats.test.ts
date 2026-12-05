@@ -88,7 +88,7 @@ assert.equal(warden.spellcasters[0]?.ability,'wis');
 assert.equal(warden.spellcasters[0]?.spellDC,10+warden.attributes.wis+3+2);
 assert.deepEqual(warden.spellcasters[0]?.slotsMax,{});
 assert.ok(warden.focusSpells.every(sp=>sp.isFocus&&sp.rank===2));
-assert.equal(warden.focusSpells.find(sp=>sp.name==='Gravity Weapon')?.manualOnly,true);
+assert.equal(warden.focusSpells.find(sp=>sp.name==='Gravity Weapon')?.ruleStatus,'automated');
 assert.equal(warden.focusSpells.find(sp=>sp.name==='Magic Hide')?.ruleStatus,'automated');
 assert.equal(warden.feats.filter(f=>f.name==='Initiate Warden').length,2);
 const unownedWarden=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerWardenSpells:['Gravity Weapon']});

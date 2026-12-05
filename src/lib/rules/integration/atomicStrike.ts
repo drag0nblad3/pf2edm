@@ -12,7 +12,7 @@ import {reviewedBosunPike} from './bosunPike';
 import {getPf2eDistanceFt3D,creatureDistanceFt,withinCreatureReach,footprintsOverlap} from '../combat/gridGeometry';
 import {occupiedSquareKeys} from '../combat/areaGeometry';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import { recordWeaponAttempt, weaponTurnId } from './weaponHistory';
+import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from './weaponHistory';
 import { hasActionGrant } from '../imports/actionGrants';
 import { scopedModifierValue } from '../imports/scopedModifiers';
 import { criticalSpecializationSupported, planCriticalSpecialization } from './criticalSpecialization';
@@ -133,6 +133,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...c,
      conditions:(c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),
+     lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
      weapons:d.reload===true?c.weapons.map(w=>w.id===d.weaponId?{...w,loaded:false}:w):c.weapons,
    }:c);
@@ -228,7 +229,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  else if(!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(isReviewedThrownWeaponId(weaponId))append(weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
- append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0});
+ append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0,...(countsAsWeaponStrike(weapon)?{weaponStrikeRound:geometry.round}:{})});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  const sure=hasCondition(attacker,'Sure Strike');
  const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);

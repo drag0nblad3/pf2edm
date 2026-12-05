@@ -77,6 +77,7 @@ export type ConditionName =
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
+  | 'Gravity Weapon'
   | 'Magic Hide'
   | 'Reinforced'
   | 'Enlarged'
@@ -458,6 +459,8 @@ export interface Combatant {
   voidHealing?: boolean;
   /** Optional for older saves: no fabricated history from MAP. */
   weaponAttemptsThisTurn?: TurnWeaponAttempt[];
+  /** First weapon Strike each encounter round, including a miss or reaction. */
+  lastWeaponStrikeRound?: number;
   /** Legacy target history; weapon traits use weaponAttemptsThisTurn. */
   targetsAttackedThisTurn?: string[];
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
