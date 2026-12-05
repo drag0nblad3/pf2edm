@@ -171,7 +171,7 @@ export interface ConditionInstance {
   damageType?: string;
   auraRadiusFt?: number;
   /** Optional fixed-duration aura expansion, independent of duration renewal. */
-  auraSustain?: {expandFt:number;save?:'will'};
+  auraSustain?: {expandFt:number;save?:'will';frequency?:'once-per-round'|'each-action';maximumRadiusFt?:number};
   sustainedRound?: number;
   /** Source-owned duration for generic sustained effects. */
   sustainClock?: import('../../lib/rules/effects/durations').TurnSustainClock;
