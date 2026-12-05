@@ -172,6 +172,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Once-per-day ancestry abilities, shared across encounters. */
+  ancestryUses?: import('../../lib/ancestryReactions').AncestryDailyUse[];
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */

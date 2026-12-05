@@ -588,6 +588,8 @@ export interface PendingReaction {
 }
 
 export interface PendingHeroReroll {
+  luckOptions?: {name:import('../../lib/ancestryReactions').AncestryLuckName;onUse:()=>void}[];
+  heroAvailable?: boolean;
   pcId: string;
   pcName: string;
   label: string;
