@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/rules/combat/recallKnowledge.ts'
+      - 'src/lib/rules/integration/boardSecretChecks.ts'
+      - 'src/components/RecallKnowledgeModal.tsx'
+      - 'tests/rules-recall-assurance.test.ts'
       - 'src/lib/rules/combat/jumping.ts'
       - 'tests/rules-jumping.test.ts'
       - 'src/lib/rules/exploration/untrainedImprovisation.ts'
@@ -40,6 +44,10 @@ on:
     branches: [main, integration/agent-a-general-feat-acquisition]
     paths:
       - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/rules/combat/recallKnowledge.ts'
+      - 'src/lib/rules/integration/boardSecretChecks.ts'
+      - 'src/components/RecallKnowledgeModal.tsx'
+      - 'tests/rules-recall-assurance.test.ts'
       - 'src/lib/rules/combat/jumping.ts'
       - 'tests/rules-jumping.test.ts'
       - 'src/lib/rules/exploration/untrainedImprovisation.ts'
@@ -91,3 +99,4 @@ jobs:
       - run: bun tests/integration-battle-medicine-immunity.test.ts
       - run: bun tests/rules-dying-state.test.ts
       - run: bun tests/rules-jumping.test.ts
+      - run: bun tests/rules-recall-assurance.test.ts
