@@ -27,7 +27,7 @@ import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
-import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells } from './rules/spellcasting/bardAcquisition';
+import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -79,6 +79,8 @@ export interface CharacterBuilderDraft {
   selectedRank1Spells: string[];
   selectedRank2Spells: string[];
   bardSignatureChoices?: Record<number,string>;
+  /** One additional muse for the level-2 Multifarious Muse selection. */
+  bardAdditionalMuse?:string;
   selectedRank3Spells: string[];
   selectedRank4Spells?: string[];
   selectedRank5Spells?: string[];
@@ -279,7 +281,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if(kind==='general'&&!assigned)continue;
+    if(cls.name==='Bard'&&kind==='class'&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
+  }
+  const additionalMuse=cls.name==='Bard'?resolveAdditionalMuse(draft.subclassName,draft.bardAdditionalMuse,lvl,feats):undefined;
+  if(additionalMuse){
+    for(const name of subclassFeatGrants('Bard',additionalMuse))addFeat(name,'Feature',2,'Multifarious Muse grant');
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
@@ -473,7 +480,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   if(cls.name==='Bard') {
-    for(const grant of bardFocusGrants(draft.subclassName,lvl,feats))
+    for(const grant of bardFocusGrants(draft.subclassName,lvl,feats,additionalMuse))
       focusSpells.push(resolveSpellEntry(grant.name,grant.cantrip?0:1,'occult',lvl,true));
   } else if (cls.defaultFocusSpells?.length) {
     for (const fs of cls.defaultFocusSpells) {
@@ -540,6 +547,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const specials: string[] = [
     ...(draft.subclassName ? [draft.subclassName] : []),
+    ...(additionalMuse?[additionalMuse]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
@@ -577,7 +585,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     saves,
     skills,
     lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 },
-      ...(cls.name==='Bard'&&draft.subclassName==='Enigma Muse'&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{name:'Bardic Lore',modifier:mods.int+lvl+2,profRank:2 as const}]:[])],
+      ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{name:'Bardic Lore',modifier:mods.int+lvl+2,profRank:2 as const}]:[])],
     weapons,
     shield,
     spellcasters,

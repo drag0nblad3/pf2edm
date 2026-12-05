@@ -228,7 +228,7 @@ export function resolveSpellEntry(
     return {...base,traits:['bard','concentrate','focus','spellshape'],actions:'free',targetType:'utility',rangeFt:0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Free spellshape: extend the next one-round composition cantrip with a Performance check. Use the combined composition action on a supported cantrip.'};
   }
   if (norm === "loremaster's etude" || norm === 'loremaster’s etude') {
-    return {...base,traits:['bard','composition','focus','fortune','manipulate'],actions:'reaction',targetType:'singleAlly',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction when you or an ally attempts Recall Knowledge; roll twice and keep the higher result.'};
+    return {...base,traits:['bard','composition','focus','fortune','manipulate'],actions:'free',targetType:'singleAlly',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Triggered free action when you or an ally attempts Recall Knowledge; roll twice and keep the higher result.'};
   }
   if (norm === 'counter performance') {
     return { ...base, traits:['bard','composition','concentrate','focus','fortune','manipulate','mental'],actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };

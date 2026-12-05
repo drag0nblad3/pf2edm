@@ -57,10 +57,10 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       const disruption=rollSpellDisruption(caster,plan.spell,()=>rollD20());
       fortune=disruption.success;
       setCombatants(prev=>{
-        const next=prev.map(c=>c.id===caster.id?{...c,...plan.resources,reactionAvailable:false,compositionUsedThisTurn:true}:c);
+        const next=prev.map(c=>c.id===caster.id?{...c,...plan.resources,compositionUsedThisTurn:true}:c);
         return fortune?clearBardComposition(next,caster.id):next;
       });
-      pushLog({actorName:caster.name,side:'pc',action:"Loremaster's Etude",detail:fortune?'Reaction and 1 Focus Point spent; the secret Recall Knowledge check uses fortune.':'Reaction and Focus Point spent; the composition was disrupted.'});
+      pushLog({actorName:caster.name,side:'pc',action:"Loremaster's Etude",detail:fortune?'Triggered free action and 1 Focus Point spent; the secret Recall Knowledge check uses fortune.':'Focus Point spent; the composition was disrupted.'});
     }
     spendActions(activeCombatant.id, 1);
     playSfx('click');
