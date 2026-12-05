@@ -1,5 +1,5 @@
 import { ABSALOM_OUTFITTER_CATALOG, type OutfitterSupplyItem } from '../data/outfitterCatalog';
-import { lookupEquipmentByName, searchEquipment, type EquipmentRecord } from './equipmentCompendium';
+import { lookupEquipmentByName, searchEquipment, equipmentMerchantType, type EquipmentRecord } from './equipmentCompendium';
 import type { CampaignState } from '../types/pf2e';
 export type MerchantOffer = {id:string;name:string;level:number;priceGp:number;type:string;rarity:'common'|'uncommon';description:string;tags:string[];pricePer:number} &
  ({kind:'supply';supply:OutfitterSupplyItem}|{kind:'equipment';equipment:EquipmentRecord});
@@ -13,11 +13,7 @@ const aliases:Record<string,[number,string?]>={
 const norm=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const key=(s:string)=>norm(s).split(' ').sort().join(' ');
 const allowed=new Set(['weapon','armor','shield','consumable','equipment','backpack','book','ammo']);
-function typeOf(e:EquipmentRecord){
- if(e.type==='consumable'){if(e.t.includes('bomb'))return 'bomb';if(e.t.includes('elixir'))return 'elixir';return e.category||'other consumable';}
- if(e.type==='equipment'){if(/\brune\b/i.test(e.n)||e.t.includes('rune'))return 'rune';if(e.t.includes('wand'))return 'wand';if(e.t.includes('staff'))return 'staff';if(e.t.includes('invested'))return 'worn magic';}
- return e.type;
-}
+
 let cached:MerchantOffer[]|undefined;
 export function merchantCatalog():readonly MerchantOffer[]{
  if(cached)return cached;
@@ -35,7 +31,7 @@ export function merchantCatalog():readonly MerchantOffer[]{
  for(const e of records){
   if(seen.has(key(e.n)))continue;seen.add(key(e.n));
   if(e.ra!=='common'&&e.ra!=='uncommon')continue;
-  result.push({kind:'equipment',id:e.id,name:e.n,level:e.l,priceGp:e.priceGp!,pricePer:e.pricePer,type:typeOf(e),rarity:e.ra,description:e.d,tags:[...e.t,e.src,e.category??'',e.usage??''],equipment:e});
+  result.push({kind:'equipment',id:e.id,name:e.n,level:e.l,priceGp:e.priceGp!,pricePer:e.pricePer,type:equipmentMerchantType(e),rarity:e.ra,description:e.d,tags:[...e.t,e.src,e.category??'',e.usage??''],equipment:e});
  }
  return cached=result;
 }
