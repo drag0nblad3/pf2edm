@@ -1,6 +1,6 @@
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
-import { resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
+import { getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
 import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
@@ -39,6 +39,9 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     );
     setRecallModalTargetId(null);
     if (!target) return;
+    const verifiedSkill=getRecallSkillOptions(activeCombatant,target).find(s=>s.id===skillOption.id);
+    if(!verifiedSkill)return;
+    skillOption=verifiedSkill;
 
     spendActions(activeCombatant.id, 1);
     playSfx('click');

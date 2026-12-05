@@ -4,6 +4,9 @@ import { getEnemyKnowledge } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
 import { outwitSkillBonus } from '../../playerRules';
 import { resolveCombatSkillCheck } from './statistics';
+import { bardicLoreModifier } from '../integration/bardFeatures';
+import { stackModifiers } from '../resolution/modifiers';
+import { combatConditionCandidates } from '../integration/combatConditionModifiers';
 
 export interface RecallQuestionSpec {
   key: RecallQuestionKey;
@@ -133,6 +136,12 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
     });
   }
 
+  const bardic=bardicLoreModifier(actor);
+  if(bardic!==undefined){
+    const mods=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
+    options.push({id:'lore:Bardic Lore',label:'Bardic Lore',modifier:bardic+mods.total,dcAdjustment:0,notes:'Any topic; standard DC'});
+  }
+
   // Check PC Lore skills for Specific (-5) or Unspecific (-2) matches against creature name/traits
   const nameLower = target.name.toLowerCase();
   const traitsLower = (target.traits ?? []).map((t) => t.toLowerCase());
@@ -149,7 +158,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
 
   for (const lore of actor.lores ?? []) {
     const cleanLore = lore.name.toLowerCase().replace(/\blore\b/g, '').trim();
-    if (!cleanLore) continue;
+    if (!cleanLore||cleanLore==='bardic') continue;
 
     // Specific Lore (-5 DC): directly names the creature, faction (e.g. Aspis), or exact creature trait
     const tokens = cleanLore.split(/\s+/).filter((t) => t.length >= 4);
