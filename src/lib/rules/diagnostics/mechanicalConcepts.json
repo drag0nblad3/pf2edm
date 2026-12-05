@@ -555,6 +555,19 @@
     "stage": "defined"
   },
   {
+    "id": "effect.check-modifier",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "effectCheckModifiers"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatConditionProjection.ts: legacy effect declarations",
+      "src/lib/rules/integration/combatConditionModifiers.ts: combatConditionCandidates"
+    ],
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
     "id": "effect.counteract",
     "stage": "implemented",
     "implementation": {

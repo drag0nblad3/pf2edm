@@ -25,8 +25,7 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
-  const found = c.conditions.find((cond) => cond.name === name);
-  return found?.value ?? (found ? 1 : 0);
+  return Math.max(0,...c.conditions.filter(cond=>cond.name===name).map(cond=>cond.value??1));
 }
 
 export function addOrUpdateCondition(
