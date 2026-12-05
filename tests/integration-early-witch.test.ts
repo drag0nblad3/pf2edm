@@ -187,7 +187,7 @@ for(const [degree,sick] of [['criticalSuccess',0],['success',0],['failure',1],['
  assert.equal(outcome.conditions.find(c=>c.name==='Sickened')?.value??0,sick);
  assert.equal(outcome.conditions.some(c=>c.name==='Evil Eye'),sick>0);
  const marker=outcome.conditions.find(c=>c.name==='Evil Eye');
- if(marker){assert.equal(marker.sourceId,witch.id);assert.equal(marker.hexSustainRemaining,10);}
+ if(marker){assert.equal(marker.sourceId,witch.id);assert.equal(marker.sustainClock?.maximumStartsRemaining,10);}
 }
 const eyeOut=resolveSpellSaveOutcome(eye,'criticalFailure',[],{casterId:witch.id,casterLevel:3,targetId:foe.id});
 const eyeTarget=applySpellOutcomeConditions({...foe,conditions:[]},eyeOut.conditions);
@@ -274,7 +274,7 @@ const iced=applySpellOutcomeConditions({...foe,conditions:[]},strongIce);
 const recastIce=applySpellOutcomeConditions(iced,weakIce);
 assert.equal(recastIce.conditions.length,1);
 assert.equal(recastIce.conditions[0].value,5);
-const otherIce=applySpellOutcomeConditions(recastIce,[{...strongIce[0],sourceId:'other-caster'}]);
+const otherIce=applySpellOutcomeConditions(recastIce,[{...strongIce[0],sourceId:'other-caster',expiresOnId:'other-caster',sustainClock:{...strongIce[0].sustainClock!,ownerId:'other-caster'}}]);
 assert.equal(otherIce.conditions.length,2);
 assert.equal(effectiveLiveValue(otherIce,'Clinging Ice'),10);
 const strongLife=lifeBoostCondition(2,witch.id),weakLife=lifeBoostCondition(1,witch.id);
@@ -283,7 +283,7 @@ const ordinaryRefresh={name:'Clumsy' as const,value:3,sourceId:'source'};
 assert.equal(applyIndependentCondition([ordinaryRefresh],{...ordinaryRefresh,value:1})[0].value,3);
 assert.equal(applyIndependentCondition([ordinaryRefresh],{...ordinaryRefresh,value:1,refreshValue:'replace'})[0].value,1);
 // The explicit payload, rather than an effect's display name, creates a sustain clock.
-const declaredSustain={...ice,saveOutcomes:{...ice.saveOutcomes!,failure:{damageMultiplier:1 as const,conditions:[{name:'Clumsy' as const,value:1,durationRounds:2,expiresOn:'caster' as const,expiresAt:'end' as const,sustainRounds:4}]}}};
+const declaredSustain={...ice,traits:(ice.traits??[]).filter(t=>t.toLowerCase()!=='hex'),saveOutcomes:{...ice.saveOutcomes!,failure:{damageMultiplier:1 as const,conditions:[{name:'Clumsy' as const,value:1,durationRounds:2,expiresOn:'caster' as const,expiresAt:'end' as const,sustainRounds:4}]}}};
 assert.equal(validateSpellSaveOutcomes(declaredSustain,3),undefined);
 const declared=resolveSpellSaveOutcome(declaredSustain,'failure',[],iceContext).conditions[0];
 assert.equal(declared.sustainClock?.maximumStartsRemaining,4);
@@ -347,3 +347,15 @@ assert.ok(finalSustain);
 const afterFinal=advanceSummonSustain(finalSustain[1],witch.id);
 assert.equal(afterFinal.defeated,false);
 assert.equal(advanceSummonSustain(afterFinal,witch.id,'start').defeated,true);
+
+// Generic declarations are not hexes, and each cast origin owns its clock.
+assert.equal(declared.sustainPatronTrigger,undefined);
+assert.equal(sustainHexChoices([readySustainCaster,readySustainTarget],witch.id)[0].patronTrigger,false);
+const genericCastA=applySpellOutcomeConditions({...foe,conditions:[]},[declared],{sourceId:witch.id,applicationId:'cast-a'});
+const genericCastB=applySpellOutcomeConditions(genericCastA,[declared],{sourceId:witch.id,applicationId:'cast-b'});
+assert.equal(genericCastB.conditions.length,2);
+const genericEnd=tickConditionDurations([witch,genericCastB],[witch.id],'end').combatants;
+assert.equal(sustainHexChoices(genericEnd,witch.id).length,2);
+const genericRenewed=planSustainHex(genericEnd.map(c=>c.id===witch.id?{...c,actionsRemaining:3}:c),witch.id,witch.id,foe.id,'Clumsy','cast-b');
+assert.ok(genericRenewed);
+assert.equal(tickConditionDurations(genericRenewed,[witch.id],'end').combatants[1].conditions.filter(c=>c.name==='Clumsy').length,1);
