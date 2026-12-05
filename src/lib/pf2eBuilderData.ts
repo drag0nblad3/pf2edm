@@ -63,6 +63,8 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl15?: AttributeKey[];
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
+  /** Ranger level-three skill increase: train an untrained skill or become expert in a trained skill. */
+  rangerLevelThreeSkill?: SkillKey;
   selectedFeats: string[];
   /** Distinct initial warden spells, one per allocated Initiate Warden feat. */
   rangerWardenSpells?: string[];
@@ -415,7 +417,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
-    const prof: ProficiencyRank = isTrained ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+    const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
+    const prof: ProficiencyRank = cls.name==='Ranger' ? (rangerIncrease ? (isTrained?4:2) : isTrained?2:0) : isTrained ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
     skills[sk.key] = {
       profRank: prof,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),

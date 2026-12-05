@@ -28,6 +28,12 @@ export function resolveSpellEntry(
     const hit=lookupCompendiumSpell(rawName);
     return {id,name:rawName,rank:effRank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isInnate,isCantrip:false,actions:2,targetType:'singleAlly',rangeFt:30,description:hit?.d??'Change the size of a willing creature for 5 minutes.',sourceBook:hit?.src,ruleStatus:'automated',...sizeSpellPatch({name:rawName},effRank)};
   }
+  // These focus spells require reviewed companion targeting, action variants or first-Strike effects.
+  // Keep this boundary on refresh as well as acquisition so generic conversion cannot execute them.
+  if (isFocus && ['gravity weapon','heal companion','magic hide'].includes(norm)) {
+    const hit=lookupCompendiumSpell(rawName);
+    if(hit) return {...spellFromCompendium(hit,{id,name:rawName,rank:effRank,tradition:'focus',isFocus:true,isInnate:false,isCantrip:false},effRank),manualOnly:true};
+  }
   const cache = loadResolvedRulesCache();
   const cached = cache.spells[norm];
   if (cached) {
