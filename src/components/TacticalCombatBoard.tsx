@@ -12,7 +12,7 @@ import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from 
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
 import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
 import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
-import {ancestryFallingDamage,heritageForcedMovementDistance} from '../lib/ancestryHeritageRules';
+import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
 import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
 import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,witchConditionValue,planFreeWitchHex,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
@@ -37,7 +37,7 @@ import { executeBoardMovement } from '../lib/rules/integration/boardMovementActi
 import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
 import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
 import { buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid, type BoardMoveMode, type ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
-import { isBoardWallTile, planLegacyForcedMove, applyLegacyMovementPlacement, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
+import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
@@ -1125,13 +1125,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const { recordEnemyAcDeduction, recordEnemySaveOrPercDeduction } = createEnemyDeductionActions(setCombatants);
 
   const isWallTile = (x: number, y: number) => isBoardWallTile(x, y, encounter, tileMap);
-  const forcedMoveAway = (targetId: string, fromX: number, fromY: number, squares: number) => {
-    const target = combatants.find(c => c.id === targetId);
-    if (!target) return;
-    const destination = planLegacyForcedMove(target, fromX, fromY, squares, combatants, encounter, tileMap);
-    if (!destination) return;
-    triggerUnitSlide([target.id], target.x, target.y, destination.x, destination.y, target.side);
-    setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, ...destination } : c));
+  const forcedMoveAway = (targetId:string,originId:string,feet:number,label:string) => {
+    const preview=settleRadialForcedMovement(combatants,originId,targetId,{direction:'away',feet},encounter,tileMap);
+    const target=combatants.find(c=>c.id===targetId),destination=preview.state.find(c=>c.id===targetId);
+    if(preview.status==='manual'){setAdjNote(label+': '+preview.reason);setShowAdjudicate(true);return;}
+    if(preview.status!=='moved'||!target||!destination)return;
+    triggerUnitSlide([target.id],target.x,target.y,destination.x,destination.y,target.side);
+    setCombatants(prev=>settleRadialForcedMovement(prev,originId,targetId,{direction:'away',feet},encounter,tileMap).state);
   };
 
   const { applyDamageToCombatant, healCombatant, spendActions } = createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, tileMap, spawnFloat, spawnVfx, setReachSpellActive });
@@ -1575,7 +1575,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
       }
       if (spec.pushFt) {
-        forcedMoveAway(target.id, attacker.x, attacker.y, Math.floor(spec.pushFt / 5));
+        forcedMoveAway(target.id,attacker.id,spec.pushFt,'Weapon forced movement');
       }
       if (spec.splashToAdjacent) {
         const reach = meleeReachFt(attacker,weapon);
@@ -2579,20 +2579,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
         if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{spell:true,packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false}});
         if(lowerSpellName==='hydraulic push'){
-          let x=primaryTarget.x,y=primaryTarget.y;
-          const dx=Math.sign(x-activeCombatant.x),dy=Math.sign(y-activeCombatant.y);
-          for(let i=0;i<(deg==='criticalSuccess'?2:1);i++){
-            const nx=x+dx,ny=y+dy;
-            if(!canPlaceFootprint({...primaryTarget,x:nx,y:ny},encounter,tileMap,combatants))break;
-            x=nx;y=ny;
-          }
-          if(x!==primaryTarget.x||y!==primaryTarget.y){
-            const zFt=getTileElevationFt(x,y,tileMap),drop=primaryTarget.zFt-zFt;
-            triggerUnitSlide([primaryTarget.id],primaryTarget.x,primaryTarget.y,x,y,primaryTarget.side);
-            const fallDamage=ancestryFallingDamage(primaryTarget,drop);
-            setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,x,y,zFt,conditions:fallDamage>0?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions}:c));
-            if(fallDamage>0)applyDamageToCombatant(primaryTarget.id,fallDamage,'bludgeoning',false,'Hydraulic Push fall');
-          }
+          forcedMoveAway(primaryTarget.id,activeCombatant.id,deg==='criticalSuccess'?10:5,spell.name);
         }
         playSfx(deg === 'criticalSuccess' ? 'crit' : 'hit');
         showResultBanner({
@@ -3274,27 +3261,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const dest=repositionResult(repositionPath,deg==='criticalSuccess');
         if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>applyLegacyMovementPlacement(prev,target,dest.x,dest.y,dest.zFt));appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
       } else if (kind === 'shove') {
-        const fromCenter=footprintCenter(activeCombatant),toCenter=footprintCenter(target);
-        const dx = Math.sign(toCenter.x-fromCenter.x);
-        const dy = Math.sign(toCenter.y-fromCenter.y);
-        const steps = Math.floor(heritageForcedMovementDistance(target,deg==='criticalSuccess'?10:5)/5);
-        let destX = target.x;
-        let destY = target.y;
-        for (let s = 1; s <= steps; s++) {
-          const nx = target.x + dx * s;
-          const ny = target.y + dy * s;
-          if(!canPlaceFootprint({...target,x:nx,y:ny},encounter,tileMap,combatants))break;
-          destX = nx;
-          destY = ny;
-        }
-        if (destX !== target.x || destY !== target.y) {
-          const prevZ = target.zFt;
-          const nz = getTileElevationFt(destX, destY, tileMap);
-          triggerUnitSlide([target.id], target.x, target.y, destX, destY, target.side);
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === target.id ? { ...c, x: destX, y: destY, zFt: nz } : c))
-          );
-          appliedLabel = `SHOVED ${Math.max(Math.abs(destX-target.x),Math.abs(destY-target.y))*5}FT`;
+        const displacement={direction:'away' as const,feet:deg==='criticalSuccess'?10:5};
+        const preview=settleRadialForcedMovement(combatants,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true});
+        const dest=preview.state.find(c=>c.id===target.id);
+        if(preview.status==='manual'){
+          extraNote=' GM adjudication: '+preview.reason;
+          setAdjNote('Shove: '+preview.reason);setShowAdjudicate(true);
+        } else if(preview.status==='moved'&&dest){
+          const destX=dest.x,destY=dest.y,nz=dest.zFt,prevZ=target.zFt;
+          triggerUnitSlide([target.id],target.x,target.y,destX,destY,target.side);
+          setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true}).state);
+          appliedLabel = `SHOVED ${preview.distanceFt}FT`;
           extraNote = ` Pushed back to (${destX}, ${destY})!`;
 
           // Check Shove into Elevation Drop or Hazard!
