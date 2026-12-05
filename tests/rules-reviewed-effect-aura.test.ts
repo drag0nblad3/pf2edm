@@ -174,3 +174,26 @@ const pairExpired=tickCombatOwnedEffects(boardTick,[hero.id],'start');
 assert.equal(pairExpired.compiledEffects,undefined);
 assert.equal(pairExpired.sourceScopedEffects?.length,0);
 assert.throws(()=>advanceCombatOwnedEffects(withElapsed,{kind:'time',nowSeconds:Infinity}),/Invalid duration event/);
+
+
+// A compiled modifier must have exactly one active parent membership; elapsed
+// effects require an explicit clock even before the next expiry sweep.
+import {activateCompiledEffect,emptyCompiledEffects} from '../src/lib/rules/effects/compiledEffects';
+const projectedActor=snapshot.state[1];
+const orphan={...projectedActor,compiledEffects:{...projectedActor.compiledEffects!,groups:[]}};
+assert.equal(liveCompiledModifiers(orphan,'fortitude').length,0);
+const doubled={...projectedActor,compiledEffects:{...projectedActor.compiledEffects!,modifiers:[...projectedActor.compiledEffects!.modifiers,...projectedActor.compiledEffects!.modifiers]}};
+assert.equal(liveCompiledModifiers(doubled,'fortitude').length,0);
+const absentMember={...projectedActor,compiledEffects:{...projectedActor.compiledEffects!,groups:projectedActor.compiledEffects!.groups.map(g=>({...g,members:[]}))}};
+assert.equal(liveCompiledModifiers(absentMember,'fortitude').length,0);
+const absoluteEffect=activateCompiledEffect(emptyCompiledEffects(),definition,{id:'absolute-fixture',originId:hero.id,recipientId:ally.id,clock:{kind:'elapsed',nowSeconds:100}});
+const absoluteActor={...ally,compiledEffects:absoluteEffect};
+assert.equal(liveCompiledModifiers(absoluteActor,'fortitude').length,0);
+assert.equal(liveCompiledModifiers(absoluteActor,'fortitude',undefined,{nowSeconds:111})[0].value,2);
+assert.equal(liveCompiledModifiers(absoluteActor,'fortitude',undefined,{nowSeconds:112}).length,0);
+const absoluteAura:EffectGroup={...group,duration:{kind:'elapsed',expiresAtSeconds:60}};
+assert.equal(planReviewedAuraMembership(moved,encounter,tileMap,[absoluteAura],aura).issues[0].code,'unknown-aura-clock');
+assert.equal(planReviewedAuraMembership(moved,encounter,tileMap,[absoluteAura],aura,59).enter.length,3);
+assert.equal(planReviewedAuraMembership(moved,encounter,tileMap,[absoluteAura],aura,60).enter.length,0);
+const absoluteSettled={...settled[0],duration:{kind:'elapsed' as const,expiresAtSeconds:60}};
+assert.equal(planReviewedAuraMembership(moved,encounter,tileMap,[absoluteSettled],aura,60).exit.length,3);
