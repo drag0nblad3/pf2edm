@@ -1,3 +1,4 @@
+import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';
 import {combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
 import type {Combatant} from '../../../types/pf2e';
@@ -51,16 +52,24 @@ export interface RecurringHealingGrant {
  sourceId:string;
  familyId:string;
  amount:number;
+ /** Optional exact reviewed activation and lifetime; legacy callers already establish eligibility. */
+ activation?:'active'|'inactive'|'unknown';
+ duration?:EffectDuration;
+ /** Suppression must be established by the owning damage/event adapter. */
+ suppression?:'clear'|'suppressed'|'unknown';
 }
 /** Apply one strongest grant per reviewed family and actual linked HP pool.
  * The enclosing turn transition owns the boundary and replay; this helper
  * is pure and does not schedule, consume, or advance a duration itself. */
-export function settleRecurringHealing(state:Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[]):Combatant[]{
+export function settleRecurringHealing(state:Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[],clock?:DurationClockContext):Combatant[]{
  const starting=new Set(startingIds);
  if(new Set(state.map(c=>c.id)).size!==state.length)throw Error('Duplicate recurring healing actor');
  const selected=new Map<string,RecurringHealingGrant>();
  for(const grant of grants){
   if(!grant.recipientId||!grant.sourceId||!grant.familyId||!Number.isSafeInteger(grant.amount)||grant.amount<=0)throw Error('Invalid recurring healing grant');
+  if(grant.activation!==undefined&&grant.activation!=='active')continue;
+  if(grant.suppression!==undefined&&grant.suppression!=='clear')continue;
+  if(grant.duration!==undefined&&durationActivity(grant.duration,clock)!==true)continue;
   if(!starting.has(grant.recipientId))continue;
   const actor=state.find(c=>c.id===grant.recipientId);
   if(!actor||actor.defeated)continue;
