@@ -14,7 +14,7 @@ export type TargetingFlatDC=0|3|5|9|11;
 export function keenEyesTargetDC(actor:Combatant,dc:0|5|11):TargetingFlatDC{
  return hasReviewedKeenEyes(actor)?dc===5?3:dc===11?9:0:dc;
 }
-/** Future Seek action consumes this typed candidate only for a target
+/** Seek consumes this typed candidate only for a target
  * which is actually Hidden/Undetected and within the printed distance. */
 export function keenEyesSeekModifiers(actor:Combatant,distanceFt:number,visibility:'observed'|'concealed'|'hidden'|'undetected'):NumericModifier[]{
  return hasReviewedKeenEyes(actor)&&Number.isFinite(distanceFt)&&distanceFt>=0&&distanceFt<=30&&(visibility==='hidden'||visibility==='undetected')?[{source:'keen-eyes',type:'circumstance',value:2}]:[];

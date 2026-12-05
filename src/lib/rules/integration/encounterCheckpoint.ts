@@ -1,3 +1,4 @@
+import {pharyngealJawsCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
 import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles} from './battlefieldObjects';
 import type { CombatEncounterData, Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, WornSkillState, EidolonWeaponLink } from '../../../types/pf2e';
@@ -89,6 +90,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
+ const jawsIssue=pharyngealJawsCheckpointIssue(value as Combatant[]);if(jawsIssue)throw Error(jawsIssue);
 }
 /** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an
  * unreadable or mismatched pending action: that silently loses the decision. */
