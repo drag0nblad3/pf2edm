@@ -4,6 +4,7 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
 import {settleEffectAction} from '../effects/effectActions';
+import {grantSustainedTemporaryHp} from './combatTemporaryHp';
 /** Both compiled and native clocks use the same lifecycle authorization. */
 export function renewCombatSustainClock(clock:TurnSustainClock,sourceId:string):TurnSustainClock|null{
  const effect={id:'clock',duration:{...clock,kind:'sustained-turn' as const}};
@@ -35,10 +36,11 @@ export interface SustainConditionChoice {
  targetId:string;targetName:string;name:ConditionName;applicationId:string|null;key:string;patronTrigger:boolean;spell:boolean;
 }
 type SustainPredicate=(c:ConditionInstance)=>boolean;
-const defaultPredicate:SustainPredicate=c=>!c.sustainBenefit&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
+export const canRenewSustainCondition:SustainPredicate=c=>(!c.sustainBenefit||c.sustainBenefit==='refresh-temporary-hp'&&Number.isSafeInteger(c.value)&&c.value!>0)&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
+const defaultPredicate=canRenewSustainCondition;
 export const isSustainedSpellCondition=(c:ConditionInstance):boolean=>c.sustainSourceKind==='spell'||c.hexSustainRemaining!==undefined||c.hymnRoundsRemaining!==undefined;
 const selectionKey=(targetId:string,name:ConditionName,applicationId?:string)=>JSON.stringify([targetId,name,applicationId??null]);
-const groupedApplication=(c:ConditionInstance):string|undefined=>c.sustainClock&&!c.sustainBenefit&&c.applicationId?c.applicationId:undefined;
+const groupedApplication=(c:ConditionInstance):string|undefined=>c.sustainClock&&c.applicationId?c.applicationId:undefined;
 const sameSustainApplication=(c:ConditionInstance,sourceId:string,applicationId:string)=>c.sourceId===sourceId&&groupedApplication(c)===applicationId;
 /** Exact source + application identity. Anonymous slots are selectable only
  * when unique; same-name independently identified grants are separate choices. */
@@ -67,7 +69,7 @@ export function refreshSelectedSustain(target:Combatant,sourceId:string,name:Con
  const selected=selectedSustainCondition(target,sourceId,name,applicationId,predicate);
  if(!selected)return null;
  const renewed=renewConditionSustain(selected,sourceId);
- return renewed?{...target,conditions:target.conditions.map(c=>c===selected?renewed:c)}:null;
+ return renewed?grantSustainedTemporaryHp({...target,conditions:target.conditions.map(c=>c===selected?renewed:c)},renewed):null;
 }
 /** One paid or free Sustain renews every live duration grant of the selected
  * cast, not one action per recipient or condition. Anonymous legacy slots
@@ -82,14 +84,14 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
  if(!valid)return null;
  return state.map(c=>{
   if(c.defeated)return c;
-  let changed=false;
+  const refreshed:ConditionInstance[]=[];
   const conditions=c.conditions.map(k=>{
    if(!sameSustainApplication(k,sourceId,application))return k;
    const next=renewConditionSustain(k,sourceId);
-   if(next)changed=true;
+   if(next)refreshed.push(next);
    return next??k;
   });
-  return changed?{...c,conditions}:c;
+  return refreshed.length?refreshed.reduce(grantSustainedTemporaryHp,{...c,conditions}):c;
  });
 }
 export function planSustainCondition(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId?:string|null):Combatant[]|null{
