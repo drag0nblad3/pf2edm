@@ -33,7 +33,7 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const oldCaster=casters[option.casterIndex],newCaster=next[option.casterIndex];
    if(!oldCaster||!newCaster||oldCaster===newCaster)return {ok:false,reason:'resource-mismatch'};
    resources.spellcasters=next;
- }else if(option.kind==='focus'){
+ }else if(option.kind==='focus'||option.psiAmp){
    const points=actor.focusPointsCurrent??0;
    if(!Number.isSafeInteger(points)||points<=0)return {ok:false,reason:'resource-mismatch'};
    resources.focusPointsCurrent=points-1;

@@ -1644,6 +1644,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const castChoice=castChoiceRef.current;
     const castPlan=castChoice?planCastExecution(activeCombatant,{...castChoice,actionCost:cost}):null;
     if(castPlan&&!castPlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting option is no longer available: '+castPlan.reason});return;}
+    if(castPlan?.ok&&castPlan.option.psiAmp&&reachSpellActive){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'An amp cannot be combined with spellshape.'});return;}
     if(castPlan?.ok){
       if(JSON.stringify(castPlan.spell)!==JSON.stringify(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting definition changed. Select the spell again.'});return;}
       spell=castPlan.spell;
@@ -5669,7 +5670,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 const chosen = opt.ranks.find((r) => r.rank === chosenRank);
                                 const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
                                 const badge =
-                                  opt.kind === 'cantrip'
+                                  opt.psiAmp ? `Amp · ${opt.remaining} FP` : opt.kind === 'cantrip'
                                     ? 'C'
                                     : opt.kind === 'focus'
                                     ? 'Focus'

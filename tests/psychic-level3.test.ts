@@ -44,7 +44,7 @@ for(const [name,mind] of Object.entries(PSYCHIC_SUBCONSCIOUS)){
   const options=buildCastOptions(sheet);
   assert.ok(options.find(o=>o.spell.name==='Fear')?.ranks.some(r=>r.rank===2));
   for(const psi of PSYCHIC_MINDS['The Distant Grasp'].psi)
-    assert.ok(options.find(o=>o.spell.name.toLowerCase()===psi.toLowerCase())?.spell.manualOnly);
+    assert.ok(options.find(o=>o.psiAmp&&o.spell.name.toLowerCase()===psi.toLowerCase()+' (amp)')?.spell.manualOnly);
 }
 
 import {canUnleashPsyche,unleashPsyche,startPsychicTurn,recordPsychicCast,closePsychicWindow,reconcilePsychicUnconscious,psycheDamageBonus} from '../src/lib/rules/integration/psychicPsyche';
@@ -75,3 +75,19 @@ assert.equal(psycheDamageBonus(recovery,barrage,'spontaneous',caster),0);
 const unconscious=reconcilePsychicUnconscious({...active,conditions:[{name:'Unconscious'}]});
 assert.equal(unconscious.psychicPsyche?.activeTurns,0);
 assert.equal(unconscious.psychicPsyche?.recoveryTurns,2);
+
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+for(const [subclassName,mind] of Object.entries(PSYCHIC_MINDS)){
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),subclassName,selectedFeats:[]});
+ const opts=buildCastOptions(sheet);
+ assert.equal(opts.filter(o=>o.psiAmp).length,3);
+ for(const name of mind.psi){
+  const opt=opts.find(o=>o.psiAmp&&o.spell.name===name+' (Amp)')!;
+  assert.ok(opt);
+  const plan=planCastResources(sheet,{actorId:sheet.id,optionKey:opt.key,rank:opt.spell.rank});
+  assert.ok(plan.ok);
+  if(plan.ok){assert.equal(plan.resources.focusPointsCurrent,1);assert.equal(plan.resources.spellcasters,undefined);}
+  assert.equal(planCastResources({...sheet,focusPointsCurrent:0},{actorId:sheet.id,optionKey:opt.key,rank:opt.spell.rank}).ok,false);
+  assert.equal(planCastResources({...sheet,className:'Bard'},{actorId:sheet.id,optionKey:opt.key,rank:opt.spell.rank}).ok,false);
+ }
+}
