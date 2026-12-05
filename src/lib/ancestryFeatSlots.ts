@@ -61,10 +61,13 @@ export function auditAncestryFeatSlots(d:AncestryFeatSelection,paragon=false){
        (ancestryIdentity(d.heritageName)==='jinxed halfling'&&nameKey==='halfling luck')){
       unmatched.push(name);continue;
     }
-    // Only reject prerequisite clauses entirely resolved to known ancestry feats.
+    // Only reject fully modeled heritage alternatives and known ancestry feats.
     const missing=(feat.pre??'').split(/;\s*/).some(raw=>{
       const clause=raw.trim().replace(/@UUID\[[^\]]*\]\{([^}]+)\}/g,'$1').replace(/<[^>]*>/g,'').trim();
       if(!clause)return false;
+      const heritageAlternatives=clause.split(/\s+or\s+/i);
+      if(heritageAlternatives.every(option=>/^[\w\s'’-]+ heritage$/i.test(option.trim())))
+        return !heritageAlternatives.some(option=>ancestryIdentity(option.trim().replace(/\s+heritage$/i,''))===ancestryIdentity(d.heritageName));
       const exact=lookupCompendiumFeat(clause);
       const alternatives=exact?[exact]:clause.split(/\s+or\s+/i).map(n=>lookupCompendiumFeat(n.trim()));
       return alternatives.length>0&&alternatives.every(f=>f?.c==='ancestry')&&!alternatives.some(f=>f&&seen.has(normalizeRulesName(f.n)));
