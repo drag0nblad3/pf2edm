@@ -1,3 +1,4 @@
+import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkinShape';
 import {canDragonbloodBreath,dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
@@ -42,7 +43,7 @@ import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMoveme
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, canConcentrateWhileRaging, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
+import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
 import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
 import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
@@ -235,7 +236,7 @@ import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpell
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
-import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
+import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
 import { loremasterEtudeOptions, counterPerformanceModes, planCounterPerformance, betterCounterResult, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
 import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
 import { beginHymn, hymnSustainTarget, sustainHymn } from '../lib/rules/integration/bardHymn';
@@ -250,7 +251,7 @@ import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifier
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {activeClassStance,stanceStrikeProblem} from '../lib/earlyClassFeatures';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
+import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
 import {applyWidenSpell} from '../lib/rules/spellcasting/wizardSpellshape';
@@ -490,10 +491,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const activeActionsRemaining = getEffectiveActions(activeCombatant);
-  const canPay=(unit:Combatant,cost:number,kind:PlayerActionKind='ordinary')=>{
-    const regular=unit.companionKind==='eidolon'?(combatants.find(c=>c.id===unit.masterCombatantId)?.actionsRemaining??0):unit.actionsRemaining;
-    return !!playerActionPayment(regular,!!unit.quickenedAction,!!unit.tandemBonusAction,cost,kind,liveQuickenedActions(unit.conditions));
-  };
+  const canPay=(unit:Combatant,cost:number,kind:PlayerActionKind='ordinary')=>!!planCombatActionDebit(combatants,unit.id,cost,0,kind);
   const ownerActionsRemaining = getEffectiveActions(turnOwner);
   const selectedTarget = combatants.find((c) => c.id === selectedTargetId) ?? null;
 
@@ -1803,18 +1801,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(witchHex(spell)&&activeCombatant.hexCastThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one hex can be cast per turn.'});return;}
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
-    if(!canConcentrateWhileRaging(activeCombatant,spell.traits??[],'cast-a-spell')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
-    if(activeCombatant.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return;
-    if(cannotAct(activeCombatant))return;
-    if (hasCondition(activeCombatant, 'Restrained')&&(!spell.traits||spell.traits.includes('manipulate')||spell.traits.includes('attack')||spell.isSpellAttack)) {
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: spell.name,
-        detail: 'Restrained! Must Escape (1◆) before casting spells.',
-      });
-      return;
-    }
+    const castingIssue=spellCastingIssue(activeCombatant,spell);
+    if(castingIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:castingIssue});return;}
 
     const sc =
       (castPlan?.ok && castPlan.option.casterIndex >= 0
@@ -2886,7 +2874,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     assuranceSkill?:SkillKey
   ) => {
     if(pendingHeroReroll)return;
-    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
+    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1)) return;
     if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,activeCombatant.skillRanks?.[assuranceSkill]??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
@@ -2898,14 +2886,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Restrained PCs may only attempt Escape!
-    if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: kind.charAt(0).toUpperCase() + kind.slice(1),
-        detail: 'Restrained! You must Escape (1◆) before taking other Attack or Manipulate actions.',
-      });
+    const restrictions=tacticalRestrictions(activeCombatant,tacticalSkillAction(kind));
+    if(restrictions.length){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:restrictions.map(r=>r.reason).join('; ')});
       return;
     }
 
@@ -3953,6 +3936,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(ab.type==='spell'&&ab.spell&&!monsterSpellPlan){handleEndTurn();return;}
           const outcomeIssue=ab.type==='spell'&&ab.spell?(validateSpellSaveOutcomes(ab.spell,activeCombatant.level)??validateSpellImmunity(ab.spell)):undefined;
           if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:outcomeIssue+' — manual resolution required.'});handleEndTurn();return;}
+          const castingIssue=ab.type==='spell'&&ab.spell?spellCastingIssue(activeCombatant,ab.spell):undefined;
+          if(castingIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:castingIssue});handleEndTurn();return;}
           const index=decision.abilityIndex;
           if(typeof ab.actions!=='number'||cost>activeCombatant.actionsRemaining||enemyAbilityIssue(activeCombatant,ab,index,encounter.id,round,decision.targetId)){handleEndTurn();return;}
           const mendTarget=ab.type==='heal'&&ab.frequency?enemyMendingTargets(activeCombatant,ab,combatants,tileMap).find(c=>c.id===decision.targetId):undefined;

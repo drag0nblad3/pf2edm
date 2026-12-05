@@ -230,3 +230,7 @@ assert.equal(planGroundMovement(hiddenStep.state,'hero','stride',1,0,geometry).r
 const hiddenMoved=executeBasicAction(hiddenStep,step,0,geometry);
 assert.equal(hiddenMoved.state[0].x,1);assert.deepEqual(hiddenMoved.state[0].conditions,hiddenStepActor.conditions);
 assert.equal(hiddenMoved.state[0].actionsRemaining,2);
+
+assert.equal(playerActionPayment(0,true,false,1,'ordinary',null)?.useQuickened,true);
+assert.equal(playerActionPayment(0,true,false,1,'ordinary',['strike']),null);
+assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);

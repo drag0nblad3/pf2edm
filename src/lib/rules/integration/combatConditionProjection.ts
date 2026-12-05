@@ -45,3 +45,13 @@ export function combatActionRestrictions(actor:ActingOwner,action:ConditionActio
 export function combatConditionOptions(actor:ConditionOwner,againstActorId?:string):string[]{
  return [...effectiveConditions(projectCombatConditions(actor),againstActorId)].sort().map(name=>'self:condition:'+name);
 }
+
+/** Traits of the board's basic skill-action choices. Aid is context-dependent. */
+export type TacticalSkillKind='demoralize'|'trip'|'shove'|'reposition'|'grapple'|'disarm'|'feint'|'escape'|'aid'|'take_cover'|'regrip';
+export function tacticalSkillAction(kind:TacticalSkillKind):ConditionAction{
+ const traits:readonly string[]=kind==='demoralize'?['concentrate','auditory','emotion','fear','mental']:
+   kind==='feint'?['mental']:
+   kind==='regrip'?['manipulate']:
+   ['trip','shove','reposition','grapple','disarm','escape'].includes(kind)?['attack']:[];
+ return {id:kind==='take_cover'?'take-cover':kind,traits};
+}

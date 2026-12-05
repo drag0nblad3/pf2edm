@@ -108,7 +108,7 @@ export function playerTurnActions(stunned:number,slowed:number,quickened:boolean
 export function playerActionPayment(regular:number,quickened:boolean,tandem:boolean,cost:number,kind:PlayerActionKind='ordinary',allowed:readonly string[]|null=[]){
  if(!Number.isSafeInteger(cost)||cost<0||cost>3||!Number.isSafeInteger(regular)||regular<0)return null;
  const actionId=kind.startsWith('basic:')?kind.slice(6):kind;
- const useQuickened=cost===1&&quickened&&kind!=='ordinary'&&(allowed===null||allowed.includes(actionId)||allowed.includes(kind));
+ const useQuickened=cost===1&&quickened&&(allowed===null||(kind!=='ordinary'&&(allowed.includes(actionId)||allowed.includes(kind))));
  const useTandem=!useQuickened&&cost===1&&tandem;
  const extra=useQuickened||useTandem;
  const paid=spendAction({regular,quickened:extra?1:0,quickenedActions:extra?[kind]:[],reactionAvailable:false},kind,cost as 0|1|2|3);
