@@ -2,6 +2,7 @@ import {ownsTumbleBehind,recordTumbleBehind} from './feintAttackEffects';
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
+import { hasPanache, stylishCombatantBonus } from './dedicationCombatEffects';
 import { occupiedSquareKeys, resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
 import { rollD20, evaluateDegreeOfSuccess, calculateFallingDamage, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
@@ -94,8 +95,8 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
-        const swash=activeCombatant.className?.toLowerCase()==='swashbuckler';
-        const acro = resolveCombatSkillCheck(activeCombatant,'acrobatics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishBonus(activeCombatant.level):0}],'tumble-through').total;
+        const swash=activeCombatant.side==='pc'&&hasPanache(activeCombatant);
+        const acro = resolveCombatSkillCheck(activeCombatant,'acrobatics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(activeCombatant,stylishBonus):0}],'tumble-through').total;
         setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
         const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');

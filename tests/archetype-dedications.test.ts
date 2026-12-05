@@ -4,7 +4,9 @@ import { DEDICATIONS, findDedication } from '../src/data/archetypes/dedications'
 import { buildCharacterSheetFromDraft, createRecommendedDraft, type CharacterBuilderDraft } from '../src/lib/pf2eBuilderData';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem, vialMax } from '../src/lib/dailyResources';
-import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, withMarshalAura } from '../src/lib/rules/integration/dedicationCombatEffects';
+import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, withMarshalAura, hasSurpriseAttack, hasHuntPrey, rageInstinctText, hasPanache, stylishCombatantBonus, panacheSpeed, hasDedicationBlast, elementalBlastDice, impulseAttackModifier } from '../src/lib/rules/integration/dedicationCombatEffects';
+import { surpriseAttackApplies } from '../src/lib/rules/combat/statistics';
+import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamageProfile, stylishBonus, swashbucklerBravado } from '../src/lib/playerRules';
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
 import type { Combatant } from '../src/types/pf2e';
 
@@ -203,6 +205,58 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(combatStatusBonus(near, 'attack'), 0);
   assert.equal(combatStatusBonus(withMarshalAura(ally, [marshal, ally], () => false), 'save-fear'), 0);
   assert.equal(combatStatusBonus(withMarshalAura(marshal, [marshal], () => false), 'save-fear'), 1, 'the marshal is in their own aura');
+}
+
+// Combat: class features granted by a dedication run through the same rules as the class's.
+{
+  const feats = (...names: string[]) => names.map((name) => ({ name }));
+  const pc = (className: string, names: string[], extra: Record<string, unknown> = {}) =>
+    ({ id: 'p', side: 'pc', level: 6, className, conditions: [], feats: feats(...names), ...extra }) as unknown as Combatant;
+
+  // Surprise Attack (Rogue Dedication).
+  const foe = { id: 'f', side: 'enemy', firstRoundActive: true, firstTurnStarted: false, conditions: [] } as unknown as Combatant;
+  const sneaky = pc('Fighter', ['Rogue Dedication', 'Surprise Attack'], { firstRoundActive: true, initiativeStatistic: 'stealth' });
+  assert.equal(hasSurpriseAttack(sneaky), true);
+  assert.equal(surpriseAttackApplies(sneaky, foe), true);
+  assert.equal(surpriseAttackApplies(pc('Fighter', [], { firstRoundActive: true, initiativeStatistic: 'stealth' }), foe), false);
+
+  // Hunt Prey (Ranger and Bounty Hunter Dedications).
+  assert.equal(hasHuntPrey(pc('Wizard', ['Bounty Hunter Dedication', 'Hunt Prey'])), true);
+  assert.equal(hasHuntPrey(pc('Wizard', [])), false);
+
+  // Dedication Rage: instinct abilities don't apply, so the damage stays +2.
+  const furyText = { playerSubclass: 'Fury Instinct' };
+  assert.equal(rageInstinctText(pc('Fighter', ['Barbarian Dedication'], furyText)), '');
+  assert.equal(rageDamageProfile(6, rageInstinctText(pc('Fighter', ['Barbarian Dedication'], furyText)), false).damage, 2);
+  assert.ok(rageInstinctText(pc('Barbarian', [], furyText)).includes('Fury'));
+
+  // Swashbuckler Dedication: panache through bravado, Stylish Combatant +1, +5 ft speed with panache.
+  const dedSwash = pc('Fighter', ['Swashbuckler Dedication', 'Panache', 'Stylish Combatant'], { level: 12, playerSpecials: ['Style: Fencer'] });
+  assert.equal(hasPanache(dedSwash), true);
+  assert.equal(swashbucklerBravado(dedSwash as never, 'feint'), true, 'fencer style feint is bravado');
+  assert.equal(swashbucklerBravado(dedSwash as never, 'tumble-through'), true);
+  assert.equal(stylishCombatantBonus(dedSwash, stylishBonus), 1);
+  assert.equal(panacheSpeed(dedSwash, panacheSpeedBonus), 5);
+  const classSwash = pc('Swashbuckler', [], { level: 12 });
+  assert.equal(stylishCombatantBonus(classSwash, stylishBonus), 2);
+  assert.equal(panacheSpeed(classSwash, panacheSpeedBonus), panacheSpeedBonus(12));
+  assert.equal(swashbucklerBravado(pc('Fighter', [], { playerSpecials: ['Style: Fencer'] }) as never, 'feint'), false);
+
+  // Kineticist Dedication: trained impulse attack (level + 2 + Con), 1 die plus Improved Elemental Blast.
+  const dedKin = pc('Fighter', ['Kineticist Dedication', 'Elemental Blast'], { level: 8, conMod: 3, classDC: 26 });
+  assert.equal(hasDedicationBlast(dedKin), true);
+  assert.equal(impulseAttackModifier(dedKin), 13);
+  assert.equal(elementalBlastDice(dedKin, blastDamageDice), 1);
+  assert.equal(elementalBlastDice({ ...dedKin, feats: [...dedKin.feats!, { name: 'Improved Elemental Blast' }] } as Combatant, blastDamageDice), 2);
+  const classKin = pc('Kineticist', [], { level: 8, classDC: 26 });
+  assert.equal(impulseAttackModifier(classKin), 16);
+  assert.equal(elementalBlastDice(classKin, blastDamageDice), blastDamageDice(8));
+
+  // The builder records the dedication's style and element where combat reads them.
+  const kin = build('Fighter', 2, { selectedFeats: ['Kineticist Dedication'], dedicationChoices: { 'Kineticist Dedication': { option: 'Fire' } } });
+  assert.deepEqual(knownKineticElements(kin.specials ?? []), ['fire']);
+  const swash = build('Fighter', 2, { selectedFeats: ['Swashbuckler Dedication'], dedicationChoices: { 'Swashbuckler Dedication': { option: 'Fencer' } } });
+  assert.ok((swash.specials ?? []).includes('Style: Fencer'));
 }
 
 console.log(`Archetype dedication regressions passed (${DEDICATIONS.length} dedications).`);

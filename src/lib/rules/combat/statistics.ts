@@ -36,7 +36,7 @@ import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess, tem
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct, conditionWithinSourceReach } from './conditionState';
-import { dedicationRageAcModifier } from '../integration/dedicationCombatEffects';
+import { dedicationRageAcModifier, hasHuntPrey, hasSurpriseAttack } from '../integration/dedicationCombatEffects';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
 
 type PenaltyTag=CombatPenaltyTag;
@@ -120,7 +120,7 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
 }
 /** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
 export function resolveSeekPerception(c:Combatant,targetId:string){
- const hunting=c.side==='pc'&&c.className?.trim().toLowerCase()==='ranger'&&c.huntedPreyId===targetId;
+ const hunting=c.side==='pc'&&hasHuntPrey(c)&&c.huntedPreyId===targetId;
  return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},[
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Skill Stratagem',type:'circumstance',value:activeSkillStratagem(c,targetId)?1:0},
@@ -232,7 +232,7 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
  * Stealth/Deception initiative roll and first-round state are required.
  * Old/unknown encounter snapshots do not infer eligibility from initiative totals. */
 export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boolean{
- return attacker.id!==target.id&&attacker.side==='pc'&&attacker.className?.trim().toLowerCase()==='rogue'&&
+ return attacker.id!==target.id&&attacker.side==='pc'&&hasSurpriseAttack(attacker)&&
   attacker.level>=1&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&
   target.firstTurnStarted===false&&(attacker.initiativeStatistic==='stealth'||attacker.initiativeStatistic==='deception');
 }
@@ -359,7 +359,7 @@ export function getEffectiveAttackBonus(
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       // Hunt Prey (actions:JYi4MnsdFu618hPm) waives the second increment only.
-      const huntedSecond=attacker.side==='pc'&&attacker.className?.trim().toLowerCase()==='ranger'&&attacker.huntedPreyId===target.id&&increments===1;
+      const huntedSecond=attacker.side==='pc'&&hasHuntPrey(attacker)&&attacker.huntedPreyId===target.id&&increments===1;
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
