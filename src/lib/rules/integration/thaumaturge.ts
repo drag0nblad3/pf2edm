@@ -1,11 +1,12 @@
 import type { Combatant, DegreeOfSuccess, WeaponAttack } from '../../../types/pf2e';
+import { weaponHands, weaponAttackHands } from '../../playerRules';
 const canonicalDamageType=(type:string)=>type.trim().toLowerCase().replace(/^positive$/,'vitality').replace(/^negative$/,'void');
 
 export const implementNames = ['amulet','bell','chalice','lantern','mirror','regalia','tome','wand','weapon'] as const;
 export type ImplementKind = typeof implementNames[number];
 export const IMPLEMENT_HAND_ID = 'thaumaturge:implement';
-export function isThaumaturge(actor:Pick<Combatant,'side'|'className'|'level'>):boolean {
- return actor.side==='pc'&&actor.className?.trim().toLowerCase()==='thaumaturge'&&actor.level>=1;
+export function isThaumaturge(actor:Partial<Pick<Combatant,'side'|'className'|'level'>>):boolean {
+ return actor.side==='pc'&&actor.className?.trim().toLowerCase()==='thaumaturge'&&(actor.level??0)>=1;
 }
 /** Only a recorded, unambiguous implement selection counts. Do not infer it
  * from possession of a mundane item or from an unselected class feature. */
@@ -17,11 +18,11 @@ export function selectedImplement(specials:readonly string[]):ImplementKind|unde
  }
  return matches.size===1?[...matches][0]:undefined;
 }
-export function implementHeld(actor:Combatant):boolean {
+export function implementHeld(actor:Partial<Combatant>):boolean {
  if(!isThaumaturge(actor)||!actor.thaumaturgeImplement||!actor.heldWeaponHands)return false;
  if(actor.thaumaturgeImplement==='weapon'){
   const id=actor.thaumaturgeImplementWeaponId;
-  return !!id&&actor.heldWeaponHands[id]===1&&actor.weapons.some(w=>w.id===id&&!w.traits.some(t=>t.toLowerCase()==='unarmed'));
+  return !!id&&actor.heldWeaponHands[id]===1&&!!actor.weapons?.some(w=>w.id===id&&eligibleImplementWeapon(w));
  }
  return actor.heldWeaponHands[IMPLEMENT_HAND_ID]===1;
 }
@@ -36,7 +37,7 @@ export function implementsEmpowerment(actor:Combatant,weapon:WeaponAttack):numbe
  const implementId=actor.thaumaturgeImplement==='weapon'?actor.thaumaturgeImplementWeaponId:IMPLEMENT_HAND_ID;
  if(Object.entries(hands).some(([id,n])=>n>0&&(n!==1||id!==implementId&&!actor.weapons.some(w=>w.id===id&&!w.traits.some(t=>t.toLowerCase()==='unarmed')))))return 0;
  if(Object.entries(hands).filter(([id,n])=>n>0&&id!==implementId).length>1)return 0;
- if(!unarmed&&(weapon.attackHands??(weapon.group==='bow'?2:weapon.handsRequired??1))>1)return 0;
+ if(!unarmed&&weaponAttackHands(weapon)>1)return 0;
  return Math.max(0,weapon.damageDice)*2;
 }
 export type VulnerabilitySelection={mode:'personal'|'mortal';type:string;amount:number};
@@ -87,10 +88,13 @@ export function selectedWandType(specials:readonly string[]):'cold'|'electricity
  return types.size===1?[...types][0]:undefined;
 }
 export function eligibleImplementWeapon(w:WeaponAttack):boolean{
- return !w.traits.some(t=>t.toLowerCase()==='unarmed')&&(w.handsRequired??(w.group==='bow'?1:1))===1&&(w.attackHands??(w.group==='bow'?2:1))===1;
+ return !w.traits.some(t=>t.toLowerCase()==='unarmed')&&weaponHands(w)===1&&weaponAttackHands(w)===1;
 }
 export function resolveImplementWeapon(weapons:readonly WeaponAttack[],explicitId?:string):string|undefined {
  const eligible=weapons.filter(eligibleImplementWeapon);
  if(explicitId)return eligible.find(w=>w.id===explicitId)?.id;
  return eligible.length===1?eligible[0].id:undefined;
 }
+
+export function heldImplementBonus(actor:Partial<Combatant>,kind:ImplementKind):number{return actor.thaumaturgeImplement===kind&&implementHeld(actor)?1:0;}
+export function ammunitionThaumaturgy(actor:Partial<Combatant>):boolean{return isThaumaturge(actor)&&implementHeld(actor)&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='ammunition thaumaturgy'&&f.level<=(actor.level??0));}
