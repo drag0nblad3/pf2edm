@@ -1,3 +1,4 @@
+import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 import {druidPoisonResistance} from './playerRules';
@@ -50,8 +51,8 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   if(forced){appliedExploit=true;amount+=forced.value;weaknesses.push(forced);}
   if(weak){amount+=weak.value;weaknesses.push(weak);}
   const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}));
-  const druidResistance=druidPoisonResistance(target);
-  const res=[...(target.resistances??[]),...temporaryRes,...psychic.resistances,...(druidResistance?[{type:'poison',value:druidResistance}]:[])].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
+  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
+  const res=[...(target.resistances??[]),...temporaryRes,...psychic.resistances,...(fireResistance?[{type:'fire',value:fireResistance}]:[]),...(druidResistance?[{type:'poison',value:druidResistance}]:[])].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}
   total+=amount;
   if(amount>0)mitigatedPackets.push({type:p.type,amount});

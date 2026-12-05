@@ -1,3 +1,4 @@
+import {inheritedResistance,resistanceActorOptions} from './rules/imports/inheritedResistance';
 import { exploitChoices, personalAntithesisAmount, ammunitionThaumaturgy } from './rules/integration/thaumaturge';
 import { bestialWeaponAvailable } from './rules/integration/bestialRage';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -456,7 +457,7 @@ export function superstitionRageHealing(actor:Pick<Combatant,'tempHp'|'superstit
 }
 /** Only actual effect saves, not passive DCs, gain these status bonuses. */
 export function barbarianEffectSaveBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'|'playerSubclass'|'playerSpecials'>,traits:readonly string[]|undefined,spell=false):number{
- if(!actor.conditions.some(c=>c.name==='Raging'))return 0;
+ if(!resistanceActorOptions(actor).activeOptions.includes('self:effect:rage'))return 0;
  const known=(traits??[]).map(t=>t.trim().toLowerCase());
  if(superstitionInstinct(actor)&&(spell||known.some(t=>['magical','arcane','divine','occult','primal'].includes(t))))return 2;
  if(hasBarbarianFeat(actor,'draconic arrogance')&&/dragon instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&known.includes('emotion'))return 2;
@@ -573,7 +574,7 @@ type DruidFeatOwner=Partial<Pick<Combatant,'side'|'className'|'level'|'feats'|'p
 export function druidPoisonResistance(actor:DruidFeatOwner):number {
  const level=actor.level??0;
  if(actor.side!=='pc'||actor.className?.toLowerCase()!=='druid'||!Number.isSafeInteger(level)||level<2)return 0;
- return actor.feats?.some(f=>f.name.trim().toLowerCase()==='poison resistance'&&f.category==='Class'&&f.level>=2&&f.level<=level)?Math.floor(level/2):0;
+ return actor.feats?.some(f=>f.name.trim().toLowerCase()==='poison resistance'&&f.category==='Class'&&f.level>=2&&f.level<=level)?inheritedResistance(actor,'feats:0lieFKdwgNVXep7u'):0;
 }
 export function druidPersistentRecoveryDC(actor:DruidFeatOwner|undefined,type:string):number{
  if(type!=='fire'||actor?.side!=='pc'||actor.className?.toLowerCase()!=='druid')return 15;

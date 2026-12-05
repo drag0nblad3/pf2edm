@@ -16,7 +16,7 @@ const acquired=(owner:FeatOwner,id:string)=>catalog.records.some(r=>r.id===id&&o
 
 const saveModifierIds=new Set([
  // Exact reviewed class and ancestry feat save clauses; sibling mechanics remain manual.
- 'feats:0lieFKdwgNVXep7u/rule:0','feats:GNMy7NYfF3AQwHpN/rule:0','feats:qbH9ns3HMYBxIvEQ/rule:0',
+ 'feats:iX5HEqRImhKzfPR2/rule:0','feats:0lieFKdwgNVXep7u/rule:0','feats:GNMy7NYfF3AQwHpN/rule:0','feats:qbH9ns3HMYBxIvEQ/rule:0',
  'feats:Nn80wBZYJZxcuKsJ/rule:0','feats:X7s1EtZBb6m4w9u1/rule:0','feats:w1UrOqEYVuJDgRZZ/rule:0',
  'feats:1RygexXEjCKuR3Ps/rule:0','feats:AogIo1gHLdz7DyHx/rule:0',
  'feats:CWt2iIVRra0K3vT7/rule:0','feats:arR15QoJH3xokw12/rule:0',
@@ -38,7 +38,7 @@ export const reviewedDegreeIds:ReadonlySet<string>=new Set([
 
 type DegreeScope={selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
 function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
- return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire'])};
+ return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual'])};
 }
 
 /** Save bonuses are tied to the effect being resisted, never to the

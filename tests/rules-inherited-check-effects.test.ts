@@ -650,6 +650,40 @@ const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f
 assert.equal(bonus(wrongCold,'will',['emotion']),0);
 assert.equal(inheritedEffectSaveDegree(wrongCold,'will','success',['emotion']).degree,'success');
 
+// Well-Versed: actual effect traits, typed stacking, no static DC changes.
+const versed=owner('Well-Versed');
+for(const save of ['fortitude','reflex','will'] as const){
+ for(const trait of ['auditory','illusion','linguistic','sonic','visual']){
+  assert.equal(bonus(versed,save,[trait]),1);
+  assert.equal(inheritedEffectSaveModifiers(versed,save,[trait]).issues.length,0);
+ }
+ assert.equal(bonus(versed,save,['mental']),0);
+ assert.equal(bonus(versed,save),0);
+ assert.equal(bonus(versed,save,['auditory','visual']),1);
+ const defender={...pc,feats:versed.feats} as unknown as Combatant;
+ assert.equal(getEffectiveSave(defender,save),pc.saves[save]);
+ assert.equal(resolveEffectSave(defender,save,['sonic']).total,pc.saves[save]+1);
+ assert.equal(resolveEffectSave(defender,save,['sonic'],[{source:'other',type:'circumstance',value:2}]).total,pc.saves[save]+2);
+}
+
+import {inheritedResistance,druidFireResistance,resistanceValue,resistanceActorOptions} from '../src/lib/rules/imports/inheritedResistance';
+const fireOwner={...pc,side:'pc',className:'Druid',level:4,feats:[{...owner('Fire Resistance').feats![0],category:'Class',level:4}]} as Combatant;
+assert.equal(druidFireResistance(fireOwner),2);
+assert.equal(resolveDamagePackets(fireOwner,[{type:'fire',amount:9}]).total,7);
+assert.equal(resolveDamagePackets(fireOwner,[{type:'cold',amount:9}]).total,9);
+assert.equal(resolveDamagePackets({...fireOwner,resistances:[{type:'fire',value:3}]},[{type:'fire',amount:9}]).total,6);
+assert.equal(druidFireResistance({...fireOwner,level:3}),0);
+assert.equal(druidFireResistance({...fireOwner,side:'enemy'}),0);
+assert.equal(druidFireResistance({...fireOwner,feats:[]}),0);
+assert.equal(resistanceValue('floor(@actor.level/2)',5),2);
+assert.equal(resistanceValue('max(1,floor(@actor.level/2))',1),1);
+assert.equal(resistanceValue('@actor.level',4),4);
+assert.equal(resistanceValue('@actor.level+9',4),undefined);
+assert.equal(inheritedResistance(fireOwner,'feats:UtRW3hYBTFG8HQLh'),0);
+const mentalOwner={...fireOwner,className:'Psychic',feats:[{...fireOwner.feats![0],name:'Mental Buffer',level:1}],psychicPsyche:{activeTurns:1}} as Combatant;
+assert.equal(inheritedResistance(mentalOwner,'feats:UtRW3hYBTFG8HQLh'),4);
+assert.equal(inheritedResistance({...mentalOwner,conditions:[{name:'Unconscious'}]},'feats:UtRW3hYBTFG8HQLh'),2);
+assert.deepEqual(resistanceActorOptions({...fireOwner,conditions:[{name:'Raging'}]}).activeOptions,['self:effect:rage']);
  // Source-declared conditional save options go through the ordinary typed stack.
  {
   const modifier={type:'status' as const,value:-2,whenAny:['self:condition:prone','self:persistent-damage:bleed']};
