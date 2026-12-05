@@ -1,4 +1,6 @@
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
+import { projectHeritageDiehard } from '../integration/ancestryAuthority';
+import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
@@ -294,6 +296,9 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      playerAncestry: pc.ancestry,
+      playerHeritage: pc.heritage,
+      heritageDiehard: projectHeritageDiehard(pc),
       name: pc.name,
       side: 'pc',
       level: pc.level,
@@ -307,6 +312,7 @@ export function initializeEncounterWithExploration(
       tempHp: pc.tempHp,
       ac: pc.ac,
       speedFt: pc.speedFt,
+      resistances: ancestryHeritageResistances(pc),
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,

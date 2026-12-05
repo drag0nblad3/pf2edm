@@ -1,0 +1,43 @@
+import type {CharacterSheet,Combatant} from '../../../types/pf2e';
+import {ancestryIdentity} from '../../ancestryFeatSlots';
+
+/** Exact published, unconditional heritage grants in the pinned archive.
+ * Direct general-feat acquisition needs its own independently reviewed root. */
+const diehardGrants=[
+ {ancestry:'orc',heritage:'hold scarred orc',sourceId:'heritages:MTTU2t7x6TjvUDnE'},
+ {ancestry:'catfolk',heritage:'nine lives catfolk',sourceId:'heritages:hOPOyyt7qZXYYCOU'},
+] as const;
+export type HeritageDiehardAcquisition={characterId:string;sourceId:string;kind:'heritage-diehard'};
+type AuthorityActor=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'|'feats'|'daily'>;
+export function projectHeritageDiehard(sheet:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>):HeritageDiehardAcquisition|undefined{
+ if(!sheet.id||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20)return undefined;
+ const grant=diehardGrants.find(r=>r.ancestry===ancestryIdentity(sheet.ancestry)&&r.heritage===ancestryIdentity(sheet.heritage));
+ return grant?{characterId:sheet.id,sourceId:grant.sourceId,kind:'heritage-diehard'}:undefined;
+}
+export function ownsHeritageDiehard(actor:Partial<AuthorityActor>):boolean{
+ const claim=actor.heritageDiehard;
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||actor.id!=='comb-pc-'+actor.sourceCharacterId||
+   !actor.playerAncestry||!actor.playerHeritage||!claim||claim.characterId!==actor.sourceCharacterId||claim.kind!=='heritage-diehard')return false;
+ return diehardGrants.some(r=>r.sourceId===claim.sourceId&&r.ancestry===ancestryIdentity(actor.playerAncestry!)&&r.heritage===ancestryIdentity(actor.playerHeritage!));
+}
+export type AncestryAuthority=ReadonlyMap<string,{characterId:string;ancestry:string;heritage:string;diehard?:HeritageDiehardAcquisition;ancestryFeatKeys:readonly string[]}>;
+export function expectedAncestryAuthority(party:readonly CharacterSheet[]):AncestryAuthority{
+ return new Map(party.map(p=>['comb-pc-'+p.id,{characterId:p.id,ancestry:p.ancestry,heritage:p.heritage,diehard:projectHeritageDiehard(p),ancestryFeatKeys:(p.feats??[]).filter(f=>f.category==='Ancestry'&&!!f.slot).map(f=>JSON.stringify([f.name,f.slot,f.level])).sort()}]));
+}
+export function ancestryAuthorityIssue(actor:AuthorityActor,authority?:AncestryAuthority):string|undefined{
+ const expected=authority?.get(actor.id);
+ if(!expected){
+  if(actor.heritageDiehard!==undefined)return 'Heritage Diehard requires authoritative character acquisition';
+  if(authority&&(actor.playerAncestry!==undefined||actor.playerHeritage!==undefined))return 'Foreign character ancestry identity';
+  return;
+ }
+ if(actor.side!=='pc'||actor.masterCombatantId||actor.sourceCharacterId!==expected.characterId)return 'Foreign ancestry owner';
+ // Legacy snapshots can omit ordinary ancestry identity, but cannot omit a
+ // reviewed permanent grant, or claim a different identity.
+ if(actor.playerAncestry!==undefined&&actor.playerAncestry!==expected.ancestry||actor.playerHeritage!==undefined&&actor.playerHeritage!==expected.heritage)return 'Ancestry identity differs from owning sheet';
+ if(Boolean(actor.heritageDiehard)!==Boolean(expected.diehard))return 'Heritage Diehard acquisition differs from owning sheet';
+ const tracked=new Set(['Halfling Luck',"Cat's Luck",'Orc Ferocity']);
+ if(actor.daily?.ancestryUses&&(!Array.isArray(actor.daily.ancestryUses)||new Set(actor.daily.ancestryUses).size!==actor.daily.ancestryUses.length||actor.daily.ancestryUses.some(n=>!tracked.has(n))))return 'Invalid ancestry daily usage';
+ if(actor.feats?.some(f=>tracked.has(f.name)&&f.category==='Ancestry'&&!!f.slot&&!expected.ancestryFeatKeys.includes(JSON.stringify([f.name,f.slot,f.level]))))return 'Foreign ancestry ability acquisition';
+ if(expected.diehard&&(!ownsHeritageDiehard(actor)||actor.heritageDiehard?.sourceId!==expected.diehard.sourceId))return 'Invalid heritage Diehard acquisition';
+}

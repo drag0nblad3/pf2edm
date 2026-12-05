@@ -4,7 +4,8 @@ import type { PlayerActionKind } from '../../playerRules';
 import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
 import { hasPanache, stylishCombatantBonus } from './dedicationCombatEffects';
 import { occupiedSquareKeys, resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
-import { rollD20, evaluateDegreeOfSuccess, calculateFallingDamage, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
+import { ancestryFallingDamage, heritageAthleticsDegree } from '../../ancestryHeritageRules';
+import { rollD20, evaluateDegreeOfSuccess, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
 import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './groundMovement';
@@ -137,7 +138,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
       const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'climb').total;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
+      const deg = heritageAthleticsDegree(activeCombatant,'climb',evaluateDegreeOfSuccess(nat, nat + ath, 15));
       spendActions(activeCombatant.id, 1);
       if (deg === 'failure' || deg === 'criticalFailure') {
         playSfx('miss');
@@ -176,9 +177,10 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
 
     // Apply Falling Damage if dropping >= 5 ft voluntarily without Flying
     if (cellInfo.dropFt && cellInfo.dropFt >= 5 && moveMode !== 'fly') {
-      const fallDmg = calculateFallingDamage(cellInfo.dropFt, activeCombatant.hasCatFall, activeCombatant.skillRanks?.acrobatics ?? 2);
+      const fallDmg = ancestryFallingDamage(activeCombatant,cellInfo.dropFt);
       if (fallDmg > 0) {
         applyDamageToCombatant(activeCombatant.id, fallDmg, 'bludgeoning', false, 'Falling');
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',

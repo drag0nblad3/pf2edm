@@ -9,6 +9,7 @@ import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSi
 import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
+import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers } from '../../ancestryHeritageRules';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
@@ -63,7 +64,7 @@ export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...liveCompiledModifiers(c,skill),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
   if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
   const result = stackModifiers(candidates);
   return { base, total: base + result.total, trace: result.trace, issues: [] };
@@ -151,7 +152,9 @@ export function applySaveFeatures(
   opts?: { fear?: boolean; traits?: readonly string[] }
 ): DegreeOfSuccess {
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
-  return inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
+  const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
+  // Evaluate both against the original degree: upgrades never cascade.
+  return inherited!==degree?inherited:heritageSaveDegree(c,degree,opts?.traits);
 }
 
 
@@ -372,6 +375,9 @@ export function getEffectiveAttackBonus(
   return {bonus:weapon.attackBonus+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace};
 }
 
+export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'):number{
+ return 10+resolveEffectiveSave(c,save,heritageManeuverDefense(c,action)).total;
+}
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', context?:{trap?:boolean}): number {
   return resolveEffectiveSave(c,save,trapFinderModifiers(c,context?.trap)).total;
 }
@@ -396,7 +402,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 

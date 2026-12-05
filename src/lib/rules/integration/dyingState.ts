@@ -1,11 +1,12 @@
+import {ownsHeritageDiehard} from './ancestryAuthority';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../../combatEngine';
 
 /** One native death threshold for damage and recovery. Diehard and other
  * derived maxima require separately validated acquisition, not a feat name
- * or untrusted serialized override. The existing default remains four. */
-export function dyingMaximum(_actor:Pick<Combatant,'id'>):number {
- return 4;
+ * or untrusted serialized override. The default remains four; exact heritage grants are projected at encounter creation and validated on restoration. */
+export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'>>):number {
+ return ownsHeritageDiehard(actor)?5:4;
 }
 export function deathThreshold(actor:Combatant):number {
  return Math.max(1,dyingMaximum(actor)-getConditionValue(actor,'Doomed'));

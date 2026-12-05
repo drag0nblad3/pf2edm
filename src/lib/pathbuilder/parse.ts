@@ -1,4 +1,5 @@
 import { esotericLore, selectedImplement, resolveImplementWeapon } from '../rules/integration/thaumaturge';
+import { ancestryStartingLanguages } from '../ancestryFeatSlots';
 import { normalizeCreatureSize, defaultAncestrySize } from '../rules/combat/gridGeometry';
 import { reviewedDoctrineShieldGrant } from '../classFeatSlots';
 import { resolveChampionCause, CHAMPION_REACTIONS } from '../rules/progression/champion';
@@ -385,7 +386,7 @@ export function parsePathbuilderJson(
     }
   }
 
-  const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ['Common'];
+  const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ancestryStartingLanguages(ancestry);
   const colorIdx =
     Math.abs(
       String(build.name ?? 'Agent')

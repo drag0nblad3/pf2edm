@@ -28,11 +28,11 @@ try{
    const store=JSON.parse(localStorage.getItem(storageKey)??'null');
    return store?.campaigns?.find(c=>c.id===store.activeCampaignId);
  },key);
- await page.waitForFunction(({key,name})=>{
+ try { await page.waitForFunction(({key,name})=>{
    const store=JSON.parse(localStorage.getItem(key)??'null');
    const campaign=store?.campaigns?.find(c=>c.id===store.activeCampaignId);
    return campaign?.roster?.some(c=>c.name===name);
- },{key,name},{timeout:20000});
+ },{key,name},{timeout:20000}); } catch(e) { throw new Error('Builder did not persist character; page errors: '+errors.join('; ')+'\n'+(await page.locator('body').innerText()),{cause:e}); }
  const saved=await readCampaign();
  const sheet=saved.roster.find(c=>c.name===name);
  assert.ok(sheet);assert.equal(sheet.source,'builder');assert.equal(sheet.level,3);

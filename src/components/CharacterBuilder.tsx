@@ -42,6 +42,9 @@ import { elementalEvolutionOptions } from '../lib/playerRules';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
+import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
+import { fixedHeritageSkills, fixedHeritageFeats, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
+import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan } from '../lib/ancestryFeatSlots';
 import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
@@ -152,8 +155,17 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       .map((f) => f.n)
       .sort();
   }, [dedicationPreview, builderCtx, draft.level]);
-  const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
   const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
+  const ancestryAudit = useMemo(() => auditAncestryFeatSlots(draft,[...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon')),[draft,generalAudit]);
+  const slotAudit = useMemo(() => auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)}), [draft,ancestryAudit]);
+  const languagePlan=ancestryLanguagePlan(draft.ancestryName,draft.heritageName,liveMods.int,draft.additionalLanguages);
+  const heritageMagic=heritageMagicSpec(draft.ancestryName,draft.heritageName);
+  const heritageTradition=heritageMagic?.traditions.length===1?heritageMagic.traditions[0]:draft.heritageMagic?.tradition;
+  const heritageCantrips=useMemo(()=>heritageTradition?heritageCantripOptions(heritageTradition):[],[heritageTradition]);
+  const activeAncestryMagic=ancestryMagicFeats.filter(n=>hasNativeAncestryFeat(livePreview.feats,n));
+  const generalTrainingActive=hasNativeAncestryFeat(livePreview.feats,'General Training');
+  const obsessionActive=hasNativeAncestryFeat(livePreview.feats,'Gnome Obsession');
+  const trainingOptions=generalTrainingActive?generalTrainingOptions(livePreview.feats.filter(f=>f.slot!=='General Training grant').map(f=>f.name)):[];
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const order=druidOrder(draft.className,draft.subclassName);
@@ -161,9 +173,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const druidCompanionKind=order?.companion??exploration?.order.companion;
   const companionKind=druidCompanionKind??draft.companionKind;
   const secondCompanion=order?.companion&&exploration?.order.companion&&order.companion!==exploration.order.companion;
-  const maxExtraTrainedSkills = builderFreeSkillBudget(draft,liveMods.int);
   const bloodline = sorcererBloodline(selectedClass.name, draft.subclassName);
-  const lockedSkills = useMemo(()=>builderLockedSkills(draft),[draft]);
+  const training=useMemo(()=>ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(draft.ancestryName,draft.heritageName),livePreview.feats),[draft,livePreview.feats]);
+  const ancestrySkills=resolveAncestrySkillChoices(draft.ancestryName,draft.heritageName,training.locked,livePreview.feats,draft);
+  const maxExtraTrainedSkills = builderFreeSkillBudget(draft,liveMods.int)+training.replacements;
+  const lockedSkills=ancestrySkills.locked;
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
 
@@ -176,6 +190,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       faction: prev.faction,
       ancestryName: prev.ancestryName,
       heritageName: prev.heritageName,
+      heritageMagic: prev.heritageMagic,
+      ancestryMagicChoices: prev.ancestryMagicChoices,
+      generalTrainingChoice: prev.generalTrainingChoice,
+      gnomeObsessionLore: prev.gnomeObsessionLore,
+      heritageSkillChoice: prev.heritageSkillChoice,
+      naturalSkillChoices: prev.naturalSkillChoices,
+      additionalLanguages: prev.additionalLanguages,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
       ancestryFreeBoosts: prev.ancestryFreeBoosts,
       physicalDescription: prev.physicalDescription,
@@ -194,6 +215,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       ...prev,
       ancestryName: anc.name,
       heritageName: anc.heritages[0].name,
+      heritageMagic: undefined,
+      ancestryMagicChoices: undefined,
+      generalTrainingChoice: undefined,
+      gnomeObsessionLore: undefined,
+      heritageSkillChoice: undefined,
+      naturalSkillChoices: undefined,
+      additionalLanguages: undefined,
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
   };
@@ -327,6 +355,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const handleFinish = () => {
     if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
+    if(!languagePlan.complete){setFeatError('Choose additional starting languages.');setStep(1);return;}
+    if(!ancestrySkills.complete){setFeatError('Choose all distinct ancestry-granted skills.');setStep(3);return;}
+    if(obsessionActive&&!livePreview.feats.some(f=>f.slot==='Gnome Obsession grant')){setFeatError('Choose a new Lore subcategory for Gnome Obsession.');setStep(3);return;}
+    if(generalTrainingActive&&!livePreview.feats.some(f=>f.slot==='General Training grant')){setFeatError('Choose an eligible General Training bonus feat.');setStep(3);return;}
+    if(activeAncestryMagic.some(n=>!livePreview.spellcasters.some(sc=>sc.name===n+' (Innate)'))){setFeatError('Choose an eligible ancestry feat cantrip.');setStep(3);return;}
+    if(extraTrainedCount>maxExtraTrainedSkills){setFeatError('Remove excess free skill training choices.');setStep(3);return;}
+    if(!resolveHeritageMagic(draft.ancestryName,draft.heritageName,draft.heritageMagic).complete){setFeatError('Choose an eligible heritage innate cantrip.');setStep(1);return;}
+    const validBoosts=validAncestryBoosts(draft.ancestryFreeBoosts,draft.useAlternateAncestryBoosts?[]:selectedAncestry.fixedBoosts,requiredAncestryFree);
+    if(validBoosts.length!==requiredAncestryFree||validBoosts.length!==draft.ancestryFreeBoosts.length){setFeatError('Choose distinct eligible ancestry boosts.');setStep(2);return;}
+    if(ancestryAudit.unmatched.length){setFeatError('No eligible ancestry feat slot for: '+ancestryAudit.unmatched.join(', '));setStep(3);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
@@ -452,7 +490,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Heritage</label>
                   <select
                     value={draft.heritageName}
-                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value })}
+                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageMagic: undefined, heritageSkillChoice: undefined })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     {selectedAncestry.heritages.map((h) => (
@@ -464,6 +502,19 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <p className="text-[11px] text-[#9CA3AF] mt-1">
                     {selectedAncestry.heritages.find((h) => h.name === draft.heritageName)?.note}
                   </p>
+                  {heritageMagic&&!heritageMagic.fixed&&<div className="space-y-2 mt-2">
+                    {heritageMagic.traditions.length>1&&<label className="block text-xs text-[#B4BAC6]">Innate tradition
+                      <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.heritageMagic?.tradition??''} onChange={e=>{
+                        const chosen=heritageMagic.traditions.find(t=>t===e.target.value);
+                        setDraft(prev=>({...prev,heritageMagic:{tradition:chosen}}));
+                      }}><option value="">Choose tradition</option>{heritageMagic.traditions.map(t=><option key={t} value={t}>{t}</option>)}</select>
+                    </label>}
+                    <label className="block text-xs text-[#B4BAC6]">Innate cantrip
+                      <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" disabled={!heritageTradition} value={draft.heritageMagic?.cantrip??''} onChange={e=>setDraft(prev=>({...prev,heritageMagic:{tradition:heritageTradition,cantrip:e.target.value}}))}>
+                        <option value="">Choose cantrip</option>{heritageCantrips.map(s=><option key={s.n} value={s.n}>{s.n}</option>)}
+                      </select>
+                    </label>
+                  </div>}
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Pathfinder Faction</label>
@@ -495,6 +546,17 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <p className="text-[11px] text-[#9CA3AF] mt-1">
                   {selectedBackground.summary} Grants Trained in {selectedBackground.trainedSkill}, {selectedBackground.loreName}, and {selectedBackground.bonusFeat}.
                 </p>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#E5B85C]">Languages — {languagePlan.selected.length}/{Math.min(languagePlan.maximum,languagePlan.options.length)} extra choices</p>
+                <p className="text-[11px] text-[#9CA3AF]">Starting: {languagePlan.base.join(', ')}. Choices follow the current Intelligence modifier and available ancestry language list.</p>
+                <div className="flex flex-wrap gap-1">{languagePlan.options.map(n=>{
+                  const active=languagePlan.selected.includes(n);
+                  return <button type="button" key={n} disabled={!active&&languagePlan.selected.length>=languagePlan.maximum}
+                    onClick={()=>setDraft(prev=>({...prev,additionalLanguages:active?languagePlan.selected.filter(l=>l!==n):[...languagePlan.selected,n]}))}
+                    className={`px-2 py-2 border rounded text-xs ${active?'bg-[#62C38E]/15 border-[#62C38E]/40':'bg-[#11141B] border-white/10'}`}>{n}</button>;
+                })}</div>
               </div>
 
               {/* Story Identity Fields (woven into campaign dialogues & recaps) */}
@@ -792,7 +854,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <span className="text-xs font-semibold text-[#E5B85C]">
                     Trained Skills ({extraTrainedCount} / {maxExtraTrainedSkills} Free Picks Used)
                   </span>
-                  <span className="text-[11px] text-[#9CA3AF]">Class &amp; Background skills auto-locked</span>
+                  <span className="text-[11px] text-[#9CA3AF]">Granted skills auto-locked</span>
                 </div>
                 {selectedClass.name==='Rogue'&&draft.subclassName==='Mastermind Racket'&&<label className="block text-xs mb-2 text-[#B4BAC6]">
                   Mastermind knowledge skill
@@ -800,6 +862,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     {ROGUE_MASTERMIND_SKILLS.map(k=><option key={k} value={k}>{k}</option>)}
                   </select>
                 </label>}
+                {ancestrySkills.skilled&&<label className="block text-xs text-[#B4BAC6] mb-2">Skilled Human — trained skill
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.heritageSkillChoice??''} onChange={e=>{
+                    const key=ALL_SKILLS.find(s=>s.key===e.target.value)?.key;
+                    setDraft(prev=>({...prev,heritageSkillChoice:key,naturalSkillChoices:prev.naturalSkillChoices?.filter(k=>k!==key)}));
+                  }}><option value="">Choose skill</option>{ancestrySkills.heritageOptions.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>
+                </label>}
+                {ancestrySkills.natural&&<div className="mb-2 space-y-1">
+                  <p className="text-xs text-[#B4BAC6]">Natural Skill — choose two distinct trained skills ({ancestrySkills.naturalChoices.length}/2)</p>
+                  <div className="grid grid-cols-2 gap-1">{ancestrySkills.naturalOptions.map(s=>{
+                    const active=ancestrySkills.naturalChoices.includes(s.key);
+                    return <button key={s.key} type="button" disabled={!active&&ancestrySkills.naturalChoices.length>=2}
+                      onClick={()=>setDraft(prev=>({...prev,naturalSkillChoices:active?ancestrySkills.naturalChoices.filter(k=>k!==s.key):[...ancestrySkills.naturalChoices,s.key]}))}
+                      className={`px-2 py-2 rounded border text-xs ${active?'bg-[#62C38E]/15 border-[#62C38E]/40':'bg-[#11141B] border-white/10'}`}>{s.label}</button>;
+                  })}</div>
+                </div>}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {ALL_SKILLS.map((sk) => {
                     const isLocked = lockedSkills.has(sk.key);
@@ -831,7 +908,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <p className="text-xs font-semibold text-[#E5B85C]">Rogue skill increases</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {Array.from({length:Math.min(20,draft.level)-1},(_,i)=>{
-                    const level=i+2,ranks=rogueSkillRanksThrough(draft,level-1),cap=level>=15?8:level>=7?6:4;
+                    const level=i+2,ranks=rogueSkillRanksThrough(draft,level-1,lockedSkills,maxExtraTrainedSkills),cap=level>=15?8:level>=7?6:4;
                     const pick=draft.rogueSkillIncreases?.[i]??'';
                     return <label key={level} className="text-xs text-[#B4BAC6]">Level {level}
                       <select value={pick} onChange={e=>setDraft(prev=>{
@@ -904,6 +981,24 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   ))}
                   {generalAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible general feat slot for: {generalAudit.unmatched.join(', ')}.</p>}
                 </div>
+                {generalTrainingActive&&<label className="block text-xs text-[#B4BAC6]">General Training — bonus 1st-level general feat (prerequisite-free choices)
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.generalTrainingChoice??''} onChange={e=>setDraft(prev=>({...prev,generalTrainingChoice:e.target.value}))}>
+                    <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{f.n}</option>)}
+                  </select>
+                </label>}
+                {obsessionActive&&<label className="block text-xs text-[#B4BAC6]">Gnome Obsession — new Lore topic
+                  <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.gnomeObsessionLore??''}
+                    onChange={e=>setDraft(prev=>({...prev,gnomeObsessionLore:e.target.value}))} maxLength={65} placeholder="e.g. Clockwork Lore" />
+                  <span className="block mt-1">Grants Additional Lore and Assurance for this topic. Choose a new, GM-approved Lore subcategory; Assurance and one-day retraining require adjudication.</span>
+                </label>}
+                {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate cantrip
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.ancestryMagicChoices?.[n]??''} onChange={e=>setDraft(prev=>({...prev,ancestryMagicChoices:{...prev.ancestryMagicChoices,[n]:e.target.value}}))}>
+                    <option value="">Choose cantrip</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic).map(s=><option key={s.n} value={s.n}>{s.n}</option>)}
+                  </select>
+                </label>)}
+                {fixedHeritageFeats(draft.ancestryName,draft.heritageName).length>0&&<p className="text-xs text-[#B4BAC6]">Heritage grants: {fixedHeritageFeats(draft.ancestryName,draft.heritageName).join(', ')}.</p>}
+                <p className="text-[11px] text-[#9CA3AF]">Ancestry feat slots: {ancestryAudit.used} / {ancestryAudit.slots.length} assigned.</p>
+                {ancestryAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible ancestry feat slot for: {ancestryAudit.unmatched.join(', ')}.</p>}
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
                 {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}

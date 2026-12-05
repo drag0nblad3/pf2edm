@@ -8,7 +8,9 @@ import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdateCondition, tickConditionDurations } from '../../combatEngine';
-import { lowerFrightened, playerTurnActions, playerRecoveryDC, applyRageFatigue } from '../../playerRules';
+import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
+import { lowerFrightened, playerTurnActions, applyRageFatigue } from '../../playerRules';
+import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
 import { settleDyingRecovery } from './dyingState';
@@ -172,7 +174,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[]};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const nextCond = updated.side==='pc'?lowerFrightened(updated.conditions):fr===1?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(updated.conditions,{name:'Frightened',value:fr-1});
+            const remaining=Math.max(0,fr-ancestryFrightenedReduction(updated));
+            const nextCond=remaining===0?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(removeCondition(updated.conditions,'Frightened'),{name:'Frightened',value:remaining});
             updated = { ...updated, conditions: nextCond };
           }
         }
@@ -278,7 +281,7 @@ export function executeBoardDyingRecovery({ activeCombatant, setCombatants, push
     }
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
+    const dc = heritageRecoveryCheckDC(activeCombatant,dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
     const newDying=settleDyingRecovery(activeCombatant,deg).value;
