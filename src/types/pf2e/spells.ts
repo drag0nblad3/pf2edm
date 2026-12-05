@@ -20,6 +20,12 @@ export interface SpellSaveOutcome {
   persistent?: {formula:string;type:string}[];
 }
 export type SpellSaveOutcomes = Record<DegreeOfSuccess,SpellSaveOutcome>;
+/** Typed, target-relative save modifiers. An OR group contributes once. */
+export interface SpellSaveModifier {
+  type:'status'|'circumstance'|'item';
+  value:number;
+  whenAny: string[];
+}
 
 /** Reviewed temporary immunity to an effect family after specific save degrees. */
 export interface SpellSaveImmunity {
@@ -102,6 +108,7 @@ export interface SpellEntry {
   persistentDamage?: { formula: string; type: string };
   /** Reviewed explicit four-degree table, replacing legacy generic save effects. */
   saveOutcomes?: SpellSaveOutcomes;
+  saveModifiers?: SpellSaveModifier[];
   /** Encounter-local only; elapsed-time windows require a campaign clock. */
   saveImmunity?: SpellSaveImmunity;
   /** Optional complete, rank-specific variant table for variable-action spells. */

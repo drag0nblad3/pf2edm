@@ -3,13 +3,13 @@ import {explicitConditionImmunity} from './creatureImmunity';
 import {addOrUpdateCondition} from '../../combatEngine';
 import {scaleBasicPackets} from '../../spellEffects';
 import {scaleDamage} from '../resolution/damage';
-import {effectiveSpellRank} from './spellChecks';
+import {effectiveSpellRank,validateSpellSaveModifiers} from './spellChecks';
 
 const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure','criticalFailure'];
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const supportedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
 const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
@@ -35,8 +35,11 @@ function validOutcome(value:unknown):value is SpellSaveOutcome{
 }
 /** Explicit incomplete or malformed tables fail closed, not back to legacy
  * guessed outcomes. Legacy entries without tables remain valid. */
-export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'saveType'|'isSpellAttack'|'rank'|'isCantrip'|'isFocus'|'traits'>,casterLevel?:number):string|undefined{
+export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'saveModifiers'|'saveType'|'isSpellAttack'|'rank'|'isCantrip'|'isFocus'|'traits'>,casterLevel?:number):string|undefined{
+ const modifierIssue=validateSpellSaveModifiers(spell);
+ if(modifierIssue)return modifierIssue;
  const table:unknown=spell.saveOutcomes;
+ if(spell.saveModifiers!==undefined&&(table===undefined||!spell.saveType||spell.isSpellAttack))return 'Conditional modifiers require explicit spell save outcomes';
  if(table===undefined)return;
  if(!['fortitude','reflex','will'].includes(spell.saveType??'')||spell.isSpellAttack)return 'Outcome table requires a saving-throw spell';
  const issue=validateExplicitSaveOutcomes(table,1);
