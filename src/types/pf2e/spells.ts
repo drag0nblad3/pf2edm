@@ -172,6 +172,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Explicitly selected bonded item; its possession is confirmed by the player/GM. */
+  arcaneBond?: { ownerId:string; school:string; itemName:string; usedRanks:number[] };
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */

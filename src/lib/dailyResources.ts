@@ -208,6 +208,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
   d.innateUsed={};
+  if(d.arcaneBond)d.arcaneBond={...d.arcaneBond,usedRanks:[]};
   return d;
 }
 
