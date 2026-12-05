@@ -1,4 +1,5 @@
 import { exploitRequest } from './thaumaturgeActions';
+import { isClassStance, stanceStrikeProblem, stanceEntryProblem, withStance, inexorableIronTempHp } from '../../earlyClassFeatures';
 import {consumeFeintAttackEffects} from './feintAttackEffects';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { meleeReachFt } from '../combat/sizeEffects';
@@ -270,6 +271,19 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       else {const element=elementalRageChoices(activeCombatant)[0];startRage(element?'elemental':'normal',element,!!activeCombatant.quickTemperAvailable);}
       return;
     }
+    if(key==='class_stance'){
+      // Monk stances and Arcane Cascade: 1 action, stance trait, mutually exclusive, until the encounter ends.
+      const stance=feat.name;
+      if(!isClassStance(stance)||!canPay(activeCombatant,1))return;
+      const problem=stanceEntryProblem({...activeCombatant,armored:activeCombatant.wearingArmor},stance);
+      if(problem){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:problem});return;}
+      spendActions(activeCombatant.id,1);
+      const entered={...activeCombatant,conditions:withStance(activeCombatant.conditions,stance)};
+      const temp=inexorableIronTempHp(entered);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:withStance(c.conditions,stance),tempHp:Math.max(c.tempHp,temp)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name+' (1◆)',detail:feat.summary+(temp?' Inexorable Iron: '+temp+' temporary HP.':'')});
+      return;
+    }
     if (key === 'reach_spell') {
       if (activeActionsRemaining < 1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)) return;
       spendActions(activeCombatant.id, 1,0,'ordinary',true);
@@ -409,7 +423,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(rangedWpn.reload!==0)return;
       combined('Hunted Shot',[rangedWpn,rangedWpn],1);
     } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1) {
-      const unarmed=activeCombatant.weapons.find(w=>monkFlurryWeaponEligible(activeCombatant,w)&&weaponReady(activeCombatant,w));
+      const flurryOptions=activeCombatant.weapons.filter(w=>monkFlurryWeaponEligible(activeCombatant,w)&&weaponReady(activeCombatant,w)&&!stanceStrikeProblem(activeCombatant,w));
+      const unarmed=flurryOptions.find(w=>w.requiresStance)??flurryOptions[0];
       if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack or eligible Monastic Weaponry.'});return;}
       combined('Flurry of Blows',[unarmed,unarmed],1);
     } else if (key === 'confident_finisher' && activeActionsRemaining >= 1) {

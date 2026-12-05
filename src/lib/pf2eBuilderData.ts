@@ -54,6 +54,7 @@ export { BUILDER_CLASSES };
 import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 export { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG };
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
+import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP, isMonkStance, monkStanceAttack } from './earlyClassFeatures';
 export { SPELL_POOL_BY_TRADITION };
 
 export interface CharacterBuilderDraft {
@@ -271,9 +272,11 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   const bg =
     BUILDER_BACKGROUNDS.find((b) => b.boostOptions.includes(key)) ?? BUILDER_BACKGROUNDS[0];
   const bgFixed = bg.boostOptions.includes(key) ? key : bg.boostOptions[0];
-  const secondaryPriority: AttributeKey[] = (['con', 'dex', 'wis', 'str', 'cha', 'int'] as AttributeKey[]).filter(
-    (k) => k !== key && k !== bgFixed
-  );
+  // A class that casts with a different attribute (Magus: Int) boosts it first.
+  const secondaryPriority: AttributeKey[] = Array.from(new Set([
+    ...(cls.spellcastingAbility ? [cls.spellcastingAbility] : []),
+    ...(['con', 'dex', 'wis', 'str', 'cha', 'int'] as AttributeKey[]),
+  ])).filter((k) => k !== key && k !== bgFixed);
   const bgFree = secondaryPriority[0];
   const ancFree: AttributeKey[] = [key, secondaryPriority[0]];
   const lvl1Boosts: AttributeKey[] = [key, secondaryPriority[0], secondaryPriority[1], secondaryPriority[2]];
@@ -384,6 +387,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat('Mystic Strikes','Feature',3);
   }
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
+  if (cls.name==='Kineticist') { addFeat('Kinetic Aura','Feature',1); addFeat('Base Kinesis','Feature',1); }
+  if (lvl>=3&&cls.name==='Kineticist') addFeat('Extract Element','Feature',3);
+  if (lvl>=5&&cls.name==='Monk') addFeat('Expert Strikes','Feature',5);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
   if (lvl>=3&&cls.name==='Investigator') {addFeat('Keen Recollection','Feature',3);addFeat('Skillful Lessons','Feature',3);}
   if (cls.name==='Swashbuckler') {
@@ -655,6 +661,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (weapons.length === 0) {
     weapons.push(makeWeapon('dagger')!);
   }
+  // Monk stance feats grant a stance-only unarmed attack built on the fist's statistics.
+  if (cls.name === 'Monk') {
+    const fist = makeWeapon('fist');
+    for (const f of feats) if (fist && isMonkStance(f.name)) weapons.push(monkStanceAttack(f.name, fist, mods));
+  }
   if(cls.name==='Champion'&&lvl>=3&&draft.championBlessingChoice==='armament'){
     const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
     const idx=weapons.findIndex(w=>w.id==='wpn-b-'+chosenId);
@@ -689,7 +700,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const spellcasters: SpellcasterProfile[] = [];
   const focusSpells: SpellEntry[] = [];
   const spellProf: ProficiencyRank = rankAt(2, prog.spellBumpLevels);
-  const spellMod = mods[draft.keyAbility];
+  const spellAbility = cls.spellcastingAbility ?? draft.keyAbility;
+  const spellMod = mods[spellAbility];
 
   if (tradition && cls.castingType) {
     const maxRank = Math.min(10, Math.ceil(lvl / 2));
@@ -735,7 +747,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
       tradition,
       castingType: cls.castingType,
-      ability: draft.keyAbility,
+      ability: spellAbility,
       attackBonus: spellMod + lvl + spellProf,
       spellDC: 10 + spellMod + lvl + spellProf,
       slotsMax,
@@ -764,12 +776,16 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   };
   const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)
     ? wizardSchoolSpells[draft.subclassName] : undefined;
-  const initialFocusSpells = cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.defaultFocusSpells;
-  if (initialFocusSpells?.length) {
-    for (const fs of initialFocusSpells) {
-      focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
-    }
+  const classFocusSpells = [
+    ...(cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.defaultFocusSpells ?? []),
+    // Conflux Spells: the hybrid study's conflux spell.
+    ...(cls.name === 'Magus' && MAGUS_HYBRID_STUDIES[draft.subclassName] ? [MAGUS_HYBRID_STUDIES[draft.subclassName].conflux] : []),
+  ];
+  for (const fs of classFocusSpells) {
+    focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
   }
+  // Boost Eidolon is a link cantrip: a focus spell that costs no Focus Points.
+  if (cls.name === 'Summoner') focusSpells.push(resolveSpellEntry(SUMMONER_LINK_CANTRIP, 0, tradition ?? 'focus', lvl, true));
 
   // Dedication spellcasting: cantrips only (Basic Spellcasting feats add slots later). Trained in spell attacks and DCs.
   for (const sc of dedications.spellcasting) {

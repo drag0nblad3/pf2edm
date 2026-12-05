@@ -81,6 +81,7 @@ export interface ImportedFeat {
     | 'champion_aura'
     | 'reach_spell'
     | 'widen_spell'
+    | 'class_stance'
     | 'custom_active';
   customRule?: {
     actions: 1 | 2 | 3 | 'reaction' | 'free';
