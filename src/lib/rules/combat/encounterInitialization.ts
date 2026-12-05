@@ -1,12 +1,14 @@
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
+import { resolveChampionCause } from '../progression/champion';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
 import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState, expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../imports/wornItemModifiers';
 import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
+import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
 import { lookupEquipmentByName } from '../../equipmentCompendium';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
@@ -52,14 +54,12 @@ export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 
   if (at5.some((m) => c.includes(m)) && pc.level >= 5) return true;
   if (c.includes('cleric') && /warpriest/i.test(pc.subclass ?? '') && pc.level >= 7) return true;
   if (c.includes('bard') && pc.level >= 11) return true;
+  // Champion armament specialization is per weapon, not a blanket grant.
+  if(c==='champion')return false;
   const names = [...(pc.feats ?? []).map((f) => f.name), ...(pc.specials ?? [])].join('|').toLowerCase();
   return /blessed armament|critical specialization|initiate benefit \(weapon\)/.test(names);
 }
 
-function championCauseFrom(subclass?: string): string | undefined {
-  const s = (subclass ?? '').toLowerCase();
-  return ['justice', 'liberation', 'redemption', 'grandeur', 'obedience', 'desecration', 'iniquity'].find((k) => s.includes(k));
-}
 
 export function initializeEncounterWithExploration(
   party: CharacterSheet[],
@@ -276,6 +276,8 @@ export function initializeEncounterWithExploration(
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
+    const bestial=bestialRageWeapons(pc);
+    playerWeapons.push(...bestial);
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
     combatants.push({
       id: `comb-pc-${pc.id}`,
@@ -344,7 +346,8 @@ export function initializeEncounterWithExploration(
       className: pc.className,
       playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,nativeClassLandSpeed,quickTemperAvailable,
       languages: pc.languages,
-      championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
+      championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
+      championCause: pc.hasChampionsReaction ? resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) : undefined,
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,

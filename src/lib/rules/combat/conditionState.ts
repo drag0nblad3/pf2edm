@@ -1,13 +1,16 @@
+import {availableHands} from '../../playerRules';
+import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
 import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
 import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
 import { advanceDuration } from '../effects/durations';
 import { advanceScopedEffects } from '../effects/sourceScopedEffects';
-import { restoreExpiredSize, type SizeGeometry } from './sizeEffects';
+import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
+import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
-  return c.conditions.some((cond) => cond.name === name);
+  return c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
 }
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
@@ -41,7 +44,10 @@ export function addOrUpdateCondition(
   // Off-Guard against one creature (Feint) is tracked per creature.
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
-    (c.vsId ?? '') === (incoming.vsId ?? '');
+    (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (!!c.endsOutsideSourceHandReach===!!incoming.endsOutsideSourceHandReach) &&
+    (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard) &&
+    (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||incoming.name==='Assisting Shot'||incoming.name==='Devoted Guardian')||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -56,6 +62,39 @@ export function addOrUpdateCondition(
   return next;
 }
 
+/** Source-bound conditions expire permanently at the first movement that
+ * breaks reach; keep unrelated applications of the same condition intact. */
+export function conditionWithinSourceReach(owner:Combatant,condition:ConditionInstance,state:readonly Combatant[]):boolean{
+ if(condition.name==='Devoted Guardian'){
+   const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
+   return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
+ }
+ if(!condition.endsOutsideSourceHandReach)return true;
+ const source=state.find(c=>c.id===condition.sourceId);
+ return !!source&&!source.defeated&&(!condition.combatGrabHold||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,meleeReachFt(source));
+}
+export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
+ let changed=false;
+ const next=state.map(c=>{
+   const conditions=c.conditions.filter(k=>conditionWithinSourceReach(c,k,state));
+   const nextActor=reconcileFighterStance(conditions.length===c.conditions.length?c:{...c,conditions});
+   if(nextActor===c)return c;
+   changed=true;return nextActor;
+ });
+ // Count surviving holds after reconciliation so expiration, Escape, forced
+ // separation and defeat return the hand exactly once.
+ const holds=new Map<string,number>();
+ for(const target of next)for(const condition of target.conditions)
+   if(condition.combatGrabHold&&condition.sourceId)holds.set(condition.sourceId,(holds.get(condition.sourceId)??0)+1);
+ const hands=next.map(actor=>{
+   const count=holds.get(actor.id)??0,previous=actor.combatGrabHands??0;
+   if(count===previous)return actor;
+   changed=true;
+   const updated={...actor,combatGrabHands:count};
+   return {...updated,freeHands:actor.heldWeaponHands?availableHands(updated):Math.max(0,Math.min(2,(actor.freeHands??2)+previous-count))};
+ });
+ return changed?hands:state;
+}
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
   return conditions.filter((c) => c.name !== name);
 }
@@ -99,12 +138,14 @@ export function tickConditionDurations(
       for(const actorId of owners)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId,boundary:phase}).active;
       changed=true;
     }
-    const updated=changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
-    return tickLiveCompiledEffects(updated,turnOwnerIds,phase);
+    const suppressAura=c.hasChampionsReaction&&!c.championAuraSuppressed&&c.conditions.some(x=>x.name==='Unconscious');
+    const updated=changed||suppressAura ? { ...c, conditions: conds, ...(suppressAura?{championAuraSuppressed:true}:{}), ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
+    return tickLiveCompiledEffects(nextActor,turnOwnerIds,phase);
   });
   const restored=[...next];
   for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);
-  return { combatants: restored, expired:expired.filter(e=>!restored.find(c=>c.id===e.combatantId)?.conditions.some(c=>c.name===e.name&&c.sizeChange)) };
+  return { combatants: reconcileReachBoundConditions(restored), expired:expired.filter(e=>!restored.find(c=>c.id===e.combatantId)?.conditions.some(c=>c.name===e.name&&c.sizeChange)) };
 }
 
 /** True when the creature can't act (for flanking, reactions and turns). */

@@ -1,11 +1,12 @@
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
-import { resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
+import { getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
 import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
+import {canConcentrateWhileRaging} from '../../playerRules';
 import {resolveSeekPerception} from '../combat/statistics';
-import {recordMastermindIdentification} from '../../playerRules';
+import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem} from '../../playerRules';
 import { playSfx } from '../../sfx';
 
 interface BoardSecretContext {
@@ -30,17 +31,20 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     bonusQuestion: RecallQuestionKey | null,
     skillOption: RecallSkillOption
   ) => {
-    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) {
+    const offer=activeCombatant?.combatAssessmentOffer;
+    if (!activeCombatant || activeCombatant.side !== 'pc' || (!offer&&activeActionsRemaining < 1)) {
       setRecallModalTargetId(null);
       return;
     }
     const target = combatants.find(
-      (c) => c.id === recallModalTargetId && c.side === 'enemy' && !c.defeated
+      (c) => c.id === (offer?.targetId??recallModalTargetId) && c.side === 'enemy' && (!!offer||!c.defeated)
     );
     setRecallModalTargetId(null);
-    if (!target) return;
+    if (!target||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'recall-knowledge')) return;
+    const currentOption=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0).find(option=>option.id===skillOption.id);
+    if(!currentOption)return;
 
-    spendActions(activeCombatant.id, 1);
+    if(!offer)spendActions(activeCombatant.id, 1);
     playSfx('click');
 
     const res = resolveOrganizedPlayRecallKnowledge(
@@ -48,11 +52,11 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       target,
       primaryQuestion,
       bonusQuestion,
-      skillOption
+      currentOption
     );
 
     setCombatants((prev) =>
-      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(c,target.id,res.settledDegree):c)
+      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;return offer?{...next,combatAssessmentOffer:undefined}:next})(),target.id,res.settledDegree):c)
     );
 
     showResultBanner({
@@ -86,7 +90,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
         ? selectedTarget
         : null;
     if (kind === 'recall') {
-      if (!recallTarget) return;
+      if (!recallTarget||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'recall-knowledge')) return;
       // Open PF2e Remastered / Organized Play question picker BEFORE spending the action!
       setRecallModalTargetId(recallTarget.id);
       return;
@@ -149,6 +153,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
             settleWispSeek(c,activeCombatant.id,degree):removeCondition(c.conditions,'Hidden')}:c));
         }
       }
+      const stratagemTarget=hiddenFoes.find(foe=>activeSkillStratagem(activeCombatant,foe.id));
+      if(stratagemTarget)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?consumeSkillStratagem(c,stratagemTarget.id):c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',

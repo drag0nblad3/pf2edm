@@ -5,11 +5,11 @@ import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
-import { playerActionPayment, weaponReady, devisedForTarget, strikeRangeIncrement } from '../../playerRules';
+import { playerActionPayment, weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
 import { checkedDie, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
- tileMap:Map<string,GridTile>,actionCost:number,basic:boolean):StrikePreflight{
+ tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0):StrikePreflight{
  const reject=(reason:string,message?:string):StrikePreflight=>({allowed:false,reason,message});
  const owner=state.find(c=>c.id===(attacker.companionKind==='eidolon'?attacker.masterCombatantId:attacker.id));
  if(!owner||!playerActionPayment(owner.actionsRemaining,attacker.side==='pc'&&!!attacker.quickenedAction,attacker.side==='pc'&&!!attacker.tandemBonusAction,actionCost,basic?'strike':'ordinary'))return reject('no-actions');
@@ -24,15 +24,15 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';
  if(!unarmed&&attacker.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return reject('disarmed',weapon.name+' was knocked to the ground. Pick it up (Interact 1◆) first.');
  const distance=creatureDistanceFt(attacker,target);
- const max=weapon.isRanged?(strikeRangeIncrement(attacker,weapon)??60)*6:meleeReachFt(attacker,weapon);
+ const max=weapon.isRanged?(strikeRangeIncrement(attacker,weapon)??60)*6:meleeReachFt(attacker,weapon)+meleeReachBonusFt;
  if(weapon.isRanged?distance>max:!withinCreatureReach(attacker,target,max))return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');
  if(checkCreatureLine(attacker,target,tileMap,max,!weapon.isRanged).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};
 }
 /** Explicit RNG. A previously devised natural result consumes no additional
  * die; Sure Strike rolls two only when no devised result is supplied. */
-export function rollStrikeCheck(attacker:Combatant,targetId:string,bonus:number,ac:number,roll:DieRoller){
- const devised=devisedForTarget(attacker,targetId);
+export function rollStrikeCheck(attacker:Combatant,targetId:string,weapon:WeaponAttack,bonus:number,ac:number,roll:DieRoller){
+ const devised=devisedForStrike(attacker,targetId,weapon);
  let nat:number,rollNote:string;
  if(devised!==undefined){nat=checkedDie(()=>devised,20);rollNote='Devised='+nat;}
  else{
