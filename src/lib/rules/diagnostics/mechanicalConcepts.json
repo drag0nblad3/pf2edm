@@ -546,21 +546,30 @@
   },
   {
     "id": "damage.persistent-recovery",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/persistentDamage.ts",
-      "symbol": "recoverPersistentDamage"
+      "symbol": "rollPersistentRecovery"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/persistentDamage.ts: settlePersistentRecovery uses rollPersistentRecovery",
+      "src/lib/rules/integration/combatDamage.ts: recovery after damage settlement",
+      "src/lib/rules/integration/boardEffectActions.ts: deferred reaction transports selected effects"
+    ]
   },
   {
     "id": "damage.persistent-tick",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/persistentDamage.ts",
       "symbol": "rollPersistentDamage"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/persistentDamage.ts: planPersistentDamageBatch delegates to rollPersistentDamage",
+      "src/lib/rules/integration/boardTurnLifecycle.ts: simultaneous packet event"
+    ]
   },
   {
     "id": "damage.shield-block",
