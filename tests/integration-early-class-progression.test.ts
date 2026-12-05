@@ -240,6 +240,22 @@ for(let i=0;i<10;i++){
 }
 assert.equal(mastermindOffGuard(critMind,mindTarget.id),false);
 console.log('Mastermind identification: scoped off-guard, duration and negative outcomes passed.');
+import {outwitSkillBonus} from '../src/lib/playerRules';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+const outwit:Combatant={...scholar,id:'outwit-ranger',className:'Ranger',rangerEdge:'outwit',huntedPreyId:mindTarget.id,ac:18,conditions:[]};
+assert.equal(outwitSkillBonus(outwit,mindTarget.id,'deception'),2);
+assert.equal(outwitSkillBonus(outwit,mindTarget.id,'intimidation'),2);
+assert.equal(outwitSkillBonus(outwit,mindTarget.id,'stealth'),2);
+assert.equal(outwitSkillBonus(outwit,mindTarget.id,'athletics'),0);
+assert.equal(outwitSkillBonus(outwit,'other','deception'),0);
+assert.equal(outwitSkillBonus({...outwit,className:'Rogue'},mindTarget.id,'deception'),0);
+assert.equal(getEffectiveAC(outwit,mindTarget,[outwit,mindTarget],speedTiles).circumstanceBonus,1);
+assert.equal(getEffectiveAC(outwit,{...mindTarget,id:'other'},[outwit,mindTarget],speedTiles).modifierTrace.some(t=>t.applied&&t.modifier.source==='Outwit'),false);
+assert.equal(getEffectiveAC(outwit,mindTarget,[outwit,mindTarget],speedTiles,{extraCircumstanceAC:2}).circumstanceBonus,2);
+assert.equal(getRecallSkillOptions(outwit,mindTarget).find(o=>o.id==='skill:arcana')?.modifier,4);
+assert.equal(getRecallSkillOptions(outwit,{...mindTarget,id:'other'}).find(o=>o.id==='skill:arcana')?.modifier,2);
+assert.equal(resolveCombatSkillCheck(outwit,'arcana',[{source:'Outwit',type:'circumstance',value:2},{source:'Aid',type:'circumstance',value:3}]).total,5);
+console.log('Outwit: prey-specific AC, skill and Recall Knowledge typed stacking passed.');
 
  
 // Powerful Fist: correct native and synthesized import dice; explicit

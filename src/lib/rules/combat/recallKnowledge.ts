@@ -2,6 +2,8 @@ import type { Combatant, DegreeOfSuccess, EnemyKnowledge, RecalledFactEntry, Rec
 import { ALL_SKILLS, formatMod, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
 import { getEnemyKnowledge } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
+import { outwitSkillBonus } from '../../playerRules';
+import { resolveCombatSkillCheck } from './statistics';
 
 export interface RecallQuestionSpec {
   key: RecallQuestionKey;
@@ -112,7 +114,7 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
 export function getRecallSkillOptions(actor: Combatant, target: Combatant): RecallSkillOption[] {
   const options: RecallSkillOption[] = [];
   const outwitBonus =
-    actor.rangerEdge === 'outwit' && actor.huntedPreyId === target.id ? 2 : 0;
+    outwitSkillBonus(actor,target.id,'recall-knowledge',true);
 
   const coreSkills: SkillKey[] =
     target.recallKnowledgeSkills && target.recallKnowledgeSkills.length > 0
@@ -120,9 +122,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
       : ['arcana', 'society'];
 
   for (const sk of coreSkills) {
-    const baseMod = actor.skills[sk] ?? 0;
     const keen = keenRecollectionBonus(actor,sk);
-    const mod = baseMod + outwitBonus + keen;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Keen Recollection',type:'untyped',value:keen}]).total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
