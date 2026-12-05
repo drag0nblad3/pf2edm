@@ -1389,3 +1389,18 @@ const hunterHidden=dispatchCombatAction(initialCombatantSnapshot([hunterRewardHe
 assert.ok(hunterHidden.snapshot.state[0].conditions.some(c=>c.name==='Monster Hunter'));
 assert.ok(hunterHidden.snapshot.state[1].conditions.some(c=>c.name==='Monster Warden'));
 console.log('Monster Hunter and Warden typed rewards consume on real attack rolls, not visibility flat checks.');
+
+import {CROSSBOW_ACE_COVER} from '../src/lib/rules/integration/equipmentActions';
+const aceBow:WeaponAttack={...sword,id:'ace-crossbow',name:'Crossbow',group:'crossbow',isRanged:true,reload:1,loaded:false,rangeIncrementFt:120};
+const ace:Combatant={...hero,className:'Ranger',weapons:[aceBow],heldWeaponHands:{[aceBow.id]:2},conditions:[{name:'Prone'}],feats:[{id:'ace',name:'Crossbow Ace',category:'Class',level:1,summary:'',ruleStatus:'resolved'}]};
+const aceReq=equipmentRequest('crossbow-ace-cover','hero',CROSSBOW_ACE_COVER,{kind:'weapon',weaponId:aceBow.id});
+const aceState=initialCombatantSnapshot([ace,enemy]);
+const acePreview=previewBasicAction(aceState,aceReq,geometry);
+assert.ok(acePreview.route==='resolver'&&acePreview.result.allowed,JSON.stringify(acePreview));
+const aceDone=dispatchCombatAction(aceState,aceReq,0,geometry,new SeededRandom(42));
+assert.equal(aceDone.snapshot.state[0].actionsRemaining,2);
+assert.equal(aceDone.snapshot.state[0].weapons[0].loaded,true);
+assert.ok(aceDone.snapshot.state[0].conditions.some(c=>c.name==='Taking Cover'));
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...ace,conditions:[]},enemy]),aceReq,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...ace,feats:[]},enemy]),aceReq,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+console.log('Crossbow Ace Take Cover + Reload action costs one action and validates cover and acquisition.');
