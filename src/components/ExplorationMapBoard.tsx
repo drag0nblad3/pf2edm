@@ -28,7 +28,7 @@ import {
   StoryChoiceRecord,
   StoryChoiceSpec,
 } from '../types/pf2e';
-import { resolveExplorationCheck, resolveExplorationAssurance } from '../lib/campaignExploration';
+import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
 import { isChoiceDecided, meetsFlagGate } from '../lib/storyChoices';
 import {
   degreeLabel,
@@ -1047,7 +1047,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             : []),
                         ],
                       }))}
-                      disabled={!!activeHotspot.animalEmpathy&&!hsCheck}
+                      disabled={requiresExplorationCheck(activeHotspot)&&!hsCheck}
                       onClick={() => onInspectHotspot?.(activeHotspot.id)}
                       className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
                     >

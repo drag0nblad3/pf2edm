@@ -1,0 +1,69 @@
+import type {Combatant,ConditionInstance} from '../../../types/pf2e';
+import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
+import {sickenedRecovery,resolveRetch,resolveStand,resolveEscape} from '../effects/recovery';
+import type {ConditionEffect} from '../effects/conditions';
+
+/** Use the same pure recovery operation for the live action, retaining all
+ * unrelated condition metadata. Taking Cover ends when the actor stands. */
+export function settleStandConditions(conditions:readonly ConditionInstance[]):ConditionInstance[]{
+ const projected:ConditionEffect[]=conditions.map((c,index)=>({id:String(index),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
+ const remaining=new Set(resolveStand(projected,true).map(c=>c.id));
+ return conditions.filter((c,index)=>remaining.has(String(index))&&c.name!=='Taking Cover');
+}
+
+export type SickenedRecoveryFloor = (state:readonly Combatant[], actorId:string)=>number;
+
+/** Legacy persistence adapter. Index IDs are scoped to this synchronous plan only.
+ * Never retain them across transactions or use them as durable effect identities. */
+export function planRetch(state:readonly Combatant[],actorId:string,turnOwnerId:string,natural:number,
+  recoveryFloor:SickenedRecoveryFloor=()=>0){
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||!(actorId===turnOwnerId||actor.masterCombatantId===turnOwnerId)||cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||combatActionRestrictions(actor,{id:'retch',traits:[]}).length||!Number.isInteger(natural)||natural<1||natural>20)return null;
+ const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'?[{
+   id:String(index),sourceId:c.sourceId??'legacy',name:'sickened',value:c.value??1,duration:{kind:'until-removed' as const},
+   ...(Number.isSafeInteger(c.spellDC)&&c.spellDC!>0?{recoveryDC:c.spellDC}:{})
+ }]:[]);
+ const plan=sickenedRecovery(effects);
+ if(plan.kind!=='save')return null;
+ const floor=recoveryFloor(state,actorId),value=Math.max(0,...effects.map(e=>e.value??0));
+ if(!Number.isSafeInteger(floor)||floor<0||value<=floor)return null;
+ const debit=planCombatActionDebit(state,actorId,1,0,'basic:retch');
+ if(!debit)return null;
+ const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc);
+ const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor);
+ const byIndex=new Map(recovered.map(e=>[e.id,e.value]));
+ const remaining=Math.max(0,...recovered.map(e=>e.value??0));
+ const next=applyCombatActionDebit(state,debit).map(c=>c.id!==actorId?c:reconcileCombatTemporaryHp({...c,conditions:c.conditions.flatMap((k,index)=>{
+   if(k.name!=='Sickened')return [k];
+   const value=byIndex.get(String(index));
+   return value?[{...k,value}]:[];
+ })}));
+ return {state:next,degree:check.degree,remaining,dc:plan.dc};
+}
+
+/** A restraint is selected by its live source, never by proximity to another
+ * creature. Unknown DCs require adjudication rather than an invented value. */
+export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly Combatant[],
+  sourceDC:(source:Combatant,target:Pick<Combatant,'conditions'>)=>number){
+ return actor.conditions.flatMap((c,index)=>{
+   if(!['Grabbed','Restrained','Immobilized'].includes(c.name))return [];
+   const source=state.find(x=>x.id===c.sourceId&&!x.defeated);
+   const dc=c.spellDC??(source?sourceDC(source,actor):undefined);
+   if(dc===undefined||!Number.isSafeInteger(dc)||dc<=0)return [];
+   return [{condition:c,index,dc}];
+ });
+}
+export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree):Combatant{
+ const index=actor.conditions.indexOf(selected);
+ // Replayed state can contain new object references: match a unique exact record.
+ const matches=actor.conditions.flatMap((c,i)=>c===selected||JSON.stringify(c)===JSON.stringify(selected)?[i]:[]);
+ const chosen=index>=0?index:matches.length===1?matches[0]:-1;
+ if(chosen<0)return actor;
+ const effects:ConditionEffect[]=actor.conditions.map((c,i)=>({id:String(i),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
+ const result=resolveEscape(effects,[String(chosen)],degree);
+ const remaining=new Set(result.effects.map(c=>c.id));
+ return reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
+}

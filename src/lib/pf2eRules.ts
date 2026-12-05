@@ -1,5 +1,6 @@
+import {fallingDamage} from './rules/effects/movement';
 import { parseDamageFormula } from './rules/resolution/damageFormula';
-import { evaluateCheckDegree, multipleAttackPenalty } from './rules/resolution/checks';
+import { evaluateCheckDegree, multipleAttackPenalty, resolveCheck } from './rules/resolution/checks';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import {
   CharacterSheet,
@@ -163,10 +164,7 @@ export interface SecretRollResult {
 }
 
 export function rollSecretCheck(modifier: number, dc: number, fortune=false, roll:()=>number=rollD20): SecretRollResult {
-  const first=roll();
-  const nat = fortune?Math.max(first,roll()):first;
-  const total = nat + modifier;
-  const degree = evaluateDegreeOfSuccess(nat, total, dc);
+  const {natural:nat,total,degree}=resolveCheck({baseModifier:modifier,dc,...(fortune?{fortune:'secret-check'}:{})},()=>roll());
   // Raw numbers are only ever surfaced in DM Mode (see lib/dmMode.tsx)
   return { degree, natural: nat, modifier, total, dc };
 }
@@ -225,16 +223,10 @@ export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal
  * Player Core: only a fall of more than 5 feet deals damage.
  */
 export function calculateFallingDamage(dropFt: number, hasCatFall: boolean, acrobaticsProfRank = 0): number {
-  if (dropFt <= 5) return 0;
-  let effectiveDrop = dropFt;
-  if (hasCatFall) {
-    // Cat Fall: treat falls as 10 ft shorter (trained), 25 ft (expert), 50 ft (master); legendary takes no fall damage.
-    if (acrobaticsProfRank >= 8) return 0;
-    const reduction = acrobaticsProfRank >= 6 ? 50 : acrobaticsProfRank >= 4 ? 25 : 10;
-    effectiveDrop = Math.max(0, effectiveDrop - reduction);
-  }
-  if (effectiveDrop <= 5) return 0;
-  return Math.floor(effectiveDrop / 2);
+  if(dropFt<=5)return 0;
+  if(hasCatFall&&acrobaticsProfRank>=8)return 0;
+  const reduction=hasCatFall?(acrobaticsProfRank>=6?50:acrobaticsProfRank>=4?25:10):0;
+  return fallingDamage(dropFt,reduction);
 }
 
 /**

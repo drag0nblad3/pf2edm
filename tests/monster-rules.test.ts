@@ -796,16 +796,19 @@ const orcHit=(actor:Combatant,amount:number,nonlethal=false)=>applyCombatDamage(
 const wounded=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Wounded')?.value??0;
 const orcOrdinary=orcHit(orc,1);assert.equal(orcOrdinary.currentHp,orc.currentHp-1);assert.equal(orcOrdinary.reactionAvailable,true);assert.equal(wounded(orcOrdinary),0);
 let survivor=orc;
-for(let n=1;n<=3;n++){survivor=orcHit({...survivor,reactionAvailable:true},100);assert.equal(survivor.currentHp,1);assert.equal(survivor.defeated,false);assert.equal(survivor.reactionAvailable,false);assert.equal(wounded(survivor),n);survivor=JSON.parse(JSON.stringify(survivor));}
-assert.equal(orcHit({...survivor,reactionAvailable:true},100).defeated,true);
-const once=orcHit(orc,100);assert.equal(orcHit(once,100).defeated,true);
-assert.equal(orcHit({...orc,reactionAvailable:false},100).defeated,true);
-assert.equal(orcHit({...orc,conditions:[{name:'Stunned',value:1}]},100).defeated,true);
-assert.equal(orcHit({...orc,monsterSaveRoot:undefined},100).defeated,true);
+for(let n=1;n<=3;n++){survivor=orcHit({...survivor,reactionAvailable:true},orc.maxHp);assert.equal(survivor.currentHp,1);assert.equal(survivor.defeated,false);assert.equal(survivor.reactionAvailable,false);assert.equal(wounded(survivor),n);survivor=JSON.parse(JSON.stringify(survivor));}
+assert.equal(orcHit({...survivor,reactionAvailable:true},orc.maxHp).defeated,true);
+const once=orcHit(orc,orc.maxHp);assert.equal(orcHit(once,orc.maxHp).defeated,true);
+assert.equal(orcHit({...orc,reactionAvailable:false},orc.maxHp).defeated,true);
+assert.equal(orcHit({...orc,conditions:[{name:'Stunned',value:1}]},orc.maxHp).defeated,true);
+assert.equal(orcHit({...orc,monsterSaveRoot:undefined},orc.maxHp).defeated,true);
 assert.equal(hasReviewedOrcFerocity({...orc,monsterSaveRoot:{...orc.monsterSaveRoot!,actorId:'foreign'}}),false);
 assert.equal(hasReviewedOrcFerocity({...orc,abilities:[...orc.abilities!,...orc.abilities!]}),false);
 assert.equal(hasReviewedOrcFerocity({...orc,abilities:orc.abilities!.map(a=>a.name==='Ferocity'?{...a,description:'altered'}:a)}),false);
-const nonlethalOrc=orcHit(orc,100,true);assert.equal(nonlethalOrc.currentHp,1);assert.equal(nonlethalOrc.reactionAvailable,false);assert.equal(nonlethalOrc.conditions.some(c=>c.name==='Unconscious'),false);
+const nonlethalOrc=orcHit(orc,orc.maxHp,true);assert.equal(nonlethalOrc.currentHp,1);assert.equal(nonlethalOrc.reactionAvailable,false);assert.equal(nonlethalOrc.conditions.some(c=>c.name==='Unconscious'),false);
+// Damage at twice maximum HP kills outright, irrespective of Ferocity.
+const massiveOrc=orcHit(orc,2*orc.maxHp);
+assert.equal(massiveOrc.defeated,true);assert.equal(massiveOrc.currentHp,0);assert.equal(wounded(massiveOrc),0);
 console.log('Published Orc Scrapper Ferocity: exact source, damage trigger, reaction cost, Wounded cap, nonlethal and restore passed.');
 
 import {ORC_JAVELIN_ID,reviewedOrcJavelin,carriedThrowStockIssue} from '../src/lib/rules/integration/dockhandBottle';

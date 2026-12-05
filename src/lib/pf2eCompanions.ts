@@ -527,6 +527,8 @@ export function rescaleCompanionToLevel(
  * Dynamically spawns a live PF2e Remastered Summoned Minion token on the Flip-Mat!
  * Scales creature level by Spell Rank (Rank 1 = Lvl -1, Rank 2 = Lvl 1, Rank 3 = Lvl 2, Rank 4 = Lvl 3, etc.)
  */
+import {startTurnSustainClock} from './rules/effects/durations';
+
 export function createSummonedMinionCombatant(
   summonSubtype: 'animal' | 'elemental' | 'construct' | 'undead' | 'fey',
   spellRank: number,
@@ -623,6 +625,7 @@ export function createSummonedMinionCombatant(
     companionKind: 'minion',
     masterCombatantId: master.id,
     isSummoned: true,
+    summonSustain:startTurnSustainClock(master.id,10),
     sustainedThisTurn: true,
     commandedThisTurn: true,
   };

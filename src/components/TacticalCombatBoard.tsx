@@ -1,5 +1,9 @@
+import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
+import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkinShape';
 import {canDragonbloodBreath,dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
+import {liveQuickenedActions} from '../lib/rules/combat/conditionState';
+import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
@@ -10,10 +14,11 @@ import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from 
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
 import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
 import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
-import {ancestryFallingDamage,heritageForcedMovementDistance} from '../lib/ancestryHeritageRules';
+import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
 import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
-import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,witchConditionValue,planFreeWitchHex,phaseFamiliarCandidate,planPhaseFamiliar,planRetch} from '../lib/rules/integration/witchHexEffects';
+import {sustainedHexCondition,lifeBoostCondition,witchConditionValue,planFreeWitchHex,planCompiledCackle,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
+import {planRetch,escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
@@ -34,11 +39,11 @@ import { executeBoardMovement } from '../lib/rules/integration/boardMovementActi
 import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
 import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
 import { buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid, type BoardMoveMode, type ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
-import { isBoardWallTile, planLegacyForcedMove, applyLegacyMovementPlacement, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
+import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMovement, forcedMovementPermission } from '../lib/rules/combat/legacyBoardMovement';
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, canConcentrateWhileRaging, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
+import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
 import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
 import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
@@ -97,7 +102,6 @@ import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,record
 import { outwitSkillBonus, recordScoundrelFeint, applyDistractingFeint, scoundrelCanStepAfterFeint } from '../lib/playerRules';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
-import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
 import { planGroundMovement, scoundrelStepOptions, settleScoundrelStep, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -229,13 +233,14 @@ import {canUnleashPsyche,unleashPsyche,recordPsychicCast,psycheDamageBonus} from
 import { basicDamage, vitalSpellMode,vitalSpellDice,panicTheDeadConditions,rollSpellDamagePackets,scaleSpellAttackPackets,addSpellStatusDamage,sorcerousPotency } from '../lib/spellEffects';
 import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
-import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
+import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
-import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
+import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
 import { loremasterEtudeOptions, counterPerformanceModes, planCounterPerformance, betterCounterResult, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
 import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
-import { beginHymn, hymnSustainTarget, sustainHymn } from '../lib/rules/integration/bardHymn';
+import { beginHymn } from '../lib/rules/integration/bardHymn';
+import {planSustainSummon,summonSustainReady,sustainConditionChoices,planSustainCondition,dismissSustainChoices,planNativeEffectLifecycle,compiledSustainChoices,planLiveCompiledSustain,eligibleAuraSustain} from '../lib/rules/integration/combatSustain';
 import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
@@ -247,7 +252,7 @@ import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifier
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {activeClassStance,stanceStrikeProblem} from '../lib/earlyClassFeatures';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
+import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
 import {applyWidenSpell} from '../lib/rules/spellcasting/wizardSpellshape';
@@ -487,10 +492,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const activeActionsRemaining = getEffectiveActions(activeCombatant);
-  const canPay=(unit:Combatant,cost:number,kind:PlayerActionKind='ordinary')=>{
-    const regular=unit.companionKind==='eidolon'?(combatants.find(c=>c.id===unit.masterCombatantId)?.actionsRemaining??0):unit.actionsRemaining;
-    return !!playerActionPayment(regular,!!unit.quickenedAction,!!unit.tandemBonusAction,cost,kind);
-  };
+  const canPay=(unit:Combatant,cost:number,kind:PlayerActionKind='ordinary')=>!!planCombatActionDebit(combatants,unit.id,cost,0,kind);
   const ownerActionsRemaining = getEffectiveActions(turnOwner);
   const selectedTarget = combatants.find((c) => c.id === selectedTargetId) ?? null;
 
@@ -1123,13 +1125,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const { recordEnemyAcDeduction, recordEnemySaveOrPercDeduction } = createEnemyDeductionActions(setCombatants);
 
   const isWallTile = (x: number, y: number) => isBoardWallTile(x, y, encounter, tileMap);
-  const forcedMoveAway = (targetId: string, fromX: number, fromY: number, squares: number) => {
-    const target = combatants.find(c => c.id === targetId);
-    if (!target) return;
-    const destination = planLegacyForcedMove(target, fromX, fromY, squares, combatants, encounter, tileMap);
-    if (!destination) return;
-    triggerUnitSlide([target.id], target.x, target.y, destination.x, destination.y, target.side);
-    setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, ...destination } : c));
+  const forcedMoveAway = (targetId:string,originId:string,feet:number,label:string) => {
+    const preview=settleRadialForcedMovement(combatants,originId,targetId,{direction:'away',feet},encounter,tileMap);
+    const target=combatants.find(c=>c.id===targetId),destination=preview.state.find(c=>c.id===targetId);
+    if(preview.status==='manual'){setAdjNote(label+': '+preview.reason);setShowAdjudicate(true);return;}
+    if(preview.status!=='moved'||!target||!destination)return;
+    triggerUnitSlide([target.id],target.x,target.y,destination.x,destination.y,target.side);
+    setCombatants(prev=>settleRadialForcedMovement(prev,originId,targetId,{direction:'away',feet},encounter,tileMap).state);
   };
 
   const { applyDamageToCombatant, healCombatant, spendActions } = createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, tileMap, spawnFloat, spawnVfx, setReachSpellActive });
@@ -1573,7 +1575,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
       }
       if (spec.pushFt) {
-        forcedMoveAway(target.id, attacker.x, attacker.y, Math.floor(spec.pushFt / 5));
+        forcedMoveAway(target.id,attacker.id,spec.pushFt,'Weapon forced movement');
       }
       if (spec.splashToAdjacent) {
         const reach = meleeReachFt(attacker,weapon);
@@ -1776,7 +1778,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * Spell Casting Execution Engine (called after target selection or immediately for Self/Emanation spells)
    */
-  const { rollBaneSaves, sustainAura } = createBoardAuraActions({ combatants, tileMap, pushLog, round, canPay, spendActions, setCombatants });
+  const { rollBaneSaves, sustainAura,canSustainAura,cackleAura } = createBoardAuraActions({ combatants,turnOwnerId:turnOwner?.id, tileMap, pushLog, round, canPay, spendActions, setCombatants });
   const executeSpellCast = (
     spell: SpellEntry,
     cost: 1 | 2 | 3,
@@ -1800,18 +1802,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(witchHex(spell)&&activeCombatant.hexCastThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one hex can be cast per turn.'});return;}
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
-    if(!canConcentrateWhileRaging(activeCombatant,spell.traits??[],'cast-a-spell')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
-    if(activeCombatant.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return;
-    if(cannotAct(activeCombatant))return;
-    if (hasCondition(activeCombatant, 'Restrained')&&(!spell.traits||spell.traits.includes('manipulate')||spell.traits.includes('attack')||spell.isSpellAttack)) {
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: spell.name,
-        detail: 'Restrained! Must Escape (1◆) before casting spells.',
-      });
-      return;
-    }
+    const castingIssue=spellCastingIssue(activeCombatant,spell);
+    if(castingIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:castingIssue});return;}
 
     const sc =
       (castPlan?.ok && castPlan.option.casterIndex >= 0
@@ -1973,6 +1965,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(castPlan?.ok&&bloodMagicSelection&&bloodMagicEligible(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex})){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Automatic Blood Magic is not yet supported for this casting route. Select manual Blood Magic before casting.'});return;
     }
+    const castOrigin={sourceId:activeCombatant.id,applicationId:'legacy:spell:'+(++pilotSequence.current)};
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -2066,11 +2059,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     if(lowerSpellName==='bane'){
       const affected=rollBaneSaves(activeCombatant,10,spellDC,[]);
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bane Aura',durationRounds:10,auraRadiusFt:10,spellDC,affectedIds:affected,expiresAt:'start',sustainedRound:round})}:c));
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bane Aura',sourceId:activeCombatant.id,durationRounds:10,auraRadiusFt:10,auraSustain:{expandFt:10,save:'will'},sustainSourceKind:'spell',spellDC,affectedIds:affected,expiresAt:'start',sustainedRound:round})}:c));
       return;
     }
     if(lowerSpellName==='bless'){
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bless Aura',durationRounds:10,auraRadiusFt:15,expiresAt:'start',sustainedRound:round})}:c));
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bless Aura',sourceId:activeCombatant.id,durationRounds:10,auraRadiusFt:15,auraSustain:{expandFt:10},sustainSourceKind:'spell',expiresAt:'start',sustainedRound:round})}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'15-ft moving aura. Sustain once on subsequent turns to expand 10 ft.'});return;
     }
     if(['sure strike','true strike'].includes(lowerSpellName))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Sure Strike Immunity',durationRounds:100})}:c));
@@ -2235,7 +2228,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           const panic=panicTheDeadConditions(activeCombatant,target,lowerSpellName,deg);
           const appliedPanic=panic.filter(c=>!explicitConditionImmunity(target,c));
           if(appliedPanic.length){
-            setCombatants(prev=>prev.map(c=>c.id===target.id?applySpellOutcomeConditions(c,appliedPanic):c));
+            setCombatants(prev=>settleSpellOutcomeConditions(prev,target.id,appliedPanic,castOrigin));
             for(const condition of appliedPanic)spawnFloat(target.x,target.y,condition.name.toUpperCase()+(condition.value?' '+condition.value:''),'condition');
             notes.push(target.name+': Panic the Dead — '+appliedPanic.map(c=>c.name+(c.value?' '+c.value:'')).join(', ')+(appliedPanic.some(c=>c.name==='Fleeing')?' (GM: adjudicate fleeing movement)':''));
           }
@@ -2383,7 +2376,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: composition?applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition):addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,...(isEidolonSpell||lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
+              ? { ...c, conditions: composition?applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition):addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,sourceId:activeCombatant.id,...(isEidolonSpell||lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
               : c
           )
         );
@@ -2577,20 +2570,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
         if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{spell:true,packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false}});
         if(lowerSpellName==='hydraulic push'){
-          let x=primaryTarget.x,y=primaryTarget.y;
-          const dx=Math.sign(x-activeCombatant.x),dy=Math.sign(y-activeCombatant.y);
-          for(let i=0;i<(deg==='criticalSuccess'?2:1);i++){
-            const nx=x+dx,ny=y+dy;
-            if(!canPlaceFootprint({...primaryTarget,x:nx,y:ny},encounter,tileMap,combatants))break;
-            x=nx;y=ny;
-          }
-          if(x!==primaryTarget.x||y!==primaryTarget.y){
-            const zFt=getTileElevationFt(x,y,tileMap),drop=primaryTarget.zFt-zFt;
-            triggerUnitSlide([primaryTarget.id],primaryTarget.x,primaryTarget.y,x,y,primaryTarget.side);
-            const fallDamage=ancestryFallingDamage(primaryTarget,drop);
-            setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,x,y,zFt,conditions:fallDamage>0?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions}:c));
-            if(fallDamage>0)applyDamageToCombatant(primaryTarget.id,fallDamage,'bludgeoning',false,'Hydraulic Push fall');
-          }
+          forcedMoveAway(primaryTarget.id,activeCombatant.id,deg==='criticalSuccess'?10:5,spell.name);
         }
         playSfx(deg === 'criticalSuccess' ? 'crit' : 'hit');
         showResultBanner({
@@ -2705,14 +2685,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       const outcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:foe.id,spellDC});
       const preDamage=outcome.conditions.filter(c=>c.name==='Daze Weakness');
-      if(preDamage.length)setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellOutcomeConditions(c,preDamage):c));
+      if(preDamage.length)setCombatants(prev=>settleSpellOutcomeConditions(prev,foe.id,preDamage,castOrigin));
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
       totalDamageDealt+=dmg;
       if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{spell:true,packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
       if(outcome.conditions.length||spell.saveImmunity){
         const blockedConditionImmunity=outcome.conditions.some(condition=>Boolean(explicitConditionImmunity(foe,condition)));
         const appliedConditions=outcome.conditions.filter(condition=>!explicitConditionImmunity(foe,condition));
-        setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions.filter(k=>k.name!=='Daze Weakness')),spell,deg,activeCombatant.id,encounter.id):c));
+        setCombatants(prev=>settleSpellOutcomeConditions(prev,foe.id,outcome.conditions.filter(k=>k.name!=='Daze Weakness'),castOrigin).map(c=>c.id===foe.id?applySpellSaveImmunity(c,spell,deg,activeCombatant.id,encounter.id):c));
         if(blockedConditionImmunity)spawnImmunityOverlay(foe);
         for(const condition of appliedConditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
         if(blockedConditionImmunity&&appliedConditions.length===0&&!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'IMMUNE','miss');
@@ -2895,7 +2875,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     assuranceSkill?:SkillKey
   ) => {
     if(pendingHeroReroll)return;
-    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
+    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1)) return;
     if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,activeCombatant.skillRanks?.[assuranceSkill]??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
@@ -2907,14 +2887,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Restrained PCs may only attempt Escape!
-    if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: kind.charAt(0).toUpperCase() + kind.slice(1),
-        detail: 'Restrained! You must Escape (1◆) before taking other Attack or Manipulate actions.',
-      });
+    const restrictions=tacticalRestrictions(activeCombatant,tacticalSkillAction(kind));
+    if(restrictions.length){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:restrictions.map(r=>r.reason).join('; ')});
       return;
     }
 
@@ -2998,20 +2973,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
         return;
       }
-      const holdCond = activeCombatant.conditions.find(
-        (k) => (k.name === 'Grabbed' || k.name === 'Restrained' || k.name === 'Immobilized') && k.sourceId
-      );
-      const sourceGrappler = holdCond ? combatants.find((c) => c.id === holdCond.sourceId && !c.defeated) : undefined;
-      const grappler = sourceGrappler ?? combatants
-        .filter((c) => c.side !== activeCombatant.side && !c.defeated)
-        .sort(
-          (a, b) =>
-            creatureDistanceFt(activeCombatant,a) -
-            creatureDistanceFt(activeCombatant,b)
-        )[0];
-      const escapeDc = grappler
-        ? 10 + (grappler.skills.athletics ?? grappler.level + 6) + pharyngealJawsBonus(sourceGrappler,activeCombatant)
-        : 15 + activeCombatant.level;
+      const choice=escapeChoices(activeCombatant,combatants,source=>10+resolveCombatSkillCheck(source,'athletics',[]).total+pharyngealJawsBonus(source,activeCombatant))[0];
+      if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:'Escape',detail:'No source-backed Escape DC; adjudication required.'});return;}
+      const escapeDc=choice.dc;
 
       const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
       const acr = resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total;
@@ -3038,29 +3002,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
-      if (succeeded) {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  conditions: removeCondition(
-                    removeCondition(removeCondition(c.conditions, 'Grabbed'), 'Restrained'),
-                    'Immobilized'
-                  ),
-                }
-              : c
-          )
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, deg === 'criticalSuccess' ? 'ESCAPED!' : 'BROKE FREE', 'heal');
-      } else if (deg === 'criticalFailure') {
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === activeCombatant.id ? { ...c, escapeLockedThisTurn: true } : c))
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'PINNED!', 'miss');
-      } else {
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-      }
+      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg):c)));
+      spawnFloat(activeCombatant.x,activeCombatant.y,succeeded?(deg==='criticalSuccess'?'ESCAPED!':'BROKE FREE'):deg==='criticalFailure'?'PINNED!':'STILL HELD',succeeded?'heal':'miss');
 
       showResultBanner({
         actorName: activeCombatant.name,
@@ -3287,14 +3230,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (kind === 'demoralize') {
         const val = deg === 'criticalSuccess' ? 2 : 1;
         appliedLabel = `FRIGHTENED ${val}`;
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Frightened', value: val }, c.hasBravery) } : c))
-        );
+        const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
+        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val}],origin));
       } else if (kind === 'trip') {
         appliedLabel = 'PRONE';
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
-        );
+        const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
+        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Prone'}],origin));
         if (deg === 'criticalSuccess') {
           const tripDmg = rollDie(6);
           applyDamageToCombatant(target.id, tripDmg, 'bludgeoning', false, 'Trip');
@@ -3302,29 +3243,26 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
       } else if(kind==='reposition'&&repositionPath){
         const dest=repositionResult(repositionPath,deg==='criticalSuccess');
-        if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>applyLegacyMovementPlacement(prev,target,dest.x,dest.y,dest.zFt));appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
+        const forceCheck={total,natural:fixed?10:nat};
+        const permission=forcedMovementPermission(combatants,target,forceCheck);
+        if(permission.status==='manual'){setAdjNote('Reposition: '+permission.reason);setShowAdjudicate(true);extraNote=' GM adjudication: '+permission.reason;}
+        else if(permission.status==='blocked')extraNote=' '+permission.reason;
+        else if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>{
+          const live=prev.find(c=>c.id===target.id);
+          return live&&forcedMovementPermission(prev,live,forceCheck).status==='allowed'?reconcileReachBoundConditions(applyLegacyMovementPlacement(prev,live,dest.x,dest.y,dest.zFt)):prev;
+        });appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
       } else if (kind === 'shove') {
-        const fromCenter=footprintCenter(activeCombatant),toCenter=footprintCenter(target);
-        const dx = Math.sign(toCenter.x-fromCenter.x);
-        const dy = Math.sign(toCenter.y-fromCenter.y);
-        const steps = Math.floor(heritageForcedMovementDistance(target,deg==='criticalSuccess'?10:5)/5);
-        let destX = target.x;
-        let destY = target.y;
-        for (let s = 1; s <= steps; s++) {
-          const nx = target.x + dx * s;
-          const ny = target.y + dy * s;
-          if(!canPlaceFootprint({...target,x:nx,y:ny},encounter,tileMap,combatants))break;
-          destX = nx;
-          destY = ny;
-        }
-        if (destX !== target.x || destY !== target.y) {
-          const prevZ = target.zFt;
-          const nz = getTileElevationFt(destX, destY, tileMap);
-          triggerUnitSlide([target.id], target.x, target.y, destX, destY, target.side);
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === target.id ? { ...c, x: destX, y: destY, zFt: nz } : c))
-          );
-          appliedLabel = `SHOVED ${Math.max(Math.abs(destX-target.x),Math.abs(destY-target.y))*5}FT`;
+        const displacement={direction:'away' as const,feet:deg==='criticalSuccess'?10:5};
+        const preview=settleRadialForcedMovement(combatants,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true,forceCheck:{total,natural:fixed?10:nat}});
+        const dest=preview.state.find(c=>c.id===target.id);
+        if(preview.status==='manual'){
+          extraNote=' GM adjudication: '+preview.reason;
+          setAdjNote('Shove: '+preview.reason);setShowAdjudicate(true);
+        } else if(preview.status==='moved'&&dest){
+          const destX=dest.x,destY=dest.y,nz=dest.zFt,prevZ=target.zFt;
+          triggerUnitSlide([target.id],target.x,target.y,destX,destY,target.side);
+          setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true,forceCheck:{total,natural:fixed?10:nat}}).state);
+          appliedLabel = `SHOVED ${preview.distanceFt}FT`;
           extraNote = ` Pushed back to (${destX}, ${destY})!`;
 
           // Check Shove into Elevation Drop or Hazard!
@@ -3332,11 +3270,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (dropFt >= 5) {
             const fallDmg = ancestryFallingDamage(target,dropFt);
             if (fallDmg > 0) {
-              applyDamageToCombatant(target.id, fallDmg, 'bludgeoning', false, 'Shove Fall');
-              setCombatants((prev) =>
-                prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
-              );
-              extraNote += ` Dropped ${dropFt} ft (${fallDmg} fall dmg & Prone)!`;
+              applyDamageToCombatant(target.id,fallDmg,'bludgeoning',false,'Shove Fall',{falling:true});
+              extraNote += ` Dropped ${dropFt} ft (${fallDmg} raw falling damage).`;
             }
           }
           const destTile = occupiedSquareKeys({...target,x:destX,y:destY}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
@@ -3363,9 +3298,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === target.id
               ? {
                   ...c,
-                  // Until the end of the grappler's next turn (or until the grappler moves or Escape succeeds).
+                  // Exact source and reach of the holding application.
                   conditions: addOrUpdateCondition(c.conditions, {
                     name: cond,
+                    holdingReachFt:maneuverReachFt,
                     durationRounds: 2,
                     expiresOnId: activeCombatant.id,
                     expiresAt: 'end',
@@ -3419,7 +3355,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // PF2e Remastered RAW Critical Failure penalties!
       if(kind==='reposition'){
         const choice=repositionOptions(target,activeCombatant,meleeReachFt(target),5,combatants,encounter,tileMap)[0];
-        if(choice){triggerUnitSlide([activeCombatant.id],activeCombatant.x,activeCombatant.y,choice.x,choice.y,activeCombatant.side);setCombatants(prev=>applyLegacyMovementPlacement(prev,activeCombatant,choice.x,choice.y,choice.zFt));extraNote=' Target repositions you 5 ft.';}
+        if(choice&&forcedMovementPermission(combatants,activeCombatant).status==='allowed'){triggerUnitSlide([activeCombatant.id],activeCombatant.x,activeCombatant.y,choice.x,choice.y,activeCombatant.side);setCombatants(prev=>reconcileReachBoundConditions(applyLegacyMovementPlacement(prev,activeCombatant,choice.x,choice.y,choice.zFt)));extraNote=' Target repositions you 5 ft.';}
+        else if(choice){setAdjNote('Counter-reposition requires a force check or adjudication.');setShowAdjudicate(true);extraNote=' Counter-reposition requires adjudication.';}
         else extraNote=' Target has no legal counter-reposition.';
       } else if (kind === 'trip' || kind === 'shove') {
         setCombatants((prev) =>
@@ -3514,14 +3451,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Auto-Dismissal of unsustained Summons, and Turn Advance (skipping minions/companions/eidolons!)
    */
   const retchSight=(source:Combatant,target:Combatant)=>!checkCreatureLine(source,target,tileMap).blocked&&['observed','concealed'].includes(getTargetVisibilityState(source,target,encounter,tileMap,lightSources,darknessZones).state);
-  const canRetch=(actor:Combatant)=>!!turnOwner&&!!planRetch(combatants,actor.id,turnOwner.id,20,retchSight);
+  const retchFloor=(state:readonly Combatant[],actorId:string)=>evilEyeSickenedFloor(state,actorId,retchSight);
+  const canRetch=(actor:Combatant)=>!!turnOwner&&!!planRetch(combatants,actor.id,turnOwner.id,20,retchFloor);
   const retch=(actor:Combatant)=>{
     if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return false;
     if(!canRetch(actor))return false;
     const natural=rollD20();
-    const result=planRetch(combatants,actor.id,turnOwner.id,natural,retchSight);
+    const result=planRetch(combatants,actor.id,turnOwner.id,natural,retchFloor);
     if(!result)return false;
-    setCombatants(prev=>planRetch(prev,actor.id,turnOwner.id,natural,retchSight)?.state??prev);
+    setCombatants(prev=>planRetch(prev,actor.id,turnOwner.id,natural,retchFloor)?.state??prev);
     pushLog({actorName:actor.name,side:actor.side,action:'Retch',degree:result.degree,detail:'Fortitude save vs DC '+result.dc+'; '+(result.remaining?'Sickened '+result.remaining+' remains.':'Sickened removed.')});
     return true;
   };
@@ -3724,7 +3662,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     if(pr.type!=='shield_block'&&pr.type!=='magic_shield_block'&&pr.type!=='champions_reaction'&&pr.type!=='phase_familiar') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
-    if (!preventTrigger && (dmg > 0 || pr.persistentOnHit?.length)) {
+    if (!preventTrigger && (dmg > 0 || pr.persistentOnHit?.length || pr.persistentRecovery?.length)) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
       const targetUnit = combatants.find((c) => c.id === targetId);
       if (targetUnit) {
@@ -3747,7 +3685,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pr.isCrit ? 860 : 760
         );
       }
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true,magical:pr.magicalDamage,reactionResistance,reactionDamageIncrease,phaseFamiliarResistance:phaseResistance,defensiveReactionResolved:true });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,persistentRecovery:pr.persistentRecovery,falling:pr.fallingDamage,attackerId:pr.persistentRecovery?.length||pr.fallingDamage?undefined:attacker?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true,magical:pr.magicalDamage,reactionResistance,reactionDamageIncrease,phaseFamiliarResistance:phaseResistance,defensiveReactionResolved:true });
     } else if (accept) {
       playSfx('shieldBlock');
     }
@@ -3813,45 +3751,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       if (decision.type === 'escape') {
-        const grappler = combatants
-          .filter((c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying'))
-          .sort(
-            (a, b) =>
-              creatureDistanceFt(activeCombatant,a) -
-              creatureDistanceFt(activeCombatant,b)
-          )[0];
-        const escapeDc = grappler ? 10 + (grappler.skills.athletics ?? grappler.level + 5) : 16;
-        const mapPen = computeMAP(activeCombatant.attacksThisTurn, ['Agile']);
-        const bestMod = Math.max(activeCombatant.skills.athletics ?? 0, activeCombatant.skills.acrobatics ?? 0) + mapPen;
+        const choice=escapeChoices(activeCombatant,combatants,source=>10+resolveCombatSkillCheck(source,'athletics',[]).total+pharyngealJawsBonus(source,activeCombatant))[0];
+        if(!choice){pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape',detail:'No source-backed Escape DC; adjudication required.'});handleEndTurn();return;}
+        const escapeDc=choice.dc;
+        const mapPen=computeMAP(activeCombatant.attacksThisTurn,[]);
+        const bestMod=Math.max(resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total,resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total)+mapPen;
         spendActions(activeCombatant.id, 1, 1);
         const nat = rollD20();
         const total = nat + bestMod;
         const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
         const freed = deg === 'success' || deg === 'criticalSuccess';
         playSfx(freed ? 'hit' : 'miss');
-        if (freed) {
-          setCombatants((prev) =>
-            prev.map((c) =>
-              c.id === activeCombatant.id
-                ? {
-                    ...c,
-                    conditions: removeCondition(
-                      removeCondition(removeCondition(c.conditions, 'Grabbed'), 'Restrained'),
-                      'Immobilized'
-                    ),
-                  }
-                : c
-            )
-          );
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'ESCAPED', 'condition');
-        } else if (deg === 'criticalFailure') {
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === activeCombatant.id ? { ...c, escapeLockedThisTurn: true } : c))
-          );
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-        } else {
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-        }
+        setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg):c)));
+        spawnFloat(activeCombatant.x,activeCombatant.y,freed?'ESCAPED':'STILL HELD',freed?'condition':'miss');
         pushLog({
           actorName: activeCombatant.name,
           side: 'enemy',
@@ -3959,7 +3871,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           setCombatants(prev=>prev.map(c=>{
             if(c.id===activeCombatant.id)return {...c,lastStrikeHit:undefined,conditions:kind==='knockdown'&&deg==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions};
             if(c.id!==target.id||!['success','criticalSuccess'].includes(deg))return c;
-            return {...c,conditions:addOrUpdateCondition(c.conditions,kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'})};
+            return applyCombatConditionGrants(c,[kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,holdingReachFt:meleeReachFt(activeCombatant,weapon),durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'}]);
           }));
           if(kind==='knockdown'&&deg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Knockdown');
           pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
@@ -4025,10 +3937,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(ab.type==='spell'&&ab.spell&&!monsterSpellPlan){handleEndTurn();return;}
           const outcomeIssue=ab.type==='spell'&&ab.spell?(validateSpellSaveOutcomes(ab.spell,activeCombatant.level)??validateSpellImmunity(ab.spell)):undefined;
           if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:outcomeIssue+' — manual resolution required.'});handleEndTurn();return;}
+          const castingIssue=ab.type==='spell'&&ab.spell?spellCastingIssue(activeCombatant,ab.spell):undefined;
+          if(castingIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:castingIssue});handleEndTurn();return;}
           const index=decision.abilityIndex;
           if(typeof ab.actions!=='number'||cost>activeCombatant.actionsRemaining||enemyAbilityIssue(activeCombatant,ab,index,encounter.id,round,decision.targetId)){handleEndTurn();return;}
           const mendTarget=ab.type==='heal'&&ab.frequency?enemyMendingTargets(activeCombatant,ab,combatants,tileMap).find(c=>c.id===decision.targetId):undefined;
           if(ab.type==='heal'&&!mendTarget){handleEndTurn();return;}
+          const abilityOrigin={sourceId:activeCombatant.id,applicationId:'legacy:ability:'+(++pilotSequence.current)};
           const spent=spendEnemyAbility(activeCombatant,ab,index,encounter.id,round,decision.targetId,sides=>rollDie(sides));
           enemyStepDelayRef.current = 940;
           if(spent!==activeCombatant){
@@ -4109,7 +4024,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){
                   const conditions=saveOutcome.conditions;
                   if(conditions.some(condition=>Boolean(explicitConditionImmunity(pc,condition))))spawnImmunityOverlay(pc);
-                  setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,conditions),spell,deg,caster.id,encounter.id):c));
+                  setCombatants(prev=>settleSpellOutcomeConditions(prev,pc.id,conditions,abilityOrigin).map(c=>c.id===pc.id?applySpellSaveImmunity(c,spell,deg,caster.id,encounter.id):c));
                 }
                 let pushNote='';
                 if(saveOutcome?.forcedMovement){
@@ -4253,7 +4168,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if(ab.conditionApplied&&conditionVictimIds.length){
               const applied=ab.conditionApplied;
               const ids=new Set(conditionVictimIds);
-              setCombatants(prev=>prev.map(c=>ids.has(c.id)&&!(applied.name==='Dazzled'&&hasCondition(c,'Dazzled'))?{...c,conditions:addOrUpdateCondition(c.conditions,applied.name==='Dazzled'?{...applied,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}:applied,c.hasBravery)}:c));
+              setCombatants(prev=>prev.filter(c=>ids.has(c.id)).reduce((state,c)=>settleCombatConditionGrants(state,c.id,[applied.name==='Dazzled'?{...applied,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}:applied],abilityOrigin),prev));
             }
             if (ab.persistentDamage && persistentVictimIds.length > 0) {
               const pIds = new Set(persistentVictimIds);
@@ -4316,11 +4231,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               );
               focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: pc.x, y: pc.y }], 900);
               if (failed) {
-                setCombatants((prev) =>
-                  prev.map((c) =>
-                    c.id === pc.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, applied, c.hasBravery) } : c
-                  )
-                );
+                setCombatants(prev=>settleCombatConditionGrants(prev,pc.id,[applied],abilityOrigin));
                 spawnFloat(
                   pc.x,
                   pc.y,
@@ -4373,11 +4284,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       else applyDamageToCombatant(target.id, Math.abs(adjHpDelta), 'untyped', false, 'Adjudicated');
     }
     if (target && adjCondition) {
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: adjCondition, value: 1 }) } : c
-        )
-      );
+      const origin={sourceId:'gm',applicationId:'adjudication:'+(++pilotSequence.current)};
+      setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:adjCondition,value:1}],origin));
     }
     const noteLine = `R${round} (${activeCombatant?.name ?? 'Party'} → ${target?.name ?? 'Scene'}): ${adjNote.trim() || 'Custom Ruling'}${adjHpDelta !== 0 ? ` [${adjHpDelta > 0 ? `+${adjHpDelta}` : adjHpDelta} HP]` : ''}${adjCondition ? ` [${adjCondition}]` : ''}`;
     setAdjudicationNotes((prev) => [...prev, noteLine]);
@@ -5519,7 +5427,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                           </div>
                           <div className="text-[10px] text-[#9CA3AF] font-mono tabular-nums truncate">
                             HP {activeCombatant.currentHp}/{activeCombatant.maxHp} · AC {activeCombatant.ac}
-                            {activeCombatant.reactionAvailable ? ' · ↺' : ''}{activeCombatant.quickenedAction?' · +1 Stride/Strike':''}
+                            {activeCombatant.reactionAvailable ? ' · ↺' : ''}{activeCombatant.quickenedAction?' · +1 '+(liveQuickenedActions(activeCombatant.conditions)?.join('/')??'any action'):''}
                             {!activeCombatant.masterCombatantId && ` · HPt ${activeCombatant.heroPoints}`}
                           </div>
                         </div>
@@ -5569,26 +5477,53 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     {activeCombatant.exploitedVulnerability&&<p className="text-xs text-[#86EFAC]">Exploited: {combatants.find(c=>c.id===activeCombatant.exploitedVulnerability?.targetId)?.name??'Creature'} · {activeCombatant.exploitedVulnerability.mode==='personal'?'Personal Antithesis':activeCombatant.exploitedVulnerability.type} {activeCombatant.exploitedVulnerability.amount}</p>}
                     {medicineChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 items-center text-xs text-[#86EFAC]">Battle Medicine: choose DC {medicineChoices(activeCombatant.skillRanks?.medicine??0).map(t=><button key={t.dc} type="button" className="px-2 py-1 border rounded border-[#62C38E]" onClick={()=>handleClassFeat(medicineChoice.feat,t.dc)}>DC {t.dc} (+{t.bonus} HP)</button>)}{assuranceResult(activeCombatant,'medicine',activeCombatant.level,activeCombatant.skillRanks?.medicine??0)!==undefined&&medicineChoices(activeCombatant.skillRanks?.medicine??0).map(t=><button key={'assurance-'+t.dc} type="button" className="px-2 py-1 border rounded border-[#62C38E]" onClick={()=>handleClassFeat(medicineChoice.feat,t.dc,true)}>Assurance {assuranceResult(activeCombatant,'medicine',activeCombatant.level,activeCombatant.skillRanks?.medicine??0)} vs DC {t.dc}</button>)}<button type="button" className="px-2 py-1 rounded bg-white/10" onClick={()=>setMedicineChoice(null)}>Cancel</button></div>}
                     {hasCondition(activeCombatant,'Guidance')&&<button type="button" className="px-2 py-1 rounded border border-[#62C38E]/60 text-xs text-[#86EFAC]" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:hasCondition(c,'Guidance Armed')?removeCondition(c.conditions,'Guidance Armed'):addOrUpdateCondition(c.conditions,{name:'Guidance Armed',durationRounds:1})}:c))}>{hasCondition(activeCombatant,'Guidance Armed')?'Guidance armed — tap to cancel':'Use Guidance on next attack / maneuver'}</button>}
-                    {hymnSustainTarget(combatants,activeCombatant.id)&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending} onClick={()=>{if(!canPay(activeCombatant,1)||!hymnSustainTarget(combatants,activeCombatant.id)||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging'))return;spendActions(activeCombatant.id,1);setCombatants(prev=>sustainHymn(prev,activeCombatant.id));pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain Hymn of Healing',detail:'Maintains fast healing and refreshes temporary HP.'});}}>Sustain Hymn of Healing (1◆)</button>}
-                    {(['Bless Aura','Bane Aura'] as const).map(name=>activeCombatant.conditions.some(c=>c.name===name)&&<button key={name} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||activeCombatant.conditions.some(c=>c.name===name&&c.sustainedRound===round)} onClick={()=>sustainAura(activeCombatant,name)}>Sustain {name.replace(' Aura','')} (+10 ft)</button>)}
+                    {activeCombatant.conditions.filter(c=>c.auraSustain&&c.sourceId===activeCombatant.id).map(effect=><button key={effect.name} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canSustainAura(activeCombatant,effect.name)||checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending} onClick={()=>{if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;sustainAura(activeCombatant,effect.name);}}>Sustain {effect.name.replace(' Aura','')} (+{effect.auraSustain!.expandFt} ft)</button>)}
+                    {activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&activeCombatant.conditions.filter(c=>c.auraSustain&&c.sourceId===activeCombatant.id&&c.sustainSourceKind==='spell'&&!!eligibleAuraSustain(activeCombatant,c.name,round)).map(effect=><button key={'cackle-aura:'+effect.name} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
+                      if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
+                      cackleAura(activeCombatant,effect.name,rollD20());
+                    }}>Cackle · {effect.name} (free, 1 FP)</button>)}
                     {activeCombatant.witchPuppetWindow&&linkedCompanions.filter(c=>c.companionKind==='familiar'&&!c.defeated&&!c.commandedThisTurn).map(fam=><button key={'puppet:'+fam.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       const natural=rollD20();const result=planFreeWitchHex(combatants,activeCombatant.id,turnOwner.id,'puppet',fam.id,undefined,natural);if(!result)return;
                       setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'puppet',fam.id,undefined,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Patron’s Puppet',detail:result.disrupted?'Hex disrupted; Focus Point spent.':fam.name+' gains two minion actions.'});
                     }}>Patron’s Puppet · {fam.name} (free, 1 FP)</button>)}
-                    {sustainHexChoices(combatants,activeCombatant.id).map(choice=><React.Fragment key={choice.name+choice.targetId}><button key={choice.name+choice.targetId} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
+                    {compiledSustainChoices(combatants,activeCombatant.id).map(choice=><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planLiveCompiledSustain(combatants,activeCombatant.id,turnOwner.id,choice)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
-                      if(!planSustainHex(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name))return;
-                      setCombatants(prev=>{const next=planSustainHex(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name);return next?openWitchPatronTrigger(next,activeCombatant.id,round):prev;});
+                      if(!planLiveCompiledSustain(combatants,activeCombatant.id,turnOwner.id,choice))return;
+                      setCombatants(prev=>planLiveCompiledSustain(prev,activeCombatant.id,turnOwner.id,choice)??prev);
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+choice.name,detail:choice.recipientName+' remains affected.'});
+                    }}>Sustain {choice.name} · {choice.recipientName} (1◆)</button>)}
+                    {activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&compiledSustainChoices(combatants,activeCombatant.id).map(choice=><button key={'cackle:'+choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
+                      if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
+                      const natural=rollD20(),result=planCompiledCackle(combatants,activeCombatant.id,turnOwner.id,choice,natural);if(!result)return;
+                      setCombatants(prev=>{const next=planCompiledCackle(prev,activeCombatant.id,turnOwner.id,choice,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Cackle',detail:result.disrupted?'Hex disrupted; Focus Point spent.':choice.recipientName+' remains affected.'});
+                    }}>Cackle · {choice.name} (free, 1 FP)</button>)}
+                    {dismissSustainChoices(combatants,activeCombatant.id).map(choice=><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planNativeEffectLifecycle(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId,'dismiss')||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
+                      if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
+                      if(!planNativeEffectLifecycle(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId,'dismiss'))return;
+                      setCombatants(prev=>planNativeEffectLifecycle(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId,'dismiss')??prev);
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Dismiss '+choice.name,detail:'The selected effect ends.'});
+                    }}>Dismiss {choice.name} · {choice.targetName} (1◆)</button>)}
+                    {sustainConditionChoices(combatants,activeCombatant.id).map(choice=><React.Fragment key={choice.key}><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
+                      if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
+                      if(!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId))return;
+                      setCombatants(prev=>{const next=planSustainCondition(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId);return next?(choice.patronTrigger?openWitchPatronTrigger(next,activeCombatant.id,round):next):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+choice.name,detail:choice.targetName+' remains affected.'});
-                    }}>Sustain {choice.name} · {choice.targetName} (1◆)</button>
-                    {activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
+                    }}>Sustain {choice.name} · {choice.targetName}{choice.applicationId?' · '+choice.applicationId:''} (1◆)</button>
+                    {choice.spell&&activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
-                      const natural=rollD20();const result=planFreeWitchHex(combatants,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural);if(!result)return;
-                      setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
+                      const natural=rollD20();const result=planFreeWitchHex(combatants,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural,choice.applicationId);if(!result)return;
+                      setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural,choice.applicationId);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Cackle',detail:result.disrupted?'Hex disrupted; Focus Point spent.':choice.targetName+' remains affected by '+choice.name+'.'});
                     }}>Cackle · {choice.name} (free, 1 FP)</button>}</React.Fragment>)}
+                    {activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&combatants.filter(c=>summonSustainReady(c,activeCombatant.id)).map(comp=><button key={'cackle-summon:'+comp.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
+                      if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
+                      const natural=rollD20();const result=planFreeWitchHex(combatants,activeCombatant.id,turnOwner.id,'cackle',comp.id,undefined,natural);if(!result)return;
+                      setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'cackle',comp.id,undefined,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Cackle',detail:result.disrupted?'Hex disrupted; Focus Point spent.':comp.name+' remains summoned.'});
+                    }}>Cackle · {comp.name} (free, 1 FP)</button>)}
                     {witchPatronChoices(combatants,activeCombatant.id,round,{concealedToEnemy:(fam,enemy)=>['concealed','hidden','undetected'].includes(getTargetVisibilityState(enemy,fam,encounter,tileMap,lightSources,darknessZones).state)}).map(choice=><button key={choice.benefit+choice.targetId+(choice.conditionIndex??'')} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C]" onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       if(!planWitchPatronBenefit(combatants,activeCombatant.id,turnOwner.id,round,choice.targetId,choice.benefit,choice.conditionIndex,{concealedToEnemy:(fam,enemy)=>['concealed','hidden','undetected'].includes(getTargetVisibilityState(enemy,fam,encounter,tileMap,lightSources,darknessZones).state)}))return;
@@ -5630,7 +5565,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   {linkedCompanions.map((comp) => {
                     const isSel = activeCombatant.id === comp.id;
                     const compActs = getEffectiveActions(comp);
-                    const needsSustain = comp.isSummoned && !comp.sustainedThisTurn;
+                    const needsSustain = !!turnOwner&&summonSustainReady(comp,turnOwner.id);
                     const compLp = longPressProps(() => buildCombatantInspect(comp, false));
                     return (
                       <button
@@ -5669,7 +5604,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       <button
                         key={`cmd-${comp.id}`}
                         type="button"
-                        disabled={ownerActionsRemaining < 1}
+                        disabled={comp.isSummoned?(!turnOwner||!planSustainSummon(combatants,turnOwner.id,turnOwner.id,comp.id)):ownerActionsRemaining < 1}
                         onClick={() => handleCommandOrSustainMinion(comp)}
                         className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E] text-[10px] font-semibold border border-[#62C38E]/40 whitespace-nowrap shrink-0 disabled:opacity-40 cursor-pointer"
                       >
@@ -5938,7 +5873,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   accent: 'green',
                                   sections: [{ heading: 'PF2e Movement Rule', body: m.rules }],
                                 }))}
-                                disabled={!canPay(activeCombatant,1,m.mode==='stride'?'stride':'ordinary')}
+                                disabled={!canPay(activeCombatant,1,m.mode)}
                                 onClick={() => setMoveMode(moveMode === m.mode&&!moveAssurance ? 'none' : m.mode)}
                                 className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs cursor-pointer ${
                                   moveMode === m.mode&&!moveAssurance

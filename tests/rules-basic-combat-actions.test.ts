@@ -102,13 +102,13 @@ assert.equal(reactors.length,1);
 assert.equal(reactors[0].weapon.id,'long');
 assert.equal(reactiveStrikeCandidates(subject,subject,[foe],'stationary',()=>false).length,0);
 assert.equal(reactiveStrikeCandidates(subject,subject,[{...foe,reactionAvailable:false}],'manipulate',()=>true).length,0);
-assert.deepEqual(playerActionPayment(0,true,true,1,'stride'),{regularCost:0,useQuickened:true,useTandem:false});
+assert.deepEqual(playerActionPayment(0,true,true,1,'stride',['stride','strike']),{regularCost:0,useQuickened:true,useTandem:false});
 assert.deepEqual(playerActionPayment(0,true,true,1,'ordinary'),{regularCost:0,useQuickened:false,useTandem:true});
 assert.equal(playerActionPayment(0,true,true,2,'stride'),null);
 assert.deepEqual(playerTurnActions(1,2,true),{regular:2,quickened:false});
 console.log('Stand, shared resources and reaction eligibility checks passed.');
 
-const mover={...base,x:0,y:0,zFt:0,speedFt:25,conditions:[{name:'Taking Cover' as const}]};
+const mover={...base,x:0,y:0,zFt:0,speedFt:25,conditions:[{name:'Taking Cover' as const},{name:'Quickened' as const,extraActions:['stride','strike']}]};
 const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tileMap:buildTileMap([])};
 const movement=initialCombatantSnapshot([mover]);
 const step=moveRequest('step','hero','step',1,0);
@@ -117,7 +117,7 @@ assert.equal(stepped.revision,1);
 assert.equal(stepped.state[0].x,1);
 assert.equal(stepped.state[0].actionsRemaining,2);
 assert.equal(stepped.state[0].quickenedAction,true);
-assert.equal(stepped.state[0].conditions.length,0);
+assert.deepEqual(stepped.state[0].conditions,mover.conditions.filter(c=>c.name==='Quickened'));
 assert.equal(stepped.receipts[0].events.filter(e=>e.type==='movement.leave').length,1);
 assert.equal(executeBasicAction(stepped,step,0,geometry),stepped);
 const stride=moveRequest('stride','hero','stride',3,0);
@@ -221,3 +221,16 @@ assert.equal(succeeded.state[0].heldWeaponHands?.pistol,1);
 assert.equal(planEquipmentAction([{...holder,conditions:[{name:'Restrained'}]}],'hero','basic:draw',{kind:'weapon',weaponId:pistol.id},geometry).route,'rejected');
 assert.equal(planEquipmentAction([holder,{...foe,x:1,y:0}],'hero','basic:draw',{kind:'weapon',weaponId:pistol.id},geometry).route,'legacy');
 console.log('Transactional equipment actions, hand state and manipulate disruption passed.');
+
+// Hidden Step is a native movement transaction without a detection reset.
+const hiddenStepActor={...mover,conditions:[{name:'Hidden' as const,vsId:'observer'},{name:'Undetected' as const,vsId:'other'}]};
+const hiddenStep=initialCombatantSnapshot([hiddenStepActor]);
+assert.equal(planGroundMovement(hiddenStep.state,'hero','step',1,0,geometry).route,'resolver');
+assert.equal(planGroundMovement(hiddenStep.state,'hero','stride',1,0,geometry).route,'legacy');
+const hiddenMoved=executeBasicAction(hiddenStep,step,0,geometry);
+assert.equal(hiddenMoved.state[0].x,1);assert.deepEqual(hiddenMoved.state[0].conditions,hiddenStepActor.conditions);
+assert.equal(hiddenMoved.state[0].actionsRemaining,2);
+
+assert.equal(playerActionPayment(0,true,false,1,'ordinary',null)?.useQuickened,true);
+assert.equal(playerActionPayment(0,true,false,1,'ordinary',['strike']),null);
+assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);

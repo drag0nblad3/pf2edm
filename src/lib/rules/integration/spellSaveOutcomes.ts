@@ -1,9 +1,11 @@
+import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatConditionGrants';
+import {settleLinkedVitality} from './dyingState';
 import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
 import {explicitConditionImmunity} from './creatureImmunity';
-import {addOrUpdateCondition} from '../../combatEngine';
 import {scaleBasicPackets} from '../../spellEffects';
 import {scaleDamage} from '../resolution/damage';
 import {effectiveSpellRank,validateSpellSaveModifiers} from './spellChecks';
+import {startTurnSustainClock} from '../effects/durations';
 
 const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure','criticalFailure'];
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -14,11 +16,14 @@ const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeeb
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 function validCondition(value:unknown):value is SpellSaveOutcomeCondition{
- if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt'])||
+ if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
  if(value.value!==undefined&&value.valuePerRank!==undefined)return false;
  if(valuedConditions.has(value.name)!==(value.value!==undefined||value.valuePerRank!==undefined))return false;
+ if(value.refreshValue!==undefined&&value.refreshValue!=='replace'&&value.refreshValue!=='maximum')return false;
+ if(value.sustainRounds!==undefined&&(!positive(value.sustainRounds)||value.sustainRounds<2||value.durationRounds!==2||value.expiresOn!=='caster'||value.expiresAt!=='end'))return false;
+ if(value.dismissibleBy!==undefined&&(value.dismissibleBy!=='source'||value.sustainRounds===undefined))return false;
  if(value.durationRounds!==undefined&&!positive(value.durationRounds))return false;
  if(value.expiresOn!==undefined&&!['caster','target'].includes(String(value.expiresOn)))return false;
  if(value.expiresAt!==undefined&&!['start','end'].includes(String(value.expiresAt)))return false;
@@ -50,8 +55,8 @@ export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'
 interface Context {casterId:string;casterLevel:number;targetId:string;spellDC?:number}
 export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean;forcedMovement?:SpellForcedMovement}
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
- const {valuePerRank,expiresOn,...condition}=def;
- return {...condition,...((condition.name==='Clinging Ice'||condition.name==='Evil Eye')?{sourceId:context.casterId,hexSustainRemaining:10,hexSustainedThisTurn:true}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
+ const {valuePerRank,expiresOn,sustainRounds,...condition}=def;
+ return {...condition,...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds),sustainSourceKind:'ability'}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
 function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcome['damageMultiplier']):DamagePacket[]{
@@ -109,18 +114,26 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  const rank=effectiveSpellRank(spell,context.casterLevel);
  if(spell.saveOutcomes){
    const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank},true);
-   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC);
+   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC).map(c=>c.sustainClock?{...c,sustainSourceKind:'spell',...(spell.traits?.some(t=>t.toLowerCase()==='hex')?{sustainPatronTrigger:true}:{})}:c);
    return outcome;
  }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
    conditions:withRecoveryDC(legacyConditions(spell,degree,rank,context),context.spellDC),
    persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
 }
-/** Apply the same existing condition settlement policy, including Bravery,
- * once to the target. Source-grouped condition lifetimes remain future work. */
-export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[]):Combatant{
+/** Spell-specific compatibility mapping belongs here; generic grants own
+ * immunity, stacking, vitality and source-owned pool consequences. */
+export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant):Combatant{
  if(!conditions.length)return target;
- return {...target,conditions:conditions.reduce((active,condition)=>explicitConditionImmunity(target,condition)||(condition.name==='Evil Eye'&&explicitConditionImmunity(target,{name:'Sickened',value:1}))?active:addOrUpdateCondition(active,condition,target.hasBravery),target.conditions)};
+ const grants=conditions.filter(condition=>condition.name!=='Evil Eye'||!explicitConditionImmunity(target,{name:'Sickened',value:1})).map(condition=>{
+   // Existing sustained effects are refreshed in the caster's explicit sustain slot.
+   // Ordinary casts own independent applications, even when the caster is the same.
+   return origin&&condition.hexSustainRemaining===undefined&&!condition.sustainPatronTrigger?{...condition,sourceId:condition.sourceId??origin.sourceId,applicationId:condition.applicationId??origin.applicationId}:condition;
+ });
+ return applyCombatConditionGrants(target,grants,undefined,peer);
+}
+export function settleSpellOutcomeConditions(state:readonly Combatant[],targetId:string,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin):Combatant[]{
+ return settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer));
 }
 
 /** Amped Daze explicitly applies its weakness before initial damage. Keep this

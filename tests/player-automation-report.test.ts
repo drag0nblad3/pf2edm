@@ -16,3 +16,13 @@ assert.equal(report.byGroup.find(x=>x.group==='class/fighter')?.total,2);
 assert.equal(report.signals['manual-fallback'],2);
 for(const row of [...report.byCategory,...report.byGroup,...report.archive])assert.equal(Object.values(row.counts).reduce((a,b)=>a+b,0),row.total);
 console.log('Player automation summary invariants passed');
+
+import {summarizeMechanicalDependencies} from '../scripts/player-automation-summary';
+const declared:Row={...base,id:'feat:a',review:{...e,test:'tests',mechanicalRequirements:{rules:['action.ready','action.ready','unknown.rule'],reviewed:false}}};
+const priority=summarizeMechanicalDependencies([declared,{...base,id:'feat:b',kind:'feat',level:1}]);
+assert.equal(priority.declaredSourceCount,1);
+assert.equal(priority.sourceCount,2);
+assert.equal(priority.dependencies.find(x=>x.id==='action.ready')?.affectedCount,1);
+assert.equal(priority.dependencies.find(x=>x.id==='unknown.rule')?.stage,'unknown');
+assert.deepEqual(priority.dependencies.find(x=>x.id==='action.ready')?.provisionalSources,['feat:a']);
+assert.equal(declared.status,base.status);

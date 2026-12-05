@@ -36,3 +36,41 @@ assert.equal(clearWounded(hp,{kind:'rest',minutes:10}).wounded,0);
 assert.equal(finishRest(hp,3).maxHp,13);
 assert.equal(finishRest(hp,3).doomed,0);
 console.log('Agent D condition checks fixtures passed');
+
+assert.equal(actionDisruption(effects,{id:'cast',traits:[' Manipulate ','AUDITORY'],castsSpell:true})?.dc,7);
+assert.equal(actionDisruption([e('grabbed')],{id:'interact',traits:[' Manipulate ']})?.dc,5);
+
+const improvedRest=finishRest({...hp,drained:3,doomed:3},3,4,2);
+assert.equal(improvedRest.drained,1);
+assert.equal(improvedRest.doomed,1);
+assert.equal(improvedRest.maxHp,16);
+
+import {combatReactionEligible,spendCombatReaction} from '../src/lib/rules/integration/combatReactionDebit';
+import type {Combatant} from '../src/types/pf2e';
+const reactor:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>={reactionAvailable:true,defeated:false,conditions:[]};
+const strikeReaction={id:'basic:strike',traits:['attack']};
+assert.equal(combatReactionEligible(reactor,strikeReaction),true);
+assert.equal(spendCombatReaction(reactor,strikeReaction).reactionAvailable,false);
+assert.equal(reactor.reactionAvailable,true);
+assert.throws(()=>spendCombatReaction({...reactor,reactionAvailable:false}));
+for(const name of ['Confused','Stunned','Unconscious','Paralyzed','Petrified'] as const){
+ const blocked={...reactor,conditions:[{name}]};
+ assert.equal(combatReactionEligible(blocked,strikeReaction),false,name);
+ assert.equal(combatReactionEligible(blocked,strikeReaction,true),false,name);
+}
+assert.equal(combatReactionEligible({...reactor,conditions:[{name:'Restrained'}]},strikeReaction),false);
+assert.equal(combatReactionEligible({...reactor,conditions:[{name:'Grabbed'}]},strikeReaction),true);
+assert.equal(combatReactionEligible({...reactor,reactionAvailable:false},strikeReaction,true),true);
+
+import {combatActionRestrictions,tacticalSkillAction} from '../src/lib/rules/integration/combatConditionProjection';
+import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
+const restrainedActor={...reactor,conditions:[{name:'Restrained' as const}]};
+for(const kind of ['demoralize','feint','escape','take_cover'] as const)assert.equal(combatActionRestrictions(restrainedActor,tacticalSkillAction(kind)).length,0,kind);
+for(const kind of ['trip','shove','grapple','disarm','reposition','regrip'] as const)assert.ok(combatActionRestrictions(restrainedActor,tacticalSkillAction(kind)).length,kind);
+assert.ok(combatActionRestrictions({...reactor,conditions:[{name:'Stunned'}]},tacticalSkillAction('demoralize')).length);
+const testCast={id:'test-cast',traits:[' Concentrate '],isSpellAttack:false};
+const ragingActor={...reactor,conditions:[{name:'Raging' as const}]};
+assert.equal(spellCastingIssue(ragingActor,testCast),'Concentrate prohibited while raging');
+assert.equal(spellCastingIssue({...ragingActor,conditions:[...ragingActor.conditions,{name:'Moment of Clarity'}]},testCast),undefined);
+assert.equal(spellCastingIssue(restrainedActor,{...testCast,traits:[' Manipulate ']}),'Casting action restricted');
+assert.equal(spellCastingIssue({...reactor,finisherUsed:true},{...testCast,isSpellAttack:true}),'Attack prohibited after Finisher');

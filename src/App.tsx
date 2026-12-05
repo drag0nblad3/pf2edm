@@ -1,4 +1,4 @@
-import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from './lib/campaignDowntime';
+import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
 import React, { useEffect, useState } from 'react';
 import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib/deviceBackup';
 import { rebaseSavedAssets } from './lib/assetPaths';
@@ -686,17 +686,10 @@ export default function App() {
     const pc = campaign.roster.find((c) => c.id === pcId);
     if (!pc) return null;
     const { sessionNumber: afterSessionNumber, remaining: availableDays, used } = getDowntimeBudget(campaign, pc);
-    if (afterSessionNumber === 0 || pc.downtimeCompletedSession === afterSessionNumber || !Number.isInteger(days) || days < 1 || days > availableDays || !((incomeSkillData(pc, skill)?.profRank ?? 0) >= 2)) return null;
+    if (afterSessionNumber === 0 || !Number.isInteger(days) || days < 1 || days > availableDays || !((incomeSkillData(pc, skill)?.profRank ?? 0) >= 2)) return null;
 
     const result = runEarnIncomeCheck(pc, skill, taskLevel, days, afterSessionNumber);
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      treasuryGp: Math.round(((prev.treasuryGp ?? 24) + result.totalGp) * 100) / 100,
-      roster: prev.roster.map((c) =>
-        c.id === pcId ? { ...c, downtimeCompletedSession: afterSessionNumber, downtimeUsage: { sessionNumber: afterSessionNumber, days: used + days } } : c
-      ),
-      downtimeLog: [result.record, ...(prev.downtimeLog ?? [])].slice(0, 40),
-    }));
+    updateActiveCampaign(prev=>settleDowntimeActivity(prev,result.record,used));
     return result;
   };
 
@@ -713,7 +706,7 @@ export default function App() {
         characterId: pcId, characterName: current.name, activityType: 'downtime_project', daysSpent: days,
         summary: `${current.name} reserved ${days}d for ${kind}: ${description.trim().slice(0, 240)} (GM adjudication required).`
       };
-      return { ...prev, roster: prev.roster.map(c => c.id === pcId ? { ...c, downtimeUsage: { sessionNumber: budget.sessionNumber, days: budget.used + days } } : c), downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40) };
+      return settleDowntimeActivity(prev,entry,budget.used);
     });
     return true;
   };

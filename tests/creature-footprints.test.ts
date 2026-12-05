@@ -10,7 +10,7 @@ import { sizeSquares, footprintWidth, occupiedSquareKeys, occupiesSquare, footpr
 import { checkCreatureLine } from '../src/lib/rules/combat/visibility';
 import { computeReachableCells } from '../src/lib/rules/combat/reachability';
 import { getEmanationCells } from '../src/lib/rules/combat/areaGeometry';
-import { planLegacyForcedMove } from '../src/lib/rules/combat/legacyBoardMovement';
+import { settleRadialForcedMovement } from '../src/lib/rules/combat/legacyBoardMovement';
 import type { Combatant, CombatEncounterData, GridTile } from '../src/types/pf2e';
 const encounter={gridWidth:12,gridHeight:12} as CombatEncounterData;
 const tiles=new Map<string,GridTile>();
@@ -43,7 +43,8 @@ assert.equal(reachable.has('4,3'),false);
 assert.equal(reachable.has('2,3'),true);
 assert.equal(reachable.has('11,3'),false);
 assert.equal(computeReachableCells(actor('small',5,5),encounter,tiles,[large,huge]).has('4,4'),false);
-assert.equal(planLegacyForcedMove(large,2,3,2,[large,huge],encounter,tiles),null);
+const pusher=actor('pusher',2,3,'Medium','enemy');
+assert.equal(settleRadialForcedMovement([pusher,large,huge],pusher.id,large.id,{direction:'away',feet:10},encounter,tiles).status,'blocked');
 assert.equal(checkCreatureLine(large,actor('target',6,3),tiles).blocked,false);
 const area=getEmanationCells(3,3,5,encounter,tiles,false,'Large');
 assert.equal(area.has('3,3'),false);

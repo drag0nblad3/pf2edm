@@ -200,7 +200,7 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
 // The read-only preview and legacy movement helpers must not require a mounted board.
 {
   const { buildSpellTargetingPreview, buildReachableMovementPreview } = await import('../src/lib/rules/integration/combatTargetingPreview');
-  const { isBoardWallTile, planLegacyForcedMove } = await import('../src/lib/rules/combat/legacyBoardMovement');
+  const { isBoardWallTile, settleRadialForcedMovement } = await import('../src/lib/rules/combat/legacyBoardMovement');
   const encounter = { gridWidth: 5, gridHeight: 5 } as import('../src/types/pf2e').CombatEncounterData;
   const tileMap = new Map<string, import('../src/types/pf2e').GridTile>();
   const empty = { encounter, tileMap, combatants: [], activeCombatant: undefined };
@@ -208,9 +208,14 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(buildReachableMovementPreview({ ...empty, moveMode: 'none', chargeDraft: null }).size, 0);
   assert.equal(isBoardWallTile(-1, 0, encounter, tileMap), true);
   assert.equal(isBoardWallTile(4, 4, encounter, tileMap), false);
-  const target = { id: 'target', x: 2, y: 2 } as import('../src/types/pf2e').Combatant;
-  assert.deepEqual(planLegacyForcedMove(target, 1, 2, 5, [target], encounter, tileMap), { x: 4, y: 2, zFt: 0 });
-  assert.equal(planLegacyForcedMove(target, 2, 2, 5, [target], encounter, tileMap), null);
+  const target = { id:'target',x:2,y:2,zFt:0,side:'enemy',conditions:[] } as unknown as import('../src/types/pf2e').Combatant;
+  const origin = {...target,id:'origin',x:1,side:'pc' as const};
+  const push={direction:'away' as const,feet:25};
+  const result=settleRadialForcedMovement([origin,target],origin.id,target.id,push,encounter,tileMap);
+  assert.equal(result.status,'moved');
+  assert.deepEqual([result.state[1].x,result.state[1].y,result.state[1].zFt],[4,2,0]);
+  assert.equal(settleRadialForcedMovement([target],'missing',target.id,push,encounter,tileMap).status,'absent');
+  assert.equal(settleRadialForcedMovement([target],target.id,target.id,push,encounter,tileMap).status,'absent');
 }
 
 // A declined Hero Point reroll applies the original check exactly once.
@@ -251,7 +256,7 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   executeBoardDyingRecovery({ activeCombatant: actor, setCombatants: update => { state = update(state); }, pushLog: () => {}, handleEndTurn: () => { ended++; } }, true);
   assert.equal(state[0].heroPoints, 0);
   assert.equal(state[0].currentHp, 0);
-  assert.equal(state[0].conditions.length, 0);
+  assert.deepEqual(state[0].conditions.map(c=>c.name),['Unconscious']);
   assert.equal(ended, 1);
 }
 
@@ -265,4 +270,59 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   checks.handleSecretCombatCheck('recall');
   assert.equal(chosen, 'enemy');
   assert.equal(spent, 0);
+}
+
+// The fixed-duration special benefit is paid atomically and does not renew the clock.
+{
+ const {createBoardAuraActions}=await import('../src/lib/rules/integration/boardSpellEntry');
+ const caster={id:'aura-caster',side:'pc',defeated:false,conditions:[{name:'Bless Aura',sourceId:'aura-caster',durationRounds:7,auraRadiusFt:15,auraSustain:{expandFt:10},sustainedRound:1},{name:'Quickened',extraActions:['sustain']}],actionsRemaining:0,quickenedAction:true,attacksThisTurn:0,weapons:[]} as unknown as import('../src/types/pf2e').Combatant;
+ let state=[caster],updates=0;
+ const make=(owner:string)=>createBoardAuraActions({combatants:state,turnOwnerId:owner,tileMap:new Map(),pushLog:()=>{},round:2,canPay:()=>false,spendActions:()=>{throw Error('duplicate debit');},setCombatants:update=>{state=update(state);updates++;}});
+ assert.equal(make('another').canSustainAura(caster,'Bless Aura'),false);
+ assert.equal(make(caster.id).canSustainAura(caster,'Bless Aura'),true);
+ make(caster.id).sustainAura(caster,'Bless Aura');
+ assert.equal(state[0].quickenedAction,false);
+ assert.equal(state[0].conditions[0].durationRounds,7);
+ assert.equal(state[0].conditions[0].auraRadiusFt,25);
+ assert.equal(state[0].conditions[0].sustainedRound,2);
+ make(caster.id).sustainAura(state[0],'Bless Aura');
+ assert.equal(updates,1);
+}
+
+{
+ const {planAuraSustain}=await import('../src/lib/rules/integration/combatSustain');
+ const caster={id:'aura',side:'pc',defeated:false,conditions:[{name:'Bless Aura',sourceId:'aura',durationRounds:7,auraRadiusFt:15,auraSustain:{expandFt:10},sustainedRound:1}],actionsRemaining:3,quickenedAction:false,attacksThisTurn:0,weapons:[]} as unknown as import('../src/types/pf2e').Combatant;
+ const next=planAuraSustain([caster],caster.id,caster.id,'Bless Aura',2);
+ assert.ok(next);
+ assert.equal(next[0].conditions[0].durationRounds,7);
+ assert.equal(next[0].conditions[0].auraRadiusFt,25);
+ assert.equal(next[0].actionsRemaining,2);
+ assert.equal(planAuraSustain(next,caster.id,caster.id,'Bless Aura',2),null);
+ const broken=planAuraSustain([caster],caster.id,caster.id,'Bless Aura',2,undefined,'disrupted');
+ assert.ok(broken);
+ assert.equal(broken[0].conditions.length,0);
+ assert.equal(broken[0].actionsRemaining,2);
+}
+
+// A separately declared repeated benefit can expand a sustained aura more
+// than once, but cannot stack duration extensions or exceed the radius cap.
+{
+ const {planAuraSustain}=await import('../src/lib/rules/integration/combatSustain');
+ const caster={id:'repeat-aura',side:'pc',defeated:false,conditions:[{name:'Bless Aura',sourceId:'repeat-aura',expiresOnId:'repeat-aura',expiresAt:'end',durationRounds:1,sustainClock:{ownerId:'repeat-aura',remainingEnds:1,maximumStartsRemaining:5},auraRadiusFt:10,auraSustain:{expandFt:5,frequency:'each-action',maximumRadiusFt:20},sustainedRound:1}],actionsRemaining:3,quickenedAction:false,attacksThisTurn:0,weapons:[]} as unknown as import('../src/types/pf2e').Combatant;
+ const first=planAuraSustain([caster],caster.id,caster.id,'Bless Aura',2);
+ assert.ok(first);
+ assert.equal(first[0].conditions[0].auraRadiusFt,15);
+ assert.equal(first[0].conditions[0].durationRounds,2);
+ const second=planAuraSustain(first,caster.id,caster.id,'Bless Aura',2);
+ assert.ok(second);
+ assert.equal(second[0].conditions[0].auraRadiusFt,20);
+ assert.equal(second[0].conditions[0].durationRounds,2);
+ assert.equal(second[0].conditions[0].sustainClock?.maximumStartsRemaining,5);
+ assert.equal(planAuraSustain(second,caster.id,caster.id,'Bless Aura',2),null);
+ const nextTurn=second.map(c=>({...c,actionsRemaining:3,conditions:c.conditions.map(k=>({...k,durationRounds:1,sustainClock:{...k.sustainClock!,remainingEnds:1 as const,maximumStartsRemaining:4}}))}));
+ const atCap=planAuraSustain(nextTurn,caster.id,caster.id,'Bless Aura',3);
+ assert.ok(atCap);
+ assert.equal(atCap[0].conditions[0].auraRadiusFt,20);
+ assert.equal(atCap[0].conditions[0].durationRounds,2);
+ assert.equal(atCap[0].conditions[0].sustainClock?.maximumStartsRemaining,4);
 }

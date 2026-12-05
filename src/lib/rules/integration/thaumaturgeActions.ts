@@ -1,3 +1,4 @@
+import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,DegreeOfSuccess,RecallQuestionKey} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -215,9 +216,9 @@ export function chaliceCanDrain(actor:Combatant,round:number):boolean{
 export function expireChaliceTempHp(actor:Combatant,endingIds:ReadonlySet<string>):Combatant{
  const grant=actor.chaliceTempHp;
  if(!grant)return actor;
- if(actor.tempHp<=0)return {...actor,chaliceTempHp:undefined};
+ if(actor.tempHp<=0||actor.temporaryHpSource!==DRINK_CHALICE+':'+grant.sourceId)return {...actor,chaliceTempHp:undefined};
  if(!endingIds.has(grant.sourceId))return actor;
- return grant.turnEndsRemaining===2?{...actor,chaliceTempHp:{...grant,turnEndsRemaining:1}}:{...actor,tempHp:0,chaliceTempHp:undefined};
+ return grant.turnEndsRemaining===2?{...actor,chaliceTempHp:{...grant,turnEndsRemaining:1}}:expireCombatTemporaryHp(actor,DRINK_CHALICE+':'+grant.sourceId);
 }
 function chaliceIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:GroundGeometry):string|undefined{
  const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId),target=state.find(c=>c.id===ctx.targetIds[0]);
@@ -242,7 +243,7 @@ export function applyChaliceChange(state:readonly Combatant[],change:StateChange
  const next=state.map(c=>c.id===actor.id?{...c,chaliceUsedRound:round,chaliceLastDrinkRound:round,chaliceDrained:drained}:c);
  if(d.mode==='drain')return applyCombatHealing(next,target.id,3*actor.level).state;
  const amount=Math.max(3,actor.level);
- return next.map(c=>c.id===target.id&&amount>=c.tempHp?{...c,tempHp:amount,rageTempHp:false,chaliceTempHp:{sourceId:actor.id,turnEndsRemaining:2}}:c);
+ return next.map(c=>c.id===target.id&&amount>=c.tempHp?{...grantCombatTemporaryHp(c,amount,DRINK_CHALICE+':'+actor.id,true),chaliceTempHp:{sourceId:actor.id,turnEndsRemaining:2}}:c);
 }
 export function createChaliceHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
  const driver=createManipulateReactionDriver(geometry,mutate);

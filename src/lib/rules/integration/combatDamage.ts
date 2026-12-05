@@ -1,5 +1,12 @@
+import {fallRequiresProne} from '../effects/movement';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {settlePersistentRecovery} from './persistentDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
+import {settleCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
+import {isMassiveDamage} from '../effects/vitality';
+import {resolveConfusionRecovery} from '../effects/conditionChecks';
+import {projectCombatConditions} from './combatConditionProjection';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
@@ -16,25 +23,26 @@ import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
-import {dyingAfterDamage} from './dyingState';
+import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
+import type { Combatant, DamagePacket, DamageComponent, ConditionInstance } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
-import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
+import { type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
+ extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
  mitigation?:ReturnType<typeof resolveDamagePackets>;
  initiativeShift?:{ownerIndex:number;actorId:string;actorName:string;detail:string};
+ persistentRecovery?:ReturnType<typeof settlePersistentRecovery>['checks'];
  boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
 }
 /** Pure post-reaction damage transition. The caller supplies the current turn
@@ -45,10 +53,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const target=prev.find(c=>c.id===targetId);
  if(!target)return {state:prev,damage:0,hpDamage:0};
   // Identify Summoner <-> Eidolon Shared HP Pool partner
-  const sharedPartnerId =
-    target.companionKind === 'eidolon'
-      ? target.masterCombatantId
-      : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
+  const peer=sharedHpPartner(prev,target);
+  const sharedPartnerId=peer&&!peer.defeated?peer.id:undefined;
 
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
  // Explicit single-source nonlethal damage; never infer it from damage type.
@@ -93,19 +99,19 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const triggeredResistances = result.resistances.filter(r=>!psychicDefenses.resistances.some(d=>d.type===r.type&&d.value>=r.value));
   const triggeredImmunities = result.immunities;
 
-  const absorbed=absorbTemporaryHP(dmg,target.currentHp,target.tempHp);
+  const absorbed=absorbTemporaryHP(dmg,sharedCurrentHp(target,peer),target.tempHp);
   const remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&target.reactionAvailable&&!cannotAct(target)&&!combatActionRestrictions(target,{id:'reaction',traits:[]}).length&&getConditionValue(target,'Wounded')<3;
-  const pcFerocity=extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
-  if(extra?.orcFerocity===true&&!pcFerocity)throw Error('Orc Ferocity no longer eligible');
+  const massive=isMassiveDamage(dmg,sharedEffectiveMaxHp(target,peer));
+  const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
+  const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
+  if(extra?.orcFerocity===true&&!pcFerocity&&!massive)throw Error('Orc Ferocity no longer eligible');
   const anyFerocity=ferocity||pcFerocity;
-  const newHp=anyFerocity?1:wouldDrop;
+  const newHp=massive?0:anyFerocity?1:wouldDrop;
 
-  // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
-  let newlyDyingPcId: string | null = null;
-  let newlyDyingPcName = '';
+  // Both lethal and nonlethal first knockouts change initiative.
+  let newlyKnockedOutPcId: string | null = null;
 
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
@@ -120,15 +126,22 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
       if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
     }
+    if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg)&&!explicitConditionImmunity(c,{name:'Prone'}))nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
     let defeated = c.defeated;
     let nextActions = c.actionsRemaining;
 
     // Damage can snap a creature out of confusion (DC 11 flat check).
-    if (remDmg > 0 && hasCondition(c, 'Confused') && c.id === targetId && newHp > 0) {
-      if (resolveFlatCheck(11,roll).success) nextConditions = removeCondition(nextConditions, 'Confused');
+    if (dmg > 0 && c.id === targetId && newHp > 0) {
+      const effects=projectCombatConditions({...c,conditions:nextConditions});
+      const attackOrSpell=extra?.strike===true||extra?.spell===true||extra?.criticalAttack===true||extra?.physicalAttack===true;
+      const recovery=resolveConfusionRecovery(effects,attackOrSpell);
+      if(recovery.requiredDC!==null&&!resolveConfusionRecovery(effects,attackOrSpell,roll(20)).effects.some(e=>e.name==='confused'))nextConditions=removeCondition(nextConditions,'Confused');
     }
 
-    if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
+    if(massive){
+      defeated=true;nextActions=0;
+      nextConditions=removeCondition(removeCondition(removeCondition(nextConditions,'Dying'),'Unconscious'),'Raging');
+    } else if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
       if(nonlethal&&!hasCondition(c,'Dying')&&!c.isSummoned&&c.companionKind!=='eidolon'&&c.companionKind!=='familiar'){
         nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Raging'),{name:'Unconscious'});
         nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
@@ -149,23 +162,23 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         nextActions = 0;
         if (dying.dead) {
           defeated = true;
-        } else if (!dying.wasDying && !c.masterCombatantId) {
-          newlyDyingPcId = c.id;
-          newlyDyingPcName = c.name;
         }
       }
     }
 
+    if(newHp===0){
+      nextActions=0;
+      if(!defeated&&c.side==='pc'&&!c.masterCombatantId&&c.currentHp>0)newlyKnockedOutPcId=c.id;
+    }
     return {
-      ...c,
-      tempHp: newHp===0&&c.rageTempHp?0:newTemp,
-      rageTempHp:newHp>0&&c.rageTempHp,
+      ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
       championAuraSuppressed:c.hasChampionsReaction&&nextConditions.some(x=>x.name==='Unconscious')?true:c.championAuraSuppressed,
       currentHp: newHp,
-      reactionAvailable: anyFerocity&&c.id===targetId?false:c.reactionAvailable,
+      reactionAvailable: newHp===0||anyFerocity&&c.id===targetId?false:c.reactionAvailable,
+      quickenedAction:massive||newHp===0?false:c.quickenedAction,
       ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
       ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(c.daily,'Orc Ferocity')}:{}),
       actionsRemaining: nextActions,
@@ -174,25 +187,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     };
   });
 
-  // PF2e Remastered RAW: Move newly Dying PC's initiative slot directly BEFORE the turn owner!
-  let initiativeShift: DamageTransition['initiativeShift'];
-  if (newlyDyingPcId) {
-    const curIdx = prev.findIndex(c=>c.id===turnOwnerId);
-    const currentOwner = updatedList[curIdx];
-    if (currentOwner && currentOwner.id !== newlyDyingPcId) {
-      const dyingPcObj = updatedList.find((x) => x.id === newlyDyingPcId);
-      if (dyingPcObj) {
-        const withoutDying = updatedList.filter((x) => x.id !== newlyDyingPcId);
-        const ownerNewIdx = withoutDying.findIndex((x) => x.id === currentOwner.id);
-        if (ownerNewIdx >= 0) {
-          const shiftedDying = { ...dyingPcObj, initiative: currentOwner.initiative };
-          withoutDying.splice(ownerNewIdx, 0, shiftedDying);
-          updatedList = withoutDying;
-          initiativeShift={ownerIndex:ownerNewIdx+1,actorId:dyingPcObj.id,actorName:newlyDyingPcName,detail:`${newlyDyingPcName} fell Dying and moves in Initiative directly before ${currentOwner.name} (PF2e RAW).`};
-        }
-      }
-    }
-  }
+  const shifted=newlyKnockedOutPcId?shiftKnockedOutInitiative(updatedList,newlyKnockedOutPcId,turnOwnerId):{state:updatedList};
+  updatedList=shifted.state;
+  let initiativeShift:DamageTransition['initiativeShift']='shift' in shifted?shifted.shift:undefined;
 
   // Record observed damage taken, Max HP bounds, and triggered weaknesses/resistances/immunities on enemies!
   if (target.side === 'enemy') {
@@ -258,8 +255,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  // allocation of any Hardness applied to a mixed physical damage packet.
  const definiteBludgeoning=bludgeoning-Math.max(0,result.total-dmg)>0;
  let boneArmor:DamageTransition['boneArmor'];
- if(armor&&reactor&&reactor.currentHp>0&&!reactor.defeated&&reactor.reactionAvailable&&!cannotAct(reactor)&&!combatActionRestrictions(reactor,{id:'reaction',traits:[]}).length&&definiteBludgeoning&&boneArmorPlanCurrent(reactor,updatedList,armor)){
-   updatedList=updatedList.map(c=>c.id===targetId?{...c,reactionAvailable:false}:c);
+ if(armor&&reactor&&reactor.currentHp>0&&!reactor.defeated&&combatReactionEligible(reactor)&&definiteBludgeoning&&boneArmorPlanCurrent(reactor,updatedList,armor)){
+   updatedList=updatedList.map(c=>c.id===targetId?spendCombatReaction(c):c);
    const dc=16+armor.delta,base=Math.max(0,roll(4)+roll(4)+armor.delta);
    boneArmor={actorId:targetId,hits:[]};
    for(const row of armor.targets){
@@ -274,5 +271,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
    }
  }
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?{...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]}:c);
- return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(reconcilePsychicUnconscious))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
+ let persistentRecovery:DamageTransition['persistentRecovery'];
+ if(extra?.persistentRecovery?.length){
+   updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll);persistentRecovery=settled.checks;return settled.actor;});
+ }
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileCombatTemporaryHp(reconcilePsychicUnconscious(c))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor,persistentRecovery};
 }

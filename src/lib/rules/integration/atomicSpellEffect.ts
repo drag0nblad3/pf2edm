@@ -1,3 +1,4 @@
+import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {combatLightsForState} from './wispAbilities';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,RuleSource,RuleEvent} from '../core/contracts';
@@ -65,7 +66,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost)throw Error('Invalid effect cast payment');
    return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
   },
+  finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
   mutate:(state,change)=>{
+    if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
    if(!selection||!spell||!definition)throw Error('Effect definition unavailable');
    if(change.type==='spell.debit'){
     const result=planSpellCastDebit(state,selection,spell);

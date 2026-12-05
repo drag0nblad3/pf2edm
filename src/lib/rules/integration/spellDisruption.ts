@@ -1,6 +1,7 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {actionDisruption,sensoryConsequences} from '../effects/conditionChecks';
-import {projectCombatConditions} from './combatConditionProjection';
+import {canConcentrateWhileRaging} from '../../playerRules';
+import {projectCombatConditions,combatActionRestrictions} from './combatConditionProjection';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {wispSpellImmune} from './wispSpellImmunity';
 import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
@@ -14,6 +15,13 @@ export function spellActionTraits(spell:SpellTraits,assumeManipulateWhenUnknown=
  if(spell.traits===undefined&&assumeManipulateWhenUnknown)traits.push('manipulate');
  if(spell.isSpellAttack&&!traits.includes('attack'))traits.push('attack');
  return traits;
+}
+/** Shared casting permission, independent of targeting, cost and spell-slot ownership. */
+export function spellCastingIssue(caster:Pick<Combatant,'conditions'|'defeated'|'finisherUsed'>,spell:SpellTraits):string|undefined{
+ const traits=spellActionTraits(spell,true);
+ if(combatActionRestrictions(caster,{id:spell.id,traits}).length)return 'Casting action restricted';
+ if(caster.finisherUsed&&traits.includes('attack'))return 'Attack prohibited after Finisher';
+ if(!canConcentrateWhileRaging(caster,traits,'cast-a-spell'))return 'Concentrate prohibited while raging';
 }
 /** Call after action and casting resource debit, before spell effects. The
  * shared flat-check rule chooses the highest DC for the same consequence. */

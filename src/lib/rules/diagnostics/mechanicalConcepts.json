@@ -1,0 +1,1397 @@
+[
+  {
+    "id": "action.administer-first-aid",
+    "stage": "defined"
+  },
+  {
+    "id": "action.aid",
+    "stage": "defined"
+  },
+  {
+    "id": "action.balance",
+    "stage": "defined"
+  },
+  {
+    "id": "action.delay",
+    "stage": "defined"
+  },
+  {
+    "id": "action.demoralize",
+    "stage": "defined"
+  },
+  {
+    "id": "action.disable-device",
+    "stage": "defined"
+  },
+  {
+    "id": "action.disarm",
+    "stage": "defined"
+  },
+  {
+    "id": "action.equipment",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "equipmentRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.escape",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionRecoveryActions.ts",
+      "symbol": "settleEscapeConditions"
+    },
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: player and enemy Escape settlement",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: escapeChoices / settleEscapeConditions"
+    ]
+  },
+  {
+    "id": "action.feint",
+    "stage": "defined"
+  },
+  {
+    "id": "action.grapple",
+    "stage": "defined"
+  },
+  {
+    "id": "action.interact",
+    "stage": "defined"
+  },
+  {
+    "id": "action.midturn-stun",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "applyMidTurnStun"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/actionResolver.ts: finalize after completed/disrupted root activity, including resume",
+      "src/lib/rules/integration/basicCombatActions.ts: finalizer emits source-owned stun settlement",
+      "src/lib/rules/integration/atomicSpellSave.ts: same finalizer"
+    ]
+  },
+  {
+    "id": "action.move",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "moveRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.pick-lock",
+    "stage": "defined"
+  },
+  {
+    "id": "action.quickened-permission",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "liveQuickenedActions"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatActionDebit.ts: action payment",
+      "src/lib/rules/integration/basicCombatActions.ts: canonical action ID",
+      "src/lib/compendium/spellRules.ts: Haste grant",
+      "src/lib/rules/integration/combatActionDebit.ts: revalidate current action permission when committing a planned payment",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: Retch uses its canonical action ID"
+    ],
+    "testCandidate": "tests/rules-effects-recovery.test.ts"
+  },
+  {
+    "id": "action.raise-shield",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "shieldRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.reaction-debit",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatReactionDebit.ts",
+      "symbol": "spendCombatReaction"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: strike.reaction mutation",
+      "src/lib/ancestryReactions.ts: magic save reactions",
+      "src/lib/rules/integration/combatDamage.ts: bone armor reaction"
+    ]
+  },
+  {
+    "id": "action.reaction-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "recoverLiveReaction"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: refresh primary and linked reaction state after expiration"
+    ]
+  },
+  {
+    "id": "action.reaction-window",
+    "stage": "defined"
+  },
+  {
+    "id": "action.ready",
+    "stage": "defined"
+  },
+  {
+    "id": "action.recall-knowledge",
+    "stage": "defined"
+  },
+  {
+    "id": "action.repair",
+    "stage": "defined"
+  },
+  {
+    "id": "action.reposition",
+    "stage": "defined"
+  },
+  {
+    "id": "action.retch",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionRecoveryActions.ts",
+      "symbol": "planRetch"
+    },
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: canRetch / retch / enemy turn",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: canonical debit and source-bound pool reconciliation"
+    ],
+    "testCandidate": "tests/integration-early-witch.test.ts"
+  },
+  {
+    "id": "action.shove",
+    "stage": "defined"
+  },
+  {
+    "id": "action.spend",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "spendAction"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/playerRules.ts: playerActionPayment delegates to spendAction",
+      "src/lib/rules/integration/combatReactionDebit.ts: spendCombatReaction delegates to spendAction"
+    ]
+  },
+  {
+    "id": "action.stand",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "standRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatActions.ts: condition.stand transaction",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: settleStandConditions"
+    ]
+  },
+  {
+    "id": "action.strike",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "strikeRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.subordinate",
+    "stage": "defined"
+  },
+  {
+    "id": "action.sustain",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "planSustainDebit"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/witchHexEffects.ts: shared debit",
+      "src/lib/rules/integration/boardSpellEntry.ts: fixed aura benefit",
+      "src/components/TacticalCombatBoard.tsx: generic action plan and spell-only free Sustain selection",
+      "src/lib/rules/integration/atomicEffectAction.ts: same canonical payment, including restricted Quickened actions",
+      "src/components/TacticalCombatBoard.tsx: compiled and native Sustain and Cackle"
+    ]
+  },
+  {
+    "id": "action.transaction",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/actionResolver.ts",
+      "symbol": "ActionResolver"
+    },
+    "testCandidate": "tests/rules-core.test.ts"
+  },
+  {
+    "id": "action.treat-wounds",
+    "stage": "defined"
+  },
+  {
+    "id": "action.trip",
+    "stage": "defined"
+  },
+  {
+    "id": "action.tumble-through",
+    "stage": "defined"
+  },
+  {
+    "id": "action.turn-budget",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "recoverActions"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: recoverLiveTurnActions",
+      "src/lib/rules/integration/boardTurnLifecycle.ts: primary and linked reaction recovery after condition expiration"
+    ]
+  },
+  {
+    "id": "affliction.exposure",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/afflictions.ts",
+      "symbol": "exposeAffliction"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "affliction.repeat-poison",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/afflictions.ts",
+      "symbol": "repeatPoisonExposure"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "affliction.stage",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/afflictions.ts",
+      "symbol": "advanceAffliction"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "attack.map",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "multipleAttackPenalty"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.dc",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/modifiers.ts",
+      "symbol": "resolveDC"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.degree",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "evaluateCheckDegree"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.degree-adjustment",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "applyDegreeAdjustments"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.flat",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "resolveFlatCheck"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.fortune-misfortune",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "resolveCheck"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.hero-point",
+    "stage": "defined"
+  },
+  {
+    "id": "check.roll",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "resolveCheck"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.secret",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/pf2eRules.ts",
+      "symbol": "rollSecretCheck"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts",
+    "integrationEvidence": [
+      "src/lib/pf2eRules.ts: rollSecretCheck delegates to resolveCheck",
+      "src/lib/campaignExploration.ts: secret candidate selection ignores DC, and narration is separated from numeric result",
+      "src/components/SessionRunner.tsx: secret checks suppress degree-dependent audio"
+    ]
+  },
+  {
+    "id": "condition.apply",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "addOrUpdateCondition"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/conditionState.ts: source actor and grant identity participate in live condition application",
+      "src/lib/rules/integration/combatDamage.ts: applies conditions through shared combatEngine export",
+      "src/lib/rules/integration/combatConditionGrants.ts: shared recipient application and condition removal, linked vitality and temporary HP reconciliation",
+      "src/lib/rules/integration/boardConsumableActions.ts: source-owned item grants and removal",
+      "src/lib/rules/integration/spellSaveOutcomes.ts: delegates generic condition application",
+      "src/lib/rules/integration/atomicSpellSave.ts: transaction application identity persists through preview and replay",
+      "src/components/TacticalCombatBoard.tsx: source-owned legacy spell, creature ability, maneuver and adjudicated condition settlement",
+      "src/lib/rules/integration/encounterSettlement.ts: carry lasting source and application IDs"
+    ]
+  },
+  {
+    "id": "condition.confused-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "resolveConfusionRecovery"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: resolveConfusionRecovery"
+    ]
+  },
+  {
+    "id": "condition.disruption",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "actionDisruption"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "condition.escape",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/recovery.ts",
+      "symbol": "resolveEscape"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: player and enemy Escape settlement",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: escapeChoices / settleEscapeConditions",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: source-bound temporary HP expires with escaped application"
+    ]
+  },
+  {
+    "id": "condition.fascinated-break",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "breakFascination"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "condition.frightened-decay",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "decayFrightened"
+    },
+    "testCandidate": "tests/rules-effects.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: reduceLiveCondition"
+    ]
+  },
+  {
+    "id": "condition.inheritance",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "effectiveConditions"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "condition.modifiers",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "conditionModifiers"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "condition.refresh-policy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "addOrUpdateCondition"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: validates and materializes explicit refresh policy",
+      "src/lib/compendium/spellRules.ts: source-authored recast policy",
+      "src/lib/rules/integration/witchHexEffects.ts: source-authored direct effect refresh policy"
+    ]
+  },
+  {
+    "id": "condition.restrictions",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "conditionRestrictions"
+    },
+    "testCandidate": "tests/rules-effects.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatConditionProjection.ts: combatActionRestrictions",
+      "src/lib/rules/integration/basicCombatActions.ts: standIssues and movement restrictions",
+      "src/lib/rules/integration/combatReactionDebit.ts: common reaction permission and payment",
+      "src/lib/rules/integration/atomicStrike.ts: reaction preview and debit",
+      "src/lib/ancestryReactions.ts: shared reaction permission and spending"
+    ]
+  },
+  {
+    "id": "condition.retch",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/recovery.ts",
+      "symbol": "resolveRetch"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/conditionRecoveryActions.ts: planRetch uses resolveRetch and reconciles removed grants"
+    ]
+  },
+  {
+    "id": "condition.sickened-source",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "addOrUpdateCondition"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/conditionRecoveryActions.ts: planRetch"
+    ],
+    "testCandidate": "tests/integration-early-witch.test.ts"
+  },
+  {
+    "id": "condition.stand",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/recovery.ts",
+      "symbol": "resolveStand"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatActions.ts: condition.stand transaction",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: settleStandConditions"
+    ]
+  },
+  {
+    "id": "condition.sustain-grant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "sustainConditionChoices"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: validate and materialize declared sustain clock",
+      "src/lib/rules/integration/witchHexEffects.ts: same unique source selection and renewal for Sustain and Cackle",
+      "src/components/TacticalCombatBoard.tsx: source-defined Witch sustain choices and canonical action payment",
+      "src/lib/rules/integration/combatSustain.ts: application-specific renewal and source-bound clock",
+      "src/lib/rules/effects/durations.ts: canonical condition clock",
+      "src/lib/rules/integration/combatSustain.ts: whole-cast renewal by source and application",
+      "src/lib/rules/integration/bardHymn.ts: shared clock for duration plus source-adapter benefit"
+    ]
+  },
+  {
+    "id": "condition.value",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "conditionValue"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "damage.basic-save",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "basicSaveMultiplier"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "damage.combat-application",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "applyCombatDamage"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts"
+  },
+  {
+    "id": "damage.critical",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "scaleStrikeComponents"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "damage.iwr",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "mitigateDamage"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts",
+    "integrationEvidence": [
+      "src/lib/damagePackets.ts: resolveDamagePackets delegates ordinary damage to mitigateDamage",
+      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage"
+    ]
+  },
+  {
+    "id": "damage.massive",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "isMassiveDamage"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: applyCombatDamage"
+    ],
+    "testCandidate": "tests/rules-combat-damage.test.ts"
+  },
+  {
+    "id": "damage.nonlethal",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "applyCombatDamage"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: nonlethal zero-HP branch"
+    ],
+    "testCandidate": "tests/rules-combat-damage.test.ts"
+  },
+  {
+    "id": "damage.persistent-apply",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/persistentDamage.ts",
+      "symbol": "applyPersistentDamage"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "damage.persistent-assistance",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/persistentDamage.ts",
+      "symbol": "assistPersistentDamage"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "damage.persistent-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/persistentDamage.ts",
+      "symbol": "rollPersistentRecovery"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/persistentDamage.ts: settlePersistentRecovery uses rollPersistentRecovery",
+      "src/lib/rules/integration/combatDamage.ts: recovery after damage settlement",
+      "src/lib/rules/integration/boardEffectActions.ts: deferred reaction transports selected effects"
+    ]
+  },
+  {
+    "id": "damage.persistent-tick",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/persistentDamage.ts",
+      "symbol": "rollPersistentDamage"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/persistentDamage.ts: planPersistentDamageBatch delegates to rollPersistentDamage",
+      "src/lib/rules/integration/boardTurnLifecycle.ts: simultaneous packet event"
+    ]
+  },
+  {
+    "id": "damage.shield-block",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "resolveShieldBlock"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "damage.splash",
+    "stage": "defined"
+  },
+  {
+    "id": "damage.temporary-hp",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "absorbTemporaryHP"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: absorption and selected pool identity",
+      "src/lib/rules/integration/thaumaturgeActions.ts: source-owned grant and expiry",
+      "src/lib/rules/integration/bardHymn.ts: source-owned grant and expiry",
+      "src/lib/rules/integration/boardClassActions.ts: Rage grants and expiration",
+      "src/lib/rules/integration/witchPatronEffects.ts: condition-bound temporary HP",
+      "src/lib/rules/integration/classStanceActions.ts: stance-entry grant",
+      "src/lib/rules/combat/conditionState.ts: reconcile condition-bound pool expiration",
+      "src/lib/rules/combat/conditionState.ts: reconcileReachBoundConditions expires selected grant after reach removal",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: removal through Escape or Retch expires only the bound grant",
+      "src/lib/rules/integration/combatTemporaryHp.ts: selected pool source-turn expiry",
+      "src/lib/rules/combat/conditionState.ts: start boundary expiry"
+    ]
+  },
+  {
+    "id": "damage.weapon",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "rollWeaponDamage"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "detection.hide",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/stealthDetection.ts",
+      "symbol": "hideOutcome"
+    },
+    "testCandidate": "tests/stealth-detection.test.ts"
+  },
+  {
+    "id": "detection.observer-state",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/stealthDetection.ts",
+      "symbol": "detectionFor"
+    },
+    "testCandidate": "tests/stealth-detection.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/conditionState.ts: unseenStateFor delegates to detectionFor",
+      "src/lib/rules/integration/boardMovementActions.ts: observer-specific movement outcome"
+    ]
+  },
+  {
+    "id": "detection.seek",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/stealthDetection.ts",
+      "symbol": "seekOutcome"
+    },
+    "testCandidate": "tests/stealth-detection.test.ts"
+  },
+  {
+    "id": "detection.sneak",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/stealthDetection.ts",
+      "symbol": "sneakOutcome"
+    },
+    "testCandidate": "tests/stealth-detection.test.ts"
+  },
+  {
+    "id": "downtime.crafting",
+    "stage": "defined"
+  },
+  {
+    "id": "downtime.earn-income",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/earnIncome.ts",
+      "symbol": "resolveEarnIncomeTask"
+    },
+    "testCandidate": "tests/earn-income.test.ts",
+    "integrationEvidence": [
+      "src/lib/campaigns/earnIncome.ts: campaign check delegates task resolution to shared rules module"
+    ]
+  },
+  {
+    "id": "effect.action-settlement",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectActions.ts",
+      "symbol": "settleEffectAction"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "effect.aura",
+    "stage": "defined"
+  },
+  {
+    "id": "effect.check-modifier",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "effectCheckModifiers"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/ancestryActions.ts: Goblin Song / Catfolk Dance application",
+      "src/lib/playerRules.ts: applyDistractingFeint",
+      "src/lib/rules/integration/combatConditionProjection.ts: direct payload projection",
+      "src/lib/rules/integration/combatConditionModifiers.ts: combatConditionCandidates"
+    ],
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "effect.compiled-sustain",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/liveCompiledEffects.ts",
+      "symbol": "settleLiveCompiledLifecycle"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: bounded compiled effect selection and payment",
+      "src/lib/rules/integration/atomicEffectAction.ts: same lifecycle settlement",
+      "src/lib/rules/integration/witchHexEffects.ts: free Cackle of compiled spell effects"
+    ]
+  },
+  {
+    "id": "effect.counteract",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/counteract.ts",
+      "symbol": "counteract"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "effect.dismiss",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "planNativeEffectLifecycle"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: explicit source-permitted native Dismiss choice",
+      "src/lib/rules/integration/spellSaveOutcomes.ts: validate declared source permission",
+      "src/lib/rules/integration/atomicEffectAction.ts: reviewed compiled Dismiss"
+    ]
+  },
+  {
+    "id": "effect.duration",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/durations.ts",
+      "symbol": "advanceEffects"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "effect.inactive-owner-duration",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatTurnSettlement.ts",
+      "symbol": "advanceInactiveTurnDurations"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: skipped defeated initiative slots"
+    ]
+  },
+  {
+    "id": "effect.summon-sustain",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "planSustainSummon"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: summon sustain",
+      "src/lib/rules/integration/boardTurnLifecycle.ts: summon lifetime"
+    ]
+  },
+  {
+    "id": "effect.sustain-application",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "refreshSustainApplication"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/witchHexEffects.ts: Cackle renews entire spell application",
+      "src/components/TacticalCombatBoard.tsx: one choice per cast application"
+    ]
+  },
+  {
+    "id": "effect.sustain-clock",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/durations.ts",
+      "symbol": "renewSustainedDuration"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/effects/effectActions.ts: elapsed and encounter-bound lifecycle settlement",
+      "src/lib/rules/integration/combatSustain.ts: native condition and summon clock renewal",
+      "src/lib/rules/integration/liveCompiledEffects.ts: bounded live compiled effect activation"
+    ]
+  },
+  {
+    "id": "effect.sustain-disruption",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "endSustainApplication"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatSustain.ts: explicit trusted disrupted outcome removes exact native application",
+      "src/lib/rules/integration/liveCompiledEffects.ts: compiled group cleanup on disrupted outcome"
+    ]
+  },
+  {
+    "id": "effect.sustain-special-benefit",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/boardSpellEntry.ts",
+      "symbol": "createBoardAuraActions"
+    },
+    "testCandidate": "tests/campaign-pack-modularity.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: declared aura expansion",
+      "src/lib/rules/integration/combatSustain.ts: shared aura settlement, independent frequency and radius caps",
+      "src/lib/rules/integration/witchHexEffects.ts: free Cackle aura renewal",
+      "src/lib/rules/integration/combatTemporaryHp.ts: source-declared pool refresh"
+    ]
+  },
+  {
+    "id": "effect.sustain-temporary-hp",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatTemporaryHp.ts",
+      "symbol": "grantSustainedTemporaryHp"
+    },
+    "testCandidate": "tests/class-feats.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/bardHymn.ts: initial source-declared temporary HP",
+      "src/lib/rules/integration/combatSustain.ts: shared renewal benefit",
+      "src/lib/rules/combat/conditionState.ts: source turn and condition expiry"
+    ]
+  },
+  {
+    "id": "effect.sustain-turn-cap",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/durations.ts",
+      "symbol": "advanceTurnSustainClock"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatSustain.ts: condition and summoned creature clocks"
+    ]
+  },
+  {
+    "id": "equipment.armor-penalty",
+    "stage": "defined"
+  },
+  {
+    "id": "equipment.bulk",
+    "stage": "defined"
+  },
+  {
+    "id": "equipment.draw-stow",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "symbol": "planEquipmentAction"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "equipment.hands",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "symbol": "planEquipmentAction"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "equipment.investment",
+    "stage": "defined"
+  },
+  {
+    "id": "equipment.reload",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "symbol": "planEquipmentAction"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "equipment.rune-transfer",
+    "stage": "defined"
+  },
+  {
+    "id": "exploration.activity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaignExploration.ts",
+      "symbol": "resolveExplorationAttempt"
+    },
+    "testCandidate": "tests/campaign-exploration.test.ts",
+    "integrationEvidence": [
+      "src/components/SessionRunner.tsx: delegates authored hotspot check and outcomes",
+      "src/components/ExplorationMapBoard.tsx: common check eligibility"
+    ]
+  },
+  {
+    "id": "exploration.transition",
+    "stage": "defined"
+  },
+  {
+    "id": "modifier.proficiency",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/modifiers.ts",
+      "symbol": "proficiencyBonus"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "modifier.typed-stacking",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/modifiers.ts",
+      "symbol": "stackModifiers"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "movement.burrow",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.climb",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.diagonal-distance",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "getPf2eDistanceFt"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.difficult-terrain",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.fall",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/movement.ts",
+      "symbol": "fallingDamage"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/pf2eRules.ts: delegates fall distance calculation",
+      "src/lib/rules/integration/boardMovementActions.ts: landing damage event",
+      "src/components/TacticalCombatBoard.tsx: shove fall damage event",
+      "src/lib/rules/integration/combatDamage.ts: applies prone only after actual mitigation"
+    ]
+  },
+  {
+    "id": "movement.footprint",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "footprintCells"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.forced",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/legacyBoardMovement.ts",
+      "symbol": "settleRadialForcedMovement"
+    },
+    "testCandidate": "tests/rules-published-spell-outcomes.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: weapon critical specialization, spell push/pull and Shove use common radial planner",
+      "src/lib/rules/combat/legacyBoardMovement.ts: common placement and source reach reconciliation",
+      "src/lib/rules/combat/legacyBoardMovement.ts: forcedMovementPermission delegates source-backed physical holding DC checks to forcedMovementGate",
+      "src/components/TacticalCombatBoard.tsx: Shove and Reposition carry explicit force check evidence"
+    ]
+  },
+  {
+    "id": "movement.ground-plan",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/groundMovement.ts",
+      "symbol": "planGroundMovement"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatActions.ts: resolver preview and execution",
+      "src/lib/rules/integration/groundMovement.ts: preserves detection for Step"
+    ]
+  },
+  {
+    "id": "movement.leap",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/jumping.ts",
+      "symbol": "horizontalLeapDistance"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.long-jump",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/jumping.ts",
+      "symbol": "longJumpDistance"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.occupancy",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "canPlaceFootprint"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.squeeze",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.swim",
+    "stage": "defined"
+  },
+  {
+    "id": "resource.cost",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "spendResources"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "resource.frequency",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "recordUse"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "resource.recovery",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "recoverResourcePools"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "sense.consequences",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "sensoryConsequences"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "sense.illumination",
+    "stage": "defined"
+  },
+  {
+    "id": "sense.precise-imprecise",
+    "stage": "defined"
+  },
+  {
+    "id": "spell.cast",
+    "stage": "defined"
+  },
+  {
+    "id": "spell.disruption",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellDisruption.ts",
+      "symbol": "spellDisruptionRequirement"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "spell.incapacitation",
+    "stage": "defined"
+  },
+  {
+    "id": "target.area",
+    "stage": "defined"
+  },
+  {
+    "id": "target.cover",
+    "stage": "defined"
+  },
+  {
+    "id": "target.flanking",
+    "stage": "defined"
+  },
+  {
+    "id": "target.flat-check",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "targetingRequirement"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/visibility.ts: getTargetVisibilityState uses shared targeting DC, retaining geometry and ancestry modifiers"
+    ]
+  },
+  {
+    "id": "target.line-of-effect",
+    "stage": "defined"
+  },
+  {
+    "id": "target.opposite-sides",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "oppositeSides"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "target.range-increment",
+    "stage": "defined"
+  },
+  {
+    "id": "target.reach",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "withinCreatureReach"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "vitality.damage",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "loseHp"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "vitality.doomed",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "setDoomed"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: settleVitalityConditions",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: settleLinkedVitality"
+    ]
+  },
+  {
+    "id": "vitality.drained",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "setDrained"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: settleVitalityConditions",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: settleLinkedVitality",
+      "src/lib/rules/integration/dyingState.ts: independently evaluate linked zero-HP consequences instead of copying defeated state"
+    ]
+  },
+  {
+    "id": "vitality.dying-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "dyingAfterDamage"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/dyingState.ts: dyingAfterDamage"
+    ]
+  },
+  {
+    "id": "vitality.dying-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "settleDyingRecovery"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/dyingState.ts: settleDyingRecovery",
+      "src/lib/rules/integration/boardTurnLifecycle.ts: ordinary recovery check settlement"
+    ]
+  },
+  {
+    "id": "vitality.dying-threshold",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "deathThreshold"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/dyingState.ts: deathThreshold"
+    ]
+  },
+  {
+    "id": "vitality.healing",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "healHp"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatHealing.ts: applyCombatHealing"
+    ]
+  },
+  {
+    "id": "vitality.heroic-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "settleHeroicRecovery"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: executeBoardDyingRecovery spends remaining Hero Points and preserves Wounded"
+    ]
+  },
+  {
+    "id": "vitality.knockout-initiative",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "shiftKnockedOutInitiative"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: first lethal or nonlethal primary-PC knockout"
+    ]
+  },
+  {
+    "id": "vitality.recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "resolveRecovery"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/dyingState.ts: settleDyingRecovery uses resolveRecovery"
+    ]
+  },
+  {
+    "id": "vitality.rest",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "finishRest"
+    },
+    "testCandidate": "tests/rest-tracking.test.ts",
+    "integrationEvidence": [
+      "src/lib/campaigns/sessionRecovery.ts: settleNightlyVitality and restClearsWounded"
+    ]
+  },
+  {
+    "id": "vitality.shared-cap",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "sharedEffectiveMaxHp"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatHealing.ts: shared cap",
+      "src/lib/rules/integration/combatDamage.ts: massive damage threshold",
+      "src/lib/rules/integration/combatConditionGrants.ts: linked condition settlement",
+      "src/lib/rules/integration/combatDamage.ts: active shared current HP baseline",
+      "src/lib/rules/integration/combatHealing.ts: same active shared current HP baseline"
+    ]
+  }
+]

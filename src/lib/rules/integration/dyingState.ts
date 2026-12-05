@@ -1,3 +1,4 @@
+import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
 import {ownsHeritageDiehard} from './ancestryAuthority';
 import type {CharacterSheet,Combatant,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
 import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../../combatEngine';
@@ -43,14 +44,12 @@ export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'
   actor.id===`comb-pc-${proof.characterId}`&&actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1?5:4;
 }
 export function deathThreshold(actor:Combatant):number {
- return Math.max(1,dyingMaximum(actor)-getConditionValue(actor,'Doomed'));
+ return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
 }
 export function dyingAfterDamage(actor:Combatant,critical:boolean):{value:number;dead:boolean;wasDying:boolean} {
  const wasDying=hasCondition(actor,'Dying');
- const increment=critical?2:1;
- const next=wasDying?getConditionValue(actor,'Dying')+increment:increment+getConditionValue(actor,'Wounded');
- const limit=deathThreshold(actor);
- return {value:Math.min(limit,next),dead:next>=limit,wasDying};
+ const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor));
+ return {value:Math.min(deathThreshold(actor),settled.dying),dead:settled.dead,wasDying};
 }
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
@@ -58,11 +57,100 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess):{act
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const delta=degree==='criticalSuccess'?-2:degree==='success'?-1:degree==='failure'?1:2;
- const value=Math.max(0,Math.min(limit,old+delta));
+ const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor));
+ const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
- const conditions=value===0
-  ?addOrUpdateCondition(without,{name:'Wounded',value:getConditionValue(actor,'Wounded')+1})
+ let conditions=value===0
+  ?addOrUpdateCondition(without,{name:'Wounded',value:recovered.wounded})
   :addOrUpdateCondition(without,{name:'Dying',value});
- return {actor:{...actor,conditions,defeated:value>=limit},value};
+ if(actor.currentHp===0&&!recovered.dead&&!conditions.some(c=>c.name==='Unconscious'))conditions=addOrUpdateCondition(conditions,{name:'Unconscious'});
+ return {actor:{...actor,conditions,defeated:recovered.dead,...(recovered.dead?{actionsRemaining:0,quickenedAction:false,reactionAvailable:false}:{})},value};
+}
+
+/** All remaining Hero Points are paid only on a live Dying actor.
+ * The caller owns the timing window (turn start or impending Dying increase). */
+export function settleHeroicRecovery(actor:Combatant):Combatant|null{
+ if(actor.defeated||!Number.isSafeInteger(actor.heroPoints)||actor.heroPoints<=0||!hasCondition(actor,'Dying'))return null;
+ const recovered=stabilizeVitality(combatVitality(actor));
+ let conditions=removeCondition(actor.conditions,'Dying');
+ if(recovered.hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions=addOrUpdateCondition(conditions,{name:'Unconscious'});
+ return {...actor,heroPoints:0,currentHp:recovered.hp,conditions};
+}
+
+/** Live combat stores base max HP; the universal vitality record uses effective max HP. */
+export function combatVitality(actor:Combatant):Vitality{
+ const drained=getConditionValue(actor,'Drained');
+ return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
+}
+
+/** Resolve the unique encounter-local linked HP partner. Defeated/unmanifested
+ * eidolons do not impose a cap on an active summoner. */
+export function sharedHpPartner(state:readonly Combatant[],actor:Combatant):Combatant|undefined{
+ const partners=state.filter(c=>c.id!==actor.id&&(actor.companionKind==='eidolon'?c.id===actor.masterCombatantId:c.companionKind==='eidolon'&&c.masterCombatantId===actor.id));
+ return partners.length===1?partners[0]:undefined;
+}
+export function sharedEffectiveMaxHp(actor:Combatant,peer?:Combatant):number{
+ const own=combatVitality(actor).maxHp;
+ return peer&&!peer.defeated?Math.min(own,combatVitality(peer).maxHp):own;
+}
+
+/** Use the same active shared pool baseline for damage, healing and HP loss.
+ * A stale higher mirror cannot create HP; inactive partners are not recipients. */
+export function sharedCurrentHp(actor:Combatant,peer?:Combatant):number{
+ return peer&&!peer.defeated?Math.min(actor.currentHp,peer.currentHp,sharedEffectiveMaxHp(actor,peer)):Math.min(actor.currentHp,sharedEffectiveMaxHp(actor));
+}
+/** A primary PC knocked to zero moves just before the turn in which it fell.
+ * If that is already its own turn, or no encounter owner is supplied, do not reorder. */
+export function shiftKnockedOutInitiative(state:Combatant[],actorId:string,turnOwnerId:string|undefined):{state:Combatant[];shift?:{ownerIndex:number;actorId:string;actorName:string;detail:string}}{
+ const actor=state.find(c=>c.id===actorId),owner=state.find(c=>c.id===turnOwnerId);
+ if(!actor||!owner||actor.id===owner.id||actor.side!=='pc'||actor.masterCombatantId||actor.defeated||actor.currentHp!==0)return {state};
+ const next=state.filter(c=>c.id!==actorId),index=next.findIndex(c=>c.id===owner.id);
+ next.splice(index,0,{...actor,initiative:owner.initiative});
+ return {state:next,shift:{ownerIndex:index+1,actorId:actor.id,actorName:actor.name,detail:`${actor.name} was knocked out and moves in Initiative directly before ${owner.name} (PF2e RAW).`}};
+}
+
+/** Apply consequences of a condition-list mutation exactly once, after immunity
+ * and stacking. Base maximum HP is unchanged; the effective cap is derived. */
+export function settleVitalityConditions(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant):Combatant{
+ const next={...actor,conditions};
+ if(actor.defeated)return next;
+ const before=combatVitality(actor);
+ const drained=getConditionValue(next,'Drained'),doomed=getConditionValue(next,'Doomed');
+ if(drained===before.drained&&doomed===before.doomed)return next;
+ const oldCap=sharedEffectiveMaxHp(actor,peer),newCap=sharedEffectiveMaxHp(next,peer);
+ const changed=peer&&!peer.defeated
+  ? {...before,drained,maxHp:newCap,hp:Math.min(newCap,Math.max(0,sharedCurrentHp(actor,peer)-Math.max(0,oldCap-newCap)))}
+  : setDrained(before,drained,actor.level??1);
+ const adjusted=setDoomed(changed,doomed,dyingMaximum(actor));
+ if(adjusted.dead)return {...next,currentHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+ // Losing HP to Drained is not damage and cannot trigger damage reactions.
+ // Zero HP still incapacitates a creature; ordinary dying policy is explicit.
+ if(adjusted.hp===0&&actor.currentHp>0){
+  const dying=settleZeroHpDamage(adjusted,false,true,dyingMaximum(actor));
+  let settled=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
+  const defeated=actor.side==='enemy'||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
+  if(!defeated)settled=addOrUpdateCondition(settled,{name:'Dying',value:dying.dying});
+  return {...next,conditions:settled,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+ }
+ return {...next,currentHp:adjusted.hp};
+}
+/** One recipient application; linked pool mirrors HP loss, not condition values. */
+export function settleLinkedVitality(state:readonly Combatant[],targetId:string,apply:(actor:Combatant,peer?:Combatant)=>Combatant):Combatant[]{
+ const target=state.find(a=>a.id===targetId);if(!target)return [...state];
+ const peer=sharedHpPartner(state,target);
+ const settled=apply(target,peer);
+ const partner=peer?.id;
+ return state.map(a=>{
+  if(a.id===targetId)return settled;
+  if(a.id!==partner||a.defeated||settled.currentHp===target.currentHp)return a;
+  const hp=Math.min(a.currentHp,settled.currentHp);
+  if(hp>0)return {...a,currentHp:hp};
+  if(a.currentHp===0)return a;
+  const dying=dyingAfterDamage(a,false);
+  // The eidolon unmanifesting is not the summoner's death. Evaluate the
+  // partner's own death threshold and never copy the recipient's defeated flag.
+  const defeated=a.companionKind==='eidolon'||a.defeated||dying.dead;
+  const conditions=defeated?a.conditions:addOrUpdateCondition(addOrUpdateCondition(addOrUpdateCondition(a.conditions,{name:'Unconscious'}),{name:'Prone'}),{name:'Dying',value:dying.value});
+  return {...a,currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+ });
 }

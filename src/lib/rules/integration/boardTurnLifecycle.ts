@@ -1,3 +1,5 @@
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {recoverLiveActorTurn,recoverLiveReaction,reduceLiveCondition} from '../combat/conditionState';
 import {heldImplementBonus} from './thaumaturge';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
@@ -5,22 +7,25 @@ import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../typ
 import {expireChaliceTempHp} from './thaumaturgeActions';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
 import {applyLifeBoostAtTurnStart} from './witchHexEffects';
+import {advanceSummonSustain} from './combatSustain';
+import {advanceInactiveTurnDurations} from './combatTurnSettlement';
 import {expireRestoreMind} from './psychicActions';
 import {closePsychicWindow,reconcilePsychicUnconscious,startPsychicTurn} from './psychicPsyche';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
-import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdateCondition, tickConditionDurations } from '../../combatEngine';
+import { getConditionValue, hasCondition, cannotAct, removeCondition, tickConditionDurations } from '../../combatEngine';
 import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
-import { lowerFrightened, playerTurnActions, applyRageFatigue } from '../../playerRules';
+import { lowerFrightened, applyRageFatigue } from '../../playerRules';
 import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
-import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
+import { planPersistentDamageBatch } from './persistentDamage';
+import type {CombatDamageInput} from './combatDamage';
 import { startHymnTurn } from './bardHymn';
 import { expireQuickAlchemy } from './alchemistActions';
 import { oracleCurseFireDamage } from '../../oracleClass';
-import { settleDyingRecovery } from './dyingState';
+import { settleDyingRecovery,settleHeroicRecovery } from './dyingState';
 import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -39,7 +44,7 @@ interface BoardTurnContext {
   setRound: (update: (prev: number) => number) => void;
   setCombatants: CombatantUpdater;
   setTurnIndex: (index: number) => void;
-  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string) => number;
+  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string,extra?:Pick<NonNullable<CombatDamageInput['extra']>,'packets'|'persistentRecovery'>) => number;
   spawnVfx: SpawnVfx;
   spawnFloat: SpawnFloat;
   showResultBanner: ShowResultBanner;
@@ -51,7 +56,9 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie,unit)) {
+      const ticks=planPersistentDamageBatch(unit.conditions,rollDie);
+      if(!ticks.length)continue;
+      for (const tick of ticks) {
         const pdmg = tick.rawDamage;
         const pType = tick.type;
         const pCol = vfxColorForDamageType(pType);
@@ -71,32 +78,13 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
           },
           860
         );
-        applyDamageToCombatant(unit.id, pdmg, pType, false, 'Persistent Damage');
-        const flat = tick.recovery.natural;
-        const recovered = tick.recovery.success;
-        if (recovered) {
-          setCombatants((prev) =>
-            prev.map((c) =>
-              c.id === unit.id ? { ...c, conditions: removePersistentDamageType(c.conditions,pType) } : c
-            )
-          );
-          spawnFloat(unit.x, unit.y, 'RECOVERED!', 'heal');
-        }
-        showResultBanner({
-          actorName: unit.name,
-          actionName: `Persistent ${pType}`,
-          headline: recovered ? `${unit.name} Shook Off Persistent ${pType}!` : `Persistent ${pType} Burned ${unit.name}`,
-          highlightValue: `${pdmg} ${pType}`,
-          detail: `Rolled ${pdmg} raw ${pType} damage · Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
-          tone: 'hit',
-        });
-        pushLog({
-          actorName: unit.name,
-          side: unit.side,
-          action: 'Persistent Damage',
-          detail: `Rolled ${pdmg} raw ${pType} damage. Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
-        });
+        pushLog({actorName:unit.name,side:unit.side,action:'Persistent Damage',detail:`Rolled ${pdmg} raw ${pType} damage.`});
       }
+      // All persistent types are one damage event; IWR still resolves by type.
+      applyDamageToCombatant(unit.id,ticks.reduce((sum,t)=>sum+t.rawDamage,0),ticks[0].type,false,'Persistent Damage',{
+        packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),
+        persistentRecovery:ticks.map(t=>t.condition)
+      });
     }
 
     // Curse of Engulfing Flames: fire damage equal to cursebound at the end of the oracle's turn.
@@ -107,24 +95,22 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       pushLog({ actorName: turnOwner.name, side: turnOwner.side, action: 'Curse of Engulfing Flames', detail: `${curseFire} fire damage from the oracular curse (cursebound ${curseFire}).` });
     }
 
-    // Auto-dismiss any Summoned Minion that was NOT Sustained this turn!
-    const unsustainedSummons = combatants.filter(
-      (c) => c.masterCombatantId === turnOwner.id && c.isSummoned && !c.defeated && !c.sustainedThisTurn
-    );
+    // Both a missed renewal and the declared maximum expire the summon.
+    const unsustainedSummons = combatants.filter(c=>!c.defeated&&advanceSummonSustain(c,turnOwner.id).defeated);
     for (const sum of unsustainedSummons) {
       pushLog({
         actorName: sum.name,
         side: 'system',
         action: 'Summon Expired',
-        detail: `${turnOwner.name} did not Sustain ${sum.name} this turn — it vanished back to its home plane.`,
+        detail: `${sum.name}'s sustained duration ended — it vanished back to its home plane.`,
       });
     }
-    const unsustainedIds = new Set(unsustainedSummons.map((s) => s.id));
     const endingUnitIds = new Set(endingUnits.map((u) => u.id));
 
     // Advance to next non-defeated PRIMARY combatant (Minions/Companions/Eidolons never get separate turns!)
     let nextIdx = turnIndex;
     let wrapped = false;
+    const skippedPrimaryIds:string[]=[];
     for (let step = 1; step <= combatants.length; step++) {
       const candidateIdx = (turnIndex + step) % combatants.length;
       if (candidateIdx <= turnIndex) wrapped = true;
@@ -133,6 +119,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         nextIdx = candidateIdx;
         break;
       }
+      if(cand.defeated&&!cand.masterCombatantId)skippedPrimaryIds.push(cand.id);
     }
 
     if (wrapped) setRound((r) => r + 1);
@@ -142,14 +129,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
     const nextActor = applyLifeBoostAtTurnStart(combatants,startIds)[nextIdx];
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
-    const slowed = getConditionValue(nextActor, 'Slowed');
-    const stunned = getConditionValue(nextActor, 'Stunned');
-    const quickened = hasCondition(nextActor, 'Quickened') ? 1 : 0;
-    const regain = 3 + quickened;
     const helpless = cannotAct(nextActor);
-    const lostToStun = Math.min(regain, stunned);
-    const playerPool=playerTurnActions(stunned,slowed,!!quickened,helpless);
-    const baseActions = nextActor.side==='pc'?playerPool.regular:helpless ? 0 : Math.max(0, regain - Math.max(lostToStun, stunned > 0 ? 0 : slowed));
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
 
     if (!helpless) {
@@ -185,10 +165,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         if(c.firstTurnStarted===false&&(c.id===nextActor.id||c.masterCombatantId===nextActor.id))
           updated={...updated,firstTurnStarted:true};
 
-        // Expire unsustained summons
-        if (unsustainedIds.has(c.id)) {
-          updated = { ...updated, currentHp: 0, defeated: true, actionsRemaining: 0 };
-        }
+        updated=advanceSummonSustain(updated,turnOwner.id);
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
@@ -196,8 +173,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const remaining=Math.max(0,fr-ancestryFrightenedReduction(updated));
-            const nextCond=remaining===0?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(removeCondition(updated.conditions,'Frightened'),{name:'Frightened',value:remaining});
+            const nextCond=reduceLiveCondition(updated.conditions,'Frightened',ancestryFrightenedReduction(updated));
             updated = { ...updated, conditions: nextCond };
           }
         }
@@ -205,16 +181,12 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         // Start of nextActor's turn
         if (idx === nextIdx) {
           updated=expireQuickAlchemy(updated,'start',wrapped?round+1:round);
-          let conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
-          if (stunned > 0) {
-            const left = stunned - lostToStun;
-            conds = left > 0 ? addOrUpdateCondition(removeCondition(conds, 'Stunned'), { name: 'Stunned', value: left }) : removeCondition(conds, 'Stunned');
-          }
+          const conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
           return {
             ...updated,
-            actionsRemaining: baseActions,
-            quickenedAction:updated.side==='pc'&&playerPool.quickened,
-            reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
+            actionsRemaining: 0,
+            quickenedAction:false,
+            reactionAvailable:false,
             attacksThisTurn: 0,
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
@@ -244,7 +216,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             attacksThisTurn: 0,
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
-            reactionAvailable: !cannotAct(updated),
+            reactionAvailable: false,
+            quickenedAction:false,
             preparedAidForId:undefined,
             preparedAidAssuranceSkill:undefined,
             commandedThisTurn: false,
@@ -263,8 +236,12 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:lowerFrightened(c.conditions)}:c):mapped;
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
-      const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      return expireRestoreMind(startHymnTurn(startTick.combatants,[nextActor.id,...nextLinkedIds]).map(c=>{
+      const crossedState=skippedPrimaryIds.reduce((state,id)=>advanceInactiveTurnDurations(state,id,sizeGeometry),endTick.combatants);
+      const startTick = tickConditionDurations(crossedState, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
+      const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
+      const healedState=startHymnTurn(startState,[nextActor.id,...nextLinkedIds]);
+      const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
+      return expireRestoreMind(recoveredState.map(c=>{
         c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
@@ -273,9 +250,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         // Inexorable Iron: temporary HP at the start of each turn in Arcane Cascade.
-        if(c.id===nextActor.id){const iron=inexorableIronTempHp(c);if(iron>c.tempHp)c={...c,tempHp:iron};}
-        const spiritEnded=hasCondition(before??c,'Familiar Restored Spirit')&&!hasCondition(c,'Familiar Restored Spirit');
-        return {...c,superstitionHealCooldown:endingUnitIds.has(c.id)?Math.max(0,(c.superstitionHealCooldown??0)-1):c.superstitionHealCooldown,conditions:ended&&c.rageSecondWind?applyRageFatigue(c.conditions):c.conditions,rageSecondWind:ended?false:c.rageSecondWind,tempHp:ended&&c.rageTempHp||spiritEnded&&!c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
+        if(c.id===nextActor.id){const iron=inexorableIronTempHp(c);if(iron>c.tempHp)c=grantCombatTemporaryHp(c,iron,'arcane-cascade:'+c.id);}
+        return {...c,superstitionHealCooldown:endingUnitIds.has(c.id)?Math.max(0,(c.superstitionHealCooldown??0)-1):c.superstitionHealCooldown,conditions:ended&&c.rageSecondWind?applyRageFatigue(c.conditions):c.conditions,rageSecondWind:ended?false:c.rageSecondWind,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       }));
     });
     setTurnIndex(nextIdx);
@@ -291,19 +267,8 @@ interface BoardDyingContext {
 /** Recovery checks and Hero Point stabilization follow the existing turn pipeline. */
 export function executeBoardDyingRecovery({ activeCombatant, setCombatants, pushLog, handleEndTurn }: BoardDyingContext, spendHeroPoint: boolean): void {
     if (!activeCombatant || !hasCondition(activeCombatant, 'Dying')) return;
-    if (spendHeroPoint && activeCombatant.heroPoints > 0) {
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? {
-                ...c,
-                heroPoints: 0,
-                currentHp: 0,
-                conditions: removeCondition(c.conditions, 'Dying'),
-              }
-            : c
-        )
-      );
+    if (spendHeroPoint && settleHeroicRecovery(activeCombatant)) {
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleHeroicRecovery(c)??c:c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',

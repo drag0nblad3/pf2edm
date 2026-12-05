@@ -10,6 +10,12 @@ export interface SpellSaveOutcomeCondition {
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */
   valuePerRank?: number;
+  /** Recasting can explicitly replace a previous value rather than max-stack it. */
+  refreshValue?: 'replace' | 'maximum';
+  /** Maximum caster-turn sustain clock; the initial two-turn window is refreshed by Sustain. */
+  sustainRounds?: number;
+  /** Reviewed source permission; currently source-wide sustained groups only. */
+  dismissibleBy?: 'source';
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
@@ -122,6 +128,7 @@ export interface SpellEntry {
   rankProfiles?: SpellRankProfile[];
   conditionApplied?: {
     name: ConditionName;
+    extraActions?: readonly string[] | null;
     value?: number;
     durationRounds?: number;
     onSuccess?: boolean;

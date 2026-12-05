@@ -298,3 +298,11 @@ test('Quick Repair and Crafting Assurance use the correct time, degrees and hard
  assert.equal(clock.shortRestsToday,1);
  assert.equal(takeShortRest(clock,'ordinary').totalMinutes,11);
 });
+
+import {settleNightlyVitality,settleTreatmentVitality,restClearsWounded} from '../src/lib/rules/integration/sessionVitality';
+const patientVital={maxHp:20,level:2};
+const lastingVital=[{name:'Drained' as const,value:2,sourceId:'a'},{name:'Doomed' as const,value:1},{name:'Wounded' as const,value:1}];
+assert.equal(settleTreatmentVitality(patientVital,10,lastingVital,20,0,true).hp,16);
+assert.equal(restClearsWounded(patientVital,16,lastingVital,10),true);
+assert.equal(settleNightlyVitality(patientVital,10,lastingVital,20).hp,18);
+assert.deepEqual(settleNightlyVitality(patientVital,10,lastingVital,20).conditions,[{name:'Drained',value:1,sourceId:'a'}]);

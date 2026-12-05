@@ -1,8 +1,11 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,cannotAct,removeCondition} from '../../combatEngine';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {witchPatron} from './witchPatrons';
+import {hasConditionSustainClock} from '../effects/durations';
 
 const supported=new Set(['Spinner of Threads','The Inscribed One','The Resentment','Faith’s Flamekeeper','Starless Shadow']);
 const negativeTimed=new Set<ConditionName>([
@@ -41,9 +44,11 @@ export function witchPatronChoices(state:readonly Combatant[],casterId:string,ro
  if(patron.name==='Faith’s Flamekeeper')return nearby.filter(c=>c.side===live.caster.side).map(c=>choice(c,'restored-spirit'));
  if(patron.name==='Starless Shadow')return nearby.filter(c=>c.side==='enemy'&&creatureDistanceFt(familiar,c)<=5&&visibility?.concealedToEnemy(familiar,c)&&!c.immunities?.some(i=>['fear','mental','frightened'].includes(i.toLowerCase()))).map(c=>choice(c,'stalking-night'));
  // Paizo Player Core spring 2026 errata: choose one timed negative
- // condition, and extend each case at most once.
+ // condition, and extend each case at most once. A sustained cast's
+ // per-condition extension is not a fixed-duration increment; do not corrupt
+ // its shared clock while that interaction awaits a reviewed policy.
  return nearby.filter(c=>!c.immunities?.some(i=>['curse','curses'].includes(i.toLowerCase()))).flatMap(c=>c.conditions.flatMap((k,conditionIndex)=>
-  negativeTimed.has(k.name)&&(k.durationRounds??0)>0&&!k.miseryExtended?
+  negativeTimed.has(k.name)&&(k.durationRounds??0)>0&&!k.miseryExtended&&!hasConditionSustainClock(k)?
    [{...choice(c,'ongoing-misery'),conditionIndex,conditionName:k.name}]:[]));
 }
 export function planWitchPatronBenefit(state:readonly Combatant[],casterId:string,turnOwnerId:string,round:number,targetId:string,benefit:PatronBenefit,conditionIndex?:number,visibility?:PatronVisibility):Combatant[]|null{
@@ -55,14 +60,16 @@ export function planWitchPatronBenefit(state:readonly Combatant[],casterId:strin
   if(benefit==='ongoing-misery')return {...c,conditions:c.conditions.map((k,i)=>i===conditionIndex?{...k,durationRounds:k.durationRounds!+1,miseryExtended:true}:k)};
   if(benefit==='restored-spirit'){
    const value=2+Math.floor(live.caster.level/2);
-   if(value<c.tempHp||value===c.tempHp&&!c.conditions.some(k=>k.name==='Familiar Restored Spirit'))return c;
-   return {...c,tempHp:value,rageTempHp:false,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Familiar Restored Spirit'),{name:'Familiar Restored Spirit',value,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start'})};
+   const source='restored-spirit:'+casterId;
+   if(value<c.tempHp||value===c.tempHp&&c.temporaryHpSource!==source)return c;
+   const condition={name:'Familiar Restored Spirit' as const,value,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start' as const};
+   return {...grantCombatTemporaryHp(c,value,source,true,{name:condition.name,sourceId:casterId}),conditions:addOrUpdateCondition(removeCondition(c.conditions,condition.name),condition)};
   }
   if(benefit==='stalking-night'){
    const condition={name:'Frightened' as const,value:1};
-   return explicitConditionImmunity(c,condition)?c:{...c,conditions:addOrUpdateCondition(c.conditions,condition,c.hasBravery)};
+   return applyCombatConditionGrants(c,[condition]);
   }
   const name:ConditionName=benefit==='flowing-script'?'Familiar Flowing Script':benefit==='luck-bonus'?'Familiar Luck Bonus':'Familiar Luck Penalty';
-  return {...c,conditions:addOrUpdateCondition(c.conditions,{name,value:1,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start'})};
+  return applyCombatConditionGrants(c,[{name,value:1,refreshValue:'replace',sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start'}]);
  });
 }

@@ -128,6 +128,10 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** Mechanical contributions authored by the applying effect, not inferred from its label. */
+  checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
+  extraActions?: readonly string[] | null;
   value?: number;
   /**
    * How many turns the condition lasts. It counts down on the turn of `expiresOnId`
@@ -139,8 +143,14 @@ export interface ConditionInstance {
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
   sourceId?: string;
+  /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
+  applicationId?: string;
+  /** Explicit refresh policy for a repeated application; default keeps the higher value. */
+  refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
   endsOutsideSourceHandReach?: boolean;
+  /** Physical holding grant: range of the specific hand/weapon application. */
+  holdingReachFt?: number;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
   combatGrabHold?: boolean;
   /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
@@ -160,8 +170,22 @@ export interface ConditionInstance {
   damageFormula?: string;
   damageType?: string;
   auraRadiusFt?: number;
+  /** Optional fixed-duration aura expansion, independent of duration renewal. */
+  auraSustain?: {expandFt:number;save?:'will';frequency?:'once-per-round'|'each-action';maximumRadiusFt?:number};
   sustainedRound?: number;
-  /** Caster-end clock and once-per-turn Sustain state for witch hexes. */
+  /** Source-owned duration for generic sustained effects. */
+  sustainClock?: import('../../lib/rules/effects/durations').TurnSustainClock;
+  /** How this ongoing effect was created; a free Sustain a Spell is not a
+   * generic permission to Sustain a non-spell activity or item activation. */
+  sustainSourceKind?: 'spell'|'ability'|'activation';
+  /** Explicit permission to end this sustained application early. No implicit
+   * Dismiss permission for every spell or sustained effect. */
+  dismissibleBy?: 'source';
+  /** Source declaration: successful renewal triggers the witch hex patron benefit. */
+  sustainPatronTrigger?: true;
+  /** Optional additional effect resolved by a source adapter, not a plain renewal. */
+  sustainBenefit?: 'refresh-temporary-hp';
+  /** Existing source-specific projection for witch hexes. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;
   miseryExtended?: boolean;
@@ -418,6 +442,12 @@ export interface Combatant {
   maxHp: number;
   currentHp: number;
   tempHp: number;
+  /** Stable identity of the currently selected temporary HP grant. */
+  temporaryHpSource?: string;
+  /** When present, the selected pool expires with this exact live condition application. */
+  /** Source turn boundary of the currently selected temporary HP pool. */
+  temporaryHpExpiresAtStartOf?: string;
+  temporaryHpExpiresWith?: {name:ConditionName;sourceId?:string;applicationId?:string};
   hymnTempHpSourceId?:string;
   ac: number;
   speedFt: number;
@@ -526,7 +556,7 @@ export interface Combatant {
   /** A spellshape must be immediately followed by the spell it modifies. */
   reachSpellPending?: boolean;
   actionsRemaining: number;
-  /** Extra action from Haste, usable for a basic Stride or Strike only. */
+  /** Unspent extra action, with permission derived from active Quickened grants. */
   quickenedAction?: boolean;
   reactionAvailable: boolean;
   /** A player may reserve reactions instead of automatically using Reactive Strike/Aid. */
@@ -561,6 +591,8 @@ export interface Combatant {
   supportEffectKey?: SupportEffectKey;
   supportBenefitText?: string;
   isSummoned?: boolean;
+  /** Source-owned encounter lifetime for a summoned creature. */
+  summonSustain?: import('../../lib/rules/effects/durations').TurnSustainClock;
   sustainedThisTurn?: boolean;
   explorationActivity?: ExplorationActivity;
   demoralizedTargetIds?: string[];
@@ -755,6 +787,10 @@ export interface PendingReaction {
   incomingDamage?: number;
   damagePackets?: DamagePacket[];
   persistentOnHit?: DamageComponent[];
+  /** Exact persistent damage applications awaiting post-damage recovery. */
+  persistentRecovery?: readonly ConditionInstance[];
+  /** Landing consequences belong to the settled damage, not preview. */
+  fallingDamage?: boolean;
   damageType?: string;
   attackTotal?: number;
   targetAC?: number;

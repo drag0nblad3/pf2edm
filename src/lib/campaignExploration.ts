@@ -1,3 +1,4 @@
+import {resolveCheck,evaluateCheckDegree,type DieRoller} from './rules/resolution/checks';
 import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
@@ -5,6 +6,8 @@ import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
 export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number };
+export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret);
+const validDc=(dc:number|undefined):dc is number=>Number.isSafeInteger(dc)&&dc!>0;
 /** The Ranger feat permits Diplomacy with animals, not arbitrary animal
  * control, hostile-combat pacification, or advanced conversation. */
 export function hasRangerAnimalEmpathy(actor:CharacterSheet):boolean{
@@ -15,39 +18,59 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
   const checks: ExplorationCheck[] = [];
   for (const actor of actors) {
+    if(actor.currentHp<=0)continue;
     if(hotspot.animalEmpathy){
       const context=hotspot.animalEmpathy;
-      if(hasRangerAnimalEmpathy(actor)&&hotspot.skill==='diplomacy'&&Number.isFinite(hotspot.dc)&&hotspot.dc!>0&&
+      if(hasRangerAnimalEmpathy(actor)&&hotspot.skill==='diplomacy'&&!!actor.skills?.diplomacy&&validDc(hotspot.dc)&&
         Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
         checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy'),dc:hotspot.dc!});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
-    if (hotspot.skill && hotspot.dc !== undefined) checks.push({ actor, label: hotspot.skill, modifier: explorationSkillModifier(actor,hotspot.skill), dc: hotspot.dc });
-    if (hotspot.alternateLore) for (const lore of actor.lores ?? []) {
-      if (lore.profRank > 0 && hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
+    if (hotspot.skill && actor.skills?.[hotspot.skill] && validDc(hotspot.dc)) checks.push({ actor, label: hotspot.skill, modifier: explorationSkillModifier(actor,hotspot.skill), dc: hotspot.dc });
+    if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of actor.lores ?? []) {
+      if (lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
     }
   }
-  return checks.sort((a,b) => (b.modifier-b.dc)-(a.modifier-a.dc))[0];
+  return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];
 }
 /** Fixed-result choices include eligible alternate Lore. Secret checks
  * select a candidate without consulting hidden DCs, preventing the choice
  * label from leaking which actor would succeed. */
 export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:CharacterSheet[],selectedPcId:string){
- if(hotspot.utilitySpell||hotspot.squeeze)return undefined;
+ if(hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy)return undefined; // special permission path requires explicit reviewed fixed-check support
  const checks:Array<ExplorationCheck&{fixedTotal:number}>=[];
  for(const actor of party){
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0)continue;
-   if(hotspot.skill&&hotspot.dc!==undefined){
+   if(hotspot.skill&&validDc(hotspot.dc)){
      const fixedTotal=assuranceResult(actor,hotspot.skill,actor.level,actor.skills?.[hotspot.skill]?.profRank??0);
      if(fixedTotal!==undefined)checks.push({actor,label:hotspot.skill,modifier:0,dc:hotspot.dc,fixedTotal});
    }
-   if(hotspot.alternateLore)for(const lore of actor.lores??[]){
+   if(hotspot.alternateLore&&validDc(hotspot.alternateLore.dc))for(const lore of actor.lores??[]){
      if(!hotspot.alternateLore.names.some(n=>normalizeLore(n)===normalizeLore(lore.name)))continue;
      const fixedTotal=loreAssuranceResult(actor,lore.name);
      if(fixedTotal!==undefined)checks.push({actor,label:/ lore$/i.test(lore.name)?lore.name:lore.name+' Lore',modifier:0,dc:hotspot.alternateLore.dc,fixedTotal});
    }
  }
  return checks.sort((a,b)=>hotspot.isSecret?b.fixedTotal-a.fixedTotal:(b.fixedTotal-b.dc)-(a.fixedTotal-a.dc))[0];
+}
+/** Shared authored outcome resolution. An absent check never turns an
+ * actual skill gate into an automatic success. Secret presentation receives
+ * narrative separately from GM-only numerical details. */
+export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,roll:DieRoller,fixedTotal?:number){
+ if(hotspot.utilitySpell||hotspot.squeeze)return undefined;
+ if(!check){
+   if(requiresExplorationCheck(hotspot)||fixedTotal!==undefined)return undefined;
+   return {succeeded:true,narrative:hotspot.outcomes.success,check:undefined};
+ }
+ if(check.actor.currentHp<=0||!validDc(check.dc)||!Number.isSafeInteger(check.modifier))return undefined;
+ if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
+ const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
+ const succeeded=result.degree==='success'||result.degree==='criticalSuccess';
+ const narrative=result.degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):
+  result.degree==='success'?hotspot.outcomes.success:
+  result.degree==='criticalFailure'?(hotspot.outcomes.criticalFailure??hotspot.outcomes.failure??'The investigation reveals nothing conclusive.'):
+  (hotspot.outcomes.failure??'The investigation reveals nothing conclusive.');
+ return {succeeded,narrative,check:{natural:result.natural,total:result.total,degree:result.degree,modifier:check.modifier,dc:check.dc}};
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }
@@ -59,6 +82,7 @@ export function explorationLock(scene: ExplorationScene, results: Record<string,
   return null;
 }
 export function commitHotspotResult(scene: ExplorationScene, results: Record<string,string>, hotspot: ExplorationHotspot, result: string) {
+  if(!scene.hotspots.some(h=>h.id===hotspot.id)||results[hotspot.id]||hotspot.exclusiveGroup&&scene.hotspots.some(h=>h.id!==hotspot.id&&h.exclusiveGroup===hotspot.exclusiveGroup&&hotspotAttempted(results,h.id)))return results;
   const next = {...results,[hotspot.id]:result};
   if (hotspot.exclusiveGroup) for (const other of scene.hotspots) if (other.id !== hotspot.id && other.exclusiveGroup === hotspot.exclusiveGroup && !next[other.id]) next[other.id] = APPROACH_UNAVAILABLE;
   return next;
