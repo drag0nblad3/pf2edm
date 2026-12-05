@@ -234,8 +234,10 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      const recoveredState=startTick.combatants.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
-      return expireRestoreMind(startHymnTurn(recoveredState,[nextActor.id,...nextLinkedIds]).map(c=>{
+      const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
+      const healedState=startHymnTurn(startState,[nextActor.id,...nextLinkedIds]);
+      const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
+      return expireRestoreMind(recoveredState.map(c=>{
         c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
