@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { dedicationCantripProfile, dedicationCantripSelections, projectDedicationCantrips, dedicationPoolValid, DEDICATION_CANTRIP_PROFILES } from '../src/lib/dedicationSpellcasting';
+import { dedicationCantripProfile, dedicationCantripSelections, projectDedicationCantrips, dedicationPoolValid, DEDICATION_CANTRIP_PROFILES, SORCERER_ARCHETYPE_BLOODLINES } from '../src/lib/dedicationSpellcasting';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { buildCastOptions, ensurePreparedSlots, preparesFromFullList } from '../src/lib/spellcasting';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
@@ -28,8 +28,9 @@ for(const name of ['Witch Dedication','Sorcerer Dedication']){
  const missing=dedicationCantripSelections([pick(name)])[0];
  assert.ok(missing,name);assert.equal(missing.complete,false);assert.deepEqual(missing.options,[]);
  assert.equal(dedicationCantripProfile(name),undefined);
- for(const tradition of ['arcane','divine','occult','primal'] as const){
-   const traditions={[missing.key]:tradition};
+ for(const origin of name==='Witch Dedication'?['arcane','divine','occult','primal']:Object.keys(SORCERER_ARCHETYPE_BLOODLINES)){
+   const tradition=name==='Witch Dedication'?origin:SORCERER_ARCHETYPE_BLOODLINES[origin].tradition;
+   const traditions={[missing.key]:origin};
    const selection=dedicationCantripSelections([pick(name)],{},traditions)[0];
    assert.equal(selection.profile.tradition,tradition);
    assert.ok(selection.options.length>=2);
@@ -42,6 +43,12 @@ for(const name of ['Witch Dedication','Sorcerer Dedication']){
    assert.equal(dedicationPoolValid({...caster,archetypeCantripPool:{...caster.archetypeCantripPool!,tradition:undefined}}),false);
    assert.equal(dedicationPoolValid({...caster,tradition:tradition==='arcane'?'divine':'arcane'}),false);
    if(name==='Witch Dedication')assert.equal(ensurePreparedSlots({...caster,preparedCantrips:undefined}).preparedCantrips?.length,1);
+   else {
+     assert.equal(caster.archetypeCantripPool?.bloodline,origin);
+     assert.equal(dedicationPoolValid({...caster,archetypeCantripPool:{...caster.archetypeCantripPool!,bloodline:undefined}}),false);
+     const gift=SORCERER_ARCHETYPE_BLOODLINES[origin].gift;
+     assert.ok(selection.options.includes(gift),origin+' bloodline gift');
+   }
  }
 }
 const wizard=dedicationCantripSelections([pick('Wizard Dedication')])[0];
