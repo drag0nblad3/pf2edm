@@ -43,3 +43,7 @@ Unique complete display projection matches now link existing spell/feat entries 
 ## Legacy spell heightening correction
 
 The earlier compact spell generator used raw damage component IDs in heightening maps, but the runtime indexes damage components by position. The corrected loader accepts a migration only if every other display field and the complete reconstructed legacy heightening map equal the pinned source projection. 257 corrections were proved. The raw archive/structured spell facts still retain fixed-rank new components, overrides and other mechanics that the compact positional model cannot represent; those require native execution support, not guessed substitutions.
+
+## Packaging
+
+The native mechanical supplements have dedicated Vite chunk groups, separate from the main app and from the compact display data. This avoids exceeding the existing 6 MiB Workbox per-file offline precache limit. Do not raise the cap to hide a monolithic bundle regression.
