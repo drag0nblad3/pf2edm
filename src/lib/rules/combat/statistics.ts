@@ -21,7 +21,7 @@ import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
 import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
-import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
+import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from '../integration/combatConditionProjection';
 import { effectiveConditions,conditionModifiers } from '../effects/conditions';
@@ -409,8 +409,7 @@ export function getEffectiveAttackBonus(
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
     if(volley&&dist<=Number(volley[1])&&!pointBlankActive(attacker,weapon))candidates.push({source:'Volley',type:'untyped',value:-2});
   }
-  const resolved=stackModifiers(candidates.map(m=>opts?.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0?
-    {...m,applicable:false,exclusionReason:'Circumstance penalties ignored'}:m));
+  const resolved=stackModifiers(candidates,circumstancePenaltyAdjustments(opts?.ignoreCircumstancePenalties));
   const breakdown=[`Base +${weapon.attackBonus}`,...resolved.trace.filter(t=>t.applied).map(({modifier:m})=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
   return {bonus:weapon.attackBonus+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace};
 }
