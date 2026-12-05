@@ -1,3 +1,4 @@
+import {projectOwnedItemAlterations} from '../src/lib/rules/core/ownedItemAlterations';
 import assert from 'node:assert/strict';
 import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
 import {projectOwnedActorPreparation,projectedOrdinaryVision,projectedDexterityContribution,projectedCreatureTraitOptions} from '../src/lib/rules/core/ownedActorPreparation';
@@ -12,6 +13,31 @@ import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
 /** Synthetic source rows exercise actual native consumers without authorizing
  * any published content or persisting a projected actor. */
 export function runFoundryActorPreparationCases(sheets){
+ // Independent source and target physical requirements, evaluated afresh.
+ {
+  const ownerId='physical:owner',source={id:'fixture:equipment',name:'Fixture',kind:'item',origin:'fixture'},revision='fixture';
+  const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:equipment',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+  const weapon=(id,state)=>({ownerId,itemId:id,type:'weapon',provenance:'fresh-native',values:{'range-increment':30},physicalState:state});
+  const held={equipped:true,invested:false,handsHeld:1},stowed={equipped:false,invested:false,handsHeld:0};
+  const sourceItem=weapon('physical:source',held),target=weapon('physical:target',held),sibling=weapon('physical:sibling',stowed);
+  const items=[sourceItem,target,sibling];
+  const row={occurrence:{source,revision,path:'system.rules.0'},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:source',kind:'equipment',itemInstanceId:sourceItem.itemId,activation:'active'}},target:{ownerId,itemId:target.itemId,type:'weapon'},ownership:'disjoint',property:'range-increment',mode:'add',value:10,priority:20,order:0,physicalRequirements:{source:'held',target:'equipped'}};
+  const project=(inventory=items,r=row)=>projectOwnedItemAlterations(ownerId,inventory,[r],i=>({...scope,itemInstanceId:i.itemId}));
+  const good=project();assert.deepEqual(good.issues,[]);assert.deepEqual(good.items.map(i=>i.values['range-increment']),[30,40,30]);
+  for(const inventory of [[{...sourceItem,physicalState:stowed},target,sibling],[sourceItem,{...target,physicalState:stowed},sibling]]){
+   const result=project(inventory);assert.deepEqual(result.issues,[]);assert.equal(result.trace.length,0);assert.deepEqual(result.items,inventory);
+  }
+  const invested={...sourceItem,physicalState:{...held,invested:true}};
+  assert.equal(project([invested,target,sibling],{...row,physicalRequirements:{source:'invested'}}).trace.length,1);
+  assert.equal(project(items,{...row,physicalRequirements:{source:'invested'}}).trace.length,0);
+  assert.equal(project(items,{...row,physicalRequirements:{sameItem:true}}).trace.length,0);
+  assert.equal(project(items,{...row,target:{...row.target,itemId:sourceItem.itemId},physicalRequirements:{sameItem:true}}).items[0].values['range-increment'],40);
+  for(const inventory of [[{...sourceItem,physicalState:undefined},target,sibling],[target,sibling],[sourceItem,{...target,physicalState:undefined},sibling],[{...sourceItem,physicalState:{...stowed,handsHeld:1}},target,sibling]]){
+   const result=project(inventory);assert.ok(result.issues.length);assert.deepEqual(result.items,inventory);assert.deepEqual(result.trace,[]);
+  }
+  assert.deepEqual(items.map(i=>i.values['range-increment']),[30,30,30]);
+ }
+
  // ActorTraits: exact native membership, ordered add/remove, and restoration.
  {
   const source={id:'fixture:traits',name:'Fixture',kind:'feat',origin:'fixture'},revision='fixture',ownerId='fixture:trait-owner';
