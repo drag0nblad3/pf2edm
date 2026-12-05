@@ -25,6 +25,7 @@ export type ConditionName =
   | 'Blessed'
   | 'Courageous'
   | 'Song of Strength'
+  | 'Uplifting Overture'
   | 'Sure Strike'
   | 'Panache'
   | 'Raging'
@@ -97,6 +98,8 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Martial Performance extends each composition casting at most once. */
   compositionExtended?: true;
+  /** The specific skill chosen for Uplifting Overture's prepared Aid. */
+  aidSkill?: SkillKey;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */

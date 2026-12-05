@@ -217,3 +217,16 @@ assert.equal(planLoremasterEtude({...etudeActor,compositionUsedThisTurn:true},et
 const fortuneDice=[3,17];
 assert.equal(rollSecretCheck(5,20,true,()=>fortuneDice.shift()!).natural,17);
 assert.equal(fortuneDice.length,0);
+
+import { overtureForSkill, overtureAidDegree } from '../src/lib/rules/integration/bardComposition';
+const overtureCaster={...warriorActor,conditions:applyBardCompositionCondition([],'warrior',{name:'Uplifting Overture',durationRounds:1,aidSkill:'athletics',affectedIds:['warrior-ally']})};
+assert.ok(overtureForSkill(overtureCaster,'warrior-ally','athletics'));
+assert.equal(overtureForSkill(overtureCaster,'warrior-ally','deception'),undefined);
+assert.equal(overtureForSkill(overtureCaster,'enemy','athletics'),undefined);
+assert.equal(overtureForSkill(overtureCaster,'warrior-ally'),undefined);
+assert.equal(overtureAidDegree('failure',2),'success');
+assert.equal(overtureAidDegree('criticalFailure',2),'criticalFailure');
+assert.equal(overtureAidDegree('criticalFailure',8),'criticalSuccess');
+assert.equal(extendMartialPerformance([overtureCaster,foe],'warrior','enemy',4)[0].conditions[0].durationRounds,1);
+const overtureMaestro=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Maestro Muse',selectedFeats:['Uplifting Overture']});
+assert.equal(buildCastOptions(overtureMaestro).find(o=>o.spell.name==='Uplifting Overture')?.kind,'cantrip');

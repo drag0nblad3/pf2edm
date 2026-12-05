@@ -218,6 +218,9 @@ export function resolveSpellEntry(
   if (norm === 'ki strike') {
     return { ...base, actions: 1, targetType: 'utility', rangeFt: 0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Make a Strike or Flurry of Blows as part of this focus spell; adjudicate its chosen damage type.' };
   }
+  if (norm === 'uplifting overture') {
+    return {...base,traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'],actions:1,targetType:'singleAlly',rangeFt:60,description:'Prepare Aid for one ally on one selected skill. The reaction may use Performance; failure becomes success.'};
+  }
   if (norm === 'lingering composition') {
     return {...base,traits:['bard','concentrate','focus','spellshape'],actions:'free',targetType:'utility',rangeFt:0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Free spellshape: extend the next one-round composition cantrip with a Performance check. Use the combined composition action on a supported cantrip.'};
   }
