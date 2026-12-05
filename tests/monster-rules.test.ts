@@ -1048,11 +1048,11 @@ console.log('Sedacthy Scout and Speaker archive-only Jaws, bleed, immunity, AI, 
 
 import {giantRatRootId,giantMorayRootId,hasReviewedPackScent} from '../src/lib/rules/integration/packAnimals';
 import {reviewedGrabWeapon,monsterGrabRequest,monsterGrabIssue,chooseGrabRenewal} from '../src/lib/rules/integration/monsterGrab';
-for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C716BDIWeqDrLI'],[giantMorayRootId,'QUcIjJglRfQBcSRB'],['pathfinder-monster-core-2:vYpuSMLX0yQSDyFn','XUM2GwLpvy7pxzQZ'],['pathfinder-monster-core-2:QAa0xdLT9cBxw2zh','YLkCTcdR9HdGTGIc']] as const){
+for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C716BDIWeqDrLI'],[giantMorayRootId,'QUcIjJglRfQBcSRB'],['pathfinder-monster-core-2:vYpuSMLX0yQSDyFn','XUM2GwLpvy7pxzQZ'],['pathfinder-monster-core-2:QAa0xdLT9cBxw2zh','YLkCTcdR9HdGTGIc'],['pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm','dwi92HM5kiYhFz8W'],['pathfinder-monster-core:AFWmiIBJ7ypgydQD','16mvgME2H3Zp8aMW']] as const){
  const fight={...packEncounter,enemies:[instantiateCreature({compendiumId:parent,id:'grabber',spawnX:1,spawnY:1})]};
  const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
  const w=actor.weapons.find(w=>w.id===weaponId)!;
- const prey:Combatant={...guardTarget,id:'grab-prey',x:actor.size==='Large'?3:2,y:1,zFt:0,size:'Medium',currentHp:100,maxHp:100,conditions:[],reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0}};
+ const prey:Combatant={...guardTarget,id:'grab-prey',x:actor.size==='Large'?3:2,y:1,zFt:0,size:'Medium',currentHp:100,maxHp:100,conditions:weaponId==='16mvgME2H3Zp8aMW'?[{name:'Prone'}]:[],reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0}};
  const g={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:actor.id}};
  assert.ok(reviewedGrabWeapon(actor,w));assert.equal(reviewedGrabWeapon({...actor,monsterSaveRoot:undefined},w),false);
  assert.ok(monsterGrabIssue([actor,prey],actor.id,prey.id,g.strike));
@@ -1074,6 +1074,12 @@ for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C
  assert.equal(renewal.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained')?.durationRounds,2);
  assert.equal(renewal.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,0);
  assert.ok(monsterGrabIssue(next.map(c=>c.id===prey.id?{...c,x:7}:c),actor.id,prey.id,g.strike));
+ const unrelated={name:'Grabbed' as const,sourceId:'other-holder',expiresOnId:'other-holder',expiresAt:'end' as const,durationRounds:2};
+ const heldState=renewal.snapshot.state.map(c=>c.id===prey.id?{...c,conditions:[...c.conditions,unrelated]}:c);
+ const killed=applyCombatDamage(heldState,{targetId:actor.id,rawDamage:1000,damageType:'force',extra:{attackerId:prey.id}},prey.id,()=>1).state;
+ assert.ok(killed.find(c=>c.id===actor.id)?.defeated);
+ assert.ok(!killed.find(c=>c.id===prey.id)?.conditions.some(c=>c.sourceId===actor.id&&(c.name==='Grabbed'||c.name==='Restrained')));
+ assert.ok(killed.find(c=>c.id===prey.id)?.conditions.some(c=>c.sourceId==='other-holder'));
 }
 for(const parent of [giantRatRootId,giantMorayRootId]){
  const fight={...packEncounter,ambientLight:'dark' as const,enemies:[instantiateCreature({compendiumId:parent,id:'scent-test',spawnX:1,spawnY:1})]};

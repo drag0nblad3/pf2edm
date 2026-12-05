@@ -16,6 +16,8 @@ const source={id:MONSTER_GRAB,kind:'creature' as const,name:'Grab'};
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 // Pinned ORC actor and exact melee occurrences, not arbitrary "grab" labels.
 const profiles={
+ dwi92HM5kiYhFz8W:{parent:'pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm',name:'Fist',reach:5,attack:16,dice:1,die:8,bonus:10,type:'bludgeoning',traits:['agile','unarmed']},
+ '16mvgME2H3Zp8aMW':{parent:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',name:'Jaws',reach:10,attack:12,dice:1,die:10,bonus:5,type:'piercing',traits:['reach-10','unarmed']},
  YLkCTcdR9HdGTGIc:{parent:'pathfinder-monster-core-2:QAa0xdLT9cBxw2zh',name:'Jaws',reach:5,attack:13,dice:2,die:6,bonus:7,type:'bludgeoning',traits:['unarmed']},
  B9C716BDIWeqDrLI:{parent:'pathfinder-monster-core:H7z7VHzlHlEFev1r',name:'Jaws',reach:5,attack:11,dice:1,die:12,bonus:7,type:'piercing',traits:['unarmed']},
  QUcIjJglRfQBcSRB:{parent:'pathfinder-monster-core:WamGnH8v0QHz8NFr',name:'Jaws',reach:10,attack:15,dice:2,die:6,bonus:8,type:'piercing',traits:['reach-10','unarmed']},
@@ -28,10 +30,17 @@ export function reviewedGrabWeapon(a:Combatant,w:WeaponAttack):boolean{
  const p=profiles[w.id as keyof typeof profiles],r=a.monsterSaveRoot,delta=w.attackBonus-p.attack;
  return a.side==='enemy'&&r?.parentId===p.parent&&r.revision===revision&&r.actorId===a.id&&r.placementId===a.sourceEnemyId&&!!r.placementId&&
  a.abilities?.filter(v=>v.name==='Grab').length===1&&a.abilities.some(v=>v.name==='Grab'&&v.type==='manual'&&v.actions===1&&v.traits?.length===0&&v.description==='Published rule (manual unless separately automated): [Reference: Grab]')&&
- a.weapons.filter(v=>v.id===w.id).length===1&&w.name===p.name&&!w.isRanged&&w.reachFt===p.reach&&w.reload===0&&[-2,0,2].includes(delta)&&w.damageBonus===p.bonus+delta&&w.damageDice===p.dice&&w.damageDie===p.die&&w.damageType===p.type&&w.traits.length===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&w.attackEffects?.length===1&&w.attackEffects[0]==='grab'&&!w.propertyRunes.length&&w.damageComponents?.length===1&&w.damageComponents[0].formula===p.dice+'d'+p.die+'+'+p.bonus&&w.damageComponents[0].type===p.type&&!w.damageComponents[0].category;
+ a.weapons.filter(v=>v.id===w.id).length===1&&w.name===p.name&&!w.isRanged&&w.reachFt===p.reach&&w.reload===0&&[-2,0,2].includes(delta)&&w.damageBonus===p.bonus+delta&&w.damageDice===p.dice&&w.damageDie===p.die&&w.damageType===p.type&&w.traits.length===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&(w.id==='16mvgME2H3Zp8aMW'?w.attackEffects?.length===2&&w.attackEffects.includes('grab')&&w.attackEffects.includes('knockdown'):w.attackEffects?.length===1&&w.attackEffects[0]==='grab')&&!w.propertyRunes.length&&w.damageComponents?.length===1&&w.damageComponents[0].formula===p.dice+'d'+p.die+'+'+p.bonus&&w.damageComponents[0].type===p.type&&!w.damageComponents[0].category;
 }
 const held=(c:Combatant)=>c.conditions.filter(v=>v.name==='Grabbed'||v.name==='Restrained');
 const ownHold=(a:Combatant,t:Combatant)=>held(t).find(v=>v.sourceId===a.id);
+/** Incapacitated/dead reviewed holders cannot maintain their grip. Only
+ * remove conditions with the exact acquired holder's ID and hold clock. */
+export function releaseDefeatedMonsterHolds(state:Combatant[]):Combatant[]{
+ const sources=new Set(state.filter(a=>(a.defeated||a.currentHp<=0)&&a.weapons.some(w=>reviewedGrabWeapon(a,w))).map(a=>a.id));
+ if(!sources.size)return state;
+ return state.map(t=>{const conditions=t.conditions.filter(c=>!((c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId&&sources.has(c.sourceId)&&c.expiresOnId===c.sourceId&&c.expiresAt==='end'&&[1,2].includes(c.durationRounds??0)));return conditions.length===t.conditions.length?t:{...t,conditions};});
+}
 function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
  if(!a||!t||a.id!==g.turnOwnerId||a.side!=='enemy'||t.side==='enemy'||cannotAct(a)||t.defeated||t.currentHp<=0||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(a,{id:'grapple',traits:['attack']}).length||!Number.isFinite(a.skills.athletics))return;
