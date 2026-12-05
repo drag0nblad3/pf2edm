@@ -215,6 +215,8 @@ export interface EnemyAbility {
   /** The same user cannot target this creature with this ability again this encounter. */
   oncePerTargetPerEncounter?: boolean;
   name: string;
+  /** Published or explicitly authored ability rule identity, independent of display name. */
+  ruleSlug?: string;
   /** Exact archived passive save-rule source, only on verified compendium abilities. */
   publishedSaveSourceId?: string;
   /** Traits of this ability, not the creature or its damage. Undefined means unknown. */
