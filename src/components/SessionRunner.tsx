@@ -72,6 +72,7 @@ import {
   treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
 import { battleMedicineEncounterRounds, settleBattleMedicineClock } from '../lib/restTracking';
+import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
 import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
@@ -1677,6 +1678,10 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               const bestCrafter = [...party]
                 .filter((a) => (a.skills?.crafting?.profRank ?? 0) >= 2)
                 .sort((a, b) => (b.skills?.crafting?.modifier ?? 0) - (a.skills?.crafting?.modifier ?? 0))[0];
+              const quickCrafter=[...party].filter(a=>repairMinutes(a)===1)
+                .sort((a,b)=>(b.skills?.crafting?.modifier??0)-(a.skills?.crafting?.modifier??0))[0];
+              const assuranceCrafter=[...party].filter(a=>repairAssurance(a)!==undefined)
+                .sort((a,b)=>(repairAssurance(b)??0)-(repairAssurance(a)??0)||repairMinutes(a)-repairMinutes(b))[0];
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
@@ -1744,14 +1749,26 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                       {shieldHp <= (pc.shield.brokenThreshold ?? Math.floor(pc.shield.maxHp / 2)) ? ' (broken)' : ''}
                     </div>
                   )}
-                  {pc.shield && shieldHp < pc.shield.maxHp && bestCrafter && (
+                  {pc.shield && shieldHp>0 && shieldHp < pc.shield.maxHp && bestCrafter && (
                     <button
                       type="button"
                       disabled={!shortRestCheck.allowed}
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(bestCrafter.skills?.crafting?.modifier ?? 0)}, 10 min)
+                      Repair shield ({bestCrafter.name} {formatMod(bestCrafter.skills?.crafting?.modifier ?? 0)}, {repairMinutes(bestCrafter)} min)
+                    </button>
+                  )}
+                  {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && quickCrafter && quickCrafter.id!==bestCrafter?.id && (
+                    <button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairShield(quickCrafter,pc)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium disabled:opacity-45">
+                      Quick Repair ({quickCrafter.name}, 1 min)
+                    </button>
+                  )}
+                  {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && assuranceCrafter && (
+                    <button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairShield(assuranceCrafter,pc,true)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium disabled:opacity-45">
+                      Repair Assurance ({assuranceCrafter.name}, fixed {repairAssurance(assuranceCrafter)}, {repairMinutes(assuranceCrafter)} min)
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && (
