@@ -158,3 +158,9 @@ test('committed database generation and explicit offline full scope differ',()=>
   assert.throws(()=>buildDatabases(archive,defaultOutput.output,{full:true,check:true}),/Stale database/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('embedded rules use root cohort eligibility and canonical candidate phases',()=>{
+ const documents=[{id:'r',parentId:null,low:false,occurrenceIds:[],blockers:[]},{id:'c',parentId:'r',low:true,occurrenceIds:['c/rule:0'],blockers:[]}];
+ const i=buildCapabilityInventory(documents,[{id:'c/rule:0',sourceId:'c',key:'FastHealing',raw:{key:'FastHealing',value:5},stages:{translation:'blocked'}}]);
+ assert.equal(i.families[0].lowRoots,0);assert.equal(i.families[0].phaseCandidate,'turn-start');
+});

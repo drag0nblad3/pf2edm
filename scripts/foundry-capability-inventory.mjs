@@ -11,9 +11,9 @@ const links=new Map([
  ['RollTwice',['before-roll','check.fortune-misfortune']],
  ['SubstituteRoll',['before-roll','check.roll','check.fortune-misfortune']],
  ['MultipleAttackPenalty',['before-roll','attack.map']],
- ['Aura',['turn-expiration','effect.aura','effect.duration']],
+ ['Aura',['before-action','effect.aura','effect.duration']],
  ['TempHP',['after-resolution','damage.temporary-hp']],
- ['FastHealing',['turn-expiration','vitality.healing']],
+ ['FastHealing',['turn-start','vitality.healing']],
  ['LoseHitPoints',['after-resolution','vitality.damage']],
  ['Resistance',['damage-mitigation','damage.iwr']],
  ['Weakness',['damage-mitigation','damage.iwr']],
@@ -87,7 +87,7 @@ export function buildCapabilityInventory(documents,occurrences,concepts=JSON.par
   const doc=docs.get(row.sourceId),root=rootOf(row.sourceId);
   if(!doc.occurrenceIds?.includes(row.id))throw Error('Unowned capability occurrence '+row.id);
   const f=get(families,row.key,()=>({key:row.key,occurrences:0,disabled:0,malformed:0,loweredReview:0,roots:new Set(),lowRoots:new Set(),fields:new Map(),combinations:new Map()}));
-  f.occurrences++;f.roots.add(root.id);if(doc.low)f.lowRoots.add(root.id);
+  f.occurrences++;f.roots.add(root.id);if(root.low)f.lowRoots.add(root.id);
   f.disabled+=Number(row.stages.translation==='disabled');
   f.malformed+=Number(row.syntax?.code==='malformed-rule');
   f.loweredReview+=Number(row.reviewOperation?.status==='lowered-review');
