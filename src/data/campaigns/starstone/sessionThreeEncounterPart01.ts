@@ -303,8 +303,8 @@ function buildSmugglerPierFlipMatTiles(): GridTile[] {
 }
 
 /**
- * Encounter 1 (Pre-Heist Sabotage Raid — Optional Moderate Solo Mini-Boss, 80 XP for Level 3 PCs):
- * Clockwork Quarter Pyrite Foundry Raid (1x L5 Alkenstar Prototype Stalker Automaton [80] = 80 XP).
+ * Encounter 1 (Pre-Heist Sabotage Raid — Optional Moderate Duo, 80 XP for Level 3 PCs):
+ * Clockwork Quarter Pyrite Foundry Raid (1x L4 Weak Alkenstar Prototype Stalker Automaton [60] + 1x L1 Foundry Slag Earth Scamp [20] = 80 XP).
  */
 export const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-foundry-raid',
@@ -313,7 +313,7 @@ export const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'Hissing copper pipes vent acrid green vapor over a workshop inlaid with spinning brass gears. Beneath the roar of the brick furnace, a solo Alkenstar Prototype Stalker Automaton uncoils from the elevated catwalk gantry—blades sparking blue as it hunts intruders through the foundry floor!',
+    'Hissing copper pipes vent acrid green vapor over a workshop inlaid with spinning brass gears. Beneath the roar of the brick furnace, an Alkenstar Prototype Stalker Automaton uncoils from the catwalk gantry while a bound slag earth scamp darts out of the pyrite crucible—both surging across the foundry floor to seal the workshop!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -360,7 +360,8 @@ export const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-monster-core-2:DPPATAIrZ7rJJtJG',id:'s3-clockwork-stalker-boss',name:'Alkenstar Prototype Stalker Automaton',spawnX:12,spawnY:16,portraitUrl:FULLBODY_TOKEN_ASSETS.clockworkEnforcer,tokenColor:'#B87333',falseRecallFact:'Alkenstar stalker automatons are slow brutes incapable of leaping or striking silently.'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core-2:DPPATAIrZ7rJJtJG',id:'s3-clockwork-stalker-boss',name:'Alkenstar Prototype Stalker Automaton',template:'weak',spawnX:12,spawnY:16,portraitUrl:FULLBODY_TOKEN_ASSETS.stalkerAutomaton,tokenColor:'#B87333',falseRecallFact:'Alkenstar stalker automatons are slow brutes incapable of leaping or striking silently.'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:4n0nhynklrs2iHUJ',id:'s3-foundry-earth-scamp',name:'Foundry Slag Earth Scamp',spawnX:15,spawnY:15,portraitUrl:FULLBODY_TOKEN_ASSETS.earthScamp,tokenColor:'#8B6B4A',falseRecallFact:'Earth scamps are fragile constructs that shatter immediately if struck by bludgeoning weapons.'}),
   ],
 };
 
@@ -450,10 +451,10 @@ export const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'s3-pier-enforcer-captain',name:'Aspis Pier Watch-Bosun',spawnX:11,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#9E3D32'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s3-pier-guard-1',name:'Aspis Wharf Watchman',spawnX:10,spawnY:22,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisAgent,tokenColor:'#5B6E8C'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:sC4B1pjGrKFXhjOQ',id:'s3-pier-deckhand-1',name:'Smuggler’s Grindylow Lookout',spawnX:5,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.alghollthuMaster,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-2',name:'Smuggler Skiff Hand (East)',spawnX:17,spawnY:19,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'s3-pier-enforcer-captain',name:'Aspis Pier Watch-Bosun',spawnX:11,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.pierWatchBosun,tokenColor:'#9E3D32'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s3-pier-guard-1',name:'Aspis Wharf Watchman',spawnX:10,spawnY:22,portraitUrl:FULLBODY_TOKEN_ASSETS.wharfWatchman,tokenColor:'#5B6E8C'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:sC4B1pjGrKFXhjOQ',id:'s3-pier-deckhand-1',name:'Smuggler’s Grindylow Lookout',spawnX:5,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.grindylowLookout,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-2',name:'Smuggler Skiff Hand (East)',spawnX:17,spawnY:19,portraitUrl:FULLBODY_TOKEN_ASSETS.smugglerSkiffHand,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
   ],
 };
 

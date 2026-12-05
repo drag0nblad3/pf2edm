@@ -29,11 +29,11 @@ const RAW_BONDED_YARD_ENCOUNTER: CombatEncounterData = {
   pcSpawns: [{x:7,y:13},{x:8,y:13},{x:9,y:13},{x:10,y:13}],
   lootDrops: [{name:'Bonded-yard cashbox (12 gp)',gpValue:12,description:'Unclaimed Consortium payroll, inventoried for the Lodge.'}],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s3-bonded-sergeant',name:'Bonded-Yard Watch Sergeant',spawnX:9,spawnY:4,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisAgent,tokenColor:'#6D4C9E'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core-2:5YmEdbkqk1IYWL7B',id:'s3-bonded-crew-1',name:'Bonded-Yard Earth Wisp',spawnX:5,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.arcaneElemental,tokenColor:'#4E8A57'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-bonded-crew-2',name:'Bonded-Yard Cargo Guard (NE)',spawnX:12,spawnY:5,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#4E8A57'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-bonded-crew-3',name:'Bonded-Yard Cargo Guard (West)',spawnX:6,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#4E8A57'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-bonded-crew-4',name:'Bonded-Yard Cargo Guard (East)',spawnX:11,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#4E8A57'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s3-bonded-sergeant',name:'Bonded-Yard Watch Sergeant',spawnX:9,spawnY:4,portraitUrl:FULLBODY_TOKEN_ASSETS.bondedWatchSergeant,tokenColor:'#6D4C9E'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core-2:5YmEdbkqk1IYWL7B',id:'s3-bonded-crew-1',name:'Bonded-Yard Earth Wisp',spawnX:5,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.earthWisp,tokenColor:'#4E8A57'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-bonded-crew-2',name:'Bonded-Yard Cargo Guard (NE)',spawnX:12,spawnY:5,portraitUrl:FULLBODY_TOKEN_ASSETS.bondedCargoGuard,tokenColor:'#4E8A57'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-bonded-crew-3',name:'Bonded-Yard Cargo Guard (West)',spawnX:6,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.bondedCargoGuard,tokenColor:'#4E8A57'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-bonded-crew-4',name:'Bonded-Yard Cargo Guard (East)',spawnX:11,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.bondedCargoGuard,tokenColor:'#4E8A57'}),
   ],
 };
 export const BONDED_YARD_ENCOUNTER = prepareEncounterTokens(RAW_BONDED_YARD_ENCOUNTER).encounter;

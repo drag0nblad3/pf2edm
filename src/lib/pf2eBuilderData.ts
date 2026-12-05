@@ -41,7 +41,7 @@ import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wiza
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
 import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -621,6 +621,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // training contributes an extra free choice in the same native budget.
   // The witch patron skill is part of builderLockedSkills.
   const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats);
+  for(const grant of ancestryFeatBonusGrants(feats,training.fallbackFeats)){
+    const key=canonicalFeatName(grant.name);
+    if(seen.has(key))continue;
+    seen.add(key);
+    const classified=classifyImportedFeat(grant.name,grant.category,1,grant.extra);
+    feats.push({...classified,slot:`${grant.sourceFeat} grant`});
+  }
   const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
   const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
   // Keep the exact chosen skill for later Skilled Human progression.

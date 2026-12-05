@@ -7,6 +7,7 @@ import {
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import azlantiSanctumMap from '../../../assets/images/azlanti_sanctum_battlemap_1796123077619.jpg';
+import { FULLBODY_TOKEN_ASSETS } from '../../tokenAssets';
 import { buildSanctumFlipMatTiles } from './sessionOneEncounterPart03';
 
 const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
@@ -126,6 +127,7 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
       spawnX: 18,
       spawnY: 9,
       spawnElevationFt: 0,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.sanctumRearguard,
       tokenColor: '#A14646',
     },
     {

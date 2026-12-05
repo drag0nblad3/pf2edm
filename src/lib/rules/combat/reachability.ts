@@ -2,7 +2,7 @@ import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { stanceSpeedModifierFt } from '../../earlyClassFeatures';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
-import { ancestrySpeedPenalties } from '../../ancestryFeatEffects';
+import { ancestrySpeedPenalties, ignoresAncestryTerrain, verySneakyMaxDistance } from '../../ancestryFeatEffects';
 import { adjustedSpeed } from '../effects/movement';
 import { panacheSpeedBonus } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
@@ -85,7 +85,7 @@ export function computeReachableCells(
   const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const baseSpeed = customSpeedFt ?? actor.speedFt;
-  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,
+  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
     customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
@@ -98,7 +98,9 @@ export function computeReachableCells(
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
       ? 5
-      : mode === 'climb' || mode === 'sneak'
+      : mode === 'sneak'
+      ? verySneakyMaxDistance(actor,speed)
+      : mode === 'climb'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
 
@@ -175,7 +177,7 @@ export function computeReachableCells(
         if (tiles.some(t=>t?.terrain==='greater_difficult')) {
           if (mode === 'step') continue;
           moveCost += 10;
-        } else if (tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t))||t?.terrain==='water') || blind) {
+        } else if (tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t))||t?.terrain==='water') || blind) {
           if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0){
             ruggedUsed=true;
           }else{

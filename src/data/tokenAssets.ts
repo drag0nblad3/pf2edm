@@ -69,6 +69,46 @@ import tokenHalflingSmugglerFullbody from '../assets/images/token_halfling_smugg
 import tokenMistStalkerFullbody from '../assets/images/token_mist_stalker_1796436637681.jpg';
 import tokenSeaDevilSpeakerFullbody from '../assets/images/token_sea_devil_speaker_1796436637597.jpg';
 import tokenKholoScavengerFullbody from '../assets/images/token_kholo_scavenger_1796436636651.jpg';
+import tokenIronHookVornFullbody from '../assets/images/token_iron_hook_vorn_1796438403295.jpg';
+import tokenArchivistVaelenFullbody from '../assets/images/token_archivist_vaelen_1796438405906.jpg';
+import tokenDiobelCutthroatFullbody from '../assets/images/token_diobel_cutthroat_1796438406213.jpg';
+import tokenSeleneVarrFullbody from '../assets/images/token_selene_varr_1796438407135.jpg';
+import tokenClockworkGolemFullbody from '../assets/images/token_clockwork_golem_1796438409076.jpg';
+import tokenAlphaSiegeHoundFullbody from '../assets/images/token_alpha_siege_hound_1796438409126.jpg';
+import tokenSmugglerSkiffHandFullbody from '../assets/images/token_smuggler_skiff_hand_1796438728605.jpg';
+import tokenBondedCargoGuardFullbody from '../assets/images/token_bonded_cargo_guard_1796438731084.jpg';
+import tokenBarnacleDeckhandFullbody from '../assets/images/token_barnacle_deckhand_1796438730966.jpg';
+import tokenPierWatchBosunFullbody from '../assets/images/token_pier_watch_bosun_1796438734141.jpg';
+import tokenStalkerAutomatonFullbody from '../assets/images/token_stalker_automaton_1796438736588.jpg';
+import tokenAzlantiClockworkSoldierFullbody from '../assets/images/token_azlanti_clockwork_soldier_1796438736752.jpg';
+import tokenTransferCaptainFullbody from '../assets/images/token_transfer_captain_1796438910733.jpg';
+import tokenLedgerArcanistFullbody from '../assets/images/token_ledger_arcanist_1796438911785.jpg';
+import tokenVaultClockworkWardenFullbody from '../assets/images/token_vault_clockwork_warden_1796438913843.jpg';
+import tokenBonekeepLookoutFullbody from '../assets/images/token_bonekeep_lookout_1796438913761.jpg';
+import tokenSluiceSurgeElementalFullbody from '../assets/images/token_sluice_surge_elemental_1796438916395.jpg';
+import tokenBondedWatchSergeantFullbody from '../assets/images/token_bonded_watch_sergeant_1796438917166.jpg';
+import tokenSanctumRearguardFullbody from '../assets/images/token_sanctum_rearguard_1796439217132.jpg';
+import tokenWharfWatchmanFullbody from '../assets/images/token_wharf_watchman_1796439217492.jpg';
+import tokenStreetSpotterLeadFullbody from '../assets/images/token_street_spotter_lead_1796439220232.jpg';
+import tokenAlleyLanternRunnerFullbody from '../assets/images/token_alley_lantern_runner_1796439220548.jpg';
+import tokenCairnlandsSpotterFullbody from '../assets/images/token_cairnlands_spotter_1796439221828.jpg';
+import tokenPrecipiceAlleyLookoutFullbody from '../assets/images/token_precipice_alley_lookout_1796439221535.jpg';
+import tokenCairnlandsPackWolfFullbody from '../assets/images/token_cairnlands_pack_wolf_1796477660052.jpg';
+import tokenAlphaRidgeWolfFullbody from '../assets/images/token_alpha_ridge_wolf_1796477662791.jpg';
+import tokenTransferHouseLookoutFullbody from '../assets/images/token_transfer_house_lookout_1796477661525.jpg';
+import tokenSewerMitflitFullbody from '../assets/images/token_sewer_mitflit_1796483637001.jpg';
+import tokenGrindylowLookoutFullbody from '../assets/images/token_grindylow_lookout_1796483640359.jpg';
+import tokenEarthWispFullbody from '../assets/images/token_earth_wisp_1796483639550.jpg';
+import tokenCoralDragonFullbody from '../assets/images/token_coral_dragon_1796483641730.jpg';
+import tokenAdamantineDragonFullbody from '../assets/images/token_adamantine_dragon_1796483643404.jpg';
+import tokenMagmaScorpionFullbody from '../assets/images/token_magma_scorpion_1796483641039.jpg';
+import tokenHoundTindalosFullbody from '../assets/images/token_hound_tindalos_1796483839881.jpg';
+import tokenViaductChimeraFullbody from '../assets/images/token_viaduct_chimera_1796483840519.jpg';
+import tokenSunlitHellcatFullbody from '../assets/images/token_sunlit_hellcat_1796483842844.jpg';
+import tokenDweomercatFullbody from '../assets/images/token_dweomercat_1796483844135.jpg';
+import tokenSootGargoyleFullbody from '../assets/images/token_soot_gargoyle_1796483845479.jpg';
+import tokenCitadelNightgauntFullbody from '../assets/images/token_citadel_nightgaunt_1796483847232.jpg';
+import tokenEarthScampFullbody from '../assets/images/token_earth_scamp_1796484546448.jpg';
 
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
@@ -154,6 +194,12 @@ import customsLockupMap from '../assets/images/customs_lockup_battlemap_17964331
 import signalCliffMap from '../assets/images/signal_cliff_battlemap_1796433105671.jpg';
 import highTideReefMap from '../assets/images/high_tide_reef_1796433108457.jpg';
 import sluiceGateGearworksMap from '../assets/images/sluice_gate_gearworks_1796433108220.jpg';
+import escadarSeawallLockMap from '../assets/images/escadar_seawall_lock_1796479959073.jpg';
+import escadarSeaCisternMap from '../assets/images/escadar_sea_cistern_1796479959682.jpg';
+import escadarCliffSeacaveMap from '../assets/images/escadar_cliff_seacave_1796479960845.jpg';
+import alkenstarSlagFlumeMap from '../assets/images/alkenstar_slag_flume_1796479963152.jpg';
+import alkenstarSlagBridgeMap from '../assets/images/alkenstar_slag_bridge_1796479965432.jpg';
+import alkenstarCrucibleOverlookMap from '../assets/images/alkenstar_crucible_overlook_1796479964344.jpg';
 
 export const FULLBODY_TOKEN_ASSETS = {
   // All 14 Iconic Pregens
@@ -228,6 +274,46 @@ export const FULLBODY_TOKEN_ASSETS = {
   mistStalker: tokenMistStalkerFullbody,
   seaDevilSpeaker: tokenSeaDevilSpeakerFullbody,
   kholoScavenger: tokenKholoScavengerFullbody,
+  ironHookVorn: tokenIronHookVornFullbody,
+  archivistVaelen: tokenArchivistVaelenFullbody,
+  diobelCutthroat: tokenDiobelCutthroatFullbody,
+  seleneVarr: tokenSeleneVarrFullbody,
+  clockworkGolem: tokenClockworkGolemFullbody,
+  alphaSiegeHound: tokenAlphaSiegeHoundFullbody,
+  smugglerSkiffHand: tokenSmugglerSkiffHandFullbody,
+  bondedCargoGuard: tokenBondedCargoGuardFullbody,
+  barnacleDeckhand: tokenBarnacleDeckhandFullbody,
+  pierWatchBosun: tokenPierWatchBosunFullbody,
+  stalkerAutomaton: tokenStalkerAutomatonFullbody,
+  azlantiClockworkSoldier: tokenAzlantiClockworkSoldierFullbody,
+  transferCaptain: tokenTransferCaptainFullbody,
+  ledgerArcanist: tokenLedgerArcanistFullbody,
+  vaultClockworkWarden: tokenVaultClockworkWardenFullbody,
+  bonekeepLookout: tokenBonekeepLookoutFullbody,
+  sluiceSurgeElemental: tokenSluiceSurgeElementalFullbody,
+  bondedWatchSergeant: tokenBondedWatchSergeantFullbody,
+  sanctumRearguard: tokenSanctumRearguardFullbody,
+  wharfWatchman: tokenWharfWatchmanFullbody,
+  streetSpotterLead: tokenStreetSpotterLeadFullbody,
+  alleyLanternRunner: tokenAlleyLanternRunnerFullbody,
+  cairnlandsSpotter: tokenCairnlandsSpotterFullbody,
+  precipiceAlleyLookout: tokenPrecipiceAlleyLookoutFullbody,
+  cairnlandsPackWolf: tokenCairnlandsPackWolfFullbody,
+  alphaRidgeWolf: tokenAlphaRidgeWolfFullbody,
+  transferHouseLookout: tokenTransferHouseLookoutFullbody,
+  sewerMitflit: tokenSewerMitflitFullbody,
+  grindylowLookout: tokenGrindylowLookoutFullbody,
+  earthWisp: tokenEarthWispFullbody,
+  coralDragon: tokenCoralDragonFullbody,
+  adamantineDragon: tokenAdamantineDragonFullbody,
+  magmaScorpion: tokenMagmaScorpionFullbody,
+  houndTindalos: tokenHoundTindalosFullbody,
+  viaductChimera: tokenViaductChimeraFullbody,
+  sunlitHellcat: tokenSunlitHellcatFullbody,
+  dweomercat: tokenDweomercatFullbody,
+  sootGargoyle: tokenSootGargoyleFullbody,
+  citadelNightgaunt: tokenCitadelNightgauntFullbody,
+  earthScamp: tokenEarthScampFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,
@@ -317,6 +403,12 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   signalCliffMap,
   highTideReefMap,
   sluiceGateGearworksMap,
+  escadarSeawallLockMap,
+  escadarSeaCisternMap,
+  escadarCliffSeacaveMap,
+  alkenstarSlagFlumeMap,
+  alkenstarSlagBridgeMap,
+  alkenstarCrucibleOverlookMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -409,6 +501,12 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('diobel_docks') || h.includes('oyster') || h.includes('diobel_harbor') || h.includes('wharf')) return diobelDocksMap;
   if (h.includes('diobel') || h.includes('cove') || h.includes('brig') || h.includes('smuggler')) return diobelCoveMap;
   if (h.includes('sluice_gate') || h.includes('gearworks') || h.includes('warden_solo')) return sluiceGateGearworksMap;
+  if (h.includes('seawall_lock') || h.includes('breakwater')) return escadarSeawallLockMap;
+  if (h.includes('sea_cistern') || h.includes('cistern')) return escadarSeaCisternMap;
+  if (h.includes('cliff_seacave') || h.includes('seacave')) return escadarCliffSeacaveMap;
+  if (h.includes('slag_flume') || h.includes('runoff_flume')) return alkenstarSlagFlumeMap;
+  if (h.includes('slag_bridge') || h.includes('viaduct')) return alkenstarSlagBridgeMap;
+  if (h.includes('crucible_overlook') || h.includes('crucible')) return alkenstarCrucibleOverlookMap;
   if (h.includes('aroden_vault') || h.includes('relay_vault') || h.includes('submerged_vault')) return arodenVaultMap;
   if (h.includes('aroden') || h.includes('beacon') || h.includes('arch') || h.includes('sunken_tower')) return arodenBeaconMap;
   if (h.includes('alkenstar_gala') || h.includes('gala') || h.includes('auction') || h.includes('bazaar') || h.includes('embassy') || h.includes('quantium')) {
@@ -660,6 +758,19 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('ysra') || hay.includes('inf-s4-ysra')) return npcTrackerYsra;
 
   // Distinct Encounter Enemies (most specific first)
+  if (hay.includes('mitflit')) return tokenSewerMitflitFullbody;
+  if (hay.includes('grindylow')) return tokenGrindylowLookoutFullbody;
+  if (hay.includes('earth scamp')) return tokenEarthScampFullbody;
+  if (hay.includes('earth wisp')) return tokenEarthWispFullbody;
+  if (hay.includes('coral dragon') || hay.includes('vaelorix')) return tokenCoralDragonFullbody;
+  if (hay.includes('adamantine dragon')) return tokenAdamantineDragonFullbody;
+  if (hay.includes('magma scorpion')) return tokenMagmaScorpionFullbody;
+  if (hay.includes('tindalos')) return tokenHoundTindalosFullbody;
+  if (hay.includes('chimera')) return tokenViaductChimeraFullbody;
+  if (hay.includes('hellcat') || hay.includes('bezikira')) return tokenSunlitHellcatFullbody;
+  if (hay.includes('dweomercat')) return tokenDweomercatFullbody;
+  if (hay.includes('gargoyle')) return tokenSootGargoyleFullbody;
+  if (hay.includes('nightgaunt')) return tokenCitadelNightgauntFullbody;
   if (
     hay.includes('dragon') ||
     hay.includes('wyrm') ||
@@ -730,6 +841,33 @@ export function resolveGeneratedTokenUrl(input: {
   ) {
     return tokenCabalOverseerFullbody;
   }
+  if (hay.includes('iron-hook') || hay.includes('iron hook') || hay.includes('vorn')) return tokenIronHookVornFullbody;
+  if (hay.includes('archivist vaelen') || hay.includes('lantern-bound')) return tokenArchivistVaelenFullbody;
+  if (hay.includes('selene varr') || hay.includes('tide-archivist') || hay.includes('azarketi tide tamer')) return tokenSeleneVarrFullbody;
+  if (hay.includes('diobel wharf cutthroat') || hay.includes('wharf cutthroat')) return tokenDiobelCutthroatFullbody;
+  if (hay.includes('clockwork golem') || hay.includes('sluice-gate warden') || hay.includes('aroden’s arch clockwork golem')) return tokenClockworkGolemFullbody;
+  if (hay.includes('alpha siege-hound') || hay.includes('alpha siege hound') || hay.includes('overclocked alpha')) return tokenAlphaSiegeHoundFullbody;
+  if (hay.includes('smuggler skiff hand') || hay.includes('skiff hand')) return tokenSmugglerSkiffHandFullbody;
+  if (hay.includes('bonded-yard cargo guard') || hay.includes('cargo guard')) return tokenBondedCargoGuardFullbody;
+  if (hay.includes('barnacle deckhand') || hay.includes('deckhand')) return tokenBarnacleDeckhandFullbody;
+  if (hay.includes('pier watch-bosun') || hay.includes('watch-bosun')) return tokenPierWatchBosunFullbody;
+  if (hay.includes('prototype stalker') || hay.includes('stalker automaton')) return tokenStalkerAutomatonFullbody;
+  if (hay.includes('azlanti clockwork soldier') || hay.includes('rewired azlanti')) return tokenAzlantiClockworkSoldierFullbody;
+  if (hay.includes('transfer captain')) return tokenTransferCaptainFullbody;
+  if (hay.includes('ledger arcanist')) return tokenLedgerArcanistFullbody;
+  if (hay.includes('vault clockwork warden')) return tokenVaultClockworkWardenFullbody;
+  if (hay.includes('bonekeep camp lookout') || hay.includes('bonekeep lookout')) return tokenBonekeepLookoutFullbody;
+  if (hay.includes('sluice-surge') || hay.includes('sluice surge') || hay.includes('ballast sluice')) return tokenSluiceSurgeElementalFullbody;
+  if (hay.includes('bonded-yard watch sergeant') || hay.includes('watch sergeant')) return tokenBondedWatchSergeantFullbody;
+  if (hay.includes('sanctum rearguard')) return tokenSanctumRearguardFullbody;
+  if (hay.includes('wharf watchman')) return tokenWharfWatchmanFullbody;
+  if (hay.includes('street-spotter lead') || hay.includes('street spotter')) return tokenStreetSpotterLeadFullbody;
+  if (hay.includes('alley lantern-runner') || hay.includes('lantern-runner') || hay.includes('lantern runner')) return tokenAlleyLanternRunnerFullbody;
+  if (hay.includes('cairnlands spotter')) return tokenCairnlandsSpotterFullbody;
+  if (hay.includes('precipice alley lookout')) return tokenPrecipiceAlleyLookoutFullbody;
+  if (hay.includes('alpha ridge wolf')) return tokenAlphaRidgeWolfFullbody;
+  if (hay.includes('cairnlands pack wolf') || hay.includes('pack wolf')) return tokenCairnlandsPackWolfFullbody;
+  if (hay.includes('transfer house lookout')) return tokenTransferHouseLookoutFullbody;
   if (hay.includes('korvyn') || hay.includes('overseer')) return tokenFactorKorvynFullbody;
   if (
     hay.includes('axiomite') ||

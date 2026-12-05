@@ -53,5 +53,14 @@ export function starstoneSessionNpcTies(campaign: CampaignState, sessionNumber: 
   if (sessionFlags.includes('s4_caravan_guild_ally') || sessionFlags.includes('s4_caravan_ambush_cleared')) {
     ties.push('Kortos Pilgrim Caravan Guild (Grateful)');
   }
+  if (sessionFlags.includes('s8_admiralty_tribunal') || sessionFlags.includes('s8_mole_named_kest')) {
+    ties.push('Escadar Naval Signal Corps (Friendly)');
+  }
+  if (sessionFlags.includes('s8_stella_fane_advance_warning') || sessionFlags.includes('s9_foundry_climax_won')) {
+    ties.push('Venture-Captain Stella Fane (Helpful)');
+  }
+  if (sessionFlags.includes('s9_bruga_dampener_funded') || sessionFlags.includes('s9_bruga_trust_earned')) {
+    ties.push('Master Artificer Bruga Flintgear (Helpful)');
+  }
   return ties;
 }

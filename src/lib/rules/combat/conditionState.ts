@@ -1,4 +1,5 @@
 import {availableHands} from '../../playerRules';
+import {graspingReachWeaponEligible} from '../../ancestryFeatEffects';
 import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
 import { wispUnseenFor } from '../integration/wispVisibility';
@@ -79,7 +80,10 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;
  const next=state.map(c=>{
    const conditions=c.conditions.filter(k=>conditionWithinSourceReach(c,k,state));
-   const nextActor=reconcileFighterStance(conditions.length===c.conditions.length?c:{...c,conditions});
+   const base=conditions.length===c.conditions.length?c:{...c,conditions};
+   const graspingValid=!base.graspingReachWeaponId||base.weapons.some(w=>w.id===base.graspingReachWeaponId&&graspingReachWeaponEligible(base,w));
+   const withReach=graspingValid?base:{...base,graspingReachWeaponId:undefined};
+   const nextActor=reconcileFighterStance(withReach);
    if(nextActor===c)return c;
    changed=true;return nextActor;
  });

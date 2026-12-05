@@ -116,7 +116,10 @@ export type ConditionName =
   | 'Familiar Luck Bonus'
   | 'Familiar Luck Penalty'
   | 'Familiar Flowing Script'
-  | 'Familiar Restored Spirit';
+  | 'Familiar Restored Spirit'
+  | 'Goblin Song'
+  | 'Catfolk Dance'
+  | 'Scamper';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -376,6 +379,14 @@ export interface Combatant {
   playerHeritage?: string;
   /** Transaction-local selected Ferocity response, cleared by damage settlement. */
   orcFerocityChoice?: boolean;
+  /** Transaction-local selected Cringe damage penalty, cleared by damage settlement. */
+  cringePenaltyAmount?: number;
+  /** Attackers immune to this creature's Cringe for 24 hours (tracked per encounter). */
+  cringeImmuneByActorId?: string[];
+  /** Targets temporarily immune to this creature's Goblin Song for 1 hour (tracked per encounter). */
+  goblinSongImmuneByActorId?: string[];
+  /** Wielded two-handed melee weapon currently extended with Leshy Grasping Reach. */
+  graspingReachWeaponId?: string;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
@@ -673,6 +684,14 @@ export interface CombatEncounterData {
       | 'remove_construct_resistance'
       | 'pc_start_blessed'
       | 'enemy_reinforcement_removed';
+  }>;
+  /** Optional player-selected pre-combat battlefield modifications activated by world flags. */
+  terrainModifications?: Array<{
+    flag: string;
+    label: string;
+    description: string;
+    tiles?: GridTile[];
+    darknessZones?: DarknessZone[];
   }>;
 }
 

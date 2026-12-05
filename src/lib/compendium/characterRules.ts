@@ -119,6 +119,22 @@ export function classifyImportedFeat(
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'While raging, permit concentrate actions until the end of this turn.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'moment_of_clarity',ruleStatus:'automated'};
   }
+  if (norm==='goblin song'&&category==='Ancestry') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Performance vs Will DC of 1–8 foes within 30 ft: −1 status penalty to Perception and Will saves (1 round, or 1 minute on crit).',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'goblin_song',ruleStatus:'automated'};
+  }
+  if (norm==='catfolk dance'&&category==='Ancestry') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Acrobatics vs adjacent creature’s Reflex DC: −2 circumstance to Reflex saves (and Off-Guard on crit) until your next turn starts.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'catfolk_dance',ruleStatus:'automated'};
+  }
+  if (norm==='grasping reach'&&category==='Ancestry') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Interact: toggle extended 10-ft reach on a two-handed non-reach melee weapon (d6+), reducing its damage die by 1 step.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'grasping_reach',ruleStatus:'automated'};
+  }
+  if (norm==='scamper'&&category==='Ancestry') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'While adjacent to an enemy, Stride with +5 ft status Speed and +2 circumstance AC vs movement reactions; end non-adjacent to enemies.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'scamper',ruleStatus:'automated'};
+  }
   if (cached) {
     return {
       id,

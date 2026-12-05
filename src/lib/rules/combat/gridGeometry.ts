@@ -1,4 +1,4 @@
-import type { GridTile, Combatant } from '../../../types/pf2e';
+import type { GridTile, Combatant, CombatEncounterData } from '../../../types/pf2e';
 
 export function tileKey(x: number, y: number): string {
   return `${x},${y}`;
@@ -166,4 +166,30 @@ export function countPathDiagonals(path:readonly string[]):number{
 }
 export function diagonalSteps(actor:{diagonalStepsThisTurn?:number}):number{
   return Number.isSafeInteger(actor.diagonalStepsThisTurn)&&actor.diagonalStepsThisTurn!>=0?actor.diagonalStepsThisTurn!:0;
+}
+
+/** Merge any active flag-driven terrainModifications into an encounter copy without mutating the source data. */
+export function applyEncounterTerrainModifications(
+  encounter: CombatEncounterData,
+  worldFlags: readonly string[] = [],
+): CombatEncounterData {
+  if (!encounter.terrainModifications?.length || !worldFlags.length) return encounter;
+  const flagSet = new Set(worldFlags);
+  const activeMods = encounter.terrainModifications.filter((m) => flagSet.has(m.flag));
+  if (!activeMods.length) return encounter;
+  const tileMap = buildTileMap(encounter.terrainTiles);
+  const extraDarkness = [...(encounter.darknessZones ?? [])];
+  for (const mod of activeMods) {
+    for (const tile of mod.tiles ?? []) {
+      tileMap.set(tileKey(tile.x, tile.y), tile);
+    }
+    if (mod.darknessZones?.length) {
+      extraDarkness.push(...mod.darknessZones);
+    }
+  }
+  return {
+    ...encounter,
+    terrainTiles: [...tileMap.values()],
+    ...(extraDarkness.length ? { darknessZones: extraDarkness } : {}),
+  };
 }
