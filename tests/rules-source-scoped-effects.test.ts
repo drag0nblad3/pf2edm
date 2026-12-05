@@ -125,3 +125,11 @@ assert.equal(projectScopedOptions([valid,valid],a.ownerId,a.targetId,knownBindin
 const combined=[...elapsed,...refreshScopedEffect([],c,clock)];
 assert.deepEqual(projectScopedOptions(combined,a.ownerId,a.targetId,[...knownBinding,{sourceId:c.sourceId,option:c.option,sourceActive:true}]).activeOptions,[a.option]);
 assert.equal(projectScopedOptions(combined,a.ownerId,a.targetId,bindings).options.has(a.option),false);
+
+// Unknown acquisition cannot establish a negative target predicate. A
+// separately proven active producer still establishes the shared option.
+const unknownBinding={...knownBinding[0],sourceActive:'unknown' as const};
+assert.equal(projectScopedOptions([valid],a.ownerId,a.targetId,[unknownBinding]).options.has(a.option),false);
+assert.equal(projectScopedOptions([],a.ownerId,a.targetId,[unknownBinding]).options.has(a.option),false);
+assert.deepEqual(projectScopedOptions(combined,a.ownerId,a.targetId,[unknownBinding,{sourceId:c.sourceId,option:c.option,sourceActive:true}]).activeOptions,[a.option]);
+assert.equal(projectScopedOptions([valid],a.ownerId,a.targetId,[{...unknownBinding,sourceActive:false}]).options.has(a.option),true);
