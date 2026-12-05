@@ -1,3 +1,4 @@
+import {liveQuickenedActions} from '../combat/conditionState';
 import {closePsychicWindow} from './psychicPsyche';
 import type { Combatant } from '../../../types/pf2e';
 import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
@@ -14,7 +15,7 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  const ownerId=actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id;
  const owner=state.find(c=>c.id===ownerId);
  if(!owner)return null;
- const paid=playerActionPayment(owner.actionsRemaining,actor.side==='pc'&&!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind);
+ const paid=playerActionPayment(owner.actionsRemaining,!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind,liveQuickenedActions(actor.conditions));
  if(!paid)return null;
  const mapIds=new Set([actor.id]);
  if(actor.companionKind==='eidolon'&&actor.masterCombatantId)mapIds.add(actor.masterCombatantId);

@@ -83,6 +83,20 @@
     "stage": "defined"
   },
   {
+    "id": "action.quickened-permission",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "liveQuickenedActions"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatActionDebit.ts: action payment",
+      "src/lib/rules/integration/basicCombatActions.ts: canonical action ID",
+      "src/lib/compendium/spellRules.ts: Haste grant"
+    ],
+    "testCandidate": "tests/rules-effects-recovery.test.ts"
+  },
+  {
     "id": "action.raise-shield",
     "stage": "implemented",
     "implementation": {

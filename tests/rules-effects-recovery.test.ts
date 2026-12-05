@@ -68,3 +68,15 @@ const slowB={name:'Slowed' as const,value:2,sourceId:'b'};
 assert.equal(recoverLiveTurnActions([stunA,slowB]).regular,1);
 assert.deepEqual(recoverLiveTurnActions([stunA,slowB]).conditions,[slowB]);
 assert.equal(recoverLiveTurnActions([{name:'Stunned'}]).regular,0);
+
+import {liveQuickenedActions} from '../src/lib/rules/combat/conditionState';
+import {playerActionPayment} from '../src/lib/playerRules';
+const hasteGrant={name:'Quickened' as const,sourceId:'haste',extraActions:['stride','strike']};
+const climbGrant={name:'Quickened' as const,sourceId:'climb',extraActions:['climb','step']};
+assert.deepEqual(liveQuickenedActions([hasteGrant,climbGrant]),['stride','strike','climb','step']);
+assert.equal(playerActionPayment(0,true,false,1,'basic:step',liveQuickenedActions([hasteGrant,climbGrant]))?.useQuickened,true);
+assert.equal(playerActionPayment(0,true,false,1,'basic:step',liveQuickenedActions([hasteGrant])),null);
+assert.equal(playerActionPayment(0,true,false,1,'strike',liveQuickenedActions([{name:'Quickened'}])),null);
+assert.equal(playerActionPayment(0,true,false,1,'basic:draw',null)?.useQuickened,true);
+assert.equal(playerActionPayment(0,true,false,2,'strike',null),null);
+assert.equal(recoverLiveTurnActions([hasteGrant,climbGrant]).quickened,true);

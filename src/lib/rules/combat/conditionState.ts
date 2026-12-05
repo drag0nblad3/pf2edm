@@ -48,6 +48,7 @@ export function addOrUpdateCondition(
     c.name === incoming.name &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
     (incoming.name!=='Sickened'||(c.sourceId===incoming.sourceId&&c.spellDC===incoming.spellDC)) &&
+    (incoming.name!=='Quickened'||(c.sourceId===incoming.sourceId&&JSON.stringify(c.extraActions)===JSON.stringify(incoming.extraActions))) &&
     (!!c.endsOutsideSourceHandReach===!!incoming.endsOutsideSourceHandReach) &&
     (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard) &&
     (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||['Assisting Shot','Devoted Guardian','Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name))||c.sourceId===incoming.sourceId);
@@ -185,12 +186,11 @@ export function reduceLiveCondition(conditions:readonly ConditionInstance[],name
  const values=new Map(reduceCondition(effects,canonical,amount).map(e=>[e.id,e.value]));
  return conditions.flatMap((c,i)=>c.name!==name?[c]:values.has(String(i))?[{...c,value:values.get(String(i))}]:[]);
 }
-/** One action budget for every combatant. Existing Quickened grants are
- * restricted to Stride/Strike until their source-specific grants are migrated. */
+/** One action budget for every combatant. Permissions belong to each grant. */
 export function recoverLiveTurnActions(conditions:readonly ConditionInstance[],helpless=false){
  const effects:ConditionEffect[]=conditions.flatMap((c,i)=>{
   if(c.name!=='Slowed'&&c.name!=='Stunned'&&c.name!=='Quickened')return [];
-  return [{id:String(i),name:c.name.toLowerCase(),sourceId:c.sourceId??'unattributed',duration:{kind:'until-removed' as const},...(c.name==='Quickened'?{extraActions:['stride','strike']}:{value:c.value})}];
+  return [{id:String(i),name:c.name.toLowerCase(),sourceId:c.sourceId??'unattributed',duration:{kind:'until-removed' as const},...(c.name==='Quickened'?{extraActions:c.extraActions}:{value:c.value})}];
  });
  const recovered=recoverActions(effects);
  return {regular:helpless?0:recovered.pool.regular,quickened:!helpless&&recovered.pool.quickened===1,lostToStun:recovered.lostToStun,conditions:conditions.flatMap((c,i)=>{
@@ -198,4 +198,10 @@ export function recoverLiveTurnActions(conditions:readonly ConditionInstance[],h
   const remaining=recovered.effects.find(e=>e.id===String(i));
   return remaining?[{...c,value:remaining.value}]:[];
  })};
+}
+
+/** Read live grants at payment time so an expired source cannot authorize an action. */
+export function liveQuickenedActions(conditions:readonly ConditionInstance[]):readonly string[]|null{
+ const grants=conditions.filter(c=>c.name==='Quickened');
+ return grants.some(c=>c.extraActions===null)?null:[...new Set(grants.flatMap(c=>c.extraActions??[]))];
 }
