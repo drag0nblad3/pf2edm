@@ -93,7 +93,11 @@ export function resolveAncestryVision(ancestry:string,heritage:string,features:r
     (base==='low-light'&&rule.predicate.length===1&&rule.predicate[0]==='self:low-light-vision:from-ancestry'))??[];
   const names=new Set(features.map(key));
   if(senses.some(r=>r.selector==='darkvision')||names.has('darkvision')||names.has('greater darkvision'))return 'darkvision';
-  if(base==='low-light'||senses.some(r=>r.selector==='low-light-vision')||names.has('low light vision'))return 'low-light';
+  const lowLight=base==='low-light'||senses.some(r=>r.selector==='low-light-vision')||names.has('low light vision');
+  // Orc Sight (orc feat 1, prerequisite low-light vision): grants darkvision.
+  // Without low-light vision the prerequisite is unmet and nothing is granted.
+  if(lowLight&&names.has('orc sight'))return 'darkvision';
+  if(lowLight)return 'low-light';
   return base;
 }
 const attributes=new Set<AttributeKey>(['str','dex','con','int','wis','cha']);
