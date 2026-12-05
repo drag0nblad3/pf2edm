@@ -221,3 +221,12 @@ assert.equal(succeeded.state[0].heldWeaponHands?.pistol,1);
 assert.equal(planEquipmentAction([{...holder,conditions:[{name:'Restrained'}]}],'hero','basic:draw',{kind:'weapon',weaponId:pistol.id},geometry).route,'rejected');
 assert.equal(planEquipmentAction([holder,{...foe,x:1,y:0}],'hero','basic:draw',{kind:'weapon',weaponId:pistol.id},geometry).route,'legacy');
 console.log('Transactional equipment actions, hand state and manipulate disruption passed.');
+
+// Hidden Step is a native movement transaction without a detection reset.
+const hiddenStepActor={...mover,conditions:[{name:'Hidden' as const,vsId:'observer'},{name:'Undetected' as const,vsId:'other'}]};
+const hiddenStep=initialCombatantSnapshot([hiddenStepActor]);
+assert.equal(planGroundMovement(hiddenStep.state,'hero','step',1,0,geometry).route,'resolver');
+assert.equal(planGroundMovement(hiddenStep.state,'hero','stride',1,0,geometry).route,'legacy');
+const hiddenMoved=executeBasicAction(hiddenStep,step,0,geometry);
+assert.equal(hiddenMoved.state[0].x,1);assert.deepEqual(hiddenMoved.state[0].conditions,hiddenStepActor.conditions);
+assert.equal(hiddenMoved.state[0].actionsRemaining,2);

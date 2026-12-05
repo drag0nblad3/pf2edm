@@ -1,3 +1,4 @@
+import {targetingRequirement,type Detection} from '../effects/conditionChecks';
 import { wispDarkState } from '../integration/wispVisibility';
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
 import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, type Footprint } from './gridGeometry';
@@ -123,7 +124,13 @@ export function getTargetVisibilityState(
   darknessZones: DarknessZone[],
   rangedAttack=false
 ): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string } {
-  const hiddenDC=keenEyesTargetDC(attacker,11),concealedDC=keenEyesTargetDC(attacker,5);
+  // The visibility calculation supplies the sense/geometry facts. The universal
+  // targeting mechanic supplies the base DC; ancestry effects modify that DC.
+  const dc=(detection:Detection,concealed:boolean)=>{
+    const check=targetingRequirement({detection,concealed,area:false,guessedSpace:true}).check;
+    return keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11);
+  };
+  const hiddenDC=dc('hidden',false),concealedDC=dc('observed',true);
   const vision=effectiveRageVision(attacker);
   const unseen = unseenStateFor(target, attacker);
   if (unseen === 'undetected') {

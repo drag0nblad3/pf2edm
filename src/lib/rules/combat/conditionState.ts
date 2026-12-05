@@ -1,3 +1,4 @@
+import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';
 import {graspingReachWeaponEligible} from '../../ancestryFeatEffects';
 import {reconcileFighterStance} from '../integration/fighterStances';
@@ -20,10 +21,8 @@ export function hasCondition(c: Combatant, name: ConditionName): boolean {
 export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
   const wisp=wispUnseenFor(c,observer);
   if(wisp)return wisp;
-  const applies = (name: ConditionName) => c.conditions.some((k) => k.name === name && (!k.vsId || k.vsId === observer.id));
-  if (applies('Undetected')) return 'undetected';
-  if (applies('Hidden')) return 'hidden';
-  return null;
+  const detection=detectionFor(c.conditions,observer.id);
+  return detection==='observed'?null:detection;
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
