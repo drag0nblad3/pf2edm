@@ -390,3 +390,11 @@ assert.equal(inactiveSlot[1].conditions.length,0);
 assert.equal(inactiveSlot[2].defeated,true);
 assert.equal(inactiveSlot[0].actionsRemaining,0);
 assert.equal(advanceInactiveTurnDurations(groupState,witch.id),groupState);
+
+// A generic Sustain can renew a non-spell effect, but Cackle cannot use
+// spell-only permission to renew a separately activated ability.
+const abilitySustain={...eligibleSustain,sustainSourceKind:'ability' as const,applicationId:'ability:1'};
+const abilityState=[cackler,{...foe,conditions:[abilitySustain]}];
+assert.equal(sustainHexChoices(abilityState,witch.id)[0].spell,false);
+assert.equal(planFreeWitchHex(abilityState,witch.id,witch.id,'cackle',foe.id,'Clumsy',20,'ability:1'),null);
+assert.ok(planSustainHex(abilityState,witch.id,witch.id,foe.id,'Clumsy','ability:1'));
