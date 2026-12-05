@@ -75,6 +75,7 @@ export function spawnEncounterEnemies(
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,
       recallKnowledgeDC: enemy.recallKnowledgeDC,
       recallKnowledgeSkills: enemy.recallKnowledgeSkills,
+      recallLoreSubjects: enemy.recallLoreSubjects,
       falseRecallFact: enemy.falseRecallFact,
       recalledIntel: [],
       intel: createInitialEnemyKnowledge(),
