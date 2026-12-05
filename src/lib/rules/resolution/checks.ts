@@ -168,20 +168,28 @@ export function resolveFlatCheck(dc: number, roll: DieRoller) {
   const natural = dc <= 1 || dc >= 21 ? null : checkedDie(roll, 20);
   return { dc, natural, success: dc <= 1 || (natural !== null && natural >= dc) };
 }
+/** Predicate and selector selection happens in the trusted roll context.
+ * One negative per-attack penalty defines both second and later attacks. */
+export interface MAPCandidate {sourceId:string;penalty:number}
 export interface MAPInput {
   previousAttacks: number;
   onOwnTurn: boolean;
   agile: boolean;
   flurry?: 'none' | 'edge' | 'masterful';
+  candidates?:readonly MAPCandidate[];
 }
 /** Caller owns turn history, delayed MAP activities, and special exceptions.
  * Use a canonical trait flag, not substring parsing.
  */
 export function multipleAttackPenalty(input: MAPInput): number {
   if (!Number.isSafeInteger(input.previousAttacks) || input.previousAttacks < 0) throw new RangeError('Invalid attack count');
+  const candidates=input.candidates??[];
+  if(new Set(candidates.map(c=>c.sourceId)).size!==candidates.length||
+    candidates.some(c=>!c.sourceId||!Number.isSafeInteger(c.penalty)||c.penalty>=0||!Number.isSafeInteger(c.penalty*2)))
+    throw new RangeError('Invalid MAP candidate');
   if (!input.onOwnTurn || input.previousAttacks === 0) return 0;
-  if (input.flurry === 'masterful') return input.previousAttacks === 1 ? (input.agile ? -1 : -2) : (input.agile ? -2 : -4);
-  const first = input.previousAttacks === 1;
-  if (input.flurry === 'edge') return first ? (input.agile ? -2 : -3) : (input.agile ? -4 : -6);
-  return first ? (input.agile ? -4 : -5) : (input.agile ? -8 : -10);
+  const baseline=input.flurry==='masterful'?(input.agile?-1:-2):
+    input.flurry==='edge'?(input.agile?-2:-3):(input.agile?-4:-5);
+  const perAttack=candidates.reduce((best,c)=>Math.max(best,c.penalty),baseline);
+  return input.previousAttacks===1?perAttack:2*perAttack;
 }
