@@ -26,3 +26,7 @@ The legacy adapter centralizes existing Fear, Slow, Evil Eye, Frostbite, Chillin
 The condition layer still merges named conditions through existing behavior; independently expiring overlapping condition applications, arbitrary degree-specific extra damage formulas, non-damage secondary effects, additional checks, forced movement, temporary immunity, full effect-trait immunities, encounter/exploration expiry, and special Sustain/Counteract are not implemented by this contract. Do not mark unsupported effects fully automated. Legacy named rules are compatibility adapters, not a template for new content. Existing source provenance and definitions stay unchanged.
 
 Regression coverage is in tests/rules-inherited-check-effects.test.ts; require both integrated rules and web-app CI before merge.
+
+## Recovery metadata
+
+Every spell save outcome applying Sickened, including legacy condition payloads, retains the actual resolved spell DC when available. The existing Retch combat action consumes that DC; no per-spell name gate is used. A weaker reapplication cannot overwrite the stronger source's DC. Missing DCs and independently overlapping or equally strong conflicting sources remain a limitation of the combat condition ledger; do not invent a recovery DC. Evil Eye's separate visibility floor remains unchanged.

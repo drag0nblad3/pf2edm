@@ -11,8 +11,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,23);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,23);
+assert.equal(catalog.records.length,25);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,25);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -220,3 +220,27 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(spellFromCompendium(altered,gravityBase,3).saveOutcomes,undefined);
  }
  console.log('Quick-win spell wave: damage scaling, source gating, exact conditions and heightened target counts passed.');
+
+ // Shared Sickened recovery: no spell-name or focus requirement.
+ for(let rank=1;rank<=10;rank++){
+   const ash=resolveSpellEntry('Ashen Wind',1,'focus',rank*2,true);
+   assert.equal(ash.manualOnly,false);
+   assert.equal(ash.targetType,'aoeBurst');
+   assert.equal(ash.rangeFt,120);
+   for(const [i,degree] of degrees.entries()){
+     const result=resolveSpellSaveOutcome(ash,degree,[],{...context,casterLevel:rank*2,spellDC:23});
+     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:i-1,spellDC:23}]);
+     assert.deepEqual(result.packets,[]);
+   }
+ }
+ for(let rank=2;rank<=10;rank++){
+   const vomit=heightenSpell(resolveSpellEntry('Vomit Swarm',2,'arcane',3),rank);
+   assert.equal(vomit.manualOnly,false);
+   assert.equal(vomit.damageFormula,rank+'d8');
+   assert.equal(vomit.targetType,'aoeCone');
+   for(const [i,degree] of degrees.entries()){
+     const result=resolveSpellSaveOutcome(vomit,degree,[],{...context,spellDC:19});
+     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:1,spellDC:19}]);
+   }
+   assert.deepEqual(resolveSpellSaveOutcome(vomit,'failure',[],context).conditions,[{name:'Sickened',value:1}]);
+ }
