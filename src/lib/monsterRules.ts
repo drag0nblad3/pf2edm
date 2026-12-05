@@ -1,5 +1,12 @@
 import type { EnemyAbility, Combatant, WeaponAttack } from '../types/pf2e';
 import {DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws} from './rules/integration/packAnimals';
+/** Exact semantic identity. Explicit source slugs win; legacy authored
+ * records without a slug may resolve an exact historical label only. */
+export function monsterAbilityRuleKey(ability:Pick<EnemyAbility,'name'|'ruleSlug'>):string {
+ const key=(value:string)=>value.trim().toLowerCase().replace(/[\s_]+/g,'-');
+ const id=key(ability.ruleSlug??ability.name);
+ return id==='negative-healing'?'void-healing':id==='attack-of-opportunity'?'reactive-strike':id;
+}
 export interface MonsterStrikeRider {
  formula: string;
  category: 'ordinary' | 'precision';
@@ -11,14 +18,14 @@ export interface MonsterStrikeRider {
  * independent provenance and remain manual. */
 export function publishedMonsterStrikeRider(ability: EnemyAbility): MonsterStrikeRider | undefined {
  if (ability.type !== 'passive') return;
- const name=ability.name.trim().toLowerCase();
- if (name !== 'sneak attack' && name !== 'pack attack') return;
+ const name=monsterAbilityRuleKey(ability);
+ if (name !== 'sneak-attack' && name !== 'pack-attack') return;
  const clause=ability.description.replace(/^Published rule \(manual unless separately automated\):\s*/i,'').split(/\.\s|\.$/)[0]
    .replace(/@UUID\[Compendium\.pf2e\.conditionitems\.Item\.Off-Guard\]/gi,'off-guard')
    .replace(/@Damage\[(\d+d\d+)\[untyped\]\]/gi,'$1');
  const match=clause.match(/\b(\d+d(?:4|6|8|10|12))\b(?:\s+extra)?\s+(precision\s+)?damage\b/i);
  if (!match || !/\b(?:extra|additional)\b/i.test(clause)) return;
- const predicate=name==='sneak attack'?'off-guard':'pack';
+ const predicate=name==='sneak-attack'?'off-guard':'pack';
  if (predicate==='off-guard' ? !/\boff-guard\b/i.test(clause) : !/\bwithin (?:the )?reach of at least two of\b/i.test(clause)) return;
  if (!/^[1-9]\d?d(?:4|6|8|10|12)$/i.test(match[1])) return;
  return {formula:match[1].toLowerCase(),category:match[2]?'precision':'ordinary',predicate};
@@ -29,10 +36,10 @@ export function publishedMonsterStrikeRider(ability: EnemyAbility): MonsterStrik
 export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSneakFormula'|'packAttackFormula'>): MonsterStrikeRider[] {
  const result: MonsterStrikeRider[]=[];
  for (const [name,predicate,fallback,category] of [
-  ['sneak attack','off-guard',actor.monsterSneakFormula,'precision'],
-  ['pack attack','pack',actor.packAttackFormula,'ordinary'],
+  ['sneak-attack','off-guard',actor.monsterSneakFormula,'precision'],
+  ['pack-attack','pack',actor.packAttackFormula,'ordinary'],
  ] as const) {
-  const sources=(actor.abilities??[]).filter(a=>a.name.trim().toLowerCase()===name);
+  const sources=(actor.abilities??[]).filter(a=>monsterAbilityRuleKey(a)===name);
   if (sources.length===1) {
    const parsed=publishedMonsterStrikeRider(sources[0]);
    if (parsed) result.push(parsed);
@@ -42,14 +49,14 @@ export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSn
 }
 
 export function publishedMonsterFeatures(abilities:readonly EnemyAbility[]){
- const find=(name:string)=>abilities.find(a=>a.name.toLowerCase()===name)?.description??'';
- const sneak=abilities.find(a=>a.name.toLowerCase()==='sneak attack'),pack=abilities.find(a=>a.name.toLowerCase()==='pack attack');
+ const find=(name:string)=>abilities.find(a=>monsterAbilityRuleKey(a)===name)?.description??'';
+ const sneak=abilities.find(a=>monsterAbilityRuleKey(a)==='sneak-attack'),pack=abilities.find(a=>monsterAbilityRuleKey(a)==='pack-attack');
  return {
   innateSlow:/permanently slowed 1/i.test(find('slow')) && /can't use reactions/i.test(find('slow')),
   monsterSneakFormula:sneak?publishedMonsterStrikeRider(sneak)?.formula:undefined,
   packAttackFormula:pack?publishedMonsterStrikeRider(pack)?.formula:undefined,
-  hasFerocity:abilities.some(a=>a.name.toLowerCase()==='ferocity'&&a.actions==='reaction'),
-  voidHealing:abilities.some(a=>['void healing','negative healing'].includes(a.name.toLowerCase()))
+  hasFerocity:abilities.some(a=>monsterAbilityRuleKey(a)==='ferocity'&&a.actions==='reaction'),
+  voidHealing:abilities.some(a=>monsterAbilityRuleKey(a)==='void-healing')
  };
 }
 export function followupAbility(enemy:Combatant,target:Combatant,weapon:WeaponAttack):'grab'|'knockdown'|undefined{
@@ -62,7 +69,7 @@ export function followupAbility(enemy:Combatant,target:Combatant,weapon:WeaponAt
  // qualifying Jaws hit against prone prey. Each requires its own hit.
  const candidates:readonly ('grab'|'knockdown')[]=weapon.id===DIRE_WOLF_JAWS_ID?(reviewedDireWolfJaws(enemy,weapon)?['knockdown','grab']:[]):['grab','knockdown'];
  for(const key of candidates){
-  if(!names.includes(key)||enemy.abilities?.filter(a=>a.name.trim().toLowerCase()===key&&a.actions===1).length!==1)continue;
+  if(!names.includes(key)||enemy.abilities?.filter(a=>monsterAbilityRuleKey(a)===key&&a.actions===1).length!==1)continue;
   if(key==='grab'&&target.conditions.some(c=>['Grabbed','Restrained'].includes(c.name)))continue;
   if(key==='knockdown'&&target.conditions.some(c=>c.name==='Prone'))continue;
   return key;
