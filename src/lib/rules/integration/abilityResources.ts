@@ -40,11 +40,14 @@ export function validateAbilityResourceState(v:unknown,ownerId:string):string|un
  }
 }
 function checkedEntry(state:AbilityResourceState|undefined,ownerId:string,key:string,policy:AbilityFrequency,clock:AbilityClock):{entry?:AbilityResourceEntry;issue?:string}{
- if(!id(ownerId)||!id(key)||!validAbilityFrequency(policy)||!id(clock.encounterId)||!positive(clock.round))return {issue:'Invalid ability resource binding'};
+ if(!id(ownerId)||!id(key)||!validAbilityFrequency(policy)||!id(clock.encounterId)||!positive(clock.round)||clock.actorTurnIndex!==undefined&&!nonnegative(clock.actorTurnIndex))return {issue:'Invalid ability resource binding'};
  if(state){
    const issue=validateAbilityResourceState(state,ownerId);
    if(issue)return {issue};
    if(state.encounterId!==clock.encounterId)return {issue:'Encounter resource clock mismatch'};
+   // The same owner/encounter clock governs every resource, not merely the
+   // selected entry. A different resource key cannot rewind the ledger.
+   if(state.entries.some(e=>e.lastRound>clock.round||clock.actorTurnIndex!==undefined&&e.lastActorTurn!==undefined&&e.lastActorTurn>clock.actorTurnIndex))return {issue:'Reversed encounter resource clock'};
  }
  const entry=state?.entries.find(e=>e.key===key);
  if(entry&&(!samePolicy(entry.policy,policy)||clock.round<entry.lastRound))return {issue:'Changed policy or reversed encounter clock'};
@@ -90,4 +93,15 @@ export function spendAbilityResource(state:AbilityResourceState|undefined,ownerI
    next={key,policy:structuredClone(policy),uses:[],timers:commitRecharge(checked.entry?.timers??[],key,clock.actorTurnIndex!,delay),lastRound:clock.round,lastActorTurn:clock.actorTurnIndex!};
  }
  return {ownerId,encounterId:clock.encounterId,entries:[...(state?.entries??[]).filter(e=>e.key!==key),next]};
+}
+
+/** Restore against the encounter's trusted round and, when available, exact
+ * encounter identity. The shape validator alone cannot detect a future debit
+ * or a correctly shaped resource ledger from another encounter. */
+export function abilityResourceCheckpointIssue(state:AbilityResourceState|undefined,ownerId:string,round:number,encounterId?:string):string|undefined{
+ if(!state)return;
+ const issue=validateAbilityResourceState(state,ownerId);
+ if(issue)return issue;
+ if(!positive(round)||state.entries.some(e=>e.lastRound>round))return 'Ability resource debit is after the checkpoint round';
+ if(encounterId!==undefined&&state.encounterId!==encounterId)return 'Ability resource encounter differs from authoritative checkpoint';
 }

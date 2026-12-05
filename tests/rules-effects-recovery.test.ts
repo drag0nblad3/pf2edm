@@ -226,3 +226,50 @@ const hymnCaster:Combatant={...healMaster,id:'hymn-caster'};
 const hymnState=beginHymn(beginHymn([healMaster,healEidolon,hymnCaster],hymnCaster.id,healMaster.id,1),hymnCaster.id,healEidolon.id,3);
 assert.deepEqual(hpOf(startHymnTurn(hymnState,[healMaster.id,healEidolon.id])),[10,10,4]);
 assert.deepEqual(hpOf(startHymnTurn(hymnState.filter(a=>a.id!==hymnCaster.id),[healMaster.id,healEidolon.id])),[4,4]);
+
+ 
+import {grantTemporaryHp,expireTemporaryHp,type Vitality} from '../src/lib/rules/effects/vitality';
+import {advanceDuration,startSustainedDuration} from '../src/lib/rules/effects/durations';
+const vitalBase:Vitality={hp:20,maxHp:20,temporaryHp:0,dying:0,wounded:0,doomed:0,drained:0,dead:false};
+const vitalTemp=grantTemporaryHp(vitalBase,5,'a');
+const vitalSustained=startSustainedDuration('caster',100,true);
+
+assert.equal(grantTemporaryHp(vitalTemp,0,'clear',true).temporarySource,undefined);
+assert.throws(()=>grantTemporaryHp(vitalBase,5,''));
+assert.equal(grantTemporaryHp(vitalTemp,3,'chosen',true).temporarySource,'chosen');
+assert.equal(expireTemporaryHp(grantTemporaryHp(vitalTemp,3,'chosen',true),'a').temporaryHp,3);
+
+ 
+import {durationActivity} from '../src/lib/rules/effects/durations';
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60}),undefined);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:59}),true);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:60}),false);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:-1}),undefined);
+assert.equal(durationActivity({kind:'encounter',encounterId:'one'},{}),undefined);
+assert.equal(durationActivity({kind:'encounter',encounterId:'one'},{encounterId:'two'}),false);
+assert.equal(durationActivity(vitalSustained,{nowSeconds:700}),false);
+
+
+import {isValidDurationEvent} from '../src/lib/rules/effects/durations';
+assert.equal(isValidDurationEvent({kind:'turn',actorId:'caster',boundary:'middle'}),false);
+assert.equal(isValidDurationEvent({kind:'time',nowSeconds:Infinity}),false);
+assert.equal(isValidDurationEvent({kind:'daily-preparations',actorId:'caster'}),true);
+assert.equal(isValidDurationEvent({kind:'encounter-end',encounterId:''}),false);
+assert.throws(()=>advanceDuration(vitalSustained,{kind:'time',nowSeconds:-1}),/Invalid duration event/);
+
+
+import {abilityResourceIssue,spendAbilityResource,abilityResourceCheckpointIssue,type AbilityFrequency} from '../src/lib/rules/integration/abilityResources';
+const abilityClock={encounterId:'fixture',round:4,actorTurnIndex:8};
+const scopedFrequency:AbilityFrequency={kind:'scope',scope:'round',limit:1};
+const fixedFrequency:AbilityFrequency={kind:'recharge',delay:{kind:'fixed',rounds:2}};
+const usedScoped=spendAbilityResource(undefined,'owner','a',scopedFrequency,abilityClock);
+assert.equal(abilityResourceIssue(usedScoped,'owner','b',scopedFrequency,{...abilityClock,round:3}),'Reversed encounter resource clock');
+assert.throws(()=>spendAbilityResource(usedScoped,'owner','b',scopedFrequency,{...abilityClock,round:3}));
+const usedRecharge=spendAbilityResource(usedScoped,'owner','b',fixedFrequency,abilityClock,2);
+assert.equal(abilityResourceIssue(usedRecharge,'owner','c',fixedFrequency,{...abilityClock,actorTurnIndex:7}),'Reversed encounter resource clock');
+assert.equal(abilityResourceIssue(usedRecharge,'owner','c',scopedFrequency,{...abilityClock,actorTurnIndex:-1}),'Invalid ability resource binding');
+assert.equal(abilityResourceIssue(usedRecharge,'owner','b',fixedFrequency,{...abilityClock,round:5,actorTurnIndex:10}),undefined);
+assert.equal(abilityResourceIssue(usedRecharge,'owner','a',scopedFrequency,{encounterId:'fixture',round:5}),undefined);
+assert.equal(abilityResourceCheckpointIssue(usedRecharge,'owner',3,'fixture'),'Ability resource debit is after the checkpoint round');
+assert.equal(abilityResourceCheckpointIssue(usedRecharge,'owner',4,'other'),'Ability resource encounter differs from authoritative checkpoint');
+assert.equal(abilityResourceCheckpointIssue(JSON.parse(JSON.stringify(usedRecharge)),'owner',4,'fixture'),undefined);
