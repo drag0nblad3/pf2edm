@@ -12,7 +12,7 @@ Scope: native and imported low-level characters (levels 1–5 initially), origin
 | A06 | P0 | Core heritage and acquisition gaps | Legal first-level picks/lineage/feat grants, proficiency/familiarity, alternative choices, scope and progression. Verify real action paths and remove duplicate special cases. |
 | V01 | P0 | Dragonblood | Exemplar, resistance and natural attack selection, breath action and round recharge exist. Verify save outcomes, reactions/hero points, action and checkpoint ownership, area/cover, cooldown across turns. Complete lineage skills and non-land movement where shared engine supports it. |
 | V02 | P0 | Beastkin | Base hybrid and humanoid change-shape, jaws and eligibility exist. Complete Critter Shape, Quick Shape initiative trigger, Animal Senses with explicit inherent-animal/GM authorization, form restrictions, polymorph conflicts, reversion, time persistence and larger forms. |
-| V03 | P0 | Aiuvarin Elf Atavism | Persist validated chosen Elf heritage and GM prerequisite review; route through ordinary heritage projection without changing ancestry or granting another ancestry feat slot. Reject ineligible Ancient Elf/lifespan and physical prerequisites; cover Seer/Cavern/Arctic/Desert/Whisper/Woodland/Aquatic mechanics separately. |
+| V03 | P0 | Aiuvarin Elf Atavism | Five inherited heritages (Cavern, Arctic, Desert, Seer, Whisper) already projected on the concurrent branch. Verify persisted chosen Elf heritage and GM prerequisite review; route through ordinary heritage projection without changing ancestry or granting another ancestry feat slot. Reject ineligible Ancient Elf/lifespan and physical prerequisites; cover Seer/Cavern/Arctic/Desert/Whisper/Woodland/Aquatic mechanics separately. |
 | V04 | P0 | Nephilim | Grimspawn, Halo (persistent attached Light and Sustain suppression), lineage skill/language/Lore and grants, Plumekith falling, Proteankin daily resistance, Musetouched Escape, other contextual effects. No unconditional daily choice or always-on reaction. |
 | V05 | P0 | Duskwalker | Ghost Hunter ranged and mixed-packet provenance; Chance Death, Deliberate Death, Willing Death with actual trigger timing, reaction/daily usage, death threshold and checkpoint validation. |
 | V06 | P0 | Dhampir | Void healing without undead classification: audit damage, spells, potions, elixirs, Treat Wounds, Battle Medicine, focus powers, recovery and enemy target selection. Keep untyped healing eligible; block vitality healing where applicable, distinguish damage eligibility from creature type. |
@@ -27,7 +27,7 @@ Scope: native and imported low-level characters (levels 1–5 initially), origin
 - V05: ranged Ghost Hunter positive magical fact and ghost touch when magical weapon provenance is explicit; mixed packets remain open.
 - V06: preserve living Dhampir identity separately from vitality/void affinity. Existing generic packet immunity already handles voidHealing; audit remaining healing entry points before changing eligibility.
 - V01/V02: recent existing implementation is retained. Dedicated tests exist, but independent lifecycle review is outstanding.
-- V03: implement inheritance as a validated selection in a later tranche; do not silently grant a heritage requiring an unverified physical/lifespan prerequisite.
+- V03: concurrent work implemented the five reviewed inheritance choices; audit remaining Ancient, Aquatic and Woodland Elf options and do not silently grant a heritage requiring an unverified physical/lifespan prerequisite.
 
 ## Completion protocol
 

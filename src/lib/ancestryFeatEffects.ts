@@ -273,7 +273,6 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Multilingual',category:'Skill',sourceFeat:'Angelkin'},
  {name:'Steady Balance',category:'Skill',sourceFeat:'Vestigial Wings'},
  {name:'Cat Fall',category:'Skill',sourceFeat:'Vestigial Wings'},
- {name:'Diehard',category:'General',sourceFeat:'Grimspawn'},
 ];
 export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
  return [...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g}));
