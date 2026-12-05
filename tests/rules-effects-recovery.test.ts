@@ -288,3 +288,15 @@ assert.equal(lowerRefresh.tempHp,3);
 assert.equal(lowerRefresh.temporaryHpExpiresWith?.applicationId,refreshGrant.applicationId);
 assert.equal(expireCombatTemporaryHp(lowerRefresh,'source:one'),lowerRefresh);
 assert.equal(grantSustainedTemporaryHp(firstPool,refreshGrant,{...poolChoice,choice:'keep'}),firstPool);
+
+// Suppressed and unknown grants never mask a smaller independently eligible grant.
+const suppressedHealing={...recurring[1],suppression:'suppressed' as const};
+const unknownHealing={...recurring[1],activation:'unknown' as const};
+const timedHealing={...recurring[1],duration:{kind:'elapsed' as const,expiresAtSeconds:60}};
+const healingStarts=[healMaster.id,healEidolon.id];
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],suppressedHealing])),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],unknownHealing])),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],timedHealing])),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],timedHealing],{nowSeconds:59})),[10,10]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],timedHealing],{nowSeconds:60})),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[{...recurring[1],suppression:'unknown'}])),[4,4]);
