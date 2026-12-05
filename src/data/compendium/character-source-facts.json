@@ -5608,6 +5608,7 @@
       "ancestry": "surki",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5617,6 +5618,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5626,6 +5628,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5635,6 +5638,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5644,6 +5648,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5653,6 +5658,7 @@
       "ancestry": "awakened-animal",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5662,6 +5668,12 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5671,6 +5683,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5680,6 +5693,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5691,6 +5705,7 @@
         "nephilim"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -5711,6 +5726,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5720,6 +5736,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5729,6 +5746,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5738,6 +5756,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5747,6 +5766,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5756,6 +5776,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5765,6 +5786,12 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "poison",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5774,6 +5801,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5783,6 +5811,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5792,6 +5821,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5801,6 +5831,12 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "fire",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5810,6 +5846,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5819,6 +5856,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5828,6 +5866,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5837,6 +5876,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5846,6 +5886,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5855,6 +5896,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5864,6 +5906,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5875,6 +5918,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5884,6 +5928,12 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "fire",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5893,6 +5943,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5904,6 +5955,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5915,6 +5967,7 @@
         "amphibious"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5926,6 +5979,7 @@
         "sprite"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5935,6 +5989,12 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5944,6 +6004,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -5960,6 +6021,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5969,6 +6031,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -5983,6 +6046,7 @@
       "ancestry": "ghoran",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -5992,6 +6056,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6001,6 +6066,12 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "fire",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6010,6 +6081,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6019,6 +6091,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6028,6 +6101,12 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6037,6 +6116,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -6051,6 +6131,12 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "electricity",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6060,6 +6146,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6069,6 +6156,12 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "poison",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6078,6 +6171,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6087,6 +6181,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6096,6 +6191,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -6110,6 +6206,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6119,6 +6216,7 @@
       "ancestry": "dragonet",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6130,6 +6228,7 @@
         "gnome"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6139,6 +6238,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6150,6 +6250,7 @@
         "oni"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6159,6 +6260,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6168,6 +6270,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -6182,6 +6285,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6193,6 +6297,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6202,6 +6307,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6213,6 +6319,12 @@
         "yaksha"
       ],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "mental",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6222,6 +6334,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6231,6 +6344,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6240,6 +6354,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6249,6 +6364,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6258,6 +6374,7 @@
       "ancestry": "surki",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6267,6 +6384,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6276,6 +6394,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6285,6 +6404,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6294,6 +6414,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6305,6 +6426,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6314,6 +6436,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6323,6 +6446,7 @@
       "ancestry": "ghoran",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6332,6 +6456,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6341,6 +6466,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6350,6 +6476,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6359,6 +6486,7 @@
       "ancestry": "awakened-animal",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6370,6 +6498,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6379,6 +6508,7 @@
       "ancestry": "vanara",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6390,6 +6520,7 @@
         "dragonblood"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6399,6 +6530,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6408,6 +6540,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -6422,6 +6555,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6433,6 +6567,7 @@
         "poppet"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6442,6 +6577,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6451,6 +6587,7 @@
       "ancestry": "vanara",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6460,6 +6597,7 @@
       "ancestry": "ghoran",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6471,6 +6609,7 @@
         "nagaji"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6480,6 +6619,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6489,6 +6629,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6500,6 +6641,7 @@
         "leshy"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6509,6 +6651,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6518,6 +6661,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6527,6 +6671,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6536,6 +6681,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6545,6 +6691,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6554,6 +6701,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -6568,6 +6716,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6577,6 +6726,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6586,6 +6736,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6595,6 +6746,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6604,6 +6756,12 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6613,6 +6771,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6622,6 +6781,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6631,6 +6791,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6642,6 +6803,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6651,6 +6813,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6662,6 +6825,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6673,6 +6837,7 @@
         "lizardfolk"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6682,6 +6847,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6691,6 +6857,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6700,6 +6867,7 @@
       "ancestry": "dragonet",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6709,6 +6877,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6720,6 +6889,7 @@
         "changeling"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -6740,6 +6910,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6749,6 +6920,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6758,6 +6930,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6767,6 +6940,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6776,6 +6950,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6785,6 +6960,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6794,6 +6970,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6803,6 +6980,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6812,6 +6990,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6821,6 +7000,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6830,6 +7010,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6841,6 +7022,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6850,6 +7032,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6859,6 +7042,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6868,6 +7052,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6877,6 +7062,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6886,6 +7072,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6897,6 +7084,7 @@
         "leshy"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6908,6 +7096,7 @@
         "kobold"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6919,6 +7108,7 @@
         "sylph"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -6939,6 +7129,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6950,6 +7141,12 @@
         "talos"
       ],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "electricity",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6961,6 +7158,7 @@
         "beastkin"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6972,6 +7170,7 @@
         "goblin"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6981,6 +7180,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -6990,6 +7190,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7001,6 +7202,7 @@
         "reflection"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7010,6 +7212,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7022,6 +7225,7 @@
         "undine"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7031,6 +7235,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7040,6 +7245,12 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7051,6 +7262,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7060,6 +7272,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7069,6 +7282,12 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "void",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7080,6 +7299,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7089,6 +7309,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7098,6 +7319,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7107,6 +7329,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7116,6 +7339,12 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "floor(@actor.level/2)"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7125,6 +7354,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7134,6 +7364,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7145,6 +7376,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7154,6 +7386,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7163,6 +7396,12 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7172,6 +7411,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7183,6 +7423,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7192,6 +7433,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 2,
       "senses": []
     },
@@ -7201,6 +7443,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7210,6 +7453,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7219,6 +7463,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7228,6 +7473,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7239,6 +7485,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7248,6 +7495,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7257,6 +7505,7 @@
       "ancestry": "shoony",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7268,6 +7517,7 @@
         "oread"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -7288,6 +7538,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7299,6 +7550,12 @@
         "samsaran"
       ],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7308,6 +7565,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7317,6 +7575,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7326,6 +7585,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7337,6 +7597,7 @@
         "ardande"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -7357,6 +7618,12 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "void",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7366,6 +7633,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7375,6 +7643,12 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7386,6 +7660,12 @@
         "tanuki"
       ],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "poison",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7395,6 +7675,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -7409,6 +7690,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7418,6 +7700,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7427,6 +7710,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7436,6 +7720,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7445,6 +7730,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7454,6 +7740,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7463,6 +7750,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7472,6 +7760,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7481,6 +7770,12 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7492,6 +7787,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7501,6 +7797,12 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "fire",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7510,6 +7812,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7519,6 +7822,12 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7528,6 +7837,7 @@
       "ancestry": "vanara",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7537,6 +7847,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7546,6 +7857,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7555,6 +7867,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7564,6 +7877,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7575,6 +7889,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7584,6 +7899,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7595,6 +7911,7 @@
         "sprite"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7604,6 +7921,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7613,6 +7931,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7622,6 +7941,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7631,6 +7951,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7640,6 +7961,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7649,6 +7971,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7658,6 +7981,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7667,6 +7991,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7676,6 +8001,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7685,6 +8011,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7694,6 +8021,12 @@
       "ancestry": "shoony",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "cold",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7703,6 +8036,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7712,6 +8046,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7723,6 +8058,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7732,6 +8068,7 @@
       "ancestry": "shoony",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7743,6 +8080,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7752,6 +8090,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7761,6 +8100,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7770,6 +8110,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7779,6 +8120,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7788,6 +8130,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7797,6 +8140,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7806,6 +8150,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7815,6 +8160,12 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "fire",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7829,6 +8180,7 @@
         "elf",
         "aiuvarin"
       ],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -7843,6 +8195,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7852,6 +8205,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -7866,6 +8220,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7877,6 +8232,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7886,6 +8242,7 @@
       "ancestry": "awakened-animal",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7895,6 +8252,7 @@
       "ancestry": "vanara",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7904,6 +8262,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7913,6 +8272,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7922,6 +8282,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7931,6 +8292,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7940,6 +8302,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7949,6 +8312,12 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "poison",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7958,6 +8327,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7969,6 +8339,7 @@
         "lizardfolk"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7978,6 +8349,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7987,6 +8359,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -7996,6 +8369,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8005,6 +8379,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8014,6 +8389,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8023,6 +8399,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8032,6 +8409,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8041,6 +8419,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8050,6 +8429,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8061,6 +8441,7 @@
         "fadrim"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -8081,6 +8462,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8090,6 +8472,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8099,6 +8482,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8108,6 +8492,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8117,6 +8502,12 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "poison",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8128,6 +8519,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8137,6 +8529,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8148,6 +8541,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8157,6 +8551,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8166,6 +8561,7 @@
       "ancestry": "surki",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8175,6 +8571,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8184,6 +8581,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8193,6 +8591,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8204,6 +8603,7 @@
         "amphibious"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8213,6 +8613,7 @@
       "ancestry": "awakened-animal",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8222,6 +8623,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8231,6 +8633,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8240,6 +8643,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8249,6 +8653,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8261,6 +8666,7 @@
         "suli"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -8281,6 +8687,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8290,6 +8697,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8301,6 +8709,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8310,6 +8719,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8319,6 +8729,7 @@
       "ancestry": "dragonet",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8328,6 +8739,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8337,6 +8749,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8346,6 +8759,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8355,6 +8769,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8366,6 +8781,7 @@
         "kitsune"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8375,6 +8791,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8384,6 +8801,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -8400,6 +8818,7 @@
         "kobold"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8409,6 +8828,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8420,6 +8840,12 @@
         "naari"
       ],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "fire",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8429,6 +8855,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8438,6 +8865,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8447,6 +8875,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8456,6 +8885,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8470,6 +8900,7 @@
         "dromaar",
         "orc"
       ],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -8484,6 +8915,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8493,6 +8925,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8504,6 +8937,7 @@
         "sprite"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8513,6 +8947,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8522,6 +8957,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8531,6 +8967,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8540,6 +8977,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8551,6 +8989,7 @@
         "dhampir"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -8573,6 +9012,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8582,6 +9022,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8591,6 +9032,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8600,6 +9042,12 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "poison",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8609,6 +9057,12 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "mental",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8618,6 +9072,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8627,6 +9082,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8636,6 +9092,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8645,6 +9102,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8656,6 +9114,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8665,6 +9124,12 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "void",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8674,6 +9139,7 @@
       "ancestry": "ghoran",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8683,6 +9149,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8692,6 +9159,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8701,6 +9169,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8710,6 +9179,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8719,6 +9189,12 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "resistances": [
+        {
+          "type": "void",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8728,6 +9204,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8737,6 +9214,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8746,6 +9224,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8755,6 +9234,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8767,6 +9247,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8776,6 +9257,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8785,6 +9267,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8794,6 +9277,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8803,6 +9287,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8812,6 +9297,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8821,6 +9307,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8832,6 +9319,7 @@
         "sprite"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8841,6 +9329,7 @@
       "ancestry": "surki",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8850,6 +9339,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8859,6 +9349,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8868,6 +9359,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8877,6 +9369,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8886,6 +9379,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8895,6 +9389,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8906,6 +9401,7 @@
         "fey"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8915,6 +9411,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8924,6 +9421,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8935,6 +9433,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8944,6 +9443,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8953,6 +9453,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8962,6 +9463,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8973,6 +9475,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -8987,6 +9490,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -8996,6 +9500,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9005,6 +9510,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9014,6 +9520,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9025,6 +9532,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9034,6 +9542,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9043,6 +9552,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9052,6 +9562,7 @@
       "ancestry": "shoony",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9061,6 +9572,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9070,6 +9582,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
@@ -9084,6 +9597,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9093,6 +9607,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9102,6 +9617,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": []
     },
@@ -9113,6 +9629,7 @@
         "duskwalker"
       ],
       "countsAs": [],
+      "resistances": [],
       "extraLanguageCount": 0,
       "senses": [
         {
