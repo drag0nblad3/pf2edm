@@ -11,8 +11,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,19);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,19);
+assert.equal(catalog.records.length,23);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,23);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -174,3 +174,49 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(caustic.areaRadiusFt,5);
    for(const degree of degrees)assert.deepEqual(resolveSpellSaveOutcome(caustic,degree,[],{...context,casterLevel:rank*2}).persistent,degree==='criticalFailure'?[{formula:String(Math.ceil(rank/2)),type:'acid'}]:[]);
  }
+
+ // Quick-win wave: exact published damage, four-degree riders and heightened targets.
+ for(let rank=3;rank<=10;rank++){
+   const gravity=heightenSpell(resolveSpellEntry('Gravity Wave',3,'arcane',5),rank);
+   assert.equal(gravity.manualOnly,false);
+   assert.equal(gravity.damageFormula,`${2*rank}d4`);
+   assert.equal(gravity.targetType,'aoeCone');
+   assert.equal(gravity.areaRadiusFt,30);
+   assert.equal(gravity.rangeFt,30);
+   for(const degree of degrees)assert.deepEqual(
+     resolveSpellSaveOutcome(gravity,degree,[],{...context,casterLevel:rank*2}).conditions,
+     degree==='failure'||degree==='criticalFailure'?[{name:'Prone'}]:[]);
+   const cascade=resolveSpellEntry('Pulverizing Cascade',3,'focus',rank*2,true);
+   assert.equal(cascade.rank,rank);
+   assert.equal(cascade.isFocus,true);
+   assert.equal(cascade.damageFormula,`${5+2*(rank-3)}d6`);
+   assert.equal(cascade.targetType,'aoeBurst');
+   assert.equal(cascade.areaRadiusFt,10);
+   assert.equal(cascade.rangeFt,120);
+   assert.equal(cascade.manualOnly,false);
+   assert.equal(validateSpellSaveOutcomes(cascade,rank*2),undefined);
+ }
+ const fearBase=resolveSpellEntry('Fear',1,'occult',1);
+ for(let rank=1;rank<=10;rank++){
+   const fear=heightenSpell(fearBase,rank);
+   assert.equal(fear.targetType,rank>=3?'multiEnemy':'singleEnemy');
+   assert.deepEqual(fear.targetCount,rank>=3?{min:1,max:5}:undefined);
+   for(const [i,degree] of degrees.entries())assert.deepEqual(
+     resolveSpellSaveOutcome(fear,degree,[],{...context,casterLevel:rank*2}).conditions,
+     i===0?[]:i===3?[{name:'Frightened',value:3},{name:'Fleeing',durationRounds:1,expiresOnId:'caster',expiresAt:'start'}]:[{name:'Frightened',value:i}]);
+ }
+ const slowBase=resolveSpellEntry('Slow',3,'arcane',5);
+ for(let rank=3;rank<=10;rank++){
+   const slow=heightenSpell(slowBase,rank);
+   assert.equal(slow.targetType,rank>=6?'multiEnemy':'singleEnemy');
+   assert.deepEqual(slow.targetCount,rank>=6?{min:1,max:10}:undefined);
+   for(const [i,degree] of degrees.entries())assert.deepEqual(
+     resolveSpellSaveOutcome(slow,degree,[],{...context,casterLevel:rank*2}).conditions,
+     i===0?[]:[{name:'Slowed',value:i===3?2:1,durationRounds:i===1?1:10,expiresOnId:'caster',expiresAt:'start'}]);
+ }
+ const gravityHit=lookupCompendiumSpell('Gravity Wave')!;
+ const gravityBase:Pick<SpellEntry,'id'|'name'|'rank'|'tradition'|'isFocus'|'isCantrip'|'isInnate'>={id:'gravity',name:'Gravity Wave',rank:3,tradition:'arcane'};
+ for(const altered of [{...gravityHit,src:'Other source'},{...gravityHit,ar:{t:'cone',v:15}},{...gravityHit,b:1}]){
+   assert.equal(spellFromCompendium(altered,gravityBase,3).saveOutcomes,undefined);
+ }
+ console.log('Quick-win spell wave: damage scaling, source gating, exact conditions and heightened target counts passed.');
