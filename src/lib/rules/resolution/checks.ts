@@ -93,6 +93,38 @@ export function applyDegreeAdjustments(initialDegree: DegreeOfSuccess, adjustmen
   return { degree, adjustmentTrace };
 }
 
+/** Incapacitation is relative to the originating effect and its particular
+ * recipient, not the actor's current turn or the statistic name. The roll
+ * owner supplies the effective cast rank or actual non-spell origin level.
+ * Missing/invalid facts are explicitly distinguishable from a known non-match. */
+export type IncapacitationSource =
+  | {kind:'spell'; rank:number}
+  | {kind:'non-spell'; originLevel:number};
+export interface IncapacitationContext {
+  traits?: readonly string[];
+  source: IncapacitationSource;
+  recipientLevel: number;
+  rollRole: 'recipient' | 'origin';
+}
+export function incapacitationEligibility(context: IncapacitationContext): 'applies' | 'not-applicable' | 'unknown' {
+  if (context.traits === undefined) return 'unknown';
+  if (!context.traits.some(t => t.trim().toLowerCase() === 'incapacitation')) return 'not-applicable';
+  const source = context.source;
+  const threshold = source.kind === 'spell' ? 2 * source.rank : source.originLevel;
+  if (!Number.isSafeInteger(context.recipientLevel) || !Number.isSafeInteger(threshold) ||
+      (source.kind === 'spell' && (!Number.isSafeInteger(source.rank) || source.rank < 1 || source.rank > 10)) ||
+      !['spell','non-spell'].includes(source.kind) ||
+      !['recipient','origin'].includes(context.rollRole)) return 'unknown';
+  return context.recipientLevel > threshold ? 'applies' : 'not-applicable';
+}
+export function applyIncapacitation(context: IncapacitationContext, degree: DegreeOfSuccess) {
+  const eligibility = incapacitationEligibility(context);
+  const incapacitation = eligibility === 'applies';
+  return {...applyDegreeAdjustments(degree, incapacitation ? [
+    {source:'trait:incapacitation',shift:context.rollRole === 'recipient' ? 1 : -1}
+  ] : []),incapacitation,eligibility};
+}
+
 function prepareCheck(input: CheckInput) {
   if (![input.baseModifier, input.dc].every(Number.isSafeInteger)) throw new RangeError('Invalid check input');
   validateDegreeAdjustments(input.degreeAdjustments ?? []);
