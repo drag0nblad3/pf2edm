@@ -9,7 +9,10 @@ export interface AncestryOption {
   fixedBoosts: AttributeKey[];
   flaw?: AttributeKey;
   freeBoosts: number;
-  heritages: Array<{ name: string; visionOverride?: VisionType; hpBonus?: number; note: string }>;
+  sourceId?: string;
+  rarity?: string;
+  manualReview?: string[];
+  heritages: Array<{ name: string; visionOverride?: VisionType; hpBonus?: number; note: string; sourceId?: string; manualReview?: boolean; rarity?: string }>;
 }
 
 export interface BackgroundOption {

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 const archive=read('../data/pf2e-source/spells-001.jsonl').trim().split('\n').map(JSON.parse);
 const catalog=JSON.parse(read('../src/data/compendium/runtime-spell-save-rules.json'));
-const reviewed=new Set(catalog.records.map(x=>x.id));
+const reviewed=new Set([...catalog.records,...(catalog.variantRecords??[])].map(x=>x.id));
 const rows=archive.filter(x=>x.system?.level?.value<=3&&x.system?.defense?.save).map(x=>{
  const s=x.system,d=Object.values(s.damage??{}),traits=s.traits?.value??[],reasons=[];
  if(!/^[123]$/.test(s.time?.value??''))reasons.push('cast variant or reaction');

@@ -92,7 +92,7 @@ function executeSequence(state:readonly Combatant[],context:RecipientEffectConte
      receipts.push({id:step.id,kind:step.kind,damage:result.damage,hpLost:result.hpDamage,conditions:outcome.conditions.map(c=>c.name),...('initiativeShift' in result&&result.initiativeShift?{initiativeShift:result.initiativeShift}:{})});break;
     }
     case 'heal':{
-     const result=applyCombatHealing(working,context.targetId,step.amount);
+     const result=applyCombatHealing(working,context.targetId,step.amount,{magical:true});
      working=result.state;receipts.push({id:step.id,kind:step.kind,restored:result.restored,recoveredFromDying:result.recoveredFromDying});break;
     }
     case 'compiled-effect':{

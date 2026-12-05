@@ -96,6 +96,8 @@ export function createFumbus(now: string): CharacterSheet {
     ],
     specials: ['Bomber Field (Selective Splash)', 'Darkvision', 'Fire Resistance 1'],
     languages: ['Common', 'Goblin', 'Draconic', 'Gnomish', 'Undercommon'],
+    // Bomber field formulas plus Alchemical Crafting and 2nd-level picks (Formula Book).
+    formulaBook: ['Acid Flask', "Alchemist's Fire", 'Bottled Lightning', 'Frost Vial', 'Dread Ampoule', 'Blight Bomb', 'Elixir of Life', 'Ghost Charge'],
     equipment: ['Studded Leather', 'Alchemist’s Toolkit', 'Dogslicer', 'Bandolier of Flasks', 'Wayfinder'],
     consumables: [
       {

@@ -248,8 +248,12 @@ export function hillockTreatWoundsBonus(pc:HillockPatient,degree:string,snack=fa
   return snack&&(degree==='success'||degree==='criticalSuccess')?hillockHealingBonus(pc):0;
 }
 /** Hit Points regained from a full night's rest: Constitution modifier (minimum 1) × level, plus reviewed heritage benefits. */
-export function nightlyRestHp(pc: Pick<CharacterSheet, 'level' | 'attributes'> & HillockPatient): number {
-  return Math.max(1, pc.attributes?.con ?? 0) * Math.max(1, pc.level)+hillockHealingBonus(pc);
+export function dreamMayRest(pc:Partial<Pick<CharacterSheet,'heritage'|'feats'>>):boolean{
+ return ancestryIdentity(pc.heritage??'')==='changeling'&&!!pc.feats?.some(f=>f.category==='Ancestry'&&f.slot==='Ancestry Feat 1'&&f.level===1&&normalizeRulesName(f.name)==='dream may');
+}
+export function nightlyConditionReduction(pc:Partial<Pick<CharacterSheet,'heritage'|'feats'>>):number{return dreamMayRest(pc)?2:1;}
+export function nightlyRestHp(pc: Pick<CharacterSheet, 'level' | 'attributes'> & HillockPatient & Partial<Pick<CharacterSheet,'feats'>>): number {
+  return Math.max(1, pc.attributes?.con ?? 0) * Math.max(1, pc.level)*nightlyConditionReduction(pc)+hillockHealingBonus(pc);
 }
 
 // ---------------------------------------------------------------------------

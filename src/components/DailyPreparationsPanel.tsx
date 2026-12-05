@@ -31,6 +31,7 @@ import {
   staffChargesFor,
 } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
+import { advancedAlchemyLimit, advancedAlchemyOptions, advancedAlchemyPicks, bestItemForFormula } from '../lib/alchemistClass';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 export interface DailyPrepPatch {
@@ -184,12 +185,26 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const owned = ownedStaves(pc);
   const commander = isCommander(pc);
   const daily = draft.daily ?? {};
+  const hasOracularWarning = draft.feats.some((f) => f.name.trim().toLowerCase() === 'oracular warning');
+  const alchemyPc = { ...pc, feats: draft.feats, daily };
+  const alchemyLimit = advancedAlchemyLimit(pc.attributes?.int ?? 0, draft.feats.map((f) => f.name));
+  const alchemyBatch = daily.advancedAlchemyPlan ?? daily.advancedAlchemy ?? [];
+  const alchemyUsed = alchemyBatch.reduce((n, p) => n + p.count, 0);
+  /** Advanced Alchemy: change tomorrow's plan; during daily preparations also make today's batch. */
+  const setAlchemyCount = (formula: string, count: number) =>
+    updateDaily((d) => {
+      const base = (d.advancedAlchemyPlan ?? d.advancedAlchemy ?? []).filter((p) => p.formula !== formula);
+      const plan = advancedAlchemyPicks(alchemyPc, count > 0 ? [...base, { formula, count }] : base);
+      return mode === 'daily' ? { ...d, advancedAlchemyPlan: plan, advancedAlchemy: plan } : { ...d, advancedAlchemyPlan: plan };
+    });
   const hasAnything =
     opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 ||
     opts.familiarIndex >= 0 ||
     staffCharges > 0 ||
     owned.length > 0 ||
     !!daily.vials ||
+    !!daily.advancedAlchemy ||
+    hasOracularWarning ||
     !!daily.archetypeItems?.length ||
     commander;
   const cantripMax = cantripLimit({ companions: draft.companions, ...(draft.spellcasters.length===1?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
@@ -722,6 +737,43 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             spends one. Unused vials are gone at your next daily preparations.
           </p>
         </div>
+      )}
+
+      {/* Alchemist: Advanced Alchemy batch */}
+      {daily.advancedAlchemy && (
+        <div className="rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 space-y-1.5" data-testid="advanced-alchemy">
+          <div className="text-xs font-semibold text-[#E5B85C]">
+            Advanced Alchemy: {alchemyUsed}/{alchemyLimit} infused items
+          </div>
+          <p className="text-[10px] text-[#9CA3AF]">
+            Made during daily preparations from your formula book (4 + Intelligence, 6 + Intelligence with Efficient Alchemy). They
+            appear in combat as items and lose potency at your next preparations.
+          </p>
+          {advancedAlchemyOptions(alchemyPc).map((formula) => {
+            const count = alchemyBatch.find((p) => p.formula === formula)?.count ?? 0;
+            const item = bestItemForFormula(formula, pc.level);
+            return (
+              <div key={formula} className="flex items-center gap-2 text-xs">
+                <span className="flex-1 min-w-0 truncate text-[#F3F4F6]">{item?.name ?? formula}</span>
+                <button type="button" aria-label={`Fewer ${formula}`} disabled={count <= 0} onClick={() => setAlchemyCount(formula, count - 1)} className="w-7 h-7 rounded bg-white/5 disabled:opacity-30 cursor-pointer">−</button>
+                <span className="font-mono w-5 text-center">{count}</span>
+                <button type="button" aria-label={`More ${formula}`} disabled={alchemyUsed >= alchemyLimit} onClick={() => setAlchemyCount(formula, count + 1)} className="w-7 h-7 rounded bg-white/5 disabled:opacity-30 cursor-pointer">+</button>
+              </div>
+            );
+          })}
+          {mode === 'manage' && <p className="text-[10px] text-[#9CA3AF]">Changes apply from the next daily preparations.</p>}
+        </div>
+      )}
+
+      {/* Oracle: Oracular Warning at initiative */}
+      {hasOracularWarning && (
+        <label className="flex items-start gap-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs cursor-pointer">
+          <input type="checkbox" checked={Boolean(daily.oracularWarning)} onChange={(e) => updateDaily((d) => ({ ...d, oracularWarning: e.target.checked }))} />
+          <span>
+            <span className="font-semibold text-[#E5B85C]">Use Oracular Warning when rolling initiative</span>
+            <span className="block text-[10px] text-[#9CA3AF]">Allies within 20 feet gain a status bonus to initiative and temporary HP; your cursebound rises by 1.</span>
+          </span>
+        </label>
       )}
 
       {/* Archetype daily items */}

@@ -1,0 +1,1004 @@
+[
+  {
+    "sourceId": "heritages:udMXXjFirjARYr4p",
+    "ancestry": "Kholo",
+    "heritage": "Ant Kholo",
+    "size": "Small",
+    "skills": [
+      {
+        "skill": "deception",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:kRDsVbhdBVeSlpBa",
+    "ancestry": "Dwarf",
+    "heritage": "Anvil Dwarf",
+    "skills": [
+      {
+        "skill": "crafting",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:1dYDucCIaZpCJqBc",
+    "ancestry": "Elf",
+    "heritage": "Arctic Elf",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:VgL18yU7pysdoZZG",
+    "ancestry": "Android",
+    "heritage": "Artisan Android",
+    "skills": [
+      {
+        "skill": "crafting",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:nXQxlmjH24Eb8h2Q",
+    "ancestry": "Orc",
+    "heritage": "Battle-Ready Orc",
+    "feats": [
+      "Intimidating Glare"
+    ],
+    "skills": [
+      {
+        "skill": "intimidation",
+        "replacement": false
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:HFHSh2RWuxa4GhhQ",
+    "ancestry": "Azarketi",
+    "heritage": "Benthic Azarketi",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:5A1wMPdzN1OWE4cY",
+    "ancestry": "Kobold",
+    "heritage": "Caveclimber Kobold",
+    "feats": [
+      "Combat Climber"
+    ]
+  },
+  {
+    "sourceId": "heritages:fCaFb3kv6Vob5ByX",
+    "ancestry": "Merfolk",
+    "heritage": "Cecaelia Merfolk",
+    "landSpeed": 10
+  },
+  {
+    "sourceId": "heritages:32oX6hHUY6K8N70Q",
+    "ancestry": "Goblin",
+    "heritage": "Charhide Goblin",
+    "resistances": [
+      {
+        "type": "fire",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:OoUqJJB77VfWbWRM",
+    "ancestry": "Lizardfolk",
+    "heritage": "Cliffscale Lizardfolk",
+    "feats": [
+      "Combat Climber"
+    ]
+  },
+  {
+    "sourceId": "heritages:13vilUcBjqMV2gxP",
+    "ancestry": "Awakened Animal",
+    "heritage": "Climbing Animal",
+    "landSpeed": 20
+  },
+  {
+    "sourceId": "heritages:mZqaKQkvadBbNubM",
+    "ancestry": "Skeleton",
+    "heritage": "Compact Skeleton",
+    "size": "Small",
+    "feats": [
+      "Quick Squeeze"
+    ]
+  },
+  {
+    "sourceId": "heritages:wn4EbYk1QN3tyFhh",
+    "ancestry": "Orc",
+    "heritage": "Deep Orc",
+    "feats": [
+      "Combat Climber"
+    ]
+  },
+  {
+    "sourceId": "heritages:QOm3CGFgvUyEi9Bs",
+    "ancestry": "Automaton",
+    "heritage": "Defensive Automaton",
+    "hp": {
+      "mode": "override",
+      "value": 10
+    },
+    "feats": [
+      "Toughness"
+    ]
+  },
+  {
+    "sourceId": "heritages:AWLcCe69nzxZzWQc",
+    "ancestry": "Yaksha",
+    "heritage": "Deny the Firstborn Pursuit",
+    "resistances": [
+      {
+        "type": "mental",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:kiKxnKd7Dfegk9dM",
+    "ancestry": "Elf",
+    "heritage": "Desert Elf",
+    "resistances": [
+      {
+        "type": "fire",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:P8BP1un5BTrwXoBy",
+    "ancestry": "Kobold",
+    "heritage": "Dragonscaled Kobold",
+    "hp": {
+      "mode": "override",
+      "value": 10
+    }
+  },
+  {
+    "sourceId": "heritages:mBH1L01kYmB8EL56",
+    "ancestry": "Kitsune",
+    "heritage": "Empty Sky Kitsune",
+    "feats": [
+      "Kitsune Spell Familiarity"
+    ]
+  },
+  {
+    "sourceId": "heritages:VqgrYMaAwnNjT9Mn",
+    "ancestry": "Ghoran",
+    "heritage": "Enchanting Lily",
+    "skills": [
+      {
+        "skill": "diplomacy",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:QZv2taQQAdeR8Vmg",
+    "ancestry": "Awakened Animal",
+    "heritage": "Flying Animal",
+    "landSpeed": 20
+  },
+  {
+    "sourceId": "heritages:RZHr0olieS6YdYE9",
+    "ancestry": "Skeleton",
+    "heritage": "Fodder Skeleton",
+    "landSpeed": 30
+  },
+  {
+    "sourceId": "heritages:5CqsBKCZuGON53Hk",
+    "ancestry": "Dwarf",
+    "heritage": "Forge Dwarf",
+    "resistances": [
+      {
+        "type": "fire",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:KJ2dSDXP9d5hJHzd",
+    "ancestry": "Goloma",
+    "heritage": "Frightful Goloma",
+    "skills": [
+      {
+        "skill": "intimidation",
+        "replacement": true
+      }
+    ],
+    "feats": [
+      "Intimidating Glare"
+    ]
+  },
+  {
+    "sourceId": "heritages:kHT9dFJt5yTjeYoB",
+    "ancestry": "Kitsune",
+    "heritage": "Frozen Wind Kitsune",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:lBSO9RuEUv2P4rnp",
+    "ancestry": "Sprite",
+    "heritage": "Gandharva",
+    "skills": [
+      {
+        "skill": "performance",
+        "replacement": false
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:Je15UGsLWYaaGJSW",
+    "ancestry": "Poppet",
+    "heritage": "Ghost Poppet",
+    "resistances": [
+      {
+        "type": "void",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:jP9ORt0jgY5VHyD3",
+    "ancestry": "Minotaur",
+    "heritage": "Glacier Cavern Minotaur",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:VvEAFoxuddYNBmNc",
+    "ancestry": "Orc",
+    "heritage": "Grave Orc",
+    "resistances": [
+      {
+        "type": "void",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:SqEcb1c3yeoJMxm0",
+    "ancestry": "Kholo",
+    "heritage": "Great Kholo",
+    "hp": {
+      "mode": "override",
+      "value": 10
+    }
+  },
+  {
+    "sourceId": "heritages:NK88lPzi3SDAT8w5",
+    "ancestry": "Samsaran",
+    "heritage": "Healer Samsaran",
+    "skills": [
+      {
+        "skill": "medicine",
+        "replacement": false
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:MTTU2t7x6TjvUDnE",
+    "ancestry": "Orc",
+    "heritage": "Hold-Scarred Orc",
+    "hp": {
+      "mode": "override",
+      "value": 12
+    },
+    "feats": [
+      "Diehard"
+    ]
+  },
+  {
+    "sourceId": "heritages:yEQSw61sNRvgPy4T",
+    "ancestry": "Athamaru",
+    "heritage": "Hopeful Athamaru",
+    "size": "Large"
+  },
+  {
+    "sourceId": "heritages:Mmezbef0c1fbJaVV",
+    "ancestry": "Android",
+    "heritage": "Impersonator Android",
+    "skills": [
+      {
+        "skill": "deception",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:7ZDCShtRg5QZggrU",
+    "ancestry": "Azarketi",
+    "heritage": "Inured Azarketi",
+    "resistances": [
+      {
+        "type": "poison",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:fB2nOKXft64MoVFF",
+    "ancestry": "Gremlin",
+    "heritage": "Jinkin Gremlin",
+    "skills": [
+      {
+        "skill": "crafting",
+        "replacement": true
+      }
+    ],
+    "feats": [
+      "Snare Crafting"
+    ]
+  },
+  {
+    "sourceId": "heritages:5WkhF3JYISElgMLL",
+    "ancestry": "Sprite",
+    "heritage": "Kanchil",
+    "skills": [
+      {
+        "skill": "deception",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:m4kFMTu2sOSWgnAU",
+    "ancestry": "Jotunborn",
+    "heritage": "Keeper Jotunborn",
+    "skills": [
+      {
+        "skill": "survival",
+        "replacement": false
+      }
+    ],
+    "feats": [
+      "Survey Wildlife"
+    ]
+  },
+  {
+    "sourceId": "heritages:H16ph8CHJG0fpyqA",
+    "ancestry": "Bugbear",
+    "heritage": "Koblak Bugbear",
+    "resistances": [
+      {
+        "type": "void",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:MQx7miBXUmOHycqJ",
+    "ancestry": "Android",
+    "heritage": "Laborer Android",
+    "skills": [
+      {
+        "skill": "athletics",
+        "replacement": true
+      }
+    ],
+    "feats": [
+      "Hefty Hauler"
+    ]
+  },
+  {
+    "sourceId": "heritages:23MEmXuyw75jiGKq",
+    "ancestry": "Minotaur",
+    "heritage": "Littlehorn Minotaur",
+    "size": "Medium"
+  },
+  {
+    "sourceId": "heritages:SPcTcZgUMy5J4kzs",
+    "ancestry": "Kobold",
+    "heritage": "Mightyfall Kobold",
+    "hp": {
+      "mode": "override",
+      "value": 10
+    }
+  },
+  {
+    "sourceId": "heritages:skc2OqEYWJhi0crH",
+    "ancestry": "Gremlin",
+    "heritage": "Mitflit Gremlin",
+    "size": "Small",
+    "hp": {
+      "mode": "upgrade",
+      "value": 8
+    }
+  },
+  {
+    "sourceId": "heritages:IZqIVO1IOK3fAp30",
+    "ancestry": "Samsaran",
+    "heritage": "Mountaineer Samsaran",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:Svk2CHwvurK1QQhD",
+    "ancestry": null,
+    "heritage": "Naari",
+    "resistances": [
+      {
+        "type": "fire",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:H2mbY3aypl6ikaSR",
+    "ancestry": "Sarangay",
+    "heritage": "New Moon Sarangay",
+    "size": "Small",
+    "hp": {
+      "mode": "override",
+      "value": 10
+    }
+  },
+  {
+    "sourceId": "heritages:hOPOyyt7qZXYYCOU",
+    "ancestry": "Catfolk",
+    "heritage": "Nine Lives Catfolk",
+    "feats": [
+      "Diehard"
+    ]
+  },
+  {
+    "sourceId": "heritages:KaokXdiE3ewXprdL",
+    "ancestry": "Leshy",
+    "heritage": "Pine Leshy",
+    "feats": [
+      "Combat Climber"
+    ]
+  },
+  {
+    "sourceId": "heritages:KbG2BZ3Sbr3xU1sW",
+    "ancestry": "Sprite",
+    "heritage": "Pixie Sprite",
+    "size": "Small"
+  },
+  {
+    "sourceId": "heritages:KDs97OkCmEYTLUp9",
+    "ancestry": "Jotunborn",
+    "heritage": "Plane-Hopper Jotunborn",
+    "size": "Medium"
+  },
+  {
+    "sourceId": "heritages:daaXga11ov9YQVNq",
+    "ancestry": "Anadi",
+    "heritage": "Polychromatic Anadi",
+    "skills": [
+      {
+        "skill": "performance",
+        "replacement": true
+      }
+    ],
+    "feats": [
+      "Impressive Performance"
+    ]
+  },
+  {
+    "sourceId": "heritages:2GmWdSNbH4yx9pzY",
+    "ancestry": "Centaur",
+    "heritage": "Ponygait Centaur",
+    "size": "Medium"
+  },
+  {
+    "sourceId": "heritages:vrU3lmDO7FYzmuQc",
+    "ancestry": "Vishkanya",
+    "heritage": "Prismatic Vishkanya",
+    "skills": [
+      {
+        "skill": "performance",
+        "replacement": true
+      }
+    ],
+    "feats": [
+      "Fascinating Performance"
+    ]
+  },
+  {
+    "sourceId": "heritages:Q5NrFWKDMCoVn9qR",
+    "ancestry": "Merfolk",
+    "heritage": "Reef Merfolk",
+    "resistances": [
+      {
+        "type": "poison",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:q7b4yu3Nty0jZLOi",
+    "ancestry": "Yaksha",
+    "heritage": "Respite of a Thousand Roofs",
+    "skills": [
+      {
+        "skill": "crafting",
+        "replacement": false
+      }
+    ],
+    "feats": [
+      "Improvise Tool"
+    ]
+  },
+  {
+    "sourceId": "heritages:HAo0S8ysFipf6S2B",
+    "ancestry": "Minotaur",
+    "heritage": "Roaming Minotaur",
+    "skills": [
+      {
+        "skill": "survival",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:CZx9HMmoOwcpkLY8",
+    "ancestry": "Leshy",
+    "heritage": "Root Leshy",
+    "hp": {
+      "mode": "override",
+      "value": 10
+    }
+  },
+  {
+    "sourceId": "heritages:bsXA1l5mxNnmBh5M",
+    "ancestry": "Awakened Animal",
+    "heritage": "Running Animal",
+    "landSpeed": 30
+  },
+  {
+    "sourceId": "heritages:CzOHITB2ihLGqMuJ",
+    "ancestry": "Hobgoblin",
+    "heritage": "Runtboss Hobgoblin",
+    "feats": [
+      "Group Coercion"
+    ]
+  },
+  {
+    "sourceId": "heritages:NUUWs7jFwsIPmx3p",
+    "ancestry": "Jotunborn",
+    "heritage": "Sage Jotunborn",
+    "skills": [
+      {
+        "skill": "society",
+        "replacement": false
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:6xxXtgj3fcCi53lt",
+    "ancestry": "Lizardfolk",
+    "heritage": "Sandstrider Lizardfolk",
+    "resistances": [
+      {
+        "type": "fire",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:j0R1SyJP8k4G2Hkn",
+    "ancestry": "Strix",
+    "heritage": "Scavenger Strix",
+    "skills": [
+      {
+        "skill": "survival",
+        "replacement": false
+      }
+    ],
+    "feats": [
+      "Forager"
+    ]
+  },
+  {
+    "sourceId": "heritages:GvtOzLp4kIuYfx1R",
+    "ancestry": "Wayang",
+    "heritage": "Shadow of the Courtier",
+    "feats": [
+      "Impressive Performance"
+    ]
+  },
+  {
+    "sourceId": "heritages:tarfuEXmi0E0Enfy",
+    "ancestry": "Ratfolk",
+    "heritage": "Shadow Rat",
+    "skills": [
+      {
+        "skill": "intimidation",
+        "replacement": false
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:uxtcKTkD62SmrUoh",
+    "ancestry": "Fleshwarp",
+    "heritage": "Shapewrought Fleshwarp",
+    "resistances": [
+      {
+        "type": "mental",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:RxNBBMFZwPA3Vlg3",
+    "ancestry": "Strix",
+    "heritage": "Shoreline Strix",
+    "skills": [
+      {
+        "skill": "athletics",
+        "replacement": false
+      }
+    ],
+    "feats": [
+      "Underwater Marauder"
+    ]
+  },
+  {
+    "sourceId": "heritages:rQJBtQ9uKUzK9ktK",
+    "ancestry": "Hobgoblin",
+    "heritage": "Shortshanks Hobgoblin",
+    "feats": [
+      "Ride"
+    ]
+  },
+  {
+    "sourceId": "heritages:n2eJEjA8pnOMiuCm",
+    "ancestry": "Hobgoblin",
+    "heritage": "Smokeworker Hobgoblin",
+    "resistances": [
+      {
+        "type": "fire",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:gQyPU441J3rGt8mD",
+    "ancestry": "Goblin",
+    "heritage": "Snow Goblin",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:7lFPhRMAFXQsXUP2",
+    "ancestry": "Ratfolk",
+    "heritage": "Snow Rat",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:tYrb9KOv1etjE5wK",
+    "ancestry": "Minotaur",
+    "heritage": "Stalker Minotaur",
+    "skills": [
+      {
+        "skill": "stealth",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:7vHLPleFpSqKAjWG",
+    "ancestry": "Tengu",
+    "heritage": "Stormtossed Tengu",
+    "resistances": [
+      {
+        "type": "electricity",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:raDHBXYpc2MvWWgh",
+    "ancestry": "Centaur",
+    "heritage": "Stoutheart Centaur",
+    "hp": {
+      "mode": "upgrade",
+      "value": 10
+    }
+  },
+  {
+    "sourceId": "heritages:UV2sABrTC5teOXTE",
+    "ancestry": "Dwarf",
+    "heritage": "Strong-Blooded Dwarf",
+    "resistances": [
+      {
+        "type": "poison",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:P8Rl3dUsq8AzXLHC",
+    "ancestry": "Skeleton",
+    "heritage": "Sturdy Skeleton",
+    "feats": [
+      "Diehard"
+    ],
+    "hp": {
+      "mode": "override",
+      "value": 10
+    }
+  },
+  {
+    "sourceId": "heritages:hzW7VoRDYsKJB8ku",
+    "ancestry": "Fleshwarp",
+    "heritage": "Surgewise Fleshwarp",
+    "skills": [
+      {
+        "skill": "occultism",
+        "replacement": true
+      }
+    ],
+    "feats": [
+      "Oddity Identification"
+    ]
+  },
+  {
+    "sourceId": "heritages:B89BCo6LtI3SJq54",
+    "ancestry": "Kholo",
+    "heritage": "Sweetbreath Kholo",
+    "skills": [
+      {
+        "skill": "diplomacy",
+        "replacement": true
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:8wGUh9RsMUamOKjh",
+    "ancestry": "Goblin",
+    "heritage": "Tailed Goblin",
+    "feats": [
+      "Combat Climber"
+    ]
+  },
+  {
+    "sourceId": "heritages:Ga7UEU186pjq7LBD",
+    "ancestry": null,
+    "heritage": "Talos",
+    "resistances": [
+      {
+        "type": "electricity",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:qbWaybAX1LK7kUyY",
+    "ancestry": "Azarketi",
+    "heritage": "Thalassic Azarketi",
+    "feats": [
+      "Underwater Marauder"
+    ]
+  },
+  {
+    "sourceId": "heritages:MhXHEh7utEfxBwmc",
+    "ancestry": "Shoony",
+    "heritage": "Thickcoat Shoony",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:2QLKvmCimT9ai0Bi",
+    "ancestry": "Tripkee",
+    "heritage": "Thickskin Tripkee",
+    "hp": {
+      "mode": "upgrade",
+      "value": 8
+    }
+  },
+  {
+    "sourceId": "heritages:gi4ErFEX4vpyyCfb",
+    "ancestry": "Bugbear",
+    "heritage": "Towering Bugbear",
+    "size": "Large"
+  },
+  {
+    "sourceId": "heritages:EHDYVhJcZ9uPUjfZ",
+    "ancestry": "Poppet",
+    "heritage": "Toy Poppet",
+    "size": "Tiny"
+  },
+  {
+    "sourceId": "heritages:AVZJI5wP2X5o0LL3",
+    "ancestry": "Kashrishi",
+    "heritage": "Trogloshi",
+    "feats": [
+      "Crystal Luminescence"
+    ]
+  },
+  {
+    "sourceId": "heritages:U882U2NUUGL6u3rL",
+    "ancestry": "Ratfolk",
+    "heritage": "Tunnel Rat",
+    "feats": [
+      "Quick Squeeze"
+    ]
+  },
+  {
+    "sourceId": "heritages:ULj56ZoW7dWdnBvu",
+    "ancestry": "Goblin",
+    "heritage": "Unbreakable Goblin",
+    "hp": {
+      "mode": "override",
+      "value": 10
+    }
+  },
+  {
+    "sourceId": "heritages:OBxrlZKg0IC5n238",
+    "ancestry": "Vishkanya",
+    "heritage": "Venom-Resistant Vishkanya",
+    "resistances": [
+      {
+        "type": "poison",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:2jsWmnKtidCTpaQV",
+    "ancestry": "Nagaji",
+    "heritage": "Venomshield Nagaji",
+    "resistances": [
+      {
+        "type": "poison",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:JtrZ2TcPXP1uIcmd",
+    "ancestry": "Tanuki",
+    "heritage": "Virtuous Tanuki",
+    "resistances": [
+      {
+        "type": "poison",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:ViKRoVgog172r163",
+    "ancestry": "Gnome",
+    "heritage": "Vivacious Gnome",
+    "resistances": [
+      {
+        "type": "void",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:K0NerdkFnce9KeHw",
+    "ancestry": "Jotunborn",
+    "heritage": "Weaver Jotunborn",
+    "skills": [
+      {
+        "skill": "crafting",
+        "replacement": false
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:dIou0yyQtW95xWzP",
+    "ancestry": "Bugbear",
+    "heritage": "Wikkawak Bugbear",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:e4FaENGKRD3fxZeJ",
+    "ancestry": "Samsaran",
+    "heritage": "Wilderness Samsaran",
+    "skills": [
+      {
+        "skill": "survival",
+        "replacement": false
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:6dMd4JG0ndrObEUj",
+    "ancestry": "Catfolk",
+    "heritage": "Winter Catfolk",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:hwRWx3hWx8ahBdz0",
+    "ancestry": "Kholo",
+    "heritage": "Winter Kholo",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:pZ1u2ScWrBXSaAqQ",
+    "ancestry": "Orc",
+    "heritage": "Winter Orc",
+    "skills": [
+      {
+        "skill": "survival",
+        "replacement": false
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:KO33MNyY9VqNQmbZ",
+    "ancestry": "Human",
+    "heritage": "Wintertouched Human",
+    "resistances": [
+      {
+        "type": "cold",
+        "value": "half-min1"
+      }
+    ]
+  },
+  {
+    "sourceId": "heritages:kHHcvJBJNiPJTuna",
+    "ancestry": "Fetchling",
+    "heritage": "Wisp Fetchling",
+    "size": "Small",
+    "skills": [
+      {
+        "skill": "acrobatics",
+        "replacement": true
+      }
+    ],
+    "feats": [
+      "Quick Squeeze"
+    ]
+  }
+]

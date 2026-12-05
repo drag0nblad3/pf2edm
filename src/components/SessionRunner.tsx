@@ -169,6 +169,7 @@ function reconcileCasters(fresh: SpellcasterProfile[], saved?: SpellcasterProfil
 const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
   'Scout',
   'Avoid Notice',
+  'Deception Initiative (GM)',
   'Defend',
   'Investigate',
   'Search',
@@ -180,6 +181,7 @@ const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
 const EXPLORATION_ACTIVITY_HINTS: Record<ExplorationActivity, string> = {
   Scout: '+1 circ Initiative to whole party',
   'Avoid Notice': 'Roll Stealth for Init; start Hidden if >= enemy Perc DC',
+  'Deception Initiative (GM)': 'GM-approved deception at encounter start; roll Deception, without Avoid Notice benefits',
   Defend: 'Start combat Shield Raised (or Taking Cover)',
   Investigate: 'Free Round-0 Organized Play Recall Knowledge check',
   Search: 'Expose hidden ambushes, traps & enemy armament',

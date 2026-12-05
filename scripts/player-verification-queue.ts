@@ -57,7 +57,7 @@ function runTest(path:string,dedicated=false){
  const key=path;
  if(!suites.has(key)){
   try{
-   const args=path.endsWith('.mjs')?['node','--test',path]:dedicated||path==='tests/rest-tracking.test.ts'?['bun','test',path]:['bun',path];
+   const args=path.endsWith('.mjs')?['node','--test',path]:dedicated||path.startsWith('tests/player-verification/')||path==='tests/rest-tracking.test.ts'?['bun','test',path]:['bun',path];
    execFileSync(args[0],args.slice(1),{stdio:'inherit',timeout:120000});
    suites.set(key,{ok:true});
   }catch(e){suites.set(key,{ok:false,detail:String(e).slice(0,500)});}

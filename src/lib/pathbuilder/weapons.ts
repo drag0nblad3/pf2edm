@@ -17,7 +17,6 @@ import {
 import {
   classifyImportedFeat,
   inferAncestryVision,
-  inferWeaponGroup,
   resolveSpellEntry,
 } from '../pf2eCompendium';
 import {
@@ -42,7 +41,8 @@ import {
   getStandardSlotsForRankAtLevel,
   getWeaponSpecializationBonus,
 } from '../pf2eClassProgression';
-import { reviewedWeaponClasses, weaponCategory, importedWeaponGroup, normalizeProf, profBonus, parseDieNumber, strikingDiceCount, parsePropertyRunes, inferWeaponTraits, inferReload, isWeaponRanged } from './support';
+import { equipmentWeaponRange, equipmentWeaponTraits } from '../equipmentCompendium';
+import { reviewedWeaponClasses, importedWeaponSource, weaponCategory, importedWeaponGroup, normalizeProf, profBonus, parseDieNumber, strikingDiceCount, parsePropertyRunes, inferReload, isWeaponRanged } from './support';
 
 export function importWeapons(context: { build: Record<string, unknown>; level: number; sourceLevel: number; isSlicedDown: boolean; className: string; classLower: string; attributes: Record<AttributeKey, number>; profile: ReturnType<typeof getClassProgressionProfile>; rawProfs: Record<string, unknown>; confirmedFighterGroup?: WeaponGroup; report: CharacterImportReport; allFeatureLower: string[]; }) {
   const { build, level, sourceLevel, isSlicedDown, className, classLower, attributes, profile, rawProfs, confirmedFighterGroup, report, allFeatureLower } = context;
@@ -84,14 +84,18 @@ export function importWeapons(context: { build: Record<string, unknown>; level: 
       if (!w || typeof w !== 'object') return;
       const rw = w as Record<string, unknown>;
       const rawName = String(rw.display ?? rw.name ?? `Weapon ${idx + 1}`);
-      const traits = inferWeaponTraits(rawName, rw.traits);
+      const source = importedWeaponSource(rw,rawName);
+      const traits = Array.isArray(rw.traits)?rw.traits.map(String):equipmentWeaponTraits(source);
+      if(!source&&!Array.isArray(rw.traits))report.needsAdjudication.push(rawName+': unresolved equipment source; missing traits require confirmation.');
       const ranged = isWeaponRanged(rawName, rw);
       const rawPot = typeof rw.pot === 'number' ? rw.pot : 0;
       const rawDiceCount = strikingDiceCount(rw.str);
-      const dieSides = parseDieNumber(rw.die ?? 'd6');
+      const sourceDamage=source?.stats.damage as {die?:unknown;damageType?:unknown}|undefined;
+      const dieSides = parseDieNumber(rw.die ?? sourceDamage?.die ?? 'd6');
       const profKey = String(rw.prof ?? '').trim().toLowerCase();
-      const category = weaponCategory(profKey);
+      const category = weaponCategory(profKey)??weaponCategory(source?.category);
       const exactGroup = category ? importedWeaponGroup(rw,category) : undefined;
+      const group = exactGroup ?? (isFighterWeaponGroup(rw.group)?rw.group:undefined) ?? (isFighterWeaponGroup(source?.group)?source.group:undefined) ?? 'other';
       const explicitRank = rawProfs[profKey];
       // Preserve existing source-level fallback for incomplete legacy imports.
       // For reviewed category reslices do not borrow another category's rank.
@@ -123,7 +127,7 @@ export function importWeapons(context: { build: Record<string, unknown>; level: 
 
       const reachFt = !ranged && traits.some((t) => t.toLowerCase().includes('reach')) ? 10 : 5;
       const damageTypeMap: Record<string, string> = { S: 'slashing', P: 'piercing', B: 'bludgeoning' };
-      const rawDt = String(rw.damageType ?? 'S');
+      const rawDt = String(rw.damageType ?? sourceDamage?.damageType ?? 'S');
       const damageType = damageTypeMap[rawDt] ?? rawDt.toLowerCase();
       const reload = inferReload(rawName, rw);
       const allPropRunes = parsePropertyRunes(rw.runes);
@@ -149,8 +153,10 @@ export function importWeapons(context: { build: Record<string, unknown>; level: 
       weapons.push({
         id: `wpn-${idx}-${baseCleanName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
         name: displayName,
-        group: exactGroup ?? inferWeaponGroup(baseCleanName),
+        group,
+        equipmentSourceId:source?.id,
         weaponCategory: category,
+        ...(typeof rw.itemLevel === 'number' && Number.isSafeInteger(rw.itemLevel) && rw.itemLevel >= 0 ? {sourceItemLevel: rw.itemLevel} : {}),
         attackBonus,
         potency:pot,
         striking:explicitRuneTier(diceCount-1),
@@ -162,7 +168,7 @@ export function importWeapons(context: { build: Record<string, unknown>; level: 
         damageType,
         propertyRunes,
         isRanged: ranged,
-        rangeIncrementFt: ranged ? (typeof rw.range === 'number' ? rw.range : 60) : undefined,
+        rangeIncrementFt: ranged ? (typeof rw.range === 'number' && rw.range>0 ? rw.range : equipmentWeaponRange(source)) : undefined,
         reachFt,
         reload,
         loaded: true,
