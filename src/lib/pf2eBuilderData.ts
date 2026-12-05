@@ -28,7 +28,8 @@ import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './p
 import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
-import { auditGeneralFeatSlots } from './generalFeatSlots';
+import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
+import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
 import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
@@ -423,7 +424,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const seen = new Set<string>();
   const addFeat = (name: string, category: ImportedFeat['category'], level: number, slot?: string) => {
     if (!name) return;
-    const canonical = canonicalFeatName(name);
+    // Assurance, Additional Lore and Skill Training are distinct per chosen skill.
+    const canonical = generalSkillFeatIdentity(name);
     const key = cls.name==='Ranger' && canonical==='initiate warden' && slot ? `${canonical}:${slot}` : canonical;
     if (seen.has(key)) return;
     seen.add(key);
@@ -483,7 +485,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   addFeat(bg.bonusFeat, 'Skill', 1);
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
-  const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
+  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName],intelligence:mods.int},feats.map(f=>f.name));
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
   // An invalid ancestry selection must not unlock a bonus class feat slot.
@@ -499,8 +501,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
-    const assigned = kind==='general' ? generalAudit.assigned.get(index) : kind==='ancestry' ? ancestryAudit.assigned.get(index) : slotAudit.assigned.get(index);
-    if((kind==='general'||kind==='ancestry')&&!assigned)continue;
+    const skillSlotFeat=isSkillSlotFeat(hit);
+    const assigned = kind==='general' ? generalAudit.assigned.get(index) : skillSlotFeat ? generalAudit.skillAssigned.get(index) : kind==='ancestry' ? ancestryAudit.assigned.get(index) : slotAudit.assigned.get(index);
+    if((kind==='general'||kind==='ancestry'||skillSlotFeat)&&!assigned)continue;
     if(cls.name==='Wizard'&&kind==='class'&&!assigned)continue;
     if(cls.name==='Ranger'&&kind==='class'&&!assigned)continue;
     if(cls.name==='Bard'&&kind==='class'&&!assigned)continue;
@@ -556,6 +559,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const naturalSkillFeat=feats.find(f=>f.category==='Ancestry'&&canonicalFeatName(f.name)==='natural skill');
   if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
   const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl,ancestrySkills.locked,builderFreeSkillBudget(draft,mods.int)+training.replacements):undefined;
+  for(const feat of feats){const skill=skillTrainingChoice(feat.name,feat.extra);if(skill&&feat.category==='Skill'&&feat.slot&&!feat.isFreeArchetype)baseTrained.add(skill);}
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
   for (const sk of ALL_SKILLS) {
     const isTrained=baseTrained.has(sk.key);
@@ -1109,8 +1113,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     classDC,
     saves,
     skills,
-    lores: [...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
-      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],
+    lores: builderAdditionalLores(feats,[...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
+      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],lvl,mods.int),
     weapons,
     shield,
     spellcasters,

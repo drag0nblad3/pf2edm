@@ -47,3 +47,52 @@ assert.equal(resolveExplorationCheck(animalHotspot,[empathic,charismatic],charis
 assert.equal(resolveExplorationCheck(animalHotspot,[{...empathic,level:1}],'auto'),undefined);
 assert.equal(resolveExplorationCheck({...animalHotspot,animalEmpathy:{action:'simple-request',minutes:0}},[empathic],'auto'),undefined);
 assert.equal(resolveExplorationCheck({...animalHotspot,skill:'nature'},[empathic],'auto'),undefined);
+
+import {resolveExplorationAssurance} from '../src/lib/campaignExploration';
+const assured={...a,level:3,currentHp:12,skills:{arcana:{modifier:99,profRank:2}},feats:[{name:'Assurance (Arcana)'}]} as unknown as CharacterSheet;
+const expert={...assured,id:'expert',skills:{arcana:{modifier:-10,profRank:4}}} as unknown as CharacterSheet;
+assert.equal(resolveExplorationAssurance(h,[assured,expert],'auto')?.actor.id,'expert');
+assert.equal(resolveExplorationAssurance(h,[assured,expert],'a')?.fixedTotal,15);
+assert.equal(resolveExplorationAssurance(h,[expert],'a'),undefined);
+assert.equal(resolveExplorationAssurance({...h,isSecret:true},[expert],'auto')?.fixedTotal,17);
+assert.equal(resolveExplorationAssurance(h,[{...expert,currentHp:0}],'auto'),undefined);
+assert.equal(resolveExplorationAssurance(h,[{...expert,feats:[]}],'auto'),undefined);
+const assuredGymnast={...gymnast,level:3,feats:[{name:'Assurance (Acrobatics)'}],skills:{acrobatics:{modifier:99,profRank:4}}} as unknown as CharacterSheet;
+assert.deepEqual(resolveSqueeze(assuredGymnast,{...narrow,dc:17},undefined,undefined,true),{ok:true,crossed:true,stuck:false,minutes:3,degree:'success',total:17});
+assert.deepEqual(resolveSqueeze(assuredGymnast,{...narrow,dc:27},undefined,undefined,true),{ok:true,crossed:false,stuck:true,minutes:1,degree:'criticalFailure',total:17});
+assert.equal(resolveSqueeze(gymnast,narrow,undefined,undefined,true).ok,false);
+assert.equal(resolveSqueeze(assuredGymnast,{...narrow,minimumRank:6},undefined,undefined,true).ok,false);
+assert.equal(resolveSqueeze(assuredGymnast,{...narrow,dc:17},stuck,undefined,true).ok,true);
+console.log('Exploration and Squeeze Assurance: explicit choices, fixed totals, no training bypass or secret DC disclosure passed.');
+
+import {loreAssuranceResult} from '../src/lib/rules/exploration/skillTrainingFeats';
+const loreActor={...expert,id:'lore',lores:[{name:'Sailing Lore',profRank:4,modifier:99}],feats:[{name:'Assurance (Sailing Lore)'}]} as unknown as CharacterSheet;
+assert.equal(loreAssuranceResult(loreActor,'sailing'),17);
+assert.equal(loreAssuranceResult(loreActor,'Warfare Lore'),undefined);
+assert.equal(loreAssuranceResult({...loreActor,lores:[...loreActor.lores,...loreActor.lores]},'Sailing Lore'),undefined);
+const loreHotspot={...h,alternateLore:{names:['Sailing'],dc:13}};
+assert.equal(resolveExplorationAssurance(loreHotspot,[loreActor,expert],'auto')?.actor.id,'lore');
+assert.equal(resolveExplorationAssurance(loreHotspot,[loreActor],'auto')?.label,'Sailing Lore');
+assert.equal(resolveExplorationAssurance({...loreHotspot,isSecret:true,alternateLore:{names:['Sailing'],dc:1}},[expert,loreActor],'auto')?.actor.id,'expert');
+assert.equal(resolveExplorationAssurance({...loreHotspot,isSecret:true,alternateLore:{names:['Sailing'],dc:100}},[expert,loreActor],'auto')?.actor.id,'expert');
+assert.equal(resolveExplorationAssurance({...loreHotspot,alternateLore:{names:['Warfare'],dc:13}},[loreActor],'auto'),undefined);
+console.log('Specific Lore Assurance and secret-check candidate independence passed.');
+
+import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const improviser={...a,level:3,attributes:{int:2},skills:{arcana:{modifier:2,profRank:0}},feats:[classifyImportedFeat('Untrained Improvisation','General',3)]} as unknown as CharacterSheet;
+assert.equal(explorationSkillModifier(improviser,'arcana'),3);
+assert.equal(resolveExplorationCheck(h,[improviser],'a')?.modifier,3);
+assert.equal(explorationSkillModifier({...improviser,level:5},'arcana'),6);
+assert.equal(explorationSkillModifier({...improviser,level:7},'arcana'),9);
+assert.equal(explorationSkillModifier({...improviser,skills:{...improviser.skills,arcana:{modifier:3,profRank:0}}},'arcana'),3);
+assert.equal(explorationSkillModifier({...improviser,skills:{...improviser.skills,arcana:{modifier:7,profRank:2}}},'arcana'),7);
+assert.equal(improviser.skills.arcana.profRank,0);
+console.log('Exploration Untrained Improvisation check-only proficiency passed.');
+
+const fastGymnast={...assuredGymnast,feats:[...assuredGymnast.feats,{name:'Quick Squeeze'}]} as CharacterSheet;
+assert.deepEqual(resolveSqueeze(fastGymnast,narrow,undefined,10),{ok:true,crossed:true,stuck:false,rounds:2,minutes:1,degree:'criticalSuccess',total:109});
+assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,distanceFt:65,dc:17},undefined,undefined,true),{ok:true,crossed:true,stuck:false,rounds:13,minutes:2,degree:'success',total:17});
+assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:27},undefined,undefined,true),{ok:true,crossed:false,stuck:true,minutes:1,degree:'criticalFailure',total:17});
+assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:17},stuck,undefined,true),{ok:true,crossed:false,stuck:false,minutes:1,degree:'success',total:17});
+console.log('Quick Squeeze: round-rate crossing, conservative session time and unchanged stuck checks passed.');

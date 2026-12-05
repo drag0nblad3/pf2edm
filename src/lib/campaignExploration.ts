@@ -1,3 +1,6 @@
+import {assuranceResult} from './rules/exploration/medicineFeats';
+import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
+import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
@@ -16,15 +19,35 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const context=hotspot.animalEmpathy;
       if(hasRangerAnimalEmpathy(actor)&&hotspot.skill==='diplomacy'&&Number.isFinite(hotspot.dc)&&hotspot.dc!>0&&
         Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
-        checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:actor.skills?.diplomacy?.modifier??0,dc:hotspot.dc!});
+        checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy'),dc:hotspot.dc!});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
-    if (hotspot.skill && hotspot.dc !== undefined) checks.push({ actor, label: hotspot.skill, modifier: actor.skills?.[hotspot.skill]?.modifier ?? 0, dc: hotspot.dc });
+    if (hotspot.skill && hotspot.dc !== undefined) checks.push({ actor, label: hotspot.skill, modifier: explorationSkillModifier(actor,hotspot.skill), dc: hotspot.dc });
     if (hotspot.alternateLore) for (const lore of actor.lores ?? []) {
       if (lore.profRank > 0 && hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
     }
   }
   return checks.sort((a,b) => (b.modifier-b.dc)-(a.modifier-a.dc))[0];
+}
+/** Fixed-result choices include eligible alternate Lore. Secret checks
+ * select a candidate without consulting hidden DCs, preventing the choice
+ * label from leaking which actor would succeed. */
+export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:CharacterSheet[],selectedPcId:string){
+ if(hotspot.utilitySpell||hotspot.squeeze)return undefined;
+ const checks:Array<ExplorationCheck&{fixedTotal:number}>=[];
+ for(const actor of party){
+   if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0)continue;
+   if(hotspot.skill&&hotspot.dc!==undefined){
+     const fixedTotal=assuranceResult(actor,hotspot.skill,actor.level,actor.skills?.[hotspot.skill]?.profRank??0);
+     if(fixedTotal!==undefined)checks.push({actor,label:hotspot.skill,modifier:0,dc:hotspot.dc,fixedTotal});
+   }
+   if(hotspot.alternateLore)for(const lore of actor.lores??[]){
+     if(!hotspot.alternateLore.names.some(n=>normalizeLore(n)===normalizeLore(lore.name)))continue;
+     const fixedTotal=loreAssuranceResult(actor,lore.name);
+     if(fixedTotal!==undefined)checks.push({actor,label:/ lore$/i.test(lore.name)?lore.name:lore.name+' Lore',modifier:0,dc:hotspot.alternateLore.dc,fixedTotal});
+   }
+ }
+ return checks.sort((a,b)=>hotspot.isSecret?b.fixedTotal-a.fixedTotal:(b.fixedTotal-b.dc)-(a.fixedTotal-a.dc))[0];
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }

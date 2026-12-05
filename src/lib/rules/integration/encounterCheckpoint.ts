@@ -15,6 +15,10 @@ import {validateAbilityResourceState} from './abilityResources';
 import {npcCombatStockIssue} from './npcCombatInventory';
 import {restrictedSpellCheckpointIssue,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
+import {diehardCheckpointIssue} from './dyingState';
+import type {DiehardAcquisition} from '../../../types/pf2e';
+import {AID_ASSURANCE_SKILLS,preparedAidAssurance} from './boardCheckActions';
+import {GODLESS_BATTLE_MEDICINE_ROUNDS} from '../exploration/medicineFeats';
 
 export const ENCOUNTER_CHECKPOINT_VERSION=1;
 export const COMBAT_RULESET_VERSION='combatant-pilot-v8';
@@ -37,6 +41,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
    if(!object(c)||!string(c.id)||ids.has(c.id)||!string(c.name)||!['pc','enemy','ally'].includes(String(c.side))||
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
+   if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
    ids.add(c.id);
  }
  for(const [id,profiles] of expectedRestrictedSpells??[]){
@@ -85,6 +90,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
      if(!expectedEidolonWeapons)throw Error('Eidolon weapon link requires authoritative character sheet');
      const issue=eidolonWeaponLinkIssue(value as Combatant[],c as Combatant,expectedEidolonWeapons);if(issue)throw Error(issue);
    }
+   if(c.preparedAidAssuranceSkill!==undefined&&(!AID_ASSURANCE_SKILLS.some(s=>s===c.preparedAidAssuranceSkill)||!c.preparedAidForId||c.id===c.preparedAidForId||!value.some(t=>t.id===c.preparedAidForId&&t.side===c.side)||!preparedAidAssurance(c,c.preparedAidAssuranceSkill)))throw Error('Invalid prepared Aid Assurance');
    const restrictedIssue=restrictedSpellCheckpointIssue(c,expectedRestrictedSpells);if(restrictedIssue)throw Error(restrictedIssue);
    const wispIssue=wispVisibilityIssue(c as Combatant,ids);if(wispIssue)throw Error(wispIssue);
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
@@ -92,9 +98,12 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
  }
  const jawsIssue=pharyngealJawsCheckpointIssue(value as Combatant[]);if(jawsIssue)throw Error(jawsIssue);
 }
+function checkMedicineExpiry(actor:Combatant,round:number){
+ if(Object.values(actor.battleMedicineUntilRound??{}).some(expiry=>expiry>round+GODLESS_BATTLE_MEDICINE_ROUNDS))throw Error('Battle Medicine immunity exceeds one hour');
+}
 /** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an
  * unreadable or mismatched pending action: that silently loses the decision. */
-export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority):EncounterCheckpoint{
+export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>):EncounterCheckpoint{
  const value=JSON.parse(raw) as EncounterCheckpoint;
  if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
  const s=value.snapshot;
@@ -104,7 +113,8 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
     !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
     !Array.isArray(value.logs)||!object(value.consumablesUsedByPc)||!Array.isArray(value.adjudicationNotes)||!['active','victory','defeat'].includes(value.outcome))throw Error('Malformed encounter metadata');
- for(const c of s.state){const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
+ for(const id of expectedDiehard?.keys()??[])if(!s.state.some(c=>c.id===id))throw Error('Missing Diehard owner');
+ for(const c of s.state){const diehardIssue=diehardCheckpointIssue(c,expectedDiehard);if(diehardIssue)throw Error(diehardIssue);checkMedicineExpiry(c,value.round);const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
  const ids=new Set<string>();let prior=0;
  for(const r of s.receipts){
    if(!r.request||!string(r.request.id)||ids.has(r.request.id)||!integer(r.revision,1)||r.revision<=prior||r.revision>s.revision||
@@ -120,7 +130,8 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(p.request?.actionId===HEFT_CRATE||p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE))throw Error('Unsupported pending crate terrain');
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
    if(p.workingState.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected pending Ferocity choice');
-   for(const c of p.workingState){const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
+   for(const id of expectedDiehard?.keys()??[])if(!p.workingState.some(c=>c.id===id))throw Error('Missing Diehard owner');
+   for(const c of p.workingState){const diehardIssue=diehardCheckpointIssue(c,expectedDiehard);if(diehardIssue)throw Error(diehardIssue);checkMedicineExpiry(c,value.round);const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
    // No current pending action grants or changes an encounter creature root.
    // Reject a stamp appearing/disappearing between committed and working state.
    for(const working of p.workingState){
@@ -146,15 +157,15 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  }
  return value;
 }
-export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority):CheckpointLoad{
- try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries)};}
+export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>):CheckpointLoad{
+ try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries,expectedDiehard)};}
  catch(e){return {status:'invalid',reason:e instanceof Error?e.message:String(e)};}
 }
-export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority){
+export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>){
  // Serialize the complete transaction, including recorded RNG, exactly once.
  // No receipt truncation: old request IDs are still replay protection.
  const raw=JSON.stringify(value);
- decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries);
+ decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries,expectedDiehard);
  storage.setItem(key,raw);
 }
 export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){

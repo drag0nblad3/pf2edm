@@ -1,6 +1,10 @@
 import {creatureDistanceFt} from './gridGeometry';
 import { heldImplementBonus, lanternActive } from '../integration/thaumaturge';
 import type { Combatant, DegreeOfSuccess, EnemyKnowledge, RecalledFactEntry, RecallQuestionKey, SkillKey } from '../../../types/pf2e';
+import {assuranceResult} from '../exploration/medicineFeats';
+import {loreAssuranceResult} from '../exploration/skillTrainingFeats';
+import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
+import {evaluateCheckDegree} from '../resolution/checks';
 import { ALL_SKILLS, formatMod, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
 import { getEnemyKnowledge } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
@@ -76,6 +80,7 @@ export interface RecallSkillOption {
   id: string;
   label: string;
   modifier: number;
+  fixedTotal?:number;
   dcAdjustment: 0 | -2 | -5;
   loreTier?: 'specific' | 'unspecific';
   notes?: string;
@@ -133,7 +138,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
-    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Keen Recollection',type:'untyped',value:keen},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}]).total;
+    const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,actor.skillRanks?.[sk],actor.skills[sk],actor.playerAttributes):0;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'proficiency',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}]).total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
@@ -204,9 +210,16 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     }
   }
 
+  // Fixed choices use the same applicable skill/Lore and DC adjustment, never
+  // the rolled modifier. Keep normal choices first (no hidden DC-based default).
+  const fixedOptions=options.flatMap(opt=>{
+    const fixedTotal=opt.id.startsWith('skill:')?assuranceResult(actor,opt.id.slice(6) as SkillKey,actor.level,actor.skillRanks?.[opt.id.slice(6) as SkillKey]??0):
+      loreAssuranceResult(actor,opt.label);
+    return fixedTotal===undefined?[]:[{...opt,id:'assurance:'+opt.id,label:opt.label+' · Assurance',modifier:0,fixedTotal,notes:undefined}];
+  });
   // Sort by effective advantage: modifier - dcAdjustment (higher is better!)
   options.sort((a, b) => b.modifier - b.dcAdjustment - (a.modifier - a.dcAdjustment));
-  return options;
+  return [...options,...fixedOptions];
 }
 
 export function hasDubiousKnowledge(actor: Combatant): boolean {
@@ -274,11 +287,16 @@ function resolveRecallKnowledgeInner(
   }
 
   const baseDC = target.recallKnowledgeDC ?? 16;
-  const effectiveDC = baseDC + esc.adjustment + skillOption.dcAdjustment;
-  const secretRoll = rollSecretCheck(skillOption.modifier, effectiveDC,fortune);
-  const { degree } = secretRoll;
+  // Re-derive the choice from the current actor and target to validate any
+  // fixed (Assurance) total; the caller's situational modifier is kept.
+  const current=getRecallSkillOptions(actor,target).find(o=>o.id===skillOption.id);
+  if(!current){gm.detail='No roll: invalid or stale Recall Knowledge selection.';return {logText:'No eligible Recall Knowledge skill selected.',entriesAdded:[],visiblyFailed:true,applyToIntel:intel=>intel};}
+  const effectiveDC = baseDC + esc.adjustment + current.dcAdjustment;
+  const fixed=current.fixedTotal;
+  const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune):undefined;
+  const degree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
   gm.degree=degree;
-  gm.detail = `${skillOption.label}${fortune?' (fortune: higher of two dice)':''}: ${formatSecretRollText(secretRoll)}${
+  gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
   }`;
 

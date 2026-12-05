@@ -29,6 +29,17 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
   return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,true);
 }
 
+/** Crawl keeps the normal Prone requirement and uses the same adjusted land
+ * speed for preview and transaction planning. Rank-based improvements do not stack. */
+export function crawlDistance(actor:Combatant,speed:number):number{
+ if(speed<10)return 0;
+ const rank=actor.skillRanks?.acrobatics??0;
+ const owns=(name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
+ if(actor.level>=2&&rank>=4&&owns('nimble crawl'))return Math.floor(speed*(rank>=6?1:0.5)/5)*5;
+ if(actor.level>=3&&owns('skitter'))return Math.floor(speed/10)*5;
+ return 5;
+}
+
 /**
  * Dijkstra reachability supporting:
  * - 2.5-ft granular elevation deltas!
@@ -80,12 +91,12 @@ export function computeReachableCells(
     customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     - ancestrySpeedPenalties(actor,[hasCondition(actor,'Encumbered')?10:0,Math.max(getConditionValue(actor,'Chilling Spray'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
-  if(speed===0&&mode!=='crawl')return new Map();
+  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const rugged = !isFlying && !blind && (mode==='step'||mode==='stride') && occupiedSquareKeys(actor).length===1 && hasReviewedRuggedTravel(actor);
   const maxCost =
-    mode === 'step' || mode==='crawl'
+    mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
       ? 5
       : mode === 'climb'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)

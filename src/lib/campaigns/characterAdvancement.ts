@@ -5,6 +5,7 @@ import { SPELL_POOL_BY_TRADITION } from '../../data/characterBuilder/spellPools'
 import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
 import { refreshCantrip } from '../rules/spellcasting/preparation';
 import { advanceSkills } from '../skillAdvancement';
+import {advanceAdditionalLores} from '../rules/exploration/skillTrainingFeats';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -273,10 +274,8 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     highlights.push(`${label} → ${rankName} (+${increase})`);
   }
 
-  const advancedLores = pc.lores.map((l) => ({
-    ...l,
-    modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
-  }));
+  // Additional Lore raises its chosen Lore at 3rd, 7th and 15th.
+  const advancedLores = advanceAdditionalLores(pc,toLevel,attrDeltas.int);
   // Skilled Human becomes expert in the recorded chosen skill at 5th.
   if(pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5){
     const skill=pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined;
