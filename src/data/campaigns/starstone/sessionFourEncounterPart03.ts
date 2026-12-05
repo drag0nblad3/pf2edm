@@ -185,6 +185,7 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
     {
       id: 's4-alpha-siege-hound',
       name: 'Overclocked Alpha Siege-Hound',
+      size: 'Large',
       level: 6,
       traits: ['Clockwork', 'Construct', 'Harmonic', 'Boss'],
       vision: 'darkvision',
@@ -267,7 +268,8 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       recallKnowledgeSkills: ['arcana', 'crafting'],
       falseRecallFact: 'The Alpha Siege-Hound’s harmonic shell reflects all sonic and electricity spells straight back at the caster.',
       tactics: 'brute',
-      spawnX: 16,
+      // Keep the entire 2×2 footprint off the adjacent survey-stake hazard.
+      spawnX: 15,
       spawnY: 16,
       tokenColor: '#DC2626',
       portraitUrl: FULLBODY_TOKEN_ASSETS.alphaSiegeHound,
