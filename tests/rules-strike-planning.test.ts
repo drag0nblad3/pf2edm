@@ -213,3 +213,27 @@ assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,true,false,
  assert.equal(ruffianDamage({...martialRuffian,damageDie:8,traits:['Finesse']}),4);
  assert.equal(ruffianDamage({...martialRuffian,damageDie:8,isRanged:true}),4);
  console.log('Ruffian Sneak Attack: weapon category, grip, fatal, off-guard and ordinary eligibility passed.');
+
+ // Brutal Beating is a post-mitigation critical Strike rider, not a save
+ // failure or spell attack rider; temporary HP still counts as damage.
+ {
+ const feat={id:'brutal-beating',name:'Brutal Beating',category:'Class' as const,level:2,summary:'',ruleStatus:'resolved' as const,sourceBook:'Pathfinder Player Core'};
+ const rogue={...actor,level:2,className:'Rogue',feats:[feat]};
+ const base={...target,conditions:[],currentHp:20,maxHp:20,tempHp:0};
+ const hit=(a:Combatant=rogue,t:Combatant=base,crit=true,strike=true,amount=4,blockHardness?:number)=>applyCombatDamage([a,t],{targetId:t.id,rawDamage:amount,damageType:'slashing',isCrit:crit,extra:{attackerId:a.id,strike,physicalAttack:strike,criticalAttack:crit,blockHardness}},a.id,()=>{throw Error('unexpected roll')});
+ const frightened=(r:ReturnType<typeof hit>)=>r.state.find(c=>c.id===base.id)?.conditions.find(c=>c.name==='Frightened')?.value??0;
+ assert.equal(frightened(hit()),1);
+ assert.equal(frightened(hit(rogue,{...base,tempHp:10})),1);
+ assert.equal(frightened(hit(rogue,base,false)),0);
+ assert.equal(frightened(hit(rogue,base,true,false)),0);
+ assert.equal(frightened(hit({...rogue,level:1})),0);
+ assert.equal(frightened(hit({...rogue,feats:[]})),0);
+ assert.equal(frightened(hit({...rogue,className:'Fighter'})),0);
+ assert.equal(frightened(hit({...rogue,feats:[{...feat,sourceBook:'Homebrew'}]})),0);
+ assert.equal(frightened(hit(rogue,{...base,resistances:[{type:'slashing',value:10}]})),0);
+ assert.equal(frightened(hit(rogue,base,true,true,4,4)),0);
+ for(const immunity of ['mental','fear','emotion','frightened'])assert.equal(frightened(hit(rogue,{...base,immunities:[immunity]})),0);
+ assert.equal(frightened(hit(rogue,{...base,conditions:[{name:'Frightened',value:3}]})),3);
+ assert.equal(frightened(hit(rogue,{...base,hasBravery:true})),0);
+ console.log('Brutal Beating: settled Strike damage, temp HP, immunity, resistance, Hardness, stacking, ownership and non-Strike exclusion.');
+ }
