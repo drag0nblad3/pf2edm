@@ -81,3 +81,9 @@ assert.equal(conditionModifiers([custom],{kind:'check',selector:'reflex',against
 assert.equal(conditionModifiers([custom],{kind:'dc',selector:'reflex',againstActorId:'a'}).length,0);
 assert.deepEqual(conditionModifiers([unrelated],{kind:'check',selector:'perception'}).map(m=>m.value),[-1]);
 assert.equal(conditionModifiers(advanceEffects([{...custom,duration:{kind:'turns',actorId:'a',boundary:'end',remaining:1}}],{kind:'turn',actorId:'a',boundary:'end'}).active,{kind:'check',selector:'reflex',againstActorId:'a'}).length,0);
+
+assert.equal(conditionRestrictions([effect('restrained')],{id:'basic:escape',traits:[' Attack ']}).length,0);
+assert.equal(conditionRestrictions([effect('restrained')],{id:'basic:strike',traits:[' Attack ']}).length,1);
+assert.equal(conditionRestrictions([effect('prone')],{id:'basic:stand',traits:['Move']}).length,0);
+assert.equal(conditionRestrictions([effect('prone')],{id:'basic:stride',traits:['Move']}).length,1);
+assert.equal(conditionRestrictions([effect('confused')],{id:'reaction',traits:[]}).length,1);

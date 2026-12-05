@@ -1,5 +1,5 @@
 import { parseDamageFormula } from './rules/resolution/damageFormula';
-import { evaluateCheckDegree, multipleAttackPenalty } from './rules/resolution/checks';
+import { evaluateCheckDegree, multipleAttackPenalty, resolveCheck } from './rules/resolution/checks';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import {
   CharacterSheet,
@@ -163,10 +163,7 @@ export interface SecretRollResult {
 }
 
 export function rollSecretCheck(modifier: number, dc: number, fortune=false, roll:()=>number=rollD20): SecretRollResult {
-  const first=roll();
-  const nat = fortune?Math.max(first,roll()):first;
-  const total = nat + modifier;
-  const degree = evaluateDegreeOfSuccess(nat, total, dc);
+  const {natural:nat,total,degree}=resolveCheck({baseModifier:modifier,dc,...(fortune?{fortune:'secret-check'}:{})},()=>roll());
   // Raw numbers are only ever surfaced in DM Mode (see lib/dmMode.tsx)
   return { degree, natural: nat, modifier, total, dc };
 }

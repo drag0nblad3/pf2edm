@@ -147,13 +147,16 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   const names = effectiveConditions(effects);
   const out: ConditionRestriction[] = [];
   const block = (condition: string, reason: string) => out.push({ condition, reason });
-  const trait = (name: string) => action.traits.includes(name);
+  const id=action.id.trim().toLowerCase().replace(/^basic:/,'');
+  const traits=new Set(action.traits.map(t=>t.trim().toLowerCase()));
+  const trait = (name: string) => traits.has(name);
   for (const name of ['unconscious','dying','petrified','stunned']) if (names.has(name)) block(name, 'Cannot act');
-  if (names.has('paralyzed') && action.id !== 'recall-knowledge' && !action.mentalOnly) block('paralyzed', 'Only mental actions');
-  if (names.has('restrained') && (trait('attack') || trait('manipulate')) && !['escape','force-open-bonds'].includes(action.id)) block('restrained', 'Attack or manipulate prohibited');
-  if (names.has('immobilized') && trait('move') && action.id !== 'escape') block('immobilized', 'Move actions prohibited');
+  if (names.has('paralyzed') && id !== 'recall-knowledge' && !action.mentalOnly) block('paralyzed', 'Only mental actions');
+  if (names.has('restrained') && (trait('attack') || trait('manipulate')) && !['escape','force-open-bonds'].includes(id)) block('restrained', 'Attack or manipulate prohibited');
+  if (names.has('immobilized') && trait('move') && id !== 'escape') block('immobilized', 'Move actions prohibited');
   if (names.has('prone') && trait('move') && !['crawl','stand'].includes(action.id)) block('prone', 'Only Crawl and Stand move actions');
   if (names.has('fascinated') && trait('concentrate') && action.relatedToFascination === false) block('fascinated', 'Concentrate unrelated to fascination');
+  if (names.has('confused') && id==='reaction') block('confused','Cannot use reactions');
   if (names.has('sickened') && action.willinglyIngests) block('sickened', 'Cannot willingly ingest');
   return out;
 }
