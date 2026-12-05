@@ -41,7 +41,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     );
     setRecallModalTargetId(null);
     if (!target||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'recall-knowledge')) return;
-    const currentOption=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0).find(option=>option.id===skillOption.id);
+    const currentOption=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants).find(option=>option.id===skillOption.id);
     if(!currentOption)return;
 
     if(!offer)spendActions(activeCombatant.id, 1);
