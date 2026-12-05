@@ -22,6 +22,7 @@ import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } fr
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
 import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
+import { recommendedWizardLevelSpells } from '../rules/spellcasting/wizardSpellbook';
 import { applyFamiliarAbilities } from '../dailyResources';
 
 export interface LevelUpPreview {
@@ -371,6 +372,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
         heightenedSpells.push(...added);
         if (added.length) highlights.push(`New spells: ${added.map(sp => sp.name).join(', ')}`);
       }
+    } else if (!iconicPlan && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' &&
+      sc.castingType==='prepared' && sc.tradition==='arcane' && toLevel<=3) {
+      const added=recommendedWizardLevelSpells(heightenedSpells,toLevel);
+      heightenedSpells.push(...added);
+      if(added.length)highlights.push(`New spellbook spells: ${added.map(s=>s.name).join(', ')}`);
     } else if (!iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
       const existingNames = new Set(heightenedSpells.map((s) => `${s.rank}:${s.name.toLowerCase()}`));
       const newlyUnlocked = getUnlockedSpellsForRank(sc.tradition, highestUnlockedRank, toLevel);
