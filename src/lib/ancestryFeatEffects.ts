@@ -1,3 +1,4 @@
+import {resolveVersatileChoices,VERSATILE_ATTACKS,type VersatileChoices} from './versatileHeritageChoices';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
@@ -95,10 +96,13 @@ const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTra
  {feats:['Tusks (Half-Orc)'],heritageTrait:'dromaar',strike:{id:'dromaar-tusks',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
  {feats:['Smashing Tail'],heritageTrait:'nephilim',strike:{id:'nephilim-tail',name:'Tail',die:6,type:'bludgeoning',traits:['sweep','unarmed']}},
 ];
-export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,spec:number,thief=false,ancestry='',heritage=''):WeaponAttack[]{
- return strikeRows.filter(r=>(!r.heritageTrait||matchesAncestryFeat([r.heritageTrait],ancestry,heritage))&&r.feats.some(n=>hasNativeAncestryFeat(feats,n))).map(({strike:s})=>{
+export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,spec:number,thief=false,ancestry='',heritage='',choices?:VersatileChoices):WeaponAttack[]{
+ const selected=resolveVersatileChoices(heritage,feats,choices).choices;
+ const chosen: {strike:StrikeSpec}[]=[];
+ for(const [name,pick] of [['Draconic Aspect',selected.draconicAspect],['Bestial Manifestation',selected.bestialManifestation]] as const){const a=VERSATILE_ATTACKS[name].find(x=>x.name===pick);if(a)chosen.push({strike:{...a,id:name.toLowerCase().replace(/ /g,'-')+'-'+a.name.toLowerCase(),traits:[...a.traits]}});}
+ return [...strikeRows.filter(r=>(!r.heritageTrait||matchesAncestryFeat([r.heritageTrait],ancestry,heritage))&&r.feats.some(n=>hasNativeAncestryFeat(feats,n))),...chosen].map(({strike:s})=>{
   const finesse=s.traits.includes('finesse'),attribute=s.range||finesse&&mods.dex>mods.str?'dex':'str';
-  return {id:'ancestry-feat-'+s.id,name:s.name,group:s.range?'other':'brawling',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
+  return {id:'ancestry-feat-'+s.id,name:s.name,group:s.range?'other':'brawling',weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
    potency:0,striking:0,damageSourceInventory:{materials:s.materials??[],propertyRunesKnown:true},handsRequired:0,attackHands:0,
    damageDice:1,damageDie:s.die,damageBonus:(s.range?0:thief&&finesse?mods.dex:mods.str)+spec,damageType:s.type,
    propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:5,reload:0,loaded:true,traits:[...s.traits]};

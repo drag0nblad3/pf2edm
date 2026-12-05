@@ -1,3 +1,4 @@
+import {resolveVersatileChoices,draconicResistance} from '../../versatileHeritageChoices';
 import {archiveAncestry} from '../../../data/characterBuilder/ancestryArchive';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
@@ -306,6 +307,7 @@ export function initializeEncounterWithExploration(
       traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??archiveAncestry(pc.ancestry)?.traits??[]),
       voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
+      versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
       heritageDiehard: projectHeritageDiehard(pc),
       diehardAcquisition: diehardAcquisitions.get(`comb-pc-${pc.id}`),
       name: pc.name,
@@ -321,7 +323,7 @@ export function initializeEncounterWithExploration(
       tempHp: pc.tempHp,
       ac: pc.ac,
       speedFt: pc.speedFt,
-      resistances: ancestryHeritageResistances(pc),
+      resistances: [...ancestryHeritageResistances(pc),...([draconicResistance(pc.heritage,pc.feats,pc.versatileChoices,pc.level)].filter((r):r is {type:string;value:number}=>!!r))],
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,

@@ -1,0 +1,44 @@
+import exemplars from '../data/characterBuilder/draconicExemplars.json';
+import {ancestryIdentity} from './ancestryFeatSlots';
+import type {ImportedFeat,CharacterSheet,Combatant} from '../types/pf2e';
+// Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
+export const DRACONIC_EXEMPLARS=exemplars;
+export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string}
+export const VERSATILE_ATTACKS={
+ 'Draconic Aspect':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['forceful','unarmed']},{name:'Tail',die:6,type:'bludgeoning',traits:['sweep','trip','unarmed']}],
+ 'Bestial Manifestation':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed','versatile p']},{name:'Hoof',die:6,type:'bludgeoning',traits:['finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['finesse','unarmed']},{name:'Tail',die:4,type:'bludgeoning',traits:['agile','finesse','unarmed']}]
+} as const;
+const owned=(feats:readonly ImportedFeat[],name:string)=>feats.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name.toLowerCase()===name.toLowerCase());
+export function allowedExemplars(feats:readonly ImportedFeat[]){
+ const traditions=['arcane','divine','occult','primal'].filter(t=>owned(feats,t+' Dragonblood'));
+ const speeds=[['Aqueous Dragonblood','swim'],['Summiting Dragonblood','climb'],['Terra Dragonblood','burrow']].filter(([f])=>owned(feats,f)).map(([,s])=>s);
+ return DRACONIC_EXEMPLARS.filter(e=>traditions.every(t=>e.tradition===t)&&speeds.every(s=>e.speed===s));
+}
+export function draconicResistanceOptions(exemplar?:string){
+ const e=DRACONIC_EXEMPLARS.find(x=>x.dragon===exemplar);
+ return !e?[]:['bludgeoning','piercing','slashing'].includes(e.damageType)?['acid','cold','fire','electricity','sonic']:[e.damageType];
+}
+export function resolveVersatileChoices(heritage:string,feats:readonly ImportedFeat[],choices?:VersatileChoices){
+ const h=ancestryIdentity(heritage),out:VersatileChoices={},issues:string[]=[];
+ if(h==='dragonblood'){
+  const needsExemplar=owned(feats,'Draconic Resistance')||owned(feats,'Breath of the Dragon (Dragonblood)');
+  const e=allowedExemplars(feats).find(x=>x.dragon===choices?.exemplar);
+  if(e)out.exemplar=e.dragon;else if(needsExemplar||choices?.exemplar)issues.push('Choose an eligible draconic exemplar.');
+  if(owned(feats,'Draconic Resistance')&&e){const options=draconicResistanceOptions(e.dragon),pick=options.length===1?options[0]:choices?.resistance;
+   if(pick&&options.includes(pick))out.resistance=pick;else issues.push('Choose the draconic resistance damage type.');}
+  if(owned(feats,'Draconic Aspect')){const attack=VERSATILE_ATTACKS['Draconic Aspect'].find(x=>x.name===choices?.draconicAspect);if(attack)out.draconicAspect=attack.name;else issues.push('Choose the Draconic Aspect attack.');}
+ }
+ if(h==='nephilim'&&owned(feats,'Bestial Manifestation')){const attack=VERSATILE_ATTACKS['Bestial Manifestation'].find(x=>x.name===choices?.bestialManifestation);if(attack)out.bestialManifestation=attack.name;else issues.push('Choose the Bestial Manifestation attack.');}
+ return {choices:out,issues};
+}
+export function draconicResistance(heritage:string,feats:readonly ImportedFeat[],choices:VersatileChoices|undefined,level:number,originTraits?:readonly string[]){
+ if(!Number.isSafeInteger(level)||level<1||level>20)return undefined;
+ const resolved=resolveVersatileChoices(heritage,feats,choices);
+ const type=resolved.choices.resistance;if(!type)return undefined;
+ const dragon=originTraits?.includes('dragon')===true;
+ return {type,value:Math.max(1,Math.floor(level/2))*(dragon?2:1)};
+}
+export function actorDraconicResistance(actor:Combatant,source?:Combatant){
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerHeritage)return undefined;
+ return draconicResistance(actor.playerHeritage,actor.feats??[],actor.versatileChoices,actor.level,source?.traits);
+}

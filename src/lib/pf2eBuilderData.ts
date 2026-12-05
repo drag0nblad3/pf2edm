@@ -1,3 +1,4 @@
+import {resolveVersatileChoices,type VersatileChoices} from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveAncestry, archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -72,6 +73,7 @@ export interface CharacterBuilderDraft {
   ancestryName: string;
   heritageName: string;
   heritageMagic?: HeritageMagicChoice;
+  versatileChoices?: VersatileChoices;
   ancestryMagicChoices?: AncestryMagicChoices;
   generalTrainingChoice?: string;
   gnomeObsessionLore?: string;
@@ -846,7 +848,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const naturalRank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',fighterWeaponGroup,draft.subclassName);
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
-  weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,anc.name,heritage.name));
+  const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
+  weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,anc.name,heritage.name,versatile.choices));
 
   if(cls.name==='Witch'&&feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name).replace(/[’']/g,'')==='witchs armaments')){
     const choice=draft.witchArmament&&WITCH_ARMAMENTS.includes(draft.witchArmament)?draft.witchArmament:'Eldritch Nails';
@@ -1170,6 +1173,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     lastUpdatedAt: new Date().toISOString(),
     name: cleanName,
     ancestry: anc.name,
+    versatileChoices: versatile.choices,
     ancestryTraits: versatileActorTraits(anc.name,heritage.name,archiveAncestry(anc.name)?.traits??[]),
     ancestryManualReview: [...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
     size: archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name),

@@ -389,6 +389,7 @@ export interface Combatant {
   goblinSongImmuneByActorId?: string[];
   /** Wielded two-handed melee weapon currently extended with Leshy Grasping Reach. */
   graspingReachWeaponId?: string;
+  versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
