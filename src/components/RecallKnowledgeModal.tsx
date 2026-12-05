@@ -15,6 +15,7 @@ import { DmOnly } from '../lib/dmMode';
 interface RecallKnowledgeModalProps {
   actor: Combatant;
   target: Combatant;
+  freeCheck?: boolean;
   onCancel: () => void;
   onConfirm: (
     primaryQuestion: RecallQuestionKey,
@@ -26,6 +27,7 @@ interface RecallKnowledgeModalProps {
 export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   actor,
   target,
+  freeCheck=false,
   onCancel,
   onConfirm,
 }) => {
@@ -78,7 +80,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] text-[#E5B85C] font-medium">
               <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              <span>Secret Check (1◆) · Organized Play Rules</span>
+              <span>Secret Check ({freeCheck?'included in Hunt Prey':'1◆'}) · Organized Play Rules</span>
             </div>
             <h2 className="font-display text-base font-bold text-[#F3F4F6] truncate mt-0.5">
               Recall Knowledge: {target.name}
@@ -264,7 +266,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>Ask &amp; Roll Secret Check (1◆)</span>
+              <span>Ask &amp; Roll Secret Check ({freeCheck?'0 additional actions':'1◆'})</span>
             </button>
           )}
         </div>
