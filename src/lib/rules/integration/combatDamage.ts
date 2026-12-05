@@ -1,4 +1,4 @@
-import {arcaneCascadeSpellResistance,withSpellResistance} from '../../earlyClassFeatures';
+import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
@@ -50,9 +50,11 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
   const reactionResistance=extra?.reactionResistance;
-  const defenseTarget=Number.isSafeInteger(reactionResistance)&&reactionResistance!>0
-    ? {...target,resistances:[...(target.resistances??[]),{type:'all',value:reactionResistance!}]}
-    : target;
+  const poisonResistance=stancePoisonResistance(target);
+  const defenseTarget={...target,resistances:[...(target.resistances??[]),
+    ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
+    // Cobra Stance: poison resistance equal to half level.
+    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
   const incoming=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   // Arcane Cascade: resistance to damage from spells, applied per damage type.
   const result = resolveDamagePackets(defenseTarget, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);

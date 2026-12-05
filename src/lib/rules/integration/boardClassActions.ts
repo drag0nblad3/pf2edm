@@ -1,4 +1,5 @@
-import { isClassStance, stanceStrikeProblem, stanceEntryProblem, withStance, inexorableIronTempHp } from '../../earlyClassFeatures';
+import { isClassStance, stanceStrikeProblem } from '../../earlyClassFeatures';
+import { classStanceRequest } from './classStanceActions';
 import {consumeFeintAttackEffects} from './feintAttackEffects';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { meleeReachFt } from '../combat/sizeEffects';
@@ -16,7 +17,7 @@ import { SUDDEN_CHARGE } from './suddenCharge';
 import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
 import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, rageInstinctText, hasDedicationBlast, impulseAttackModifier, elementalBlastDice } from './dedicationCombatEffects';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -179,6 +180,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Moment of Clarity',detail:'Concentrate actions permitted until the end of this turn.'});
       return;
     }
+    if(key==='twin_parry'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(twinParryRequest('board:twin-parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
     if(key==='dueling_parry'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(duelingParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
@@ -274,13 +279,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       // Monk stances and Arcane Cascade: 1 action, stance trait, mutually exclusive, until the encounter ends.
       const stance=feat.name;
       if(!isClassStance(stance)||!canPay(activeCombatant,1))return;
-      const problem=stanceEntryProblem({...activeCombatant,armored:activeCombatant.wearingArmor},stance);
-      if(problem){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:problem});return;}
-      spendActions(activeCombatant.id,1);
-      const entered={...activeCombatant,conditions:withStance(activeCombatant.conditions,stance)};
-      const temp=inexorableIronTempHp(entered);
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:withStance(c.conditions,stance),tempHp:Math.max(c.tempHp,temp)}:c));
-      pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name+' (1◆)',detail:feat.summary+(temp?' Inexorable Iron: '+temp+' temporary HP.':'')});
+      dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
       return;
     }
     if (key === 'reach_spell') {

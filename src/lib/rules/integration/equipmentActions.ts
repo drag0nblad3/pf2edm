@@ -11,7 +11,7 @@ import type { ActionDefinition, RuleIssue, StateChange } from '../core/contracts
 import type { EffectHandler } from '../core/effectRegistry';
 import { actionDisruption } from '../effects/conditionChecks';
 import { dieRollerFromRandom, resolveFlatCheck } from '../resolution/checks';
-import { availableHands, isShieldAttachment, everstandGrip, weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, duelingParryBonus } from '../../playerRules';
+import { availableHands, isShieldAttachment, everstandGrip, weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, withoutLapsedParries } from '../../playerRules';
 import { checkLineAndCover, hasCondition, removeCondition } from '../../combatEngine';
 import { combatActionRestrictions, projectCombatConditions } from './combatConditionProjection';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
@@ -125,7 +125,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
    return refreshEidolonWeaponLinks(state.map(c=>{
      if(c.id!==actor.id)return c;
      const updated={...c,...next,conditions:next.shieldHeld&&actor.shieldHeld?c.conditions:removeCondition(c.conditions,'Shield Raised')};
-     return duelingParryBonus(updated)===0?{...updated,conditions:removeCondition(updated.conditions,'Dueling Parry')}:updated;
+     return withoutLapsedParries(updated);
    }));
  }
  const id=change.data.actionId as EquipmentActionId;
@@ -143,7 +143,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  return refreshEidolonWeaponLinks(state.map(c=>{
    if(c.id!==actor.id)return c;
    const updated={...c,...next,conditions:!weapon&&id==='basic:stow'?removeCondition(c.conditions,'Shield Raised'):c.conditions};
-   return duelingParryBonus(updated)===0?{...updated,conditions:removeCondition(updated.conditions,'Dueling Parry')}:updated;
+   return withoutLapsedParries(updated);
  }));
 }
 function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){

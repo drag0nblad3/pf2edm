@@ -1323,11 +1323,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={order&&draft.level<=3?false:draft.companionMature}
-                            disabled={Boolean(order&&draft.level<=3)}
-                            onChange={(e) => setDraft({ ...draft, companionMature: e.target.checked })}
+                            checked={livePreview.companions?.some(c=>c.kind==='animal_companion'&&c.isMature)??false}
+                            disabled
+                            readOnly
                           />
-                          <span>Mature Companion (1 free Stride/Strike if not Commanded)</span>
+                          <span>Mature Companion (from a Mature … Companion feat: 1 free Stride/Strike if not Commanded)</span>
                         </label>
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input

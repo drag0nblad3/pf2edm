@@ -35,6 +35,34 @@ export function duelingParryBonus(actor:Pick<Combatant,'heldWeaponHands'|'shield
  const weapon=duelingParryWeapon(actor);
  return weapon&&actor.conditions.some(c=>c.name==='Dueling Parry'&&c.weaponId===weapon.id)?2:0;
 }
+/** Twin Parry, feats:Y8LHfkzGyOhPlUou (fighter/ranger 4). Requires two melee
+ * weapons, one in each hand, from explicit held inventory. */
+export function twinParryWeapons(actor:Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>):WeaponAttack[]|undefined{
+ if(!actor.heldWeaponHands||actor.shieldHeld||actor.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return;
+ const held=Object.entries(actor.heldWeaponHands).filter(([,n])=>n!==0);
+ if(held.length!==2||held.some(([,n])=>n!==1))return;
+ const weapons=held.map(([id])=>actor.weapons.find(w=>w.id===id));
+ return weapons.every((w):w is WeaponAttack=>!!w&&!w.isRanged&&!w.traits.some(t=>/^unarmed$/i.test(t.trim())))?weapons:undefined;
+}
+/** +1 circumstance AC, +2 if either weapon has the parry trait; lost when the requirement lapses. */
+export function twinParryBonus(actor:Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>):number{
+ const weapons=twinParryWeapons(actor);
+ if(!weapons||!actor.conditions.some(c=>c.name==='Twin Parry'))return 0;
+ return weapons.some(w=>w.traits.some(t=>/^parry$/i.test(t.trim())))?2:1;
+}
+/** Drop parry conditions whose held-weapon requirement no longer holds. */
+export function withoutLapsedParries<C extends Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>>(actor:C):C{
+ const lapsed=(duelingParryBonus(actor)===0&&actor.conditions.some(c=>c.name==='Dueling Parry')?['Dueling Parry']:[]).concat(!twinParryWeapons(actor)&&actor.conditions.some(c=>c.name==='Twin Parry')?['Twin Parry']:[]);
+ return lapsed.length?{...actor,conditions:actor.conditions.filter(c=>!lapsed.includes(c.name))}:actor;
+}
+/** Feat acquired at or below the actor's level, from any source (class feat or archetype). */
+function ownsFeat(actor:Pick<Combatant,'side'|'level'|'feats'>,name:string):boolean{
+ return actor.side==='pc'&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()===name&&f.level<=actor.level);
+}
+/** Dread Striker, feats:9SYnbjFgyucjhN5e (rogue 4): frightened creatures are off-guard to your attacks. */
+export function dreadStrikerOffGuard(attacker:Pick<Combatant,'side'|'level'|'feats'>,targetFrightened:boolean):boolean{
+ return targetFrightened&&ownsFeat(attacker,'dread striker');
+}
 export function canDualWield(w:WeaponAttack):boolean{
  return !w.isRanged&&weaponHands(w)===1&&!w.traits.some(t=>/unarmed/i.test(t));
 }
@@ -206,12 +234,17 @@ export function rageAppliesToWeapon(actor:ClassFeatActor,weapon:WeaponAttack):bo
 }
 /** feats:OiY0L3WvjwlQQ4iG (Strong Arm). A numeric thrown trait establishes the
  * unmodified increment; a differing explicit imported range stays authoritative. */
-export function strikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):number|undefined{
+function baseStrikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):number|undefined{
  const base=weapon.rangeIncrementFt;
  if(!isThrownStrike(weapon)||!acquiredClassFeat(actor,'rogue','strong arm',2))return base;
  const trait=weapon.traits.map(t=>t.trim().match(/^thrown(?:-|\s+)(\d+)(?:\s*(?:ft\.?|feet))?$/i)).find(Boolean);
  const explicit=trait?Number(trait[1]):undefined;
  return explicit!==undefined&&explicit>0&&base===explicit?base+10:base;
+}
+/** Strong Arm (rogue 2) then Far Shot (feats:r6dvGxru3FWNLVE2, ranger 4: double ranged weapons' range increments). */
+export function strikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):number|undefined{
+ const range=baseStrikeRangeIncrement(actor,weapon);
+ return range!==undefined&&weapon.isRanged&&ownsFeat(actor,'far shot')?range*2:range;
 }
 /** feats:qgNc5XwjsaWET0Op (Flying Blade); Precise Strike only on an actual
  * agile/finesse attack, and only within the first increment for thrown attacks. */
