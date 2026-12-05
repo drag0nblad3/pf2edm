@@ -1008,6 +1008,36 @@ assert.equal(clockworkDefenseAC(clockworkTick([defendedClock],[clockTarget.id],'
 assert.equal(clockworkDefenseAC(clockworkTick([defendedClock],[clockSoldier.id],'start').combatants[0]),0);
 assert.equal(decideEnemyAction({...clockSoldier,actionsRemaining:1,attacksThisTurn:2},[clockSoldier,clockTarget],soldierFight,packTiles,1,[],[],clockG).type,'clockwork-defense');
 console.log('Clockwork Soldier magical halberd, native self-defense, typed stacking, expiry, replay and AI passed.');
+const clockAlly:Combatant={...clockTarget,id:'clock-ally',side:'enemy',x:2,y:1,zFt:0,size:'Medium',currentHp:10,maxHp:100};
+const clockAllyInit=initialCombatantSnapshot([clockSoldier,clockAlly,clockTarget]);
+const allyReq=clockworkDefenseRequest('clock-ally-plate',clockSoldier.id,clockAlly.id);
+const allyPlate=dispatchCombatAction(clockAllyInit,allyReq,0,clockG,{next:()=>{throw Error('Defense plate must not roll');}});
+assert.ok(allyPlate.route.route==='resolver'&&allyPlate.route.result.status==='completed',JSON.stringify(allyPlate.route));
+const plateOwner=allyPlate.snapshot.state.find(c=>c.id===clockSoldier.id)!;
+const plateAlly=allyPlate.snapshot.state.find(c=>c.id===clockAlly.id)!;
+assert.equal(plateOwner.actionsRemaining,2);assert.equal(plateOwner.attacksThisTurn,0);assert.equal(plateAlly.actionsRemaining,clockAlly.actionsRemaining);
+assert.equal(clockworkDefenseAC(plateOwner,allyPlate.snapshot.state),0);
+assert.equal(clockworkDefenseAC(plateAlly,allyPlate.snapshot.state),2);
+assert.equal(clockworkAC(plateAlly,null,allyPlate.snapshot.state,packTiles).ac,clockAlly.ac+2);
+assert.equal(clockworkDefenseAC(plateAlly,[{...plateOwner,monsterSaveRoot:undefined},plateAlly]),0);
+assert.equal(dispatchCombatAction(allyPlate.snapshot,clockworkDefenseRequest('clock-second-plate',clockSoldier.id),allyPlate.snapshot.revision,clockG,{next:()=>0}).snapshot.revision,allyPlate.snapshot.revision);
+assert.deepEqual(dispatchCombatAction(allyPlate.snapshot,allyReq,0,clockG,{next:()=>0}).snapshot,allyPlate.snapshot);
+const restoredPlate:Combatant[]=JSON.parse(JSON.stringify(allyPlate.snapshot.state));
+assert.equal(clockworkDefenseAC(restoredPlate.find(c=>c.id===clockAlly.id)!,restoredPlate),2);
+const onRecipientStart=clockworkTick(restoredPlate,[clockAlly.id],'start').combatants;
+assert.equal(clockworkDefenseAC(onRecipientStart.find(c=>c.id===clockAlly.id)!,onRecipientStart),2);
+const onOwnerStart=clockworkTick(onRecipientStart,[clockSoldier.id],'start').combatants;
+assert.equal(clockworkDefenseAC(onOwnerStart.find(c=>c.id===clockAlly.id)!,onOwnerStart),0);
+const separatedPlate=updateLegacyCombatants(allyPlate.snapshot,state=>state.map(c=>c.id===clockAlly.id?{...c,x:7}:c));
+assert.ok(!separatedPlate.state.find(c=>c.id===clockAlly.id)!.conditions.some(c=>c.name==='Clockwork Defenses'));
+const returnedPlate=updateLegacyCombatants(separatedPlate,state=>state.map(c=>c.id===clockAlly.id?{...c,x:2}:c));
+assert.equal(clockworkDefenseAC(returnedPlate.state.find(c=>c.id===clockAlly.id)!,returnedPlate.state),0);
+const farAlly={...clockAlly,x:7};
+const farAttempt=dispatchCombatAction(initialCombatantSnapshot([clockSoldier,farAlly,clockTarget]),allyReq,0,clockG,{next:()=>{throw Error('Illegal plate must not roll');}});
+assert.ok(farAttempt.route.route==='resolver'&&farAttempt.route.result.status==='rejected');assert.equal(farAttempt.snapshot.revision,0);
+const defensiveChoice=decideEnemyAction({...clockSoldier,actionsRemaining:1,attacksThisTurn:2},[clockSoldier,clockAlly,clockTarget],soldierFight,packTiles,1,[],[],clockG);
+assert.equal(defensiveChoice.type,'clockwork-defense');assert.equal(defensiveChoice.targetId,clockAlly.id);
+console.log('Clockwork adjacent plates: ownership, typed AC, one plate, expiry, replay, separation and injured ally AI passed.');
 
 import {sedacthyScoutRoot,sedacthySpeakerRoot,makeSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident,SEDACTHY_TRIDENT,sedacthyExploitWeakness} from '../src/lib/rules/integration/sedacthy';
 for(const parent of [sedacthyScoutRoot,sedacthySpeakerRoot]){
