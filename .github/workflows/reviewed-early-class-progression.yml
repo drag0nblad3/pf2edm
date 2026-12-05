@@ -5,6 +5,9 @@ on:
       - 'src/lib/pf2eClassProgression.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pathbuilderParser.ts'
+      - 'tests/psychic-level3.test.ts'
+      - 'src/lib/rules/spellcasting/psychicCantrips.ts'
+      - 'src/lib/rules/integration/psychicPsyche.ts'
       - 'tests/integration-early-class-progression.test.ts'
       - 'tests/integration-class-statistics.test.ts'
       - '.github/workflows/reviewed-early-class-progression.yml'
@@ -14,6 +17,9 @@ on:
       - 'src/lib/pf2eClassProgression.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pathbuilderParser.ts'
+      - 'tests/psychic-level3.test.ts'
+      - 'src/lib/rules/spellcasting/psychicCantrips.ts'
+      - 'src/lib/rules/integration/psychicPsyche.ts'
       - 'tests/integration-early-class-progression.test.ts'
       - 'tests/integration-class-statistics.test.ts'
       - '.github/workflows/reviewed-early-class-progression.yml'
@@ -28,6 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/integration-early-class-progression.test.ts
+      - run: bun tests/psychic-level3.test.ts
       - name: Independent source-backed low-level rank census
         run: |
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"

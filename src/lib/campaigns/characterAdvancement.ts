@@ -1,3 +1,7 @@
+import { psychicMind } from '../../data/characterBuilder/classes';
+import { SPELL_POOL_BY_TRADITION } from '../../data/characterBuilder/spellPools';
+import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
+import { refreshCantrip } from '../rules/spellcasting/preparation';
 import { advanceSkills } from '../skillAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
@@ -305,6 +309,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
   let unlockedSpellRankNote: string | null = null;
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
+    const psychic = isPsychicMainCaster(pc,sc) && toLevel<=3;
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
@@ -318,7 +323,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       nextSlotsMax[sc.batterySlotRank] = Math.max(0, (nextSlotsMax[sc.batterySlotRank] ?? 0) - 1);
     }
 
-    if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
+    if(psychic){
+      nextSlotsMax[1]=2;
+      if(toLevel===3){nextSlotsMax[2]=1;nextSlotsUsed[2]=0;unlockedSpellRankNote='Rank 2 Spells Unlocked';}
+    } else if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
       nextSlotsMax[10] = 1;
       if (toLevel === 19) { nextSlotsUsed[10] = 0; unlockedSpellRankNote = 'Rank 10 Spell Unlocked'; }
     } else if (profile.isFullCaster) {
@@ -349,12 +357,21 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     // Re-resolve cantrips so they auto-heighten to Math.ceil(toLevel / 2)
     const heightenedSpells: SpellEntry[] = sc.spells.map((sp) =>
       sp.isCantrip || sp.rank === 0
-        ? resolveSpellEntry(sp.name, 0, sc.tradition, toLevel, false, sp.isInnate)
+        ? psychic?refreshCantrip(sp,toLevel):resolveSpellEntry(sp.name, 0, sc.tradition, toLevel, false, sp.isInnate)
         : sp
     );
 
     // Add curated signature spells when unlocking a new spell rank on odd levels
-    if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
+    if(psychic){
+      const rank=toLevel===2?1:2;
+      const mind=psychicMind(pc.subclass??'');
+      const grant=mind?.ranked[rank-1];
+      const known=(name:string)=>heightenedSpells.some(s=>s.rank===rank&&s.name.toLowerCase()===name.toLowerCase());
+      if(grant&&!known(grant)){const sp=resolveSpellEntry(grant,rank,'occult',toLevel);heightenedSpells.push({...sp,...(pc.subclass==='The Oscillating Wave'?{manualOnly:true}:{})});}
+      const pool=rank===1?SPELL_POOL_BY_TRADITION.occult.rank1:SPELL_POOL_BY_TRADITION.occult.rank2;
+      const target=(nextSlotsMax[rank]??0)+(grant?1:0);
+      for(const name of pool){if(heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip).length>=target)break;if(!known(name)){heightenedSpells.push(resolveSpellEntry(name,rank,'occult',toLevel));highlights.push('Default repertoire choice: '+name);}}
+    } else if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
       const rank = highestUnlockedRank;
       const normalSlots = nextSlotsMax[rank] ?? 0;
       const knownAtRank = heightenedSpells.filter(sp => sp.rank === rank).length;
@@ -386,6 +403,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       fontSlots: undefined,
       batterySlotRank: undefined,
     };
+    if(psychic&&toLevel===3){
+      const signatureSpells=[1,2].flatMap(rank=>{const choices=heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip);const chosen=choices.find(s=>sc.signatureSpells?.includes(s.name))??choices[0];return chosen?[chosen.name]:[];});
+      return {...ordinary,signatureSpells};
+    }
     if(sc.curriculum){
       // Unsupported or malformed candidate pools retain their prior resource
       // state; the level-aware casting gate rejects stale capacity.
@@ -438,7 +459,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     sneakAttackDie: nextSneakAttackDie,
     spellcasters: updatedSpellcasters,
     focusSpells: updatedFocusSpells,
-    focusPointsCurrent: pc.focusPointsMax,
+    focusPointsCurrent: pc.className.toLowerCase()==='psychic'?pc.focusPointsCurrent:pc.focusPointsMax,
     companions: updatedCompanions,
   };
   const planned = applyIconicFeatPlan(leveled);
