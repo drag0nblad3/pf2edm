@@ -145,3 +145,16 @@ assert.equal(applyCombatConditionGrants(immuneDrain,[condition('Drained',2)],own
 const separateGrant=applyCombatConditionGrants(grantDrained[0],[condition('Drained',1)],{...ownedDrain,applicationId:'grant:2'});
 assert.equal(separateGrant.conditions.length,2);
 assert.equal(separateGrant.currentHp,10);
+
+import {settleSpellOutcomeConditions} from '../src/lib/rules/integration/spellSaveOutcomes';
+const firstCast={sourceId:'caster',applicationId:'cast:1'};
+const secondCast={sourceId:'caster',applicationId:'cast:2'};
+const castOne=settleSpellOutcomeConditions([pc,eidolon],pc.id,[{name:'Drained',value:2,durationRounds:1}],firstCast);
+assert.deepEqual(castOne.map(a=>a.currentHp),[10,10]);
+const castTwo=settleSpellOutcomeConditions(castOne,pc.id,[{name:'Drained',value:1,durationRounds:3}],secondCast);
+assert.deepEqual(castTwo[0].conditions.map(c=>[c.sourceId,c.applicationId,c.value]),[['caster','cast:1',2],['caster','cast:2',1]]);
+assert.deepEqual(castTwo.map(a=>a.currentHp),[10,10]);
+const hexGrant={name:'Clinging Ice' as const,value:5,sourceId:'caster',hexSustainRemaining:10,hexSustainedThisTurn:true,durationRounds:2};
+const castHex=applySpellOutcomeConditions(pc,[hexGrant],firstCast);
+assert.equal(applySpellOutcomeConditions(castHex,[hexGrant],secondCast).conditions.length,1);
+assert.equal(castHex.conditions[0].applicationId,undefined);

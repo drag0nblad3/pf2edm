@@ -1,3 +1,4 @@
+import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {beastkinOwner,planBeastkinShape} from '../lib/rules/integration/beastkinShape';
 import {canDragonbloodBreath,dragonbloodBreathSpec,planDragonbloodBreath,spendDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
 import {liveQuickenedActions} from '../lib/rules/combat/conditionState';
@@ -231,7 +232,7 @@ import {canUnleashPsyche,unleashPsyche,recordPsychicCast,psycheDamageBonus} from
 import { basicDamage, vitalSpellMode,vitalSpellDice,panicTheDeadConditions,rollSpellDamagePackets,scaleSpellAttackPackets,addSpellStatusDamage,sorcerousPotency } from '../lib/spellEffects';
 import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
-import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
+import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
@@ -1975,6 +1976,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(castPlan?.ok&&bloodMagicSelection&&bloodMagicEligible(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex})){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Automatic Blood Magic is not yet supported for this casting route. Select manual Blood Magic before casting.'});return;
     }
+    const castOrigin={sourceId:activeCombatant.id,applicationId:'legacy:spell:'+(++pilotSequence.current)};
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -2237,7 +2239,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           const panic=panicTheDeadConditions(activeCombatant,target,lowerSpellName,deg);
           const appliedPanic=panic.filter(c=>!explicitConditionImmunity(target,c));
           if(appliedPanic.length){
-            setCombatants(prev=>prev.map(c=>c.id===target.id?applySpellOutcomeConditions(c,appliedPanic):c));
+            setCombatants(prev=>settleSpellOutcomeConditions(prev,target.id,appliedPanic,castOrigin));
             for(const condition of appliedPanic)spawnFloat(target.x,target.y,condition.name.toUpperCase()+(condition.value?' '+condition.value:''),'condition');
             notes.push(target.name+': Panic the Dead — '+appliedPanic.map(c=>c.name+(c.value?' '+c.value:'')).join(', ')+(appliedPanic.some(c=>c.name==='Fleeing')?' (GM: adjudicate fleeing movement)':''));
           }
@@ -2694,14 +2696,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       const outcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:foe.id,spellDC});
       const preDamage=outcome.conditions.filter(c=>c.name==='Daze Weakness');
-      if(preDamage.length)setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellOutcomeConditions(c,preDamage):c));
+      if(preDamage.length)setCombatants(prev=>settleSpellOutcomeConditions(prev,foe.id,preDamage,castOrigin));
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
       totalDamageDealt+=dmg;
       if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{spell:true,packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
       if(outcome.conditions.length||spell.saveImmunity){
         const blockedConditionImmunity=outcome.conditions.some(condition=>Boolean(explicitConditionImmunity(foe,condition)));
         const appliedConditions=outcome.conditions.filter(condition=>!explicitConditionImmunity(foe,condition));
-        setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions.filter(k=>k.name!=='Daze Weakness')),spell,deg,activeCombatant.id,encounter.id):c));
+        setCombatants(prev=>settleSpellOutcomeConditions(prev,foe.id,outcome.conditions.filter(k=>k.name!=='Daze Weakness'),castOrigin).map(c=>c.id===foe.id?applySpellSaveImmunity(c,spell,deg,activeCombatant.id,encounter.id):c));
         if(blockedConditionImmunity)spawnImmunityOverlay(foe);
         for(const condition of appliedConditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
         if(blockedConditionImmunity&&appliedConditions.length===0&&!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'IMMUNE','miss');
@@ -3244,14 +3246,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (kind === 'demoralize') {
         const val = deg === 'criticalSuccess' ? 2 : 1;
         appliedLabel = `FRIGHTENED ${val}`;
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Frightened', value: val }, c.hasBravery) } : c))
-        );
+        const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
+        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val}],origin));
       } else if (kind === 'trip') {
         appliedLabel = 'PRONE';
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
-        );
+        const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
+        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Prone'}],origin));
         if (deg === 'criticalSuccess') {
           const tripDmg = rollDie(6);
           applyDamageToCombatant(target.id, tripDmg, 'bludgeoning', false, 'Trip');
@@ -3887,7 +3887,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           setCombatants(prev=>prev.map(c=>{
             if(c.id===activeCombatant.id)return {...c,lastStrikeHit:undefined,conditions:kind==='knockdown'&&deg==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions};
             if(c.id!==target.id||!['success','criticalSuccess'].includes(deg))return c;
-            return {...c,conditions:addOrUpdateCondition(c.conditions,kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'})};
+            return applyCombatConditionGrants(c,[kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,holdingReachFt:meleeReachFt(activeCombatant,weapon),durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'}]);
           }));
           if(kind==='knockdown'&&deg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Knockdown');
           pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
@@ -3957,6 +3957,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(typeof ab.actions!=='number'||cost>activeCombatant.actionsRemaining||enemyAbilityIssue(activeCombatant,ab,index,encounter.id,round,decision.targetId)){handleEndTurn();return;}
           const mendTarget=ab.type==='heal'&&ab.frequency?enemyMendingTargets(activeCombatant,ab,combatants,tileMap).find(c=>c.id===decision.targetId):undefined;
           if(ab.type==='heal'&&!mendTarget){handleEndTurn();return;}
+          const abilityOrigin={sourceId:activeCombatant.id,applicationId:'legacy:ability:'+(++pilotSequence.current)};
           const spent=spendEnemyAbility(activeCombatant,ab,index,encounter.id,round,decision.targetId,sides=>rollDie(sides));
           enemyStepDelayRef.current = 940;
           if(spent!==activeCombatant){
@@ -4037,7 +4038,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){
                   const conditions=saveOutcome.conditions;
                   if(conditions.some(condition=>Boolean(explicitConditionImmunity(pc,condition))))spawnImmunityOverlay(pc);
-                  setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,conditions),spell,deg,caster.id,encounter.id):c));
+                  setCombatants(prev=>settleSpellOutcomeConditions(prev,pc.id,conditions,abilityOrigin).map(c=>c.id===pc.id?applySpellSaveImmunity(c,spell,deg,caster.id,encounter.id):c));
                 }
                 let pushNote='';
                 if(saveOutcome?.forcedMovement){
@@ -4181,7 +4182,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if(ab.conditionApplied&&conditionVictimIds.length){
               const applied=ab.conditionApplied;
               const ids=new Set(conditionVictimIds);
-              setCombatants(prev=>prev.map(c=>ids.has(c.id)&&!(applied.name==='Dazzled'&&hasCondition(c,'Dazzled'))?{...c,conditions:addOrUpdateCondition(c.conditions,applied.name==='Dazzled'?{...applied,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}:applied,c.hasBravery)}:c));
+              setCombatants(prev=>prev.filter(c=>ids.has(c.id)).reduce((state,c)=>settleCombatConditionGrants(state,c.id,[applied.name==='Dazzled'?{...applied,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}:applied],abilityOrigin),prev));
             }
             if (ab.persistentDamage && persistentVictimIds.length > 0) {
               const pIds = new Set(persistentVictimIds);
@@ -4244,11 +4245,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               );
               focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: pc.x, y: pc.y }], 900);
               if (failed) {
-                setCombatants((prev) =>
-                  prev.map((c) =>
-                    c.id === pc.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, applied, c.hasBravery) } : c
-                  )
-                );
+                setCombatants(prev=>settleCombatConditionGrants(prev,pc.id,[applied],abilityOrigin));
                 spawnFloat(
                   pc.x,
                   pc.y,
@@ -4301,11 +4298,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       else applyDamageToCombatant(target.id, Math.abs(adjHpDelta), 'untyped', false, 'Adjudicated');
     }
     if (target && adjCondition) {
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: adjCondition, value: 1 }) } : c
-        )
-      );
+      const origin={sourceId:'gm',applicationId:'adjudication:'+(++pilotSequence.current)};
+      setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:adjCondition,value:1}],origin));
     }
     const noteLine = `R${round} (${activeCombatant?.name ?? 'Party'} → ${target?.name ?? 'Scene'}): ${adjNote.trim() || 'Custom Ruling'}${adjHpDelta !== 0 ? ` [${adjHpDelta > 0 ? `+${adjHpDelta}` : adjHpDelta} HP]` : ''}${adjCondition ? ` [${adjCondition}]` : ''}`;
     setAdjudicationNotes((prev) => [...prev, noteLine]);
