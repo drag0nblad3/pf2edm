@@ -1,4 +1,5 @@
 import { rogueRacketName } from './rules/integration/sneakAttack';
+import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import {
   AttributeKey,
   CharacterSheet,
@@ -377,6 +378,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
   if(cls.name==='Champion'&&lvl>=3)addFeat('Blessing of the Devoted','Feature',3);
+  if (lvl>=3&&cls.name==='Thaumaturge') addFeat('Lightning Reflexes','Feature',3);
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) {
@@ -429,7 +431,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const baseTrained = new Set<SkillKey>([...builderLockedSkills(draft), ...draft.trainedSkills]);
   const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl):undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
-  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = rogueRanks?.[sk.key] ?? (baseTrained.has(sk.key) ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0);
+  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = rogueRanks?.[sk.key] ?? (baseTrained.has(sk.key) ? (lvl >= 3 && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0);
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
     className: cls.name,
@@ -836,6 +838,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    thaumaturgeImplementWeaponId:cls.name==='Thaumaturge'&&draft.subclassName==='Weapon Implement'&&w1&&eligibleImplementWeapon(w1)?w1.id:undefined,
     championBlessing,
     fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
     generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
@@ -855,8 +858,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     classDC,
     saves,
     skills,
-    lores: [bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase())]
-      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),
+    lores: [...[bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))].map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],
     weapons,
     shield,
     spellcasters,

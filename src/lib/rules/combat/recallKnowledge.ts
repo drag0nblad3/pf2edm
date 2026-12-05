@@ -1,3 +1,5 @@
+import {creatureDistanceFt} from './gridGeometry';
+import { heldImplementBonus, lanternActive } from '../integration/thaumaturge';
 import type { Combatant, DegreeOfSuccess, EnemyKnowledge, RecalledFactEntry, RecallQuestionKey, SkillKey } from '../../../types/pf2e';
 import { ALL_SKILLS, formatMod, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
 import { getEnemyKnowledge } from './enemyDeduction';
@@ -111,7 +113,9 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
   return actor.level;
 }
 
-export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonus=0): RecallSkillOption[] {
+export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor]): RecallSkillOption[] {
+  const assessmentBonus=typeof assessmentBonusOrState==='number'?assessmentBonusOrState:0;
+  if(typeof assessmentBonusOrState!=='number')state=assessmentBonusOrState;
   const options: RecallSkillOption[] = [];
   const outwitBonus =
     outwitSkillBonus(actor,target.id,'recall-knowledge',true);
@@ -122,15 +126,17 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
+  const tomeBonus=heldImplementBonus(actor,'tome');
+  const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
-    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Keen Recollection',type:'untyped',value:keen},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus}]).total;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Keen Recollection',type:'untyped',value:keen},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}]).total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
       modifier: mod,
       dcAdjustment: 0,
-      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':'',stratagemBonus?'+1 Skill Stratagem':'',assessmentBonus>0?'+'+assessmentBonus+' Combat Assessment (circumstance)':''].filter(Boolean).join(' · ')||undefined,
+      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':'',stratagemBonus?'+1 Skill Stratagem':'',assessmentBonus>0?'+'+assessmentBonus+' Combat Assessment (circumstance)':'',tomeBonus>0?'+1 Tome implement':'',lanternBonus>0?'+1 Lantern implement':''].filter(Boolean).join(' · ')||undefined,
     });
   }
 
@@ -181,10 +187,10 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier + Math.max(outwitBonus,stratagemBonus,assessmentBonus),
+        modifier: lore.modifier + Math.max(outwitBonus,stratagemBonus,assessmentBonus,tomeBonus)+lanternBonus,
         dcAdjustment: dcAdj,
         loreTier: isSpecific ? 'specific' : 'unspecific',
-        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}`,
+        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
       });
     }
   }

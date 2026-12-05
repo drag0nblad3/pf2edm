@@ -1,3 +1,4 @@
+import { equipImplement } from './thaumaturge';
 import {refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
 import { createReactionDriver } from '../resolution/reactions.mjs';
 import { applyChanges, type MutationPort } from '../core/transactions';
@@ -19,7 +20,7 @@ import type { GroundGeometry } from './groundMovement';
 
 export const equipmentActionIds=['basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip'] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
-export type EquipmentSelection={kind:'shield'}|{kind:'weapon';weaponId:string};
+export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'weapon';weaponId:string};
 const label=(id:EquipmentActionId)=>id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':id==='basic:reload'?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
 const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip';
@@ -102,13 +103,13 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
    if(!weapon||!weapon.isRanged||weapon.loaded!==false||!canReloadWeapon(actor,weapon)||weapon.reload<1)
      return {route:'rejected',reason:'Requires a held unloaded weapon and available hands'};
    if(weapon.reload!==1)return {route:'legacy',reason:'Multi-action reload not migrated'};
- }else if(!(weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
+ }else if(!(selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
    return {route:'rejected',reason:'Equipment cannot be drawn or stowed with current hands'};
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};
  const threats=isRelease(id)?[]:manipulateThreats(state,actor,geometry);
  if(threats.length&&(!geometry.strike||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)))
    return {route:'legacy',reason:'Unsupported Manipulate reaction'};
- return {route:'resolver',selection,name:weapon?.name??actor.shield!.name};
+ return {route:'resolver',selection,name:selection.kind==='implement'?actor.thaumaturgeImplement+' implement':weapon?.name??actor.shield!.name};
 }
 export function applyEquipmentChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId);
@@ -130,23 +131,24 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  }
  const id=change.data.actionId as EquipmentActionId;
  if(!equipmentActionIds.includes(id))throw Error('Unknown equipment action');
- const selection=change.data.kind==='shield'?{kind:'shield' as const}:change.data.kind==='weapon'&&typeof change.data.weaponId==='string'?{kind:'weapon' as const,weaponId:change.data.weaponId}:null;
+ const selection=change.data.kind==='implement'?{kind:'implement' as const}:change.data.kind==='shield'?{kind:'shield' as const}:change.data.kind==='weapon'&&typeof change.data.weaponId==='string'?{kind:'weapon' as const,weaponId:change.data.weaponId}:null;
  if(!selection)throw Error('Invalid equipment selection');
+ if(selection.kind==='implement'&&id!=='basic:draw'&&id!=='basic:stow')throw Error('Invalid implement action');
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)throw Error('Missing equipment');
  if(id==='basic:reload'){
    if(!weapon||!weapon.isRanged||weapon.reload!==1||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
    return state.map(c=>c.id===actor.id?{...c,weapons:c.weapons.map(w=>w.id===weapon.id?{...w,loaded:true}:w)}:c);
  }
- const next=isGripAction(id)?gripChange(actor,weapon,id):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');
+ const next=selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):isGripAction(id)?gripChange(actor,weapon,id):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');
  if(!next)throw Error('Equipment change unavailable');
  return refreshEidolonWeaponLinks(state.map(c=>{
    if(c.id!==actor.id)return c;
-   const updated={...c,...next,conditions:!weapon&&id==='basic:stow'?removeCondition(c.conditions,'Shield Raised'):c.conditions};
+   const updated={...c,...next,conditions:selection.kind==='shield'&&id==='basic:stow'?removeCondition(c.conditions,'Shield Raised'):c.conditions};
    return duelingParryBonus(updated)===0?{...updated,conditions:removeCondition(updated.conditions,'Dueling Parry')}:updated;
  }));
 }
-function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
+export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
  return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
 }
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -158,18 +160,7 @@ function markManipulateReaction(result:ReactionPhase,alreadyCritical=false){
  return result.status==='window'?{...result,continuation:json({kind:'manipulate-strike-v1',critical,inner:result.continuation})}:
    {...result,disruptsTrigger:critical};
 }
-export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
- const read=(state:readonly Combatant[],invocation:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
-   const context=invocation.action.context,id=context.actionId as EquipmentActionId,f=context.facts;
-   if(context.actionId===LIGHTNING_SWAP){
-     const ids=f['swap.weaponIds'],shield=f['swap.shield'];
-     return Array.isArray(ids)&&ids.every(id=>typeof id==='string')&&typeof shield==='boolean'
-       ?planLightningSwap(state,context.actorId,{kind:'swap',weaponIds:ids as string[],shield},geometry)
-       :{route:'rejected' as const,reason:'Missing Lightning Swap selection'};
-   }
-   const selection:EquipmentSelection|null=f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId']}:null;
-   return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
- };
+export function createManipulateReactionDriver(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>){
  const choices=(state:readonly Combatant[],event:RuleEvent)=>{
    const actor=state.find(c=>c.id===event.actorId);
    if(!geometry?.strike||!actor||combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length)return [];
@@ -194,6 +185,21 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    },
    mutate,
  });
+ return driver;
+}
+export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
+ const read=(state:readonly Combatant[],invocation:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
+   const context=invocation.action.context,id=context.actionId as EquipmentActionId,f=context.facts;
+   if(context.actionId===LIGHTNING_SWAP){
+     const ids=f['swap.weaponIds'],shield=f['swap.shield'];
+     return Array.isArray(ids)&&ids.every(id=>typeof id==='string')&&typeof shield==='boolean'
+       ?planLightningSwap(state,context.actorId,{kind:'swap',weaponIds:ids as string[],shield},geometry)
+       :{route:'rejected' as const,reason:'Missing Lightning Swap selection'};
+   }
+   const selection:EquipmentSelection|null=f['equipment.kind']==='implement'?{kind:'implement'}:f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId']}:null;
+   return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
+ };
+ const driver=createManipulateReactionDriver(geometry,mutate);
  function settle(state:readonly Combatant[],invocation:EffectInvocation,random:RandomSource,resolution:EventResolution,trigger?:RuleEvent):EventResolution{
    const changes=[...resolution.changes??[]],events=[...(trigger?[trigger]:[]),...resolution.events??[]],trace=[...resolution.trace??[]];
    if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'equipment-window-v1',occurrenceId:invocation.occurrenceId,inner:resolution.continuation})};
