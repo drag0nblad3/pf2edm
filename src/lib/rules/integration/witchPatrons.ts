@@ -1,4 +1,4 @@
-import type {SkillKey} from '../../../types/pf2e';
+import type {SkillKey,WeaponAttack,AttributeKey} from '../../../types/pf2e';
 
 export type WitchTradition = 'arcane'|'divine'|'occult'|'primal';
 export interface WitchPatron {
@@ -40,4 +40,18 @@ export function witchBasicLesson(name:string|undefined,spell:string|undefined){
 }
 export function witchFocusCapacity(spells:readonly {isCantrip?:boolean;rank:number}[]):number {
  return Math.min(3,spells.filter(s=>!s.isCantrip&&s.rank>0).length);
+}
+
+export const WITCH_ARMAMENTS = ['Eldritch Nails','Iron Teeth','Living Hair'] as const;
+export type WitchArmament=typeof WITCH_ARMAMENTS[number];
+/** One acquired armament, not a held item and not a free handwrap rune. */
+export function witchArmamentAttack(choice:WitchArmament,level:number,attributes:Record<AttributeKey,number>,proficiency:number,specialization:number):WeaponAttack{
+ const hair=choice==='Living Hair',teeth=choice==='Iron Teeth';
+ const attackAttribute=hair&&attributes.dex>attributes.str?'dex':'str';
+ return {id:'witch-armament-'+(hair?'hair':teeth?'teeth':'nails'),name:hair?'Hair':teeth?'Jaws':'Nails',group:'brawling',
+  attackBonus:attributes[attackAttribute]+(proficiency>0?level+proficiency:0),attackAttribute,
+  damageDice:1,damageDie:hair?4:teeth?8:6,damageBonus:attributes.str+specialization,
+  damageType:hair?'bludgeoning':teeth?'piercing':'slashing',traits:hair?['Agile','Disarm','Finesse','Trip','Unarmed']:teeth?['Unarmed']:['Agile','Unarmed'],
+  handsRequired:0,attackHands:0,propertyRunes:[],potency:0,striking:0,isRanged:false,reachFt:5,reload:0,loaded:true,
+  damageSourceInventory:{materials:[],propertyRunesKnown:true}};
 }
