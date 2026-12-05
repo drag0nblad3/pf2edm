@@ -67,6 +67,12 @@ export function subclassFeatGrants(className: string, subclassName: string): str
     if (sub.includes('enigma')) return ['Bardic Lore'];
     if (sub.includes('warrior')) return ['Martial Performance'];
   }
+  if(cls==='investigator') {
+    if(sub==='empiricism')return ['Empiricism Methodology',"That's Odd",'Expeditious Inspection'];
+    if(sub==='forensic medicine')return ['Forensic Medicine Methodology','Forensic Acumen','Battle Medicine'];
+    if(sub==='interrogation')return ['Interrogation Methodology','No Cause for Alarm','Pointed Question'];
+    if(sub==='alchemical sciences')return ['Alchemical Sciences Methodology','Alchemical Crafting','Quick Tincture'];
+  }
   if (cls === 'cleric' && sub.includes('cloistered')) return ['Domain Initiate'];
   return [];
 }

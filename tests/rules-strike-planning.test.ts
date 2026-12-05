@@ -1,4 +1,4 @@
-import { changeWeaponGrip, weaponReady } from '../src/lib/playerRules';
+import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon, activeSkillStratagem, consumeSkillStratagem, forensicMedicineHealing, stratagemAttributeDelta } from '../src/lib/playerRules';
 import { weaponTurnId, recordWeaponAttempt } from '../src/lib/rules/integration/weaponHistory';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
@@ -22,10 +22,38 @@ assert.equal(validateStrike(exhausted,target,weapon,[exhausted,target],tiles,1,t
 assert.equal(validateStrike(exhausted,target,weapon,[exhausted,target],tiles,0,false).allowed,true);
 let count=0;
 const devised={...actor,devisedTargetId:target.id,devisedRoll:15};
-const check=rollStrikeCheck(devised,target.id,9,20,()=>{count++;return 1});
+const finesse={...weapon,traits:['finesse']};
+const check=rollStrikeCheck(devised,target.id,finesse,9,20,()=>{count++;return 1});
 assert.equal(check.nat,15);assert.equal(check.degree,'success');assert.equal(count,0);
+assert.equal(rollStrikeCheck(devised,target.id,weapon,9,20,()=>{count++;return 7}).nat,7);
+assert.equal(count,1);
+assert.equal(devisedForStrike(devised,target.id,finesse),15);
+assert.equal(devisedForStrike(devised,'different',finesse),undefined);
+assert.equal(devisedForStrike({...devised,stratagemMode:'skill'},target.id,finesse),undefined);
+assert.equal(devisedForStrike({...devised,stratagemMode:'pending'},target.id,finesse),undefined);
+assert.equal(devisedForStrike({...devised,devisedRoll:null},target.id,finesse),undefined);
+assert.equal(investigatorWeapon({...weapon,isRanged:true}),true);
+assert.equal(investigatorWeapon({...weapon,isRanged:true,traits:['thrown']}),false);
+assert.equal(investigatorWeapon({...weapon,isRanged:true,traits:['thrown-20','agile']}),true);
+// Takedown Expert requires the acquired class feat and an actual one-handed club grip.
+const club:WeaponAttack={...weapon,id:'club',name:'Club',group:'club',handsRequired:1,attackHands:1,attackAttribute:'str'};
+const takedown:Combatant={...devised,className:'Investigator',heldWeaponHands:{club:1},playerAttributes:{str:1,dex:2,con:0,int:4,wis:1,cha:0},feats:[{id:'takedown',name:'Takedown Expert',category:'Class',level:1} as NonNullable<Combatant['feats']>[number]]};
+assert.equal(investigatorWeapon(club,takedown),true);
+assert.equal(devisedForStrike(takedown,target.id,club),15);
+assert.equal(rollStrikeCheck(takedown,target.id,club,9,20,()=>{throw Error('Unexpected d20')}).nat,15);
+assert.equal(stratagemAttributeDelta(takedown,club),3);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:{club:2}}),false);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:undefined}),false);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:{}}),false);
+assert.equal(investigatorWeapon({...club,handsRequired:2},takedown),false);
+assert.equal(investigatorWeapon({...club,group:'sword'},takedown),false);
+assert.equal(investigatorWeapon(club,{...takedown,feats:[]}),false);
+assert.equal(investigatorWeapon(club,{...takedown,className:'Fighter'}),false);
+assert.equal(investigatorWeapon(club,{...takedown,feats:takedown.feats!.map(f=>({...f,level:2}))}),false);
+assert.equal(devisedForStrike({...takedown,stratagemMode:'skill'},target.id,club),undefined);
+assert.equal(devisedForStrike(takedown,'other',club),undefined);
 const fortune={...actor,conditions:[{name:'Sure Strike' as const}]};
-const dice=[2,18];assert.equal(rollStrikeCheck(fortune,target.id,9,20,()=>dice.shift()!).nat,18);assert.equal(dice.length,0);
+const dice=[2,18];assert.equal(rollStrikeCheck(fortune,target.id,weapon,9,20,()=>dice.shift()!).nat,18);assert.equal(dice.length,0);
 assert.equal(rollFormula('2d6+3',()=>4).total,11);
 const die=(s:number)=>{assert.equal(s,8);return 4};
 const hit=planStrikeDamage(actor,target,weapon,state,1,false,false,false,undefined,die);
@@ -190,6 +218,20 @@ assert.equal(bruteDamage(actor),7);
 const burningWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashing'},{formula:'1d4+2',type:'fire',category:'persistent'}]};
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,false,false,false,undefined,die).persistentOnHit,[{formula:'1d4+2',type:'fire',category:'persistent'}]);
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,true,false,false,undefined,die).persistentOnHit,[{formula:'2d4+4',type:'fire',category:'persistent'}]);
+
+const skillPlanner={...actor,className:'Investigator',stratagemMode:'skill' as const,devisedRoll:4,devisedTargetId:target.id,perception:6};
+assert.equal(resolveSeekPerception(skillPlanner,target.id).total,7);
+assert.equal(resolveSeekPerception(skillPlanner,'other').total,6);
+assert.equal(consumeSkillStratagem(skillPlanner,'other'),skillPlanner);
+const spentPlan=consumeSkillStratagem(skillPlanner,target.id);
+assert.equal(activeSkillStratagem(spentPlan,target.id),false);
+assert.equal(spentPlan.devisedTargetId,target.id);
+assert.equal(validateStrike(spentPlan,target,finesse,[spentPlan,target],tiles,1,true).allowed,false);
+assert.equal(resolveSeekPerception(spentPlan,target.id).total,6);
+
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Forensic Medicine',level:3},8),11);
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Forensic Medicine',level:3},0),0);
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Empiricism',level:3},8),8);
 
  // Ruffian racket: actual Strike damage, source-bound categories and live grip.
  const ruffian:Combatant={...actor,className:'Rogue',playerSubclass:'Ruffian',sneakAttackDice:1,sneakAttackDie:6};

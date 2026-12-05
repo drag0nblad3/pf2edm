@@ -1,6 +1,6 @@
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
-import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus } from '../../playerRules';
+import { activeSkillStratagem, duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -120,7 +120,10 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
 /** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
 export function resolveSeekPerception(c:Combatant,targetId:string){
  const hunting=c.side==='pc'&&c.className?.trim().toLowerCase()==='ranger'&&c.huntedPreyId===targetId;
- return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},hunting?[{source:'Hunt Prey',type:'circumstance',value:2}]:[]);
+ return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},[
+  {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
+  {source:'Skill Stratagem',type:'circumstance',value:activeSkillStratagem(c,targetId)?1:0},
+ ]);
 }
 /** Passive Perception DC is not a sensory check. Check-only conditions
  * (deafened, blinded, fascinated) do not reduce it. */

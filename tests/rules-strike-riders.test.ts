@@ -99,7 +99,9 @@ assert.equal(plan(monsterPrecision,weapon,true,true).precisionDmg,16);
 const javelin={...weapon,isRanged:true,traits:['Thrown'],group:'dart' as const};
 const spear={...weapon,isRanged:true,traits:['Thrown-20']};
 assert.equal(sneakAttackWeaponEligible(javelin),true);
-assert.equal(investigatorWeapon(javelin),true);
+// Player Core 2 Devise a Stratagem expressly requires agile or finesse for thrown weapons.
+assert.equal(investigatorWeapon(javelin),false);
+assert.equal(investigatorWeapon({...javelin,traits:['Thrown','Agile']}),true);
 assert.equal(plan(sneaky,javelin,false,true).precisionDmg,12);
 assert.equal(plan(sneaky,javelin,false,false).precisionDmg,8);
 assert.equal(sneakAttackWeaponEligible(spear),false);
