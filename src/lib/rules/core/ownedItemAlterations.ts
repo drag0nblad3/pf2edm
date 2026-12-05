@@ -7,12 +7,20 @@ import type {StampedRuntimeSource} from './reviewedRollProjection';
 export type ItemKind='armor'|'shield'|'weapon';
 export type ItemProperty='check-penalty'|'speed-penalty'|'dex-cap'|'runes-potency'|'damage-dice'|'range-increment'|'strength'|'damage-dice-faces';
 export type ItemValues=Readonly<Partial<Record<ItemProperty,number>>>;
+export interface PhysicalItemState {
+ readonly equipped:boolean;
+ readonly invested:boolean;
+ readonly handsHeld:0|1|2;
+}
+export type PhysicalItemRequirement='equipped'|'invested'|'held';
 export interface FreshItemBase{
  readonly ownerId:string;
  readonly itemId:string;
  readonly type:ItemKind;
  readonly provenance:'fresh-native'|'unknown'|'baked';
  readonly values:ItemValues;
+ /** Authoritative current physical state; absent is unknown. */
+ readonly physicalState?:PhysicalItemState;
  /** Explicit complete two-hand damage trait observation. Null means absent,
   * not unknown. Only supplied from a fresh, unmodified weapon base. */
  readonly weaponDamageProfile?:{readonly twoHandFaces:number|null};
@@ -27,6 +35,8 @@ export interface OwnedItemAlteration{
  readonly stamp:StampedRuntimeSource;
  /** Exact native item instance selected by a reviewed acquisition adapter. */
  readonly target:ItemTarget;
+ /** Reviewed source/target restrictions, independent of the selected item predicate. */
+ readonly physicalRequirements?:{readonly source?:PhysicalItemRequirement;readonly target?:PhysicalItemRequirement;readonly sameItem?:boolean};
  readonly property:ItemProperty;
  readonly mode:NumericAlterationMode;
  readonly priority:number;
@@ -58,6 +68,12 @@ const policies:Readonly<Record<ItemProperty,{types:readonly ItemKind[];min:numbe
 };
 const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const hash=(x:unknown)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const validPhysicalState=(s:PhysicalItemState)=>!!s&&typeof s.equipped==='boolean'&&typeof s.invested==='boolean'&&[0,1,2].includes(s.handsHeld)&&
+ (!s.handsHeld||s.equipped)&&(!s.invested||s.equipped);
+function physicalRequirement(s:PhysicalItemState|undefined,r:PhysicalItemRequirement):boolean|undefined{
+ if(!s||!validPhysicalState(s))return;
+ switch(r){case 'equipped':return s.equipped;case 'invested':return s.invested;case 'held':return s.handsHeld>0;}
+}
 const faces=[4,6,8,10,12] as const;
 const isFace=(n:unknown):n is number=>typeof n==='number'&&faces.some(f=>f===n);
 const stepFace=(n:number,step:-1|1):number=>faces[Math.max(0,Math.min(faces.length-1,faces.findIndex(f=>f===n)+step))];
@@ -84,6 +100,7 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
  const damageProfiles=new Map<string,{twoHandFaces:number|null;upgraded:boolean}>();
  for(const item of items){
   if(item.ownerId!==ownerId||!text(item.itemId)||!['weapon','armor','shield'].includes(item.type)||
+    (item.physicalState!==undefined&&!validPhysicalState(item.physicalState))||
     !Object.entries(item.values).every(([k,v])=>valid(k,item.type,v))){
    fail('invalid-item-base',item.itemId,'Invalid owner, item kind or typed base');continue;
   }
@@ -115,6 +132,23 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
   const item=byId.get(row.target.itemId);
   if(row.target.ownerId!==ownerId||!item||item.type!==row.target.type){
    fail('unbound-item-target',id,'Exact owned item instance required');continue;
+  }
+  const requirements=row.physicalRequirements;
+  if(requirements!==undefined){
+   if(!requirements||Object.keys(requirements).some(k=>!['source','target','sameItem'].includes(k))||
+    (requirements.sameItem!==undefined&&typeof requirements.sameItem!=='boolean')){
+    fail('invalid-physical-requirement',id,'Unsupported physical requirement');continue;
+   }
+   const sourceItem=a.itemInstanceId===undefined?undefined:byId.get(a.itemInstanceId);
+   if((requirements.source!==undefined||requirements.sameItem===true)&&(!sourceItem||a.kind!=='equipment')){
+    fail('unknown-physical-source',id,'Exact physical equipment source required');continue;
+   }
+   const sourceMatches=requirements.source===undefined?true:physicalRequirement(sourceItem?.physicalState,requirements.source);
+   const targetMatches=requirements.target===undefined?true:physicalRequirement(item.physicalState,requirements.target);
+   if(sourceMatches===undefined||targetMatches===undefined){
+    fail('unknown-physical-state',id,'Complete current source and target physical state required');continue;
+   }
+   if(!sourceMatches||!targetMatches||(requirements.sameItem===true&&sourceItem!.itemId!==item.itemId))continue;
   }
   if(row.ownership==='native-owned'){nativeOwnedOccurrenceIds.push(id);continue;}
   if(row.ownership!=='disjoint'&&!(row.ownership==='replacement-reviewed'&&options.allowReviewedReplacement===true)){
