@@ -153,11 +153,18 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
     return { met: results.includes(true) ? true : results.every(r => r === false) ? false : null, label: c };
   }
 
+  // Multiple attribute prerequisites, without treating skill lists as attribute clauses.
+  const attributeParts = c.split(/,\s*(?:and\s+)?|\s+and\s+/i);
+  if (attributeParts.length > 1 && attributeParts.every(p=>/^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+?\d+$/i.test(p))) {
+    return {met:attributeParts.every(p=>prereqClauseStatus(p,ctx).met===true),label:c};
+  }
   // "Charisma +2"
   const attr = /^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+?(\d+)$/i.exec(c);
   if (attr) {
     const key = ATTRIBUTE_NAMES[attr[1].toLowerCase()];
-    return { met: (ctx.attributes[key] ?? 0) >= Number(attr[2]), label: c };
+    const value=Number(attr[2]);
+    const need=!c.includes('+')&&value>=10?Math.floor((value-10)/2):value;
+    return { met: (ctx.attributes[key] ?? 0) >= need, label: c };
   }
 
   if (lower === 'focus pool') return { met: ctx.hasFocusPool, label: c };
@@ -197,7 +204,7 @@ function dedicationLock(ctx: CharacterFilterContext, archetypeFeats: CompendiumF
     const count = archetypeFeats.filter(
       (f) => ctx.owned.has(normalizeRulesName(f.n)) && !/ dedication$/i.test(f.n) && (featArchetype(f) ?? '').toLowerCase() === arche
     ).length;
-    if (count < 2) return `Needs 2 more ${titleCase(arche)} feats before another dedication (${count}/2)`;
+    if (count < 2) return `Needs ${2-count} more ${titleCase(arche)} feat(s) before another dedication (${count}/2)`;
   }
   return null;
 }
