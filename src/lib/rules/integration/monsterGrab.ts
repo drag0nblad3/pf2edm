@@ -5,7 +5,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {cannotAct} from '../combat/conditionState';
-import {creatureDistanceFt,creatureSizeRank} from '../combat/gridGeometry';
+import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {getEffectiveSkill,getEffectiveSave} from '../combat/statistics';
@@ -41,6 +41,35 @@ export function releaseDefeatedMonsterHolds(state:Combatant[]):Combatant[]{
  if(!sources.size)return state;
  return state.map(t=>{const conditions=t.conditions.filter(c=>!((c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId&&sources.has(c.sourceId)&&c.expiresOnId===c.sourceId&&c.expiresAt==='end'&&[1,2].includes(c.durationRounds??0)));return conditions.length===t.conditions.length?t:{...t,conditions};});
 }
+/** Reconcile only previously acquired, exact reviewed hold records after a
+ * committed placement or condition change. This does not authorize forced
+ * movement or roll its Immobilized defense check. */
+export function reconcileReviewedMonsterHolds(before:readonly Combatant[],after:Combatant[]):Combatant[]{
+ const sources=new Map<string,{old:Combatant;now:Combatant;weapon:WeaponAttack}>();
+ for(const now of after){
+  if(now.side!=='enemy')continue;
+  const old=before.find(c=>c.id===now.id),weapon=now.weapons?.find(w=>reviewedGrabWeapon(now,w));
+  if(old&&weapon)sources.set(now.id,{old,now,weapon});
+ }
+ if(!sources.size)return after;
+ const moved=(a:Combatant,b:Combatant)=>a.x!==b.x||a.y!==b.y||a.zFt!==b.zFt;
+ let changed=false;
+ const next=after.map(t=>{
+  const oldTarget=before.find(c=>c.id===t.id);
+  if(!oldTarget)return t;
+  const conditions=t.conditions.filter(c=>{
+   if((c.name!=='Grabbed'&&c.name!=='Restrained')||!c.sourceId||c.expiresOnId!==c.sourceId||c.expiresAt!=='end'||![1,2].includes(c.durationRounds??0))return true;
+   const holder=sources.get(c.sourceId);
+   if(!holder||!oldTarget.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===c.sourceId&&k.expiresOnId===c.sourceId&&k.expiresAt==='end'&&[1,2].includes(k.durationRounds??0)))return true;
+   const {old,now,weapon}=holder;
+   if(now.defeated||now.currentHp<=0||now.conditions.some(k=>k.name==='Unconscious'||k.name==='Dying')||moved(old,now))return false;
+   return !moved(oldTarget,t)||withinCreatureReach(now,t,meleeReachFt(now,weapon));
+  });
+  if(conditions.length===t.conditions.length)return t;
+  changed=true;return {...t,conditions};
+ });
+ return changed?next:after;
+}
 function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
  if(!a||!t||a.id!==g.turnOwnerId||a.side!=='enemy'||t.side==='enemy'||cannotAct(a)||t.defeated||t.currentHp<=0||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return;
@@ -51,7 +80,7 @@ function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:St
  if(combatActionRestrictions(a,existing?{id:MONSTER_GRAB,traits:[]}:{id:'grapple',traits:['attack']}).length||(!existing&&!Number.isFinite(a.skills.athletics)))return;
  if(held(t).length>(existing?1:0)||state.some(c=>c.id!==t.id&&ownHold(a,c)))return;
  const w=existing?a.weapons.find(v=>reviewedGrabWeapon(a,v)):a.weapons.find(v=>v.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit?.targetId===t.id&&reviewedGrabWeapon(a,v));
- if(!w||creatureDistanceFt(a,t)>meleeReachFt(a,w)||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w)).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;
+ if(!w||!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;
  // A renewal is valid only for our own unexpired, exact duration record.
  if(existing&&(![1,2].includes(existing.durationRounds??0)||existing.expiresOnId!==a.id||existing.expiresAt!=='end'))return;
  return {a,t,w,existing};
