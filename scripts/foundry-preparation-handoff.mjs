@@ -89,7 +89,7 @@ export function inspectPreparation(raw){
   case 'DexterityModifierCap':
    candidate={kind:'dex-cap',value:number('value',raw.value,-100,100)};break;
   case 'MartialProficiency':{
-   const kind=raw.kind??'attack',cats=own(categories,kind)?categories[kind]:[];
+   const kind=raw.kind===undefined?'attack':raw.kind,cats=own(categories,kind)?categories[kind]:[];
    need(cats.length>0,'invalid-martial-kind');
    // A generated/default slug can collide with native proficiency definitions.
    need(typeof raw.slug==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(raw.slug)&&!cats.includes(raw.slug)&&!raw.slug.startsWith('weapon-base-')&&!raw.slug.startsWith('weapon-group-'),'explicit-distinct-martial-slug');

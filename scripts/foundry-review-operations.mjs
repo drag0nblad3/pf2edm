@@ -1,5 +1,6 @@
 // Review IR, not a second runtime. Every accepted operation retains the
 // original source fields; no default, predicate or injected property executes.
+import {inspectChoiceQuery} from './foundry-choice-query-review.mjs';
 import {lifecycleSchemas,lifecycleNeeds,inspectLifecycle} from './foundry-lifecycle-review.mjs';
 import {preparationSchemas,preparationNeeds,inspectPreparation} from './foundry-preparation-handoff.mjs';
 import {predicateShape} from './foundry-predicate-shape.mjs';
@@ -202,7 +203,11 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(raw.removeAfterRoll!==undefined&&raw.removeAfterRoll!==false)issues.add('substitution-removal-context');
    break;
   case 'ChoiceSet':
-   need(Array.isArray(raw.choices)&&raw.choices.length>0,'explicit-choice-list');
+   if(obj(raw.choices)){
+    const q=inspectChoiceQuery(raw);
+    for(const issue of q.issues)issues.add(issue);
+    op.choiceQuery=q;
+   }else need(Array.isArray(raw.choices)&&raw.choices.length>0,'explicit-choice-list');
    if(Array.isArray(raw.choices)){
     const seen=new Set();
     for(const c of raw.choices){
@@ -229,6 +234,6 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'selection'))issues.add('choice-preselection-review');
    break;
  }
- const capabilityNeeds=sort([...requirements[key],...(key==='FlatModifier'&&(own(raw,'min')||own(raw,'max'))?['modifier-clamping']:[]),...(key==='FlatModifier'&&own(raw,'fromEquipment')?['equipment-stat-provenance']:[]),...(key==='RollOption'&&own(raw,'suboptions')?['literal-option-output-inventory','explicit-suboption-selection']:[]),...(key==='GrantItem'&&own(raw,'preselectChoices')?['exact-grantee-choice-inventory','literal-grant-preselection']:[]),...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
+ const capabilityNeeds=sort([...requirements[key],...(key==='FlatModifier'&&(own(raw,'min')||own(raw,'max'))?['modifier-clamping']:[]),...(key==='FlatModifier'&&own(raw,'fromEquipment')?['equipment-stat-provenance']:[]),...(key==='RollOption'&&own(raw,'suboptions')?['literal-option-output-inventory','explicit-suboption-selection']:[]),...(key==='GrantItem'&&own(raw,'preselectChoices')?['exact-grantee-choice-inventory','literal-grant-preselection']:[]),...(op.choiceQuery?.reviewRequired??[]),...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
  return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
 }

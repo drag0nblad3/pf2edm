@@ -1,6 +1,7 @@
 // Bounded lifecycle/damage-defense review IR, not a scheduler or HP writer.
 // Pinned upstream TempHP, FastHealing, LoseHitPoints, SpecialResource,
 // EphemeralEffect and iwr/{base,resistance,weakness,immunity}. No source code copied.
+import {createHash} from 'node:crypto';
 import {parseContextualNumber} from './foundry-contextual-number.mjs';
 import {predicateShape} from './foundry-predicate-shape.mjs';
 import {pinnedTarget} from './foundry-reference-review.mjs';
@@ -11,6 +12,8 @@ const token=v=>literal(v)&&/^[a-z0-9][a-z0-9:-]*$/.test(v);
 const list=v=>Array.isArray(v)&&v.length>0&&v.length<=128&&v.every(token)&&new Set(v).size===v.length;
 const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
+const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
 export const lifecycleSchemas={
  TempHP:['value','events','priority'],FastHealing:['value','type','details','deactivatedBy','priority'],
  LoseHitPoints:['value','recoverable','reevaluateOnUpdate','priority'],
@@ -107,18 +110,18 @@ export function inspectEphemeralTarget(row,source,target,targetRows,edge){
  const reject=code=>({status:'blocked',code});
  const c=row?.reviewOperation?.operation?.lifecycle;
  if(row?.key!=='EphemeralEffect'||row.reviewOperation.status!=='lowered-review'||!source||!target||!edge||!Array.isArray(targetRows)||
-  row.sourceId!==source.id||!source.occurrenceIds?.includes(row.id)||!['effect','condition'].includes(target.type)||target.parentId||
+  row.sourceId!==source.id||row.rawFingerprint!==digest(row.raw)||!source.occurrenceIds?.includes(row.id)||!['effect','condition'].includes(target.type)||target.parentId||
   source.revision!==target.revision||target.id!==c?.targetId||edge.id!==c.referenceId||edge.sourceId!==source.id||edge.targetId!==target.id||
   !pinnedTarget(edge)||edge.identity?.evidence?.sourceFingerprint!==source.archiveFingerprint||
   c.targetFingerprint!==target.archiveFingerprint||edge.identity?.evidence?.targetFingerprint!==target.archiveFingerprint)
   return reject('ephemeral-source-target-identity');
  const ids=new Set(targetRows.map(r=>r.id));
  if(ids.size!==targetRows.length||ids.size!==target.occurrenceIds.length||target.occurrenceIds.some(id=>!ids.has(id))||
-  targetRows.some(r=>r.sourceId!==target.id||r.id!==target.id+'/rule:'+r.index))return reject('ephemeral-target-inventory');
+  targetRows.some(r=>r.sourceId!==target.id||r.id!==target.id+'/rule:'+r.index||r.rawFingerprint!==digest(r.raw)))return reject('ephemeral-target-inventory');
  // Only inventory a bounded synchronous family subset. Even these must
  // still prove their contextual scope, source prose and native overlap.
  const active=targetRows.filter(r=>r.stages.translation!=='disabled');
- if(active.some(r=>!['FlatModifier','RollOption','DamageDice','AdjustModifier','AdjustDegreeOfSuccess','RollTwice','SubstituteRoll'].includes(r.key)||r.reviewOperation?.status!=='lowered-review')||target.dependencyIds?.length)
+ if(active.some(r=>r.key!==r.raw?.key||!['FlatModifier','RollOption','DamageDice','AdjustModifier','AdjustDegreeOfSuccess','RollTwice','SubstituteRoll'].includes(r.key)||r.reviewOperation?.status!=='lowered-review')||target.dependencyIds?.length)
   return reject('ephemeral-target-rule-or-dependency-unsupported');
  return {status:'ephemeral-target-shape-review',targetId:target.id,revision:target.revision,archiveFingerprint:target.archiveFingerprint,
   members:active.map(r=>({id:r.id,key:r.key,rawFingerprint:r.rawFingerprint})),inventoryComplete:false,
