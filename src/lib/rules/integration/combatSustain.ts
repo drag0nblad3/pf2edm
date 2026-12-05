@@ -23,10 +23,11 @@ export function renewConditionSustain(c:ConditionInstance,sourceId:string):Condi
 }
 
 export interface SustainConditionChoice {
- targetId:string;targetName:string;name:ConditionName;applicationId:string|null;key:string;patronTrigger:boolean;
+ targetId:string;targetName:string;name:ConditionName;applicationId:string|null;key:string;patronTrigger:boolean;spell:boolean;
 }
 type SustainPredicate=(c:ConditionInstance)=>boolean;
 const defaultPredicate:SustainPredicate=c=>!c.sustainBenefit&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
+export const isSustainedSpellCondition=(c:ConditionInstance):boolean=>c.sustainSourceKind==='spell'||c.hexSustainRemaining!==undefined||c.hymnRoundsRemaining!==undefined;
 const selectionKey=(targetId:string,name:ConditionName,applicationId?:string)=>JSON.stringify([targetId,name,applicationId??null]);
 const groupedApplication=(c:ConditionInstance):string|undefined=>c.sustainClock&&!c.sustainBenefit&&c.applicationId?c.applicationId:undefined;
 const sameSustainApplication=(c:ConditionInstance,sourceId:string,applicationId:string)=>c.sourceId===sourceId&&groupedApplication(c)===applicationId;
@@ -43,7 +44,7 @@ export function sustainConditionChoices(state:readonly Combatant[],sourceId:stri
    if(seen.has(key))return [];
    seen.add(key);
    const targets=application?state.filter(a=>!a.defeated&&a.conditions.some(k=>sameSustainApplication(k,sourceId,application)&&renewConditionSustain(k,sourceId)!==null)): [target];
-   return [{targetId:target.id,targetName:targets.length>1?`${targets.length} targets`:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:c.sustainPatronTrigger===true||c.hexSustainRemaining!==undefined}];
+   return [{targetId:target.id,targetName:targets.length>1?`${targets.length} targets`:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:c.sustainPatronTrigger===true||c.hexSustainRemaining!==undefined,spell:isSustainedSpellCondition(c)}];
   });
  });
 }
@@ -62,13 +63,13 @@ export function refreshSelectedSustain(target:Combatant,sourceId:string,name:Con
 /** One paid or free Sustain renews every live duration grant of the selected
  * cast, not one action per recipient or condition. Anonymous legacy slots
  * remain single-recipient. Independent casts never share a renewal. */
-export function refreshSustainApplication(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId?:string|null):Combatant[]|null{
+export function refreshSustainApplication(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId?:string|null,predicate:SustainPredicate=defaultPredicate):Combatant[]|null{
  const target=state.find(c=>c.id===targetId);
- const selected=target&&!target.defeated?selectedSustainCondition(target,sourceId,name,applicationId):undefined;
+ const selected=target&&!target.defeated?selectedSustainCondition(target,sourceId,name,applicationId,predicate):undefined;
  if(!target||!selected)return null;
  const application=groupedApplication(selected);
- if(!application)return state.map(c=>c.id===targetId?refreshSelectedSustain(c,sourceId,name,applicationId)??c:c);
- const valid=state.filter(c=>!c.defeated).every(c=>c.conditions.filter(k=>sameSustainApplication(k,sourceId,application)).every(k=>!!conditionSustainClock(k)));
+ if(!application)return state.map(c=>c.id===targetId?refreshSelectedSustain(c,sourceId,name,applicationId,predicate)??c:c);
+ const valid=state.filter(c=>!c.defeated).every(c=>c.conditions.filter(k=>sameSustainApplication(k,sourceId,application)).every(k=>predicate(k)&&!!conditionSustainClock(k)));
  if(!valid)return null;
  return state.map(c=>{
   if(c.defeated)return c;
