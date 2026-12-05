@@ -101,8 +101,9 @@ const validPreselections=(v:unknown):v is readonly ReviewedGrantPreselection[]=>
  unique(v.map(p=>p.flag));
 const sortedPreselections=(v:readonly ReviewedGrantPreselection[])=>[...v].sort((a,b)=>a.flag.localeCompare(b.flag));
 const selectionKey=(v:readonly ReviewedGrantPreselection[])=>JSON.stringify(sortedPreselections(v).map(p=>[p.flag,p.value]));
-const occurrence=(id:string,doc:string)=>id.startsWith(doc+'/rule:')&&/^(0|[1-9][0-9]*)$/.test(id.slice(doc.length+6));
-const validTarget=(t:ReviewedGrantTarget)=>isRecord(t)&&text(t.documentId)&&hash(t.fingerprint)&&text(t.referenceId)&&
+const occurrence=(id:string,doc:string)=>text(id)&&id.startsWith(doc+'/rule:')&&/^(0|[1-9][0-9]*)$/.test(id.slice(doc.length+6));
+const onlyKeys=(value:unknown,keys:readonly string[]):boolean=>isRecord(value)&&Object.keys(value).every(k=>keys.includes(k));
+const validTarget=(t:ReviewedGrantTarget)=>onlyKeys(t,['documentId','fingerprint','referenceId','identity'])&&text(t.documentId)&&hash(t.fingerprint)&&text(t.referenceId)&&
  ['exact-id','reviewed-name','upstream-compiled-name'].includes(t.identity);
 const validEdgeTarget=(target:ReviewedGrantEdge['target'])=>isRecord(target)&&
  ('choiceOccurrenceId'in target?Object.keys(target).length===1&&text(target.choiceOccurrenceId):validTarget(target));
@@ -142,7 +143,12 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
  const fail=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
  const reject=():ReviewedGrantInventory=>({grants:[],issues});
  if(!text(ownerId)||!Number.isSafeInteger(level)||level<1||level>20||
-   !unique(catalog.map(d=>d.source.id))||catalog.length>4096){
+   !Array.isArray(catalog)||catalog.length>4096||
+   Array.from(catalog).some(d=>!isRecord(d)||!isRecord(d.source)||!text(d.source.id))||
+   !unique(catalog.map(d=>d.source.id))||!Array.isArray(roots)||roots.length>4096||
+   Array.from(roots).some(r=>!isRecord(r)||!isRecord(r.acquisition)||!text(r.acquisition.ownerId))||
+   !Array.isArray(choices)||choices.length>4096||
+   Array.from(choices).some(c=>!isRecord(c)||!text(c.ownerId))){
   fail('invalid-grant-inventory',ownerId,'Exact owner, level and unique reviewed catalog required');return reject();
  }
  // The optional scope is a trusted native acquisition snapshot, never a request
@@ -173,7 +179,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
  for(const stamp of roots){
   const a=stamp.acquisition;
   if(a.ownerId!==ownerId)continue;
-  if(!text(a.instanceId)||seen.has(a.instanceId)||a.kind!=='intrinsic'||!['active','inactive'].includes(a.activation)){
+  if(!text(a.instanceId)||!text(a.documentId)||seen.has(a.instanceId)||a.kind!=='intrinsic'||!['active','inactive'].includes(a.activation)){
    fail('invalid-grant-root',a.instanceId,'Invalid, duplicate or unresolved intrinsic acquisition');continue;
   }
   seen.add(a.instanceId);
@@ -192,7 +198,9 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    const doc=byId.get(id);
    if(!doc||doc.revision!==stamp.revision||!hash(doc.fingerprint)||!text(doc.reviewId)||doc.inventoryComplete!==true||
      !text(doc.source.origin)||!text(doc.source.name)||!graphKind(doc.source)||
-     !Array.isArray(doc.edges)||!Array.isArray(doc.choices)||
+     !Array.isArray(doc.edges)||!Array.isArray(doc.choices)||doc.edges.length>4096||doc.choices.length>4096||
+     Array.from(doc.edges).some(e=>!onlyKeys(e,['occurrenceId','rawFingerprint','minLevel','lifecycle','target','preselectChoices','predicate']))||
+     Array.from(doc.choices).some(c=>!onlyKeys(c,['occurrenceId','rawFingerprint','flag','predicate','allowNoSelection','alternatives','catalogFilter']))||
      !unique([...doc.edges.map(e=>e.occurrenceId),...doc.choices.map(c=>c.occurrenceId)])||
      !unique(doc.choices.map(c=>c.flag))){
     fail('invalid-grant-document',id,'Complete pinned reviewed grant document required');break;
