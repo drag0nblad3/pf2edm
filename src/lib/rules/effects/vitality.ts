@@ -83,3 +83,10 @@ export function settleZeroHpDamage(v:Vitality,critical=false,lethal=true,baseDea
 export function effectiveMaxHp(base:number,drained:number,level:number):number{
  return Math.max(0,base-drained*Math.max(1,level));
 }
+
+/** Massive damage is measured against maximum HP, not remaining HP. The
+ * supplied amount is the resolved damage from one event, after mitigation. */
+export function isMassiveDamage(damage:number,maxHp:number):boolean{
+ amount(damage);amount(maxHp);
+ return maxHp>0&&damage>=2*maxHp;
+}

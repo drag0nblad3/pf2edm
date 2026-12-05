@@ -30,7 +30,7 @@ assert.equal(hit.state[0].currentHp,10);
 assert.equal(hit.state[1].currentHp,10);
 const confused=[{...base,conditions:[{name:'Confused' as const}]}];
 let rolls=0;
-const recovered=applyCombatDamage(confused,input,'hero',sides=>{assert.equal(sides,20);rolls++;return 11});
+const recovered=applyCombatDamage(confused,{...input,extra:{strike:true}},'hero',sides=>{assert.equal(sides,20);rolls++;return 11});
 assert.equal(rolls,1);
 assert.equal(recovered.state[0].conditions.length,0);
 const resistant=[{...base,resistances:[{type:'slashing',value:2}]}];
@@ -133,3 +133,14 @@ assert.deepEqual(panicTheDeadConditions({...panicCaster,feats:[]},mindlessUndead
 // Defeated sparse combatants in the generic damage adapter are not reviewed holders.
 const sparseEnemy={...base,side:'enemy' as const,id:'sparse-enemy'};
 assert.ok(applyCombatDamage([sparseEnemy],{targetId:sparseEnemy.id,rawDamage:100,damageType:'force'},'owner',noRoll).state[0].defeated);
+
+const massiveTarget={...base,tempHp:0};
+const massive=applyCombatDamage([massiveTarget],{...input,rawDamage:24},'hero',noRoll).state[0];
+assert.equal(massive.defeated,true);assert.equal(massive.currentHp,0);
+assert.equal(massive.conditions.some(c=>c.name==='Dying'),false);
+const justBelow=applyCombatDamage([massiveTarget],{...input,rawDamage:23},'hero',noRoll).state[0];
+assert.equal(justBelow.defeated,false);assert.ok(justBelow.conditions.some(c=>c.name==='Dying'));
+const mitigatedMassive=applyCombatDamage([{...massiveTarget,resistances:[{type:'slashing',value:2}]}],{...input,rawDamage:24},'hero',noRoll).state[0];
+assert.equal(mitigatedMassive.defeated,false);
+assert.equal(applyCombatDamage(confused,input,'hero',noRoll).state[0].conditions.some(c=>c.name==='Confused'),true);
+assert.equal(applyCombatDamage([{...confused[0],tempHp:10}],{...input,extra:{spell:true}},'hero',()=>11).state[0].conditions.some(c=>c.name==='Confused'),false);

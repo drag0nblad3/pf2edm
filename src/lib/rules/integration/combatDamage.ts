@@ -1,3 +1,6 @@
+import {isMassiveDamage,effectiveMaxHp} from '../effects/vitality';
+import {resolveConfusionRecovery} from '../effects/conditionChecks';
+import {projectCombatConditions} from './combatConditionProjection';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
@@ -23,7 +26,7 @@ import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
-import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
+import { type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
@@ -85,11 +88,12 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&target.reactionAvailable&&!cannotAct(target)&&!combatActionRestrictions(target,{id:'reaction',traits:[]}).length&&getConditionValue(target,'Wounded')<3;
-  const pcFerocity=extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
-  if(extra?.orcFerocity===true&&!pcFerocity)throw Error('Orc Ferocity no longer eligible');
+  const massive=isMassiveDamage(dmg,effectiveMaxHp(target.maxHp,getConditionValue(target,'Drained'),target.level??1));
+  const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&target.reactionAvailable&&!cannotAct(target)&&!combatActionRestrictions(target,{id:'reaction',traits:[]}).length&&getConditionValue(target,'Wounded')<3;
+  const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
+  if(extra?.orcFerocity===true&&!pcFerocity&&!massive)throw Error('Orc Ferocity no longer eligible');
   const anyFerocity=ferocity||pcFerocity;
-  const newHp=anyFerocity?1:wouldDrop;
+  const newHp=massive?0:anyFerocity?1:wouldDrop;
 
   // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
   let newlyDyingPcId: string | null = null;
@@ -112,11 +116,17 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     let nextActions = c.actionsRemaining;
 
     // Damage can snap a creature out of confusion (DC 11 flat check).
-    if (remDmg > 0 && hasCondition(c, 'Confused') && c.id === targetId && newHp > 0) {
-      if (resolveFlatCheck(11,roll).success) nextConditions = removeCondition(nextConditions, 'Confused');
+    if (dmg > 0 && c.id === targetId && newHp > 0) {
+      const effects=projectCombatConditions({...c,conditions:nextConditions});
+      const attackOrSpell=extra?.strike===true||extra?.spell===true||extra?.criticalAttack===true||extra?.physicalAttack===true;
+      const recovery=resolveConfusionRecovery(effects,attackOrSpell);
+      if(recovery.requiredDC!==null&&!resolveConfusionRecovery(effects,attackOrSpell,roll(20)).effects.some(e=>e.name==='confused'))nextConditions=removeCondition(nextConditions,'Confused');
     }
 
-    if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
+    if(massive){
+      defeated=true;nextActions=0;
+      nextConditions=removeCondition(removeCondition(removeCondition(nextConditions,'Dying'),'Unconscious'),'Raging');
+    } else if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
       if(nonlethal&&!hasCondition(c,'Dying')&&!c.isSummoned&&c.companionKind!=='eidolon'&&c.companionKind!=='familiar'){
         nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Raging'),{name:'Unconscious'});
         nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
@@ -153,7 +163,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
       championAuraSuppressed:c.hasChampionsReaction&&nextConditions.some(x=>x.name==='Unconscious')?true:c.championAuraSuppressed,
       currentHp: newHp,
-      reactionAvailable: anyFerocity&&c.id===targetId?false:c.reactionAvailable,
+      reactionAvailable: massive||anyFerocity&&c.id===targetId?false:c.reactionAvailable,
+      quickenedAction:massive||newHp===0?false:c.quickenedAction,
       ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
       ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(c.daily,'Orc Ferocity')}:{}),
       actionsRemaining: nextActions,
