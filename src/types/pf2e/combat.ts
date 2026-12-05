@@ -386,6 +386,7 @@ export interface Combatant {
   thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
   thaumaturgeImplementWeaponId?: string;
   thaumaturgeWandType?: 'cold'|'electricity'|'fire';
+  wandBoostReadyRound?: number;
   exploitRound?: number;
   exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};
   exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};
