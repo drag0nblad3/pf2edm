@@ -283,6 +283,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, frightenOnHit: true, labelOverride: 'Intimidating Strike' });
     } else if (key === 'hunt_prey' && activeActionsRemaining >= 1) {
       if(activeCombatant.className?.trim().toLowerCase()!=='ranger'||!canPay(activeCombatant,1))return;
+      if(hasCondition(activeCombatant,'Raging')){pushLog({actorName:activeCombatant.name,side:'pc',action:'Hunt Prey',detail:'Concentrate actions require a valid exception while raging.'});return;}
       // Hidden targets can still be heard. Do not use a guessed square or
       // omniscient board knowledge as proof of perception; tracking is manual.
       if(unseenStateFor(target,activeCombatant)==='undetected'||checkCreatureLine(activeCombatant,target,tileMap).blocked){
