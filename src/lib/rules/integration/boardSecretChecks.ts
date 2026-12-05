@@ -6,6 +6,7 @@ import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {canConcentrateWhileRaging} from '../../playerRules';
 import {resolveSeekPerception} from '../combat/statistics';
+import {detectionFor,hideOutcome,seekOutcome,setDetectionFor} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
 import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter} from './monsterHunter';
 import { playSfx } from '../../sfx';
@@ -27,10 +28,12 @@ interface BoardSecretContext {
   pushLog: (entry: Omit<CombatLogEntry,'id'|'round'>) => void;
   pendingHeroReroll: PendingHeroReroll | null;
   selectedTarget: Combatant | null | undefined;
+  /** True when `actor` has standard cover or concealment from `observer` (Hide's requirement). */
+  hideShelterFrom?: (actor: Combatant, observer: Combatant) => boolean;
 }
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
-export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget }: BoardSecretContext) {
+export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, hideShelterFrom }: BoardSecretContext) {
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
@@ -128,35 +131,44 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       return;
     }
 
-    spendActions(activeCombatant.id, 1);
-    playSfx('click');
-
     if (kind === 'hide') {
-      const maxEnemyPercDC = Math.max(
-        14,
-        ...combatants.filter((c) => c.side === 'enemy' && !c.defeated).map((e) => 10 + e.perception)
-      );
-      const hideRoll = rollSecretCheck(activeCombatant.skills.stealth ?? 0, maxEnemyPercDC);
-      const { degree } = hideRoll;
-      if (degree === 'success' || degree === 'criticalSuccess') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden' }) } : c
-          )
-        );
+      // Player Core Hide: roll Stealth once against the Perception DC of each
+      // creature that observes you and that you have cover or concealment from.
+      const foes = combatants.filter((c) => c.side !== activeCombatant.side && !c.defeated);
+      const observers = foes.filter((e) => detectionFor(activeCombatant.conditions, e.id) === 'observed' &&
+        (hideShelterFrom?.(activeCombatant, e) ?? true));
+      if (!observers.length) {
+        pushLog({ actorName: activeCombatant.name, side: activeCombatant.side, action: 'Hide',
+          detail: 'Hide needs cover or concealment from a creature that can currently see you.' });
+        return;
       }
+      spendActions(activeCombatant.id, 1);
+      playSfx('click');
+      const natural = rollD20(), modifier = activeCombatant.skills.stealth ?? 0, total = natural + modifier;
+      const rolls: string[] = [];
+      let conditions = activeCombatant.conditions;
+      for (const observer of observers) {
+        const dc = 10 + observer.perception;
+        const degree = evaluateDegreeOfSuccess(natural, total, dc);
+        rolls.push(`${observer.name}: ${formatSecretRollText({ natural, modifier, total, dc, degree })}`);
+        conditions = setDetectionFor(conditions, observer.id,
+          hideOutcome(detectionFor(conditions, observer.id), degree), foes.map((f) => f.id));
+      }
+      const hiddenFrom = observers.filter((o) => detectionFor(conditions, o.id) !== 'observed').length;
+      setCombatants((prev) => prev.map((c) => c.id === activeCombatant.id ? { ...c, conditions } : c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Hide (Secret)',
         detail: 'You duck low into cover/shadow, unsure whether every sentry lost track of you.',
         isSecret: true,
-        gmDetail: `Stealth vs best enemy Perception DC: ${formatSecretRollText(hideRoll)}${
-          degree === 'success' || degree === 'criticalSuccess' ? ' (now Hidden)' : ' (still seen)'
-        }`,
+        gmDetail: `${rolls.join(' · ')} (hidden from ${hiddenFrom} of ${observers.length})`,
       });
       return;
     }
+
+    spendActions(activeCombatant.id, 1);
+    playSfx('click');
 
     if (kind === 'seek') {
       // The board does not yet expose freeform Seek area selection. For
@@ -167,7 +179,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
         if(wispDarkState(c))return wispUnseenFor(c,activeCombatant)==='undetected'&&
           getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=15&&
           !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked;
-        return hasCondition(c,'Hidden');
+        return detectionFor(c.conditions,activeCombatant.id)!=='observed';
       });
       let revealed = 0;
       const seekRolls: string[] = [];
@@ -179,10 +191,19 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
         const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth'):5);
         const degree=evaluateDegreeOfSuccess(natural,total,dc);
         seekRolls.push(`${foe.name}: ${formatSecretRollText({natural,modifier,total,dc,degree})}`);
-        if (degree === 'success' || degree === 'criticalSuccess') {
+        if (dark) {
+          if (degree === 'success' || degree === 'criticalSuccess') {
+            revealed++;
+            setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:settleWispSeek(c,activeCombatant.id,degree)}:c));
+          }
+          continue;
+        }
+        // Seek only changes how the seeker perceives the creature.
+        const previous=detectionFor(foe.conditions,activeCombatant.id),next=seekOutcome(previous,degree);
+        if(next!==previous){
           revealed++;
-          setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:dark?
-            settleWispSeek(c,activeCombatant.id,degree):removeCondition(c.conditions,'Hidden')}:c));
+          const observerIds=combatants.filter(c=>c.side!==foe.side&&!c.defeated).map(c=>c.id);
+          setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:setDetectionFor(c.conditions,activeCombatant.id,next,observerIds)}:c));
         }
       }
       const stratagemTarget=hiddenFoes.find(foe=>activeSkillStratagem(activeCombatant,foe.id));
@@ -191,7 +212,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Seek (Secret)',
-        detail: revealed > 0 ? `Located ${revealed} foe(s); invisible creatures remain hidden.` : 'You scan the chamber carefully; nothing new reveals itself.',
+        detail: revealed > 0 ? `Pinpointed ${revealed} foe(s) for yourself; allies still need to find them.` : 'You scan the chamber carefully; nothing new reveals itself.',
         isSecret: true,
         gmDetail: seekRolls.length > 0 ? seekRolls.join(' · ') : 'No hidden foes on the map; nothing to find.',
       });
