@@ -1111,3 +1111,37 @@ for(const [natural,expected] of [[0,10],[0.99,2],[0.6,5]] as const){
  assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,mistG,{next:()=>0}).snapshot,result.snapshot);
 }
 console.log('Kelpie shared Grab and Mist Stalker Constrict, save degrees, held target, replay and no MAP passed.');
+
+import {kroothRoot,KROOTH_TAIL,painFrenzyActive,reviewedKroothTail} from '../src/lib/rules/integration/krooth';
+import {reactiveStrikeCandidates as kroothReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {canOfferReaction as kroothCanReact} from '../src/lib/playerRules';
+import {getEffectiveAttackBonus as kroothAttackBonus} from '../src/lib/rules/combat/statistics';
+for(const template of ['none','elite'] as const){
+ const fight={...packEncounter,enemies:[instantiateCreature({compendiumId:kroothRoot,id:'krooth',spawnX:1,spawnY:1,template})]};
+ const a={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,reactionAvailable:true,actionsRemaining:3,attacksThisTurn:0};
+ const p:Combatant={...guardTarget,id:'krooth-prey',x:5,y:1,zFt:0,currentHp:100,maxHp:100,conditions:[],reactionAvailable:false};
+ const tail=a.weapons.find(w=>w.id===KROOTH_TAIL)!;
+ assert.equal(tail.reachFt,15);assert.ok(reviewedKroothTail(a,tail));assert.equal(reviewedKroothTail({...a,monsterSaveRoot:undefined},tail),false);
+ const g={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:p.id}};
+ assert.equal(kroothReactions(p,p,[a,p],'departure',()=>true)[0]?.weapon.id,KROOTH_TAIL);
+ assert.equal(kroothReactions({...p,x:6},{...p,x:6},[a,{...p,x:6}],'departure',()=>true).length,0);
+ assert.equal(kroothReactions(p,p,[{...a,monsterSaveRoot:undefined},p],'departure',()=>true).length,0);
+ const hit=(actor:Combatant,isCrit:boolean,criticalAttack:boolean,turn:string,amount=4)=>applyCombatDamage([actor,p],{targetId:actor.id,rawDamage:amount,damageType:'slashing',isCrit,extra:{attackerId:p.id,criticalAttack}},turn,()=>1).state.find(c=>c.id===actor.id)!;
+ assert.equal(painFrenzyActive(hit(a,true,false,p.id)),false);assert.equal(painFrenzyActive(hit(a,false,false,p.id)),false);assert.equal(painFrenzyActive(hit(a,true,true,p.id,0)),false);
+ const frenzy=hit({...a,tempHp:10},true,true,p.id);
+ assert.equal(frenzy.currentHp,a.currentHp);assert.ok(painFrenzyActive(frenzy));assert.equal(kroothCanReact(frenzy),false);
+ assert.equal(kroothReactions(p,p,[frenzy,p],'departure',()=>true).length,0);
+ assert.equal(kroothAttackBonus(frenzy,tail,p,0).bonus-kroothAttackBonus(a,tail,p,0).bonus,2);
+ const dmg=(actor:Combatant,crit=false)=>planStrikeDamage(actor,p,tail,[actor,p],1,crit,false,false,{tileMap:packTiles},()=>1).baseDmg;
+ assert.equal(dmg(frenzy)-dmg(a),2);assert.equal(dmg(frenzy,true)-dmg(a,true),4);
+ assert.equal(dmg({...frenzy,conditions:[...frenzy.conditions,{name:'Courageous'}]})-dmg(a),2);
+ assert.ok(painFrenzyActive(JSON.parse(JSON.stringify(frenzy))));assert.equal(painFrenzyActive({...frenzy,monsterSaveRoot:undefined}),false);
+ assert.equal(painFrenzyActive(clockworkTick([frenzy],[a.id],'end').combatants[0]),false);
+ const own=hit(a,true,true,a.id);
+ assert.ok(painFrenzyActive(clockworkTick([own],[a.id],'end').combatants[0]));
+ assert.equal(painFrenzyActive(clockworkTick(clockworkTick([own],[a.id],'end').combatants,[a.id],'end').combatants[0]),false);
+ const ordinary=dispatchCombatAction(initialCombatantSnapshot([frenzy,p]),strikeRequest('krooth-tail-'+template,a.id,p.id,tail.id),0,{...g,strike:{...g.strike,turnOwnerId:a.id}},{next:()=>0.99});
+ assert.ok(ordinary.route.route==='resolver'&&ordinary.route.result.status==='completed',JSON.stringify(ordinary.route));
+ assert.ok(strikePilotIssues([frenzy,p],a.id,p.id,tail.id,g.strike,'reaction',0).length);
+}
+console.log('Krooth Tail-only Reactive Strike, Pain Frenzy critical damage, typed bonuses, reaction suppression, template and expiry passed.');
