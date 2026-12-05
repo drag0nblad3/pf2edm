@@ -1,4 +1,4 @@
-import type { CharacterSheet, ImportedFeat } from '../../../types/pf2e';
+import type { CharacterSheet, ImportedFeat, WeaponAttack } from '../../../types/pf2e';
 import { applyReviewedFeatAcquisitions, collectStampedFeatSources, type ReviewedFeatAcquisition } from './persistedFeatSources';
 import { applyReviewedChoices, collectReviewedChoices, type ReviewedChoiceDecision, type AcquiredChoice } from './reviewedChoiceSelections';
 import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantInventory } from '../core/reviewedGrantInventory';
@@ -7,11 +7,12 @@ import type { RuntimeContext } from '../core/runtimeOwnership';
 import type { StampedRuntimeSource } from '../core/reviewedRollProjection';
 import { applyReviewedIntrinsicChoices, collectReviewedIntrinsicChoices, collectReviewedIntrinsicGrantSources, type ReviewedIntrinsicChoiceDecision, type ReviewedIntrinsicAcquisition, type IntrinsicGrantOwner } from './reviewedIntrinsicGrants';
 import { resolveReviewedFeatCatalogChoice } from './reviewedCatalogChoices';
+import { resolveReviewedOwnedWeaponChoice } from './reviewedOwnedWeaponChoices';
 
 /** One read-only acquisition adapter for the actual completed sheet or
  * combatant feat snapshot. A missing or stale choice blocks all dependent
  * grants; never infer a grant from a saved document ID or display name. */
-type GrantOwner=IntrinsicGrantOwner&{feats?:readonly ImportedFeat[]};
+type GrantOwner=IntrinsicGrantOwner&{feats?:readonly ImportedFeat[];weapons?:readonly WeaponAttack[]};
 function collectWithIntrinsic(owner:GrantOwner,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
  catalog:readonly ReviewedGrantDocument[],scope:RuntimeContext|undefined,intrinsic:readonly StampedRuntimeSource[],intrinsicChoices:readonly AcquiredChoice[]=[]):ReviewedGrantInventory{
@@ -19,7 +20,8 @@ function collectWithIntrinsic(owner:GrantOwner,
  if(stamped.issues.length)return {grants:[],issues:stamped.issues};
  const selected=collectReviewedChoices(owner,approved,decisions);
  if(selected.issues.length)return {grants:[],issues:selected.issues};
- return projectReviewedGrantInventory(owner.id,owner.level,[...stamped.sources,...intrinsic],[...selected.choices,...intrinsicChoices],catalog,scope,resolveReviewedFeatCatalogChoice);
+ return projectReviewedGrantInventory(owner.id,owner.level,[...stamped.sources,...intrinsic],[...selected.choices,...intrinsicChoices],catalog,scope,(filter,level,revision,id)=>filter?.kind==='owned-weapon-cohort'?
+  resolveReviewedOwnedWeaponChoice(owner,filter,revision,id):resolveReviewedFeatCatalogChoice(filter,level,revision,id));
 }
 
 export function collectReviewedFeatGrants(owner:GrantOwner,
