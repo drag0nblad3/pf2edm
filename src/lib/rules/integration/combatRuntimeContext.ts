@@ -1,6 +1,6 @@
 import type { Combatant } from '../../../types/pf2e';
 import type { Json, RuleContext, RuleRollScope, TraitDomain, TraitRef, TraitSets } from '../core/contracts';
-import type { RuntimeContext } from '../core/runtimeOwnership';
+import type { RuntimeContext, RuntimeActorFacts } from '../core/runtimeOwnership';
 import { combatConditionOptions } from './combatConditionProjection';
 import { creatureDistanceFt } from '../../combatEngine';
 import { normalizeTraits } from '../traits/traitRegistry';
@@ -72,11 +72,18 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
   // Existing target:* means the opponent of THIS roll, not a sibling
   // recipient. origin:* denotes the current action actor only; no persistent
   // effect-source origin is inferred from it.
+  const actorFactsById:Record<string,RuntimeActorFacts>=Object.create(null);
+  for(const actor of state)actorFactsById[actor.id]={
+    ...(Number.isSafeInteger(actor.level)&&actor.level>=-1?{level:actor.level}:{}),
+    ...(Number.isSafeInteger(actor.currentHp)&&actor.currentHp>=0?{currentHp:actor.currentHp}:{}),
+    ...(Number.isSafeInteger(actor.maxHp)&&actor.maxHp>0?{maxHp:actor.maxHp}:{}),
+  };
   const actorFacts=(prefix:string,actor:Combatant)=>{
     facts[prefix+':id']=actor.id;
-    if(Number.isSafeInteger(actor.level)&&actor.level>=-1)facts[prefix+':level']=actor.level;
-    if(Number.isSafeInteger(actor.currentHp)&&actor.currentHp>=0)facts[prefix+':hp:current']=actor.currentHp;
-    if(Number.isSafeInteger(actor.maxHp)&&actor.maxHp>0)facts[prefix+':hp:max']=actor.maxHp;
+    const snapshot=actorFactsById[actor.id];
+    if(snapshot.level!==undefined)facts[prefix+':level']=snapshot.level;
+    if(snapshot.currentHp!==undefined)facts[prefix+':hp:current']=snapshot.currentHp;
+    if(snapshot.maxHp!==undefined)facts[prefix+':hp:max']=snapshot.maxHp;
   };
   actorFacts('self',subject);
   actorFacts('origin',origin);
@@ -120,6 +127,6 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     }
   }
   const context:RuleContext={...action,roll:{...roll},traits:traits as TraitSets,options:[...options].sort(),facts};
-  return {ok:true,scope:{context,selectors,knownOptions:[...knownOptions].sort(),completeTraits,
+  return {ok:true,scope:{context,selectors,knownOptions:[...knownOptions].sort(),completeTraits,actorFactsById,
     ...(input.weaponId===undefined?{}:{itemInstanceId:input.weaponId})}};
 }

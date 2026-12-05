@@ -3,7 +3,7 @@ import type { Combatant, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import type { RuleSource, RuleRollScope } from '../src/lib/rules/core/contracts';
 import { bindCombatRuntimeContext } from '../src/lib/rules/integration/combatRuntimeContext';
 import { collectAcquiredFeatSources, collectInheritedClassSources, collectWornRuleSources, collectConfirmedSheetItems } from '../src/lib/rules/integration/actorSourceInventory';
-import { evaluateRuntimePredicate, sourceOccurrenceId, projectOwnedModifiers, type RuntimeContext, type OwnedModifier } from '../src/lib/rules/core/runtimeOwnership';
+import { bindRuntimeSourceContext, evaluateRuntimePredicate, sourceOccurrenceId, projectOwnedModifiers, type RuntimeContext, type OwnedModifier } from '../src/lib/rules/core/runtimeOwnership';
 import { projectOwnedRollOptions, type OwnedRollOption } from '../src/lib/rules/core/runtimeRollOptions';
 
 const source:RuleSource={id:'feats:fixture',kind:'feat',name:'Fixture',origin:'archive@pinned:fixture'};
@@ -185,6 +185,24 @@ const observed=collectLiveEffectOccurrences(affected,'foe');
 assert.equal(observed.issues.length,0);assert.equal(observed.occurrences.length,1);
 assert.equal(observed.occurrences[0].ownership,'native-owned');assert.equal(observed.occurrences[0].acquisition.ownerId,'foe');
 assert.equal(observed.occurrences[0].acquisition.activation,'active');
+assert.equal(observed.occurrences[0].acquisition.originId,'hero');
+// A third creature causes this save, unrelated to the earlier effect caster.
+const laterCaster={...other,level:3};
+const laterSave=bind({...roll,opposingId:'other'},undefined,[affected[0],affected[1],laterCaster]);
+const persistentOccurrence={source:effectSource,revision:'pinned',path:'rule:0'};
+const persistentScope=bindRuntimeSourceContext(laterSave,persistentOccurrence,observed.occurrences[0].acquisition);
+assert.equal(persistentScope.context.facts['source-origin:id'],'hero');
+assert.equal(persistentScope.context.facts['source-origin:level'],1);
+assert.equal(persistentScope.context.facts['target:id'],'other');
+assert.equal(persistentScope.context.facts['source:owner-id'],'foe');
+assert.equal(evaluateRuntimePredicate({fact:'source-origin:id',equals:'other'},persistentScope),false);
+const unrelated=bindRuntimeSourceContext(persistentScope,persistentOccurrence,{...observed.occurrences[0].acquisition,originId:undefined});
+assert.equal(evaluateRuntimePredicate({not:{fact:'source-origin:id',equals:'hero'}},unrelated),undefined);
+const removedOrigin=bindRuntimeSourceContext({...laterSave,actorFactsById:{foe:{level:1}}},persistentOccurrence,observed.occurrences[0].acquisition);
+assert.equal(removedOrigin.context.facts['source-origin:id'],undefined);
+assert.equal(projectOwnedModifiers(laterSave,[{occurrence:persistentOccurrence,acquisition:observed.occurrences[0].acquisition,
+ ownership:'native-owned',modifier:{id:'rule:0',source:effectSource,selector:'will',type:'status',value:1}}]).candidates.length,0);
+
 assert.equal(observed.occurrences[0].nativeOccurrenceId,liveCompiledModifiers(affected[1],'will')[0].source);
 assert.deepEqual(collectLiveEffectOccurrences(JSON.parse(JSON.stringify(affected)),'foe'),observed);
 assert.equal(collectLiveEffectOccurrences([affected[1]],'foe').issues[0].code,'invalid-live-effect-inventory');

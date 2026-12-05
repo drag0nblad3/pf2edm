@@ -1,6 +1,6 @@
 import type { Predicate, RuleIssue } from './contracts';
 import { isPredicate } from './predicates';
-import { evaluateRuntimePredicate, sourceOccurrenceId, type RuntimeContext, type RuntimeSource, type SourceOccurrence } from './runtimeOwnership';
+import { bindRuntimeSourceContext, evaluateRuntimePredicate, sourceOccurrenceId, type RuntimeContext, type RuntimeSource, type SourceOccurrence } from './runtimeOwnership';
 
 export interface RollOptionSuboption {
   readonly value:string;
@@ -108,7 +108,7 @@ export function projectOwnedRollOptions(scope:RuntimeContext,rows:readonly Owned
     const {row,id}=producer;
     const cached=evaluated.get(id);if(cached)return cached;
     const emitted=new Set<string>();
-    const bound:RuntimeContext={...scope,knownOptions:[...known],context:{...scope.context,source:row.occurrence.source,options:[...options]}};
+    const bound=bindRuntimeSourceContext({...scope,knownOptions:[...known],context:{...scope.context,options:[...options]}},row.occurrence,row.acquisition);
     const applies=evaluateRuntimePredicate(row.predicate,bound);
     if(applies===undefined){fail('unknown-option-predicate',id,'Predicate context incomplete');return emitted;}
     if(applies){
