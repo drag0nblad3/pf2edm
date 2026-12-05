@@ -553,7 +553,7 @@ import { beginHymn, sustainHymn, hymnSustainTarget, startHymnTurn } from '../src
 const hymnSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',3),selectedFeats:['Hymn of Healing']});
 assert.equal(buildCastOptions(hymnSheet).find(o=>o.spell.name==='Hymn of Healing')?.spell.rank,2);
 const hymnCaster={...warriorActor,id:'singer',conditions:[],currentHp:15,maxHp:20,tempHp:0,defeated:false} as Combatant;
-const hymnTarget={...warriorAlly,conditions:[],currentHp:5,maxHp:20,tempHp:0,defeated:false} as Combatant;
+const hymnTarget={...warriorAlly,level:2,conditions:[],currentHp:5,maxHp:20,tempHp:0,defeated:false} as Combatant;
 const hymnStart=beginHymn([hymnCaster,hymnTarget],'singer',hymnTarget.id,2);
 assert.equal(hymnStart[1].currentHp,5);
 assert.equal(hymnStart[1].tempHp,4);
