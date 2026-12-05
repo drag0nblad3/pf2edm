@@ -1,6 +1,7 @@
 import type { FeatRuleChoice } from '../../../types/pf2e';
-import type { RuleIssue, RuleSource } from './contracts';
-import type { RuntimeSource } from './runtimeOwnership';
+import type { Predicate, RuleIssue, RuleSource } from './contracts';
+import { evaluateRuntimePredicate, type RuntimeContext, type RuntimeSource } from './runtimeOwnership';
+import { isPredicate, isRecord } from './predicates';
 import type { StampedRuntimeSource } from './reviewedRollProjection';
 import type { AcquiredChoice } from '../integration/reviewedChoiceSelections';
 import { expandGrantGraph, type GrantSource } from '../imports/grantGraph';
@@ -16,7 +17,7 @@ export interface ReviewedChoiceDefinition {
  readonly occurrenceId:string;
  readonly rawFingerprint:string;
  readonly flag:string;
- readonly alternatives:readonly {value:FeatRuleChoice['value'];target?:ReviewedGrantTarget}[];
+ readonly alternatives:readonly {value:FeatRuleChoice['value'];target?:ReviewedGrantTarget;predicate?:Predicate}[];
 }
 /** Literal, reviewed same-item ChoiceSet flag and value from a granting edge.
  * Dynamic injections and arbitrary Foundry queries are not supported here. */
@@ -37,6 +38,8 @@ export interface ReviewedGrantEdge {
  readonly lifecycle:'derived-cascade-no-duplicates';
  readonly target:ReviewedGrantTarget|{choiceOccurrenceId:string};
  readonly preselectChoices?:readonly ReviewedGrantPreselection[];
+ /** Only reviewed reevaluating predicates; one-time historical grants need a separate lifecycle policy. */
+ readonly predicate?:Predicate;
 }
 export interface ReviewedGrantDocument {
  readonly source:RuleSource;
@@ -66,20 +69,22 @@ const hash=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x
 const unique=(xs:readonly string[])=>xs.every(text)&&new Set(xs).size===xs.length;
 const scalar=(v:unknown):v is FeatRuleChoice['value']=>text(v)||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v);
 const validPreselections=(v:unknown):v is readonly ReviewedGrantPreselection[]=>Array.isArray(v)&&
- v.every(p=>!!p&&typeof p==='object'&&Object.keys(p).length===2&&text(p.flag)&&scalar(p.value))&&
+ Array.from(v).every(p=>isRecord(p)&&Object.keys(p).length===2&&text(p.flag)&&scalar(p.value))&&
  unique(v.map(p=>p.flag));
 const sortedPreselections=(v:readonly ReviewedGrantPreselection[])=>[...v].sort((a,b)=>a.flag.localeCompare(b.flag));
 const selectionKey=(v:readonly ReviewedGrantPreselection[])=>JSON.stringify(sortedPreselections(v).map(p=>[p.flag,p.value]));
 const occurrence=(id:string,doc:string)=>id.startsWith(doc+'/rule:')&&/^(0|[1-9][0-9]*)$/.test(id.slice(doc.length+6));
-const validTarget=(t:ReviewedGrantTarget)=>!!t&&text(t.documentId)&&hash(t.fingerprint)&&text(t.referenceId)&&
+const validTarget=(t:ReviewedGrantTarget)=>isRecord(t)&&text(t.documentId)&&hash(t.fingerprint)&&text(t.referenceId)&&
  ['exact-id','reviewed-name','upstream-compiled-name'].includes(t.identity);
+const validEdgeTarget=(target:ReviewedGrantEdge['target'])=>isRecord(target)&&
+ ('choiceOccurrenceId'in target?Object.keys(target).length===1&&text(target.choiceOccurrenceId):validTarget(target));
 /** Recompute the narrow, reviewed grant projection through the existing native
  * grant graph. Each root is expanded independently so per-acquisition choices
  * cannot leak across duplicate roots. Shared derived targets retain identity
  * until their last path disappears. No mutations, grants to inventory, or
  * activation; unresolved dependencies block the whole projection. */
 export function projectReviewedGrantInventory(ownerId:string,level:number,roots:readonly StampedRuntimeSource[],
- choices:readonly AcquiredChoice[],catalog:readonly ReviewedGrantDocument[]):ReviewedGrantInventory{
+ choices:readonly AcquiredChoice[],catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext):ReviewedGrantInventory{
  const issues:RuleIssue[]=[];
  const fail=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
  const reject=():ReviewedGrantInventory=>({grants:[],issues});
@@ -87,6 +92,24 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    !unique(catalog.map(d=>d.source.id))||catalog.length>4096){
   fail('invalid-grant-inventory',ownerId,'Exact owner, level and unique reviewed catalog required');return reject();
  }
+ // The optional scope is a trusted native acquisition snapshot, never a request
+ // or a saved hint. It cannot be borrowed from another actor, item or live roll.
+ if(scope&&(scope.context.actorId!==ownerId||scope.context.targetIds.length!==0||scope.context.roll!==undefined||
+   scope.context.instance!==undefined||scope.context.parentActionId!==undefined||scope.itemInstanceId!==undefined||
+   (Object.hasOwn(scope.context.facts,'self:level')&&scope.context.facts['self:level']!==level))){
+  fail('invalid-grant-context',ownerId,'Current actor-only acquisition context required');return reject();
+ }
+ const boundScope=(source:RuleSource):RuntimeContext=>({
+   selectors:scope?.selectors??[],knownOptions:scope?.knownOptions??[],completeTraits:scope?.completeTraits??[],
+   context:{actorId:ownerId,targetIds:[],source,actionId:'character-acquisition',
+     options:scope?.context.options??[],traits:scope?.context.traits??{},facts:{...scope?.context.facts,'self:level':level}}
+ });
+ const applies=(predicate:Predicate|undefined,source:RuleSource,ruleId:string):boolean|undefined=>{
+  if(predicate===undefined)return true;
+  const result=evaluateRuntimePredicate(predicate,boundScope(source));
+  if(result===undefined)fail('unknown-grant-predicate',ruleId,'Malformed or incomplete acquisition predicate context');
+  return result;
+ };
  const byId=new Map(catalog.map(d=>[d.source.id,d]));
  const acquired=new Map<string,{doc:ReviewedGrantDocument;paths:GrantOwnershipPath[];selections:readonly ReviewedGrantSelection[]}>();
  const seen=new Set<string>();
@@ -139,7 +162,8 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
     const selected=isRoot?rootChoices.find(c=>c.occurrenceId===choice.occurrenceId):undefined;
     const preselected=isRoot?undefined:preset.find(c=>c.flag===choice.flag);
     if(!occurrence(choice.occurrenceId,id)||!hash(choice.rawFingerprint)||!Array.isArray(choice.alternatives)||!choice.alternatives.length||
-      choice.alternatives.some((v:ReviewedChoiceDefinition['alternatives'][number])=>!scalar(v.value)||v.target!==undefined&&!validTarget(v.target))||
+      Array.from(choice.alternatives).some((v:ReviewedChoiceDefinition['alternatives'][number])=>!v||!scalar(v.value)||
+        v.target!==undefined&&!validTarget(v.target)||v.predicate!==undefined&&!isPredicate(v.predicate))||
       new Set(choice.alternatives.map((v:ReviewedChoiceDefinition['alternatives'][number])=>JSON.stringify(v.value))).size!==choice.alternatives.length||
       (isRoot?(!selected||selected.documentId!==id||selected.rawFingerprint!==choice.rawFingerprint):!preselected)){
      fail('invalid-grant-choice',choice.occurrenceId,'Exact reviewed choice definition and decision required');continue;
@@ -147,6 +171,9 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
     const value=selected?.value??preselected?.value;
     const match=choice.alternatives.find((v:ReviewedChoiceDefinition['alternatives'][number])=>v.value===value);
     if(!match){fail('invalid-grant-choice-value',choice.occurrenceId,'Selection is not an explicit alternative');continue;}
+    const eligible=applies(match.predicate,doc.source,choice.occurrenceId);
+    if(eligible===undefined)continue;
+    if(!eligible){fail('ineligible-grant-choice',choice.occurrenceId,'Selected alternative no longer meets its reviewed predicate');continue;}
     resolved.set(choice.occurrenceId,match.target);
     selections.push({flag:choice.flag,occurrenceId:choice.occurrenceId,rawFingerprint:choice.rawFingerprint,value:match.value});
    }
@@ -154,9 +181,10 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    const edges:GrantSource['grants'][number][]=[];
    for(const edge of doc.edges){
     if(!occurrence(edge.occurrenceId,id)||!hash(edge.rawFingerprint)||!Number.isSafeInteger(edge.minLevel)||edge.minLevel<0||
-      edge.lifecycle!=='derived-cascade-no-duplicates'||!edge.target||
-      (edge.preselectChoices!==undefined&&!validPreselections(edge.preselectChoices))){
-     fail('unsupported-grant-edge',edge.occurrenceId,'Only reviewed literal, level-gated derived grants supported');continue;
+      edge.lifecycle!=='derived-cascade-no-duplicates'||!validEdgeTarget(edge.target)||
+      (edge.preselectChoices!==undefined&&!validPreselections(edge.preselectChoices))||
+      (edge.predicate!==undefined&&!isPredicate(edge.predicate))){
+     fail('unsupported-grant-edge',edge.occurrenceId,'Only reviewed literal, level/predicate-gated derived grants supported');continue;
     }
     const target='choiceOccurrenceId'in edge.target?resolved.get(edge.target.choiceOccurrenceId):edge.target;
     if(!target||!validTarget(target)){
@@ -167,6 +195,8 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
      fail('stale-grant-target',edge.occurrenceId,'Target revision or fingerprint mismatch');continue;
     }
     if(level>=edge.minLevel){
+     const active=applies(edge.predicate,doc.source,edge.occurrenceId);
+     if(active!==true)continue;
      if(edges.some(e=>e.targetId===target.documentId)){
       fail('duplicate-grant-target',edge.occurrenceId,'Multiple same-parent grant occurrences require explicit semantics');continue;
      }
