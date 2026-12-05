@@ -1,3 +1,4 @@
+import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import {settleStandConditions} from './conditionRecoveryActions';
 import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, exploitDefinition, createExploitHandler, applyExploitChange, FLING_MAGIC, flingMagicDefinition, createWandHandler, applyWandChange, DRINK_CHALICE, drinkChaliceDefinition, createChaliceHandler, applyChaliceChange } from './thaumaturgeActions';
@@ -192,7 +193,7 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
   if (snapshot.pending) return snapshot;
   const updated = update(snapshot.state);
   if(updated===snapshot.state)return snapshot;
-  const state=reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated))).map(c=>{const before=snapshot.state.find(old=>old.id===c.id);return c.chaliceTempHp&&before&&(c.tempHp===0||c.rageTempHp||c.tempHp>before.tempHp&&c.temporaryHpSource===before.temporaryHpSource)?{...c,chaliceTempHp:undefined,temporaryHpSource:undefined}:c;});
+  const state=reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated))).map(reconcileCombatTemporaryHp);
   return { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
@@ -247,7 +248,7 @@ function actionIssues(state:readonly Combatant[],actionId:string,id:string):Rule
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change))));
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change)))).map(reconcileCombatTemporaryHp);
 }
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');

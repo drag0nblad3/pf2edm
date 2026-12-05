@@ -1,3 +1,4 @@
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,cannotAct,removeCondition} from '../../combatEngine';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -55,8 +56,10 @@ export function planWitchPatronBenefit(state:readonly Combatant[],casterId:strin
   if(benefit==='ongoing-misery')return {...c,conditions:c.conditions.map((k,i)=>i===conditionIndex?{...k,durationRounds:k.durationRounds!+1,miseryExtended:true}:k)};
   if(benefit==='restored-spirit'){
    const value=2+Math.floor(live.caster.level/2);
-   if(value<c.tempHp||value===c.tempHp&&!c.conditions.some(k=>k.name==='Familiar Restored Spirit'))return c;
-   return {...c,tempHp:value,rageTempHp:false,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Familiar Restored Spirit'),{name:'Familiar Restored Spirit',value,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start'})};
+   const source='restored-spirit:'+casterId;
+   if(value<c.tempHp||value===c.tempHp&&c.temporaryHpSource!==source)return c;
+   const condition={name:'Familiar Restored Spirit' as const,value,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start' as const};
+   return {...grantCombatTemporaryHp(c,value,source,true,{name:condition.name,sourceId:casterId}),conditions:addOrUpdateCondition(removeCondition(c.conditions,condition.name),condition)};
   }
   if(benefit==='stalking-night'){
    const condition={name:'Frightened' as const,value:1};

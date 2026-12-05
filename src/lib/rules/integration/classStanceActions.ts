@@ -1,3 +1,4 @@
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
 /**
  * Class stances (monk stances, magus Arcane Cascade) as rules-engine actions.
  * Each stance is a registered 1-action stance-trait action; entry goes through
@@ -79,5 +80,5 @@ export function applyClassStanceChange(actor: Combatant, change: StateChange): C
   const plan = classStancePlan(actor, stance, true);
   if (!plan.ok) throw Error(plan.reason);
   const entered = { ...actor, stanceState: plan.state };
-  return { ...entered, tempHp: Math.max(entered.tempHp, inexorableIronTempHp(entered)) };
+  return grantCombatTemporaryHp(entered,inexorableIronTempHp(entered),'arcane-cascade:'+entered.id);
 }
