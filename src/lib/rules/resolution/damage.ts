@@ -34,9 +34,14 @@ export interface ValuedDefense extends DamageDefense {
   /** Optional conditional doubling, e.g. non-magical damage. */
   doubleIf?: readonly string[];
 }
+/** Preselected whole-effect resistance ignore, not immunity or weakness
+ * suppression. Exact single-token defense selector; no wildcard expansion.
+ * Bounded/partial ignores and redirect policies need a separate contract. */
+export interface ResistanceIgnore {sourceId:string;defenseType:string}
 export interface DamageEffect {
   components: readonly DamageComponent[];
   tags?: readonly string[];
+  resistanceIgnores?: readonly ResistanceIgnore[];
   /** Explicit GM/rule authorization: an otherwise non-damaging contact may
    * trigger the named weakness. The damage type is an adjudicated input. */
   contactWeaknesses?: readonly { defenseId: string; damageType: string; tags?: readonly string[] }[];
@@ -65,7 +70,10 @@ export interface ResistanceChoice { id: string; type: string; amount: number }
  * IWR (e.g. qualifying Hunted Shot). Preserve local source traits, so a
  * magical component never confers magical status to another component. */
 export function combineDamageEffects(effects: readonly DamageEffect[]): DamageEffect {
+  if(effects.length>1&&effects.some(e=>e.resistanceIgnores?.length))
+    throw Error('Combined damage needs component-local resistance ignore scope');
   return {
+    ...(effects[0]?.resistanceIgnores?.length?{resistanceIgnores:[...effects[0].resistanceIgnores]}:{}),
     components: effects.flatMap(effect => effect.components.map(part => ({
       ...part, tags: [...new Set([...(effect.tags ?? []), ...(part.tags ?? [])])],
     }))),
@@ -167,7 +175,16 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   // Find a maximum-weight one-to-one assignment in polynomial time.
   // Broad defenses can choose a type; no type gets two resistances.
   const groups = Array.from(buckets.values());
-  const resistances = defenses.resistances ?? [];
+  const ignores = effect.resistanceIgnores ?? [];
+  if(new Set(ignores.map(i=>i.sourceId)).size!==ignores.length||
+     ignores.some(i=>!i.sourceId||!['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','physical','all-damage','precision','splash','persistent'].includes(i.defenseType)))
+    throw Error('Invalid resistance ignore');
+  const allResistances = defenses.resistances ?? [];
+  const ignoredResistances = allResistances.flatMap(d=>{
+    const sources=ignores.filter(i=>d.require.length===1&&d.require[0]===i.defenseType).map(i=>i.sourceId);
+    return sources.length&&groups.some(g=>g.parts.some(p=>matches(d,p.options)))?[{id:d.id,sources}]:[];
+  });
+  const resistances = allResistances.filter(d=>!ignoredResistances.some(i=>i.id===d.id));
   const choices: ResistanceChoice[] = [];
   const reductions = groups.map(bucket => resistances.map(defense => {
     const eligible = bucket.parts.filter(p => matches(defense, p.options));
@@ -212,7 +229,8 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
       reason: applied ? 'applied' : candidates.length ? 'not-selected' : 'no-matching-positive-damage' };
   });
   return { immunityTrace, weaknesses, weaknessChoices, resistanceChoices: choices, resistances: selected, resistanceTrace,
-    byType, total, accounting: { incoming, immunityPrevented, weaknessAdded, resistancePrevented, total } };
+    byType, total, ...(ignores.length?{ignoredResistances}:{}),
+    accounting: { incoming, immunityPrevented, weaknessAdded, resistancePrevented, total } };
 }
 /** No dying or condition mutation: D/A own those state transitions. */
 export function absorbTemporaryHP(damage: number, hp: number, temporaryHP: number) {

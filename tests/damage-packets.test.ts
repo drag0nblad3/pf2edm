@@ -19,3 +19,22 @@ assert.equal(resolveDamagePackets({weaknesses:[{type:'physical',value:2},{type:'
 assert.equal(resolveDamagePackets({resistances:[{type:'all',value:3}]},packets).total,13);
 assert.equal(resolveDamagePackets({resistances:[{type:'all',value:3},{type:'fire',value:4}]},packets).total,9);
 assert.equal(resolveDamagePackets({resistances:[{type:'precision',value:8}]},[{type:'piercing',amount:10,precision:3}]).total,7);
+
+import {combineDamageEffects,mitigateDamage} from '../src/lib/rules/resolution/damage';
+import type {DamageSourceContext} from '../src/lib/rules/imports/monsterDamageDefenses';
+const ignoringFire:DamageSourceContext={resistanceIgnores:[{sourceId:'application:ignore-fire',defenseType:'fire'}]};
+const defenses={resistances:[{type:'fire',value:7},{type:'all',value:3}],weaknesses:[{type:'fire',value:2}]};
+const incoming=[{type:'fire',amount:10},{type:'cold',amount:8}];
+assert.equal(resolveDamagePackets(defenses,incoming).total,10);
+const bypassed=resolveDamagePackets(defenses,incoming,undefined,ignoringFire);
+assert.equal(bypassed.total,17);
+assert.deepEqual(bypassed.ignoredResistances,[{id:'resistance:0',sources:['application:ignore-fire']}]);
+assert.equal(resolveDamagePackets(defenses,incoming).total,10); // no next-action leakage
+assert.equal(resolveDamagePackets({...defenses,immunities:['fire']},incoming,undefined,ignoringFire).total,5);
+assert.equal(resolveDamagePackets({resistances:[{type:'all',value:3}]},incoming,undefined,ignoringFire).total,15);
+assert.equal(resolveDamagePackets(defenses,incoming,{mode:'personal',type:'personal',amount:2},ignoringFire).total,19);
+const effect={components:[{source:'hit',type:'fire',amount:10}],resistanceIgnores:ignoringFire.resistanceIgnores};
+assert.equal(mitigateDamage(effect,{resistances:[{id:'compound',require:['fire','all-damage'],value:3}]}).total,7);
+assert.throws(()=>combineDamageEffects([effect,{components:[{source:'other',type:'fire',amount:5}]}]));
+assert.equal(mitigateDamage(combineDamageEffects([effect]),{resistances:[{id:'fire',require:['fire'],value:3}]}).total,10);
+assert.throws(()=>resolveDamagePackets(defenses,incoming,undefined,{resistanceIgnores:[{sourceId:'bad',defenseType:'*'}]}));
