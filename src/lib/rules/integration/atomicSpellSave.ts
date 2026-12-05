@@ -53,6 +53,7 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  if(!caster||!target||caster.side!=='pc'||target.side!=='enemy'||target.defeated||caster.id===target.id||state.filter(c=>c.id===targetId).length!==1)return 'Invalid hostile target';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
  if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell))||spell.targetType!=='singleEnemy'||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.targetCount||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
+ if(Object.values(spell.saveOutcomes).some(outcome=>outcome.forcedMovement))return 'Forced movement uses the board settlement route';
  // Retain all name-owned special handlers until explicitly migrated.
  const name=spell.name.toLowerCase();
  if(['heal','harm','lay on hands','heal animal','shield','guidance','bless','bane','sure strike','true strike','runic weapon','magic weapon','force barrage','magic missile','force bolt','soothe','hydraulic push'].includes(name)||name.includes('eidolon'))return 'Special spell handler not migrated';

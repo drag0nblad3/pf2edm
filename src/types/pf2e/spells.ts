@@ -14,10 +14,13 @@ export interface SpellSaveOutcomeCondition {
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
 }
+/** Fixed radial displacement; arbitrary destination choice is a separate activity. */
+export interface SpellForcedMovement { direction:'away'; feet:number }
 export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];
   persistent?: {formula:string;type:string}[];
+  forcedMovement?: SpellForcedMovement;
 }
 export type SpellSaveOutcomes = Record<DegreeOfSuccess,SpellSaveOutcome>;
 /** Typed, target-relative save modifiers. An OR group contributes once. */
