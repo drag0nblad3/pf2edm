@@ -16,6 +16,7 @@ const source={id:MONSTER_GRAB,kind:'creature' as const,name:'Grab'};
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 // Pinned ORC actor and exact melee occurrences, not arbitrary "grab" labels.
 const profiles={
+ YLkCTcdR9HdGTGIc:{parent:'pathfinder-monster-core-2:QAa0xdLT9cBxw2zh',name:'Jaws',reach:5,attack:13,dice:2,die:6,bonus:7,type:'bludgeoning',traits:['unarmed']},
  B9C716BDIWeqDrLI:{parent:'pathfinder-monster-core:H7z7VHzlHlEFev1r',name:'Jaws',reach:5,attack:11,dice:1,die:12,bonus:7,type:'piercing',traits:['unarmed']},
  QUcIjJglRfQBcSRB:{parent:'pathfinder-monster-core:WamGnH8v0QHz8NFr',name:'Jaws',reach:10,attack:15,dice:2,die:6,bonus:8,type:'piercing',traits:['reach-10','unarmed']},
  XUM2GwLpvy7pxzQZ:{parent:'pathfinder-monster-core-2:vYpuSMLX0yQSDyFn',name:'Tentacle',reach:10,attack:14,dice:2,die:8,bonus:4,type:'bludgeoning',traits:['finesse','reach-10','sweep']},
@@ -42,6 +43,11 @@ function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:St
  // A renewal is valid only for our own unexpired, exact duration record.
  if(existing&&(![1,2].includes(existing.durationRounds??0)||existing.expiresOnId!==a.id||existing.expiresAt!=='end'))return;
  return {a,t,w,existing};
+}
+/** Reuse the reviewed Grab geometry and ownership for subsequent abilities.
+ * A valid hold is independent of a preceding Strike once established. */
+export function reviewedHeldTarget(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){
+ const p=readGrab(state,actorId,targetId,g);return p?.existing?p:undefined;
 }
 export function monsterGrabIssue(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry):string|undefined{
  return readGrab(state,actorId,targetId,g)?undefined:'Requires exact Grab source, preceding hit or existing hold, and legal same-plane target';

@@ -8,6 +8,7 @@ import {reviewedSedacthyJaws} from '../integration/sedacthy';
 import {clockworkDefenseIssue} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
+import {chooseMistConstrict} from '../integration/monsterConstrict';
 import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal} from '../integration/monsterGrab';
 import {hasReviewedPackScent,reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
@@ -43,7 +44,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'mist-constrict' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   moveMode?:'stride'|'crawl';
   targetId?: string;
@@ -132,6 +133,8 @@ export function decideEnemyAction(
       if(nativeGeometry?.strike&&reviewedGrabWeapon(enemy,lastWeapon)&&!monsterGrabIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike))return {type:'monster-grab',targetId:lastTarget.id};
     }else if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
+  const constrict=nativeGeometry?.strike&&chooseMistConstrict(enemy,allCombatants,nativeGeometry.strike);
+  if(constrict)return {type:'mist-constrict',targetId:constrict};
   // Authored construct mending is a tactical priority only when enough HP is missing.
   for(const [i,ab] of (enemy.abilities??[]).entries()) {
     if(ab.type!=='heal'||!ab.frequency||typeof ab.actions!=='number'||ab.actions>enemy.actionsRemaining)continue;

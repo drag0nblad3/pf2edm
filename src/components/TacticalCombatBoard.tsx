@@ -33,6 +33,7 @@ import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActio
 import {clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
+import {mistConstrictRequest} from '../lib/rules/integration/monsterConstrict';
 import {monsterGrabRequest} from '../lib/rules/integration/monsterGrab';
 import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
@@ -3524,6 +3525,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           detail: `Moved ${movedDistFt} ft to (${decision.destX}, ${decision.destY}) at ${nz >= 0 ? `+${nz}` : nz} ft.`,
         });
         return;
+      }
+      if(decision.type==='mist-constrict'&&decision.targetId){
+        if(!dispatchBoardTransaction(mistConstrictRequest('board:mist-constrict:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='monster-grab'&&decision.targetId){
         if(!dispatchBoardTransaction(monsterGrabRequest('board:monster-grab:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;

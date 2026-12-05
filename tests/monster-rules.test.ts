@@ -1048,7 +1048,7 @@ console.log('Sedacthy Scout and Speaker archive-only Jaws, bleed, immunity, AI, 
 
 import {giantRatRootId,giantMorayRootId,hasReviewedPackScent} from '../src/lib/rules/integration/packAnimals';
 import {reviewedGrabWeapon,monsterGrabRequest,monsterGrabIssue,chooseGrabRenewal} from '../src/lib/rules/integration/monsterGrab';
-for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C716BDIWeqDrLI'],[giantMorayRootId,'QUcIjJglRfQBcSRB'],['pathfinder-monster-core-2:vYpuSMLX0yQSDyFn','XUM2GwLpvy7pxzQZ']] as const){
+for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C716BDIWeqDrLI'],[giantMorayRootId,'QUcIjJglRfQBcSRB'],['pathfinder-monster-core-2:vYpuSMLX0yQSDyFn','XUM2GwLpvy7pxzQZ'],['pathfinder-monster-core-2:QAa0xdLT9cBxw2zh','YLkCTcdR9HdGTGIc']] as const){
  const fight={...packEncounter,enemies:[instantiateCreature({compendiumId:parent,id:'grabber',spawnX:1,spawnY:1})]};
  const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
  const w=actor.weapons.find(w=>w.id===weaponId)!;
@@ -1086,3 +1086,28 @@ for(const parent of [giantRatRootId,giantMorayRootId]){
  assert.ok(seek.route.route==='resolver'&&seek.route.result.status==='completed',JSON.stringify(seek.route));assert.equal(seek.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.vsId===actor.id)?.name,'Hidden');
 }
 console.log('Brine Shark, Giant Moray Eel and Mist Stalker native Grab and renewal; Giant Rat and Moray scent passed.');
+
+import {mistConstrictRequest,chooseMistConstrict,applyMistConstrict} from '../src/lib/rules/integration/monsterConstrict';
+const mistFight={...packEncounter,enemies:[instantiateCreature({compendiumId:'pathfinder-monster-core-2:vYpuSMLX0yQSDyFn',id:'mist-constrict',spawnX:1,spawnY:1})]};
+const mistActor={...initializeCombatants([],mistFight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1};
+const mistPrey:Combatant={...guardTarget,id:'mist-victim',x:3,y:1,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false,conditions:[{name:'Grabbed',sourceId:mistActor.id,durationRounds:2,expiresOnId:mistActor.id,expiresAt:'end'}]};
+const mistG={encounter:mistFight,tileMap:packTiles,strike:{...direG.strike,encounter:mistFight,tileMap:packTiles,turnOwnerId:mistActor.id}};
+assert.equal(chooseMistConstrict(mistActor,[mistActor,mistPrey],mistG.strike),mistPrey.id);
+assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,conditions:[]}],mistG.strike),undefined);
+assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,x:5}],mistG.strike),undefined);
+assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,conditions:[{...mistPrey.conditions[0],sourceId:'other'}]}],mistG.strike),undefined);
+assert.equal(decideEnemyAction(mistActor,[mistActor,mistPrey],mistFight,packTiles,1,[],[],mistG).type,'mist-constrict');
+for(const [natural,expected] of [[0,10],[0.99,2],[0.6,5]] as const){
+ const initial=initialCombatantSnapshot([mistActor,mistPrey]),req=mistConstrictRequest('mist-squeeze-'+natural,mistActor.id,mistPrey.id);
+ let n=0;const result=dispatchCombatAction(initial,req,0,mistG,{next:()=>n++===0?0:natural});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state.find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
+ assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.actionsRemaining,2);
+ assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.attacksThisTurn,1);
+ assert.equal(result.snapshot.state.find(c=>c.id===mistPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
+ const delta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type==='mist.constrict')!;
+ assert.ok(delta);
+ assert.equal(applyMistConstrict(initial.state,JSON.parse(JSON.stringify(delta))).find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
+ assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,mistG,{next:()=>0}).snapshot,result.snapshot);
+}
+console.log('Kelpie shared Grab and Mist Stalker Constrict, save degrees, held target, replay and no MAP passed.');
