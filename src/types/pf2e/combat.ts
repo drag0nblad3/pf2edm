@@ -73,6 +73,7 @@ export type ConditionName =
   | 'Baned'
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
+  | 'Krooth Pain Frenzy'
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'

@@ -1,3 +1,4 @@
+import {kroothTailRestricted,reviewedKroothTail} from './krooth';
 import { meleeReachFt } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -6,7 +7,7 @@ import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { RuleEvent, TraitRef } from '../core/contracts';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
-import { weaponReady } from '../../playerRules';
+import { weaponReady,canOfferReaction } from '../../playerRules';
 
 export type LegacyTriggerPhase = 'manipulate'|'ranged'|'departure'|'stationary';
 type Point = Pick<Combatant,'x'|'y'|'zFt'>;
@@ -21,10 +22,10 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
   const found:{reactor:Combatant;weapon:WeaponAttack}[]=[];
   for(const reactor of combatants){
     // PC and ally belong to the same faction.
-    if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||!reactor.reactionAvailable||
+    if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||!canOfferReaction(reactor)||
       combatActionRestrictions(reactor,{id:'strike',traits:['attack']}).length||reactor.conditions.some(c=>c.name==='Confused')||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
-    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&
+    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(!kroothTailRestricted(reactor)||reviewedKroothTail(reactor,w))&&
       creatureDistanceFt({...actor,...from},reactor)<=meleeReachFt(reactor,w))
       .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
     if(!weapon)continue;
