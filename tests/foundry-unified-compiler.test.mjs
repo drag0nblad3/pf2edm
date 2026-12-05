@@ -13,16 +13,7 @@ import {parseContextualNumber,bindContextualNumber} from '../scripts/foundry-con
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
 
-const revision='a'.repeat(40);
-const flat={key:'FlatModifier',selector:'initiative',type:'circumstance',value:2};
-const grant={key:'GrantItem',uuid:'Compendium.pf2e.feats-srd.Item.target'};
-const fixture=(rules=[flat,grant],targetName='Target')=>{
- const meta=(id,name)=>({id:'feats:'+id,sourceId:id,name,pack:'feats',type:'feat',parentId:null,priorityLevel:1,level:1,publication:{remaster:true},file:id+'.json'});
- const owner=meta('owner','Owner'),target=meta('target',targetName);
- const record={...owner,system:{actionType:{value:'passive'},rules}};
- const archive={manifest:{revision,totals:{ruleElements:rules.length}},docs:new Map([[owner.id,owner],[target.id,target]]),collections:new Map([['pf2e.feats-srd','feats']]),nameIndex:new Map([[JSON.stringify(['feats',targetName]),[target]]]),rules:[{meta:owner,record}],spellSources:[],spellEffectSources:[]};
- return archive;
-};
+import {revision,flat,grant,fixture} from './foundry-capability-inventory.test.mjs';
 test('existing translation, exact grant, stages and provenance remain separate',()=>{
  const report=compileArchive(fixture());
  assert.equal(report.summary.documents,2);
