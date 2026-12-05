@@ -19,20 +19,33 @@ export function lifeBoostCondition(rank:number,casterId:string):ConditionInstanc
 export function witchConditionValue(actor:Pick<Combatant,'conditions'>,name:ConditionName):number{
  return Math.max(0,...actor.conditions.filter(c=>c.name===name).map(c=>c.value??1));
 }
-export function sustainHexChoices(state:readonly Combatant[],casterId:string){
- return state.flatMap(target=>target.defeated?[]:target.conditions.filter(c=>
-  (c.name==='Clinging Ice'||c.name==='Stoke the Heart'||c.name==='Evil Eye')&&c.sourceId===casterId&&
-  !c.hexSustainedThisTurn&&(c.hexSustainRemaining??0)>1&&c.durationRounds===1
- ).map(c=>({targetId:target.id,targetName:target.name,name:c.name as SustainedHexName})));
+/** This legacy clock is a declared sustain grant, not a list of spell names.
+ * The bounded Witch adapter offers only uniquely identifiable source slots. */
+function sustainReady(c:ConditionInstance,casterId:string):boolean{
+ return c.sourceId===casterId&&c.expiresOnId===casterId&&c.expiresAt==='end'&&
+  !c.hexSustainedThisTurn&&(c.hexSustainRemaining??0)>1&&c.durationRounds===1;
 }
-export function planSustainHex(state:readonly Combatant[],casterId:string,turnOwnerId:string,targetId:string,name:SustainedHexName):Combatant[]|null{
+export function sustainHexChoices(state:readonly Combatant[],casterId:string){
+ return state.flatMap(target=>{
+  if(target.defeated)return [];
+  const ready=target.conditions.filter(c=>sustainReady(c,casterId));
+  return ready.filter(c=>ready.filter(k=>k.name===c.name).length===1)
+    .map(c=>({targetId:target.id,targetName:target.name,name:c.name}));
+ });
+}
+function refreshSustainedCondition(target:Combatant,casterId:string,name:ConditionName):Combatant{
+ const ready=target.conditions.filter(c=>c.name===name&&sustainReady(c,casterId));
+ if(ready.length!==1)return target;
+ return {...target,conditions:target.conditions.map(k=>k===ready[0]?{...k,durationRounds:2,hexSustainedThisTurn:true}:k)};
+}
+export function planSustainHex(state:readonly Combatant[],casterId:string,turnOwnerId:string,targetId:string,name:ConditionName):Combatant[]|null{
  const caster=state.find(c=>c.id===casterId);
  if(!caster||turnOwnerId!==casterId||cannotAct(caster)||hasCondition(caster,'Confused')||hasCondition(caster,'Fleeing')||hasCondition(caster,'Raging')||
-  combatActionRestrictions(caster,{id:'sustain-hex',traits:['concentrate']}).length||
+  combatActionRestrictions(caster,{id:'sustain',traits:['concentrate']}).length||
   !sustainHexChoices(state,casterId).some(c=>c.targetId===targetId&&c.name===name))return null;
- const debit=planCombatActionDebit(state,casterId,1);
+ const debit=planCombatActionDebit(state,casterId,1,0,'basic:sustain');
  if(!debit)return null;
- return applyCombatActionDebit(state,debit).map(c=>c.id===targetId?{...c,conditions:c.conditions.map(k=>k.name===name&&k.sourceId===casterId?{...k,durationRounds:2,hexSustainedThisTurn:true}:k)}:c);
+ return applyCombatActionDebit(state,debit).map(c=>c.id===targetId?refreshSustainedCondition(c,casterId,name):c);
 }
 /** Fast healing is an HP recovery effect, not a new cast. One highest value
  * per creature, before the target's start-of-turn duration tick. */
@@ -61,7 +74,7 @@ function freeHexCaster(state:readonly Combatant[],casterId:string,turnOwnerId:st
   hasCondition(caster,'Raging')&&spell.traits?.includes('concentrate'))return;
  return {caster,spell};
 }
-export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turnOwnerId:string,kind:'puppet'|'cackle',targetId:string,name:SustainedHexName|undefined,natural:number){
+export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turnOwnerId:string,kind:'puppet'|'cackle',targetId:string,name:ConditionName|undefined,natural:number){
  const found=freeHexCaster(state,casterId,turnOwnerId,kind==='puppet'?'patrons puppet':'cackle');
  if(!found||!Number.isInteger(natural)||natural<1||natural>20)return null;
  const {caster,spell}=found;
@@ -75,7 +88,7 @@ export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turn
   if(c.id===casterId)c={...c,focusPointsCurrent:(caster.focusPointsCurrent??0)-1,hexCastThisTurn:true,witchPuppetWindow:false};
   if(disrupted||c.id!==targetId)return c;
   if(kind==='puppet')return {...c,actionsRemaining:2,commandedThisTurn:true};
-  return {...c,conditions:c.conditions.map(k=>k.name===name&&k.sourceId===casterId?{...k,durationRounds:2,hexSustainedThisTurn:true}:k)};
+  return name?refreshSustainedCondition(c,casterId,name):c;
  });
  return {state:next,disrupted};
 }
