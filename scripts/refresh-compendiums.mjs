@@ -25,5 +25,6 @@ try{
    node('scripts/build-runtime-feat-rules.mjs',dir,'src/data/compendium/runtime-feat-rules.json');
  }
  node('scripts/check-compendiums.mjs','--record-'+mode);
+ if(creatures)node('scripts/build-creature-facts.mjs');
 }catch(e){console.error('Refresh failed. Restore partial generated changes from Git before retrying.');throw e;}
 finally{fs.rmSync(temp,{recursive:true,force:true});}

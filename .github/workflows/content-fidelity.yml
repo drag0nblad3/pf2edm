@@ -8,6 +8,7 @@ on:
       - 'tests/compact-source-identity.test.mjs'
       - 'scripts/build-creature-fidelity-candidate.mjs'
       - 'scripts/build-pf2e-*.mjs'
+      - 'scripts/build-creature-facts.mjs'
       - 'scripts/foundry-compact-feat-projection.mjs'
       - 'data/pf2e-source/**'
       - 'src/data/compendium/**'
@@ -18,6 +19,7 @@ on:
     paths:
       - 'scripts/audit-content-fidelity.mjs'
       - 'scripts/build-pf2e-*.mjs'
+      - 'scripts/build-creature-facts.mjs'
       - 'data/pf2e-source/**'
       - 'src/data/compendium/**'
   workflow_dispatch:
@@ -32,6 +34,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/content-fidelity.test.mjs tests/bestiary-generator.test.mjs tests/mechanical-source-index.test.mjs tests/compact-source-identity.test.mjs
+      - run: node scripts/build-creature-facts.mjs --check
       - run: node scripts/audit-content-fidelity.mjs content-fidelity.json
       - run: node scripts/build-creature-fidelity-candidate.mjs creatures-candidate.json
       - run: node scripts/build-mechanical-source-index.mjs data/pf2e-source mechanical-source-index.json
