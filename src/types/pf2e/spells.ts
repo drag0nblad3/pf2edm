@@ -184,6 +184,23 @@ export interface DailyResources {
   familiarFocusDay?: number;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
   innateUsed?: Record<string,number>;
+  /** Medic Dedication: the once-per-day Battle Medicine immunity override is spent. */
+  medicOverrideUsed?: boolean;
+  /** Archetype daily items (herbal items, poisons, temporary talismans, prepared snares). */
+  archetypeItems?: ArchetypeDailyItem[];
+  /** Herbalist: daily preparations were made in the wilderness (otherwise 2 fewer herbal items). */
+  preparedInWilderness?: boolean;
+}
+
+export interface ArchetypeDailyItem {
+  /** Stable key, e.g. 'herbal-items'. */
+  key: string;
+  label: string;
+  /** Granting dedication. */
+  source: string;
+  current: number;
+  max: number;
+  note: string;
 }
 
 /** Optional reviewed archive link. Legacy imports may omit it. The runtime
