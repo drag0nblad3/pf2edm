@@ -154,7 +154,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
     setCombatants((prev) => {
       const mapped = applyLifeBoostAtTurnStart(prev,startIds).map((c, idx) => {
-        let updated = c;
+        // Hex limit is per active creature's turn, not per witch's round.
+        let updated = c.hexCastThisTurn?{...c,hexCastThisTurn:false}:c;
         if(c.firstRoundActive===true&&wrapped)updated={...updated,firstRoundActive:false};
         if(c.firstTurnStarted===false&&(c.id===nextActor.id||c.masterCombatantId===nextActor.id))
           updated={...updated,firstTurnStarted:true};
