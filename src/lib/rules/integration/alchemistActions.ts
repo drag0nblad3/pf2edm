@@ -173,7 +173,13 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   if (degree !== 'criticalFailure' && splash > 0 && !selective)
     for (const c of state) if (c.id !== targetId && c.id !== actorId && !c.defeated && creatureDistanceFt(c, t) <= 5) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
   next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
-  const condition = hit && item.appliesConditionToTarget ? { targetId, condition: { ...item.appliesConditionToTarget, ...(item.appliesConditionToTarget.name === 'Off-Guard' ? { expiresAt: 'start' as const, expiresOnId: actorId } : {}) } as ConditionInstance } : undefined;
+  const harmed = !item.riderVitalityOnly || Boolean(t.voidHealing || t.traits?.some(x => norm(x) === 'undead'));
+  const rider = item.appliesConditionToTarget;
+  const condition = hit && rider && harmed ? { targetId, condition: {
+    ...rider,
+    ...(crit && item.criticalConditionValue ? { value: item.criticalConditionValue } : {}),
+    ...(item.riderUntilThrowerTurn || rider?.name === 'Off-Guard' ? { expiresAt: 'start' as const, expiresOnId: actorId } : {}),
+  } as ConditionInstance } : undefined;
   return { ok: true, state: next, plan: { natural, total, ac, degree, targetName: t.name, damage, condition },
     detail: `${item.name} vs ${t.name}: ${natural}+${atk.bonus}=${total} vs AC ${ac} (${degree}).` };
 }

@@ -6,6 +6,49 @@ import { getPf2eDistanceFt3D, getEffectiveAttackBonus, getEffectiveAC, addOrUpda
 import { rollD20, rollFormula, evaluateDegreeOfSuccess, formatMod, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import { cellsForCombatant, countFormulaDice, effectiveVfxDiceCount } from '../combat/attackVfx';
+import type { RandomSource } from '../core/contracts';
+import { planBombStrike, combatResearchField, type BombStrikePlan } from './alchemistActions';
+
+/** A random source that replays the same numbers on every call of the returned
+ * factory, so a plan computed against the rendered state matches the commit. */
+export function replayableRandom(): () => RandomSource {
+  const values: number[] = [];
+  return () => { let i = 0; return { next: () => (i < values.length ? values[i++] : (values[i++] = Math.random())) }; };
+}
+
+/** Items made by Quick Alchemy or Advanced Alchemy aren't inventory, so using them
+ * doesn't deduct a purchased item after the encounter. */
+export const isAlchemistInfusion = (item: { infused?: boolean; quickAlchemyExpiry?: string }) => Boolean(item.infused || item.quickAlchemyExpiry);
+
+type BombPresentationContext = Pick<BoardConsumableContext, 'spawnVfx' | 'applyDamageToCombatant' | 'pushLog' | 'showResultBanner' | 'setCombatants' | 'recordEnemyAcDeduction' | 'focusActionAndReturn'>;
+
+/** Apply a planned bomb Strike's damage, persistent damage, rider and presentation. */
+export function presentBombPlan(ctx: BombPresentationContext, actor: Combatant, target: Combatant, itemName: string, plan: BombStrikePlan, actionLabel: string): void {
+  const { natural, total, ac, degree } = plan;
+  ctx.focusActionAndReturn([{ x: actor.x, y: actor.y }, { x: target.x, y: target.y }], 1050);
+  const acNote = ctx.recordEnemyAcDeduction(target, natural, total, degree, ac);
+  const primary = plan.damage.find(d => d.targetId === target.id);
+  const dType = primary?.type ?? 'acid';
+  const col = vfxColorForDamageType(dType);
+  if (primary) ctx.spawnVfx({ kind: 'damage_icons', fromX: actor.x, fromY: actor.y, toX: target.x, toY: target.y, color: col.primary, secondaryColor: col.secondary, damageType: dType, affectedCells: cellsForCombatant(target), isCrit: primary.isCrit, diceCount: primary.splash ? 1 : 2 }, primary.isCrit ? 860 : 780);
+  else ctx.spawnVfx({ kind: 'arrow', fromX: actor.x, fromY: actor.y, toX: target.x, toY: target.y, color: '#94A3B8' }, 620);
+  const notes: string[] = [];
+  for (const d of plan.damage) {
+    const dealt = ctx.applyDamageToCombatant(d.targetId, d.amount, d.type, d.isCrit, d.splash ? `${itemName} Splash` : itemName,
+      { attackerId: actor.id, criticalAttack: d.isCrit, ...(d.persistent ? { persistent: [d.persistent] } : {}) });
+    notes.push(`${d.targetId === target.id ? target.name : 'splash'} ${dealt} ${d.type}${d.persistent ? ` + ${d.persistent.formula} persistent ${d.persistent.type}` : ''}`);
+  }
+  if (plan.condition) {
+    const { targetId, condition } = plan.condition;
+    ctx.setCombatants(prev => prev.map(c => c.id === targetId ? { ...c, conditions: addOrUpdateCondition(c.conditions, condition) } : c));
+    notes.push(`${condition.name}`);
+  }
+  playSfx(degree === 'criticalSuccess' ? 'crit' : degree === 'success' ? 'hit' : 'miss');
+  const hit = degree === 'success' || degree === 'criticalSuccess';
+  ctx.showResultBanner({ actorName: actor.name, actionName: itemName, headline: `${itemName}: ${degreeLabel(degree)}`, highlightValue: primary ? `${primary.amount} ${dType}` : `Roll ${total}`,
+    detail: `Rolled ${total} (d20=${natural}) vs AC ${ac}. ${notes.join('; ') || 'No damage.'}${acNote}`, tone: degree === 'criticalSuccess' ? 'crit' : hit ? 'hit' : 'miss', degree });
+  ctx.pushLog({ actorName: actor.name, side: actor.side, action: actionLabel, degree, rollSummary: `Roll ${total}`, detail: `${notes.join('; ') || `Misses ${target.name}`}.${acNote}` });
+}
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -22,7 +65,7 @@ interface BoardConsumableContext {
   spendActions: (actorId: string, cost: number) => void;
   focusActionAndReturn: (points: { x: number; y: number }[], holdMs?: number) => void;
   spawnVfx: SpawnVfx;
-  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string, extra?: { attackerId?: string; criticalAttack?: boolean }) => number;
+  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string, extra?: { attackerId?: string; criticalAttack?: boolean; persistent?: { formula: string; type: string }[] }) => number;
   pushLog: PushLog;
   tileMap: Map<string, GridTile>;
   recordEnemyAcDeduction: (target: Combatant, nat: number, total: number, degree: DegreeOfSuccess, effAc: number) => string;
@@ -42,7 +85,28 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
     const distBetween = (a: Combatant, b: Combatant) =>
       getPf2eDistanceFt3D(a.x, a.y, a.zFt, b.x, b.y, b.zFt);
 
-    // Offensive consumable (bomb or attack scroll)
+    // Alchemical bombs (versatile vials included) Strike through the alchemist rules engine.
+    if (item.category === 'bomb' && item.damageFormula && !item.autoHit) {
+      const target = selectedTarget && selectedTarget.side !== activeCombatant.side && !selectedTarget.defeated
+        ? selectedTarget
+        : combatants.filter(c => c.side !== activeCombatant.side && !c.defeated).sort((a, b) => distBetween(activeCombatant, a) - distBetween(activeCombatant, b))[0];
+      if (!target) { showResultBanner({ actorName: activeCombatant.name, actionName: item.name, headline: 'No Target', detail: 'Select an enemy to throw at.', tone: 'info' }); return; }
+      const rnd = replayableRandom();
+      // Burn It!: fire alchemical items gain a status bonus of a quarter of the item level (minimum +1).
+      const burnIt = burnItSpellBonus(activeCombatant, (item.itemLevel ?? 0) / 2, [{ type: item.damageType ?? 'acid', amount: 1 }]);
+      const opts = { extraDamageBonus: burnIt, selectiveSplash: combatResearchField(activeCombatant) === 'Bomber' };
+      const run = (state: Combatant[]) => planBombStrike(state, activeCombatant.id, activeCombatant.id, target.id, item.id, rnd(), tileMap, opts);
+      const first = run(combatants);
+      if (!first.ok) { showResultBanner({ actorName: activeCombatant.name, actionName: item.name, headline: 'Cannot Throw', detail: first.reason, tone: 'info' }); return; }
+      setCombatants(prev => { const r = run(prev); return r.ok ? r.state : prev; });
+      presentBombPlan({ spawnVfx, applyDamageToCombatant, pushLog, showResultBanner, setCombatants, recordEnemyAcDeduction, focusActionAndReturn }, activeCombatant, target, item.name, first.plan, `Throw ${item.name} (1◆)`);
+      if (activeCombatant.sourceCharacterId && !isAlchemistInfusion(item)) {
+        setConsumablesUsedByPc(prev => ({ ...prev, [activeCombatant.sourceCharacterId!]: [...(prev[activeCombatant.sourceCharacterId!] ?? []), item.name] }));
+      }
+      return;
+    }
+
+    // Offensive consumable (attack scroll or legacy auto-hit item)
     if (item.damageFormula) {
       const rangeLimit = item.autoHit ? 60 : 25;
       const aliveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
@@ -378,7 +442,7 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
           : c
       )
     );
-    if (activeCombatant.sourceCharacterId) {
+    if (activeCombatant.sourceCharacterId && !isAlchemistInfusion(item)) {
       setConsumablesUsedByPc((prev) => ({
         ...prev,
         [activeCombatant.sourceCharacterId!]: [...(prev[activeCombatant.sourceCharacterId!] ?? []), item.name],

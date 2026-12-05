@@ -74,6 +74,8 @@ export type ConditionName =
   | 'Soothe'
   | 'Frostbite Weakness'
   | 'Chilling Spray'
+  /** Frost Vial: status penalty to Speeds (value in feet). */
+  | 'Frost Vial'
   | 'Bless Aura'
   | 'Marshal Aura'
   | 'Sure Strike Immunity'
