@@ -75,7 +75,7 @@ const RAW_TOWNHOUSE_UPPER_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'Rain drums through the shattered roof of House Vaelen as the sconces dim to icy blue. Rising solo from the drowned parlor stairwell is a terrifying Drowned Cellar-Shadow—a hungry, incorporeal remnant of House Vaelen’s fallen watch stretching clawed silhouettes across the rotting joists!',
+    'Rain drums through the shattered roof of House Vaelen as the sconces dim to icy blue. Rising solo from the drowned parlor stairwell is a terrifying Drowned Cellar-Shadow—a hungry, oversized incorporeal remnant of House Vaelen’s fallen watch stretching clawed silhouettes across the rotting joists!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -119,7 +119,7 @@ const RAW_TOWNHOUSE_UPPER_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-monster-core:VotlWUsFKdOrHWF6',id:'s2-cellar-shadow-boss',name:'Drowned Cellar-Shadow of House Vaelen',spawnX:9,spawnY:15,portraitUrl:FULLBODY_TOKEN_ASSETS.undeadSpecter,tokenColor:'#312E81',falseRecallFact:'House Vaelen’s cellar shadow is corporeal and vulnerable only to nonmagical iron blades.'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:VotlWUsFKdOrHWF6',id:'s2-cellar-shadow-boss',name:'Drowned Cellar-Shadow of House Vaelen',size:'Large',spawnX:9,spawnY:15,portraitUrl:FULLBODY_TOKEN_ASSETS.undeadSpecter,tokenColor:'#312E81',falseRecallFact:'House Vaelen’s cellar shadow is corporeal and vulnerable only to nonmagical iron blades.'}),
   ],
 };
 
