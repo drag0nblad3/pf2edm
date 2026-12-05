@@ -1,3 +1,4 @@
+import { heldImplementBonus } from '../integration/thaumaturge';
 import type { Combatant, DegreeOfSuccess, EnemyKnowledge, RecalledFactEntry, RecallQuestionKey, SkillKey } from '../../../types/pf2e';
 import { ALL_SKILLS, formatMod, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
 import { getEnemyKnowledge } from './enemyDeduction';
@@ -121,15 +122,16 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
+  const tomeBonus=heldImplementBonus(actor,'tome');
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
-    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Keen Recollection',type:'untyped',value:keen}]).total;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Keen Recollection',type:'untyped',value:keen},{source:'Tome implement',type:'circumstance',value:tomeBonus}]).total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
       modifier: mod,
       dcAdjustment: 0,
-      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':''].filter(Boolean).join(' · ')||undefined,
+      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':'',tomeBonus>0?'+1 Tome implement':''].filter(Boolean).join(' · ')||undefined,
     });
   }
 
@@ -180,10 +182,10 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier + outwitBonus,
+        modifier: lore.modifier + Math.max(outwitBonus,tomeBonus),
         dcAdjustment: dcAdj,
         loreTier: isSpecific ? 'specific' : 'unspecific',
-        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : ''}`,
+        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : tomeBonus>0?' · +1 Tome implement':''}`,
       });
     }
   }
