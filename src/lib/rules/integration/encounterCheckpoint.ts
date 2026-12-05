@@ -1,3 +1,4 @@
+import {pharyngealJawsCheckpointIssue} from './monsterGrab';
 import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles} from './battlefieldObjects';
 import type { CombatEncounterData, Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, WornSkillState, EidolonWeaponLink } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
@@ -93,6 +94,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
+ const jawsIssue=pharyngealJawsCheckpointIssue(value as Combatant[]);if(jawsIssue)throw Error(jawsIssue);
 }
 function checkMedicineExpiry(actor:Combatant,round:number){
  if(Object.values(actor.battleMedicineUntilRound??{}).some(expiry=>expiry>round+GODLESS_BATTLE_MEDICINE_ROUNDS))throw Error('Battle Medicine immunity exceeds one hour');

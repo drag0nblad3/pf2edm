@@ -1,6 +1,9 @@
+import { meleeReachFt } from '../combat/sizeEffects';
+import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
+import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
-import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices } from '../../playerRules';
+import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement } from '../../playerRules';
 import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
@@ -9,12 +12,15 @@ import { assuranceResult, medicineHealingBonus, treatWoundsDegree, battleMedicin
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
+import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
 import type { ActionRequest } from '../core/contracts';
 import { DEFAULT_ACTION_LIST_QUERY, type ActionListQuery } from '../../rulesFilter';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
+import { vfxColorForDamageType, type CombatVfxEvent } from '../../../components/CombatVfxLayer';
+import { cellsForCombatant, countFormulaDice, effectiveVfxDiceCount } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -82,10 +88,11 @@ interface BoardClassContext {
   setActionQuery: (query: ActionListQuery) => void;
   setActionTab: (tab: 'spells') => void;
   setVulnerabilityChoice: (choice: VulnerabilityChoice | null) => void;
+  spawnVfx: (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, setVulnerabilityChoice }: BoardClassContext) {
+export function createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, setVulnerabilityChoice, spawnVfx }: BoardClassContext) {
   const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2)=>{
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
@@ -100,8 +107,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const nat=rollD20(),mod=a.classDC-10+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'));
     const ac=getEffectiveAC(target,a,combatants,tileMap,{ranged:mode==='ranged'}).ac,deg=evaluateDegreeOfSuccess(nat,nat+mod,ac);
     const hit=deg==='success'||deg==='criticalSuccess';
-    const damage=hit?Math.max(1,rollFormula(blastDamageDice(a.level)+'d'+profile.die).total+(mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),cost===2?(a.conMod??0):0))*(deg==='criticalSuccess'?2:1):0;
-    if(damage)applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess'});
+    const blastDice=blastDamageDice(a.level);
+    const damage=hit?Math.max(1,rollFormula(blastDice+'d'+profile.die).total+(mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),cost===2?(a.conMod??0):0))*(deg==='criticalSuccess'?2:1):0;
+    if(damage){
+      const blastCol=vfxColorForDamageType(type);
+      spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:target.x,toY:target.y,color:blastCol.primary,secondaryColor:blastCol.secondary,damageType:type,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalSuccess',diceCount:effectiveVfxDiceCount(blastDice,deg==='criticalSuccess')},deg==='criticalSuccess'?860:760);
+      applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess'});
+    }
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
   };
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'='normal',damageType?:string,free=false)=>{
@@ -116,6 +128,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(key==='dueling_parry'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(duelingParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
     if(key==='lay_on_hands'){
       const opt=buildCastOptions(activeCombatant).find(o=>o.spell.name.toLowerCase()==='lay on hands');
       if(opt)initiateSpellCast(opt);else {setAdjNote('Lay on Hands is not in the focus spell list. Check the imported character.');setShowAdjudicate(true);}return;
@@ -132,6 +148,12 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='exacting_strike'){
+      const weapon=meleeWpn??activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w));
+      if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
+        dispatchBoardTransaction(exactingStrikeRequest('board:exacting:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
+      return;
+    }
     if (key === 'sudden_charge') {
       if (!canPay(activeCombatant,2)||activeCombatant.flourishUsed||!hasActionGrant(activeCombatant,SUDDEN_CHARGE)||!boardStrikeGeometry().strike) return;
       setChargeDraft({actorId:activeCombatant.id});
@@ -229,8 +251,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(geometry.strike&&!pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike).length){
         return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
       }
-      const dist=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
-      if(weapons.some(w=>!weaponReady(activeCombatant,w)||dist>(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt)||w.reload>0&&w.loaded===false))return false;
+      const dist=creatureDistanceFt(activeCombatant,target);
+      if(weapons.some(w=>!weaponReady(activeCombatant,w)||(w.isRanged?dist>(strikeRangeIncrement(activeCombatant,w)??60)*6:!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,w)))||w.reload>0&&w.loaded===false))return false;
       const scoped=sameMAP?resolveScopedModifier(activeCombatant,'double-slice-second',weapons[1]):undefined;
       if(scoped&&(scoped.provenance==='unsupported'||scoped.provenance==='not-granted'))return false;
       const hits:DamagePacket[][]=[],persistent:DamageComponent[]=[];let crit=false,allCrit=true;
@@ -271,15 +293,17 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(rangedWpn.reload!==0)return;
       combined('Hunted Shot',[rangedWpn,rangedWpn],1);
     } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1) {
-      const unarmed=activeCombatant.weapons.find(w=>!w.isRanged&&w.traits.includes('unarmed'));
-      if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack.'});return;}
+      const unarmed=activeCombatant.weapons.find(w=>monkFlurryWeaponEligible(activeCombatant,w)&&weaponReady(activeCombatant,w));
+      if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack or eligible Monastic Weaponry.'});return;}
       combined('Flurry of Blows',[unarmed,unarmed],1);
-    } else if (key === 'confident_finisher' && activeActionsRemaining >= 1 && meleeWpn) {
-      if(!hasCondition(activeCombatant,'Panache')||!meleeWpn.traits.some(t=>['agile','finesse'].includes(t))){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and an agile or finesse melee attack.'});return;}
-      if(executeStrike(activeCombatant,target,meleeWpn,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:true,labelOverride:'Confident Finisher'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
+    } else if (key === 'confident_finisher' && activeActionsRemaining >= 1) {
+      const distance=creatureDistanceFt(activeCombatant,target);
+      const finisherWeapon=activeCombatant.weapons.find(w=>preciseStrikeWeaponEligible(activeCombatant,w,distance)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+      if(!hasCondition(activeCombatant,'Panache')||!finisherWeapon){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and a ready agile or finesse melee attack, or eligible Flying Blade attack within its first increment.'});return;}
+      if(executeStrike(activeCombatant,target,finisherWeapon,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:true,labelOverride:'Confident Finisher'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2 && meleeWpn) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
-      if(getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>meleeWpn.reachFt)return;
+      if(!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,meleeWpn))||checkCreatureLine(activeCombatant,target,tileMap,meleeReachFt(activeCombatant,meleeWpn),true).blocked)return;
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:meleeWpn.id});
       setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
     } else if (key === 'devise_stratagem' && activeActionsRemaining >= 1) {
@@ -307,7 +331,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       spendActions(activeCombatant.id, cost);
       if (cr.damageFormula) {
         const dmg = rollFormula(cr.damageFormula).total;
-        applyDamageToCombatant(target.id, dmg, cr.damageType ?? 'force', false, feat.name);
+        const dmgType = cr.damageType ?? 'force';
+        const col = vfxColorForDamageType(dmgType);
+        spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType:dmgType,affectedCells:cellsForCombatant(target),diceCount:Math.max(1,countFormulaDice(cr.damageFormula))},760);
+        applyDamageToCombatant(target.id, dmg, dmgType, false, feat.name);
       }
       if (cr.conditionName) {
         setCombatants((prev) =>

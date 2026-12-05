@@ -3,9 +3,10 @@ import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {hasReviewedPackScent} from './packAnimals';
+import {hasReviewedKeenEyes,keenEyesSeekModifiers} from './keenEyes';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
-import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
+import {getPf2eDistanceFt3D,footprintCells,creatureDistanceFt} from '../combat/gridGeometry';
 import {checkLineAndCover,computeSquareLightLevel} from '../combat/visibility';
 import {getEffectiveSkill,resolveRolledPerceptionCheck} from '../combat/statistics';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -15,8 +16,9 @@ export const PACK_SEEK='creature:pack-animal-seek';
 const source={id:PACK_SEEK,kind:'basic' as const,name:'Seek'};
 export const packSeekDefinition:ActionDefinition={id:PACK_SEEK,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:PACK_SEEK+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:PACK_SEEK+':effect',type:PACK_SEEK,data:{}}]};
 export function packSeekRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:PACK_SEEK,targetIds:[]};}
+export const hasReviewedEnemySeek=(a:Combatant)=>hasReviewedPackScent(a)||hasReviewedKeenEyes(a);
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry):string|undefined{
- if(!hasReviewedPackScent(actor)||actor.id!==g.turnOwnerId||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Reviewed pack animal cannot Seek';
+ if(!hasReviewedEnemySeek(actor)||actor.id!==g.turnOwnerId||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Reviewed enemy cannot Seek';
 }
 type Detection='undetected'|'hidden';
 type Candidate={target:Combatant;previous:Detection;precise:boolean};
@@ -29,22 +31,22 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
  if(packSeekIssue(actor,g))return [];
  const lights=combatLightsForState(g.lightSources,state),out:Candidate[]=[];
  for(const t of state){
-  if(t.side!=='pc'||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()))||!Number.isFinite(t.skills.stealth))continue;
+  if(t.side!=='pc'||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||(!hasReviewedKeenEyes(actor)&&t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase())))||!Number.isFinite(t.skills.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
   if(rows.length!==1||rows[0].vsId!==actor.id)continue;
-  const distance=getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,t.x,t.y,t.zFt);
-  if(distance>15||checkLineAndCover(actor.x,actor.y,t.x,t.y,g.tileMap).blocked)continue;
-  const light=computeSquareLightLevel(t.x,t.y,g.encounter,g.tileMap,lights,g.darknessZones);
-  const precise=!hasCondition(actor,'Blinded')&&!checkLineAndCover(actor.x,actor.y,t.x,t.y,g.tileMap,true).blocked&&(light!=='dark'||actor.vision==='darkvision')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark');
+  // Use occupied squares, not the top-left anchor of a Large creature.
+  const paths=footprintCells(actor).flatMap(from=>footprintCells(t).map(to=>({from,to}))).filter(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=15&&!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap).blocked);
+  if(!paths.length)continue;
+  const precise=!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
   const previous=rows[0].name==='Undetected'?'undetected':'hidden';
-  if(previous==='hidden'&&!precise)continue;
+  if(!precise&&(previous==='hidden'||!hasReviewedPackScent(actor)))continue;
   out.push({target:t,previous,precise});
  }
  return out;
 }
 export function applyPackSeekChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,a=state.find(c=>c.id===d.observerId),t=state.find(c=>c.id===change.entityId);
- if(change.type!=='pack.seek'||change.source.id!==PACK_SEEK||!a||!hasReviewedPackScent(a)||!t||t.side!=='pc'||!['undetected','hidden'].includes(String(d.previous))||!['hidden','observed'].includes(String(d.next))||(d.previous==='hidden'&&d.next!=='observed'))throw Error('Invalid pack Seek result');
+ if(change.type!=='pack.seek'||change.source.id!==PACK_SEEK||!a||!hasReviewedEnemySeek(a)||!t||t.side!=='pc'||!['undetected','hidden'].includes(String(d.previous))||!['hidden','observed'].includes(String(d.next))||(d.previous==='hidden'&&d.next!=='observed'))throw Error('Invalid pack Seek result');
  const old=d.previous==='undetected'?'Undetected':'Hidden';
  const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===a.id));
  if(rows.length!==1||rows[0].vsId!==a.id||rows[0].name!==old)throw Error('Stale observer-specific detection');
@@ -53,13 +55,13 @@ export function applyPackSeekChange(state:readonly Combatant[],change:StateChang
 }
 export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],actorId:string)=>{const a=state.find(c=>c.id===actorId);return a&&!packSeekIssue(a,g)?a:undefined;};
- return {type:PACK_SEEK,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'pack-seek-unavailable',ruleId:PACK_SEEK,message:'Reviewed pack animal and acting turn required',source}];},
+ return {type:PACK_SEEK,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'pack-seek-unavailable',ruleId:PACK_SEEK,message:'Reviewed enemy and acting turn required',source}];},
  begin(state,i,random){
   const a=read(state,i.action.context.actorId);if(!a)throw Error('Pack Seek unavailable');
   const roll=dieRollerFromRandom(random),natural=roll(20),changes:StateChange[]=[],events:RuleEvent[]=[];
   for(const c of packSeekCandidates(a,state,g)){
    const dc=10+getEffectiveSkill(c.target,'stealth');
-   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:false});
+   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:hasReviewedKeenEyes(a)},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
    const next=check.degree==='criticalSuccess'&&c.precise||check.degree==='success'&&c.previous==='hidden'&&c.precise?'observed':(check.degree==='criticalSuccess'||check.degree==='success')&&c.previous==='undetected'?'hidden':undefined;
    if(next)changes.push({id:i.occurrenceId+':detect:'+c.target.id,type:'pack.seek',entityId:c.target.id,source,data:{observerId:a.id,previous:c.previous,next}});
    events.push({id:i.occurrenceId+':check:'+c.target.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:PACK_SEEK,targetIds:[c.target.id],data:{degree:check.degree,secret:true}});
@@ -68,5 +70,5 @@ export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[
  }};
 }
 export function packTargetKnown(actor:Combatant,target:Combatant):boolean{
- return !hasReviewedPackScent(actor)||unseenStateFor(target,actor)!=='undetected';
+ return !hasReviewedEnemySeek(actor)||unseenStateFor(target,actor)!=='undetected';
 }

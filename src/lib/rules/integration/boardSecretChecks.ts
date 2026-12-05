@@ -1,9 +1,11 @@
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
 import { resolveOrganizedPlayRecallKnowledge, getRecallSkillOptions, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
-import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getEffectivePerception, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
+import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
+import {resolveSeekPerception} from '../combat/statistics';
+import {recordMastermindIdentification} from '../../playerRules';
 import { playSfx } from '../../sfx';
 
 interface BoardSecretContext {
@@ -53,7 +55,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     );
 
     setCombatants((prev) =>
-      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel)
+      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(c,target.id,res.settledDegree):c)
     );
 
     showResultBanner({
@@ -137,8 +139,9 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       let revealed = 0;
       const seekRolls: string[] = [];
       // RAW: one secret Perception roll, separately compared to each DC.
-      const natural=rollD20(),modifier=getEffectivePerception(activeCombatant),total=natural+modifier;
+      const natural=rollD20();
       for (const foe of hiddenFoes) {
+        const modifier=resolveSeekPerception(activeCombatant,foe.id).total,total=natural+modifier;
         const dark=!!wispDarkState(foe);
         const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth'):5);
         const degree=evaluateDegreeOfSuccess(natural,total,dc);

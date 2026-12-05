@@ -16,6 +16,7 @@ import {
   PfsFaction,
   SkillKey,
 } from '../types/pf2e';
+import { cantripExpansionBonus } from '../lib/spellcasting';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
 import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
@@ -33,6 +34,8 @@ import {
   resolveClassTradition,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
+import type { DedicationResult } from '../lib/archetypeDedications';
+import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
@@ -128,7 +131,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     [selectedClass, draft.subclassName]
   );
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
-  const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
+  const [livePreview, dedicationPreview] = useMemo(() => {
+    let dedications: DedicationResult | undefined;
+    const sheet = buildCharacterSheetFromDraft(draft, undefined, (r) => { dedications = r; });
+    return [sheet, dedications] as const;
+  }, [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
   const generalAudit = useMemo(() => auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...selectedClass.autoSkills,selectedBackground.trainedSkill,...draft.trainedSkills])),trainedLores:[selectedBackground.loreName],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview,selectedClass,selectedBackground,liveMods]);
@@ -979,6 +986,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   )}
                 </div>
               )}
+
+              {dedicationPreview && dedicationPreview.applied.length > 0 && (
+                <DedicationChoicesPanel
+                  result={dedicationPreview}
+                  choices={draft.dedicationChoices ?? {}}
+                  onChange={(dedicationChoices) => setDraft((prev) => ({ ...prev, dedicationChoices }))}
+                />
+              )}
             </div>
           )}
 
@@ -1073,12 +1088,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const selected = draft[row.field] ?? [];
+                    const pickMax=row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):row.max;
                     const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected]));
                     return (
                       <div key={row.rank} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] text-[#9CA3AF]">
-                            {row.rank === 0 ? 'Cantrips' : `Rank ${row.rank} Spells`} ({selected.length}/{row.max} picked)
+                            {row.rank === 0 ? 'Cantrips' : `Rank ${row.rank} Spells`} ({selected.length}/{pickMax} picked)
                           </span>
                           <button
                             type="button"
@@ -1096,7 +1112,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                                 key={sp}
                                 type="button"
                                 onClick={() =>
-                                  setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp, row.max) }))
+                                  setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp, pickMax) }))
                                 }
                                 className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
                                   on
@@ -1122,9 +1138,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             lockTraditions
                             maxRank={maxSpellRank}
                             ownedNames={selected}
-                            pickLabel={selected.length >= row.max ? 'Swap in' : 'Add'}
+                            pickLabel={selected.length >= pickMax ? 'Swap in' : 'Add'}
                             onPick={(sp) =>
-                              setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp.n, row.max) }))
+                              setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp.n, pickMax) }))
                             }
                             onClose={() => setSpellBrowserRank(null)}
                           />
