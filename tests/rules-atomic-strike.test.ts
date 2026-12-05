@@ -1360,3 +1360,23 @@ for(const patch of [{feats:[]},{flourishUsed:true},{actionsRemaining:1,quickened
  assert.ok(p.route==='resolver'&&!p.result.allowed);
 }
 console.log('Vicious Swing: damage dice, degrees, shared Flourish and action debit regressions passed.');
+
+// Intimidating Strike: fear follows actual post-mitigation damage, not
+// merely the attack degree. Immunities never erase the underlying Strike.
+import {intimidatingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+const intimidateHero={...viciousHero,level:2,feats:[{...viciousFeat,id:'intimidating',name:'Intimidating Strike',level:2}]};
+for(const [natural,patch,frightened,hpLoss] of [
+ [4,{},0,0],[10,{},1,8],[20,{},2,16],
+ [10,{immunities:['mental']},0,8],[20,{immunities:['fear']},0,16],
+ [10,{immunities:['slashing']},0,0],[20,{hasBravery:true},1,16]
+] as const){
+ const fixture=initialCombatantSnapshot([intimidateHero,{...exactEnemy,...patch} as Combatant]);
+ let rolls=0;
+ const result=dispatchCombatAction(fixture,intimidatingStrikeRequest('intimidate-'+natural,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(100-result.snapshot.state[1].currentHp,hpLoss);
+ assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Frightened')?.value??0,frightened);
+}
+console.log('Intimidating Strike: post-mitigation damage, fear immunity and Bravery regressions passed.');

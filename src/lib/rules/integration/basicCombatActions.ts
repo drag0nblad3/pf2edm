@@ -23,7 +23,7 @@ import {WISP_DARK,afterWispMove} from './wispVisibility';
 import { pairedActivityIds,pairedActionId,pairedActivityDefinition,createPairedActivityHandler,type PairedActivityId } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import { createStrikeWindows, beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
-import { STRIKE, EXACTING_STRIKE, VICIOUS_SWING, viciousSwingAvailable, exactingStrikeAvailable, strikeSource, strikePilotIssues, applyStrikeChange } from './atomicStrike';
+import { STRIKE, EXACTING_STRIKE, VICIOUS_SWING, INTIMIDATING_STRIKE, intimidatingStrikeAvailable, viciousSwingAvailable, exactingStrikeAvailable, strikeSource, strikePilotIssues, applyStrikeChange } from './atomicStrike';
 import { planCombatActionDebit } from './combatActionDebit';
 import type { RandomSource, ReactionDecision, RuleEvent, ReactionChoice } from '../core/contracts';
 import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
@@ -91,6 +91,9 @@ registry.registerAction({id:EXACTING_STRIKE,source:{id:EXACTING_STRIKE,kind:'fea
 registry.registerAction({id:VICIOUS_SWING,source:{id:VICIOUS_SWING,kind:'feat',name:'Vicious Swing'},automation:'automated',traits:{action:[{id:'attack'},{id:'flourish'}]},
  costs:[{id:VICIOUS_SWING+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:VICIOUS_SWING+':resolve',type:'strike.resolve',data:{}}]});
+registry.registerAction({id:INTIMIDATING_STRIKE,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},automation:'automated',traits:{action:[{id:'attack'},{id:'fear'},{id:'emotion'},{id:'mental'}]},
+ costs:[{id:INTIMIDATING_STRIKE+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:INTIMIDATING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
 for(const id of pairedActivityIds)registry.registerAction(pairedActivityDefinition(id));
 for(const definition of equipmentActionDefinitions)registry.registerAction(definition);
 registry.registerAction(quickDrawDefinition);
@@ -267,7 +270,7 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,geometry.strike,'ordinary',a.actionId===VICIOUS_SWING?2:1);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,geometry.strike,'ordinary',(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1);
    if(a.actionId===EXACTING_STRIKE){
      const actor=actorFor(state,a.actorId);
      if(!actor||!exactingStrikeAvailable(actor)||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Exacting Strike requires an acquired feat, prior attack and own turn');
@@ -275,6 +278,10 @@ localEffects.register({
    if(a.actionId===VICIOUS_SWING){
      const actor=actorFor(state,a.actorId);
      if(!actor||!viciousSwingAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Vicious Swing requires an acquired feat, melee weapon and unused Flourish on own turn');
+   }
+   if(a.actionId===INTIMIDATING_STRIKE){
+     const actor=actorFor(state,a.actorId);
+     if(!actor||!intimidatingStrikeAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Intimidating Strike requires an acquired feat and melee weapon on own turn');
    }
    return issues.map(message=>({code:'unsupported-strike',ruleId:a.actionId,message,source:invocation.action.definition.source}));
  },
@@ -344,7 +351,7 @@ localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===VICIOUS_SWING)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -388,7 +395,7 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;}
     }
-    if(d.id===STRIKE||d.id===EXACTING_STRIKE||d.id===VICIOUS_SWING){
+    if(d.id===STRIKE||d.id===EXACTING_STRIKE||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE){
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
       facts['trait.affectedByMAP']=d.id!==EXACTING_STRIKE||!!(actorFor(state,r.actorId)?.attacksThisTurn);
@@ -407,7 +414,7 @@ const ports: ResolverPorts<Combatant[]> = {
     }
     const actor=actorFor(state,r.actorId);
     const selectedTarget=r.targetIds.length===1?actorFor(state,r.targetIds[0]):undefined;
-    const projected=actor?combatContextOptions(actor,selectedTarget,(d.id===STRIKE||d.id===EXACTING_STRIKE||d.id===VICIOUS_SWING)&&typeof facts['strike.weaponId']==='string'?facts['strike.weaponId']:undefined):undefined;
+    const projected=actor?combatContextOptions(actor,selectedTarget,(d.id===STRIKE||d.id===EXACTING_STRIKE||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE)&&typeof facts['strike.weaponId']==='string'?facts['strike.weaponId']:undefined):undefined;
     return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:projected?.weaponTraits?{...d.traits,weapon:projected.weaponTraits}:d.traits,options:projected?.options??[],facts};
   },
   contribute: (_state, _d, context, phase) => contributeActionTraits(context, phase),
@@ -440,7 +447,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
@@ -471,6 +478,9 @@ export function exactingStrikeRequest(id:string,actorId:string,targetId:string,w
 }
 export function viciousSwingRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:VICIOUS_SWING,targetIds:[targetId],choices:{weaponId}};
+}
+export function intimidatingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
+ return {id,actorId,actionId:INTIMIDATING_STRIKE,targetIds:[targetId],choices:{weaponId}};
 }
 export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId}};

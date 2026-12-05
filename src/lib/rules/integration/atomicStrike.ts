@@ -29,10 +29,18 @@ import { groupDamage } from '../../damagePackets';
 import { mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree } from '../resolution/checks';
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
+import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
 
 export const STRIKE='basic:strike';
 export const EXACTING_STRIKE='feat:exacting-strike';
 export const VICIOUS_SWING='feat:vicious-swing';
+export const INTIMIDATING_STRIKE='feat:intimidating-strike';
+// Player Core, feats:lkcM4V3VDAtjlR9P. Fear is a rider on damage,
+// not a prerequisite that prevents the underlying physical Strike.
+export function intimidatingStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
+ return actor.side==='pc'&&actor.level>=2&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
+   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating strike'&&f.level<=actor.level);
+}
 export function viciousSwingAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
  return actor.side==='pc'&&actor.level>=1&&!actor.flourishUsed&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
    !!actor.feats?.some(f=>['vicious swing','power attack'].includes(f.name.trim().toLowerCase())&&f.level<=actor.level);
@@ -199,6 +207,16 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    const react=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(instance,phase,h.targetId,data),id:instance.id+':bone-armor:'+phase+':'+h.targetId,actorId:plan.targetId,actionId:'creature:bone-armor'});
    events.push(react('check.degree',{degree:h.degree,saveType:'reflex'}),react('damage.after',{amount:h.amount,hpLost:h.hpLost}));
  }
+ const defender=preview.state.find(c=>c.id===plan.targetId);
+ if(instance.actionId===INTIMIDATING_STRIKE&&preview.damage>0&&defender&&!defender.defeated){
+   const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
+   if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental']).length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
+     const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
+     const settled=applyStrikeChange(preview.state,rider);
+     events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});
+     return {changes:[change,rider],events,state:settled,trace:[]};
+   }
+ }
  return {changes:[change],events,state:preview.state,trace:[]};
 }
 export interface PendingStrikeCheck {
@@ -214,6 +232,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const exacting=instance.actionId===EXACTING_STRIKE;
  if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
  const vicious=instance.actionId===VICIOUS_SWING;
+ if(instance.actionId===INTIMIDATING_STRIKE&&(mode!=='ordinary'||!intimidatingStrikeAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Intimidating Strike requires an acquired feat and melee Strike on own turn');
  if(vicious&&(mode!=='ordinary'||!viciousSwingAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Vicious Swing requires an acquired feat, melee Strike and unused Flourish');
  const roll=dieRollerFromRandom(random);
  const changes:StateChange[]=[],events:RuleEvent[]=[];
