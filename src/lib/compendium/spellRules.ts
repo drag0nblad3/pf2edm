@@ -309,8 +309,8 @@ export function resolveSpellEntry(
       saveOutcomes:{
         criticalSuccess:{damageMultiplier:0,conditions:[]},
         success:{damageMultiplier:0.5,conditions:[]},
-        failure:{damageMultiplier:1,conditions:[{name:'Clinging Ice',value:5,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
-        criticalFailure:{damageMultiplier:2,conditions:[{name:'Clinging Ice',value:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+        failure:{damageMultiplier:1,conditions:[{name:'Clinging Ice',value:5,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+        criticalFailure:{damageMultiplier:2,conditions:[{name:'Clinging Ice',value:10,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
       }};
   }
   if(isFocus&&norm==='stoke the heart'){
@@ -326,8 +326,8 @@ export function resolveSpellEntry(
   if (isFocus&&norm==='evil eye') {
     return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','curse','hex','manipulate','witch'],description:compendiumHit?.d??'Sickened on a failed Will save; sustaining maintains the recovery restriction while the caster can see the target.',saveOutcomes:{
       criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},
-      failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:1},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
-      criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:1},{name:'Evil Eye',refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Evil Eye',refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
     }};
   }
   if (norm === 'evil eye') {
