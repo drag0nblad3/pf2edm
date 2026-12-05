@@ -649,3 +649,18 @@ assert.equal(applySaveFeatures(waveActor,'will','success',{traits:['emotion','fe
 const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
 assert.equal(bonus(wrongCold,'will',['emotion']),0);
 assert.equal(inheritedEffectSaveDegree(wrongCold,'will','success',['emotion']).degree,'success');
+
+ // Source-declared conditional save options go through the ordinary typed stack.
+ {
+  const modifier={type:'status' as const,value:-2,whenAny:['self:condition:prone','self:persistent-damage:bleed']};
+  const spell={rank:2,saveModifiers:[modifier]};
+  const clean={...pc,conditions:[],feats:[]};
+  const prone={...clean,conditions:[{name:'Prone' as const}]};
+  const bleed={...clean,conditions:[{name:'Persistent Damage' as const,damageType:'bleed',damageFormula:'1'}]};
+  const both={...clean,conditions:[...prone.conditions,...bleed.conditions]};
+  const other={...clean,conditions:[{name:'Persistent Damage' as const,damageType:'fire',damageFormula:'1'}]};
+  for(const [target,expected] of [[clean,7],[prone,5],[bleed,5],[both,5],[other,7]] as const)
+    assert.equal(resolveSpellSave(spellCaster,target,spell,'fortitude',10,18).total,expected);
+  assert.equal(resolveSpellSave(spellCaster,{...both,conditions:[...both.conditions,{name:'Sickened',value:3}]},spell,'fortitude',10,18).total,4);
+  assert.throws(()=>resolveSpellSave(spellCaster,clean,{...spell,saveModifiers:[{...modifier,whenAny:['unknown:flag']}]},'fortitude',10,18));
+ }

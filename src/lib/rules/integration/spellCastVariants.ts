@@ -15,7 +15,7 @@ const formula=(v:unknown):v is string=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
 const damageType=(v:unknown)=>typeof v==='string'&&damageTypes.includes(v);
 function validVariant(v:unknown):v is SpellCastVariant{
- if(!object(v)||!keys(v,['actions','targetType','targetCount','rangeFt','areaRadiusFt','saveType','isSpellAttack','damageFormula','damageType','damageComponents','healFormula','persistentDamage','saveOutcomes','saveImmunity','conditionApplied','compiledEffect']))return false;
+ if(!object(v)||!keys(v,['actions','targetType','targetCount','rangeFt','areaRadiusFt','saveType','isSpellAttack','damageFormula','damageType','damageComponents','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','compiledEffect']))return false;
  if(!costs.includes(v.actions as Cost)||typeof v.targetType!=='string'||!targets.includes(v.targetType)||!nonnegative(v.rangeFt))return false;
  const area=['aoeBurst','aoeCone','aoeLine','emanation'].includes(v.targetType);
  if(v.areaRadiusFt!==undefined&&(!area||!nonnegative(v.areaRadiusFt)||v.areaRadiusFt===0))return false;
@@ -39,7 +39,7 @@ function validVariant(v:unknown):v is SpellCastVariant{
  if(v.saveType!==undefined&&v.saveOutcomes===undefined)return false;
  if(v.compiledEffect!==undefined){
   if(!['self','singleAlly'].includes(v.targetType)||v.targetType==='self'&&v.rangeFt!==0||v.targetType==='singleAlly'&&v.rangeFt<=0||
-    ['saveType','isSpellAttack','damageFormula','damageComponents','damageType','healFormula','persistentDamage','saveOutcomes','saveImmunity','conditionApplied','targetCount','areaRadiusFt'].some(k=>Object.hasOwn(v,k)))return false;
+    ['saveType','isSpellAttack','damageFormula','damageComponents','damageType','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','targetCount','areaRadiusFt'].some(k=>Object.hasOwn(v,k)))return false;
   try{return !liveCompiledEffectIssue(v.compiledEffect as SpellCastVariant['compiledEffect']&{});}catch{return false;}
  }
  return !!(v.saveType||v.isSpellAttack||v.healFormula);
@@ -48,7 +48,7 @@ function validVariant(v:unknown):v is SpellCastVariant{
  * spell identity, provenance, traits, resource flags and rank. */
 function materialize(base:SpellEntry,v:SpellCastVariant):SpellEntry{
  const {castVariants,actions,targetType,targetCount,rangeFt,areaRadiusFt,saveType,isSpellAttack,damageFormula,damageType,damageComponents,
- healFormula,persistentDamage,saveOutcomes,saveImmunity,conditionApplied,compiledEffect,...identity}=base;
+ healFormula,persistentDamage,saveOutcomes,saveModifiers,saveImmunity,conditionApplied,compiledEffect,...identity}=base;
  const resolved={...identity,...v};
  // Heal Companion's concentrate trait applies only to the two-action form.
  if(base.isFocus&&base.name.toLowerCase()==='heal companion'){

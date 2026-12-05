@@ -51,6 +51,9 @@ export function addOrUpdateCondition(
     (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||['Assisting Shot','Devoted Guardian','Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name))||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
+  // A weaker Sickened application must not replace the stronger application's recovery DC.
+  // Independent/equal-strength conflicting sources still need the source-aware ledger.
+  if(incoming.name==='Sickened'&&existing&&typeof effectiveValue==='number'&&(existing.value??1)>effectiveValue)return conditions;
   const next = conditions.filter((c) => !sameSlot(c));
   if (existing && !['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({

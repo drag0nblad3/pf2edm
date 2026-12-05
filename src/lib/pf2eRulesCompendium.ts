@@ -318,7 +318,7 @@ function parseRangeFt(rng?: string): number {
   return 30;
 }
 
-type ReviewedSpellSavePatch=Pick<SpellEntry,'damageComponents'|'damageFormula'|'damageType'|'saveOutcomes'>;
+type ReviewedSpellSavePatch=Pick<SpellEntry,'damageComponents'|'damageFormula'|'damageType'|'saveOutcomes'|'saveModifiers'>;
 type ReviewedSpellSaveRecord={
   id:string;name:string;publication:{title:string;remaster:boolean;license:string};baseRank:number;
   saveType:SpellEntry['saveType'];rangeFt:number;area:{t:string;v:number}|null;focus:boolean;basic?:boolean;
