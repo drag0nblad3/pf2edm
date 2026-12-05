@@ -80,6 +80,8 @@ export interface ReviewedGrantDocument {
 export interface GrantOwnershipPath {
  readonly acquisitionId:string;
  readonly documents:readonly string[];
+ /** Immutable grant occurrences for every hop, in root-to-target order. */
+ readonly occurrences:readonly string[];
 }
 export interface ReviewedGrantedSource extends StampedRuntimeSource {
  readonly paths:readonly GrantOwnershipPath[];
@@ -303,7 +305,17 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
     if(selectionKey(entry.selections)!==selectionKey(selections)){
      fail('conflicting-grant-preselection',grant.sourceId,'Independent roots disagree on choices of one nonduplicate target');continue;
     }
-    entry.paths.push(...grant.paths.map(documents=>({acquisitionId:a.instanceId,documents})));
+    for(const documents of grant.paths){
+     const occurrences:string[]=[];
+     for(let i=1;i<documents.length;i++){
+      const matches=graph.get(documents[i-1])?.grants.filter(e=>e.targetId===documents[i])??[];
+      if(matches.length!==1){
+       fail('ambiguous-grant-path',grant.sourceId,'Every ownership hop requires one exact reviewed grant occurrence');break;
+      }
+      occurrences.push(matches[0].id);
+     }
+     if(occurrences.length===documents.length-1)entry.paths.push({acquisitionId:a.instanceId,documents,occurrences});
+    }
     acquired.set(grant.sourceId,entry);
    }
   }catch(e){fail('grant-expansion-failed',a.documentId,e instanceof Error?e.message:String(e));}
