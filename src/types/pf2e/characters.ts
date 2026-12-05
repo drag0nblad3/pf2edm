@@ -41,6 +41,7 @@ export interface ImportedFeat {
   combatActionKey?:
     | 'sudden_charge'
     | 'exacting_strike'
+    | 'snagging_strike'
     | 'dueling_parry'
     | 'vicious_swing'
     | 'double_slice'

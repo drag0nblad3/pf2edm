@@ -30,11 +30,20 @@ import { mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel } fr
 import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree } from '../resolution/checks';
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
 import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
+import { reconcileReachBoundConditions } from '../combat/conditionState';
 
 export const STRIKE='basic:strike';
 export const EXACTING_STRIKE='feat:exacting-strike';
 export const VICIOUS_SWING='feat:vicious-swing';
 export const INTIMIDATING_STRIKE='feat:intimidating-strike';
+export const SNAGGING_STRIKE='feat:snagging-strike';
+// Player Core, feats:mWCiu9Hl1WxajSLa. The reach of the free hand,
+// not a reach weapon's reach, determines eligibility and effect duration.
+export function snaggingStrikeAvailable(actor:Combatant,target:Combatant|undefined):boolean{
+ return actor.side==='pc'&&actor.level>=1&&!actor.finisherUsed&&(actor.freeHands??0)>=1&&!!target&&
+   withinCreatureReach(actor,target,meleeReachFt(actor))&&
+   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='snagging strike'&&f.level<=actor.level);
+}
 // Player Core, feats:lkcM4V3VDAtjlR9P. Fear is a rider on damage,
 // not a prerequisite that prevents the underlying physical Strike.
 export function intimidatingStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
@@ -97,6 +106,9 @@ function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,d
 /** Apply deterministic deltas emitted by the planner. No live dice or UI
  * calls here. Damage reuses the same post-reaction state transition. */
 export function applyStrikeChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ return reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change));
+}
+function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data;
  if(change.type==='strike.debit'){
    const debit=planCombatActionDebit(state,change.entityId,Number(d.cost),Number(d.map),d.kind==='strike'?'strike':'ordinary');
@@ -232,6 +244,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const exacting=instance.actionId===EXACTING_STRIKE;
  if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
  const vicious=instance.actionId===VICIOUS_SWING;
+ if(instance.actionId===SNAGGING_STRIKE&&(mode!=='ordinary'||!snaggingStrikeAvailable(attacker,target)||geometry.turnOwnerId!==attacker.id))throw Error('Snagging Strike requires an acquired feat, free hand and target within hand reach');
  if(instance.actionId===INTIMIDATING_STRIKE&&(mode!=='ordinary'||!intimidatingStrikeAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Intimidating Strike requires an acquired feat and melee Strike on own turn');
  if(vicious&&(mode!=='ordinary'||!viciousSwingAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Vicious Swing requires an acquired feat, melee Strike and unused Flourish');
  const roll=dieRollerFromRandom(random);
@@ -306,6 +319,14 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      const delta:StateChange={id:instance.id+':crit-spec:condition:'+index,type:'strike.condition',entityId:targetId,source:strikeSource,data:{condition:json(condition)}};
      working=applyStrikeChange(working,delta);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});
+   }
+   if(instance.actionId===SNAGGING_STRIKE){
+     const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,endsOutsideSourceHandReach:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'};
+     if(!explicitConditionImmunity(target,condition)){
+       const rider:StateChange={id:instance.id+':snagging-strike:off-guard',type:'strike.condition',entityId:targetId,source:{id:'feats:mWCiu9Hl1WxajSLa',kind:'feat',name:'Snagging Strike'},data:{condition:json(condition)}};
+       working=applyStrikeChange(working,rider);changes.push(rider);
+       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:SNAGGING_STRIKE});
+     }
    }
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
