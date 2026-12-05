@@ -8742,6 +8742,689 @@
           }
         }
       }
+    },
+    {
+      "id": "spells:NtzNCW32UlPdY2xS",
+      "name": "Ashen Wind",
+      "file": "spells/focus/ashen-wind.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Lost Omens Divine Mysteries"
+      },
+      "baseRank": 1,
+      "saveType": "fortitude",
+      "rangeFt": 120,
+      "area": {
+        "t": "burst",
+        "v": 10
+      },
+      "focus": true,
+      "ranks": {
+        "1": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:cB17yFc9456Pyfec",
+      "name": "Vomit Swarm",
+      "file": "spells/spells/rank-2/vomit-swarm.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "baseRank": 2,
+      "saveType": "reflex",
+      "rangeFt": 30,
+      "area": {
+        "t": "cone",
+        "v": 30
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "2d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "3d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "4d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "5d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "5d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "6d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "6d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "7d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "7d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "8d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "8d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "9d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "9d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "10d8",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "10d8",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Sickened",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        }
+      }
     }
   ]
 }

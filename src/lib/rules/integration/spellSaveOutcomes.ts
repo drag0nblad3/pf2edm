@@ -92,6 +92,11 @@ function legacyConditions(spell:SpellEntry,degree:DegreeOfSuccess,rank:number,co
    expiresOnId:name==='void warp'?context.casterId:undefined});
  return conditions;
 }
+/** Carry the originating save DC to conditions whose core recovery uses it.
+ * Missing DCs remain manual; never substitute a level-based DC. */
+function withRecoveryDC(conditions:ConditionInstance[],dc:number|undefined):ConditionInstance[]{
+ return positive(dc)?conditions.map(c=>c.name==='Sickened'?{...c,spellDC:dc}:c):conditions;
+}
 /** Resolve one creature's already-adjusted save degree. No dice, mutation,
  * action debit, or HP settlement. Damage packets may be shared across targets. */
 export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,basePackets:readonly DamagePacket[],context:Context):OutcomeResult{
@@ -100,13 +105,11 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  const rank=effectiveSpellRank(spell,context.casterLevel);
  if(spell.saveOutcomes){
    const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank});
-   if(spell.isFocus&&spell.name.toLowerCase()==='evil eye'&&Number.isSafeInteger(context.spellDC)&&context.spellDC!>0){
-     outcome.conditions=outcome.conditions.map(c=>c.name==='Sickened'?{...c,spellDC:context.spellDC}:c);
-   }
+   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC);
    return outcome;
  }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
-   conditions:legacyConditions(spell,degree,rank,context),
+   conditions:withRecoveryDC(legacyConditions(spell,degree,rank,context),context.spellDC),
    persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
 }
 /** Apply the same existing condition settlement policy, including Bravery,
