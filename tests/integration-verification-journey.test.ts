@@ -56,3 +56,5 @@ for(const level of [1,2,3,4,5]){
  assert.equal(loadFixtureCheckpoint(storage,key,identity+'-wrong',[restored],encounter,[]).status,'invalid');
 }
 console.log('Agent D builder/equipment/bestiary/encounter/checkpoint integration fixtures: levels 1–5.');
+
+await import('./integration-published-prepared-spells');
