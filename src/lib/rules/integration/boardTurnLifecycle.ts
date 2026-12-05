@@ -1,3 +1,4 @@
+import {applyLifeBoostAtTurnStart} from './witchHexEffects';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
@@ -112,8 +113,10 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
     if (wrapped) setRound((r) => r + 1);
 
-    const nextActor = combatants[nextIdx];
-    if (!nextActor) return;
+    const originalNext = combatants[nextIdx];
+    if (!originalNext) return;
+    const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
+    const nextActor = applyLifeBoostAtTurnStart(combatants,startIds)[nextIdx];
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
     const slowed = getConditionValue(nextActor, 'Slowed');
     const stunned = getConditionValue(nextActor, 'Stunned');
@@ -150,7 +153,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     }
 
     setCombatants((prev) => {
-      const mapped = prev.map((c, idx) => {
+      const mapped = applyLifeBoostAtTurnStart(prev,startIds).map((c, idx) => {
         let updated = c;
         if(c.firstRoundActive===true&&wrapped)updated={...updated,firstRoundActive:false};
         if(c.firstTurnStarted===false&&(c.id===nextActor.id||c.masterCombatantId===nextActor.id))
