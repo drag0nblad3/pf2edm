@@ -316,7 +316,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
-  const armorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  // Player Core Warpriest's Armor: trained in heavy armor at level 2.
+  // Bulk relief and later armor expertise need the inventory/advancement path.
+  const warpriestHeavy=cls.name==='Cleric'&&draft.subclassName==='Warpriest'&&lvl>=2&&
+    feats.some(f=>canonicalFeatName(f.name)==="warpriest's armor"&&f.category==='Class'&&!!f.slot&&f.level>=2&&f.level<=lvl);
+  const armorProf = armor.category==='heavy'&&warpriestHeavy?2:doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield

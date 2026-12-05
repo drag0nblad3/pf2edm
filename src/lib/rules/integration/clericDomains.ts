@@ -114,7 +114,7 @@ export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:strin
  // the Warpriest's level-three martial training.
  const rank=getClassWeaponRank(sheet.className,sheet.level,item.category,item.group,undefined,sheet.subclass);
  const training=rank===0?sheet.level+2:0;
- const hasDeadly=deadly||feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity'&&f.category==='Class'&&!!f.slot&&f.level<=sheet.level);
+ const hasDeadly=(item.category==='simple'||item.category==='unarmed')&&(deadly||feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity'&&f.category==='Class'&&!!f.slot&&f.level<=sheet.level));
  const dieSteps=[4,6,8,10,12];
  const weapons=sheet.weapons.map(w=>{
   if(w.id!=='wpn-b-'+item.id)return w;
