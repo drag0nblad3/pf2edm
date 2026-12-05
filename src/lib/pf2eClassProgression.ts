@@ -1,4 +1,5 @@
 import { ProficiencyRank, WeaponGroup } from '../types/pf2e';
+import { classSourceFacts } from './characterSourceFacts';
 export { getMaxWeaponPotencyAtLevel, getMaxStrikingDiceAtLevel, getMaxArmorPotencyAtLevel, getMaxResilientBonusAtLevel, PF2E_EXPECTED_WEALTH_GP, getExpectedWealthGp, estimatePathbuilderGearValueGp } from './rules/progression/gearEconomics';
 
 /** Monk Powerful Fist, progression edge iqbky, class-features:SB8UJ8rZmvbcBweJ.
@@ -34,29 +35,9 @@ export interface ClassProgressionProfile {
   skillIncreaseEveryLevel: boolean;
 }
 
+/** Published class HP, with a conservative legacy fallback for unknown classes. */
 export function getClassHpPerLevel(className: string): number {
-  const lower = className.toLowerCase();
-  if (lower.includes('barbarian') || lower.includes('guardian')) return 12;
-  if (
-    lower.includes('fighter') ||
-    lower.includes('champion') ||
-    lower.includes('ranger') ||
-    lower.includes('monk') ||
-    lower.includes('swashbuckler') ||
-    lower.includes('summoner') ||
-    lower.includes('exemplar')
-  ) {
-    return 10;
-  }
-  if (
-    lower.includes('wizard') ||
-    lower.includes('sorcerer') ||
-    lower.includes('witch') ||
-    lower.includes('psychic')
-  ) {
-    return 6;
-  }
-  return 8;
+  return classSourceFacts(className)?.hp ?? 8;
 }
 
 // Reviewed direct class-feature rank increases (pinned archive, issue #127).
@@ -90,8 +71,8 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
 }
 
 function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
-  const lower = className.toLowerCase();
-  if (lower.includes('fighter')) {
+  const lower = className.trim().toLowerCase();
+  if (lower === 'fighter') {
     return {
       weaponBumpLevels: [5, 13],
       armorBumpLevels: [11, 17],
@@ -109,7 +90,7 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: false,
     };
   }
-  if (lower.includes('champion')) {
+  if (lower === 'champion') {
     return {
       weaponBumpLevels: [5, 13],
       armorBumpLevels: [7, 13, 17],
@@ -127,7 +108,7 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: false,
     };
   }
-  if (lower.includes('barbarian')) {
+  if (lower === 'barbarian') {
     return {
       weaponBumpLevels: [5, 13],
       armorBumpLevels: [13, 19],
@@ -145,7 +126,7 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: false,
     };
   }
-  if (lower.includes('monk')) {
+  if (lower === 'monk') {
     return {
       weaponBumpLevels: [5, 13],
       armorBumpLevels: [13, 17],
@@ -163,7 +144,7 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: false,
     };
   }
-  if (lower.includes('ranger')) {
+  if (lower === 'ranger') {
     return {
       weaponBumpLevels: [5, 13],
       armorBumpLevels: [11, 19],
@@ -181,7 +162,7 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: false,
     };
   }
-  if (lower.includes('rogue') || lower.includes('investigator')) {
+  if (lower === 'rogue' || lower === 'investigator') {
     return {
       weaponBumpLevels: [5, 13],
       armorBumpLevels: [13, 19],
@@ -199,18 +180,18 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: true,
     };
   }
-  if (lower.includes('swashbuckler') || lower.includes('gunslinger') || lower.includes('thaumaturge') || lower.includes('inventor') || lower.includes('kineticist')) {
-    const isGunslinger = lower.includes('gunslinger');
+  if (lower === 'swashbuckler' || lower === 'gunslinger' || lower === 'thaumaturge' || lower === 'inventor' || lower === 'kineticist') {
+    const isGunslinger = lower === 'gunslinger';
     // Starting saves and Perception per class (Player Core 2 / Guns & Gears / Dark Archive / Rage of Elements).
     const T = 2 as ProficiencyRank;
     const E = 4 as ProficiencyRank;
-    const saveStart = lower.includes('kineticist')
+    const saveStart = lower === 'kineticist'
       ? { fort: E, ref: E, will: T, perception: T }
-      : lower.includes('inventor')
+      : lower === 'inventor'
       ? { fort: E, ref: T, will: E, perception: T }
       : isGunslinger
       ? { fort: E, ref: E, will: T, perception: E }
-      : lower.includes('thaumaturge')
+      : lower === 'thaumaturge'
       ? { fort: E, ref: T, will: E, perception: E }
       : { fort: T, ref: E, will: E, perception: E }; // swashbuckler
     return {
@@ -230,7 +211,7 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: false,
     };
   }
-  if (lower.includes('alchemist')) {
+  if (lower === 'alchemist') {
     return {
       weaponBumpLevels: [7],
       armorBumpLevels: [13, 19],
@@ -248,7 +229,7 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: false,
     };
   }
-  if (lower.includes('summoner') || lower.includes('magus')) {
+  if (lower === 'summoner' || lower === 'magus') {
     return {
       weaponBumpLevels: [5, 13],
       armorBumpLevels: [11, 17],
@@ -267,8 +248,8 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
     };
   }
   // Full Casters (Wizard, Cleric, Druid, Bard, Sorcerer, Witch, Psychic, Oracle, Animist)
-  const isThreeSlotCaster = lower.includes('sorcerer') || lower.includes('wizard');
-  const isBard = lower.includes('bard');
+  const isThreeSlotCaster = lower === 'sorcerer' || lower === 'wizard';
+  const isBard = lower === 'bard';
   return {
     weaponBumpLevels: [11],
     armorBumpLevels: [13],
@@ -397,7 +378,7 @@ export function computeSneakAttack(
   featureNames: string[],
   level: number
 ): { dice: number; die: number } {
-  if (className.toLowerCase().includes('rogue')) {
+  if (className.trim().toLowerCase()==='rogue') {
     return { dice: level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1, die: 6 };
   }
   const lower = featureNames.map((f) => f.trim().toLowerCase());
