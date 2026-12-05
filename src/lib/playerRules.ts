@@ -162,6 +162,15 @@ function acquiredClassFeat(actor:ClassFeatActor,className:string,name:string,lev
  return actor.side==='pc'&&actor.className?.trim().toLowerCase()===className&&actor.level>=level&&
   !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=actor.level);
 }
+const unbalancingScope=(actor:Combatant,targetId:string)=>({ownerId:actor.id,targetId,sourceId:'native:rogue-unbalancing-blow',option:'off-guard'});
+const unbalancingAvailable=(actor:Combatant)=>acquiredClassFeat(actor,'rogue','unbalancing blow',2)&&rogueRacketName(actor.playerSubclass)==='thief';
+export function recordUnbalancingBlow(actor:Combatant,targetId:string):Combatant{
+ if(!unbalancingAvailable(actor)||actor.id===targetId)return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],unbalancingScope(actor,targetId),{kind:'turns',actorId:actor.id,boundary:'end',remaining:2})};
+}
+export function unbalancingBlowOffGuard(actor:Combatant,targetId:string):boolean{
+ return unbalancingAvailable(actor)&&hasScopedEffect(actor.sourceScopedEffects??[],unbalancingScope(actor,targetId));
+}
 /** Brutal Beating's fear rider needs an acquired level-two class feat.
  * Known unrelated publication sources cannot activate it by name alone. */
 export function brutalBeatingAvailable(actor:ClassFeatActor):boolean{
