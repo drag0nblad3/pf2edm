@@ -9425,6 +9425,1317 @@
           }
         }
       }
+    },
+    {
+      "id": "spells:S708JF3E0kuhuRzG",
+      "name": "Bone Spray",
+      "file": "spells/spells/rank-2/bone-spray.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Impossible Magic"
+      },
+      "baseRank": 2,
+      "saveType": "reflex",
+      "rangeFt": 15,
+      "area": {
+        "t": "cone",
+        "v": 15
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "2d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "2d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "3d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "3d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "4",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "4d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "4d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "3",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "6",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "5d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "5d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "4",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "8",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "6d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "6d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "5",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "10",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "7d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "7d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "3",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "6",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "12",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "8d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "8d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "3",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "7",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "14",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "9d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "9d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "4",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "8",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "16",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "10d10",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "10d10",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "4",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "9",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "18",
+                  "type": "bleed"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:Ru9v8U9IRk3LtWx8",
+      "name": "Feral Shades",
+      "file": "spells/spells/rank-2/feral-shades.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Impossible Magic"
+      },
+      "baseRank": 2,
+      "saveType": "fortitude",
+      "rangeFt": 30,
+      "area": {
+        "t": "cone",
+        "v": 30
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "2d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "2d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "3d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "3d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "3d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "4d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "4d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "4d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "5d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "5d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "5d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "6d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "7d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "7d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "7d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "8d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "9d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "9d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "9d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "slashing"
+            },
+            {
+              "formula": "10d4",
+              "type": "void"
+            }
+          ],
+          "damageFormula": "10d4",
+          "damageType": "slashing",
+          "saveModifiers": [
+            {
+              "type": "status",
+              "value": -2,
+              "whenAny": [
+                "self:condition:prone",
+                "self:persistent-damage:bleed"
+              ]
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:PaHxcqXihXkkXPsB",
+      "name": "Unraveling Blast",
+      "file": "spells/focus/unraveling-blast.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Stolen Fate Player's Guide"
+      },
+      "baseRank": 1,
+      "saveType": "will",
+      "rangeFt": 30,
+      "area": null,
+      "focus": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "2d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "5d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "5d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "11d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "11d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "14d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "14d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "17d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "17d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "20d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "20d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "23d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "23d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "26d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "26d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "29d4",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "29d4",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                },
+                {
+                  "name": "Off-Guard",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
     }
   ]
 }

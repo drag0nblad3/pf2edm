@@ -11,8 +11,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,25);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,25);
+assert.equal(catalog.records.length,28);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,28);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -243,4 +243,25 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
      assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:1,spellDC:19}]);
    }
    assert.deepEqual(resolveSpellSaveOutcome(vomit,'failure',[],context).conditions,[{name:'Sickened',value:1}]);
+ }
+
+ // Fixed persistent damage is scaled once at compile time and then ticks normally.
+ for(let rank=2;rank<=10;rank++){
+   const bone=heightenSpell(resolveSpellEntry('Bone Spray',2,'arcane',3),rank);
+   assert.equal(bone.damageFormula,rank+'d10');
+   assert.equal(bone.targetType,'aoeCone');
+   assert.equal(bone.areaRadiusFt,15);
+   for(const [i,d] of degrees.entries()){
+     const out=resolveSpellSaveOutcome(bone,d,[],context);
+     assert.deepEqual(out.persistent,i?[{type:'bleed',formula:String(Math.max(1,Math.floor((rank-1)*[0,.5,1,2][i])))}]:[]);
+   }
+   const feral=heightenSpell(resolveSpellEntry('Feral Shades',2,'arcane',3),rank);
+   assert.deepEqual(feral.damageComponents,[{formula:rank+'d4',type:'slashing'},{formula:rank+'d4',type:'void'}]);
+   assert.deepEqual(feral.saveModifiers,[{type:'status',value:-2,whenAny:['self:condition:prone','self:persistent-damage:bleed']}]);
+ }
+ for(let rank=1;rank<=10;rank++){
+   const blast=resolveSpellEntry('Unraveling Blast',1,'focus',rank*2,true);
+   assert.equal(blast.damageFormula,(3*rank-1)+'d4');
+   assert.deepEqual(resolveSpellSaveOutcome(blast,'failure',[],context).conditions,[{name:'Off-Guard',durationRounds:1,expiresOnId:'target',expiresAt:'start'}]);
+   assert.deepEqual(resolveSpellSaveOutcome(blast,'criticalFailure',[],context).conditions,[{name:'Stunned',value:1},{name:'Off-Guard',durationRounds:1,expiresOnId:'caster',expiresAt:'start'}]);
  }
