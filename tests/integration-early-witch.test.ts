@@ -168,8 +168,9 @@ assert.equal(phased.state[0].hexCastThisTurn,true);
 assert.equal(planPhaseFamiliar(phased.state,phaseFam.id,phaseWitch.id,20),null);
 const incoming={targetId:phaseFam.id,rawDamage:15,damageType:'slashing',extra:{packets:[{type:'slashing',amount:12,precision:3},{type:'fire',amount:3}],phaseFamiliarResistance:phased.resistance}};
 const mitigated=applyCombatDamage(phased.state,incoming,phaseWitch.id,()=>20);
-assert.equal(mitigated.damage,2);
-assert.equal(mitigated.state[1].currentHp,18);
+// Player Core p408, Spring 2026 errata: broad resistance applies once per effect.
+assert.equal(mitigated.damage,5);
+assert.equal(mitigated.state[1].currentHp,15);
 assert.equal(mitigated.state[1].hasPrecisionImmunity,false);
 assert.deepEqual(mitigated.state[1].resistances,[]);
 const followup=applyCombatDamage(mitigated.state,{targetId:phaseFam.id,rawDamage:3,damageType:'fire'},phaseWitch.id,()=>20);
