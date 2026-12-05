@@ -3,6 +3,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import {expireChaliceTempHp} from './thaumaturgeActions';
+import { inexorableIronTempHp } from '../../earlyClassFeatures';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
@@ -241,6 +242,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
+        // Inexorable Iron: temporary HP at the start of each turn in Arcane Cascade.
+        if(c.id===nextActor.id){const iron=inexorableIronTempHp(c);if(iron>c.tempHp)c={...c,tempHp:iron};}
         return {...c,superstitionHealCooldown:endingUnitIds.has(c.id)?Math.max(0,(c.superstitionHealCooldown??0)-1):c.superstitionHealCooldown,conditions:ended&&c.rageSecondWind?applyRageFatigue(c.conditions):c.conditions,rageSecondWind:ended?false:c.rageSecondWind,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
     });

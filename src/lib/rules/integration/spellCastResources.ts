@@ -1,3 +1,4 @@
+import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
 import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
@@ -6,7 +7,7 @@ import {resolveCastVariant} from './spellCastVariants';
 
 export interface CastSelection {actorId:string;optionKey:string;rank:number}
 type Actor=CasterLike&{id:string};
-type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'>;
+type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=
  | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
@@ -43,6 +44,8 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const points=actor.focusPointsCurrent??0;
    if(!Number.isSafeInteger(points)||points<=0)return {ok:false,reason:'resource-mismatch'};
    resources.focusPointsCurrent=points-1;
+   // Casting a conflux spell recharges Spellstrike (actions:QDW9H8XLIjuW2fE4).
+   if(MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase()))resources.spellstrikeSpent=false;
  }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
    if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};

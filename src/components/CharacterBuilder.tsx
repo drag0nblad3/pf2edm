@@ -614,7 +614,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
-                    Subclass / Order / Racket / Eidolon
+                    {selectedClass.subclassLabel ?? 'Subclass / Order / Racket / Eidolon'}
                   </label>
                   <select
                     value={draft.subclassName}

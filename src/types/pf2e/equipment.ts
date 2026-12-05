@@ -47,4 +47,8 @@ export interface WeaponAttack {
   reload: number; // 0, 1, or 2
   loaded?: boolean;
   traits: string[];
+  /** Stance attack (e.g. a monk's tiger claw): usable only while in this stance. */
+  requiresStance?: string;
+  /** Persistent damage dealt on a critical hit that deals damage (Tiger Stance bleed). */
+  critPersistentDamage?: { formula: string; type: string };
 }

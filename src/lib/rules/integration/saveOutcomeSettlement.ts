@@ -18,6 +18,8 @@ export interface SaveOutcomeSettlementContext {
  fallbackDamageType:string;
  criticalDamage:boolean;
  magical:boolean;
+ /** The outcome comes from a spell (Arcane Cascade resistance). */
+ spell?:boolean;
  damageSource?:DamageSourceContext;
  /** Authoritative geometry for damage-triggered creature reactions. */
  tileMap?:Map<string,GridTile>;
@@ -33,7 +35,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const boneArmor=context.tileMap&&outcome.packets.some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,state,context.tileMap):undefined;
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
-   extra:{packets:outcome.packets,persistent:outcome.persistent,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
+   extra:{spell:context.spell,packets:outcome.packets,persistent:outcome.persistent,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll):{state:[...state],damage:0,hpDamage:0};
  return {...result,state:result.state.map(c=>c.id===context.targetId?applySpellOutcomeConditions(c,outcome.conditions):c)};
 }
