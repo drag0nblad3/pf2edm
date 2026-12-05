@@ -3,7 +3,7 @@ import type { ImportedFeat, CharacterSheet, CombatEncounterData } from '../src/t
 import type { RuleSource } from '../src/lib/rules/core/contracts';
 import { attachReviewedFeatSource, featSelectionKey, collectStampedFeatSources } from '../src/lib/rules/integration/persistedFeatSources';
 import { applyReviewedChoices, collectReviewedChoices, type ReviewedChoiceDecision } from '../src/lib/rules/integration/reviewedChoiceSelections';
-import { collectReviewedFeatGrants } from '../src/lib/rules/integration/reviewedFeatGrants';
+import { applyReviewedFeatGrantAcquisitions, collectReviewedFeatGrants } from '../src/lib/rules/integration/reviewedFeatGrants';
 import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantTarget, type ReviewedGrantEdge } from '../src/lib/rules/core/reviewedGrantInventory';
 import { createRecommendedDraft,buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { computePathbuilderUpdateMerge } from '../src/lib/pathbuilderParser';
@@ -77,3 +77,45 @@ const inputs=collectStampedFeatSources(selected,approved),choices=collectReviewe
 assert.equal(projectReviewedGrantInventory(selected.id,2,inputs.sources,choices.choices.map(c=>({...c,ownerId:'other'})),catalog).issues[0].code,'incomplete-grant-choices');
 assert.deepEqual(projectReviewedGrantInventory(selected.id,2,[...inputs.sources].reverse(),choices.choices,[...catalog].reverse()),result);
 console.log('Reviewed choice persistence and native grant ownership: actual sheet sync, encounter identity, shared paths, level gates, selection change, stale evidence, cycles and removal passed.');
+
+// The CI acquisition suite also runs the focused conditional and recursive
+// preselection cases. Keep independent assertions in their own bounded file.
+import './foundry-compat-acquisition.test';
+
+// An atomic acquisition transaction uses the actual native builder sheet
+// and exact reviewed selection keys. It must not publish unvalidated hints.
+const unlinked:CharacterSheet={...draft,feats:[a,b]};
+const original=JSON.stringify(unlinked);
+const missingChoice=applyReviewedFeatGrantAcquisitions(unlinked,approved,[],catalog);
+assert.equal(missingChoice.ok,false);
+assert.equal(JSON.stringify(unlinked),original);
+const invalidChoiceTx=applyReviewedFeatGrantAcquisitions(unlinked,approved,[badValue],catalog);
+assert.equal(invalidChoiceTx.ok,false);
+assert.equal(JSON.stringify(unlinked),original);
+const validTx=applyReviewedFeatGrantAcquisitions(unlinked,approved,[decision],catalog);
+assert.ok(validTx.ok);
+assert.deepEqual(validTx.inventory,result);
+assert.deepEqual(validTx.sheet.feats,selected.feats);
+assert.equal(JSON.stringify(unlinked),original);
+const savedTx=JSON.parse(JSON.stringify(validTx.sheet)) as CharacterSheet;
+assert.deepEqual(collectReviewedFeatGrants(savedTx,approved,[decision],catalog),validTx.inventory);
+const invalidRetrain=applyReviewedFeatGrantAcquisitions(validTx.sheet,approved,[badValue],catalog);
+assert.equal(invalidRetrain.ok,false);
+assert.equal(JSON.stringify(validTx.sheet),JSON.stringify(savedTx));
+const retrained=applyReviewedFeatGrantAcquisitions(validTx.sheet,approved,[switched],catalog);
+assert.ok(retrained.ok);
+assert.deepEqual(retrained.inventory,changed);
+const retrainedActor=initializeCombatants([retrained.sheet],encounter,[]).find(c=>c.side==='pc')!;
+assert.deepEqual(collectReviewedFeatGrants(retrainedActor,approved,[switched],catalog).grants.map(g=>g.acquisition.documentId),[ids.right,ids.shared]);
+// A removed native selection must not carry its approval or its descendants.
+const removed={...retrained.sheet,feats:[retrained.sheet.feats[1]]};
+assert.equal(applyReviewedFeatGrantAcquisitions(removed,approved,[],catalog).ok,false);
+const removedTx=applyReviewedFeatGrantAcquisitions(removed,[approved[1]],[],catalog);
+assert.ok(removedTx.ok);
+assert.equal(removedTx.inventory.grants.length,1);
+assert.equal(removedTx.inventory.grants[0].acquisition.documentId,ids.shared);
+assert.equal(removedTx.inventory.grants[0].paths.length,1);
+const staleCycle=applyReviewedFeatGrantAcquisitions(validTx.sheet,approved,[decision],cycleCatalog);
+assert.equal(staleCycle.ok,false);
+assert.equal(JSON.stringify(validTx.sheet),JSON.stringify(savedTx));
+console.log('Atomic reviewed grant acquisition and retraining: no partial hints or orphan grant paths');
