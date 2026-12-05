@@ -16,10 +16,28 @@ for(const source of ARCHIVE_ANCESTRIES){
  assert.equal(new Set(builder.heritages.map(h=>h.name)).size,builder.heritages.length);
  const picks=(['str','dex','con','int','wis','cha'] as const).filter(k=>!source.fixedBoosts.includes(k)).slice(0,source.freeBoosts);
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:source.name,heritageName:builder.heritages[0].name,ancestryFreeBoosts:picks,selectedFeats:[]});
- assert.equal(sheet.ancestry,source.name);assert.equal(sheet.size,source.size);assert.equal(sheet.heritage,builder.heritages[0].name);assert.ok(Number.isFinite(sheet.maxHp));assert.ok(sheet.languages.includes(source.languages[0]));
+ assert.deepEqual(sheet.ancestryTraits,source.traits);assert.ok(sheet.ancestryManualReview?.every(n=>!sheet.specials.includes(n)));assert.equal(sheet.ancestry,source.name);assert.equal(sheet.size,source.size);assert.equal(sheet.heritage,builder.heritages[0].name);assert.ok(Number.isFinite(sheet.maxHp));assert.ok(sheet.languages.includes(source.languages[0]));
 }
 assert.equal(archiveAncestry('Gnoll')?.name,'Kholo');assert.equal(defaultAncestrySize('Jotunborn'),'Large');assert.equal(defaultAncestrySize('Dragonet'),'Tiny');assert.equal(defaultAncestrySize('Kashrishi'),'Small');
 assert.ok(ancestryLanguagePlan('Tengu','',2).options.length>0);
 assert.equal(matchesAncestryFeat(['dragonblood'],'Tengu','Dragonblood'),true);
 assert.equal(matchesAncestryFeat(['elf'],'Tengu','Cavern Elf'),false);
 console.log('All archive ancestry base projections and builder probes passed');
+
+import {heritageNaturalWeapons} from '../src/lib/ancestryHeritageRules';
+import rows from '../src/data/characterBuilder/ancestryNaturalStrikes.json';
+const mods={str:1,dex:4,con:0,int:0,wis:0,cha:0};
+for(const row of rows){
+ const ancestry=row.ancestry??'Human',heritage=row.heritage??'';
+ const weapons=heritageNaturalWeapons(ancestry,heritage,1,mods,2,0,true);
+ const weapon=weapons.find(w=>w.id==='ancestry-heritage-'+row.id)!;
+ assert.ok(weapon,row.sourceId);assert.equal(weapon.damageDie,row.die);assert.equal(weapon.damageType,row.type);assert.equal(weapon.group,row.group);assert.equal(weapon.attackHands,0);assert.ok(weapon.traits.includes('unarmed'));
+ const ranged=!!('range' in row&&row.range);const finesse=row.traits.includes('finesse');
+ assert.equal(weapon.attackBonus,(ranged||finesse?4:1)+3);assert.equal(weapon.damageBonus,ranged?0:finesse?4:1);
+ if(row.ancestry)assert.ok(!heritageNaturalWeapons('Human',heritage,1,mods,2,0).some(w=>w.id===weapon.id));
+}
+assert.ok(!heritageNaturalWeapons('Nagaji','Sacred Nagaji',1,mods,2,0).some(w=>w.name==='Fangs'));
+assert.ok(heritageNaturalWeapons('Nagaji','Sacred Nagaji',1,mods,2,0).some(w=>w.name==='Tail'));
+assert.ok(!heritageNaturalWeapons('Anadi','',1,mods,2,0).some(w=>w.name==='Fangs'));
+assert.ok(!heritageNaturalWeapons('Human','Beastkin',1,mods,2,0).some(w=>w.name==='Jaws'));
+console.log('Reviewed ancestry natural Strike rules passed');

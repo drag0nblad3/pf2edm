@@ -1,3 +1,4 @@
+import { archiveAncestry } from '../data/characterBuilder/ancestryArchive';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import {
@@ -1168,6 +1169,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     lastUpdatedAt: new Date().toISOString(),
     name: cleanName,
     ancestry: anc.name,
+    ancestryTraits: [...(archiveAncestry(anc.name)?.traits??[])],
+    ancestryManualReview: [...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
     size: defaultAncestrySize(anc.name),
     heritage: heritage.name,
     background: bg.name,
@@ -1204,7 +1207,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     focusSpells,
     rituals: [],
     feats,
-    specials: [...specials,...(anc.manualReview??[]).map(n=>'Review: '+n),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
+    specials,
     languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...(order?['Wildsong']:[]),...dedications.languages])],
     equipment,
     consumables,

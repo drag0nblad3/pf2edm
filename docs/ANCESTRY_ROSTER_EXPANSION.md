@@ -1,0 +1,11 @@
+# Ancestry roster expansion
+
+Source: bundled Foundry ancestry, heritage and ancestry-feature archive. The native catalog now exposes 54 ancestry records and 357 heritage records (339 linked and 18 versatile); existing reviewed option labels and initial defaults are retained. Rarity is shown, but access approval and unusual heritage prerequisites are still adjudicated. Base HP, land Speed, default size, attributes, languages, vision and traits are structured data. Choice-dependent size, special movement, alternate forms, hydration, physiology, innate feature effects and heritage abilities are not automatically certified. Base traits are projected for native characters only; no name-only imported stat modifications.
+
+## Reviewed natural Strike projection
+
+26 source records: 18 heritage strikes (4 previously implemented, 14 additional) and 8 ancestry feature strikes. The compiler pins exact source IDs, validates rule shape, retains legacy IDs and rejects unsupported predicates. Nagaji Fangs are excluded for Sacred Nagaji. Conditional transformations, arbitrary choices, item alterations and extra sibling effects remain manual. Ranged poison spines use Dexterity, no Strength damage, and source range increment. Non-finesse attacks use Strength. Tests cover source pairing, stats, ownership and excluded predicates. The remaining source-linked mechanics are explicitly not whole-entry verified.
+
+## Regeneration and tests
+
+Run `bun scripts/build-ancestry-catalog.mjs` and `bun scripts/build-ancestry-natural-strikes.mjs` after a source refresh; both support `--check`. The ancestry workflow includes both checks and a builder probe for all 54 ancestries. No new full automation certification is claimed.
