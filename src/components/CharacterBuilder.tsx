@@ -40,7 +40,7 @@ import type { DedicationResult } from '../lib/archetypeDedications';
 import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
-import { auditClassFeatSlots } from '../lib/classFeatSlots';
+import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
 import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
@@ -155,6 +155,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
+  const order=druidOrder(draft.className,draft.subclassName);
+  const exploration=druidExploration(draft,slotAudit);
+  const druidCompanionKind=order?.companion??exploration?.order.companion;
+  const companionKind=druidCompanionKind??draft.companionKind;
+  const secondCompanion=order?.companion&&exploration?.order.companion&&order.companion!==exploration.order.companion;
   const maxExtraTrainedSkills = builderFreeSkillBudget(draft,liveMods.int);
   const bloodline = sorcererBloodline(selectedClass.name, draft.subclassName);
   const lockedSkills = useMemo(()=>builderLockedSkills(draft),[draft]);
@@ -228,6 +233,10 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const selectionIssue = (name: string) => {
     const hit = lookupCompendiumFeat(name);
     if (!hit) return null; // homebrew and unknown choices remain explicit manual choices
+    if(order&&draft.level<=3){
+      if(Object.values(DRUID_ORDERS).some(o=>canonicalFeatName(o.feat)===canonicalFeatName(name)))return 'Granted only through order membership';
+      if(canonicalFeatName(name)==='enhanced familiar'&&order.companion!=='familiar')return 'Requires a familiar';
+    }
     const eligibility = checkFeatEligibility(hit, builderCtx);
     return eligibility.status === 'blocked' ? eligibility.reasons.join('; ') : null;
   };
@@ -548,9 +557,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       setDraft((prev) => ({
                         ...prev,
                         subclassName: sub,
+                        druidExploredOrder: sub===prev.druidExploredOrder?undefined:prev.druidExploredOrder,
                         keyAbility:selectedClass.name==='Rogue'&&!rogueKeyAbilities(sub).includes(prev.keyAbility)?'dex':prev.keyAbility,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
-                        attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
+                        attachCompanion: selectedClass.name==='Druid' ? Boolean(druidOrder(selectedClass.name,sub)?.companion) : prev.attachCompanion,
+                        companionKind: druidOrder(selectedClass.name,sub)?.companion ?? prev.companionKind,
                         selectedCantrips: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 0, prev.level, pool.cantrips) : pool.cantrips.slice(0, 5) : prev.selectedCantrips,
                         selectedRank1Spells: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 1, prev.level, pool.rank1) : pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
                         ...(pool && nextBloodline ? { selectedRank2Spells: sorcererFreeChoices(nextBloodline, 2, prev.level, pool.rank2), sorcererSignatureChoices: {} } : {}),
@@ -580,6 +591,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <p className="text-xs text-[#B4BAC6]">
                 {selectedClass.roleSummary}
               </p>
+
+              {order && <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#B4BAC6]">Voice of Nature</label>
+                <select value={draft.druidVoiceOfNature ?? 'Animal Empathy'} onChange={e=>setDraft({...draft,druidVoiceOfNature:e.target.value as 'Animal Empathy'|'Plant Empathy'})} className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                  <option>Animal Empathy</option><option>Plant Empathy</option>
+                </select>
+                <p className="text-xs text-[#B4BAC6]">Order grants {order.feat}, trained {order.skill}, and {order.spells.join(', ')}.</p>
+              </div>}
 
               {/* Remastered Attribute Boost Matrix */}
               <div className="space-y-3 pt-2 border-t border-white/10">
@@ -822,7 +841,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <div className="pt-2 border-t border-white/10 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#E5B85C]">
-                    Class &amp; General Feats (All Automated in Combat)
+                    Class &amp; General Feats
                   </span>
                   <span className="text-[11px] text-[#9CA3AF] tabular-nums">
                     {draft.selectedFeats.length} selected + {selectedClass.autoFeats.length + 1} automatic
@@ -853,6 +872,15 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   })}
                 </div>
 
+                {order && draft.level>=2 && draft.level<=3 && draft.selectedFeats.some(n=>canonicalFeatName(n)==='order explorer') && <label className="block text-xs text-[#B4BAC6]">
+                  Order Explorer — choose another order
+                  <select value={draft.druidExploredOrder??''} onChange={e=>setDraft(prev=>({...prev,druidExploredOrder:e.target.value||undefined}))}
+                    className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                    <option value="">Choose an order</option>
+                    {Object.entries(DRUID_ORDERS).filter(([name])=>name!==draft.subclassName).map(([name,o])=><option key={name} value={name}>{name} — {o.feat}</option>)}
+                  </select>
+                  {exploration?<span className="block mt-1">Grants {exploration.order.feat} and order membership, not the initial skill or order spell.</span>:<span className="block mt-1 text-[#E5B85C]">A valid other order and available level-2 class feat slot are required.</span>}
+                </label>}
                 <div className="space-y-2 rounded-md border border-white/10 p-2">
                   <p className="text-xs text-[#B4BAC6]">General feat slots: {generalAudit.used} / {generalAudit.slots.length} assigned</p>
                   {generalAudit.slots.map(slot => (
@@ -1195,16 +1223,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={draft.attachCompanion}
+                    checked={order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion}
+                    disabled={Boolean(order&&draft.level<=3)}
                     onChange={(e) => setDraft({ ...draft, attachCompanion: e.target.checked })}
                   />
                   <span>Include Animal Companion, Summoner Eidolon, or Familiar</span>
                 </label>
 
-                {draft.attachCompanion && (
+                {(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     <select
-                      value={draft.companionKind}
+                      value={companionKind}
+                      disabled={Boolean(druidCompanionKind)}
                       onChange={(e) => {
                         const k = e.target.value as CompanionKind;
                         setDraft((prev) => ({
@@ -1225,10 +1255,10 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
-                    {draft.companionKind !== 'familiar' && (
+                    {(companionKind !== 'familiar'||secondCompanion) && (
                       <select
-                        value={draft.companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
-                        disabled={draft.companionKind === 'eidolon'}
+                        value={companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
+                        disabled={companionKind === 'eidolon'}
                         onChange={(e) => {
                           const sub = e.target.value;
                           const preset = ANIMAL_COMPANION_PRESETS.find((p) => p.subtype === sub);
@@ -1240,7 +1270,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         }}
                         className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                       >
-                        {(draft.companionKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS).map((p) => (
+                        {(companionKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS).map((p) => (
                           <option key={p.subtype} value={p.subtype}>{p.subtype}</option>
                         ))}
                       </select>
@@ -1254,12 +1284,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                     />
 
-                    {draft.companionKind === 'animal_companion' && (
+                    {secondCompanion&&<input type="text" value={draft.druidSecondCompanionName??''} onChange={e=>setDraft({...draft,druidSecondCompanionName:e.target.value})} placeholder="Second companion name" className="px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"/>}
+                    {(companionKind === 'animal_companion'||secondCompanion) && (
                       <div className="sm:col-span-3 flex flex-wrap gap-4 text-xs text-[#B4BAC6] pt-1">
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={draft.companionMature}
+                            checked={order&&draft.level<=3?false:draft.companionMature}
+                            disabled={Boolean(order&&draft.level<=3)}
                             onChange={(e) => setDraft({ ...draft, companionMature: e.target.checked })}
                           />
                           <span>Mature Companion (1 free Stride/Strike if not Commanded)</span>
