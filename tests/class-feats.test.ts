@@ -77,3 +77,28 @@ assert.ok(cleric.feats.some(f=>f.name==='Domain Initiate'));
 assert.ok(!cleric.feats.some(f=>f.name==='Shield Block'));
 assert.equal(isRepeatableFeat(feat(undefined,{d:'You can take this feat up to three times.'})),true);
 console.log('Class feat slot and fixed subclass grant regressions passed.');
+
+import { buildCastOptions } from '../src/lib/spellcasting';
+for(const [muse,grant] of [['Maestro Muse','Soothe'],['Enigma Muse','Sure Strike'],['Polymath Muse','Phantasmal Minion'],['Warrior Muse','Fear']] as const){
+  for(const level of [1,2,3]){
+    const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',level),subclassName:muse,selectedFeats:[],selectedRank1Spells:[grant,'Force Barrage','Fear','Soothe','Sure Strike','Phantom Pain'],selectedRank2Spells:['Noise Blast','Dispel Magic','Invisibility'],bardSignatureChoices:{1:grant,2:'Noise Blast'}});
+    const sc=pc.spellcasters[0];
+    assert.equal(sc.slotsMax[1],level===1?2:3);
+    assert.equal(sc.spells.filter(s=>s.rank===1).length,level===1?3:4);
+    assert.equal(sc.spells.filter(s=>s.name===grant).length,1);
+    assert.equal(pc.focusPointsMax,muse==='Maestro Muse'?2:1);
+    const options=buildCastOptions({...pc,focusPointsCurrent:0});
+    assert.equal(options.find(o=>o.spell.name==='Courageous Anthem')?.kind,'cantrip');
+    assert.equal(options.find(o=>o.spell.name==='Courageous Anthem')?.usable,true);
+    assert.equal(options.find(o=>o.spell.name==='Counter Performance')?.usable,false);
+    assert.equal(pc.focusSpells.some(s=>s.name==='Lingering Composition'),muse==='Maestro Muse');
+    assert.equal(pc.lores.some(l=>l.name==='Bardic Lore'),muse==='Enigma Muse');
+    assert.equal(sc.signatureSpells?.includes(grant)??false,level===3);
+    if(level===3){
+      assert.equal(sc.slotsMax[2],2);
+      assert.equal(sc.spells.filter(s=>s.rank===2).length,2);
+      assert.ok(options.find(o=>o.spell.name===grant)?.ranks.some(r=>r.rank===2));
+    }
+  }
+}
+console.log('Bard muse, composition resource and signature acquisition regressions passed.');
