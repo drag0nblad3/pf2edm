@@ -27,6 +27,30 @@ const links=new Map([
  ['RollOption',['before-roll']],['ActiveEffectLike',['derived-preparation']],
  ['ItemAlteration',['derived-preparation']],['GrantItem',['acquisition']],['ChoiceSet',['acquisition']]
 ]);
+// Field links are narrower than the family crosswalk. They describe candidate
+// mechanical consumers, not acceptance of a field combination or equivalence.
+const fieldLinks=new Map([
+ ['FlatModifier',{'type':['modifier.typed-stacking'],'value':['modifier.typed-stacking','effect.check-modifier'],'min':['effect.check-modifier'],'max':['effect.check-modifier'],'fromEquipment':['equipment.investment','effect.check-modifier']}],
+ ['AdjustModifier',{'mode':['modifier.typed-stacking'],'value':['modifier.typed-stacking'],'suppress':['modifier.typed-stacking']}],
+ ['AdjustDegreeOfSuccess',{'adjustment':['check.degree-adjustment'],'affects':['check.degree-adjustment']}],
+ ['RollTwice',{'keep':['check.fortune-misfortune']}],
+ ['SubstituteRoll',{'value':['check.roll'],'effectType':['check.fortune-misfortune']}],
+ ['DamageDice',{'diceNumber':['damage.weapon'],'dieSize':['damage.weapon'],'critical':['damage.critical'],'damageType':['damage.weapon'],'category':['damage.weapon']}],
+ ['Aura',{'radius':['effect.aura'],'effects':['effect.aura'],'effects.*.events':['effect.duration','effect.aura'],'effects.*.removeOnExit':['effect.aura']}],
+ ['TempHP',{'value':['damage.temporary-hp']}],
+ ['FastHealing',{'value':['vitality.healing']}],
+ ['LoseHitPoints',{'value':['vitality.damage']}],
+ ['SpecialResource',{'max':['resource.cost'],'renew':['resource.recovery']}],
+ ['Resistance',{'type':['damage.iwr'],'value':['damage.iwr']}],['Weakness',{'type':['damage.iwr'],'value':['damage.iwr']}],['Immunity',{'type':['damage.iwr']}],
+ ['BaseSpeed',{'selector':['movement.ground-plan'],'value':['movement.ground-plan']}],
+ ['Sense',{'selector':['sense.precise-imprecise'],'acuity':['sense.precise-imprecise'],'range':['sense.precise-imprecise']}]
+]);
+function fieldConcepts(key,path){
+ // Only map a specific path. A literal "*" object key must never alias the
+ // normalized array token; reject dotted or wildcard field names.
+ if(path.some(x=>x!==null&&(typeof x!=='string'||/[.*]/.test(x))))return [];
+ return fieldLinks.get(key)?.[path.map(x=>x===null?'*':x).join('.')]??[];
+}
 const common=new Set('key ignored slug label priority predicate requiresEquipped requiresInvestment spinoff'.split(' '));
 const fields=new Map([
  ['FlatModifier','selector type value ability min max force fromEquipment damageType damageCategory critical tags removeAfterRoll battleForm'],
@@ -40,6 +64,7 @@ const fields=new Map([
 ].map(([k,v])=>[k,new Set(v.split(' '))]));
 const presentation=new Map([['FlatModifier','hideIfDisabled'],['Aura','appearance'],['ChoiceSet','prompt']]);
 function disposition(key,path){
+ if(fieldConcepts(key,path).length)return 'mechanical-review';
  // A label can provide a default slug, so it is not presentation-only.
  if(presentation.get(key)===path[0])return 'presentation-review';
  return path.length===1&&(common.has(path[0])||fields.get(key)?.has(path[0]))?'mechanical-review':'unmapped';
@@ -75,6 +100,7 @@ export function buildCapabilityInventory(documents,occurrences,concepts=JSON.par
  const index=new Map();
  for(const c of concepts){if(index.has(c.id))throw Error('Duplicate master concept '+c.id);index.set(c.id,c);}
  for(const [,ids] of links)for(const id of ids.slice(1))if(!index.has(id))throw Error('Unknown master concept '+id);
+ for(const [,mapping] of fieldLinks)for(const ids of Object.values(mapping))for(const id of ids)if(!index.has(id))throw Error('Unknown field master concept '+id);
  const {docs,rootOf}=rootLookup(documents),families=new Map(),roots=new Map(),ids=new Set();
  for(const d of documents){
   const root=rootOf(d.id);
@@ -93,8 +119,9 @@ export function buildCapabilityInventory(documents,occurrences,concepts=JSON.par
   f.loweredReview+=Number(row.reviewOperation?.status==='lowered-review');
   const paths=pathsOf(row.raw);
   for(const p of paths){
-   const field=get(f.fields,JSON.stringify(p.path),()=>({path:p.path,disposition:disposition(row.key,p.path),occurrences:0,types:new Set()}));
-   field.occurrences++;for(const t of p.types)field.types.add(t);
+   const field=get(f.fields,JSON.stringify(p.path),()=>({path:p.path,disposition:disposition(row.key,p.path),occurrences:0,loweredReview:0,disabled:0,types:new Set()}));
+   field.occurrences++;field.loweredReview+=Number(row.reviewOperation?.status==='lowered-review');
+   field.disabled+=Number(row.stages.translation==='disabled');for(const t of p.types)field.types.add(t);
   }
   const shape={paths:paths.map(p=>p.path),mode:enumValue(row.raw?.mode,modes),phase:enumValue(row.raw?.phase,phases),stage:row.stages.translation,reviewStatus:row.reviewOperation?.status??null};
   get(f.combinations,JSON.stringify(shape),()=>({...shape,occurrences:0})).occurrences++;
@@ -111,7 +138,7 @@ export function buildCapabilityInventory(documents,occurrences,concepts=JSON.par
   return {key:f.key,occurrences:f.occurrences,disabled:f.disabled,malformed:f.malformed,loweredReview:f.loweredReview,roots:f.roots.size,lowRoots:f.lowRoots.size,
    phaseCandidate:phase,mappingStatus:refs.length?'partial-review':'unmapped',
    concepts:refs.map(id=>({id,stage:index.get(id).stage,implementation:index.get(id).implementation??null})),
-   fields:[...f.fields.entries()].sort(([a],[b])=>cmp(a,b)).map(([,p])=>({...p,types:[...p.types].sort(cmp)})),
+   fields:[...f.fields.entries()].sort(([a],[b])=>cmp(a,b)).map(([,p])=>({...p,types:[...p.types].sort(cmp),conceptCandidates:fieldConcepts(f.key,p.path).map(id=>({id,stage:index.get(id).stage}))})),
    combinations:[...f.combinations.entries()].sort(([a],[b])=>cmp(a,b)).map(([,c])=>c)};
  });
  return {schemaVersion:1,scope:'observed source census; no activation or prose certification',occurrences:ids.size,families:output,

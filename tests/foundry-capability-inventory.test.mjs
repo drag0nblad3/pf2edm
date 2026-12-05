@@ -193,3 +193,28 @@ test('flat modifier bounds and provenance are review-only',()=>{
  const row=r.occurrences[0],doc=r.documents.find(d=>d.id===row.sourceId);
  assert.equal(buildNativeHandoff(doc,row,revision,{sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,options:new Map()}).code,'modifier-fields');
 });
+
+test('secondary suboption predicates participate in conservative dependency cycles',()=>{
+ const r=compileArchive(fixture([
+  {key:'RollOption',option:'stance',toggleable:true,suboptions:[{label:'Guard',value:'guard',predicate:['ready']}]},
+  {key:'RollOption',option:'ready',predicate:['stance:guard']},
+  {...flat,predicate:['stance:guard']}
+ ]));
+ const graph=r.dependencyAnalysis;
+ const guard=graph.localOptionConsumers.find(c=>c.consumerId==='feats:owner/rule:1'&&c.option==='stance:guard');
+ assert.deepEqual(guard.producerIds,['feats:owner/rule:0']);
+ assert.ok(graph.localOptionCycles.some(c=>c.options.includes('stance:guard')&&c.options.includes('ready')));
+ const unknown=compileArchive(fixture([{key:'RollOption',option:'stance',toggleable:true,suboptions:{config:'unknown'}},{...flat,predicate:['stance:guard']}]));
+ assert.equal(unknown.dependencyAnalysis.localOptionConsumers.find(c=>c.option==='stance:guard').status,'external-context-required');
+});
+test('field concept candidates never alias unknown nested fields or certify a combination',()=>{
+ const r=compileArchive(fixture([{...flat,min:1,unknown:2},{...flat,ignored:true},{key:'Aura',radius:10,effects:[{uuid:grant.uuid,events:['enter']}]}]));
+ const fields=r.capabilityInventory.families.find(f=>f.key==='FlatModifier').fields;
+ const value=fields.find(f=>JSON.stringify(f.path)==='["value"]');
+ assert.deepEqual(value.conceptCandidates.map(c=>c.id),['modifier.typed-stacking','effect.check-modifier']);
+ assert.equal(value.occurrences,2);assert.equal(value.disabled,1);
+ assert.deepEqual(fields.find(f=>f.path[0]==='unknown').conceptCandidates,[]);
+ const events=r.capabilityInventory.families.find(f=>f.key==='Aura').fields.find(f=>JSON.stringify(f.path)==='["effects",null,"events"]');
+ assert.ok(events.conceptCandidates.some(c=>c.id==='effect.duration'));
+ assert.equal(r.summary.verified,0);
+});
