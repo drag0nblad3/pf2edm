@@ -194,3 +194,20 @@ test('scoped evidence cannot certify disabled, omitted or mismatched occurrences
   assert.throws(()=>run(bad.f,bad.e),/Scoped rule evidence/);
  }
 });
+
+
+test('non-ranked blocked route is visible without fabricating a spell rank',()=>{
+ const f=fixture(),id='feat:f';
+ f.archive.docs=new Map(f.archive.docs);
+ f.archive.docs.set(id,{...f.archive.docs.get(id),file:'feat.json'});
+ const base={id,scope:'longbow-strike',test:'strike.test.ts',sourceFile:'feat.json'};
+ const blocked={...base,reason:'unsupported-trait-spelling'};
+ const e={...ledger([full(id)],[full(id+'/rule:0')]),blockedScopes:[blocked]};
+ const r=run(f,e);
+ assert.equal(byId(r,id).stage,'compiled');
+ assert.deepEqual(r.scopedEvidence.blockedScopes,[blocked]);
+ assert.ok(byId(r,id).technicalBlockers.includes('route:unsupported-trait-spelling'));
+ assert.throws(()=>run(f,{...e,scopedChecks:[base]}),/Conflicting scope evidence/);
+ assert.throws(()=>run(f,{...e,scopedChecks:[{...base,variants:[1]}]}),/Conflicting scope evidence/);
+ assert.throws(()=>run(f,{...e,blockedScopes:[{...blocked,variants:[]}]}),/Invalid blocked scope/);
+});

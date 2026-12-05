@@ -383,7 +383,7 @@ for(const s of spells.records){
 // independently exercised.
 let castContexts=0,blockedCastRanks=0;
 const multiTargetRanks:{id:string;rank:number}[]=[];
-const blockedScopes:{id:string;scope:string;test:string;sourceFile:string;reason:string;variants:number[]}[]=[];
+const blockedScopes:{id:string;scope:string;test:string;sourceFile:string;reason:string;variants?:number[]}[]=[];
 // Cantrips are outside the ranked atomic direct-save route by design (reviewedAtomicDirectSaveSource
 // rejects isCantrip); their save tables are covered by tests/rules-published-spell-outcomes.test.ts.
 for(const record of spells.records.filter(s=>!s.area&&!s.focus&&s.baseRank>0)){
@@ -480,6 +480,18 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus&&s.baseRank>0)){
 for(const id of new Set(multiTargetRanks.map(x=>x.id))){const r=spells.records.find(x=>x.id===id)!;scopedChecks.push({id,scope:'published-multi-target-save-outcome-only',test:'tests/rules-published-spell-outcomes.test.ts',sourceFile:r.file,variants:multiTargetRanks.filter(x=>x.id===id).map(x=>x.rank)});}
 console.log('Published direct-save spell transaction evidence: '+castContexts+' completed rank/degree cases; '+blockedCastRanks+' rank routes rejected by production guard.');
 
+// Independent real-builder journeys only export after every assertion passes.
+// Keep scope distinct from the synthetic caster/outcome fixtures above.
+const {publishedPreparedSpellChecks}=await import('./integration-published-prepared-spells');
+const {publishedStrikeChecks,publishedStrikeBlockers}=await import('./integration-published-strikes');
+for(const check of [...publishedPreparedSpellChecks,...publishedStrikeChecks]){
+ assert.equal(archive.docs.get(check.id)?.file,check.sourceFile);
+ scopedChecks.push(check);
+}
+for(const blocker of publishedStrikeBlockers){
+ assert.equal(archive.docs.get(blocker.id)?.file,blocker.sourceFile);
+ blockedScopes.push(blocker);
+}
 const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim(),'','Evidence requires clean tracked sources');
 const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],blockedScopes,observations:[...(ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[]),...(monsterCheckpointGaps.length?[{code:'monster-checkpoint-foreign-source-id',scope:'monster-effect-save-resolution',ruleIds:monsterCheckpointGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Foreign embedded monster ability source survives native checkpoint decode and contributes to a rolled save.'}]:[]),...(wornSaveOwnershipGaps.size?[{code:'worn-copied-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornSaveOwnershipGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied persisted worn save source ID is accepted on a combatant without the corresponding equipped item.'}]:[]),...(wornCheckpointGaps.size?[{code:'worn-checkpoint-unowned-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornCheckpointGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Unowned worn item projection survives native checkpoint decode and contributes to a rolled save.'}]:[])],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};

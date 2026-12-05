@@ -167,3 +167,10 @@ for(const level of [1,2]){
 assert.equal(count,24);
 assert.equal(expiryChecks,18);
 console.log('Independent published prepared spell journeys: '+count+' native rank/level/degree transactions; '+expiryChecks+' application expiration journeys; no whole-entry certification.');
+
+
+export const publishedPreparedSpellChecks=cases.map(c=>({
+ id:c.id,sourceFile:source.find(r=>r.id===c.id)!.file,
+ scope:'native-builder-prepared-spell-cast-and-turn-expiration',variants:[c.rank],
+ test:'tests/integration-published-prepared-spells.ts'
+}));

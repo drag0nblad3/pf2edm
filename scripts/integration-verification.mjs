@@ -191,11 +191,11 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
  const blockedScopes=[],blockedKeys=new Set();
  for(const x of evidence?.blockedScopes??[]){
   const n=node(x.id),meta=n.meta,key=JSON.stringify([x.id,x.scope]);
-  if(!nonempty(x.scope)||!nonempty(x.test)||!nonempty(x.reason)||!nonempty(x.sourceFile)||x.sourceFile!==meta.file||blockedKeys.has(key)||!Array.isArray(x.variants)||!x.variants.length||new Set(x.variants).size!==x.variants.length||x.variants.some(v=>!Number.isInteger(v)||v<0||v>10))throw Error('Invalid blocked scope: '+x.id);
+  if(!nonempty(x.scope)||!nonempty(x.test)||!nonempty(x.reason)||!nonempty(x.sourceFile)||x.sourceFile!==meta.file||blockedKeys.has(key)||(x.variants!==undefined&&(!Array.isArray(x.variants)||!x.variants.length||new Set(x.variants).size!==x.variants.length||x.variants.some(v=>!Number.isInteger(v)||v<0||v>10))))throw Error('Invalid blocked scope: '+x.id);
   const passed=scopedChecks.find(s=>s.id===x.id&&s.scope===x.scope);
-  if(passed&&(!passed.variants||x.variants.some(v=>passed.variants.includes(v))))throw Error('Conflicting scope evidence: '+x.id);
+  if(passed&&(!x.variants||!passed.variants||x.variants.some(v=>passed.variants.includes(v))))throw Error('Conflicting scope evidence: '+x.id);
   blockedKeys.add(key);
-  blockedScopes.push({id:x.id,scope:x.scope,test:x.test,reason:x.reason,sourceFile:x.sourceFile,variants:[...x.variants].sort((a,b)=>a-b)});
+  blockedScopes.push({id:x.id,scope:x.scope,test:x.test,reason:x.reason,sourceFile:x.sourceFile,...(x.variants?{variants:[...x.variants].sort((a,b)=>a-b)}:{})});
   n.gaps.add('route:'+x.reason);n.rank=Math.min(n.rank,1);addFinding('blocked-runtime-scope',x.id,x.reason);
  }
  const observationKeys=new Set(),observedRules=new Set();
