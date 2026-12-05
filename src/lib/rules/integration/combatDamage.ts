@@ -9,13 +9,14 @@ import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
+import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;strikeDamage?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -192,6 +193,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  if(source&&isCrit&&extra?.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
  }
+ if(source&&extra?.strikeDamage===true&&dmg>0)updatedList=extendMartialPerformance(updatedList,source.id,targetId,dmg);
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
  // Require a definite positive bludgeoning remainder even under the worst

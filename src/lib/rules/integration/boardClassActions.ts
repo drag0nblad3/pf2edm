@@ -63,7 +63,7 @@ interface BoardClassContext {
   encounter: CombatEncounterData;
   lightSources: MapLightSource[];
   darknessZones: DarknessZone[];
-  applyDamageToCombatant: (id: string, damage: number, type: string, crit?: boolean, source?: string, extra?: {magical?:boolean;attackerId?:string;criticalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];physicalAttack?:boolean}) => number;
+  applyDamageToCombatant: (id: string, damage: number, type: string, crit?: boolean, source?: string, extra?: {magical?:boolean;attackerId?:string;criticalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];physicalAttack?:boolean;strikeDamage?:boolean}) => number;
   pushLog: PushLog;
   setRageChoice: (choice: RageChoice | null) => void;
   pendingHeroReroll: PendingHeroReroll | null;
@@ -255,7 +255,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(!first)return false;
       const secondActor={...activeCombatant,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
       executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
-      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,criticalAttack:allCrit});}
+      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,strikeDamage:true,criticalAttack:allCrit});}
       if(label!=='Double Slice')markFlourish();
       return true;
     };

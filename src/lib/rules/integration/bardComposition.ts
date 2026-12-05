@@ -1,5 +1,6 @@
 import type { Combatant, ConditionInstance, SpellEntry } from '../../../types/pf2e';
 import { evaluateDegreeOfSuccess, getLevelDC } from '../../pf2eRules';
+import { ownsBardFeat } from './bardFeatures';
 
 /** Composition source identity is the caster, never the recipient or spell name.
  * Keep separate instances from two bards so expiration of one cannot erase the
@@ -28,4 +29,16 @@ export function lingeringCompositionOutcome(natural:number,modifier:number,level
 export function supportsLingeringComposition(spell:SpellEntry):boolean {
   return spell.isCantrip===true&&isBardComposition(spell)&&!spell.manualOnly&&
     (spell.conditionApplied?.name==='Courageous'||spell.conditionApplied?.name==='Song of Strength')&&spell.conditionApplied.durationRounds===1;
+}
+
+/** Called only by actual Strike damage settlement, after immunity, resistance
+ * and hardness. Temporary HP absorption still counts as damage. */
+export function extendMartialPerformance(units:Combatant[],sourceId:string,targetId:string,damage:number):Combatant[]{
+ const source=units.find(c=>c.id===sourceId),target=units.find(c=>c.id===targetId);
+ if(!source||!target||source.side!=='pc'||target.side!=='enemy'||!(damage>0)||!ownsBardFeat(source,'Martial Performance'))return units;
+ const eligible=(c:ConditionInstance)=>managed(c,sourceId)&&c.expiresOnId===sourceId&&c.expiresAt==='start'&&
+  Number.isSafeInteger(c.durationRounds)&&(c.durationRounds??0)>0;
+ const effects=units.flatMap(c=>c.conditions.filter(eligible));
+ if(!effects.length||effects.some(c=>c.compositionExtended))return units;
+ return units.map(c=>c.conditions.some(eligible)?{...c,conditions:c.conditions.map(k=>eligible(k)?{...k,durationRounds:k.durationRounds!+1,compositionExtended:true as const}:k)}:c);
 }

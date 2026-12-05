@@ -1314,7 +1314,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           },
           680
         );
-        applyDamageToCombatant(target.id, halfDmg, weapon.damageType, false, attacker.name,{precision:halfDmg});
+        applyDamageToCombatant(target.id, halfDmg, weapon.damageType, false, attacker.name,{precision:halfDmg,attackerId:attacker.id,strikeDamage:true});
         showResultBanner({
           actorName: attacker.name,
           actionName: options.labelOverride ?? weapon.name,
@@ -1509,6 +1509,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       persistent: persistentOnHit,
       attackerId: attacker.id,
       physicalAttack:true,
+      strikeDamage:true,
       criticalAttack:isCrit,
       nonlethal,
       damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),

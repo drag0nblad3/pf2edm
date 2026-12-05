@@ -168,3 +168,19 @@ assert.equal(getRecallSkillOptions({...bardActor,feats:[]},recallTarget).some(o=
 const versatileCtx={...ctx,className:'Bard',owned:new Set(['versatile performance']),skills:{performance:4 as const,intimidation:0 as const}};
 assert.equal(checkFeatEligibility(feat('expert in Intimidation',{c:'skill',t:['skill']}),versatileCtx).status,'ok');
 assert.equal(checkFeatEligibility(feat('expert in Intimidation',{c:'class',t:['bard']}),versatileCtx).status,'blocked');
+
+import { extendMartialPerformance } from '../src/lib/rules/integration/bardComposition';
+const warriorActor={...ally,id:'warrior',side:'pc',level:2,className:'Bard',feats:warrior.feats,conditions:applyBardCompositionCondition([],'warrior',{name:'Courageous',durationRounds:1})} as Combatant;
+const warriorAlly={...ally,id:'warrior-ally',side:'pc',conditions:applyBardCompositionCondition(allied,'warrior',{name:'Courageous',durationRounds:1})} as Combatant;
+const foe={...ally,id:'enemy',side:'enemy',conditions:[]} as Combatant;
+const formation=[warriorActor,warriorAlly,foe];
+assert.equal(extendMartialPerformance(formation,'warrior','enemy',0),formation);
+assert.equal(extendMartialPerformance(formation,'warrior','warrior-ally',4),formation);
+const extended=extendMartialPerformance(formation,'warrior','enemy',4);
+assert.equal(extended[0].conditions[0].durationRounds,2);
+assert.equal(extended[1].conditions.find(c=>c.sourceId==='warrior')?.durationRounds,2);
+assert.equal(extended[1].conditions.find(c=>c.sourceId==='bard-b')?.durationRounds,1);
+assert.equal(extendMartialPerformance(extended,'warrior','enemy',4),extended);
+const recast=extended.map(c=>c.id==='warrior'?{...c,conditions:applyBardCompositionCondition(c.conditions,'warrior',{name:'Song of Strength',durationRounds:1})}:c);
+const cleanRecast=clearBardComposition(recast,'warrior').map(c=>c.id==='warrior'?{...c,conditions:applyBardCompositionCondition(c.conditions,'warrior',{name:'Song of Strength',durationRounds:1})}:c);
+assert.equal(extendMartialPerformance(cleanRecast,'warrior','enemy',4)[0].conditions[0].durationRounds,2);
