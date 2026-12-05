@@ -1,5 +1,18 @@
 import type { ClassOption } from './types';
 
+// Dark Archive Remastered: classes:Inq4gH3P5PYjSQbD. Psi execution is manual until native amp/passive rules are bound.
+export const PSYCHIC_MINDS = {
+  'The Distant Grasp': { psi: ['Telekinetic Hand', 'Telekinetic Projectile', 'Telekinetic Rend'], ranked: ['Kinetic Ram', 'Telekinetic Maneuver'] },
+  'The Infinite Eye': { psi: ['Detect Magic', 'Guidance', 'Glimpse Weakness'], ranked: ['Sure Strike', 'Augury'] },
+  'The Oscillating Wave': { psi: ['Frostbite', 'Ignition', 'Thermal Stasis'], ranked: ['Breathe Fire', 'Blazing Bolt'] },
+  'The Silent Whisper': { psi: ['Daze', 'Message', 'Forbidden Thought'], ranked: ['Mindlink', 'Stupefy'] },
+  'The Tangible Dream': { psi: ['Figment', 'Shield', 'Imaginary Weapon'], ranked: ['Dizzying Colors', 'Invisibility'] },
+  'The Unbound Step': { psi: ['Phase Bolt', 'Warp Step', 'Distortion Lens'], ranked: ['Thoughtful Gift', 'Enlarge'] },
+} as const;
+export function psychicMind(name: string) {
+  return Object.hasOwn(PSYCHIC_MINDS, name) ? PSYCHIC_MINDS[name as keyof typeof PSYCHIC_MINDS] : undefined;
+}
+
 export const BUILDER_CLASSES: ClassOption[] = [
   {
     name: 'Fighter',
@@ -353,6 +366,27 @@ export const BUILDER_CLASSES: ClassOption[] = [
     defaultCompanionKind: 'familiar',
     portraitColor: '#786BA8',
     roleSummary: 'Patron-bound prepared caster accompanied by a magical Familiar minion.',
+  },
+  {
+    name: 'Psychic',
+    hpPerLevel: 6,
+    keyAbilities: ['int', 'cha'],
+    subclasses: Object.keys(PSYCHIC_MINDS),
+    perceptionRank: 2,
+    saves: { fortitude: 2, reflex: 2, will: 4 },
+    weaponProfLvl1: 2,
+    armorProfLvl1: 2,
+    baseTrainedSkills: 3,
+    autoSkills: ['occultism'],
+    tradition: 'occult',
+    castingType: 'spontaneous',
+    autoFeats: ['Psychic Spellcasting', 'Spell Repertoire', 'Psi Cantrips and Amps', 'Unleash Psyche', 'Subconscious Mind', 'Conscious Mind'],
+    recommendedFeats: ['Cantrip Expansion', 'Toughness'],
+    defaultWeaponId: 'staff',
+    defaultArmorId: 'explorers_clothing',
+    defaultShieldId: 'none',
+    portraitColor: '#9974C0',
+    roleSummary: 'Occult spontaneous caster with two Focus Points for psi amps. Psychic-specific effects currently require manual adjudication.',
   },
   {
     name: 'Kineticist',

@@ -532,8 +532,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         subclassName: sub,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
                         attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
-                        selectedCantrips: pool ? pool.cantrips.slice(0, 5) : prev.selectedCantrips,
-                        selectedRank1Spells: pool ? pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
+                        selectedCantrips: pool ? pool.cantrips.slice(0, selectedClass.name==='Psychic'?3:5) : prev.selectedCantrips,
+                        selectedRank1Spells: pool ? pool.rank1.slice(0, selectedClass.name==='Psychic'?Math.min(prev.level,2):selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -1037,7 +1037,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const selected = draft[row.field] ?? [];
-                    const pickMax=row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):row.max;
+                    const psychic=selectedClass.name==='Psychic';
+                    const pickMax=row.rank===0?(psychic?3:row.max)+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):psychic?(livePreview.spellcasters[0]?.slotsMax[row.rank]??0):row.max;
                     const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected]));
                     return (
                       <div key={row.rank} className="space-y-1.5">
