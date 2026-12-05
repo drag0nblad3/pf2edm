@@ -34,11 +34,13 @@ export function planSustainHymn(state:Combatant[],sourceId:string,turnOwnerId:st
  if(!debit||!hymnSustainTarget(state,sourceId))return null;
  return sustainHymn(applyCombatActionDebit(state,debit),sourceId);
 }
-/** After normal duration ticks, apply the largest fast healing value. */
-export function startHymnTurn(state:Combatant[],startingIds:readonly string[]):Combatant[]{
+/** Duration and temporary-HP boundaries still occur in an incapacitated
+ * caster's initiative slot. A missing source, unlike an inactive source,
+ * has no further encounter clock. */
+export function expireHymnTurnGrants(state:Combatant[],startingIds:readonly string[]):Combatant[]{
  const ids=new Set(startingIds);
- const activeSources=new Set(state.filter(c=>!c.defeated).map(c=>c.id));
- let next=state.map(c=>{
+ const activeSources=new Set(state.map(c=>c.id));
+ return state.map(c=>{
    const expiredTemp=c.hymnTempHpSourceId&&(ids.has(c.hymnTempHpSourceId)||!activeSources.has(c.hymnTempHpSourceId));
    const conditions=c.conditions.flatMap(k=>{
      if(!hymn(k))return [k];
@@ -47,6 +49,11 @@ export function startHymnTurn(state:Combatant[],startingIds:readonly string[]):C
    });
    return {...(expiredTemp?{...expireCombatTemporaryHp(c,'hymn:'+c.hymnTempHpSourceId),hymnTempHpSourceId:undefined}:c),conditions};
  });
+}
+/** After normal duration ticks, apply the largest fast healing value. */
+export function startHymnTurn(state:Combatant[],startingIds:readonly string[]):Combatant[]{
+ const ids=new Set(startingIds);
+ let next=expireHymnTurnGrants(state,startingIds);
  for(const id of ids){
    const recipient=next.find(c=>c.id===id&&validTarget(c));
    if(!recipient)continue;
