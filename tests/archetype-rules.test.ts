@@ -24,4 +24,16 @@ assert.equal(checkFeatEligibility(fixture,{...context(2),attributes:{int:2,dex:2
 const native={...createRecommendedDraft('Fighter',2),selectedFeats:[],freeArchetypeFeats:['Fighter Dedication']};
 assert.equal(auditDraftArchetypes(native).blocked.length,1);
 assert.ok(!buildCharacterSheetFromDraft(native).feats.some(f=>f.name==='Fighter Dedication'));
+const magus=lookupCompendiumFeat('Magus Dedication')!;
+assert.equal(checkFeatEligibility(magus,{...context(2),attributes:{str:2,dex:0,int:2}}).status,'ok');
+assert.equal(checkFeatEligibility(magus,{...context(2),attributes:{str:0,dex:2,int:2}}).status,'ok');
+assert.equal(checkFeatEligibility(magus,{...context(2),attributes:{str:1,dex:1,int:2}}).status,'blocked');
+assert.equal(checkFeatEligibility(magus,{...context(2),attributes:{str:2,dex:2,int:1}}).status,'blocked');
+const marshal=lookupCompendiumFeat('Marshal Dedication')!;
+assert.equal(checkFeatEligibility(marshal,{...context(2),weaponRanks:{martial:2},skills:{diplomacy:2}}).status,'ok');
+assert.equal(checkFeatEligibility(marshal,{...context(2),weaponRanks:{martial:2},skills:{intimidation:2}}).status,'ok');
+assert.equal(checkFeatEligibility(marshal,{...context(2),weaponRanks:{martial:0},skills:{intimidation:2}}).status,'blocked');
+assert.equal(checkFeatEligibility(marshal,{...context(2),weaponRanks:{martial:2},skills:{}}).status,'blocked');
+assert.equal(checkFeatEligibility({...fixture,pre:'trained in unarmed attacks'},{...context(2),weaponRanks:{unarmed:2}}).status,'ok');
+assert.equal(checkFeatEligibility({...fixture,pre:'trained in unarmed attacks'},{...context(2),weaponRanks:{unarmed:0}}).status,'blocked');
 console.log('Archetype native acquisition regressions passed.');
