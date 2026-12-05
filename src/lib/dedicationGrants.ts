@@ -8,15 +8,15 @@ import { ALL_SKILLS } from './pf2eRules';
 type SkillRanks = Partial<Record<SkillKey, ProficiencyRank>>;
 type ArmorCategory = ArmorCatalogItem['category'];
 type ArmorRanks = Record<ArmorCategory, ProficiencyRank>;
-type SkillGrant = { kind:'expert'|'trainOrExpert'|'train'|'chooseTrain'|'chooseImprove'; skills:SkillKey[] };
-type DedicationProfile = {book:1|2; skills?:SkillGrant[]; feats?:string[]; armor?:'light'|'lightMedium'; weapon?:'martial'|'unarmed'|'archer'|'mauler'; notes?:string};
+type SkillGrant = { kind:'expert'|'trainOrExpert'|'train'|'trainFixed'|'chooseTrain'|'chooseImprove'|'chooseTrainOrExpert'; skills:SkillKey[] };
+type DedicationProfile = {book:1|2|string; skills?:SkillGrant[]; feats?:string[]; armor?:'light'|'lightMedium'; weapon?:'martial'|'unarmed'|'archer'|'mauler'; notes?:string};
 const expert=(...skills:SkillKey[]):SkillGrant=>({kind:'expert',skills});
 const train=(...skills:SkillKey[]):SkillGrant=>({kind:'train',skills});
 const improve=(...skills:SkillKey[]):SkillGrant=>({kind:'trainOrExpert',skills});
 const choose=(...skills:SkillKey[]):SkillGrant=>({kind:'chooseTrain',skills});
 const chooseImprove=(...skills:SkillKey[]):SkillGrant=>({kind:'chooseImprove',skills});
 
-/** Reviewed native projections from the bundled remastered Player Core entries.
+/** Reviewed native projections from the bundled remastered source entries.
  * A profile deliberately covers only the listed grant, not the whole feat. */
 export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Acrobat Dedication':{book:2,skills:[expert('acrobatics')],notes:'Critical Tumble Through terrain exception not automated.'},
@@ -47,11 +47,22 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Sentinel Dedication':{book:2,armor:'lightMedium',notes:'Armor proficiency progression beyond level 3 not certified.'},
   'Wizard Dedication':{book:1,skills:[train('arcana')],notes:'Spellbook, cantrip preparation and school choice pending.'},
   'Wrestler Dedication':{book:2,skills:[expert('athletics')],feats:['Titan Wrestler'],notes:'Nonlethal exception and Fortitude DC bonus pending.'},
+  'Captivator Dedication':{book:'Pathfinder Impossible Magic',skills:[chooseImprove('deception','diplomacy')],notes:'Innate occult cantrips pending.'},
+  'Guardian Dedication':{book:'Pathfinder Battlecry!',skills:[train('athletics')],armor:'lightMedium',notes:'Separate class DC and higher-level armor progression pending.'},
+  'Guerrilla Dedication':{book:'Pathfinder Battlecry!',skills:[{kind:'chooseTrainOrExpert',skills:['deception','thievery']}],notes:'Favored location and automatic Sneak pending.'},
+  'Hedge Mage Dedication':{book:'Pathfinder Impossible Magic',skills:[chooseImprove('arcana','nature','occultism','religion')],notes:'Keepsake and spellcasting benefits pending.'},
+  'Kineticist Dedication':{book:'Pathfinder Rage of Elements',skills:[train('nature')],notes:'Impulse statistics, aura and Elemental Blast pending.'},
+  'Marine Marauder Dedication':{book:'Pathfinder Lost Omens High Seas',feats:['Underwater Marauder'],notes:'Swim degree upgrade and net rules pending.'},
+  'Necromancer Dedication':{book:'Pathfinder Impossible Magic',skills:[train('occultism')],notes:'Dirge, cantrip preparation, thralls and class-specific actions pending.'},
+  'Psychic Dedication':{book:'Pathfinder Dark Archive (Remastered)',skills:[train('occultism')],notes:'Conscious mind, psi cantrip, amp and focus resources pending.'},
+  'Runesmith Dedication':{book:'Pathfinder Impossible Magic',skills:[{kind:'trainFixed',skills:['crafting']}],notes:'Class DC, rune repertoire and etching pending.'},
+  'Thaumaturge Dedication':{book:'Pathfinder Dark Archive (Remastered)',skills:[choose('arcana','nature','occultism','religion')],notes:'Class DC, implement, esoterica and Glimpse Vulnerability pending.'},
+  'Wandering Chef Dedication':{book:'Pathfinder Lost Omens Tian Xia Character Guide',skills:[train('crafting')],notes:'Alchemical foods, vials and Subsist substitution pending.'},
 };
 export function dedicationProfile(name:string):DedicationProfile|undefined {
   const hit=lookupCompendiumFeat(name), profile=hit&&DEDICATION_GRANTS[hit.n];
   if(!hit||!profile||hit.n!==name||hit.l!==2||!hit.rm||hit.ra||
-    hit.src!==(profile.book===1?'Pathfinder Player Core':'Pathfinder Player Core 2')||!hit.t.includes('archetype'))return;
+    hit.src!==(profile.book===1?'Pathfinder Player Core':profile.book===2?'Pathfinder Player Core 2':profile.book)||!hit.t.includes('archetype'))return;
   return profile;
 }
 
@@ -77,19 +88,25 @@ export function projectDedicationGrants(picks:readonly ArchetypePick[], base:Ski
       choices.push({id,name,options,selected,label});
       if(selected)set(selected,rank(selected));
     };
-    const available=()=>allSkillKeys.filter(sk=>!skills[sk]);
+    // Reserve every mandatory fixed skill before offering replacement choices.
+    // Otherwise a replacement could consume a later fixed grant and move the choice.
+    const reserved=new Set((profile.skills??[]).filter(g=>['train','trainFixed','expert','trainOrExpert'].includes(g.kind)).flatMap(g=>g.skills));
+    const available=()=>allSkillKeys.filter(sk=>!skills[sk]&&!reserved.has(sk));
     for(const [i,grant] of (profile.skills??[]).entries()){
       const id=canonicalFeatName(name)+':'+i;
-      if(grant.kind==='expert'||grant.kind==='trainOrExpert'||grant.kind==='train'){
+      if(grant.kind==='expert'||grant.kind==='trainOrExpert'||grant.kind==='train'||grant.kind==='trainFixed'){
         for(const sk of grant.skills){
           if(grant.kind==='expert')set(sk,name==='Acrobat Dedication'?(level>=15?8:level>=7?6:4):4);
           else if(grant.kind==='trainOrExpert')set(sk,(skills[sk]??0)>=2?4:2);
-          else if(!skills[sk])set(sk,2);
+          else if(grant.kind==='trainFixed'||!skills[sk])set(sk,2);
           else chooseSkill(id+':'+sk,available(),'Replacement for '+sk,()=>2);
         }
       }else if(grant.kind==='chooseTrain'){
         const preferred=grant.skills.filter(sk=>!skills[sk]);
         chooseSkill(id,preferred.length?preferred:available(),'Choose a trained skill',()=>2);
+      }else if(grant.kind==='chooseTrainOrExpert'){
+        const untrained=grant.skills.filter(sk=>!skills[sk]);
+        chooseSkill(id,untrained.length?untrained:grant.skills,'Choose a skill to train or improve',()=>untrained.length?2:4);
       }else{
         chooseSkill(id,grant.skills,'Choose a skill to train or improve',sk=>(skills[sk]??0)>=2?4:2);
       }
