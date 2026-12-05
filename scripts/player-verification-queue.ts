@@ -7,7 +7,7 @@ import {probe} from './player-verification-probes';
 import type {Row} from './player-automation-summary';
 const output=process.argv[2]??'/tmp/player-report';
 const mode=process.argv[3]==='schedule'?'schedule':'push';
-const limit=Number(process.env.PLAYER_VERIFICATION_BATCH??128);
+const limit=Number(process.env.PLAYER_VERIFICATION_BATCH??64);
 const day=new Date().toISOString().slice(0,10);
 const statePath='docs/player-verification-state.json';
 const read=(p:string)=>readFileSync(p,'utf8');
