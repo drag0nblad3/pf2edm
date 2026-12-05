@@ -63,3 +63,47 @@ assert.equal(projectHeritageDiehard({id:'s',ancestry:'Human',heritage:'Sturdy Sk
 const horns=heritageNaturalWeapons('Minotaur','Littlehorn Minotaur',1,mods,2,0).find(w=>w.name==='Horns')!;
 assert.equal(horns.damageDie,6);assert.ok(horns.traits.includes('agile'));
 console.log('Structured heritage passive projections passed');
+
+import {heritageSaveModifiers,heritageSaveDegree,ancestryFallingDamage,heritageAthleticsModifiers,heritageAthleticsDegree,heritageInnateCaster,resolveHeritageMagic} from '../src/lib/ancestryHeritageRules';
+const actor=(playerAncestry:string,playerHeritage:string)=>({side:'pc' as const,sourceCharacterId:'reviewed-owner',playerAncestry,playerHeritage,hasCatFall:false,skillRanks:{}});
+for(const [a,h,traits,value] of [
+ ['Tripkee','Thickskin Tripkee',['poison'],1],
+ ['Nagaji','Venomshield Nagaji',['poison'],1],
+ ['Nymph','Dryad Nymph',['disease'],1],
+ ['Ratfolk','Sewer Rat',['disease'],1],
+ ['Fleshwarp','Created Fleshwarp',['disease'],2],
+ ['Vanara','Wajaghand Vanara',['emotion'],1],
+ ['Tanuki','Even-Tempered Tanuki',['emotion'],1],
+ ['Faun','Dreaming Faun',['sleep'],2],
+ ['Leshy','Chrysanthemum Leshy',['poison'],1],
+] as const){
+ const pc=actor(a,h);
+ assert.equal(heritageSaveModifiers(pc,traits,'fortitude')[0]?.value,value);
+ assert.equal(heritageSaveModifiers(pc,['fire'],'fortitude').length,0);
+ assert.equal(heritageSaveModifiers(actor('Human',h),traits,'fortitude').length,0);
+ assert.equal(heritageSaveModifiers({...pc,masterCombatantId:'other'},traits,'fortitude').length,0);
+}
+assert.equal(heritageSaveModifiers(actor('Goblin','Dokkaebi Goblin'),['illusion'],'will')[0]?.value,1);
+assert.equal(heritageSaveModifiers(actor('Goblin','Dokkaebi Goblin'),['illusion'],'reflex').length,0);
+assert.equal(heritageSaveModifiers(actor('Centaur','Ponygait Centaur'),[],'reflex')[0]?.value,1);
+assert.equal(heritageSaveModifiers(actor('Centaur','Ponygait Centaur'),[],'will').length,0);
+assert.equal(heritageSaveDegree(actor('Tanuki','Even-Tempered Tanuki'),'failure',['emotion']),'criticalFailure');
+assert.equal(heritageSaveDegree(actor('Tanuki','Even-Tempered Tanuki'),'success',['emotion']),'criticalSuccess');
+assert.equal(heritageSaveDegree(actor('Vanara','Wajaghand Vanara'),'success',['emotion']),'criticalSuccess');
+assert.equal(heritageSaveDegree(actor('Ratfolk','Sewer Rat'),'success',['poison']),'criticalSuccess');
+for(const [a,h] of [['Surki','Elytron Surki'],['Poppet','Stuffed Poppet'],['Awakened Animal','Flying Animal'],['Tengu','Skyborn Tengu']]){
+ assert.equal(ancestryFallingDamage(actor(a,h),60),0);
+ assert.ok(ancestryFallingDamage(actor('Human',h),60)>0);
+}
+assert.equal(heritageAthleticsModifiers(actor('Goblin','Tailed Goblin'),'climb')[0]?.value,2);
+assert.equal(heritageAthleticsModifiers(actor('Goblin','Tailed Goblin'),'swim').length,0);
+assert.equal(heritageAthleticsDegree(actor('Lizardfolk','Cliffscale Lizardfolk'),'climb','success'),'criticalSuccess');
+assert.equal(heritageAthleticsDegree(actor('Lizardfolk','Cliffscale Lizardfolk'),'swim','success'),'success');
+for(const [a,h,tradition,spell] of [['Goblin','Dokkaebi Goblin','occult','Figment'],['Kholo','Witch Kholo','occult','Figment'],['Goloma','Vigilant Goloma','arcane','Detect Magic']] as const){
+ const profile=heritageInnateCaster(a,h,undefined,1,3,2);
+ assert.equal(profile?.tradition,tradition);assert.equal(profile?.spells[0]?.name,spell);
+ assert.equal(heritageInnateCaster('Human',h,undefined,1,3,2),undefined);
+}
+assert.equal(resolveHeritageMagic('Shisk','Spellkeeper Shisk').complete,false);
+assert.equal(resolveHeritageMagic('Automaton','Mage Automaton',{cantrip:'Detect Magic'}).complete,true);
+console.log('Expanded heritage scoped saves, falling, climbing and innate acquisition passed');
