@@ -1,3 +1,4 @@
+import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
 import type { ClassOption } from './types';
 
 export const BUILDER_CLASSES: ClassOption[] = [
@@ -336,16 +337,16 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Witch',
     hpPerLevel: 6,
     keyAbilities: ['int'],
-    subclasses: ['Silence in Snow (Primal)', 'Spinner of Threads (Occult)', 'Faith’s Flamekeeper (Divine)', 'Starless Shadow (Occult)'],
+    subclasses: WITCH_PATRON_OPTIONS,
     perceptionRank: 2,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
     armorProfLvl1: 2,
     baseTrainedSkills: 3,
-    autoSkills: ['occultism'],
+    autoSkills: [],
     tradition: 'occult',
     castingType: 'prepared',
-    autoFeats: ['Familiar'],
+    autoFeats: ['Familiar', 'Witch Spellcasting', 'Hex Spells', 'Patron'],
     recommendedFeats: ['Reach Spell', 'Battle Medicine', 'Toughness'],
     defaultWeaponId: 'staff',
     defaultArmorId: 'explorers_clothing',
