@@ -36,7 +36,7 @@ export function implementsEmpowerment(actor:Combatant,weapon:WeaponAttack):numbe
  if(!unarmed&&hands[weapon.id]!==1)return 0;
  const implementId=actor.thaumaturgeImplement==='weapon'?actor.thaumaturgeImplementWeaponId:IMPLEMENT_HAND_ID;
  if(Object.entries(hands).some(([id,n])=>n>0&&(n!==1||id!==implementId&&!actor.weapons.some(w=>w.id===id&&!w.traits.some(t=>t.toLowerCase()==='unarmed')))))return 0;
- if(Object.entries(hands).filter(([id,n])=>n>0&&id!==implementId).length>1)return 0;
+ if(Object.entries(hands).filter(([id,n])=>n>0&&actor.weapons.some(w=>w.id===id)).length>1)return 0;
  if(!unarmed&&weaponAttackHands(weapon)>1)return 0;
  return Math.max(0,weapon.damageDice)*2;
 }
