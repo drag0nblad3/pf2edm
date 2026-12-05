@@ -29,7 +29,8 @@ export function loseHp(v:Vitality, damage:number, critical=false, lethal=true, b
   amount(damage);
   if(v.dead||damage===0)return v;
   const absorbed=Math.min(v.temporaryHp,damage), loss=damage-absorbed;
-  const next={...v,temporaryHp:v.temporaryHp-absorbed,hp:Math.max(0,v.hp-loss)};
+  const temporaryHp=v.temporaryHp-absorbed;
+  const next={...v,temporaryHp,temporarySource:temporaryHp>0?v.temporarySource:undefined,hp:Math.max(0,v.hp-loss)};
   if(loss===0||next.hp>0)return next;
   return settleZeroHpDamage(next,critical,lethal,baseDeath);
 }
@@ -39,6 +40,10 @@ export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4):Vitali
   const delta=degree==='criticalSuccess'?-2:degree==='success'?-1:degree==='failure'?1:2;
   const dying=Math.max(0,v.dying+delta);
   return checkDeath({...v,dying,wounded:v.wounded+Number(dying===0)},baseDeath);
+}
+/** Heroic recovery removes Dying without changing Wounded or restoring HP. */
+export function stabilizeVitality(v:Vitality):Vitality{
+ return v.dead||v.dying===0?v:{...v,dying:0};
 }
 export function healHp(v:Vitality, healing:number):Vitality {
   amount(healing);if(v.dead||healing===0)return v;
