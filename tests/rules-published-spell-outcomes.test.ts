@@ -1,3 +1,6 @@
+import {settleRadialForcedMovement} from '../src/lib/rules/combat/legacyBoardMovement';
+import {validateExplicitSaveOutcomes} from '../src/lib/rules/integration/spellSaveOutcomes';
+import type {Combatant,GridTile} from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -11,8 +14,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,28);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,28);
+assert.equal(catalog.records.length,31);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,31);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -264,4 +267,57 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(blast.damageFormula,(3*rank-1)+'d4');
    assert.deepEqual(resolveSpellSaveOutcome(blast,'failure',[],context).conditions,[{name:'Off-Guard',durationRounds:1,expiresOnId:'target',expiresAt:'start'}]);
    assert.deepEqual(resolveSpellSaveOutcome(blast,'criticalFailure',[],context).conditions,[{name:'Stunned',value:1},{name:'Off-Guard',durationRounds:1,expiresOnId:'caster',expiresAt:'start'}]);
+ }
+
+ // Fixed radial push outcomes, including condition-only Pushing Gust.
+ for(let rank=1;rank<=10;rank++){
+   const rubble=heightenSpell(resolveSpellEntry('Pummeling Rubble',1,'arcane',1),rank);
+   const gale=resolveSpellEntry('Gale Blast',0,'primal',rank*2);
+   const gust=resolveSpellEntry('Pushing Gust',1,'focus',rank*2,true);
+   assert.equal(rubble.damageFormula,(2*rank)+'d4');
+   assert.equal(gale.damageFormula,rank+'d6');
+   assert.equal(gale.targetType,'emanation');
+   assert.equal(gust.damageFormula,undefined);
+   for(const [i,d] of degrees.entries()){
+     for(const spell of [rubble,gale]){
+       const out=resolveSpellSaveOutcome(spell,d,[],{...context,casterLevel:rank*2});
+       assert.deepEqual(out.forcedMovement,i<2?undefined:{direction:'away',feet:i===2?5:10});
+     }
+     const out=resolveSpellSaveOutcome(gust,d,[],{...context,casterLevel:rank*2});
+     assert.deepEqual(out.forcedMovement,i===0?undefined:{direction:'away',feet:i===1?5:10});
+     assert.deepEqual(out.conditions,i===3?[{name:'Prone'}]:[]);
+   }
+ }
+
+ // Shared placement: no action debit or reaction; respect blockers and footprint.
+ {
+   const caster={id:'caster',x:1,y:2,zFt:0,size:'Medium',side:'pc',conditions:[],actionsRemaining:3} as unknown as Combatant;
+   const target={id:'target',x:2,y:2,zFt:0,size:'Medium',side:'enemy',conditions:[{name:'Taking Cover'}],actionsRemaining:2,diagonalStepsThisTurn:1} as unknown as Combatant;
+   const grid={gridWidth:8,gridHeight:8};
+   const push={direction:'away' as const,feet:10};
+   const empty=new Map<string,GridTile>();
+   const moved=settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,empty);
+   assert.equal(moved.status,'moved');
+   assert.equal(moved.distanceFt,10);
+   assert.equal(moved.state[1].x,4);
+   assert.equal(moved.state[1].actionsRemaining,2);
+   assert.equal(moved.state[1].diagonalStepsThisTurn,1);
+   assert.equal(moved.state[1].conditions.some(c=>c.name==='Taking Cover'),false);
+   const wall=new Map<string,GridTile>([['4,2',{x:4,y:2,terrain:'wall'} as GridTile]]);
+   assert.equal(settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,wall).state[1].x,3);
+   const occupied={...target,id:'other',x:3,conditions:[]};
+   assert.equal(settleRadialForcedMovement([caster,target,occupied],caster.id,target.id,push,grid,empty).status,'blocked');
+   const hazard=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'hazard'} as GridTile]]);
+   assert.equal(settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,hazard).status,'manual');
+   const ledge=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'normal',elevationFt:5} as GridTile]]);
+   assert.equal(settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,ledge).status,'manual');
+   const held={...target,conditions:[{name:'Grabbed' as const}]};
+   assert.equal(settleRadialForcedMovement([caster,held],caster.id,target.id,push,grid,empty).status,'manual');
+   const large={...target,size:'Large' as const};
+   const largeWall=new Map<string,GridTile>([['4,3',{x:4,y:3,terrain:'wall'} as GridTile]]);
+   assert.equal(settleRadialForcedMovement([caster,large],caster.id,target.id,push,grid,largeWall).status,'blocked');
+   const sp=resolveSpellEntry('Pummeling Rubble',1,'arcane',1);
+   assert.ok(validateExplicitSaveOutcomes(sp.saveOutcomes,1)); // non-spell consumers fail closed
+   assert.equal(validateSpellSaveOutcomes(sp,1),undefined);
+   assert.ok(validateSpellSaveOutcomes({...sp,saveOutcomes:{...sp.saveOutcomes!,failure:{...sp.saveOutcomes!.failure,forcedMovement:{direction:'away',feet:7}}}},1));
  }
