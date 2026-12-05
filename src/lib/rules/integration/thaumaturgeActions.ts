@@ -13,9 +13,14 @@ import {combatConditionCandidates} from './combatConditionModifiers';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {addOrUpdateCondition,hasCondition} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
+import {applyCombatDamage} from './combatDamage';
+import {mitigationEventFields} from '../combat/attackVfx';
 import {getLevelDC} from '../../pf2eRules';
 import {consumeGuidance,guidanceBonus} from '../../playerRules';
-import {isThaumaturge,implementHeld,exploitChoices,exploitCreatureKey,chooseExploit} from './thaumaturge';
+import {isThaumaturge,implementHeld,exploitChoices,exploitCreatureKey,chooseExploit,wandDamageDice,wandBoostAvailable} from './thaumaturge';
 
 export const EXPLOIT_VULNERABILITY='class:exploit-vulnerability';
 const source={id:EXPLOIT_VULNERABILITY,kind:'class' as const,name:'Exploit Vulnerability'};
@@ -93,6 +98,81 @@ export function createExploitHandler(geometry:GroundGeometry|undefined,mutate:Mu
   resume(state,i,value,decision:ReactionDecision,random){
    const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json};
    if(saved?.kind!=='exploit-window-v1'||saved.occurrenceId!==i.occurrenceId)throw Error('Invalid Exploit Vulnerability continuation');
+   return settle(state,i,random,driver.resume(state,i.action,saved.inner,decision,random).resolution as EventResolution);
+  }};
+}
+
+export const FLING_MAGIC='class:fling-magic';
+const wandSource={id:FLING_MAGIC,kind:'class' as const,name:'Fling Magic'};
+const wandTraits=['manipulate','concentrate','magical','thaumaturge'];
+export const flingMagicDefinition:ActionDefinition={id:FLING_MAGIC,source:wandSource,automation:'automated',traits:{action:wandTraits.map(id=>({id}))},
+ costs:[{id:FLING_MAGIC+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature',rangeFeet:60},
+ effects:[{id:FLING_MAGIC+':effect',type:FLING_MAGIC,data:{}}]};
+export function flingMagicRequest(id:string,actorId:string,targetId:string,boost:boolean):ActionRequest{
+ return {id,actorId,actionId:FLING_MAGIC,targetIds:[targetId],choices:{boost}};
+}
+function wandIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:GroundGeometry):string|undefined{
+ const context=i.action.context,actor=state.find(c=>c.id===context.actorId),target=state.find(c=>c.id===context.targetIds[0]);
+ if(!actor||!isThaumaturge(actor)||actor.thaumaturgeImplement!=='wand'||!implementHeld(actor)||!actor.thaumaturgeWandType||!Number.isFinite(actor.classDC)||!Number.isFinite(actor.playerAttributes?.cha))return 'Held attuned wand and class DC required';
+ if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id)return 'Acting turn and encounter geometry required';
+ if(!target||target.side!=='enemy'||target.defeated||creatureDistanceFt(actor,target)>60||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose a hostile creature within 60 feet and line of effect';
+ if(typeof context.facts['wand.boost']!=='boolean')return 'Choose normal or boosted Fling Magic';
+ if(context.facts['wand.boost']===true&&!wandBoostAvailable(actor,geometry.strike.round))return 'Wand boost is still recharging';
+ if(combatActionRestrictions(actor,{id:FLING_MAGIC,traits:wandTraits}).length||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Cannot voluntarily Fling Magic';
+ if(manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))return 'Unsupported Manipulate reaction; manual adjudication required';
+}
+export function applyWandChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const d=change.data;
+ if(change.type==='thaumaturge.wand-recharge'){
+  const actor=state.find(c=>c.id===change.entityId);
+  if(!actor||actor.thaumaturgeImplement!=='wand'||!isThaumaturge(actor)||typeof d.round!=='number'||typeof d.delay!=='number'||!Number.isInteger(d.delay)||d.delay<1||d.delay>4||!wandBoostAvailable(actor,d.round))throw Error('Invalid wand recharge');
+  return state.map(c=>c.id===actor.id?{...c,wandBoostReadyRound:Number(d.round)+Number(d.delay)}:c);
+ }
+ const actor=state.find(c=>c.id===d.actorId);
+ if(change.type!=='thaumaturge.wand-damage'||!actor||actor.thaumaturgeImplement!=='wand'||d.damageType!==actor.thaumaturgeWandType||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice))throw Error('Invalid wand damage');
+ const tape=[...d.recoveryDice];
+ if(!d.amount)return [...state];
+ const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:d.amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid wand recovery die');return n;});
+ if(tape.length)throw Error('Unused wand recovery dice');
+ return result.state;
+}
+export function createWandHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
+ const driver=createManipulateReactionDriver(geometry,mutate);
+ const issue=(state:readonly Combatant[],i:EffectInvocation)=>wandIssue(state,i,geometry);
+ const settle=(state:readonly Combatant[],i:EffectInvocation,random:RandomSource,resolution:EventResolution,trigger?:RuleEvent):EventResolution=>{
+  const changes=[...resolution.changes??[]],events=[...(trigger?[trigger]:[]),...resolution.events??[]],trace=[...resolution.trace??[]];
+  if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'wand-window-v1',occurrenceId:i.occurrenceId,inner:resolution.continuation})};
+  const working=applyChanges([...state],changes,mutate,new Set()),context=i.action.context,instance=context.instance!;
+  if(resolution.status==='disrupted'||issue(working,i))return {status:'disrupted',changes,events,trace};
+  const actor=working.find(c=>c.id===context.actorId)!,target=working.find(c=>c.id===context.targetIds[0])!,round=geometry!.strike!.round;
+  const boost=context.facts['wand.boost']===true,roll=dieRollerFromRandom(random),damageType=actor.thaumaturgeWandType!;
+  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:i.occurrenceId+':'+suffix,type,transactionId:instance.rootId,actorId:actor.id,actionId:FLING_MAGIC,targetIds:[target.id],instance,data});
+  const flat=actionDisruption(projectCombatConditions(actor),{id:FLING_MAGIC,traits:wandTraits});
+  if(flat){const result=resolveFlatCheck(flat.dc,roll);events.push(event('manipulate-flat','check.after',{kind:'flat',natural:result.natural,dc:flat.dc,success:result.success}));if(!result.success)return {status:'disrupted',changes,events,trace};}
+  // Once the boosted energy is released, the recharge occurs even if the
+  // visibility flat check or Reflex save prevents damage.
+  if(boost)changes.push({id:i.occurrenceId+':recharge',type:'thaumaturge.wand-recharge',entityId:actor.id,source:wandSource,data:{round,delay:roll(4)}});
+  const visibility=getTargetVisibilityState(actor,target,geometry!.encounter,geometry!.tileMap,combatLightsForState(geometry!.strike!.lightSources,working),geometry!.strike!.darknessZones);
+  if(visibility.flatCheckDC){const result=resolveFlatCheck(visibility.flatCheckDC,roll);events.push(event('targeting-flat','check.after',{kind:'flat',natural:result.natural,dc:visibility.flatCheckDC,success:result.success}));if(!result.success)return {status:'continue',changes,events,trace};}
+  const dice=wandDamageDice(actor.level),sides=boost?6:4;
+  const base=Math.max(1,Array.from({length:dice},()=>roll(sides)).reduce((n,v)=>n+v,0)+actor.playerAttributes!.cha);
+  const save=resolveRolledEffectSave(target,'reflex',roll(20),actor.classDC!,[...wandTraits,damageType]);
+  const amount=scaleDamage(base,basicSaveMultiplier(save.degree)),recoveryDice:number[]=[];
+  const result=amount?applyCombatDamage(working,{targetId:target.id,rawDamage:amount,damageType,isCrit:save.degree==='criticalFailure',extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=roll(sides);recoveryDice.push(n);return n;}):undefined;
+  changes.push({id:i.occurrenceId+':damage',type:'thaumaturge.wand-damage',entityId:target.id,source:wandSource,data:{actorId:actor.id,amount,damageType,critical:save.degree==='criticalFailure',recoveryDice}});
+  events.push(event('save','check.degree',{subjectId:target.id,degree:save.degree,saveType:'reflex'}),event('damage','damage.after',{amount:result?.damage??0,hpLost:result?.hpDamage??0,damageType,boost,...mitigationEventFields(result?.mitigation)}));
+  return {status:'continue',changes,events,trace};
+ };
+ return {type:FLING_MAGIC,validate(state,i){const reason=issue(state,i);return reason?[{code:'wand-unavailable',ruleId:FLING_MAGIC,message:reason,source:wandSource}]:[];},
+  begin(state,i,random){
+   const context=i.action.context,instance=context.instance;
+   if(!instance||issue(state,i))throw Error('Fling Magic unavailable');
+   const trigger:RuleEvent={id:i.occurrenceId+':manipulate',type:'action.started',transactionId:instance.rootId,actorId:context.actorId,actionId:FLING_MAGIC,targetIds:context.targetIds,instance,data:{window:'equipment-manipulate'}};
+   return settle(state,i,random,driver.open(state,i.action,trigger,random).resolution as EventResolution,trigger);
+  },
+  resume(state,i,value,decision:ReactionDecision,random){
+   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json};
+   if(saved?.kind!=='wand-window-v1'||saved.occurrenceId!==i.occurrenceId)throw Error('Invalid Fling Magic continuation');
    return settle(state,i,random,driver.resume(state,i.action,saved.inner,decision,random).resolution as EventResolution);
   }};
 }
