@@ -57,7 +57,7 @@ const paths=new Map<string,DerivedSlot>([
  ...saves.map(k=>['system.saves.'+k+'.rank','rank:'+k] as [string,DerivedSlot]),
  ...skills.map(k=>['system.skills.'+k+'.rank','rank:'+k] as [string,DerivedSlot]),
 ]);
-const priorities:Readonly<Record<DerivedMode,number>>=Object.freeze({multiply:10,add:20,subtract:20,downgrade:30,upgrade:40,override:50});
+const priorities:Readonly<Record<DerivedMode,number>>=Object.freeze({multiply:10,add:20,subtract:20,remove:20,downgrade:30,upgrade:40,override:50});
 export function reviewedDerivedSlot(path:string):DerivedSlot|undefined{return paths.get(path);}
 export function experimentalDerivedPriority(mode:DerivedMode):number{return priorities[mode];}
 const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
