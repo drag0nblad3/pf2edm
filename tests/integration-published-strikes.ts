@@ -20,7 +20,9 @@ function fixture(cls:'Ranger'|'Rogue',level:number,feat:string|undefined,weaponI
  const built=buildCharacterSheetFromDraft(draft);
  // A valid previously spent hero point avoids opening an optional decision
  // window; no attack statistics, equipment, or enemy defenses are altered.
- const sheet=JSON.parse(JSON.stringify({...built,heroPoints:0})) as CharacterSheet;
+ // Select ordinary Scout exploration before initialization. Rogue's default
+ // Avoid Notice creates Hidden/Undetected and requires a separate route.
+ const sheet=JSON.parse(JSON.stringify({...built,heroPoints:0,explorationActivity:'Scout'})) as CharacterSheet;
  assert.equal(sheet.feats.some(f=>f.name===feat),!!feat&&level>=4);
  const encounter:CombatEncounterData={id:'g-strike-'+cls+'-'+level+'-'+targetX,title:'Published Strike verification',subtitle:'Verification only',description:'Builder acquisition and native Strike',severity:'Low',xpReward:0,gridWidth:90,gridHeight:6,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[instantiateCreature({compendiumId:wolf!.id,id:'strike-wolf',spawnX:targetX,spawnY:1})]};
  const actors=initializeCombatants([sheet],encounter,[]);
@@ -42,7 +44,7 @@ function attack(f:Fixture,id:string){
  const req=strikeRequest(id,f.hero.id,f.enemy.id,f.weapon.id);
  const initial=JSON.stringify(f.snapshot);
  const p=previewBasicAction(f.snapshot,req,f.geometry);
- assert.ok(p.route==='resolver'&&p.result.allowed,JSON.stringify(p));
+ assert.ok(p.route==='resolver'&&p.result.allowed,id+' '+JSON.stringify(p));
  assert.equal(JSON.stringify(f.snapshot),initial);
  // Natural 1 selects a miss for this low-level cohort. No damage roll is
  // needed; the native check receipt still exposes range and effective AC.
