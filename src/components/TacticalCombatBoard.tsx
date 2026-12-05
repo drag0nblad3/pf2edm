@@ -1196,7 +1196,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const usesDevised=attacker.stratagemMode!=='skill'&&devisedForStrike(attacker,target.id,weapon)!==undefined;
-    const useInt=usesDevised&&attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&investigatorWeapon(weapon);
+    const useInt=usesDevised&&attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&investigatorWeapon(weapon,attacker);
     if(attacker.side==='pc'){
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
     }

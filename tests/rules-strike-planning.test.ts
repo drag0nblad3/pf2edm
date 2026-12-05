@@ -1,4 +1,4 @@
-import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon, activeSkillStratagem, consumeSkillStratagem, forensicMedicineHealing } from '../src/lib/playerRules';
+import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon, activeSkillStratagem, consumeSkillStratagem, forensicMedicineHealing, stratagemAttributeDelta } from '../src/lib/playerRules';
 import { weaponTurnId, recordWeaponAttempt } from '../src/lib/rules/integration/weaponHistory';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
@@ -35,6 +35,23 @@ assert.equal(devisedForStrike({...devised,devisedRoll:null},target.id,finesse),u
 assert.equal(investigatorWeapon({...weapon,isRanged:true}),true);
 assert.equal(investigatorWeapon({...weapon,isRanged:true,traits:['thrown']}),false);
 assert.equal(investigatorWeapon({...weapon,isRanged:true,traits:['thrown-20','agile']}),true);
+// Takedown Expert requires the acquired class feat and an actual one-handed club grip.
+const club:WeaponAttack={...weapon,id:'club',name:'Club',group:'club',handsRequired:1,attackHands:1,attackAttribute:'str'};
+const takedown:Combatant={...devised,className:'Investigator',heldWeaponHands:{club:1},playerAttributes:{str:1,dex:2,con:0,int:4,wis:1,cha:0},feats:[{id:'takedown',name:'Takedown Expert',category:'Class',level:1} as NonNullable<Combatant['feats']>[number]]};
+assert.equal(investigatorWeapon(club,takedown),true);
+assert.equal(devisedForStrike(takedown,target.id,club),15);
+assert.equal(rollStrikeCheck(takedown,target.id,club,9,20,()=>{throw Error('Unexpected d20')}).nat,15);
+assert.equal(stratagemAttributeDelta(takedown,club),3);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:{club:2}}),false);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:undefined}),false);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:{}}),false);
+assert.equal(investigatorWeapon({...club,handsRequired:2},takedown),false);
+assert.equal(investigatorWeapon({...club,group:'sword'},takedown),false);
+assert.equal(investigatorWeapon(club,{...takedown,feats:[]}),false);
+assert.equal(investigatorWeapon(club,{...takedown,className:'Fighter'}),false);
+assert.equal(investigatorWeapon(club,{...takedown,feats:takedown.feats!.map(f=>({...f,level:2}))}),false);
+assert.equal(devisedForStrike({...takedown,stratagemMode:'skill'},target.id,club),undefined);
+assert.equal(devisedForStrike(takedown,'other',club),undefined);
 const fortune={...actor,conditions:[{name:'Sure Strike' as const}]};
 const dice=[2,18];assert.equal(rollStrikeCheck(fortune,target.id,weapon,9,20,()=>dice.shift()!).nat,18);assert.equal(dice.length,0);
 assert.equal(rollFormula('2d6+3',()=>4).total,11);
