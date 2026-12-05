@@ -142,7 +142,7 @@ export function getTargetVisibilityState(
       reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
-  if (hasCondition(target, 'Concealed')) {
+  if (hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   if (hasCondition(attacker, 'Dazzled')) {

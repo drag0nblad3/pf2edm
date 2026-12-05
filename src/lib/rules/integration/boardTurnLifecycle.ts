@@ -1,3 +1,4 @@
+import {expireRestoreMind} from './psychicActions';
 import {closePsychicWindow,reconcilePsychicUnconscious,startPsychicTurn} from './psychicPsyche';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
@@ -224,7 +225,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      return startTick.combatants.map(c=>{
+      return expireRestoreMind(startTick.combatants.map(c=>{
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
         c=reconcilePsychicUnconscious(c);
@@ -232,7 +233,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         return {...c,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
-      });
+      }));
     });
     setTurnIndex(nextIdx);
 }

@@ -260,6 +260,7 @@ export function getEffectiveAC(
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
+    {source:'Calculate Threats',type:'circumstance',value:hasCondition(target,'Calculate Threats')?2:0},
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
     {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target)},
   ];
@@ -363,6 +364,8 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...worn.candidates,
    ...combatConditionCandidates(c,save),
+   {source:'Calculate Threats',type:'circumstance',value:save==='reflex'&&hasCondition(c,'Calculate Threats')?2:0},
+   {source:'Restore the Mind',type:'status',value:effectTraits?.some(t=>t.trim().toLowerCase()==='mental')&&hasCondition(c,'Restore the Mind')?1:0},
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    ...extra,

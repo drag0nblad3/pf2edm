@@ -1,3 +1,4 @@
+import {recallsTeachings} from './psychicActions';
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
 import { cannotAct, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
 import { rollD20, degreeLabel, evaluateDegreeOfSuccess } from '../../pf2eRules';
@@ -76,16 +77,17 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
 
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
-      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
+      (c) => (c.preparedAidForId === helped.id || recallsTeachings(c,helped)) && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
     );
     if (!aider) return { value: 0 };
     const cooperation = [{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
-    const mod = skill
-      ? resolveCombatSkillCheck(aider,skill,cooperation,'aid').total
+    const aidSkill=recallsTeachings(aider,helped)?'occultism':skill;
+    const mod = aidSkill
+      ? resolveCombatSkillCheck(aider,aidSkill,cooperation,'aid').total
       : resolveContextualFeatCheck(aider,'aid','attack',Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee'),cooperation).total;
-    const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
+    const rank = aidSkill ? aider.skillRanks?.[aidSkill] ?? 2 : aider.attackProfRank ?? 2;
     const aidNat = rollD20();
-    const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
+    const aidDeg = inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
     const value =
       aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' && !waivesAidFailurePenalty(aider) ? -1 : 0;
     setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined } : c)));
