@@ -145,3 +145,32 @@ assert.equal(secondPlan.enter.length,3);
 assert.ok(secondPlan.enter.every(i=>i.groupId===secondAura.groupId&&!settled[0].members.some(m=>m.occurrenceId===i.member.occurrenceId)));
 assert.equal(plan(moved,twoGroups,tileMap,inactive).exit.length,3);
 assert.equal(plan(moved,twoGroups,tileMap,secondAura).enter.length,3);
+
+
+// Exercise the shared event adapter on a real cast result plus a native scoped
+// effect. Absolute events cannot decrement a turn clock or invent expiry.
+import {advanceCombatOwnedEffects,tickCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {refreshScopedEffect} from '../src/lib/rules/effects/sourceScopedEffects';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
+const ownedScope={ownerId:ally.id,sourceId:'source:clock-test',targetId:hero.id,option:'target:mark:fixture'};
+const withElapsed={...snapshot.state[1],sourceScopedEffects:refreshScopedEffect([],ownedScope,{kind:'elapsed',expiresAtSeconds:60})};
+const beforeElapsed=advanceCombatOwnedEffects(withElapsed,{kind:'time',nowSeconds:59});
+assert.equal(beforeElapsed.sourceScopedEffects?.length,1);
+assert.equal(liveCompiledModifiers(beforeElapsed,'fortitude')[0].value,2);
+const afterElapsed=advanceCombatOwnedEffects(JSON.parse(JSON.stringify(beforeElapsed)),{kind:'time',nowSeconds:60});
+assert.equal(afterElapsed.sourceScopedEffects?.length,0);
+assert.equal(liveCompiledModifiers(afterElapsed,'fortitude')[0].value,2);
+assert.equal(advanceCombatOwnedEffects(afterElapsed,{kind:'time',nowSeconds:60}).sourceScopedEffects?.length,0);
+const timedPair={...snapshot.state[1],sourceScopedEffects:refreshScopedEffect([],ownedScope,{kind:'turns',actorId:hero.id,boundary:'start',remaining:2})};
+const tickPair=tickCombatOwnedEffects(timedPair,[hero.id,hero.id],'start');
+assert.deepEqual(tickPair.sourceScopedEffects?.[0].duration,{kind:'turns',actorId:hero.id,boundary:'start',remaining:1});
+assert.equal(tickPair.compiledEffects?.groups[0].duration.kind,'turns');
+assert.equal((tickPair.compiledEffects?.groups[0].duration as {remaining:number}).remaining,1);
+const boardTick=tickConditionDurations([snapshot.state[0],timedPair],[hero.id],'start').combatants[1];
+assert.deepEqual(boardTick.sourceScopedEffects,tickPair.sourceScopedEffects);
+assert.deepEqual(boardTick.compiledEffects,tickPair.compiledEffects);
+const pairExpired=tickCombatOwnedEffects(boardTick,[hero.id],'start');
+assert.equal(pairExpired.compiledEffects,undefined);
+assert.equal(pairExpired.sourceScopedEffects?.length,0);
+assert.throws(()=>advanceCombatOwnedEffects(withElapsed,{kind:'time',nowSeconds:Infinity}),/Invalid duration event/);
