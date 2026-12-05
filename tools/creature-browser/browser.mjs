@@ -7,9 +7,12 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 const add=(parent,...children)=>{parent.append(...children);return parent;};
 const ids=['scope','session','query','min','max','trait','art'];
 let catalog,limit=48,active=null;
+const hosted=document.documentElement.dataset.hosted==='pages';
+const dataUrl=hosted?'./catalog.json':'/api/creatures';
+const artUrl=path=>hosted?'../'+path.split('/').map(encodeURIComponent).join('/'):'/art?path='+encodeURIComponent(path);
 function picture(c,lazy=true){
  if(!c.art)return el('div','No repository artwork','art');
- const img=el('img',null,'art');img.alt=c.name+' — '+c.artLabel;img.loading=lazy?'lazy':'eager';img.src='/art?path='+encodeURIComponent(c.art);
+ const img=el('img',null,'art');img.alt=c.name+' — '+c.artLabel;img.loading=lazy?'lazy':'eager';img.src=artUrl(c.art);
  img.addEventListener('error',()=>img.replaceWith(el('div','Artwork unavailable','art')),{once:true});return img;
 }
 function stats(c){
@@ -62,8 +65,9 @@ function render(){
  if(!rows.length)add($('cards'),el('p','No creatures match these filters.','muted'));
 }
 async function refresh(){
- $('refresh').disabled=true;$('status').textContent='Reading current repository files…';
- try{const res=await fetch('/api/creatures',{cache:'no-store'});if(!res.ok)throw Error(await res.text());catalog=await res.json();
+ $('refresh').disabled=true;$('status').textContent='Loading repository data…';
+ try{const res=await fetch(dataUrl,{cache:'no-store'});if(!res.ok)throw Error(await res.text());catalog=await res.json();
+  $('revision').textContent=catalog.revision?'Deployed repository revision: '+catalog.revision.slice(0,12):'Local checkout · reread on refresh';
   options('session',catalog.sessions.map(s=>[s.id,s.label+' ('+s.campaign+')']));
   const traits=[...new Set([...catalog.published,...catalog.placements].flatMap(c=>arr(c.traits)))].sort();options('trait',traits.map(t=>[t,t]));
   limit=48;render();if($('detail').open){const c=[...catalog.published,...catalog.placements].find(c=>c.id===active);if(c)detail(c);else $('detail').close();}

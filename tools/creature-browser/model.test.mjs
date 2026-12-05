@@ -23,3 +23,9 @@ test('new inputs replace prior data; ambiguous art is not guessed',()=>{
  assert.equal(ambiguous.published[0].art,null);
  assert.equal(buildCatalog([c],[],[image]).published[0].art,image);
 });
+
+test('root-relative authored portraits resolve to repository artwork',()=>{
+ const copy=JSON.parse(JSON.stringify(session));
+ copy.session.nodes.a.encounter.enemies[0].portraitUrl='/'+image;
+ assert.equal(buildCatalog([c],[copy],[image]).placements[0].art,image);
+});
