@@ -1,3 +1,4 @@
+import {witchPatron} from '../lib/rules/integration/witchPatrons';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Moon, RotateCcw, Search, Sparkles, Star, Wand2, X } from 'lucide-react';
 import type { CharacterSheet, CompanionProfile, DailyResources, ImportedFeat, SpellcasterProfile } from '../types/pf2e';
@@ -543,6 +544,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];
         const chosen = fam.dailyAbilities ?? [];
+        const fixedPatron=pc.className.toLowerCase()==='witch'?witchPatron(pc.subclass):undefined;
         const q = famSearch.toLowerCase();
         return (
           <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
@@ -559,6 +561,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
               />
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
+              {fixedPatron&&<span className="block mb-1">Always granted: {fixedPatron.familiarAbility} (not a daily pick).</span>}
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
               witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
               once-a-day Focus Point on the rest panel, and Tough, Fast Movement and Darkvision change the familiar’s stats.
