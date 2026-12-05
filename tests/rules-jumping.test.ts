@@ -51,3 +51,18 @@ assert.equal(jumpCells(novice,'quick_jump',enc,tiles,[novice],true).has('4,1'),f
 assert.equal(jumpCells(actor,'quick_jump',enc,tiles,[actor],true).size,0);
 assert.equal(jumpCells(assured,'leap',enc,tiles,[assured],true).size,0);
 assert.equal(jumpCells(assured,'quick_jump',enc,wall,[assured],true).has('4,1'),false);
+
+import {crawlDistance,computeReachableCells} from '../src/lib/rules/combat/reachability';
+const crawler={...actor,level:3,conditions:[{name:'Prone'}],feats:[{name:'Nimble Crawl'}],skillRanks:{acrobatics:4}} as unknown as Combatant;
+assert.equal(crawlDistance(crawler,25),10);
+assert.equal(crawlDistance({...crawler,level:7,skillRanks:{acrobatics:6}},25),25);
+assert.equal(crawlDistance({...crawler,skillRanks:{acrobatics:2}},25),5);
+assert.equal(crawlDistance({...crawler,feats:[{name:'Skitter'}] as Combatant['feats']},25),10);
+assert.equal(crawlDistance(crawler,5),0);
+assert.equal(crawlDistance({...crawler,feats:[]},25),5);
+const crawlCells=computeReachableCells(crawler,enc,tiles,[crawler],'crawl');
+assert.equal(crawlCells.get('3,1')?.cost,10);
+assert.equal(crawlCells.has('4,1'),false);
+assert.equal(computeReachableCells({...crawler,conditions:[]},enc,tiles,[crawler],'crawl').size,0);
+assert.equal(computeReachableCells({...crawler,speedFt:5},enc,tiles,[crawler],'crawl').size,0);
+console.log('Nimble Crawl and Skitter: rank, speed, Prone and reachable distance passed.');
