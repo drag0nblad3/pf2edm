@@ -85,3 +85,37 @@ assert.deepEqual(invalidChoice.grants,[]);
 assert.ok(invalidChoice.issues.some(i=>i.code==='ineligible-grant-choice'));
 assert.deepEqual(ids(run(3,[root('root-a')],restrictedCatalog)),['child','leaf-a']);
 console.log('Conditional acquisition and eligibility regressions passed');
+
+// Conditional and optional ChoiceSets may never create an implicit default.
+const gate={numeric:{operator:'gte' as const,left:{fact:'self:level'},right:{constant:3}}};
+const gated=document('root-a',[{...edge('root-a',1,{choiceOccurrenceId:'root-a/rule:0'}),predicate:gate},
+ edge('root-a',2,target('leaf-b'))],[{
+ occurrenceId:'root-a/rule:0',rawFingerprint,flag:'gated',alternatives:[{value:'a',target:target('leaf-a')}],predicate:gate
+}]);
+const gatedCatalog=[gated,...leaves],gatedRoots=[root('root-a')];
+const selectedA:AcquiredChoice={ownerId:owner,acquisitionId:'root-a',documentId:'root-a',occurrenceId:'root-a/rule:0',rawFingerprint,value:'a'};
+const gatedOff=run(2,gatedRoots,gatedCatalog);
+assert.deepEqual(gatedOff.issues,[]);
+assert.deepEqual(ids(gatedOff),['leaf-b']);
+assert.deepEqual(run(2,gatedRoots,gatedCatalog,[selectedA]),gatedOff);
+assert.ok(run(3,gatedRoots,gatedCatalog).issues.some(i=>i.code==='incomplete-grant-choices'));
+assert.deepEqual(ids(run(3,gatedRoots,gatedCatalog,[selectedA])),['leaf-a','leaf-b']);
+const badSibling=document('root-a',[...gated.edges,edge('root-a',3,{choiceOccurrenceId:'root-a/rule:9'},undefined,20)],gated.choices);
+assert.ok(run(2,gatedRoots,[badSibling,...leaves]).issues.some(i=>i.code==='unbound-grant-target'));
+const noSelection=document('root-a',[edge('root-a',1,target('leaf-b'))],[{
+ occurrenceId:'root-a/rule:0',rawFingerprint,flag:'optional',alternatives:[{value:'a',target:target('leaf-a')}],allowNoSelection:true
+}]);
+assert.deepEqual(run(2,gatedRoots,[noSelection,...leaves]).issues,[]);
+assert.deepEqual(ids(run(2,gatedRoots,[noSelection,...leaves])),['leaf-b']);
+const requiredTarget=document('root-a',[edge('root-a',1,{choiceOccurrenceId:'root-a/rule:0'})],noSelection.choices);
+assert.ok(run(2,gatedRoots,[requiredTarget,...leaves]).issues.some(i=>i.code==='unbound-grant-target'));
+const unknownChoice=document('root-a',noSelection.edges,[{
+ ...noSelection.choices[0],predicate:{not:{option:'missing:choice:fact'}}
+}]);
+assert.ok(run(2,gatedRoots,[unknownChoice,...leaves]).issues.some(i=>i.code==='unknown-grant-predicate'));
+const nestedOptional=document('child',[edge('child',1,target('leaf-b'))],[{
+ occurrenceId:'child/rule:0',rawFingerprint,flag:'optional',allowNoSelection:true,alternatives:[{value:'a'}]
+}]);
+const optionalGrant=document('root-a',[edge('root-a',0,target('child'))]);
+assert.deepEqual(ids(run(2,gatedRoots,[optionalGrant,nestedOptional,...leaves])),['child','leaf-b']);
+console.log('Conditional and optional ChoiceSet acquisition: no defaults or suppressed grant leaks');
