@@ -6430,6 +6430,969 @@
           }
         }
       }
+    },
+    {
+      "id": "spells:rnNGALRtsjspFTws",
+      "name": "Acidic Burst",
+      "file": "spells/spells/rank-1/acidic-burst.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Lost Omens Divine Mysteries"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 5,
+      "area": {
+        "t": "emanation",
+        "v": 5
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "2d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "4d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "6d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "8d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "10d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "12d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "14d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "16d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "18d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "20d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:thAHF1zxNplLCJPO",
+      "name": "Caustic Blast",
+      "file": "spells/spells/cantrip/caustic-blast.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 0,
+      "saveType": "reflex",
+      "rangeFt": 30,
+      "area": {
+        "t": "burst",
+        "v": 5
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "1d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "1d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "1d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "1d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "2d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "2d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "3d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "3",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "3d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "3",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "4d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "4",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "4d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "4",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "5d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "5d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "5",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "5d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "5d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "5",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:y6rAdMK6EFlV6U0t",
+      "name": "Breathe Fire",
+      "file": "spells/spells/rank-1/breathe-fire.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 15,
+      "area": {
+        "t": "cone",
+        "v": 15
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "2d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "4d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "6d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "8d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "10d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "12d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "14d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "16d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "18d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "20d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
     }
   ]
 }
