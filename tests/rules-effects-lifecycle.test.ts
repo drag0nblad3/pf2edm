@@ -500,3 +500,13 @@ assert.equal(grantTemporaryHp(temp,0,'clear',true).temporarySource,undefined);
 assert.throws(()=>grantTemporaryHp(hp,5,''));
 assert.equal(grantTemporaryHp(temp,3,'chosen',true).temporarySource,'chosen');
 assert.equal(expireTemporaryHp(grantTemporaryHp(temp,3,'chosen',true),'a').temporaryHp,3);
+
+ 
+import {durationActivity} from '../src/lib/rules/effects/durations';
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60}),undefined);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:59}),true);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:60}),false);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:-1}),undefined);
+assert.equal(durationActivity({kind:'encounter',encounterId:'one'},{}),undefined);
+assert.equal(durationActivity({kind:'encounter',encounterId:'one'},{encounterId:'two'}),false);
+assert.equal(durationActivity(sustained,{nowSeconds:700}),false);

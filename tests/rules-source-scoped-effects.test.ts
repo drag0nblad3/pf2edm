@@ -106,3 +106,22 @@ assert.equal(advanced.invalid.length,2);
 assert.equal(advanced.expired.length,0);
 assert.equal(projectScopedOptions([malformed,forged],a.ownerId,a.targetId,bindings).activeOptions.length,0);
 console.log('Scoped option binding, current ownership, invalid snapshot quarantine and source reconciliation passed.');
+
+ 
+import {scopedEffectActivity} from '../src/lib/rules/effects/sourceScopedEffects';
+const knownBinding=[{sourceId:a.sourceId,option:a.option,sourceActive:true}];
+assert.equal(scopedEffectActivity(elapsed,a),undefined);
+assert.equal(scopedEffectActivity(elapsed,a,{nowSeconds:59}),true);
+assert.equal(scopedEffectActivity(elapsed,a,{nowSeconds:60}),false);
+assert.equal(scopedEffectActivity(elapsed,a,{nowSeconds:NaN}),undefined);
+assert.equal(projectScopedOptions(elapsed,a.ownerId,a.targetId,knownBinding).options.has(a.option),false);
+assert.equal(projectScopedOptions(elapsed,a.ownerId,a.targetId,knownBinding,{nowSeconds:60}).options.has(a.option),true);
+assert.deepEqual(projectScopedOptions(elapsed,a.ownerId,a.targetId,knownBinding,{nowSeconds:59}).activeOptions,[a.option]);
+assert.equal(projectScopedOptions(encounter,a.ownerId,a.targetId,knownBinding).options.has(a.option),false);
+assert.deepEqual(projectScopedOptions(encounter,a.ownerId,a.targetId,knownBinding,{encounterId:'other'}).activeOptions,[]);
+assert.deepEqual(projectScopedOptions(encounter,a.ownerId,a.targetId,knownBinding,{encounterId:'fight'}).activeOptions,[a.option]);
+assert.equal(scopedEffectActivity([valid,valid],a),undefined);
+assert.equal(projectScopedOptions([valid,valid],a.ownerId,a.targetId,knownBinding).options.has(a.option),false);
+const combined=[...elapsed,...refreshScopedEffect([],c,clock)];
+assert.deepEqual(projectScopedOptions(combined,a.ownerId,a.targetId,[...knownBinding,{sourceId:c.sourceId,option:c.option,sourceActive:true}]).activeOptions,[a.option]);
+assert.equal(projectScopedOptions(combined,a.ownerId,a.targetId,bindings).options.has(a.option),false);
