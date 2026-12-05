@@ -33,6 +33,18 @@ export interface ReviewedFeatCatalogFilter {
  readonly minLevel?:number;
  readonly maxLevel?:number|'actor-level';
 }
+/** A typed query over the native owned weapon snapshot, not over all
+ * physical inventory or arbitrary Foundry owned-item queries. */
+export interface ReviewedOwnedWeaponFilter {
+ readonly kind:'owned-weapon-cohort';
+ readonly revision:string;
+ readonly categories?:readonly ('simple'|'martial'|'advanced')[];
+ readonly attackMode?:'melee'|'ranged';
+ readonly allTraits?:readonly string[];
+ readonly anyTraits?:readonly string[];
+ readonly excludedTraits?:readonly string[];
+}
+export type ReviewedCatalogFilter=ReviewedFeatCatalogFilter|ReviewedOwnedWeaponFilter;
 export type ReviewedChoiceDefinition = {
  readonly occurrenceId:string;
  readonly rawFingerprint:string;
@@ -41,9 +53,9 @@ export type ReviewedChoiceDefinition = {
  readonly allowNoSelection?:boolean;
 } & (
  | {readonly alternatives:readonly ReviewedChoiceAlternative[];readonly catalogFilter?:never}
- | {readonly catalogFilter:ReviewedFeatCatalogFilter;readonly alternatives?:never}
+ | {readonly catalogFilter:ReviewedCatalogFilter;readonly alternatives?:never}
 );
-export type ReviewedCatalogChoiceResolver = (filter:ReviewedFeatCatalogFilter,level:number,revision:string,occurrenceId:string)=>
+export type ReviewedCatalogChoiceResolver = (filter:ReviewedCatalogFilter,level:number,revision:string,occurrenceId:string)=>
  {readonly alternatives:readonly ReviewedChoiceAlternative[];readonly issues:readonly RuleIssue[]};
 /** Literal, reviewed same-item ChoiceSet flag and value from a granting edge.
  * Dynamic injections and arbitrary Foundry queries are not supported here. */
@@ -88,8 +100,14 @@ export interface ReviewedGrantedSource extends StampedRuntimeSource {
  /** Validated choices of the derived item, not arbitrary saved flags. */
  readonly choiceSelections?:readonly ReviewedGrantSelection[];
 }
+export interface ReviewedRootSelections {
+ readonly stamp:StampedRuntimeSource;
+ readonly selections:readonly ReviewedGrantSelection[];
+}
 export interface ReviewedGrantInventory {
  readonly grants:readonly ReviewedGrantedSource[];
+ /** Exact active root decisions, not inactive saved hints or actor flags. */
+ readonly rootSelections?:readonly ReviewedRootSelections[];
  readonly issues:readonly RuleIssue[];
 }
 const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
@@ -171,6 +189,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
  };
  const byId=new Map(catalog.map(d=>[d.source.id,d]));
  const acquired=new Map<string,{doc:ReviewedGrantDocument;paths:GrantOwnershipPath[];selections:readonly ReviewedGrantSelection[]}>();
+ const rootSelections:ReviewedRootSelections[]=[];
  const seen=new Set<string>();
  const activeRoots=roots.filter(r=>r.acquisition.ownerId===ownerId&&r.acquisition.activation==='active');
  if(!unique(activeRoots.map(r=>r.acquisition.documentId))){
@@ -254,6 +273,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
     selections.push({flag:choice.flag,occurrenceId:choice.occurrenceId,rawFingerprint:choice.rawFingerprint,value:match.value});
    }
    selectionsByDocument.set(id,selections.sort((a,b)=>a.occurrenceId.localeCompare(b.occurrenceId)));
+   if(isRoot&&selections.length)rootSelections.push({stamp,selections});
    const edges:GrantSource['grants'][number][]=[];
    for(const edge of doc.edges){
     if(!occurrence(edge.occurrenceId,id)||!hash(edge.rawFingerprint)||!Number.isSafeInteger(edge.minLevel)||edge.minLevel<0||
@@ -331,7 +351,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
  if(choices.some(c=>c.ownerId===ownerId&&!activeRoots.some(r=>r.acquisition.instanceId===c.acquisitionId&&r.acquisition.documentId===c.documentId)))
   fail('orphan-grant-choice',ownerId,'Choice has no active reviewed acquisition');
  if(issues.length)return reject();
- return {issues,grants:[...acquired].sort(([a],[b])=>a.localeCompare(b)).map(([id,{doc,paths,selections}])=>({
+ return {issues,...(rootSelections.length?{rootSelections:rootSelections.sort((a,b)=>a.stamp.acquisition.instanceId.localeCompare(b.stamp.acquisition.instanceId))}:{}),grants:[...acquired].sort(([a],[b])=>a.localeCompare(b)).map(([id,{doc,paths,selections}])=>({
    acquisition:{ownerId,instanceId:JSON.stringify(['reviewed-grant',ownerId,id]),documentId:id,kind:'grant',activation:'active'} as RuntimeSource,
    revision:doc.revision,fingerprint:doc.fingerprint,paths:paths.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),
    ...(selections.length?{choiceSelections:selections}:{}),

@@ -215,3 +215,5 @@ assert.deepEqual(collectReviewedCharacterGrants(intrinsicSheet,intrinsicSheet,[]
 console.log('Fixed intrinsic selection ownership: native builder, exact sources, level/reload and encounter identity');
 
 import './foundry-compat-intrinsic-choices.test';
+
+import './foundry-compat-owned-choices.test';
