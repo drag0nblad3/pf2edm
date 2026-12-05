@@ -5,7 +5,9 @@ Priority: remove mechanical classifications based on display-name substrings and
 ## Current cleanup
 - PR #264: fundamental rune transfer eligibility and vault rune state.
 - PR #265: equipment source identity, imported traits/range/reload, consumable metadata, merchant categorization, valuation and encounter equipment usage.
-- This branch: remaining name-list classifications; regression checks for renamed or misleadingly named content.
+- This branch: replaced the shared weapon-group substring list with exact catalog resolution; replaced creature Lore keyword lists with exact subjects and taxonomy; replaced loot substring matching with exact supply identities/labels; derive imported archetype/feat category from published traits and exported slot. Added rename and false-positive regressions.
+- Next name-list sweep: ancestry size defaults from source ancestry records; prepared-list access from casting-entry metadata; remove residual feat/special name filters on import and duplication of class data. Preserve exact, source-reviewed unique feature identities until the compiler owns their behavior.
+- Follow-up migrations: existing custom creature statblocks need authored Lore subjects for context-dependent subjects; unresolved loot needs exact IDs/aliases; do not restore fuzzy guesses. Wire supply IDs through authored loot/settlement paths when inventory work resumes.
 
 ## Deferred engine work
 - Item activation: shared action cost, manipulate/concentrate traits, targets, range, saves, effects, duration and atomic inventory consumption. Replace legacy fixed ranges, single-action costs and category-wide effects (e.g. talisman temporary HP).
