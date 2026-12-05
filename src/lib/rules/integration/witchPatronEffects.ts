@@ -5,6 +5,7 @@ import {addOrUpdateCondition,cannotAct,removeCondition} from '../../combatEngine
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {witchPatron} from './witchPatrons';
+import {hasConditionSustainClock} from '../effects/durations';
 
 const supported=new Set(['Spinner of Threads','The Inscribed One','The Resentment','Faith’s Flamekeeper','Starless Shadow']);
 const negativeTimed=new Set<ConditionName>([
@@ -43,9 +44,11 @@ export function witchPatronChoices(state:readonly Combatant[],casterId:string,ro
  if(patron.name==='Faith’s Flamekeeper')return nearby.filter(c=>c.side===live.caster.side).map(c=>choice(c,'restored-spirit'));
  if(patron.name==='Starless Shadow')return nearby.filter(c=>c.side==='enemy'&&creatureDistanceFt(familiar,c)<=5&&visibility?.concealedToEnemy(familiar,c)&&!c.immunities?.some(i=>['fear','mental','frightened'].includes(i.toLowerCase()))).map(c=>choice(c,'stalking-night'));
  // Paizo Player Core spring 2026 errata: choose one timed negative
- // condition, and extend each case at most once.
+ // condition, and extend each case at most once. A sustained cast's
+ // per-condition extension is not a fixed-duration increment; do not corrupt
+ // its shared clock while that interaction awaits a reviewed policy.
  return nearby.filter(c=>!c.immunities?.some(i=>['curse','curses'].includes(i.toLowerCase()))).flatMap(c=>c.conditions.flatMap((k,conditionIndex)=>
-  negativeTimed.has(k.name)&&(k.durationRounds??0)>0&&!k.miseryExtended?
+  negativeTimed.has(k.name)&&(k.durationRounds??0)>0&&!k.miseryExtended&&!hasConditionSustainClock(k)?
    [{...choice(c,'ongoing-misery'),conditionIndex,conditionName:k.name}]:[]));
 }
 export function planWitchPatronBenefit(state:readonly Combatant[],casterId:string,turnOwnerId:string,round:number,targetId:string,benefit:PatronBenefit,conditionIndex?:number,visibility?:PatronVisibility):Combatant[]|null{
