@@ -484,11 +484,13 @@ console.log('Published direct-save spell transaction evidence: '+castContexts+' 
 // Keep scope distinct from the synthetic caster/outcome fixtures above.
 const {publishedPreparedSpellChecks}=await import('./integration-published-prepared-spells');
 const {publishedStrikeChecks,publishedStrikeBlockers}=await import('./integration-published-strikes');
-for(const check of [...publishedPreparedSpellChecks,...publishedStrikeChecks]){
+const {overlapSpellCheck}=await import('./integration-overlapping-spells');
+const {wornOverlapChecks,wornOverlapBlockers}=await import('./integration-worn-statistic-ownership');
+for(const check of [...publishedPreparedSpellChecks,...publishedStrikeChecks,overlapSpellCheck,...wornOverlapChecks]){
  assert.equal(archive.docs.get(check.id)?.file,check.sourceFile);
  scopedChecks.push(check);
 }
-for(const blocker of publishedStrikeBlockers){
+for(const blocker of [...publishedStrikeBlockers,...wornOverlapBlockers]){
  assert.equal(archive.docs.get(blocker.id)?.file,blocker.sourceFile);
  blockedScopes.push(blocker);
 }

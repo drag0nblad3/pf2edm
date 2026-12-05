@@ -62,3 +62,5 @@ await import('./integration-published-prepared-spells');
 await import('./integration-published-strikes');
 
 await import('./integration-overlapping-spells');
+
+await import('./integration-worn-statistic-ownership');
