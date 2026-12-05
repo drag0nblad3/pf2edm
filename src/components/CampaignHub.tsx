@@ -41,6 +41,7 @@ import { ASSET_IMAGES, NPC_PORTRAITS } from '../data/initialCampaign';
 import type { MerchantOffer } from '../lib/merchantStock';
 import {
   EarnIncomeResult,
+  type IncomeSkill,
   formatGpAmount,
   parseCampaignBackupJson,
   validateSessionModule,
@@ -84,7 +85,7 @@ interface CampaignHubProps {
   onPrepareSessionTokens: (sessionId: string) => { totalTokens: number; newlyGenerated: number };
   onImportNextSession: (session: SessionModule) => void;
   onGoToRoster: () => void;
-  onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
   onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;

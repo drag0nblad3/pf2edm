@@ -77,9 +77,34 @@ export function formatGpAmount(gp: number): string {
   return `${rounded.toFixed(2).replace(/0$/, '')} gp`;
 }
 
+/** Earn Income is a Crafting, Lore or Performance action (Player Core).
+ * A Lore is addressed by its index in the sheet's lores. */
+export type IncomeSkill = 'crafting' | 'performance' | `lore:${number}`;
+export interface IncomeSkillOption { key: IncomeSkill; label: string; modifier: number; profRank: ProficiencyRank }
+
+export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill): IncomeSkillOption | undefined {
+  if (skill.startsWith('lore:')) {
+    const index = Number(skill.slice(5));
+    const lore = Number.isSafeInteger(index) && index >= 0 ? pc.lores?.[index] : undefined;
+    return lore ? { key: skill, label: lore.name, modifier: lore.modifier, profRank: lore.profRank } : undefined;
+  }
+  if (skill !== 'crafting' && skill !== 'performance') return undefined;
+  const entry = pc.skills[skill];
+  return entry ? { key: skill, label: skill === 'crafting' ? 'Crafting' : 'Performance', modifier: entry.modifier, profRank: entry.profRank } : undefined;
+}
+
+/** Trained Crafting, Performance and Lore options, best modifier first. */
+export function trainedIncomeSkills(pc: CharacterSheet): IncomeSkillOption[] {
+  const keys: IncomeSkill[] = ['crafting', 'performance', ...(pc.lores ?? []).map((_, i): IncomeSkill => `lore:${i}`)];
+  return keys.flatMap((key) => {
+    const data = incomeSkillData(pc, key);
+    return data && data.profRank >= 2 ? [data] : [];
+  }).sort((a, b) => b.modifier - a.modifier);
+}
+
 export function runEarnIncomeCheck(
   pc: CharacterSheet,
-  skill: SkillKey,
+  skill: IncomeSkill,
   taskLevel: number,
   days: number,
   afterSessionNumber: number
@@ -87,7 +112,7 @@ export function runEarnIncomeCheck(
   // The task level can't exceed your own level (Player Core Earn Income).
   const clampedLevel = Math.max(0, Math.min(20, pc.level, Math.trunc(taskLevel)));
   const clampedDays = Math.max(1, Math.min(14, Math.floor(days)));
-  const skillData = pc.skills[skill];
+  const skillData = incomeSkillData(pc, skill);
   const prof: ProficiencyRank = skillData?.profRank ?? 0;
   const modifier = skillData?.modifier ?? 0;
   const dc = getLevelDC(clampedLevel);
@@ -106,7 +131,7 @@ export function runEarnIncomeCheck(
       ? 'Failure'
       : 'Critical Failure';
 
-  const skillLabel = skill.charAt(0).toUpperCase() + skill.slice(1);
+  const skillLabel = skillData?.label ?? skill;
   const record: DowntimeActivityRecord = {
     id: `dt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     timestamp: new Date().toISOString(),

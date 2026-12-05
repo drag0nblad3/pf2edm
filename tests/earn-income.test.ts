@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { earnIncomeDailyGp, runEarnIncomeCheck } from '../src/lib/campaigns/earnIncome';
+import { earnIncomeDailyGp, runEarnIncomeCheck, trainedIncomeSkills } from '../src/lib/campaigns/earnIncome';
 import type { CharacterSheet } from '../src/types/pf2e';
 
 // Player Core Table 4-2, including the high-level rows and the special
@@ -22,4 +22,12 @@ assert.equal(high.dailyGp, 5, 'crit at task 9 pays the expert level 10 rate');
 assert.equal(high.totalGp, 10);
 const capped = runEarnIncomeCheck(pc, 'crafting', 15, 1, 1);
 assert.equal(capped.dc, 26, 'task level cannot exceed the character level');
+const bard = { id: 'b', name: 'Lem', level: 3, skills: { crafting: { modifier: 1, profRank: 0 }, performance: { modifier: 9, profRank: 4 }, athletics: { modifier: 12, profRank: 6 } },
+  lores: [{ name: 'Theater Lore', modifier: 7, profRank: 2 }, { name: 'Sailing Lore', modifier: 1, profRank: 0 }] } as unknown as CharacterSheet;
+// Only trained Crafting, Performance and Lore can Earn Income.
+assert.deepEqual(trainedIncomeSkills(bard).map((s) => s.key), ['performance', 'lore:0']);
+const lore = runEarnIncomeCheck(bard, 'lore:0', 2, 1, 1);
+assert.equal(lore.modifier, 7);
+assert.match(lore.record.summary, /Theater Lore/);
+assert.equal(runEarnIncomeCheck(bard, 'lore:1', 2, 1, 1).dailyGp, 0, 'untrained Lore earns nothing');
 console.log('Earn Income table and training requirement passed');

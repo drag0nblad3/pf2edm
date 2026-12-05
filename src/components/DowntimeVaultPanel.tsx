@@ -4,7 +4,7 @@ import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles
 import { CampaignState, CampaignVaultItem, CharacterSheet, SkillKey } from '../types/pf2e';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
-import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp } from '../lib/campaignEngine';
+import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkills, type IncomeSkill } from '../lib/campaignEngine';
 import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
@@ -17,7 +17,7 @@ import { detectVaultFundamentalRunes, formatWeaponNameWithRunes, FUNDAMENTAL_RUN
 interface DowntimeVaultPanelProps {
   campaign: CampaignState;
   activeParty: CharacterSheet[];
-  onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
   onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
@@ -159,14 +159,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const profLabel = (rank: number) =>
     rank >= 8 ? 'L' : rank >= 6 ? 'M' : rank >= 4 ? 'E' : 'T';
 
-  const trainedSkills: Array<{ key: SkillKey; mod: number; profRank: string }> = selectedDtPc
-    ? (Object.entries(selectedDtPc.skills)
-        .filter(([, val]) => val.profRank > 0)
-        .map(([k, val]) => ({ key: k as SkillKey, mod: val.modifier, profRank: profLabel(val.profRank) }))
-        .sort((a, b) => b.mod - a.mod))
-    : [];
+  const trainedSkills = selectedDtPc ? trainedIncomeSkills(selectedDtPc) : [];
 
-  const [dtSkill, setDtSkill] = useState<SkillKey>(trainedSkills[0]?.key ?? 'crafting');
+  const [dtSkill, setDtSkill] = useState<IncomeSkill>(trainedSkills[0]?.key ?? 'crafting');
   const [dtTaskLevel, setDtTaskLevel] = useState<number>(Math.max(0, selectedDtPc?.level ?? 1));
   const { total: downtimeDays, remaining: remainingDays } = getDowntimeBudget(campaign, selectedDtPc);
   const [projectKind, setProjectKind] = useState<DowntimeProject>('Research');
@@ -183,14 +178,14 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const alreadyDidDowntime =
     selectedDtPc != null && selectedDtPc.downtimeCompletedSession === latestSessionNum;
 
-  const activeSkillKey: SkillKey = trainedSkills.some((s) => s.key === dtSkill)
+  const activeSkillKey: IncomeSkill | undefined = trainedSkills.some((s) => s.key === dtSkill)
     ? dtSkill
-    : (trainedSkills[0]?.key ?? 'crafting');
-  const activeSkillMod = selectedDtPc?.skills[activeSkillKey]?.modifier ?? 0;
+    : trainedSkills[0]?.key;
+  const activeSkillMod = trainedSkills.find((s) => s.key === activeSkillKey)?.modifier ?? 0;
   const previewDc = getLevelDC(dtTaskLevel);
 
   const handleRunEarnIncome = () => {
-    if (!selectedDtPc || alreadyDidDowntime || !remainingDays) return;
+    if (!selectedDtPc || alreadyDidDowntime || !remainingDays || !activeSkillKey) return;
     const res = onEarnIncome(selectedDtPc.id, activeSkillKey, dtTaskLevel, Math.min(dtDays, remainingDays));
     if (res) setLastEarnResult(res);
   };
@@ -369,15 +364,15 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           </label>
 
           <label className="space-y-1">
-            <span className="text-[#9CA3AF] block">Trained Skill</span>
+            <span className="text-[#9CA3AF] block">Crafting, Performance or Lore</span>
             <select
-              value={activeSkillKey}
-              onChange={(e) => setDtSkill(e.target.value as SkillKey)}
+              value={activeSkillKey ?? ''}
+              onChange={(e) => setDtSkill(e.target.value as IncomeSkill)}
               className="w-full px-2.5 py-2 min-h-[38px] rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6]"
             >
               {trainedSkills.map((sk) => (
                 <option key={sk.key} value={sk.key}>
-                  {sk.key.charAt(0).toUpperCase() + sk.key.slice(1)} ({formatMod(sk.mod)} · {sk.profRank})
+                  {sk.label} ({formatMod(sk.modifier)} · {profLabel(sk.profRank)})
                 </option>
               ))}
             </select>
