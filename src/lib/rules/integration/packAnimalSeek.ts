@@ -55,7 +55,7 @@ export function applyPackSeekChange(state:readonly Combatant[],change:StateChang
 }
 export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],actorId:string)=>{const a=state.find(c=>c.id===actorId);return a&&!packSeekIssue(a,g)?a:undefined;};
- return {type:PACK_SEEK,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'pack-seek-unavailable',ruleId:PACK_SEEK,message:'Reviewed pack animal and acting turn required',source}];},
+ return {type:PACK_SEEK,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'pack-seek-unavailable',ruleId:PACK_SEEK,message:'Reviewed enemy and acting turn required',source}];},
  begin(state,i,random){
   const a=read(state,i.action.context.actorId);if(!a)throw Error('Pack Seek unavailable');
   const roll=dieRollerFromRandom(random),natural=roll(20),changes:StateChange[]=[],events:RuleEvent[]=[];
