@@ -1,14 +1,7 @@
 import {painFrenzyActive} from './krooth';
 import type { Combatant } from '../../../types/pf2e';
-import { conditionRestrictions, effectiveConditions, type ConditionAction, type ConditionEffect, type ConditionRestriction, type EffectCheckModifier } from '../effects/conditions';
+import { conditionRestrictions, effectiveConditions, type ConditionAction, type ConditionEffect, type ConditionRestriction } from '../effects/conditions';
 
-/** Compatibility data for older saves. New content should declare contributions
- * at application, not add names to the universal condition evaluator. */
-const legacyEffectCheckModifiers: Readonly<Record<string, readonly EffectCheckModifier[]>> = {
- 'Distracting Feint': [{kind:'check',selector:'perception',type:'circumstance',value:-2},{kind:'check',selector:'reflex',type:'circumstance',value:-2}],
- 'Catfolk Dance': [{kind:'check',selector:'reflex',type:'circumstance',value:-2}],
- 'Goblin Song': [{kind:'check',selector:'perception',type:'status',value:-1},{kind:'check',selector:'save',attribute:'wis',type:'status',value:-1}],
-};
 type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
 type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>;
@@ -24,7 +17,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
    duration:{kind:'until-removed'},
    ...(c.value===undefined?{}:{value:c.value}),
    ...(c.vsId===undefined?{}:{againstActorId:c.vsId}),
-   ...(Object.prototype.hasOwnProperty.call(legacyEffectCheckModifiers,c.name)?{checkModifiers:legacyEffectCheckModifiers[c.name]}:{}),
+   ...(c.checkModifiers?{checkModifiers:c.checkModifiers}:{}),
  }));
  // The source effect makes the recipient off-guard for its entire clock.
  // Do not create a second independently expiring Off-Guard condition.

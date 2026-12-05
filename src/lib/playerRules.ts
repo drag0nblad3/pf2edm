@@ -222,7 +222,7 @@ export function recordScoundrelFeint(actor:Combatant,targetId:string,degree:Degr
 export function applyDistractingFeint(actor:Combatant,target:Combatant,degree:DegreeOfSuccess):Combatant{
  if(!scoundrelActive(actor)||!acquiredClassFeat(actor,'rogue','distracting feint',2)||actor.id===target.id||(degree!=='success'&&degree!=='criticalSuccess'))return target;
  const conditions=target.conditions.filter(c=>c.name!=='Distracting Feint'||c.sourceId!==actor.id);
- return {...target,conditions:[...conditions,{name:'Distracting Feint',sourceId:actor.id,expiresOnId:actor.id,expiresAt:'end',durationRounds:2}]};
+ return {...target,conditions:[...conditions,{name:'Distracting Feint',checkModifiers:[{kind:'check',selector:'perception',type:'circumstance',value:-2},{kind:'check',selector:'reflex',type:'circumstance',value:-2}],sourceId:actor.id,expiresOnId:actor.id,expiresAt:'end',durationRounds:2}]};
 }
 export function scoundrelFeintOffGuard(targetId:string,attacker:Combatant,combatants:readonly Combatant[]):boolean{
  if(targetId===attacker.id)return false;
