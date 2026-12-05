@@ -99,7 +99,8 @@ export function tickConditionDurations(
       for(const actorId of owners)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId,boundary:phase}).active;
       changed=true;
     }
-    const updated=changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    const suppressAura=c.hasChampionsReaction&&!c.championAuraSuppressed&&c.conditions.some(x=>x.name==='Unconscious');
+    const updated=changed||suppressAura ? { ...c, conditions: conds, ...(suppressAura?{championAuraSuppressed:true}:{}), ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
     return tickLiveCompiledEffects(updated,turnOwnerIds,phase);
   });
   const restored=[...next];

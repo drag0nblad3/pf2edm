@@ -117,6 +117,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       rageTempHp:newHp>0&&c.rageTempHp,
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
+      championAuraSuppressed:c.hasChampionsReaction&&nextConditions.some(x=>x.name==='Unconscious')?true:c.championAuraSuppressed,
       currentHp: newHp,
       reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
       actionsRemaining: nextActions,
