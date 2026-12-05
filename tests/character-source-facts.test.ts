@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {ancestrySourceFacts,classSourceFacts} from '../src/lib/characterSourceFacts';
+import {defaultAncestrySize} from '../src/lib/rules/combat/gridGeometry';
+import {getClassHpPerLevel,getClassWeaponRank,getClassProgressionProfile,computeSneakAttack} from '../src/lib/pf2eClassProgression';
+import {mainClassPreparationAccess,legacyPreparationAccess} from '../src/lib/rules/spellcasting/preparationAccess';
+
+assert.equal(defaultAncestrySize('Gremlin'),'Tiny');
+assert.equal(defaultAncestrySize('Dragonet'),'Tiny');
+assert.equal(defaultAncestrySize('Jotunborn'),'Large');
+assert.equal(defaultAncestrySize('Kashrishi'),'Small');
+assert.equal(defaultAncestrySize('Tanuki'),'Small');
+assert.equal(defaultAncestrySize('Ysoki'),'Small');
+assert.equal(defaultAncestrySize('Grippli'),'Small');
+assert.equal(defaultAncestrySize('Not a goblin'),'Medium');
+assert.equal(defaultAncestrySize('Awakened Animal (Tiny)'),'Tiny');
+const dragonet=ancestrySourceFacts('Dragonet')!;
+assert.equal(ancestrySourceFacts('Renamed creature',dragonet.id)?.size,'tiny');
+assert.equal(ancestrySourceFacts('Dragonet','bad-id'),undefined);
+
+assert.equal(getClassHpPerLevel('Guardian'),12);
+assert.equal(getClassHpPerLevel('Wizard'),6);
+assert.equal(getClassHpPerLevel('Wizard Dedication'),8);
+assert.equal(getClassHpPerLevel('Fake Barbarian'),8);
+assert.equal(getClassProgressionProfile('Fighter').startProf.weapon,4);
+assert.notEqual(getClassProgressionProfile('Fake Fighter').startProf.weapon,4);
+assert.equal(computeSneakAttack('Rogue Dedication',[],1).dice,0);
+assert.equal(computeSneakAttack('Rogue',[],1).dice,1);
+assert.equal(getClassWeaponRank('Fighter',1,'advanced','sword'),2);
+assert.equal(getClassWeaponRank('Fighter',5,'martial','sword','sword'),6);
+assert.equal(getClassWeaponRank('Wizard',1,'martial','sword'),0);
+assert.equal(getClassWeaponRank('Bard',1,'martial','sword'),2);
+assert.equal(getClassWeaponRank('Summoner',5,'simple','sword'),2);
+assert.equal(getClassWeaponRank('Summoner',11,'simple','sword'),4);
+assert.equal(classSourceFacts('Renamed class',classSourceFacts('Fighter')!.id)?.hp,10);
+
+assert.equal(mainClassPreparationAccess('Cleric','divine'),'tradition');
+assert.equal(mainClassPreparationAccess('Druid','primal'),'tradition');
+assert.equal(mainClassPreparationAccess('Wizard','arcane'),'known');
+assert.equal(mainClassPreparationAccess('Cleric','arcane'),'known');
+const cleric={name:'Divine Prepared Spells',tradition:'divine',castingType:'prepared'} as const;
+assert.equal(legacyPreparationAccess(cleric,'Cleric'),'tradition');
+assert.equal(legacyPreparationAccess({...cleric,name:'Cleric (Divine)'},'Cleric'),'tradition');
+assert.equal(legacyPreparationAccess({...cleric,name:'Witch Dedication (Divine)'},'Cleric'),'known');
+assert.equal(legacyPreparationAccess({...cleric,name:'Custom Divine Spells'},'Cleric'),'known');
+assert.equal(legacyPreparationAccess({...cleric,name:'Cleric'},'Fighter'),'known');
+assert.equal(legacyPreparationAccess({...cleric,castingType:'spontaneous'},'Cleric'),'known');
+console.log('Character source facts regressions passed');
