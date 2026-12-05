@@ -85,11 +85,11 @@ export function battleMedicineActive(clock:RestClock,patientId:string,medicId:st
 }
 /** Record only newly acquired immunity, not carry-over immunity. The scene clock
  * allocates ten minutes for combat; use the completion boundary conservatively. */
-export function recordForensicMedicine(clock:RestClock,previous:Record<string,string[]>,next:Record<string,string[]>,party:readonly CharacterSheet[]):RestClock{
+export function recordForensicMedicine(clock:RestClock,previous:Record<string,string[]>,next:Record<string,string[]>,party:readonly Pick<CharacterSheet,'id'|'className'|'subclass'>[],encounterStartMinutes=clock.totalMinutes):RestClock{
  const until={...clock.forensicMedicineUntil};
  const forensicIds=new Set(party.filter(pc=>pc.className.trim().toLowerCase()==='investigator'&&pc.subclass?.trim().toLowerCase()==='forensic medicine').map(pc=>pc.id));
  for(const [patient,medics] of Object.entries(next))for(const medic of medics){
-  if(forensicIds.has(medic)&&(!(previous[patient]??[]).includes(medic)||!battleMedicineActive(clock,patient,medic)))until[forensicKey(patient,medic)]=clock.totalMinutes+60;
+  if(forensicIds.has(medic)&&(!(previous[patient]??[]).includes(medic)||!battleMedicineActive({...clock,totalMinutes:encounterStartMinutes},patient,medic)))until[forensicKey(patient,medic)]=clock.totalMinutes+60;
  }
  return {...clock,forensicMedicineUntil:until};
 }

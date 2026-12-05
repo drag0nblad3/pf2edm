@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import {
   FATIGUE_THRESHOLD_MINUTES,
   advanceMinutes,
+  battleMedicineActive,
+  recordForensicMedicine,
   canTakeDailyRestNow,
   canTakeShortRestNow,
   isFatiguedFromAwakeTime,
@@ -88,4 +90,18 @@ test('roadmapSessionBuilder gives Act Finales a pre-climax Long Rest camp and mu
   assert.match(builderSource, /level: Math\.min\(22, isActFinale \? lvl \+ 2 : lvl \+ 1\)/);
   assert.match(builderSource, /id: `s\$\{num\}-boss-guard-1`/);
   assert.match(builderSource, /id: `s\$\{num\}-boss-guard-2`/);
+});
+
+test('Forensic Medicine immunity expires per patient and medic without refreshing carry-over',()=>{
+ const party=[{id:'investigator',className:'Investigator',subclass:'Forensic Medicine'},{id:'normal',className:'Cleric',subclass:'Warpriest'}];
+ const previous={},next={patient:['investigator','normal']};
+ const clock=recordForensicMedicine(advanceMinutes(newRestClock(),10),previous,next,party,0);
+ assert.equal(battleMedicineActive(advanceMinutes(clock,59),'patient','investigator'),true);
+ assert.equal(battleMedicineActive(advanceMinutes(clock,60),'patient','investigator'),false);
+ assert.equal(battleMedicineActive(advanceMinutes(clock,120),'patient','normal'),true);
+ const carryOver=recordForensicMedicine(advanceMinutes(clock,65),next,next,party,65);
+ assert.equal(battleMedicineActive(carryOver,'patient','investigator'),false);
+ const reused=recordForensicMedicine(advanceMinutes(clock,80),next,next,party,75);
+ assert.equal(battleMedicineActive(reused,'patient','investigator'),true);
+ assert.equal(battleMedicineActive(advanceMinutes(reused,60),'patient','investigator'),false);
 });

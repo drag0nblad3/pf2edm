@@ -2940,7 +2940,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 }
               }
               advanceClockWithFatigue(10, `Combat: ${currentNode.encounter.title} (10 min).`);
-              if(payload.battleMedicineImmunity){const nextImmunity=payload.battleMedicineImmunity;setRestClock(clock=>recordForensicMedicine(clock,battleMedicineImmunity,nextImmunity,party));}
+              if(payload.battleMedicineImmunity){const nextImmunity=payload.battleMedicineImmunity;setRestClock(clock=>recordForensicMedicine(clock,battleMedicineImmunity,nextImmunity,party,restClock.totalMinutes));}
               navigateToNode(currentNode.nextNodeId);
               const nextNode = session.nodes[currentNode.nextNodeId];
               const nextRules = nextNode ? resolveNodeRestRules(nextNode) : null;
