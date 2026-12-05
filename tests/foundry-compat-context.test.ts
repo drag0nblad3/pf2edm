@@ -52,3 +52,20 @@ assert.equal(collectDeferredContributions({...lifecycleDispatch,domains:{event:[
 assert.equal(collectDeferredContributions(dispatch,[{...row,kind:'unknown'} as unknown as RuntimeContribution]).issues[0].code,'invalid-contribution-payload');
 assert.equal(collectDeferredContributions(dispatch,[{...row,payload:{type:'status',value:Infinity}}]).issues[0].code,'invalid-contribution-payload');
 assert.equal(collectDeferredContributions(dispatch,[{...row,kind:'roll-option',payload:{option:'fixture',toggle:'constant',suboptions:[{value:'x'}]}}]).issues[0].code,'invalid-contribution-payload');
+
+import { projectBeforeRollContributions } from '../src/lib/rules/core/beforeRollContributions';
+const optionRow:RuntimeContribution={...later,kind:'roll-option',payload:{option:'fixture:enabled',toggle:'constant'}};
+const dependentRow:RuntimeContribution={...row,predicate:{option:'fixture:enabled'}};
+const beforeRoll=projectBeforeRollContributions(dispatch.scope,[dependentRow,optionRow],['fixture:enabled'],[]);
+assert.deepEqual(beforeRoll.projection.issues,[]);
+assert.equal(beforeRoll.projection.candidates.length,1);
+assert.ok(beforeRoll.scope.context.options.includes('fixture:enabled'));
+assert.deepEqual(projectBeforeRollContributions(dispatch.scope,[optionRow,dependentRow],['fixture:enabled'],[]),beforeRoll);
+const failedRoll=projectBeforeRollContributions(dispatch.scope,[optionRow,{...dependentRow,predicate:{option:'unknown'}}],['fixture:enabled'],[]);
+assert.equal(failedRoll.projection.issues[0].code,'unknown-predicate');
+assert.equal(failedRoll.scope,dispatch.scope);
+assert.equal(failedRoll.projection.candidates.length,0);
+const opposingRow:RuntimeContribution={...row,scope:{...row.scope,ownerRole:'opposing'},acquisition:{...row.acquisition,ownerId:'attacker'}};
+assert.equal(projectBeforeRollContributions(dispatch.scope,[opposingRow],[],[]).projection.issues[0].code,'unsupported-before-roll-role');
+assert.equal(projectBeforeRollContributions(dispatch.scope,[{...optionRow,acquisition:{...optionRow.acquisition,activation:'inactive'}},dependentRow],['fixture:enabled'],[]).projection.candidates.length,0);
+assert.equal(projectBeforeRollContributions(dispatch.scope,[optionRow,dependentRow],[],[]).projection.issues[0].code,'invalid-option-producer');
