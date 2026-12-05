@@ -16,7 +16,7 @@ import {
   WeaponAttack,
   WeaponGroup,
 } from '../types/pf2e';
-import { witchPatron } from './rules/integration/witchPatrons';
+import { witchPatron,witchBasicLesson,witchFocusCapacity } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { ragingIntimidationGrantsGlare } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
@@ -65,6 +65,9 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   witchInitialHex?: 'Phase Familiar' | 'Patron’s Puppet';
+  witchLesson?: string;
+  witchLessonSpell?: string;
+  witchWildingSpell?: 'Summon Animal'|'Summon Plant or Fungus';
   selectedFeats: string[];
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
@@ -418,6 +421,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Skills
   const patron = cls.name==='Witch' ? witchPatron(draft.subclassName) : undefined;
+  const basicLesson=patron&&lvl>=2&&feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='basic lesson')?witchBasicLesson(draft.witchLesson,draft.witchLessonSpell):undefined;
+  const patronSpell=patron?.name==='Wilding Steward'&&draft.witchWildingSpell==='Summon Plant or Fungus'?draft.witchWildingSpell:patron?.spell;
   const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills, ...(patron?[patron.skill]:[])]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
@@ -467,7 +472,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const cantripNames=knownCantripNames.slice(0,cantripMax);
     const spells: SpellEntry[] = [
       ...knownCantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
-      ...[...new Map([...draft.selectedRank1Spells,...(patron?[patron.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()].map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
+      ...[...new Map([...draft.selectedRank1Spells,...(patronSpell?[patronSpell]:[]),...(basicLesson?[basicLesson.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()].map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
       ...(maxRank >= 4 ? (draft.selectedRank4Spells ?? []).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
@@ -497,6 +502,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(patron){
     focusSpells.push(resolveSpellEntry(patron.hex,0,patron.tradition,lvl,true));
     focusSpells.push(resolveSpellEntry(draft.witchInitialHex==='Phase Familiar'?'Phase Familiar':'Patron’s Puppet',Math.ceil(lvl/2),patron.tradition,lvl,true));
+    if(basicLesson)focusSpells.push(resolveSpellEntry(basicLesson.hex,Math.ceil(lvl/2),patron.tradition,lvl,true));
+    if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
   }
 
   // Companion / Eidolon / Familiar
@@ -601,8 +608,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: focusSpells.length > 0 ? 1 : 0,
-    focusPointsCurrent: focusSpells.length > 0 ? 1 : 0,
+    focusPointsMax: patron?witchFocusCapacity(focusSpells):focusSpells.length > 0 ? 1 : 0,
+    focusPointsCurrent: patron?witchFocusCapacity(focusSpells):focusSpells.length > 0 ? 1 : 0,
     focusSpells,
     rituals: [],
     feats,
