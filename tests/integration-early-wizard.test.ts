@@ -7,6 +7,10 @@ const schools = [
   ['School of Battle Magic', 'Force Bolt', false],
   ['School of Ars Grammatica', 'Protective Wards', true],
   ['School of Unified Magical Theory', 'Hand of the Apprentice', true],
+  ['School of Civic Wizardry','Earthworks',true],
+  ['School of Mentalism','Charming Push',true],
+  ['School of Protean Form','Scramble Body',true],
+  ['School of the Boundary','Fortify Summoning',true],
 ] as const;
 
 for (const [subclassName, spellName, manual] of schools) {
@@ -21,7 +25,7 @@ for (const [subclassName, spellName, manual] of schools) {
     assert.equal(pc.focusPointsCurrent, 1);
     assert.equal(pc.focusSpells[0].rank, Math.ceil(level / 2));
     assert.equal(Boolean(pc.focusSpells[0].manualOnly), manual);
-    assert.equal(pc.focusSpells[0].actions, 1);
+    assert.equal(pc.focusSpells[0].actions, spellName==='Earthworks'?'variable':spellName==='Scramble Body'?2:1);
     const option = buildCastOptions(pc).find(o => o.kind === 'focus');
     assert.equal(option?.spell.name, spellName);
     assert.equal(option?.usable, true);
@@ -90,3 +94,29 @@ for(const [school] of schools){
   assert.deepEqual(refreshDailyResources(pc,spent.daily).arcaneBond?.usedRanks,[]);
 }
 console.log('Arcane Bond recasts only spent preparations and persists daily limits.');
+
+import catalog from '../src/data/compendium/reviewed-restricted-spell-sources.json';
+import {buildReviewedRestrictedSpellCharacter} from '../src/lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {curriculumChoices,curriculumProgressionValid} from '../src/lib/rules/integration/curriculumResources';
+for(const school of catalog.schools.filter(s=>s.curriculum!==null)){
+  for(const level of [1,3]){
+    const draft={...createRecommendedDraft('Wizard',level),...recommendedWizardBook(level,school.name),subclassName:school.name,selectedFeats:[]};
+    const pick={kind:'curriculum' as const,schoolId:school.id,revision:catalog.revision};
+    assert.equal(buildReviewedRestrictedSpellCharacter(draft,pick,()=>undefined).ok,false);
+    const acquired=buildReviewedRestrictedSpellCharacter(draft,pick,a=>a);
+    assert.ok(acquired.ok,school.name);
+    const sc=acquired.sheet.spellcasters[0];
+    assert.ok(curriculumProgressionValid(sc,level));
+    assert.ok(curriculumChoices(sc,1).length>=2);
+    assert.equal(sc.spells.filter(s=>!s.isCantrip).length,wizardInitialRankedBudget(level,school.name)+2+(level===3?1:0));
+    if(level===3)assert.ok(curriculumChoices(sc,2).length>=1);
+    if(level===1){
+      let next=applyPf2eLevelUp(acquired.sheet);
+      next=applyPf2eLevelUp(next);
+      assert.ok(curriculumProgressionValid(next.spellcasters[0],3));
+      assert.equal(next.spellcasters[0].spells.filter(s=>!s.isCantrip).length,12);
+      assert.ok(curriculumChoices(next.spellcasters[0],2).length>=1);
+    }
+  }
+}
+console.log('All Player Core schools have source-backed initial school spellbook grants after approval.');

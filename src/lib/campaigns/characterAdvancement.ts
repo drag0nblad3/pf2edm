@@ -22,7 +22,7 @@ import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } fr
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
 import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
-import { recommendedWizardLevelSpells } from '../rules/spellcasting/wizardSpellbook';
+import { recommendedWizardLevelSpells, addReviewedWizardCurriculumBook } from '../rules/spellcasting/wizardSpellbook';
 import { applyFamiliarAbilities } from '../dailyResources';
 
 export interface LevelUpPreview {
@@ -402,8 +402,13 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     if(sc.curriculum){
       // Unsupported or malformed candidate pools retain their prior resource
       // state; the level-aware casting gate rejects stale capacity.
-      return (pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined)
-        ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
+      const advanced=pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined;
+      if(advanced&&pc.source==='builder'&&toLevel===3&&advanced.curriculum){
+        const additions=addReviewedWizardCurriculumBook(advanced.spells,advanced.curriculum.schoolId,2,1,toLevel);
+        if(additions.length)highlights.push(`New curriculum spell: ${additions[0].name}`);
+        return {...advanced,spells:[...advanced.spells,...additions]};
+      }
+      return advanced ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
     }
     return pc.className.toLowerCase() === 'cleric' ? advanceKnownDivineFont(sc, ordinary, fromLevel, toLevel) : ordinary;
   });
