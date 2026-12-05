@@ -27,7 +27,7 @@ import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
-import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { lookupCompendiumFeat, listCompendiumSpells } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -112,6 +112,21 @@ export function resolveClassTradition(
   return cls.tradition;
 }
 
+/** Native suggested familiar library. The patron's free spell is granted separately. */
+export function recommendedWitchBook(subclass:string,level:number) {
+ const patron=witchPatron(subclass);
+ if(!patron)return undefined;
+ const pool=SPELL_POOL_BY_TRADITION[patron.tradition];
+ const pick=(rank:number,preferred:string[],count:number)=>{
+  const eligible=listCompendiumSpells(s=>s.r===rank&&!s.fo&&s.tr.includes(patron.tradition)&&(!s.ra||s.ra==='common')&&
+   !s.t.includes('hex')&&(rank!==1||s.n.toLowerCase()!==patron.spell.toLowerCase()));
+  const names=new Map(eligible.map(s=>[s.n.toLowerCase(),s.n]));
+  return [...new Set([...preferred.map(n=>names.get(n.toLowerCase())).filter((n):n is string=>!!n),...names.values()])].slice(0,count);
+ };
+ return {selectedCantrips:pick(0,pool.cantrips,10),selectedRank1Spells:pick(1,pool.rank1,5+(level>=2?2:0)),
+  selectedRank2Spells:level>=3?pick(2,pool.rank2,2):[]};
+}
+
 export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<AttributeKey, number> {
   const mods: Record<AttributeKey, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
   const anc = BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
@@ -178,6 +193,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   const spellPool = trad ? SPELL_POOL_BY_TRADITION[trad] : null;
   const isSummoner = cls.name === 'Summoner';
   const isWitch = cls.name === 'Witch';
+  const initialPatron=isWitch?witchPatron(cls.subclasses[0]):undefined;
+  const witchBook=initialPatron?recommendedWitchBook(initialPatron.name,level):undefined;
 
   return {
     name: '',
@@ -196,6 +213,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
     trainedSkills: Array.from(new Set([...cls.autoSkills, bg.trainedSkill])),
+    ...(initialPatron?{witchInitialHex:'Patron’s Puppet' as const}:{}),
     selectedFeats: cls.recommendedFeats.filter(name => {
       const feat = lookupCompendiumFeat(name);
       return feat && featKind(feat) === 'class' && feat.l <= level && feat.t.includes(cls.name.toLowerCase()) && !feat.pre;
@@ -206,9 +224,9 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
-    selectedCantrips: spellPool ? spellPool.cantrips.slice(0, isWitch ? 10 : 5) : [],
-    selectedRank1Spells: spellPool ? spellPool.rank1.slice(0, isWitch ? 5 : cls.isBoundedCaster ? 2 : 3) : [],
-    selectedRank2Spells: spellPool && level >= 3 ? spellPool.rank2.slice(0, 2) : [],
+    selectedCantrips: witchBook?.selectedCantrips??(spellPool ? spellPool.cantrips.slice(0,5) : []),
+    selectedRank1Spells: witchBook?.selectedRank1Spells??(spellPool ? spellPool.rank1.slice(0,cls.isBoundedCaster?2:3) : []),
+    selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? spellPool.rank2.slice(0, 2) : []),
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
@@ -485,7 +503,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const companions: CompanionProfile[] = [];
   if (cls.name==='Witch') {
     const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
-    companions.push({...familiar,specialAbilities:[...familiar.specialAbilities,...(patron?[patron.familiarAbility]:[])]});
+    companions.push({...familiar,specialAbilities:[...(familiar.specialAbilities??[]),...(patron?[patron.familiarAbility]:[])]});
   } else if (draft.attachCompanion) {
     if (draft.companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
