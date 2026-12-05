@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantEdge, type ReviewedGrantTarget } from '../src/lib/rules/core/reviewedGrantInventory';
 import type { StampedRuntimeSource } from '../src/lib/rules/core/reviewedRollProjection';
+import type { RuntimeContext } from '../src/lib/rules/core/runtimeOwnership';
 import type { AcquiredChoice } from '../src/lib/rules/integration/reviewedChoiceSelections';
 
 const owner='hero', revision='pinned-archive', fingerprint='a'.repeat(64), rawFingerprint='b'.repeat(64);
@@ -18,7 +19,7 @@ const a=document('root-a',[edge('root-a',0,target('child'),[{flag:'specialty',va
 const b=document('root-b',[edge('root-b',0,target('child'),[{flag:'specialty',value:'a'}])]);
 const disagree=document('root-b',[edge('root-b',0,target('child'),[{flag:'specialty',value:'b'}])]);
 const leaves=[document('leaf-a'),document('leaf-b')];
-const run=(level:number,roots:readonly StampedRuntimeSource[],catalog:readonly ReviewedGrantDocument[],choices:readonly AcquiredChoice[]=[])=>projectReviewedGrantInventory(owner,level,roots,choices,catalog);
+const run=(level:number,roots:readonly StampedRuntimeSource[],catalog:readonly ReviewedGrantDocument[],choices:readonly AcquiredChoice[]=[],scope?:RuntimeContext)=>projectReviewedGrantInventory(owner,level,roots,choices,catalog,scope);
 const ids=(r:ReturnType<typeof run>)=>r.grants.map(g=>g.acquisition.documentId);
 const catalog=[a,b,child,...leaves];
 const result=run(2,[root('root-a'),root('root-b')],catalog);
@@ -52,3 +53,35 @@ assert.ok(forkResult.issues.some(i=>i.code==='conflicting-grant-preselection'));
 const forged:AcquiredChoice={ownerId:owner,acquisitionId:'root-a',documentId:'child',occurrenceId:choice.occurrenceId,rawFingerprint,value:'b'};
 assert.ok(run(2,[root('root-a')],catalog,[forged]).issues.length);
 console.log('Foundry acquisition preselection regression passed');
+
+// Reviewed conditional grants are recomputed from the current authoritative level.
+const conditional=document('conditional',[{...edge('conditional',0,target('leaf-a')),predicate:{numeric:{operator:'gte',left:{fact:'self:level'},right:{constant:3}}}}]);
+const conditionalCatalog=[conditional,...leaves];
+const conditionalRoots=[root('conditional')];
+assert.deepEqual(ids(run(2,conditionalRoots,conditionalCatalog)),[]);
+const level3=run(3,conditionalRoots,conditionalCatalog);
+assert.deepEqual(level3.issues,[]);
+assert.deepEqual(ids(level3),['leaf-a']);
+assert.deepEqual(ids(run(2,conditionalRoots,conditionalCatalog)),[]);
+assert.equal(run(3,conditionalRoots,conditionalCatalog).grants[0].acquisition.instanceId,level3.grants[0].acquisition.instanceId);
+// Unknown under negation is not false: no activation until the native snapshot certifies the option.
+const conditionalOption=document('conditional',[{...edge('conditional',0,target('leaf-a')),predicate:{not:{option:'self:feature:chosen'}}}]);
+const optionCatalog=[conditionalOption,...leaves];
+const unknown=run(3,conditionalRoots,optionCatalog);
+assert.deepEqual(unknown.grants,[]);
+assert.ok(unknown.issues.some(i=>i.code==='unknown-grant-predicate'));
+const scope:RuntimeContext={context:{actorId:owner,targetIds:[],source:conditional.source,actionId:'acquisition',traits:{},options:[],facts:{'self:level':3}},selectors:[],knownOptions:['self:feature:chosen'],completeTraits:[]};
+assert.deepEqual(ids(run(3,conditionalRoots,optionCatalog,[],scope)),['leaf-a']);
+const chosen={...scope,context:{...scope.context,options:['self:feature:chosen']}};
+assert.deepEqual(ids(run(3,conditionalRoots,optionCatalog,[],chosen)),[]);
+assert.ok(run(2,conditionalRoots,optionCatalog,[],scope).issues.some(i=>i.code==='invalid-grant-context'));
+assert.ok(run(3,conditionalRoots,optionCatalog,[],{...scope,context:{...scope.context,actorId:'another'}}).issues.some(i=>i.code==='invalid-grant-context'));
+assert.ok(run(3,conditionalRoots,optionCatalog,[],{...scope,context:{...scope.context,targetIds:['another']}}).issues.some(i=>i.code==='invalid-grant-context'));
+// A preselected alternative is still subject to its own reviewed predicate.
+const restrictedChild=document('child',child.edges,[{...choice,alternatives:[{...choice.alternatives[0],predicate:{numeric:{operator:'gte',left:{fact:'self:level'},right:{constant:3}}}},choice.alternatives[1]]}]);
+const restrictedCatalog=[a,restrictedChild,...leaves];
+const invalidChoice=run(2,[root('root-a')],restrictedCatalog);
+assert.deepEqual(invalidChoice.grants,[]);
+assert.ok(invalidChoice.issues.some(i=>i.code==='ineligible-grant-choice'));
+assert.deepEqual(ids(run(3,[root('root-a')],restrictedCatalog)),['child','leaf-a']);
+console.log('Conditional acquisition and eligibility regressions passed');
