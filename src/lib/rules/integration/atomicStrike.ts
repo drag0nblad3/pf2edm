@@ -6,6 +6,7 @@ import {DOCKHAND_BOTTLE_ID,ORC_JAVELIN_ID,SCAVENGER_DAGGER_ID,isReviewedThrownWe
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {combatLightsForState,isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
+import {reviewedGrabWeapon} from './monsterGrab';
 import {reviewedWolfJaws} from './packAnimals';
 import {reviewedBosunPike} from './bosunPike';
 import {getPf2eDistanceFt3D,creatureDistanceFt,footprintsOverlap} from '../combat/gridGeometry';
@@ -56,7 +57,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&geometry.turnOwnerId!==(a.companionKind==='eidolon'?a.masterCombatantId:a.id))return ['Not the acting turn'];
  if(mode==='reaction'&&(!reactionPaid&&!canOfferReaction(a)||cannotAct(a)))return ['Reaction unavailable'];
- if((w.attackEffects?.length&&!reviewedWolfJaws(a,w))||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
+ if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w))||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id))?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
  if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&w.traits.some(v=>! /^(agile|finesse|unarmed|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile[- ][bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
