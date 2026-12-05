@@ -5932,16 +5932,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       </div>
 
       {/* PF2e Remastered / Organized Play Recall Knowledge Modal */}
-      {recallModalTargetId && activeCombatant && (() => {
+      {activeCombatant && (recallModalTargetId||activeCombatant.combatAssessmentOffer) && (() => {
         const rkTarget = combatants.find(
-          (c) => c.id === recallModalTargetId && c.side === 'enemy' && !c.defeated
+          (c) => c.id === (activeCombatant.combatAssessmentOffer?.targetId??recallModalTargetId) && c.side === 'enemy' && (!!activeCombatant.combatAssessmentOffer||!c.defeated)
         );
         if (!rkTarget) return null;
         return (
           <RecallKnowledgeModal
             actor={activeCombatant}
             target={rkTarget}
-            onCancel={() => setRecallModalTargetId(null)}
+            assessmentBonus={activeCombatant.combatAssessmentOffer?.bonus}
+            onCancel={() => {setRecallModalTargetId(null);if(activeCombatant.combatAssessmentOffer)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,combatAssessmentOffer:undefined}:c));}}
             onConfirm={handleConfirmRecallKnowledge}
           />
         );

@@ -37,6 +37,11 @@ export const EXACTING_STRIKE='feat:exacting-strike';
 export const VICIOUS_SWING='feat:vicious-swing';
 export const INTIMIDATING_STRIKE='feat:intimidating-strike';
 export const SNAGGING_STRIKE='feat:snagging-strike';
+export const COMBAT_ASSESSMENT='feat:combat-assessment';
+export function combatAssessmentAvailable(actor:Combatant,target:Combatant,weapon:WeaponAttack):boolean{
+ return actor.side==='pc'&&actor.level>=1&&!actor.finisherUsed&&!actor.combatAssessmentOffer&&!target.combatAssessmentUsed&&!weapon.isRanged&&
+  !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='combat assessment'&&f.level<=actor.level);
+}
 export const BRUTISH_SHOVE='feat:brutish-shove';
 export const DRAGGING_STRIKE='feat:dragging-strike';
 export function fighterManeuverStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined,id:string):boolean{
@@ -111,6 +116,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
  if(isSedacthyJaws(w.id)&&!reviewedSedacthyJaws(a,w))return ['Exact Sedacthy Jaws source unavailable'];
  if(actionId===LUNGE_STRIKE&&(mode!=='ordinary'||!lungeStrikeAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Lunge requires an acquired feat and a wielded melee weapon on own turn'];
+ if(actionId===COMBAT_ASSESSMENT&&(mode!=='ordinary'||!combatAssessmentAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Assessment requires acquired feat, melee weapon, own turn and a target not yet assessed'];
  if((actionId===BRUTISH_SHOVE||actionId===DRAGGING_STRIKE)&&(mode!=='ordinary'||!fighterManeuverStrikeAvailable(a,w,actionId)||geometry.turnOwnerId!==a.id))return ['Requires acquired Press feat, prior attack and eligible melee weapon grip on own turn'];
  if(actionId===COMBAT_GRAB&&(mode!=='ordinary'||!combatGrabAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Grab requires acquired Press feat, prior attack, melee weapon, free hand, target in hand reach and no existing hold'];
  if(actionId===ASSISTING_SHOT&&(mode!=='ordinary'||!assistingShotAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Assisting Shot requires an acquired Press feat, prior attack and ranged weapon on own turn'];
@@ -213,7 +219,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!t?.shield||!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield delta');
    return state.map(c=>c.id===t.id?{...c,shield:{...t.shield!,currentHp:hp}}:c);
  }
- if(change.type==='strike.assisting-shot-consume'){
+ if(change.type==='strike.assessment'){
+    const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);
+    if(!actor||!target||target.combatAssessmentUsed||actor.combatAssessmentOffer||![-1,0,2].includes(Number(d.bonus)))throw Error('Invalid Combat Assessment occurrence');
+    return state.map(c=>c.id===target.id?{...c,combatAssessmentUsed:true}:c.id===actor.id&&Number(d.bonus)>=0?{...c,combatAssessmentOffer:{id:change.id,targetId:target.id,bonus:Number(d.bonus)}}:c);
+  }
+  if(change.type==='strike.assisting-shot-consume'){
     return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>k.name!=='Assisting Shot'||k.sourceId===d.actorId)}:c);
   }
   if(change.type==='strike.condition'){
@@ -300,6 +311,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(vis.flatCheckDC>0&&!sure){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
+      if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:-1});
      if(exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
      if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:'failure'});
      events.push(event(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
@@ -337,6 +349,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const check={nat:plan.natural,total:plan.natural+plan.bonus,degree:evaluateCheckDegree(plan.natural,plan.natural+plan.bonus,ac)};
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
+  if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?(check.degree==='criticalSuccess'?2:0):-1});
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});

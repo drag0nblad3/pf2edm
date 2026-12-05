@@ -11,7 +11,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -163,7 +163,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         dispatchBoardTransaction(snaggingStrikeRequest('board:snagging:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
       return;
     }
-    if(key==='brutish_shove'||key==='dragging_strike'){
+    if(key==='combat_assessment'){
+       const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+       if(target&&weapon&&canPay(activeCombatant,1))
+         dispatchBoardTransaction(combatAssessmentRequest('board:assessment:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
+       return;
+     }
+     if(key==='brutish_shove'||key==='dragging_strike'){
        const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&(key!=='brutish_shove'||activeCombatant.heldWeaponHands?.[w.id]===2)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
          dispatchBoardTransaction(fighterManeuverStrikeRequest('board:fighter-maneuver:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,key==='brutish_shove'?'brutish':'dragging'),boardStrikeGeometry());
