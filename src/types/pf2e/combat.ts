@@ -111,6 +111,7 @@ export interface ConditionInstance {
   /** Caster-end clock and once-per-turn Sustain state for witch hexes. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;
+  miseryExtended?: boolean;
   weaponId?: string;
   spellDC?: number;
   affectedIds?: string[];
@@ -574,7 +575,7 @@ export interface FloatingText {
 }
 
 export interface DefensiveReactionChoice {
-  type:'shield_block'|'magic_shield_block'|'champions_reaction';
+  type:'shield_block'|'magic_shield_block'|'champions_reaction'|'phase_familiar';
   reactorId:string;
   label:string;
 }
@@ -583,7 +584,7 @@ export interface PendingReaction {
   choices?:DefensiveReactionChoice[];
   /** Resume a paused attack before any d20 roll or action expenditure. */
   onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'phase_familiar';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;
@@ -601,6 +602,8 @@ export interface PendingReaction {
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
   magicalDamage?: boolean;
+  /** Original damage source context, retained through a defensive prompt. */
+  phaseFamiliarDamage?: boolean;
   nonlethalDamage?: boolean;
   /** Explicitly confirmed critical attack, not critical save failure. */
   criticalAttack?: boolean;
