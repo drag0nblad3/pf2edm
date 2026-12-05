@@ -16,13 +16,14 @@ const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeeb
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 function validCondition(value:unknown):value is SpellSaveOutcomeCondition{
- if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds'])||
+ if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
  if(value.value!==undefined&&value.valuePerRank!==undefined)return false;
  if(valuedConditions.has(value.name)!==(value.value!==undefined||value.valuePerRank!==undefined))return false;
  if(value.refreshValue!==undefined&&value.refreshValue!=='replace'&&value.refreshValue!=='maximum')return false;
  if(value.sustainRounds!==undefined&&(!positive(value.sustainRounds)||value.sustainRounds<2||value.durationRounds!==2||value.expiresOn!=='caster'||value.expiresAt!=='end'))return false;
+ if(value.dismissibleBy!==undefined&&(value.dismissibleBy!=='source'||value.sustainRounds===undefined))return false;
  if(value.durationRounds!==undefined&&!positive(value.durationRounds))return false;
  if(value.expiresOn!==undefined&&!['caster','target'].includes(String(value.expiresOn)))return false;
  if(value.expiresAt!==undefined&&!['start','end'].includes(String(value.expiresAt)))return false;
