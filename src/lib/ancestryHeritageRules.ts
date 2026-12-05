@@ -78,7 +78,6 @@ const magicRows:readonly MagicRow[]=[
   {ancestry:'Kholo',heritage:'Witch Kholo',traditions:['occult'],fixed:'Figment'},
   {ancestry:'Goloma',heritage:'Vigilant Goloma',traditions:['arcane'],fixed:'Detect Magic'},
   {ancestry:null,heritage:'Talos',traditions:['arcane'],fixed:'Detect Metal'},
-  {ancestry:null,heritage:'Talos',traditions:['arcane'],fixed:'Detect Metal'},
 ];
 export function heritageMagicSpec(ancestry:string,heritage:string){return magicRows.find(r=>heritageMatches(ancestry,heritage,r));}
 export function heritageCantripOptions(tradition:InnateTradition){
