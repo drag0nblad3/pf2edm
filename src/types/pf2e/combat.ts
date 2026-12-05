@@ -82,7 +82,10 @@ export type ConditionName =
   | 'Shrunken'
   | 'Clinging Ice'
   | 'Stoke the Heart'
-  | 'Life Boost';
+  | 'Life Boost'
+  | 'Familiar Luck Bonus'
+  | 'Familiar Luck Penalty'
+  | 'Familiar Flowing Script';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -459,6 +462,8 @@ export interface Combatant {
   hexCastThisTurn?: boolean;
   /** The beginning-of-turn Patron's Puppet trigger is still available. */
   witchPuppetWindow?: boolean;
+  witchPatronTriggerRound?: number;
+  witchPatronUsedRound?: number;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
