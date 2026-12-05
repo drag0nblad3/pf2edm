@@ -38,6 +38,7 @@ import {recallsTeachings} from './psychicActions';
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
 import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
 import { reconcileReachBoundConditions } from '../combat/conditionState';
+import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 
 export const STRIKE='basic:strike';
 export const EXACTING_STRIKE='feat:exacting-strike';
@@ -145,7 +146,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(mode!=='reaction'&&geometry.turnOwnerId!==(a.companionKind==='eidolon'?a.masterCombatantId:a.id))return ['Not the acting turn'];
  if(mode==='reaction'&&(painFrenzyActive(a)||kroothTailRestricted(a)&&!reviewedKroothTail(a,w)))return ['Krooth reaction unavailable or not its exact Tail'];
  if(mode==='reaction'&&(!reactionPaid&&!canOfferReaction(a)||cannotAct(a)))return ['Reaction unavailable'];
- if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w))||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
+ if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id))?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
  if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&w.traits.some(v=>! /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile[- ][bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
@@ -153,7 +154,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
  if(state.some(c=>(c.preparedAidForId===a.id||recallsTeachings(c,a))&&canOfferReaction(c)))return ['Aid window not migrated'];
  if(phaseFamiliarCandidate(state,t.id))return ['Phase Familiar reaction window not migrated'];
- if(t.side==='pc'&&canOfferReaction(t)&&(hasCondition(t,'Magic Shield')||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')))))return ['Defensive reaction window not migrated'];
+ if(t.side==='pc'&&canOfferReaction(t)&&(hasCondition(t,'Magic Shield')||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')||ownsAncestryFeat(t,'kobold','Cringe')))))return ['Defensive reaction window not migrated'];
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive))return ['Companion support effects not migrated'];
  return [];
@@ -178,6 +179,18 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor||actor.orcFerocityChoice===true)throw Error('Invalid Ferocity choice');
    return state.map(c=>c.id===actor.id?{...c,orcFerocityChoice:true}:c);
+ }
+ if(change.type==='strike.cringe-choice'){
+   const actor=state.find(c=>c.id===change.entityId);
+   const attackerId=typeof d.attackerId==='string'?d.attackerId:undefined;
+   const penalty=Number(d.penalty);
+   if(!actor||!attackerId||!Number.isSafeInteger(penalty)||penalty<1||actor.cringeImmuneByActorId?.includes(attackerId))throw Error('Invalid Cringe choice');
+   return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:penalty,cringeImmuneByActorId:[...(c.cringeImmuneByActorId??[]),attackerId]}:c);
+ }
+ if(change.type==='strike.cringe-clear'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor)throw Error('Missing Cringe actor');
+   return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:undefined}:c);
  }
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
@@ -401,7 +414,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const critical=check.degree==='criticalSuccess';
    const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,unitedAssault:instance.actionId===UNITED_ASSAULT,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:{})},roll);
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
-   const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll):undefined;
+   const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard):undefined;
    if(specialization?.save){
      const save=specialization.save;
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree}),id:instance.id+':crit-spec:save',actorId:target.id,actionId:'critical-specialization'});

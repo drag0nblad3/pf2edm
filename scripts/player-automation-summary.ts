@@ -1,7 +1,7 @@
 export const statuses=['engine','legacy','partial','manual','unimplemented','unverified'] as const;
 export type Status=typeof statuses[number];
 export type Evidence={kind:string;name:string;source:string;status:Status;path:string;marker:string;note:string;test?:string;testMarker?:string};
-export type Row={id:string;kind:string;name:string;source:string;sourceDigest?:string;level?:number;category:string;groups:string[];signals:string[];status:Status;review?:Evidence;verification:string};
+export type Row={id:string;kind:string;name:string;source:string;level?:number;category:string;groups:string[];signals:string[];status:Status;review?:Evidence;verification:string};
 /** Metadata and generic fallback are not evidence that every alternate execution route fails. */
 export function classify(signals:string[],review?:Evidence,suggested?:Status):Status{
   if(review){

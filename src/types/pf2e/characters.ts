@@ -84,6 +84,10 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'class_stance'
+    | 'goblin_song'
+    | 'catfolk_dance'
+    | 'grasping_reach'
+    | 'scamper'
     | 'custom_active';
   customRule?: {
     actions: 1 | 2 | 3 | 'reaction' | 'free';

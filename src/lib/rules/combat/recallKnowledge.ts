@@ -121,6 +121,19 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
   return actor.level;
 }
 
+/** Exact normalized Lore identity. No partial-word matching. */
+export function normalizeLoreSubject(value:string):string{
+  return value.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+lore$/,'').trim().replace(/\s+/g,' ');
+}
+export function recallLoreTier(target:Pick<Combatant,'traits'|'recallLoreSubjects'>,loreName:string):'specific'|'unspecific'|undefined{
+  const subject=normalizeLoreSubject(loreName);
+  if(!subject)return undefined;
+  if(target.recallLoreSubjects?.specific?.some(s=>normalizeLoreSubject(s)===subject))return 'specific';
+  if(target.recallLoreSubjects?.unspecific?.some(s=>normalizeLoreSubject(s)===subject))return 'unspecific';
+  if(target.traits?.some(t=>normalizeLoreSubject(t)===subject))return 'unspecific';
+  return undefined;
+}
+
 export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor]): RecallSkillOption[] {
   const assessmentBonus=typeof assessmentBonusOrState==='number'?assessmentBonusOrState:0;
   if(typeof assessmentBonusOrState!=='number')state=assessmentBonusOrState;
@@ -155,57 +168,24 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     options.push({id:'lore:Bardic Lore',label:'Bardic Lore',modifier:bardic+mods.total,dcAdjustment:0,notes:'Any topic; standard DC'});
   }
 
-  // Check PC Lore skills for Specific (-5) or Unspecific (-2) matches against creature name/traits
-  const nameLower = target.name.toLowerCase();
-  const traitsLower = (target.traits ?? []).map((t) => t.toLowerCase());
-  const haystack = `${nameLower} ${traitsLower.join(' ')} ${target.subtitle.toLowerCase()}`;
-
-  const unspecificCategories: Record<string, string[]> = {
-    humanoid: ['mercantile', 'underworld', 'warfare', 'absalom', 'pathfinder', 'guild', 'legal', 'city', 'gladiatorial', 'scouting', 'sailing', 'labor'],
-    construct: ['engineering', 'architecture', 'crafting', 'alchemy', 'golem', 'clockwork', 'academia'],
-    animal: ['hunting', 'forest', 'farming', 'herbalism', 'stabling', 'nature'],
-    beast: ['hunting', 'wilderness', 'scouting', 'monster'],
-    undead: ['undead', 'vampire', 'necromancy', 'graveyard', 'esoteric'],
-    fiend: ['hell', 'abyss', 'planar', 'esoteric'],
-  };
-
+  // Lore subjects are explicit encounter facts or exact taxonomy matches.
+  // An evocative creature display name, subtitle, or arbitrary word overlap
+  // cannot authorize a reduced DC.
   for (const lore of actor.lores ?? []) {
-    const cleanLore = lore.name.toLowerCase().replace(/\blore\b/g, '').trim();
-    if (!cleanLore||cleanLore==='bardic') continue;
-
-    // Specific Lore (-5 DC): directly names the creature, faction (e.g. Aspis), or exact creature trait
-    const tokens = cleanLore.split(/\s+/).filter((t) => t.length >= 4);
-    const isSpecific =
-      haystack.includes(cleanLore) ||
-      tokens.some((tok) => nameLower.includes(tok) || traitsLower.includes(tok));
-
-    let isUnspecific = false;
-    if (!isSpecific) {
-      for (const [trait, keywords] of Object.entries(unspecificCategories)) {
-        if (haystack.includes(trait) && keywords.some((kw) => cleanLore.includes(kw))) {
-          isUnspecific = true;
-          break;
-        }
-      }
-      // Pathfinder Society Lore / Warfare Lore / Esoteric Lore are broadly applicable as Unspecific Lore in PFS
-      if (
-        cleanLore.includes('pathfinder society') ||
-        cleanLore.includes('esoteric') ||
-        cleanLore.includes('warfare')
-      ) {
-        isUnspecific = true;
-      }
-    }
-
-    if (isSpecific || isUnspecific) {
-      const dcAdj: -5 | -2 = isSpecific ? -5 : -2;
+    const subject=normalizeLoreSubject(lore.name);
+    if(!subject||subject==='bardic')continue;
+    const universal=subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
+    const tier=recallLoreTier(target,lore.name);
+    if(universal||tier){
+      const isSpecific=!universal&&tier==='specific';
+      const dcAdj: 0 | -5 | -2 = universal?0:isSpecific?-5:-2;
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
         modifier: lore.modifier + Math.max(outwitBonus,stratagemBonus,assessmentBonus,tomeBonus)+lanternBonus,
         dcAdjustment: dcAdj,
-        loreTier: isSpecific ? 'specific' : 'unspecific',
-        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
+        loreTier: universal?undefined:isSpecific?'specific':'unspecific',
+        notes: `${universal?'Esoteric Lore (standard DC)':isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
       });
     }
   }
@@ -224,7 +204,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
 
 export function hasDubiousKnowledge(actor: Combatant): boolean {
   return Boolean(
-    actor.feats?.some((f) => f.name.toLowerCase().includes('dubious knowledge'))
+    actor.feats?.some((f) => f.name.trim().toLowerCase()==='dubious knowledge'&&f.level<=actor.level)
   );
 }
 

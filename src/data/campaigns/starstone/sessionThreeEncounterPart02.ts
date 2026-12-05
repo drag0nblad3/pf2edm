@@ -178,7 +178,7 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
       spawnX: 16,
       spawnY: 21,
       tokenColor: '#B84A39',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.ambushCaptain,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.transferCaptain,
     },
     {
       id: 's3-ledger-arcanist',
@@ -232,7 +232,7 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
       spawnX: 18,
       spawnY: 17,
       tokenColor: '#6D4C9E',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.aspisArcanist,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.ledgerArcanist,
     },
     {
       id: 's3-warehouse-lookout',
@@ -271,7 +271,7 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
       spawnX: 13,
       spawnY: 22,
       tokenColor: '#5B6E8C',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.aspisCrossbowman,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.transferHouseLookout,
     },
   ],
 };
@@ -437,6 +437,7 @@ export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
     {
       id: 's3-vault-warden',
       name: 'Vault Clockwork Warden',
+      size: 'Large',
       level: 3,
       traits: ['Construct', 'Clockwork', 'Mindless'],
       vision: 'darkvision',
@@ -474,7 +475,7 @@ export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 12,
       spawnY: 16,
       tokenColor: '#A67C52',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkWarden,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.vaultClockworkWarden,
     },
 
   ],

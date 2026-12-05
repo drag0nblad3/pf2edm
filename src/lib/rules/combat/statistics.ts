@@ -14,7 +14,8 @@ import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSi
 import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
-import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, ownsSureFeet, heritageSeekModifiers } from '../../ancestryHeritageRules';
+import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, ownsSureFeet, heritageSeekModifiers } from '../../ancestryHeritageRules';
+import { ancestryFeatSaveDegree, feyFellowshipModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
@@ -67,14 +68,14 @@ export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
  * item candidates rather than risk double counting. */
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
-  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill',
+  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing',
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,c.skillRanks?.[skill],base,c.playerAttributes):0;
   const applicable:NumericModifier[]=proficiency?[...candidates,{source:'Untrained Improvisation',type:'proficiency',value:proficiency}]:candidates;
-  if(action&&action!=='rolled-skill')return resolveContextualFeatCheck(c,action,skill,base,applicable);
+  if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing')return resolveContextualFeatCheck(c,action,skill,base,applicable);
   const result=stackModifiers(applicable);
   return {base,total:base+result.total,trace:result.trace,issues:[]};
 }
@@ -114,12 +115,13 @@ export interface PerceptionCheckContext {
  requiresVision?:boolean;
  visionOnlyPrecise?:boolean;
  againstActorId?:string;
+ targetTraits?:readonly string[];
 }
-export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheckContext,extra:readonly NumericModifier[]=[]){
+export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheckContext={},extra:readonly NumericModifier[]=[]){
  const effects=projectCombatConditions(c);
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
- const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative)]);
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...feyFellowshipModifiers(c,context.targetTraits)]);
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -165,8 +167,11 @@ export function applySaveFeatures(
 ): DegreeOfSuccess {
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
   const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
-  // Evaluate both against the original degree: upgrades never cascade.
-  return inherited!==degree?inherited:heritageSaveDegree(c,degree,opts?.traits);
+  // Evaluate each degree adjuster against the original degree: upgrades never cascade.
+  if(inherited!==degree)return inherited;
+  const heritage=heritageSaveDegree(c,degree,opts?.traits);
+  if(heritage!==degree)return heritage;
+  return ancestryFeatSaveDegree(c,degree,opts?.traits);
 }
 
 
@@ -296,6 +301,7 @@ export function getEffectiveAC(
     {source:'Familiar of Balanced Luck penalty',type:'status',value:hasCondition(target,'Familiar Luck Penalty')?-1:0},
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
+    {source:'Scamper',type:'circumstance',value:hasCondition(target,'Scamper')?2:0},
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
     {source:'Twin Parry',type:'circumstance',value:twinParryBonus(target)},
     ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
@@ -439,10 +445,10 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
 
 /** Only actual saves against a known effect receive effect-specific feat
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
-export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
+export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits),...feyFellowshipModifiers(c,originTraits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 
@@ -450,14 +456,14 @@ export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',t
 /** Resolve an actual effect save, preserving the unmodified roll degree for
  * deductions and applying inherited degree features only once. No trait
  * inference from a creature, damage type, condition name or effect prose. */
-export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[]){
+export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[]){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
  const result=resolveEffectSave(c,save,normalized,[...extra,
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
- ]);
+ ],originTraits);
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});

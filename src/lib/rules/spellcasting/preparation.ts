@@ -5,6 +5,7 @@ import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompen
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {materializeSpellRankProfile} from '../integration/spellRankProfiles';
 import {effectiveSpellRank} from '../integration/spellChecks';
+import {legacyPreparationAccess} from './preparationAccess';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
   return sc.castingType === 'prepared';
@@ -19,10 +20,7 @@ export function isSpontaneousCaster(sc: SpellcasterProfile): boolean {
  * spellbook. Wizards, witches and magi prepare from their spellbook or familiar.
  */
 export function preparesFromFullList(sc: SpellcasterProfile, className?: string): boolean {
-  if (!isPreparedCaster(sc)) return false;
-  const text = `${sc.name} ${className ?? ''}`.toLowerCase();
-  if (/wizard|witch|magus|alchemist/.test(sc.name.toLowerCase())) return false;
-  return /cleric|druid|animist/.test(text);
+  return isPreparedCaster(sc)&&(sc.preparationAccess??legacyPreparationAccess(sc,className))==='tradition';
 }
 
 /** Ranks that have at least one slot, low to high. */
@@ -309,6 +307,7 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
     damageComponents: h.damageComponents??spell.damageComponents,
     // Reviewed outcome tables can have rank-specific persistent riders.
     saveOutcomes: spell.ruleStatus==='custom' ? spell.saveOutcomes : h.saveOutcomes??spell.saveOutcomes,
+    saveModifiers: spell.ruleStatus==='custom' ? spell.saveModifiers : h.saveOutcomes ? h.saveModifiers : spell.saveModifiers,
     areaRadiusFt: spell.areaRadiusFt,
   };
 }

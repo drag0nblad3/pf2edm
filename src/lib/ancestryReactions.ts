@@ -1,19 +1,24 @@
 import type {Combatant,DailyResources,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
-import {hasNativeAncestryFeat} from './ancestryFeatEffects';
+import {hasNativeAncestryFeat,ownsAncestryFeat} from './ancestryFeatEffects';
+import {hasActorHeritage} from './ancestryHeritageRules';
 import {dyingAfterDamage} from './rules/integration/dyingState';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
+import type {NumericModifier} from './rules/resolution/modifiers';
 export type AncestryLuckName='Halfling Luck'|"Cat's Luck";
 export type AncestryDailyUse=AncestryLuckName|'Orc Ferocity';
+export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition';
 export type LuckContext={kind:'skill';skill:SkillKey}|{kind:'save';save:SaveKey};
 const failed=(d:DegreeOfSuccess)=>d==='failure'||d==='criticalFailure';
 const order:Record<DegreeOfSuccess,number>={criticalFailure:0,failure:1,success:2,criticalSuccess:3};
+const reactionBlockedConditions=new Set(['Unconscious','Dying','Paralyzed','Petrified','Confused','Stunned']);
+const canSpendAncestryReaction=(actor:Combatant)=>actor.reactionAvailable&&!actor.defeated&&!actor.conditions.some(c=>reactionBlockedConditions.has(c.name));
 export function ownsAncestryAbility(actor:Combatant,name:AncestryDailyUse):boolean{
  const trait=name==='Halfling Luck'?'halfling':name==="Cat's Luck"?'catfolk':'orc';
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.id==='comb-pc-'+actor.sourceCharacterId&&
   !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&hasNativeAncestryFeat(actor.feats??[],name);
 }
 export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefined,degree:DegreeOfSuccess,fortune=false):AncestryLuckName[]{
- if(!context||fortune||!failed(degree)||actor.defeated||actor.conditions.some(c=>['Unconscious','Dying','Paralyzed','Petrified','Confused','Stunned'].includes(c.name)))return [];
+ if(!context||fortune||!failed(degree)||actor.defeated||actor.conditions.some(c=>reactionBlockedConditions.has(c.name)))return [];
  const ready=(n:AncestryLuckName)=>ownsAncestryAbility(actor,n)&&!(actor.daily?.ancestryUses??[]).includes(n);
  const out:AncestryLuckName[]=[];
  if(ready('Halfling Luck'))out.push('Halfling Luck');
@@ -33,7 +38,47 @@ export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second
  * A lethal threshold (including Doomed/Wounded) never offers Ferocity. */
 export function orcFerocityEligible(actor:Combatant,damage:number,critical:boolean,nonlethal=false):boolean{
  return ownsAncestryAbility(actor,'Orc Ferocity')&&actor.reactionAvailable&&!actor.defeated&&actor.currentHp>0&&
-  !actor.daily?.ancestryUses?.includes('Orc Ferocity')&&!actor.conditions.some(c=>['Unconscious','Dying','Paralyzed','Petrified','Confused','Stunned'].includes(c.name))&&
+  !actor.daily?.ancestryUses?.includes('Orc Ferocity')&&!actor.conditions.some(c=>reactionBlockedConditions.has(c.name))&&
   Number.isFinite(damage)&&damage>=actor.currentHp+actor.tempHp&&damage<actor.maxHp*2&&
   (nonlethal||!dyingAfterDamage(actor,critical).dead);
+}
+
+/** Shared magic-save defensive reactions:
+ * - Call on Ancient Blood (Ancient-Blooded Dwarf, heritages:yL6944LrPo2HNdEJ)
+ * - Orc Superstition (feats:EFhh3AenX7wtAmrs, concentrate — blocked while Raging without Moment of Clarity)
+ * - Leshy Superstition (feats:fYVFBnv9aVHv1UNg)
+ * All trigger before rolling a save against a spell or magical effect for +1 circumstance. */
+const magicalTraits=new Set(['magical','arcane','divine','occult','primal']);
+export function isMagicalSaveEffect(traits?:readonly string[],isSpell=false):boolean{
+ return isSpell||Boolean(traits?.some(t=>magicalTraits.has(t.trim().toLowerCase())));
+}
+export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly string[],isSpell=false):AncestryMagicSaveReaction[]{
+ if(actor.side!=='pc'||actor.masterCombatantId||!canSpendAncestryReaction(actor)||!isMagicalSaveEffect(traits,isSpell))return [];
+ const out:AncestryMagicSaveReaction[]=[];
+ if(hasActorHeritage(actor,'Dwarf','Ancient-Blooded Dwarf'))out.push('Call on Ancient Blood');
+ const ragingBlocked=actor.conditions.some(c=>c.name==='Raging')&&!actor.conditions.some(c=>c.name==='Moment of Clarity');
+ if(!ragingBlocked&&ownsAncestryFeat(actor,'orc','Orc Superstition'))out.push('Orc Superstition');
+ if(ownsAncestryFeat(actor,'leshy','Leshy Superstition'))out.push('Leshy Superstition');
+ return out;
+}
+export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:AncestryMagicSaveReaction,traits?:readonly string[],isSpell=false):{actor:Combatant;modifier:NumericModifier}{
+ if(!ancestryMagicSaveReactions(actor,traits,isSpell).includes(reaction))throw Error(`${reaction} reaction is not eligible`);
+ return {actor:{...actor,reactionAvailable:false},modifier:{source:`reaction:${reaction}`,type:'circumstance',value:1}};
+}
+
+/** Cringe (feats:WoKiYMCXV27szBdy, Kobold L1 ↺, traits: emotion, kobold, mental, visual):
+ * Trigger: a creature you are aware of critically succeeds on a Strike against you and would deal damage.
+ * Attacker takes a circumstance penalty equal to your level + 2 to Strike damage after doubling,
+ * then is immune to your Cringe for 24 hours. */
+export function cringeEligible(defender:Combatant,attacker:Combatant,criticalStrike:boolean,damageAmount:number,awareOfAttacker:boolean):boolean{
+ if(!criticalStrike||!Number.isFinite(damageAmount)||damageAmount<=0||!awareOfAttacker)return false;
+ if(!canSpendAncestryReaction(defender)||!ownsAncestryFeat(defender,'kobold','Cringe'))return false;
+ if(defender.cringeImmuneByActorId?.includes(attacker.id))return false;
+ const immunities=new Set((attacker.immunities??[]).map(i=>i.trim().toLowerCase()));
+ const traits=new Set((attacker.traits??[]).map(t=>t.trim().toLowerCase()));
+ if(immunities.has('emotion')||immunities.has('mental')||immunities.has('visual')||traits.has('mindless'))return false;
+ return true;
+}
+export function cringeDamagePenalty(defender:Pick<Combatant,'level'>):number{
+ return Math.max(1,defender.level)+2;
 }

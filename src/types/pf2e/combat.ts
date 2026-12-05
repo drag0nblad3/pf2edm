@@ -121,7 +121,10 @@ export type ConditionName =
   | 'Familiar Luck Bonus'
   | 'Familiar Luck Penalty'
   | 'Familiar Flowing Script'
-  | 'Familiar Restored Spirit';
+  | 'Familiar Restored Spirit'
+  | 'Goblin Song'
+  | 'Catfolk Dance'
+  | 'Scamper';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -217,6 +220,8 @@ export interface EnemyAbility {
   /** The same user cannot target this creature with this ability again this encounter. */
   oncePerTargetPerEncounter?: boolean;
   name: string;
+  /** Published or explicitly authored ability rule identity, independent of display name. */
+  ruleSlug?: string;
   /** Exact archived passive save-rule source, only on verified compendium abilities. */
   publishedSaveSourceId?: string;
   /** Traits of this ability, not the creature or its damage. Undefined means unknown. */
@@ -266,6 +271,8 @@ export interface EnemyStatblock {
   hasReactiveStrike?: boolean;
   recallKnowledgeDC: number;
   recallKnowledgeSkills: SkillKey[];
+  /** Authored/reviewed Lore subjects; never inferred from the creature's display name. */
+  recallLoreSubjects?: {specific?: string[]; unspecific?: string[]};
   falseRecallFact?: string; // Plausible RAW misinformation on secret Crit Failure!
   tactics: 'melee_flanker' | 'ranged_skirmisher' | 'brute' | 'caster_support';
   /** Published Intelligence modifier; drives enemy cognition (src/lib/rules/combat/enemyCognition.ts). */
@@ -381,6 +388,14 @@ export interface Combatant {
   playerHeritage?: string;
   /** Transaction-local selected Ferocity response, cleared by damage settlement. */
   orcFerocityChoice?: boolean;
+  /** Transaction-local selected Cringe damage penalty, cleared by damage settlement. */
+  cringePenaltyAmount?: number;
+  /** Attackers immune to this creature's Cringe for 24 hours (tracked per encounter). */
+  cringeImmuneByActorId?: string[];
+  /** Targets temporarily immune to this creature's Goblin Song for 1 hour (tracked per encounter). */
+  goblinSongImmuneByActorId?: string[];
+  /** Wielded two-handed melee weapon currently extended with Leshy Grasping Reach. */
+  graspingReachWeaponId?: string;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
@@ -436,6 +451,7 @@ export interface Combatant {
   immunities?: string[];
   recallKnowledgeDC?: number;
   recallKnowledgeSkills?: SkillKey[];
+  recallLoreSubjects?: {specific?: string[]; unspecific?: string[]};
   falseRecallFact?: string;
   recalledIntel?: string[]; // Legacy fallback list
   intel?: EnemyKnowledge; // Deduced + Organized Play Recall Knowledge dossier
@@ -550,6 +566,9 @@ export interface Combatant {
   attackProfRank?: ProficiencyRank;
   /** Critical specialization effects apply only to creatures that have the feature. */
   hasCritSpecialization?: boolean;
+  /** New encounters resolve acquired source rules; legacy snapshots retain their old flag. */
+  criticalSpecializationFromClass?: true;
+  playerFighterWeaponGroup?: import('./core').WeaponGroup;
   /** Class DC (for crit specialization saves). */
   classDC?: number;
   /** Constitution modifier (Rage temporary HP). */
@@ -680,6 +699,14 @@ export interface CombatEncounterData {
       | 'remove_construct_resistance'
       | 'pc_start_blessed'
       | 'enemy_reinforcement_removed';
+  }>;
+  /** Optional player-selected pre-combat battlefield modifications activated by world flags. */
+  terrainModifications?: Array<{
+    flag: string;
+    label: string;
+    description: string;
+    tiles?: GridTile[];
+    darknessZones?: DarknessZone[];
   }>;
 }
 

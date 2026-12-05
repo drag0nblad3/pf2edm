@@ -1,4 +1,5 @@
 import type { Combatant, ConditionInstance, DegreeOfSuccess, DamagePacket, SpellEntry } from '../types/pf2e';
+import { matchesAncestryFeat } from './ancestryFeatSlots';
 /** Sorcerous Potency: class-features:yBvGqA6Edp6ImaR3, class edge i4R73.
  * Only a verified spell-slot cast, never cantrips, focus, staff or innate.
  * Apply to initial damage/healing before degree scaling, once per recipient. */
@@ -16,18 +17,28 @@ export function addSorcerousPotency(packets:readonly DamagePacket[],bonus:number
  if(base)base.amount+=bonus;
  return result;
 }
-/** Burn It! (goblin): spells that deal fire damage gain a status bonus equal
- * to half the spell's rank (minimum +1). Ported from stale PR #14. Status
+/** Burn It! (feats:sJ7WTLDwAbIA9Elc, Goblin L1): spells that deal fire damage
+ * gain a status bonus equal to half the spell's rank (minimum +1). Status
  * bonuses don't stack, so callers take the higher of this and other status
- * bonuses. Only an all-fire packet set is eligible. */
-export function burnItSpellBonus(actor:Pick<Combatant,'feats'|'level'>,rank:number,packets:readonly DamagePacket[]):number{
- if(!actor.feats?.some(f=>f.name.trim().toLowerCase()==='burn it!'&&f.level<=actor.level))return 0;
- if(!packets.length||!packets.every(p=>p.type.toLowerCase()==='fire'))return 0;
+ * bonuses. Enforces PC Goblin ownership when ancestry identity is projected. */
+export function burnItSpellBonus(actor:Pick<Combatant,'feats'|'level'>&Partial<Pick<Combatant,'side'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,rank:number,packets:readonly DamagePacket[]):number{
+ if(actor.side==='enemy'||actor.masterCombatantId)return 0;
+ if(actor.playerAncestry&&actor.playerHeritage&&!matchesAncestryFeat(['goblin'],actor.playerAncestry,actor.playerHeritage))return 0;
+ if(!actor.feats?.some(f=>f.name.trim().toLowerCase()==='burn it!'&&f.level<=actor.level&&(f.category===undefined||f.category==='Ancestry')))return 0;
+ if(!packets.length||!packets.some(p=>p.type.toLowerCase()==='fire'&&p.amount>(p.precision??0)))return 0;
  return Math.max(1,Math.floor(rank/2));
 }
-/** Add the best status bonus to single-type spell damage. */
-export function addSpellStatusDamage(packets:readonly DamagePacket[],bonus:number,actor:Pick<Combatant,'feats'|'level'>,rank:number):DamagePacket[]{
- return addSorcerousPotency(packets,Math.max(bonus,burnItSpellBonus(actor,rank,packets)));
+/** Add the best status bonus to spell damage (including fire-specific Burn It! on mixed packets). */
+export function addSpellStatusDamage(packets:readonly DamagePacket[],bonus:number,actor:Pick<Combatant,'feats'|'level'>&Partial<Pick<Combatant,'side'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,rank:number):DamagePacket[]{
+ const burnIt=burnItSpellBonus(actor,rank,packets);
+ if(new Set(packets.map(p=>p.type.toLowerCase())).size===1)
+   return addSorcerousPotency(packets,Math.max(bonus,burnIt));
+ const result=packets.map(p=>({...p}));
+ if(burnIt>0){
+   const firePacket=result.find(p=>p.type.toLowerCase()==='fire'&&p.amount>(p.precision??0));
+   if(firePacket)firePacket.amount+=burnIt;
+ }
+ return result;
 }
 /** Player Core: Healing Hands and Harming Hands replace the corresponding
  * spell's d8s with d10s at every rank and action cost. Only an acquired,

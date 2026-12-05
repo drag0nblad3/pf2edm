@@ -144,6 +144,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Closes the Isle of Kortos investigation and confirms the trail leads south to Alkenstar.',
         ],
+        linkedSessionId: 'session-08-escadar-signal',
       },
     ],
   },
@@ -168,6 +169,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Directly pays off the Alkenstar Pyrite Seal foreshadowing seed from Session 1.',
         ],
+        linkedSessionId: 'session-09-gears-of-the-gunworks',
       },
       {
         chapterNumber: 10,

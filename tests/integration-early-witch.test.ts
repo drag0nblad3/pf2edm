@@ -222,3 +222,17 @@ assert.equal(hiddenRecovery.state[1].conditions.some(k=>k.name==='Sickened'),fal
 assert.equal(hiddenRecovery.state[1].conditions.some(k=>k.name==='Evil Eye'),true);
 assert.equal(planRetch(recoveryState,foe.id,witch.id,20,()=>false),null);
 console.log('Known-DC Retch action and Evil Eye floor regressions passed');
+
+ // Generic published spell -> settlement -> playable Retch, without a witch hex.
+ for(const [name,rank,focus,dc] of [['Ashen Wind',1,true,17],['Vomit Swarm',2,false,19]] as const){
+   const spell=resolveSpellEntry(name,rank,focus?'focus':'arcane',3,focus);
+   const out=resolveSpellSaveOutcome(spell,'criticalFailure',[],{casterId:witch.id,casterLevel:3,targetId:foe.id,spellDC:dc});
+   const target=applySpellOutcomeConditions({...foe,actionsRemaining:3,conditions:[],saves:{...foe.saves,fortitude:20}},out.conditions);
+   const result=planRetch([witch,target],foe.id,foe.id,20,()=>true);
+   assert.ok(result,name);
+   assert.equal(result.dc,dc);
+   assert.equal(result.remaining,0);
+   assert.equal(result.state[1].actionsRemaining,2);
+ }
+ const stronger=applySpellOutcomeConditions({...foe,conditions:[{name:'Sickened',value:3,spellDC:24}]},[{name:'Sickened',value:1,spellDC:14}]);
+ assert.deepEqual(stronger.conditions,[{name:'Sickened',value:3,spellDC:24}]);

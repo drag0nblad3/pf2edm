@@ -352,8 +352,8 @@ const RAW_PRECIPICE_FOUNTAIN_ENCOUNTER: CombatEncounterData = {
   ],
   enemies: [
     instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s2-fountain-assassin',name:'Split-Astrolabe Shadow Blade',spawnX:16,spawnY:16,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisAssassin,tokenColor:'#5B3A70'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s2-fountain-crossbow',name:'Precipice Alley Lookout',spawnX:16,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#9D4F5E'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:kkAllKGsVCZVGFpf',id:'s2-fountain-rat-1',name:'Precipice Sewer Mitflit',spawnX:9,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.goblinRaider,tokenColor:'#8A6240'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s2-fountain-crossbow',name:'Precipice Alley Lookout',spawnX:16,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.precipiceAlleyLookout,tokenColor:'#9D4F5E'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:kkAllKGsVCZVGFpf',id:'s2-fountain-rat-1',name:'Precipice Sewer Mitflit',spawnX:9,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.sewerMitflit,tokenColor:'#8A6240'}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',id:'s2-fountain-rat-2',name:'Precipice Plague Sewer Rat (East)',spawnX:14,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.giantRat,tokenColor:'#8A6240'}),
   ],
 };
@@ -429,8 +429,8 @@ const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-enforcer',name:'Puddles Street-Spotter Lead',spawnX:8,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.halflingSmuggler,tokenColor:'#A8564B'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-spotter-2',name:'Alley Lantern-Runner',spawnX:10,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.halflingSmuggler,tokenColor:'#9D4F5E',conditionalFlag:'s2_street_witnesses',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-enforcer',name:'Puddles Street-Spotter Lead',spawnX:8,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.streetSpotterLead,tokenColor:'#A8564B'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-spotter-2',name:'Alley Lantern-Runner',spawnX:10,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.alleyLanternRunner,tokenColor:'#9D4F5E',conditionalFlag:'s2_street_witnesses',spawnOnlyIfFlag:false}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:KHTYbQgR5hnFZdGL',id:'s2-alley-hound-1',name:'Alley Guard Hound (West)',spawnX:6,spawnY:11,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff,tokenColor:'#B57A42'}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:KHTYbQgR5hnFZdGL',id:'s2-alley-hound-2',name:'Alley Guard Hound (East)',spawnX:12,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff,tokenColor:'#B57A42',conditionalFlag:'s2_street_witnesses',spawnOnlyIfFlag:false}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',id:'s2-alley-rat-1',name:'Gutter Plague Rat (North)',spawnX:15,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.giantRat,tokenColor:'#8A6240'}),

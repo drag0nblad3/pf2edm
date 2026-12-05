@@ -1,0 +1,31 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+const root=new URL('../',import.meta.url);
+const read=(path)=>readFileSync(new URL(path,root),'utf8');
+const rows=(pack)=>read('data/pf2e-source/'+pack+'-001.jsonl').trim().split('\n').map(JSON.parse);
+const byId=(a,b)=>a.id.localeCompare(b.id);
+const revision=JSON.parse(read('data/pf2e-source/manifest.json')).revision;
+const ancestries=rows('ancestries').map(r=>({id:r.id,name:r.name,size:r.system.size,hp:r.system.hp,speed:r.system.speed,reach:r.system.reach,vision:r.system.vision,traits:r.system.traits?.value??[],languages:r.system.languages?.value??[],additionalLanguages:r.system.additionalLanguages?.value??[],additionalLanguageCount:r.system.additionalLanguages?.count??0})).sort(byId);
+const featureRows=rows('class-features');
+// Resolve the published class grant reference, not a guessed feature name.
+// Name-form UUIDs are a source archive identity boundary and must be unique.
+const criticalGrants=(g)=>{
+ const matches=featureRows.filter(x=>g.uuid==='Compendium.pf2e.classfeatures.Item.'+x.sourceId||g.uuid==='Compendium.pf2e.classfeatures.Item.'+x.name);
+ if(matches.length!==1)return [];
+ const source=matches[0];
+ return (source.system.rules??[]).filter(r=>r.key==='CriticalSpecialization').map(r=>({sourceId:source.id,predicate:r.predicate??[]}));
+};
+const classes=rows('classes').map(r=>({id:r.id,name:r.name,hp:r.system.hp,attacks:r.system.attacks,defenses:r.system.defenses,perception:r.system.perception,savingThrows:r.system.savingThrows,spellcasting:r.system.spellcasting,grants:Object.entries(r.system.items??{}).map(([key,g])=>({key,name:g.name,level:g.level,uuid:g.uuid,critical:criticalGrants(g)})).sort((a,b)=>a.key.localeCompare(b.key))})).sort(byId);
+const heritages=rows('heritages').map(r=>({
+ id:r.id,name:r.name,ancestry:r.system.ancestry?.slug??null,
+ traits:r.system.traits?.value??[],
+ countsAs:(r.system.rules??[]).filter(x=>x.key==='ActiveEffectLike'&&x.path==='system.details.ancestry.countsAs'&&x.mode==='add'&&typeof x.value==='string'&&!(x.predicate?.length)).map(x=>x.value),
+ resistances:(r.system.rules??[]).filter(x=>x.key==='Resistance'&&Object.keys(x).every(k=>['key','type','value'].includes(k))&&typeof x.type==='string'&&/^[a-z-]+$/.test(x.type)&&(Number.isSafeInteger(x.value)||['max(1,floor(@actor.level/2))','floor(@actor.level/2)'].includes(x.value))).map(x=>({type:x.type,value:x.value})),
+ extraLanguageCount:(r.system.rules??[]).filter(x=>x.key==='ActiveEffectLike'&&x.path==='system.build.languages.max'&&x.mode==='add'&&Number.isSafeInteger(x.value)&&!(x.predicate?.length)).reduce((sum,x)=>sum+x.value,0),
+ senses:(r.system.rules??[]).filter(x=>x.key==='Sense'&&['darkvision','low-light-vision'].includes(x.selector)).map(x=>({selector:x.selector,predicate:x.predicate??[]}))
+})).sort(byId);
+const output=JSON.stringify({revision,ancestries,classes,heritages},null,2)+'\n';
+const path='src/data/compendium/character-source-facts.json';
+if(process.argv.includes('--check')){
+ if(read(path)!==output)throw Error('Character source facts are stale; regenerate with node scripts/build-character-source-facts.mjs');
+}else writeFileSync(new URL(path,root),output);
+console.log('Character source facts: '+ancestries.length+' ancestries, '+classes.length+' classes, '+heritages.length+' heritages.');

@@ -1,6 +1,8 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps } from './gridGeometry';
-import { removeCondition } from './conditionState';
+import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys } from './gridGeometry';
+import { removeCondition,reconcileReachBoundConditions } from './conditionState';
+import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
+import type { SpellForcedMovement } from '../../../types/pf2e';
 
 export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEncounterData, 'gridWidth' | 'gridHeight'>, tileMap: Map<string, GridTile>): boolean {
   return x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight || tileMap.get(tileKey(x, y))?.terrain === 'wall';
@@ -47,4 +49,44 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
         }
         return c;
   });
+}
+
+/** Shared reviewed displacement on level ground. Geometry/occupancy uses the
+ * existing footprint engine; no movement actions, MAP, reaction windows, or
+ * voluntary diagonal counters are spent. Hazard/fall/restraint resolution is
+ * explicitly handed to the GM until those existing adapters are unified. */
+export type ForcedMovementResult={state:Combatant[];status:'moved'|'blocked'|'manual'|'absent';distanceFt:number;reason?:string};
+export function settleRadialForcedMovement(
+ state:readonly Combatant[],originId:string,targetId:string,movement:SpellForcedMovement,
+ encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>
+):ForcedMovementResult{
+ const unchanged=(status:ForcedMovementResult['status'],reason?:string):ForcedMovementResult=>({state:[...state],status,distanceFt:0,...(reason?{reason}:{})});
+ const origin=state.find(c=>c.id===originId),target=state.find(c=>c.id===targetId);
+ if(!origin||!target||origin.id===target.id||target.defeated)return unchanged('absent');
+ if(movement.direction!=='away'||!Number.isSafeInteger(movement.feet)||movement.feet<=0||movement.feet>60||movement.feet%5!==0)return unchanged('manual','Unsupported displacement');
+ if(target.mountedOnId||target.mountedRiderId||target.companionKind==='eidolon'||target.conditions.some(c=>['Grabbed','Restrained','Immobilized','Flying','Climbing'].includes(c.name)))
+  return unchanged('manual','Resolve restraint, mounted/linked or non-ground movement');
+ const start=footprintCenter(target),from=footprintCenter(origin);
+ const dx=start.x-from.x,dy=start.y-from.y,dominant=Math.max(Math.abs(dx),Math.abs(dy));
+ if(!dominant)return unchanged('manual','Overlapping origin requires a direction ruling');
+ const budget=heritageForcedMovementDistance(target,movement.feet);
+ let current=target,cost=0,diagonals=0;
+ const ground=getTileElevationFt(target.x,target.y,tiles);
+ if(Math.abs(target.zFt-ground)>0.001||occupiedSquareKeys(target).some(k=>(tiles.get(k)?.elevationFt??0)!==ground))
+  return unchanged('manual','Resolve elevation or unsupported footprint');
+ for(let step=1;step<=Math.ceil(budget/5);step++){
+  const x=target.x+Math.sign(dx)*Math.round(Math.abs(dx)*step/dominant);
+  const y=target.y+Math.sign(dy)*Math.round(Math.abs(dy)*step/dominant);
+  const diagonal=x!==current.x&&y!==current.y;
+  const stepCost=diagonal&&diagonals%2===1?10:5;
+  if(cost+stepCost>budget)break;
+  const next={...current,x,y};
+  if(!footprintStepFits(current,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,state))break;
+  const previous=new Set(occupiedSquareKeys(current));
+  if(occupiedSquareKeys(next).some(k=>!previous.has(k)&&(tiles.get(k)?.terrain==='hazard'||(tiles.get(k)?.elevationFt??0)!==ground)))
+   return unchanged('manual','Resolve forced movement through hazard or elevation change');
+  current=next;cost+=stepCost;if(diagonal)diagonals++;
+ }
+ if(!cost)return unchanged('blocked','No legal displacement within distance');
+ return {state:reconcileReachBoundConditions(applyLegacyMovementPlacement([...state],target,current.x,current.y,ground)),status:'moved',distanceFt:cost};
 }
