@@ -21,12 +21,13 @@ const covered = { ...base, id: 'covered', name: 'Covered', side: 'enemy', x: 3, 
 const open = { ...base, id: 'open', name: 'Open', side: 'enemy', x: 0, y: 3, perception: 0, skills: { stealth: 0 } } as Combatant;
 
 function run(kind: 'hide' | 'seek', state: Combatant[], active: Combatant, shelter: (a: Combatant, o: Combatant) => boolean) {
+  const stealthShelterFrom = (a: Combatant, o: Combatant) => ({ cover: shelter(a, o) ? 2 : 0, concealed: false });
   let combatants = state, spent = 0;
   const logs: string[] = [];
   createBoardSecretChecks({ activeCombatant: active, activeActionsRemaining: 3, recallModalTargetId: null, combatants, tileMap: new Map(),
     setRecallModalTargetId: () => {}, spendActions: (_id, n) => { spent += n; }, setCombatants: (u) => { combatants = u(combatants); },
     showResultBanner: () => {}, pushLog: (e) => { logs.push(e.action); }, pendingHeroReroll: null, selectedTarget: null,
-    hideShelterFrom: shelter }).handleSecretCombatCheck(kind);
+    stealthShelterFrom }).handleSecretCombatCheck(kind);
   return { combatants, spent, logs };
 }
 
@@ -47,3 +48,33 @@ const sought = run('seek', [seeker, ally, lurker], seeker, () => true).combatant
 assert.equal(detectionFor(sought.conditions, 'seeker'), 'observed');
 assert.equal(detectionFor(sought.conditions, 'ally'), 'hidden');
 console.log('Observer-relative Hide and Seek passed');
+
+// Sneak and moving while hidden, through the real movement handler.
+import { executeBoardMovement } from '../src/lib/rules/integration/boardMovementActions';
+import { sneakOutcome } from '../src/lib/rules/combat/stealthDetection';
+assert.equal(sneakOutcome('hidden', 'success', true), 'undetected');
+assert.equal(sneakOutcome('undetected', 'failure', true), 'hidden');
+assert.equal(sneakOutcome('hidden', 'criticalFailure', true), 'observed');
+assert.equal(sneakOutcome('hidden', 'success', false), 'observed');
+assert.equal(sneakOutcome('observed', 'success', true), 'observed');
+
+function move(mode: 'sneak' | 'stride' | 'step', mover: Combatant, others: Combatant[], shelterIds: string[]) {
+  let combatants = [mover, ...others];
+  const logs: string[] = [];
+  executeBoardMovement({ activeCombatant: mover, moveMode: mode, canPay: () => true, pushLog: (e) => { logs.push(e.action); }, setMoveMode: () => {},
+    reachableCells: new Map([['1,0', { cost: 5, path: ['0,0', '1,0'] }]]), chargeDraft: null, boardStrikeGeometry: () => ({}) as never,
+    storedCombatants: combatants, setChargeDraft: () => {}, reloadMoveChoice: null, dispatchBoardTransaction: () => false, pilotSequence: { current: 0 },
+    tileMap: new Map(), dispatchGroundMove: () => false, combatants, setCombatants: (u) => { combatants = u(combatants); }, spendActions: () => {},
+    applyDamageToCombatant: () => 0, triggerUnitSlide: () => 0, encounterLevel: 1, triggerReactiveStrikes: () => {},
+    stealthShelterFrom: (_a, o) => ({ cover: shelterIds.includes(o.id) ? 2 : 0, concealed: false }) }, 1, 0);
+  return { actor: combatants.find((c) => c.id === mover.id)!, logs };
+}
+const sneaker = { ...rogue, conditions: [{ name: 'Hidden' }], speedFt: 25 } as Combatant;
+const watcher = { ...covered, id: 'w', perception: 0 } as Combatant, exposed = { ...covered, id: 'x', perception: 0 } as Combatant;
+const snuck = move('sneak', sneaker, [watcher, exposed], ['w']);
+assert.equal(detectionFor(snuck.actor.conditions, 'w'), 'undetected', 'success behind cover: undetected');
+assert.equal(detectionFor(snuck.actor.conditions, 'x'), 'observed', 'no cover at the end: observed');
+assert.ok(snuck.logs.includes('Sneak (Secret)'));
+assert.equal(detectionFor(move('stride', sneaker, [watcher], ['w']).actor.conditions, 'w'), 'observed', 'Stride reveals you');
+assert.equal(detectionFor(move('step', sneaker, [watcher], ['w']).actor.conditions, 'w'), 'hidden', 'Step keeps you hidden');
+console.log('Sneak and movement detection passed');

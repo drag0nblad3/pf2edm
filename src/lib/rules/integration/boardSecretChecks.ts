@@ -6,7 +6,7 @@ import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {canConcentrateWhileRaging} from '../../playerRules';
 import {resolveSeekPerception} from '../combat/statistics';
-import {detectionFor,hideOutcome,seekOutcome,setDetectionFor} from '../combat/stealthDetection';
+import {coverStealthBonus,detectionFor,hideOutcome,seekOutcome,setDetectionFor,sheltered,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
 import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter} from './monsterHunter';
 import { playSfx } from '../../sfx';
@@ -28,12 +28,12 @@ interface BoardSecretContext {
   pushLog: (entry: Omit<CombatLogEntry,'id'|'round'>) => void;
   pendingHeroReroll: PendingHeroReroll | null;
   selectedTarget: Combatant | null | undefined;
-  /** True when `actor` has standard cover or concealment from `observer` (Hide's requirement). */
-  hideShelterFrom?: (actor: Combatant, observer: Combatant) => boolean;
+  /** Cover and concealment `actor` has from `observer` (Hide's requirement and bonus). */
+  stealthShelterFrom?: (actor: Combatant, observer: Combatant) => StealthShelter;
 }
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
-export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, hideShelterFrom }: BoardSecretContext) {
+export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
@@ -135,8 +135,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       // Player Core Hide: roll Stealth once against the Perception DC of each
       // creature that observes you and that you have cover or concealment from.
       const foes = combatants.filter((c) => c.side !== activeCombatant.side && !c.defeated);
-      const observers = foes.filter((e) => detectionFor(activeCombatant.conditions, e.id) === 'observed' &&
-        (hideShelterFrom?.(activeCombatant, e) ?? true));
+      const shelterFrom = (e: Combatant): StealthShelter => stealthShelterFrom?.(activeCombatant, e) ?? { cover: 0, concealed: true };
+      const observers = foes.filter((e) => detectionFor(activeCombatant.conditions, e.id) === 'observed' && sheltered(shelterFrom(e)));
       if (!observers.length) {
         pushLog({ actorName: activeCombatant.name, side: activeCombatant.side, action: 'Hide',
           detail: 'Hide needs cover or concealment from a creature that can currently see you.' });
@@ -144,10 +144,12 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       }
       spendActions(activeCombatant.id, 1);
       playSfx('click');
-      const natural = rollD20(), modifier = activeCombatant.skills.stealth ?? 0, total = natural + modifier;
+      const natural = rollD20(), stealth = activeCombatant.skills.stealth ?? 0;
       const rolls: string[] = [];
       let conditions = activeCombatant.conditions;
       for (const observer of observers) {
+        // One roll; the cover bonus can differ per observer.
+        const modifier = stealth + coverStealthBonus(shelterFrom(observer)), total = natural + modifier;
         const dc = 10 + observer.perception;
         const degree = evaluateDegreeOfSuccess(natural, total, dc);
         rolls.push(`${observer.name}: ${formatSecretRollText({ natural, modifier, total, dc, degree })}`);
