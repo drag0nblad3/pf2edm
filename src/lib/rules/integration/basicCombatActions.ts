@@ -9,7 +9,7 @@ import {ACTIVATE_DEFENSES,clockworkDefenseDefinition,createClockworkDefenseHandl
 import {BOSUN_COMMAND,bosunCommandDefinition,createBosunCommandHandler,applyBosunCommandChange} from './bosunCommand';
 import {PACK_SEEK,packSeekDefinition,createPackSeekHandler,applyPackSeekChange} from './packAnimalSeek';
 import {WOLF_WORRY,wolfWorryDefinition,MIST_CONSTRICT,mistConstrictDefinition,createMistConstrictHandler,applyMistConstrict} from './monsterConstrict';
-import {MONSTER_GRAB,monsterGrabDefinition,createMonsterGrabHandler,applyMonsterGrab} from './monsterGrab';
+import {MONSTER_GRAB,monsterGrabDefinition,createMonsterGrabHandler,applyMonsterGrab,reconcileReviewedMonsterHolds} from './monsterGrab';
 import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,createWolfKnockdownHandler,applyWolfKnockdownChange} from './packAnimals';
 import {ASTRAL_POUNCE,astralPounceDefinition,createAstralPounceHandler} from './astralPounce';
 import {ASTRAL_BLINK,astralBlinkDefinition,createAstralBlinkHandler,applyAstralBlinkChange} from './astralBlink';
@@ -119,7 +119,8 @@ export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot 
  * resolver transactions may not be bypassed. No legacy action is authorized here. */
 export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[]): CombatantSnapshot {
   if (snapshot.pending) return snapshot;
-  const state = update(snapshot.state);
+  const updated = update(snapshot.state);
+  const state = updated===snapshot.state?updated:reconcileReviewedMonsterHolds(snapshot.state,updated);
   return state === snapshot.state ? snapshot : { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
@@ -165,6 +166,9 @@ function actionIssues(state:readonly Combatant[],actionId:string,id:string):Rule
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):[];
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
+  return reconcileReviewedMonsterHolds(state,mutateRaw(state,change));
+}
+function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='clockwork.defense')return applyClockworkDefense(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
