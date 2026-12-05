@@ -46,7 +46,7 @@ assert.equal(legacyPreparationAccess({...cleric,name:'Cleric'},'Fighter'),'known
 assert.equal(legacyPreparationAccess({...cleric,castingType:'spontaneous'},'Cleric'),'known');
 console.log('Character source facts regressions passed');
 
-import {matchesAncestryFeat,resolveAncestryVision} from '../src/lib/ancestryFeatSlots';
+import {matchesAncestryFeat,resolveAncestryVision,ancestryStartingLanguages,ancestryLanguagePlan} from '../src/lib/ancestryFeatSlots';
 import {importFeats} from '../src/lib/pathbuilder/feats';
 assert.equal(heritageSourceFacts('Human','Cavern Elf'),undefined);
 assert.equal(heritageSourceFacts('Elf','Cavern Elf')?.ancestry,'elf');
@@ -70,3 +70,10 @@ assert.ok(sliced.specials.includes('Custom Mastery'));
 assert.ok(sliced.report.warnings.some(w=>w.includes('Custom Mastery')));
 const lower=importFeats({build:{class:'Fighter',specials:['Fighter Weapon Mastery','Bravery']},level:2,isSlicedDown:true});
 assert.deepEqual(lower.specials,[]);
+
+assert.deepEqual(ancestryStartingLanguages('Anadi'),['Anadi','Mwangi']);
+assert.deepEqual(ancestryStartingLanguages('Gremlin'),['Common','Fey']);
+assert.ok(ancestryLanguagePlan('Gremlin','',1,['Aklo']).languages.includes('Aklo'));
+assert.equal(ancestryLanguagePlan('Human','',0).maximum,1);
+assert.equal(ancestryLanguagePlan('Halfling','Nomadic Halfling',1).maximum,3);
+assert.equal(ancestryLanguagePlan('Elf','Nomadic Halfling',1).maximum,1);
