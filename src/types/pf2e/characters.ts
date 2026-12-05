@@ -61,6 +61,7 @@ export interface ImportedFeat {
     | 'shield_block'
     | 'nimble_dodge'
     | 'champions_reaction'
+    | 'champion_aura'
     | 'reach_spell'
     | 'custom_active';
   customRule?: {

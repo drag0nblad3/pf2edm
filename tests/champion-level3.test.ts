@@ -50,3 +50,16 @@ assert.equal(resolveDamagePackets(protectedTarget,packets).total,11);
 const settled=applyCombatDamage([protectedTarget],{targetId:protectedTarget.id,rawDamage:18,damageType:'slashing',extra:{packets,reactionResistance:5}},protectedTarget.id,()=>1);
 assert.equal(settled.damage,6);
 assert.deepEqual(settled.state[0].resistances,protectedTarget.resistances);
+
+import { championAuraActive,championHitTargetEligible,championSelfishResistance,recordSelfishShield,championStrikeSpiritDamage } from '../src/lib/rules/progression/champion';
+const champion={...protectedActor,hasChampionsReaction:true,championCause:'desecration',conditions:[]};
+assert.equal(championAuraActive(champion),true);
+assert.equal(championAuraActive({...champion,championAuraSuppressed:true}),false);
+assert.equal(championAuraActive({...champion,conditions:[{name:'Unconscious'}]}),false);
+assert.equal(championHitTargetEligible(champion,champion.id),true);
+assert.equal(championHitTargetEligible(champion,'other'),false);
+assert.equal(championSelfishResistance(1),2);
+assert.equal(championSelfishResistance(3),3);
+const marked=recordSelfishShield(champion,'foe',false);
+assert.equal(championStrikeSpiritDamage(marked,'foe'),1);
+assert.equal(championStrikeSpiritDamage(marked,'other'),0);

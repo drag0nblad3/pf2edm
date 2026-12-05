@@ -461,6 +461,7 @@ export interface Combatant {
   targetsAttackedThisTurn?: string[];
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
   championCause?: string;
+  championAuraSuppressed?: boolean;
   /** Languages spoken (Demoralize takes -4 without a shared language). Unknown when unset. */
   languages?: string[];
 }

@@ -207,7 +207,7 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
 import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
-import { CHAMPION_REACTIONS, supportedAllyChampionReaction, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
+import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordSelfishShield, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
@@ -1471,7 +1471,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+target.shield.hardness+' Hardness)'});
       }
       for(const c of combatants){
-        if(c.side!=='pc'||c.id===target.id||!canOfferReaction(c)||cannotAct(c)||!c.hasChampionsReaction||!supportedAllyChampionReaction(c.championCause))continue;
+        if(c.side!=='pc'||!canOfferReaction(c)||cannotAct(c)||!championHitTargetEligible(c,target.id))continue;
         if(!championReactionInRange(creatureDistanceFt(c,target),creatureDistanceFt(c,attacker),checkCreatureLine(c,target,tileMap).blocked,checkCreatureLine(c,attacker,tileMap).blocked))continue;
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — '+CHAMPION_REACTIONS[c.championCause as keyof typeof CHAMPION_REACTIONS]});
       }
@@ -3243,11 +3243,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       } else if (pr.type === 'champions_reaction') {
         const cause = reactor.championCause;
-        const res = championAllyResistance(reactor.level);
+        const res = cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level);
         const protectedUnit = combatants.find(c => c.id === targetId);
         const foe = combatants.find(c => c.id === pr.triggerActorId);
-        if (protectedUnit && foe && protectedUnit.id!==reactor.id && reactor.hasChampionsReaction &&
-            supportedAllyChampionReaction(cause) && res>0 &&
+        if (protectedUnit && foe && championHitTargetEligible(reactor,protectedUnit.id) && res>0 &&
             championReactionInRange(creatureDistanceFt(reactor,protectedUnit),creatureDistanceFt(reactor,foe),
               checkCreatureLine(reactor,protectedUnit,tileMap).blocked,checkCreatureLine(reactor,foe,tileMap).blocked)) {
         const ordinaryDamage=resolveDamagePackets(protectedUnit,packets).total;
@@ -3262,6 +3261,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(cause==='redemption'){
             enfeebleFoe=true;
             detail='Glimpse of Redemption: '+foe.name+' refuses; resistance '+res+' and Enfeebled 2 until the end of its next turn.';
+          } else if(cause==='desecration'){
+            detail='Selfish Shield: resistance '+res+' against triggering damage; extra spirit damage on Strikes against '+foe.name+' until the end of your next turn.';
           } else if(cause==='liberation'){
             detail='Liberating Step: resistance '+res+'. The ally may attempt a free Escape or new save, then Step for free (manual).';
           } else {
@@ -3272,7 +3273,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === reactor.id
-              ? { ...c, reactionAvailable: false }
+              ? { ...(cause==='desecration'?recordSelfishShield(c,foe.id,turnOwner?.id===c.id):c), reactionAvailable: false }
               : c.id === pr.triggerActorId && enfeebleFoe
               ? {
                   ...c,
