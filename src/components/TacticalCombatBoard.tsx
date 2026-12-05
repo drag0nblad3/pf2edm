@@ -1,3 +1,4 @@
+import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
@@ -12,7 +13,7 @@ import {ancestryFallingDamage,heritageForcedMovementDistance} from '../lib/ances
 import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
 import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,witchConditionValue,planFreeWitchHex,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
-import {planRetch} from '../lib/rules/integration/conditionRecoveryActions';
+import {planRetch,escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
@@ -2929,20 +2930,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
         return;
       }
-      const holdCond = activeCombatant.conditions.find(
-        (k) => (k.name === 'Grabbed' || k.name === 'Restrained' || k.name === 'Immobilized') && k.sourceId
-      );
-      const sourceGrappler = holdCond ? combatants.find((c) => c.id === holdCond.sourceId && !c.defeated) : undefined;
-      const grappler = sourceGrappler ?? combatants
-        .filter((c) => c.side !== activeCombatant.side && !c.defeated)
-        .sort(
-          (a, b) =>
-            creatureDistanceFt(activeCombatant,a) -
-            creatureDistanceFt(activeCombatant,b)
-        )[0];
-      const escapeDc = grappler
-        ? 10 + (grappler.skills.athletics ?? grappler.level + 6) + pharyngealJawsBonus(sourceGrappler,activeCombatant)
-        : 15 + activeCombatant.level;
+      const choice=escapeChoices(activeCombatant,combatants,source=>10+resolveCombatSkillCheck(source,'athletics',[]).total+pharyngealJawsBonus(source,activeCombatant))[0];
+      if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:'Escape',detail:'No source-backed Escape DC; adjudication required.'});return;}
+      const escapeDc=choice.dc;
 
       const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
       const acr = resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total;
@@ -2969,29 +2959,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
-      if (succeeded) {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  conditions: removeCondition(
-                    removeCondition(removeCondition(c.conditions, 'Grabbed'), 'Restrained'),
-                    'Immobilized'
-                  ),
-                }
-              : c
-          )
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, deg === 'criticalSuccess' ? 'ESCAPED!' : 'BROKE FREE', 'heal');
-      } else if (deg === 'criticalFailure') {
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === activeCombatant.id ? { ...c, escapeLockedThisTurn: true } : c))
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'PINNED!', 'miss');
-      } else {
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-      }
+      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg):c)));
+      spawnFloat(activeCombatant.x,activeCombatant.y,succeeded?(deg==='criticalSuccess'?'ESCAPED!':'BROKE FREE'):deg==='criticalFailure'?'PINNED!':'STILL HELD',succeeded?'heal':'miss');
 
       showResultBanner({
         actorName: activeCombatant.name,
@@ -3745,45 +3714,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       if (decision.type === 'escape') {
-        const grappler = combatants
-          .filter((c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying'))
-          .sort(
-            (a, b) =>
-              creatureDistanceFt(activeCombatant,a) -
-              creatureDistanceFt(activeCombatant,b)
-          )[0];
-        const escapeDc = grappler ? 10 + (grappler.skills.athletics ?? grappler.level + 5) : 16;
-        const mapPen = computeMAP(activeCombatant.attacksThisTurn, ['Agile']);
-        const bestMod = Math.max(activeCombatant.skills.athletics ?? 0, activeCombatant.skills.acrobatics ?? 0) + mapPen;
+        const choice=escapeChoices(activeCombatant,combatants,source=>10+resolveCombatSkillCheck(source,'athletics',[]).total+pharyngealJawsBonus(source,activeCombatant))[0];
+        if(!choice){pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape',detail:'No source-backed Escape DC; adjudication required.'});handleEndTurn();return;}
+        const escapeDc=choice.dc;
+        const mapPen=computeMAP(activeCombatant.attacksThisTurn,[]);
+        const bestMod=Math.max(resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total,resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total)+mapPen;
         spendActions(activeCombatant.id, 1, 1);
         const nat = rollD20();
         const total = nat + bestMod;
         const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
         const freed = deg === 'success' || deg === 'criticalSuccess';
         playSfx(freed ? 'hit' : 'miss');
-        if (freed) {
-          setCombatants((prev) =>
-            prev.map((c) =>
-              c.id === activeCombatant.id
-                ? {
-                    ...c,
-                    conditions: removeCondition(
-                      removeCondition(removeCondition(c.conditions, 'Grabbed'), 'Restrained'),
-                      'Immobilized'
-                    ),
-                  }
-                : c
-            )
-          );
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'ESCAPED', 'condition');
-        } else if (deg === 'criticalFailure') {
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === activeCombatant.id ? { ...c, escapeLockedThisTurn: true } : c))
-          );
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-        } else {
-          spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-        }
+        setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg):c)));
+        spawnFloat(activeCombatant.x,activeCombatant.y,freed?'ESCAPED':'STILL HELD',freed?'condition':'miss');
         pushLog({
           actorName: activeCombatant.name,
           side: 'enemy',
