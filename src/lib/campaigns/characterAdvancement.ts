@@ -240,7 +240,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const newAc = pc.ac + 1 + armorProfBump + armorPotencyBump + acDexCapBoost;
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
   const classDcProfBump =
-    (pc.spellcasters.length > 0 ? spellProfBump : weaponProfBump);
+    (pc.spellcasters.some(sc=>!sc.archetypeCantripPool) ? spellProfBump : weaponProfBump);
   const newClassDc = pc.classDC + 1 + classDcProfBump + attrDeltas[pc.keyAbility];
 
   const newSaves = {
@@ -306,6 +306,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   let unlockedSpellRankNote: string | null = null;
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
+    if(sc.archetypeCantripPool){
+      const mainSpellBump=pc.spellcasters.some(c=>!c.archetypeCantripPool&&c.castingType!=='innate')?spellProfBump:0;
+      return {...sc,attackBonus:sc.attackBonus+1+mainSpellBump+castAttrDelta,spellDC:sc.spellDC+1+mainSpellBump+castAttrDelta,
+        spells:sc.spells.map(sp=>resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,sc.castingType==='innate'))};
+    }
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
     // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.
@@ -397,7 +402,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   if (unlockedSpellRankNote) {
     highlights.push(unlockedSpellRankNote);
-  } else if (pc.spellcasters.length > 0 && toLevel % 2 === 0) {
+  } else if (pc.spellcasters.some(sc=>!sc.archetypeCantripPool) && toLevel % 2 === 0) {
     highlights.push(`+1 Rank ${highestUnlockedRank} Spell Slot`);
   }
 

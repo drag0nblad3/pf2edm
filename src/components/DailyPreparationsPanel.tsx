@@ -184,7 +184,6 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     owned.length > 0 ||
     !!daily.vials ||
     commander;
-  const cantripMax = cantripLimit({ companions: draft.companions });
 
   return (
     <div className="rounded-xl bg-[#1A1F2B] border border-[#7C8CF0]/45 p-3 md:p-4 space-y-3">
@@ -245,6 +244,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       {/* Prepared casters */}
       {opts.preparedCasters.map((ci) => {
         const sc = draft.spellcasters[ci];
+        const cantripMax=sc.archetypeCantripPool?.prepared??cantripLimit({companions:draft.companions});
         const fullList = preparesFromFullList(sc, pc.className);
         const book = rankedSpells(sc);
         return (

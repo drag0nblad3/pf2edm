@@ -292,6 +292,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     const missingDedicationSkills=archetypeAudit.grants.choices.filter(c=>!c.selected&&c.options.length);
     if(missingDedicationSkills.length){setFeatError('Choose the required dedication skill(s): '+missingDedicationSkills.map(c=>c.name+' — '+c.label).join('; '));setStep(3);return;}
+    const missingCantrips=archetypeAudit.cantripSelections.filter(c=>!c.complete);
+    if(missingCantrips.length){setFeatError('Choose the required dedication cantrips: '+missingCantrips.map(c=>c.name+' ('+c.profile.known+')').join('; '));setStep(3);return;}
     if(archetypeAudit.blocked.length){setFeatError(archetypeAudit.blocked.map(p=>p.name+': '+p.reasons.join('; ')).join(' / '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
@@ -821,6 +823,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 {archetypeAudit.blocked.map(p=><p key={p.route+p.index} role="alert" className="text-xs text-[#E26A66]">{p.name}: {p.reasons.join('; ')}</p>)}
                 {archetypeAudit.review.map(p=><p key={p.route+p.index} className="text-xs text-[#E5B85C]">{p.name}: {p.reasons.join('; ')} (manual verification)</p>)}
                 {archetypeAudit.grants.profiles.map(({name,profile})=>profile.notes&&<p key={name} className="text-[11px] text-[#E5B85C]">{name} — partial: {profile.notes}</p>)}
+                {archetypeAudit.cantripSelections.map(choice=><div key={choice.key} className="rounded-md border border-white/10 p-2 space-y-1">
+                  <p className="text-xs text-[#E5B85C]">{choice.name} — {choice.profile.tradition} cantrips ({choice.selected.length}/{choice.profile.known})</p>
+                  <p className="text-[11px] text-[#9CA3AF]">{choice.profile.prepared?('Prepare '+choice.profile.prepared+' each day. '):''}{choice.profile.notes}</p>
+                  {Array.from({length:choice.profile.known},(_,i)=><select key={i} value={choice.selected[i]??''}
+                    onChange={e=>{const n=e.target.value;setDraft(prev=>{const names=[...choice.selected];if(n)names[i]=n;else names.splice(i,1);return {...prev,dedicationCantripChoices:{...prev.dedicationCantripChoices,[choice.key]:names.filter(Boolean)}};});}}
+                    className="w-full px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                    <option value="">Choose cantrip</option>
+                    {choice.options.filter(n=>n===choice.selected[i]||!choice.selected.includes(n)).map(n=><option key={n} value={n}>{n}</option>)}
+                  </select>)}
+                </div>)}
                 {archetypeAudit.grants.choices.map(choice=><label key={choice.id} className="block text-xs text-[#D1D5DB]">
                   {choice.name} — {choice.label}
                   <select value={choice.selected??''} onChange={e=>{const skill=e.target.value as SkillKey;setDraft(prev=>({...prev,dedicationSkillChoices:{...prev.dedicationSkillChoices,[choice.id]:skill}}));}} className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">

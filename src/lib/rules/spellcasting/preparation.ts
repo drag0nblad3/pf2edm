@@ -20,6 +20,7 @@ export function isSpontaneousCaster(sc: SpellcasterProfile): boolean {
  */
 export function preparesFromFullList(sc: SpellcasterProfile, className?: string): boolean {
   if (!isPreparedCaster(sc)) return false;
+  if(sc.archetypeCantripPool)return sc.archetypeCantripPool.fullList;
   const text = `${sc.name} ${className ?? ''}`.toLowerCase();
   if (/wizard|witch|magus|alchemist/.test(sc.name.toLowerCase())) return false;
   return /cleric|druid|animist/.test(text);
@@ -122,7 +123,7 @@ export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile 
   }
   let preparedCantrips = sc.preparedCantrips;
   if (!preparedCantrips) {
-    preparedCantrips = cantrips(sc).slice(0, 5).map((c) => c.name);
+    preparedCantrips = cantrips(sc).slice(0, sc.archetypeCantripPool?.prepared ?? 5).map((c) => c.name);
     changed = true;
   }
   if (!changed) return sc;
@@ -146,7 +147,7 @@ function standardTopSlots(level: number): number {
  */
 export function applyClassSpellRules(pc: CharacterSheet): CharacterSheet {
   if (pc.className.toLowerCase() !== 'cleric') return pc;
-  const idx = pc.spellcasters.findIndex((sc) => sc.castingType === 'prepared' && sc.tradition === 'divine');
+  const idx = pc.spellcasters.findIndex((sc) => sc.castingType === 'prepared' && sc.tradition === 'divine' && !sc.archetypeCantripPool);
   if (idx < 0 || pc.spellcasters[idx].fontSlots !== undefined) return pc;
   const sc = pc.spellcasters[idx];
   const ranks = slotRanks(sc);

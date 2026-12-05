@@ -1,3 +1,4 @@
+import { dedicationPoolValid } from '../../dedicationSpellcasting';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
@@ -53,7 +54,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
     const owner=pc.sourceCharacterId??pc.id;
-    if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
+    if (!dedicationPoolValid(rawSc) || !curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
         (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
     const seenCantrips = new Set<string>();
