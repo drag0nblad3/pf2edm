@@ -4,7 +4,7 @@ import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
 import { spendAction, recoverActions } from './rules/resolution/resources';
 import type { ConditionEffect } from './rules/effects/conditions';
-import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess} from '../types/pf2e';
+import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess, ImportedFeat} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
@@ -64,6 +64,13 @@ export function baneAffected(previous:readonly string[],results:readonly {id:str
 }
 export function withinSpellAura(radius:number,distance:number,blocked:boolean):boolean{return distance<=radius&&!blocked;}
 export function medicineChoices(rank:number,medic=false){return medicineTiers(rank,medic);}
+/** Native archetype grant occurrence, distinct from a full Barbarian class feature. */
+export function archetypeRage(actor:{className?:string;feats?:readonly Pick<ImportedFeat,'name'|'slot'>[]}):boolean{
+ return actor.className?.toLowerCase()!=='barbarian'&&actor.feats?.some(f=>f.name==='Rage'&&f.slot==='Barbarian Dedication grant')===true;
+}
+export function playerRageDamage(actor:Pick<Combatant,'className'|'feats'|'level'|'playerSubclass'|'playerSpecials'|'rageDamageMode'|'rageDamageType'>,agile:boolean){
+ return archetypeRage(actor)?rageDamageProfile(actor.level,'',agile):rageDamageProfile(actor.level,[actor.playerSubclass,...(actor.playerSpecials??[])].join(' '),agile,actor.rageDamageMode,actor.rageDamageType);
+}
 export const magicShieldHardness=(level:number)=>5*Math.max(1,Math.ceil(Math.ceil(level/2)/2));
 /** Double Slice allows precision on one Strike only. Keep the larger eligible contribution. */
 export function combineStrikePackets(hits:readonly DamagePacket[][],precisionOnce=false):DamagePacket[]{

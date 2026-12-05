@@ -5,6 +5,10 @@ on:
     paths:
       - 'src/lib/archetypeFeatSlots.ts'
       - 'src/lib/dedicationGrants.ts'
+      - 'src/lib/playerRules.ts'
+      - 'src/lib/rules/integration/boardClassActions.ts'
+      - 'src/lib/rules/integration/strikeDamage.ts'
+      - 'src/lib/rules/combat/statistics.ts'
       - 'src/lib/dedicationSpellcasting.ts'
       - 'src/types/pf2e/spells.ts'
       - 'src/lib/rules/spellcasting/**'
@@ -25,6 +29,10 @@ on:
     paths:
       - 'src/lib/archetypeFeatSlots.ts'
       - 'src/lib/dedicationGrants.ts'
+      - 'src/lib/playerRules.ts'
+      - 'src/lib/rules/integration/boardClassActions.ts'
+      - 'src/lib/rules/integration/strikeDamage.ts'
+      - 'src/lib/rules/combat/statistics.ts'
       - 'src/lib/dedicationSpellcasting.ts'
       - 'src/types/pf2e/spells.ts'
       - 'src/lib/rules/spellcasting/**'

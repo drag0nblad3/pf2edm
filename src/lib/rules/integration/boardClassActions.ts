@@ -1,6 +1,6 @@
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
-import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices } from '../../playerRules';
+import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, archetypeRage } from '../../playerRules';
 import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
 import { hasMedicDedication, medicImmunityException, rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
@@ -113,6 +113,9 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
   };
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'='normal',damageType?:string,free=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&!actor.quickTemperAvailable||!free&&!canPay(actor,1))return;
+    const isArchetype=archetypeRage(actor);
+    if(isArchetype&&(free||mode!=='normal'||damageType!==undefined))return;
+    if(actor.className?.toLowerCase()!=='barbarian'&&!isArchetype)return;
     const rageTemp=(actor.rageTempCooldown??0)>0?0:Math.max(0,actor.level+(actor.conMod??0));
     if(!free)spendActions(actor.id,1);
     setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})}:c));
@@ -146,6 +149,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       return;
     }
     if(key==='rage'){
+      if(archetypeRage(activeCombatant)){startRage();return;}
+      if(activeCombatant.className?.toLowerCase()!=='barbarian')return;
       if(cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging')||hasCondition(activeCombatant,'Fatigued')||!activeCombatant.quickTemperAvailable&&!canPay(activeCombatant,1))return;
       const instinct=[activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' ').toLowerCase();
       if(instinct.includes('spirit'))setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});

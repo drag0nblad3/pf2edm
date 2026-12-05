@@ -330,7 +330,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const key=canonicalFeatName(grant.name);if(seen.has(key))continue;
     seen.add(key);
     feats.push({...classifyImportedFeat(grant.name,'Feature',grant.level),slot:grant.dedication+' grant',
-      actions:1,combatActionKey:'hunt_prey',ruleStatus:'automated',summary:'Designate an enemy as your hunted prey. No Hunter’s Edge granted by this dedication.'});
+      actions:1,combatActionKey:grant.name==='Rage'?'rage':'hunt_prey',ruleStatus:'automated',summary:grant.name==='Rage'?'Archetype Rage: temporary HP, +2 melee damage (+1 agile), –1 AC; no Quick-Tempered or instinct benefits.':'Designate an enemy as your hunted prey. No Hunter’s Edge granted by this dedication.'});
   }
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
   const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');

@@ -1,4 +1,5 @@
-import {clockworkDefenseAC} from '../integration/clockworkSoldier';
+import { archetypeRage } from '../../playerRules';
+import {clockworkDefenseAC } from '../integration/clockworkSoldier';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -233,6 +234,7 @@ export function getEffectiveAC(
   const candidates:NumericModifier[]=[
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac'),
+    {source:'Barbarian archetype Rage',type:'untyped',value:archetypeRage(target)&&hasCondition(target,'Raging')?-1:0},
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
