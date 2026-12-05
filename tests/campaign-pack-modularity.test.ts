@@ -200,7 +200,7 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
 // The read-only preview and legacy movement helpers must not require a mounted board.
 {
   const { buildSpellTargetingPreview, buildReachableMovementPreview } = await import('../src/lib/rules/integration/combatTargetingPreview');
-  const { isBoardWallTile, planLegacyForcedMove } = await import('../src/lib/rules/combat/legacyBoardMovement');
+  const { isBoardWallTile, settleRadialForcedMovement } = await import('../src/lib/rules/combat/legacyBoardMovement');
   const encounter = { gridWidth: 5, gridHeight: 5 } as import('../src/types/pf2e').CombatEncounterData;
   const tileMap = new Map<string, import('../src/types/pf2e').GridTile>();
   const empty = { encounter, tileMap, combatants: [], activeCombatant: undefined };
@@ -208,9 +208,14 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(buildReachableMovementPreview({ ...empty, moveMode: 'none', chargeDraft: null }).size, 0);
   assert.equal(isBoardWallTile(-1, 0, encounter, tileMap), true);
   assert.equal(isBoardWallTile(4, 4, encounter, tileMap), false);
-  const target = { id: 'target', x: 2, y: 2 } as import('../src/types/pf2e').Combatant;
-  assert.deepEqual(planLegacyForcedMove(target, 1, 2, 5, [target], encounter, tileMap), { x: 4, y: 2, zFt: 0 });
-  assert.equal(planLegacyForcedMove(target, 2, 2, 5, [target], encounter, tileMap), null);
+  const target = { id:'target',x:2,y:2,zFt:0,side:'enemy',conditions:[] } as unknown as import('../src/types/pf2e').Combatant;
+  const origin = {...target,id:'origin',x:1,side:'pc' as const};
+  const push={direction:'away' as const,feet:25};
+  const result=settleRadialForcedMovement([origin,target],origin.id,target.id,push,encounter,tileMap);
+  assert.equal(result.status,'moved');
+  assert.deepEqual([result.state[1].x,result.state[1].y,result.state[1].zFt],[4,2,0]);
+  assert.equal(settleRadialForcedMovement([target],'missing',target.id,push,encounter,tileMap).status,'absent');
+  assert.equal(settleRadialForcedMovement([target],target.id,target.id,push,encounter,tileMap).status,'absent');
 }
 
 // A declined Hero Point reroll applies the original check exactly once.

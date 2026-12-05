@@ -8,15 +8,6 @@ export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEnco
   return x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight || tileMap.get(tileKey(x, y))?.terrain === 'wall';
 }
 
-/** Compatibility query for the common radial planner; it never bypasses its restraint or geometry gates. */
-export function planLegacyForcedMove(target: Combatant, fromX: number, fromY: number, squares: number, combatants: Combatant[], encounter: CombatEncounterData, tileMap: Map<string, GridTile>) {
-    const origin=combatants.find(c=>c.x===fromX&&c.y===fromY&&c.id!==target.id);
-    if(!origin)return null;
-    const result=settleRadialForcedMovement(combatants,origin.id,target.id,{direction:'away',feet:squares*5},encounter,tileMap);
-    const moved=result.state.find(c=>c.id===target.id);
-    return result.status==='moved'&&moved?{x:moved.x,y:moved.y,zFt:moved.zFt}:null;
-}
-
 /** Apply a legacy movement placement, including riders and released grapples. */
 export function applyLegacyMovementPlacement(combatants: Combatant[], activeCombatant: Combatant, x: number, y: number, nextZ: number, voluntaryPath?:readonly string[]): Combatant[] {
   const riderId = activeCombatant.mountedRiderId;
