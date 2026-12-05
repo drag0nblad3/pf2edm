@@ -366,3 +366,18 @@ export function equipShield(actor:HandState,draw:boolean){
  if(!actor.heldWeaponHands||draw===!!actor.shieldHeld||draw&&availableHands(actor)<1)return null;
  return {shieldHeld:draw,freeHands:availableHands({...actor,shieldHeld:draw})};
 }
+
+/** Reviewed druid passive feats. The owner is a live class actor, not an
+ * enemy or companion with a similar name. Source: feats:0lieFKdwgNVXep7u,
+ * feats:yOloZIGkulrrPYG4. No weather/smoke facts are inferred from generic concealment. */
+type DruidFeatOwner=Partial<Pick<Combatant,'side'|'className'|'level'|'feats'|'playerSubclass'|'playerSpecials'>>;
+export function druidPoisonResistance(actor:DruidFeatOwner):number {
+ const level=actor.level??0;
+ if(actor.side!=='pc'||actor.className?.toLowerCase()!=='druid'||!Number.isSafeInteger(level)||level<2)return 0;
+ return actor.feats?.some(f=>f.name.trim().toLowerCase()==='poison resistance'&&f.category==='Class'&&f.level>=2&&f.level<=level)?Math.floor(level/2):0;
+}
+export function druidPersistentRecoveryDC(actor:DruidFeatOwner|undefined,type:string):number{
+ if(type!=='fire'||actor?.side!=='pc'||actor.className?.toLowerCase()!=='druid')return 15;
+ const member=[actor.playerSubclass,...(actor.playerSpecials??[])].some(s=>s?.trim().toLowerCase()==='flame order');
+ return member&&actor.feats?.some(f=>f.name.trim().toLowerCase()==='fire lung'&&f.level>=1&&f.level<=(actor.level??0))?10:15;
+}
