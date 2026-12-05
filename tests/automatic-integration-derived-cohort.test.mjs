@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {readPack} from '../scripts/foundry-subclass-resource-review.mjs';
 import {bindReviewedDerivedRoots} from '../src/lib/rules/core/reviewedDerivedRoots';
-import {projectOwnedDerived} from '../src/lib/rules/core/ownedDerivedAlterations';
+import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
 import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey} from '../src/lib/rules/integration/persistedFeatSources';
 import {applyReviewedChoices,collectReviewedChoices} from '../src/lib/rules/integration/reviewedChoiceSelections';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -97,5 +97,32 @@ for(const d of floors)for(const scenario of d.scenarios){
   const expected={...base};for(const s of scenario.slots)expected[s.slot]=Math.max(base[s.slot],s.floor);
   project(ctx,base,expected);realBases++;}
 }
+
+// Exact bounded category and phase contracts; no named-content activation.
+{
+ const source={id:'fixture:rank-categories',name:'Fixture',kind:'feat',origin:'fixture'};
+ const revision='fixture',ownerId='fixture:actor';
+ const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:rank',traits:{},options:[],facts:{'self:level':3}},selectors:[],knownOptions:[],completeTraits:[]};
+ const base={ownerId,phase:'applyAEs',provenance:'fresh-native',values:{'rank:attack:simple':2,'rank:attack:martial':0,'rank:attack:advanced':0,'rank:defense:medium':0,'rank:defense:light':4,'hp:recovery-multiplier':1}};
+ const row=(slot,sourcePath,mode,value,order,phase='applyAEs')=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',binding:{sourcePath,slot,phase,mode,value,priority:40,order}});
+ const martial=row('rank:attack:martial','system.proficiencies.attacks.martial.rank','upgrade',1,0);
+ const advanced=row('rank:attack:advanced','system.proficiencies.attacks.advanced.rank','upgrade',2,1);
+ const heal=row('hp:recovery-multiplier','system.attributes.hp.recoveryMultiplier','add',1,2);
+ const p=projectOwnedDerived(base,scope,[advanced,heal,martial]);
+ assert.deepEqual(p.issues,[]);assert.deepEqual(p.values,{...base.values,'rank:attack:martial':2,'rank:attack:advanced':4,'hp:recovery-multiplier':2});
+ assert.equal(projectedProficiencyBonus(p,'rank:attack:martial',3),5);assert.equal(projectedProficiencyBonus(p,'rank:defense:medium',3),0);
+ assert.equal(projectedProficiencyBonus(p,'rank:defense:light',3),7);assert.equal(projectedProficiencyBonus(p,'rank:attack:simple',21),undefined);
+ assert.deepEqual(projectOwnedDerived(base,scope,[]).values,base.values);
+ const medium=row('rank:defense:medium','system.proficiencies.defenses.medium.rank','upgrade',2,0,'beforeDerived');
+ assert.ok(projectOwnedDerived(base,scope,[medium]).issues.length);
+ const prepared={...base,phase:'beforeDerived'};
+ assert.equal(projectOwnedDerived(prepared,scope,[medium]).values['rank:defense:medium'],4);
+ assert.ok(projectOwnedDerived(prepared,scope,[{...heal,binding:{...heal.binding,phase:'beforeDerived'}}]).issues.length);
+ const bad=[{...martial,binding:{...martial.binding,sourcePath:'system.proficiencies.attacks.weapon-base-club.rank'}},{...martial,binding:{...martial.binding,value:5}},{...martial,binding:{...martial.binding,mode:'add'}},{...martial,binding:{...martial.binding,predicate:{not:{option:'unbound'}}}}];
+ for(const b of bad){const result=projectOwnedDerived(base,scope,[advanced,b]);assert.ok(result.issues.length);assert.deepEqual(result.values,base.values);assert.deepEqual(result.trace,[]);}
+ const inactive={...martial,stamp:{...martial.stamp,acquisition:{...martial.stamp.acquisition,activation:'inactive'}}};
+ assert.deepEqual(projectOwnedDerived(base,scope,[inactive]).values,base.values);
+}
+
 assert.ok(cases>0&&realBases>0&&roundTrips>0);
 console.log(JSON.stringify({uniqueRuntimeShadowRoots:roots.size,isolatedDrafts:isolated.length,rankFloorDrafts:floors.length,projectorCases:cases,nativeBuilderFixtureBases:realBases,acquisitionChoiceRoundTrips:roundTrips,negativeChecks:negatives,traceRows,readinessPromotion:false}));
