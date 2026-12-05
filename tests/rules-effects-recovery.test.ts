@@ -86,3 +86,17 @@ const turnActor={id:'turn',conditions:[{name:'Slowed',value:2,expiresOnId:'turn'
 const afterBoundary=tickConditionDurations([turnActor],['turn'],'start').combatants[0];
 assert.equal(recoverLiveActorTurn(afterBoundary).actionsRemaining,3);
 assert.equal(recoverLiveActorTurn(afterBoundary).quickenedAction,false);
+
+import {addOrUpdateCondition,removeLiveConditionSource,getConditionValue} from '../src/lib/rules/combat/conditionState';
+const ownA={name:'Clumsy' as const,sourceId:'a',applicationId:'grant-1',value:2,durationRounds:1};
+const ownB={name:'Clumsy' as const,sourceId:'b',applicationId:'grant-1',value:1,durationRounds:3};
+const ownC={...ownB,applicationId:'grant-2',value:3};
+const owned=[ownA,ownB,ownC].reduce((rows,c)=>addOrUpdateCondition(rows,c),[] as Combatant['conditions']);
+assert.equal(owned.length,3);
+assert.equal(getConditionValue({...turnActor,conditions:owned},'Clumsy'),3);
+assert.deepEqual(removeLiveConditionSource(owned,'Clumsy','b','grant-2'),[ownA,ownB]);
+const expiredOwned=tickConditionDurations([{...turnActor,conditions:owned}],['turn'],'end').combatants[0];
+assert.equal(expiredOwned.conditions.length,2);
+assert.equal(getConditionValue(expiredOwned,'Clumsy'),3);
+assert.equal(addOrUpdateCondition(owned,{...ownA,value:0}).length,3);
+assert.equal(addOrUpdateCondition(owned,{...ownC,value:1,refreshValue:'replace'}).find(c=>c.applicationId==='grant-2')?.value,1);

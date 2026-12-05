@@ -317,12 +317,16 @@
   },
   {
     "id": "condition.apply",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
-      "path": "src/lib/rules/effects/conditions.ts",
-      "symbol": "addCondition"
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "addOrUpdateCondition"
     },
-    "testCandidate": "tests/rules-effects.test.ts"
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/conditionState.ts: source actor and grant identity participate in live condition application",
+      "src/lib/rules/integration/combatDamage.ts: applies conditions through shared combatEngine export"
+    ]
   },
   {
     "id": "condition.confused-recovery",
