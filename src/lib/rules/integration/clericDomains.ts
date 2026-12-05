@@ -1,6 +1,6 @@
-import type {CharacterSheet} from '../../../types/pf2e';
+import type {CharacterSheet,SpellcasterProfile} from '../../../types/pf2e';
 import type {CharacterBuilderDraft} from '../../pf2eBuilderData';
-import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 
 /** Primary domains of the three pinned, independently approved Font providers.
@@ -37,4 +37,45 @@ export function bindNativeClericDomain(sheet:CharacterSheet,deityId:string,choic
  if(!spell.isFocus||spell.ruleStatus==='custom')return;
  return {...sheet,focusSpells:[spell],focusPointsMax:1,focusPointsCurrent:1,
   specials:[...sheet.specials,'Domain: '+selected.domain]};
+}
+
+/** Deity-granted spells through rank two from the same pinned deity records.
+ * A future-rank grant is listed now, but cannot be prepared or cast without
+ * the ordinary slots of that rank. It does not create slots or Font uses. */
+const deitySpells:Readonly<Record<string,readonly {name:string;rank:number}[]>>={
+ 'deities:BNycwu3I21dTh4D9':[{name:'Breathe Fire',rank:1}],
+ 'deities:QRkcFciCOmFoxF1B':[{name:'Charm',rank:1}],
+ 'deities:9EKyWmjLUu42evxC':[{name:'Force Barrage',rank:1},{name:'Embed Message',rank:2}],
+};
+export function clericDeitySpells(deityId:string):readonly {name:string;rank:number}[]{
+ return deitySpells[deityId]??[];
+}
+/** Only bind after the existing approved, owner-specific Font choice. */
+export function bindClericDeitySpells(sc:SpellcasterProfile,level:number):SpellcasterProfile|undefined{
+ const a=sc.fontAcquisition;
+ if(!a||!Object.hasOwn(deitySpells,a.deityId)||sc.tradition!=='divine'||sc.castingType!=='prepared')return;
+ const spells=[...sc.spells];
+ for(const grant of clericDeitySpells(a.deityId)){
+  const hit=lookupCompendiumSpell(grant.name);
+  if(!hit||hit.r!==grant.rank||hit.fo||hit.t.includes('focus')||hit.t.includes('cantrip'))return;
+  if(spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(grant.name)&&s.rank===grant.rank&&!s.isFocus&&!s.isInnate))continue;
+  const spell=resolveSpellEntry(hit.n,grant.rank,'divine',level);
+  if(spell.ruleStatus==='custom')return;
+  spells.push(spell);
+ }
+ return {...sc,spells};
+}
+/** An approved cleric may prepare every common divine spell, not just
+ * initial picks. Independently granted deity spells and other explicitly
+ * known spells use the existing spell-list authority. */
+export function approvedClericPreparation(sc:SpellcasterProfile,name:string,rank:number):boolean{
+ if(!sc.fontAcquisition||sc.castingType!=='prepared'||sc.tradition!=='divine'||!Number.isSafeInteger(rank)||rank<0||rank>10||
+  (rank>0&&!(sc.slotsMax[rank]>0))||typeof name!=='string')return false;
+ const key=normalizeRulesName(name);
+ if(sc.spells.some(sp=>normalizeRulesName(sp.name)===key&&!sp.isFocus&&!sp.isInnate&&
+  (rank===0?sp.rank===0:sp.rank>0&&sp.rank<=rank)))return true;
+ const hit=lookupCompendiumSpell(name);
+ return !!hit&&normalizeRulesName(hit.n)===key&&hit.tr.includes('divine')&&(!hit.ra||hit.ra==='common')&&
+  !hit.fo&&!hit.t.includes('focus')&&(rank===0?hit.r===0||hit.t.includes('cantrip'):
+  hit.r>0&&hit.r<=rank&&!hit.t.includes('cantrip'));
 }
