@@ -7,6 +7,7 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { formatGpAmount } from './campaignEngine';
+import { lookupEquipment } from './equipmentCompendium';
 
 export type FundamentalRuneKind =
   | 'weapon_potency'
@@ -71,71 +72,74 @@ export function formatWeaponNameWithRunes(
   return parts.join(' ');
 }
 
-/**
- * Inspects a Party Vault item name/description to detect transferable PF2e fundamental runes.
- */
+/** Stable compendium identities for loose fundamental runes. The source data
+ * provides usage, not the fundamental family/tier, for these twelve records. */
+const looseRunes: Record<string, readonly [FundamentalRuneKind, 1 | 2 | 3]> = {
+  'equipment:DKWuJb2rSgiotOG7': ['weapon_potency', 1],
+  'equipment:pOoEiuEuITm4I2Il': ['weapon_potency', 2],
+  'equipment:rvItjGQaYT7Luwtm': ['weapon_potency', 3],
+  'equipment:DxCuJKynlnMQZHgp': ['weapon_striking', 1],
+  'equipment:KCQRFvUgbyclvOGi': ['weapon_striking', 2],
+  'equipment:woxl2FrrgAcJDu0t': ['weapon_striking', 3],
+  'equipment:Ro3g2JpJXrKXVyEr': ['armor_potency', 1],
+  'equipment:4Hb8tvvWFtykbZhG': ['armor_potency', 2],
+  'equipment:6ELjUFY0sEJ7nZlZ': ['armor_potency', 3],
+  'equipment:eSjQgsl3pYkirOwk': ['armor_resilient', 1],
+  'equipment:fCdcyCkGlmp0c34A': ['armor_resilient', 2],
+  'equipment:WKcvvaZ0LxwYreb7': ['armor_resilient', 3],
+};
+const normalizedTraits = (traits: string[] = []) => new Set(traits.map(t => t.trim().toLowerCase()));
+const hasIneligibleWeaponTrait = (traits: string[]) => {
+  const tags = normalizedTraits(traits);
+  return ['unarmed', 'bomb', 'consumable', 'improvised'].some(t => tags.has(t));
+};
+
+/** A weapon attack is not necessarily a physical weapon. No display-name checks. */
+export function weaponCanHoldFundamentalRunes(w: WeaponAttack): boolean {
+  return w.weaponCategory !== 'unarmed' && !w.requiresStance && !w.bestialRageAttack
+    && !hasIneligibleWeaponTrait(w.traits);
+}
+
+function vaultRuneCarrier(item: CampaignVaultItem): CampaignVaultItem['runeCarrier'] {
+  if (item.runeCarrier) return item.runeCarrier;
+  if (!item.equipmentSourceId) return undefined;
+  const source = lookupEquipment(item.equipmentSourceId);
+  if (!source) return undefined;
+  if (looseRunes[source.id] || source.id === 'equipment:ev3F9qlMNlNdCOAI') return 'runestone';
+  if (source.type === 'weapon' && !hasIneligibleWeaponTrait(source.t)) return 'weapon';
+  if (source.type === 'armor') return 'armor';
+  return undefined;
+}
+
+/** Linked catalog metadata or explicit current item state, never name/description heuristics. */
 export function detectVaultFundamentalRunes(item: CampaignVaultItem): FundamentalRuneSpec[] {
   if (item.sold) return [];
-  const text = `${item.name} ${item.description}`.toLowerCase();
-  const nameLower = item.name.toLowerCase();
+  const carrier = vaultRuneCarrier(item);
+  if (!carrier) return [];
+  const source = item.equipmentSourceId ? lookupEquipment(item.equipmentSourceId) : undefined;
+  const loose = source && looseRunes[source.id];
+  const raw = source?.stats.runes as Record<string, unknown> | undefined;
+  const tiers = item.fundamentalRunes ?? (loose ? { [loose[0]]: loose[1] } :
+    carrier === 'weapon' ? { weapon_potency: raw?.potency, weapon_striking: raw?.striking } :
+    carrier === 'armor' ? { armor_potency: raw?.potency, armor_resilient: raw?.resilient } : {});
   const found: FundamentalRuneSpec[] = [];
-
-  const isArmorItem =
-    /\b(armor|breastplate|chain|leather|plate|studded|scale|hide|robes?|explorer'?s clothing|resilient)\b/i.test(nameLower);
-  const isStandaloneWeaponRune = /\bweapon potency\b|\bstriking rune\b/i.test(nameLower);
-  const isWeaponLike =
-    isStandaloneWeaponRune ||
-    /\b(handwraps|dagger|sword|rapier|bow|crossbow|axe|mace|hammer|spear|halberd|staff|blade|club|flail|glaive|scimitar|katana|kukri|starknife|sling|musket|pistol|potency rune)\b/i.test(
-      nameLower
-    );
-
-  // Armor fundamental runes
-  if (isArmorItem) {
-    const potMatch = nameLower.match(/\+([1-3])\b/);
-    if (potMatch) {
-      found.push(FUNDAMENTAL_RUNE_SPECS.armor_potency[Number(potMatch[1]) as 1 | 2 | 3]);
-    }
-    if (/\bmajor resilient\b/i.test(text)) {
-      found.push(FUNDAMENTAL_RUNE_SPECS.armor_resilient[3]);
-    } else if (/\bgreater resilient\b/i.test(text)) {
-      found.push(FUNDAMENTAL_RUNE_SPECS.armor_resilient[2]);
-    } else if (/\bresilient\b/i.test(nameLower)) {
-      found.push(FUNDAMENTAL_RUNE_SPECS.armor_resilient[1]);
-    }
-    return found;
-  }
-
-  // Weapon fundamental runes
-  if (isWeaponLike) {
-    const potMatch = nameLower.match(/\+([1-3])\b/);
-    if (potMatch) {
-      found.push(FUNDAMENTAL_RUNE_SPECS.weapon_potency[Number(potMatch[1]) as 1 | 2 | 3]);
-    }
-    if (/\bmajor striking\b/i.test(nameLower)) {
-      found.push(FUNDAMENTAL_RUNE_SPECS.weapon_striking[3]);
-    } else if (/\bgreater striking\b/i.test(nameLower)) {
-      found.push(FUNDAMENTAL_RUNE_SPECS.weapon_striking[2]);
-    } else if (/\bstriking\b/i.test(nameLower)) {
-      found.push(FUNDAMENTAL_RUNE_SPECS.weapon_striking[1]);
+  for (const kind of Object.keys(FUNDAMENTAL_RUNE_SPECS) as FundamentalRuneKind[]) {
+    if (carrier !== 'runestone' && !kind.startsWith(carrier + '_')) continue;
+    const tier = explicitRuneTier((tiers as Partial<Record<FundamentalRuneKind, unknown>>)[kind]);
+    if (tier) {
+      const spec = FUNDAMENTAL_RUNE_SPECS[kind][tier];
+      found.push(carrier === 'runestone' ? { ...spec, transferCostGp: 0 } : spec);
     }
   }
-
   return found;
 }
 
-function isStandaloneRunestone(item: CampaignVaultItem): boolean {
-  const n = item.name.toLowerCase();
-  const hasRuneWord = /\brune\b|\brunestone\b/i.test(n);
-  const hasBaseGearWord =
-    /\b(handwraps|dagger|sword|rapier|bow|crossbow|axe|mace|hammer|spear|halberd|staff|blade|club|armor|plate|mail|leather|breastplate|robes?)\b/i.test(
-      n
-    );
-  return hasRuneWord && !hasBaseGearWord;
-}
-
 function stripRuneFromVaultItem(item: CampaignVaultItem, rune: FundamentalRuneSpec): CampaignVaultItem {
-  if (isStandaloneRunestone(item)) {
-    return { ...item, sold: true };
+  const carrier = vaultRuneCarrier(item);
+  const remaining = Object.fromEntries(detectVaultFundamentalRunes(item)
+    .filter(r => r.kind !== rune.kind).map(r => [r.kind, r.tier]));
+  if (carrier === 'runestone') {
+    return { ...item, fundamentalRunes: remaining, sold: true };
   }
 
   let nextName = item.name;
@@ -161,6 +165,7 @@ function stripRuneFromVaultItem(item: CampaignVaultItem, rune: FundamentalRuneSp
   return {
     ...item,
     name: nextName || `${item.name} (Rune Removed)`,
+    fundamentalRunes: remaining,
     gpValue: remainingGp,
     description: `${item.description} (${rune.name} transferred off via Grand Lodge rune-smithing.)`,
   };
@@ -230,6 +235,7 @@ export function executeFundamentalRuneTransfer(
     const targetPc = campaign.roster.find((c) => c.id === req.targetPcId);
     const targetWeapon = targetPc?.weapons.find((w) => w.id === req.targetWeaponId);
     if (!targetPc || !targetWeapon) return { ok: false, error: 'Target character or weapon not found.' };
+    if (!weaponCanHoldFundamentalRunes(targetWeapon)) return { ok: false, error: 'Target must be a physical, permanent weapon that accepts runes.' };
 
     const curPot = getWeaponPotencyTier(targetWeapon);
     const curStr = getWeaponStrikingTier(targetWeapon);
@@ -377,6 +383,7 @@ export function executeFundamentalRuneTransfer(
     const srcW = srcPc?.weapons.find((w) => w.id === req.sourceWeaponId);
     const dstW = dstPc?.weapons.find((w) => w.id === req.targetWeaponId);
     if (!srcPc || !dstPc || !srcW || !dstW) return { ok: false, error: 'Source or target weapon not found.' };
+    if (!weaponCanHoldFundamentalRunes(srcW) || !weaponCanHoldFundamentalRunes(dstW)) return { ok: false, error: 'Both weapons must be physical, permanent rune carriers.' };
 
     const srcPot = getWeaponPotencyTier(srcW);
     const srcStr = getWeaponStrikingTier(srcW);
