@@ -1,5 +1,6 @@
 import {classCriticalRules} from '../../characterSourceFacts';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
+import {weaponEquipmentSource} from '../../weaponEquipmentFacts';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 
 // Undefined means the relevant context is not established. It is never
@@ -10,7 +11,8 @@ const any=(values:Result[]):Result=>values.includes(true)?true:values.includes(u
 export function classCriticalEligibility(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean):Result{
  const name=actor.className?.trim().toLowerCase()??'';
  const traits=weapon.traits.map(t=>t.trim().toLowerCase());
- const category=weapon.weaponCategory??(traits.includes('unarmed')?'unarmed':undefined);
+ const sourceCategory=weaponEquipmentSource(weapon)?.category;
+ const category=weapon.weaponCategory??(traits.includes('unarmed')?'unarmed':sourceCategory==='simple'||sourceCategory==='martial'||sourceCategory==='advanced'||sourceCategory==='unarmed'?sourceCategory:undefined);
  const rank=category&&name?getClassWeaponRank(name,actor.level,category,weapon.group,actor.playerFighterWeaponGroup,actor.playerSubclass):undefined;
  function test(p:unknown):Result{
   if(typeof p==='string'){
