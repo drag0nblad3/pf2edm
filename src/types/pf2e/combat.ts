@@ -178,6 +178,9 @@ export interface ConditionInstance {
   /** How this ongoing effect was created; a free Sustain a Spell is not a
    * generic permission to Sustain a non-spell activity or item activation. */
   sustainSourceKind?: 'spell'|'ability'|'activation';
+  /** Explicit permission to end this sustained application early. No implicit
+   * Dismiss permission for every spell or sustained effect. */
+  dismissibleBy?: 'source';
   /** Source declaration: successful renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
   /** Optional additional effect resolved by a source adapter, not a plain renewal. */
