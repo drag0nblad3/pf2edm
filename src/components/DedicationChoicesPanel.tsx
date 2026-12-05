@@ -9,7 +9,9 @@ export const DedicationChoicesPanel: React.FC<{
   result: DedicationResult;
   choices: DedicationChoices;
   onChange: (next: DedicationChoices) => void;
-}> = ({ result, choices, onChange }) => {
+  /** Skill feats the character qualifies for (Rogue Dedication's bonus feat). */
+  skillFeatOptions?: string[];
+}> = ({ result, choices, onChange, skillFeatOptions = [] }) => {
   const update = (name: string, patch: Partial<DedicationChoice>) =>
     onChange({ ...choices, [name]: { ...(choices[name] ?? {}), ...patch } });
   const selectCls = 'w-full px-2.5 py-2 min-h-[40px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]';
@@ -65,6 +67,17 @@ export const DedicationChoicesPanel: React.FC<{
                     <select className={selectCls} value={sc?.ability ?? a.classDC?.attribute ?? abilityOptions[0]}
                       onChange={(e) => update(name, { ability: e.target.value as AttributeKey })}>
                       {abilityOptions.map((k) => <option key={k} value={k}>{k.toUpperCase()}</option>)}
+                    </select>
+                  </label>
+                )}
+                {a.def.bonusSkillFeat && (
+                  <label>
+                    {label('Bonus skill feat')}
+                    <select className={selectCls} value={a.bonusSkillFeat ?? ''}
+                      onChange={(e) => update(name, { feat: e.target.value || undefined })}>
+                      <option value="">Choose a skill feat</option>
+                      {[...new Set([...(a.bonusSkillFeat ? [a.bonusSkillFeat] : []), ...skillFeatOptions])]
+                        .map((n) => <option key={n} value={n}>{n}</option>)}
                     </select>
                   </label>
                 )}

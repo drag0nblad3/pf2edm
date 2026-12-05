@@ -313,6 +313,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     hasSlotSpellcasting: Boolean(cls.castingType),
     choices: draft.dedicationChoices,
     cantripPool: (t) => SPELL_POOL_BY_TRADITION[t]?.cantrips ?? [],
+    validSkillFeat: (name) => {
+      const hit = lookupCompendiumFeat(name);
+      return hit && featKind(hit) === 'skill' && hit.l <= lvl ? hit.n : undefined;
+    },
   });
   onDedications?.(dedications);
   for (const applied of dedications.applied) {
@@ -326,7 +330,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const key = canonicalFeatName(grant.name);
     if (seen.has(key)) continue;
     seen.add(key);
-    const granted = classifyImportedFeat(grant.name, 'Feature', grant.level);
+    const granted = classifyImportedFeat(grant.name, grant.category ?? 'Feature', grant.level);
     const note = GRANTED_ABILITY_NOTES[grant.name];
     feats.push({
       ...granted,

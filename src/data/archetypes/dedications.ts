@@ -78,6 +78,8 @@ export interface DedicationDefinition {
   lethalUnarmed?: boolean;
   /** Feats, actions and class features granted by name. */
   grants?: string[];
+  /** Grants one skill feat of your choice (Rogue Dedication). */
+  bonusSkillFeat?: boolean;
   /** Grant something else instead when you already have a named ability. */
   grantsIfOwned?: { owned: string; grant: string; instead?: boolean }[];
   focusSpells?: { names: string[]; tradition: SpellTradition; ability: AttributeKey };
@@ -309,7 +311,7 @@ export const DEDICATIONS: DedicationDefinition[] = [
     name: 'Rogue Dedication', foundryId: 'bCWieNDC1CD35tin', source: PC1, level: 2, group: 'class', className: 'Rogue',
     summary: 'Surprise Attack and a skill feat; trained in light armor, Stealth or Thievery, one more skill, and rogue class DC.',
     armor: 'light', skills: [{ kind: 'trainOneOf', options: ['stealth', 'thievery'] }, { kind: 'trainAny' }],
-    classDC: ['dex'], grants: ['Surprise Attack'], manual: ['Gain one skill feat (pick it with your skill feats).'],
+    classDC: ['dex'], grants: ['Surprise Attack'], bonusSkillFeat: true,
   },
   {
     name: 'Runesmith Dedication', foundryId: 'q80NDr8pDhyCyyAl', source: 'Pathfinder Impossible Magic', level: 2, group: 'class', className: 'Runesmith',
