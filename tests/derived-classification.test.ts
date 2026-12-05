@@ -53,3 +53,26 @@ const rider:EnemyAbility={name:'Renamed rider',ruleSlug:'sneak-attack',actions:'
 assert.deepEqual(publishedMonsterStrikeRider(rider),{formula:'1d6',category:'precision',predicate:'off-guard'});
 assert.equal(publishedMonsterStrikeRider({...rider,name:'Sneak Attack',ruleSlug:'custom-rider'}),undefined);
 assert.equal(publishedMonsterStrikeRider({...rider,description:'Unrelated effect.'}),undefined);
+
+import {weaponUsageHands,weaponAttachedToShield} from '../src/lib/weaponEquipmentFacts';
+import {classCriticalEligibility} from '../src/lib/rules/integration/classCriticalPredicates';
+import type {WeaponAttack} from '../src/types/pf2e';
+const sword={id:'sword',name:'Longsword',weaponCategory:'martial',group:'sword',traits:[],isRanged:false} as unknown as WeaponAttack;
+const crossbow={...sword,name:'Hand Crossbow',group:'crossbow',isRanged:true} as WeaponAttack;
+assert.deepEqual(weaponUsageHands(crossbow),{held:1,attack:1});
+assert.deepEqual(weaponUsageHands({...sword,name:'Greatsword'}),{held:2,attack:2});
+assert.equal(weaponAttachedToShield({...sword,name:'Not a Shield Boss'}),false);
+assert.equal(weaponAttachedToShield({...sword,name:'Renamed attachment',traits:['attached-to-shield']}),true);
+assert.equal(weaponAttachedToShield({...sword,name:'Shield Boss'}),true);
+const fighter={id:'fighter',className:'Fighter',level:5,conditions:[],playerFighterWeaponGroup:'sword'} as unknown as Combatant;
+assert.equal(classCriticalEligibility(fighter,sword),true);
+assert.equal(classCriticalEligibility(fighter,{...sword,group:'axe'}),false);
+assert.equal(classCriticalEligibility({...fighter,level:4},sword),false);
+const prey={id:'prey',conditions:[]} as unknown as Combatant;
+const ranger={...fighter,className:'Ranger',huntedPreyId:'prey'};
+assert.equal(classCriticalEligibility(ranger,sword,prey),true);
+assert.equal(classCriticalEligibility(ranger,sword,{...prey,id:'other'}),false);
+const rogue={...fighter,className:'Rogue'};
+assert.equal(classCriticalEligibility(rogue,{...sword,traits:['finesse']},prey,true),true);
+assert.equal(classCriticalEligibility(rogue,{...sword,traits:['finesse']},prey,false),false);
+assert.equal(classCriticalEligibility({...fighter,className:'Wizard',level:11},sword),false);
