@@ -35,3 +35,7 @@ All 4,274 playable equipment entries have a corresponding source-ID-keyed record
 ## Adopted feat supplements
 
 All 6,486 archived feats now have structured mechanics keyed by source ID, including original rules, prerequisites, action fields, frequency, self-effect UUIDs, subfeatures and acquisition restrictions. Basic display identity, level/category/traits, publication and full text remain in the source archive. The legacy display index has 6,422 unique name/publication review candidates; these are not proof of historical import identity. `node scripts/build-feat-facts.mjs --check` enforces exact parity.
+
+## Exact source adoption
+
+Unique complete display projection matches now link existing spell/feat entries to pinned source IDs. This adopts a canonical current source, not proof of historical import provenance or rule execution. Any ambiguous or changed projection is left unlinked and recorded for review; no display values are overwritten. The runtime compendium lookup exposes the source IDs, and the source mechanics accessors remain explicit. `node scripts/build-compact-source-links.mjs --check` enforces parity.

@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {cleanText,actionCode,projectCompactFeat} from './foundry-compact-feat-projection.mjs';
+import {projectCompactSpell} from './foundry-compact-spell-projection.mjs';
 
 const args = process.argv.slice(2);
 const packsDir = args.find((a) => !a.startsWith('--'));
@@ -83,54 +84,7 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
   const isRitual = Boolean(s.ritual) || file.includes(`${path.sep}rituals${path.sep}`);
   if (isRitual) continue;
   if (!isCantrip && rank > MAX_SPELL_RANK) continue;
-  const damageEntries=Object.entries(s.damage??{}).filter(([,dm])=>dm&&dm.formula);
-  const damage = damageEntries.map(([,dm]) => ({
-      f: dm.formula,
-      t: dm.type || 'untyped',
-      ...(dm.kinds?.includes('healing') && !dm.kinds?.includes('damage') ? { h: 1 } : {}),
-      ...(dm.category === 'persistent' ? { p: 1 } : {}),
-      ...(dm.applyMod ? { m: 1 } : {}),
-    }));
-  const hi = s.heightening;
-  let heighten;
-  if (hi?.type === 'interval') {
-    const dmg={};
-    damageEntries.forEach(([id],i)=>{if(hi.damage?.[id])dmg[i]=hi.damage[id];});
-    heighten = { i: hi.interval ?? 1, dmg };
-    if (hi.area) heighten.area = hi.area;
-  } else if (hi?.type === 'fixed') {
-    const levels = {};
-    for (const [lvl, v] of Object.entries(hi.levels ?? {})) {
-      const dmg = {};
-      damageEntries.forEach(([id],i)=>{const dv=v?.damage?.[id];if(dv?.formula)dmg[i]=dv.formula;});
-      if (Object.keys(dmg).length) levels[lvl] = dmg;
-    }
-    if (Object.keys(levels).length) heighten = { fixed: levels };
-  }
-  const save = s.defense?.save?.statistic;
-  const entry = {
-    n: d.name,
-    sourceId:sourceIdentity('spells',d),
-    r: isCantrip ? 0 : rank,
-    a: s.time?.value || '2',
-    tr: s.traits?.traditions ?? [],
-    t: traits,
-    ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
-    ...(isFocus ? { fo: 1 } : {}),
-    ...(s.range?.value ? { rng: s.range.value } : {}),
-    ...(s.area?.type ? { ar: { t: s.area.type, v: s.area.value } } : {}),
-    ...(s.target?.value ? { tg: s.target.value } : {}),
-    ...(save ? { sv: save, ...(s.defense.save.basic ? { b: 1 } : {}) } : {}),
-    ...(s.defense?.passive?.statistic ? { pd: s.defense.passive.statistic } : {}),
-    ...(traits.includes('attack') ? { atk: 1 } : {}),
-    ...(damage.length ? { dm: damage } : {}),
-    ...(heighten ? { hi: heighten } : {}),
-    ...(s.duration?.value ? { du: s.duration.value } : {}),
-    ...(s.duration?.sustained ? { su: 1 } : {}),
-    d: cleanText(s.description?.value),
-    src: s.publication?.title ?? '',
-    rm: s.publication?.remaster ? 1 : 0,
-  };
+  const entry={...projectCompactSpell(d),sourceId:sourceIdentity('spells',d)};
   const key = d.name.trim().toLowerCase();
   spells[key] = preferEntry(spells[key], entry,'spells');
 }
