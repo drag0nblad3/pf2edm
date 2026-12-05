@@ -17,11 +17,14 @@ interface RecallKnowledgeModalProps {
   assessmentBonus?: number;
   target: Combatant;
   combatants?: readonly Combatant[];
+  freeCheck?: boolean;
+  tellableAllies?: readonly Combatant[];
   onCancel: () => void;
   onConfirm: (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
-    skillOption: RecallSkillOption
+    skillOption: RecallSkillOption,
+    toldIds?: readonly string[]
   ) => void;
 }
 
@@ -30,6 +33,8 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   assessmentBonus,
   target,
   combatants,
+  freeCheck=false,
+  tellableAllies=[],
   onCancel,
   onConfirm,
 }) => {
@@ -66,6 +71,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
     }
   };
 
+  const [toldIds,setToldIds]=useState<string[]>([]);
   const blocked = esc.exhausted || pcFailedAlready || !selectedSkill;
 
   return (
@@ -82,7 +88,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] text-[#E5B85C] font-medium">
               <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              <span>{assessmentBonus===undefined?'Secret Check (1◆)':'Combat Assessment · No extra action'} · Organized Play Rules</span>
+              <span>{assessmentBonus!==undefined?'Combat Assessment · No extra action':freeCheck?'Secret Check (included in Hunt Prey)':'Secret Check (1◆)'} · Organized Play Rules</span>
             </div>
             <h2 className="font-display text-base font-bold text-[#F3F4F6] truncate mt-0.5">
               Recall Knowledge: {target.name}
@@ -235,6 +241,10 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
             </>
           )}
 
+          {!blocked&&tellableAllies.length>0&&<div className="space-y-1 pt-2 border-t border-white/10">
+            <div className="text-xs font-semibold">Monster Hunter — tell allies if critically successful</div>
+            {tellableAllies.map(ally=><label key={ally.id} className="flex items-center gap-2 text-xs min-h-[32px]"><input type="checkbox" checked={toldIds.includes(ally.id)} onChange={e=>setToldIds(prev=>e.target.checked?[...prev,ally.id]:prev.filter(id=>id!==ally.id))}/>{ally.name}</label>)}
+          </div>}
           {/* Previous Recalled Facts */}
           {intel.recalledFacts.length > 0 && (
             <div className="pt-2 border-t border-white/10 space-y-1">
@@ -264,11 +274,11 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           {!blocked && selectedSkill && (
             <button
               type="button"
-              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill)}
+              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill,toldIds)}
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>{assessmentBonus===undefined?'Ask & Roll Secret Check (1◆)':'Ask & Roll (no extra action)'}</span>
+              <span>{assessmentBonus!==undefined?'Ask & Roll (no extra action)':freeCheck?'Ask & Roll Secret Check (0 additional actions)':'Ask & Roll Secret Check (1◆)'}</span>
             </button>
           )}
         </div>

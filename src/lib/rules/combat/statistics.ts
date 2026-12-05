@@ -3,7 +3,8 @@ import { stanceAcModifiers } from '../../earlyClassFeatures';
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
-import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus } from '../../playerRules';
+import {monsterHunterCandidates} from '../integration/monsterHunter';
+import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -123,7 +124,7 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
 }
 /** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
 export function resolveSeekPerception(c:Combatant,targetId:string){
- const hunting=c.side==='pc'&&hasHuntPrey(c)&&c.huntedPreyId===targetId;
+ const hunting=rangerPreyActive(c,targetId);
  return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},[
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Skill Stratagem',type:'circumstance',value:activeSkillStratagem(c,targetId)?1:0},
@@ -264,7 +265,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true;
@@ -273,10 +274,12 @@ export function getEffectiveAC(
   const candidates:NumericModifier[]=[
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac'),
+    ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
+    {source:'Magic Hide',type:'status',value:hasCondition(target,'Magic Hide')?1:0},
     dedicationRageAcModifier(target),
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
@@ -307,6 +310,7 @@ export function getEffectiveAC(
     else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
     else coverBonus = Math.max(coverBonus, 2);
   }
+  if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
   const resolved=stackModifiers(candidates);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
@@ -340,7 +344,7 @@ export function getEffectiveAttackBonus(
   opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[] }
 ) {
   weapon=effectiveShieldWeapon(attacker,weapon);
-  const isFlurryTarget=attacker.rangerEdge==='flurry'&&Boolean(target&&attacker.huntedPreyId===target.id);
+  const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
   const candidates:NumericModifier[]=[
     {source:'MAP',type:'untyped',value:mapPenalty},
@@ -348,6 +352,7 @@ export function getEffectiveAttackBonus(
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),
+    ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
     ...(opts?.extraModifiers??[]),
   ];
   if(target&&opts?.weaponHistoryTurnId){
@@ -367,7 +372,7 @@ export function getEffectiveAttackBonus(
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       // Hunt Prey (actions:JYi4MnsdFu618hPm) waives the second increment only.
-      const huntedSecond=attacker.side==='pc'&&hasHuntPrey(attacker)&&attacker.huntedPreyId===target.id&&increments===1;
+      const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);

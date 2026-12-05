@@ -1046,12 +1046,13 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             : []),
                         ],
                       }))}
+                      disabled={!!activeHotspot.animalEmpathy&&!hsCheck}
                       onClick={() => onInspectHotspot?.(activeHotspot.id)}
                       className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
                     >
                       <Search className="w-3.5 h-3.5 shrink-0" />
                       <span>
-                        {activeHotspot.skill
+                        {activeHotspot.animalEmpathy&&!hsCheck?'Requires Ranger Animal Empathy':activeHotspot.skill
                           ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
                               hsCheck?.modifier ?? 0
                             )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`

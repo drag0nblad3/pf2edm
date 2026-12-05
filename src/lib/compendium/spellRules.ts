@@ -67,6 +67,20 @@ export function resolveSpellEntry(
     const hit=lookupCompendiumSpell(rawName);
     return {id,name:rawName,rank:effRank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isInnate,isCantrip:false,actions:2,targetType:'singleAlly',rangeFt:30,description:hit?.d??'Change the size of a willing creature for 5 minutes.',sourceBook:hit?.src,ruleStatus:'automated',...sizeSpellPatch({name:rawName},effRank)};
   }
+  // Player Core warden focus spells: companion ownership is checked before debit.
+  // Gravity Weapon uses the shared round-scoped weapon Strike ledger.
+  if (isFocus && ['gravity weapon','heal companion','magic hide'].includes(norm)) {
+    const hit=lookupCompendiumSpell(rawName);
+    if(hit){
+      const identity={id,name:rawName,rank:effRank,tradition:'focus' as const,isFocus:true,isInnate:false,isCantrip:false,description:hit.d,sourceBook:hit.src,traits:hit.t};
+      if(norm==='magic hide')return {...identity,actions:1,targetType:'singleAlly',rangeFt:30,ruleStatus:'automated',conditionApplied:{name:'Magic Hide',value:1,durationRounds:10}};
+      if(norm==='heal companion')return {...identity,actions:'variable',targetType:'singleAlly',rangeFt:30,ruleStatus:'automated',healFormula:`${effRank}d10+${effRank*8}`,castVariants:{rank:effRank,variants:[
+        {actions:1,targetType:'singleAlly',rangeFt:5,healFormula:`${effRank}d10`},
+        {actions:2,targetType:'singleAlly',rangeFt:30,healFormula:`${effRank}d10+${effRank*8}`}
+      ]}};
+      return {...identity,actions:1,targetType:'self',rangeFt:0,ruleStatus:'automated',conditionApplied:{name:'Gravity Weapon',durationRounds:10,expiresAt:'start'}};
+    }
+  }
   const cache = loadResolvedRulesCache();
   const cached = cache.spells[norm];
   if (cached) {

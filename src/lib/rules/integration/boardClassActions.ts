@@ -7,8 +7,8 @@ import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry'
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
-import { devisedForStrike, forensicMedicine, forensicMedicineHealing, knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement } from '../../playerRules';
-import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition, resolveRolledEffectSave } from '../../combatEngine';
+import { devisedForStrike, forensicMedicine, forensicMedicineHealing, knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey, hasRangerMonsterHunter } from '../../playerRules';
+import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition, resolveRolledEffectSave, unseenStateFor } from '../../combatEngine';
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
@@ -17,8 +17,9 @@ import { SUDDEN_CHARGE } from './suddenCharge';
 import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
 import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, rageInstinctText, hasDedicationBlast, impulseAttackModifier, elementalBlastDice } from './dedicationCombatEffects';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
-import { recordWeaponAttempt } from './weaponHistory';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest } from './basicCombatActions';
+import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
+import { recordWeaponAttempt, countsAsWeaponStrike } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
 import type { ActionRequest } from '../core/contracts';
@@ -50,6 +51,7 @@ type StrikeOptions = {
       dodgeDecision?:boolean;
       historyAttemptId?:string;
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
+      onAttackRoll?:()=>void;
     };
 type BlastChoice = {actorId:string;channel:boolean;targetId:string|null};
 type RageChoice = {actorId:string;free:boolean};
@@ -94,11 +96,12 @@ interface BoardClassContext {
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
   setActionQuery: (query: ActionListQuery) => void;
   setActionTab: (tab: 'spells'|'strikes') => void;
+  openHuntRecall: (actorId:string,targetId:string)=>void;
   spawnVfx: (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2)=>{
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
@@ -111,8 +114,9 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))}:c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
     if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
-    const nat=rollD20(),mod=impulseMod+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'));
+    const nat=rollD20(),mod=impulseMod+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+(monsterHunterCandidates(a,'Monster Hunter',target.id)[0]?.value??0);
     const ac=getEffectiveAC(target,a,combatants,tileMap,{ranged:mode==='ranged'}).ac,deg=evaluateDegreeOfSuccess(nat,nat+mod,ac);
+    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Hunter',target.id)}:c.id===target.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',a.id)}:c));
     const hit=deg==='success'||deg==='criticalSuccess';
     const blastDice=elementalBlastDice(a,blastDamageDice);
     const damage=hit?Math.max(1,rollFormula(blastDice+'d'+profile.die).total+(mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),cost===2?(a.conMod??0):0))*(deg==='criticalSuccess'?2:1):0;
@@ -200,6 +204,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='hunters_aim'){
+      const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed);
+      if(target&&weapon&&canPay(activeCombatant,2)&&target.id===activeCombatant.huntedPreyId)
+        dispatchBoardTransaction(huntersAimRequest('board:hunters-aim:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
+      else {setAdjNote("Hunter's Aim needs two actions, a ready ranged weapon and your hunted prey.");setShowAdjudicate(true);}
+      return;
+    }
     if(key==='furious_finish'){
       if(!target||!hasCondition(activeCombatant,'Raging')||!hasBarbarianFeat(activeCombatant,'furious finish',2)||!canPay(activeCombatant,1))return;
       const weapon=activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
@@ -380,11 +391,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(scoped&&(scoped.provenance==='unsupported'||scoped.provenance==='not-granted'))return false;
       const hits:DamagePacket[][]=[],persistent:DamageComponent[]=[];let crit=false,allCrit=true;
       const collectDamage=(ps:DamagePacket[],pd:DamageComponent[],c:boolean)=>{hits.push(ps);persistent.push(...pd);crit||=c;allCrit&&=c;};
-      let firstAttempt:TurnWeaponAttempt|undefined;
-      const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},labelOverride:label+' (1st)'});
+      let firstAttempt:TurnWeaponAttempt|undefined,firstRolled=false;
+      const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},onAttackRoll:()=>{firstRolled=true;},labelOverride:label+' (1st)'});
       if(!first)return false;
-      const secondActor={...consumeFeintAttackEffects(activeCombatant,target.id,!weapons[0].isRanged),weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?null:activeCombatant.devisedRoll,devisedTargetId:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?undefined:activeCombatant.devisedTargetId,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
-      executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
+      const secondActor={...consumeFeintAttackEffects(activeCombatant,target.id,!weapons[0].isRanged),lastWeaponStrikeRound:countsAsWeaponStrike(weapons[0])?round:activeCombatant.lastWeaponStrikeRound,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:firstRolled?consumeMonsterHunterReward(consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),'Monster Hunter',target.id):removeCondition(activeCombatant.conditions,'Sure Strike'),devisedRoll:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?null:activeCombatant.devisedRoll,devisedTargetId:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?undefined:activeCombatant.devisedTargetId,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
+      executeStrike(secondActor,firstRolled?{...target,conditions:consumeMonsterHunterReward(target.conditions,'Monster Warden',activeCombatant.id)}:target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,criticalAttack:allCrit});}
       if(label!=='Double Slice')markFlourish();
       return true;
@@ -411,15 +422,24 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     } else if (key === 'intimidating_strike' && canPay(activeCombatant,2) && meleeWpn) {
       dispatchBoardTransaction(intimidatingStrikeRequest('board:intimidating:'+(++pilotSequence.current),activeCombatant.id,target.id,meleeWpn.id),boardStrikeGeometry());
     } else if (key === 'hunt_prey' && activeActionsRemaining >= 1) {
+      if(activeCombatant.className?.trim().toLowerCase()!=='ranger'||!canPay(activeCombatant,1))return;
+      if(hasCondition(activeCombatant,'Raging')){pushLog({actorName:activeCombatant.name,side:'pc',action:'Hunt Prey',detail:'Concentrate actions require a valid exception while raging.'});return;}
+      // Hidden targets can still be heard. Do not use a guessed square or
+      // omniscient board knowledge as proof of perception; tracking is manual.
+      if(unseenStateFor(target,activeCombatant)==='undetected'||checkCreatureLine(activeCombatant,target,tileMap).blocked){
+        setAdjNote('Hunt Prey requires seeing, hearing, or tracking the creature. Establish that prerequisite before designating this prey.');
+        setShowAdjudicate(true);return;
+      }
       spendActions(activeCombatant.id, 1);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, huntedPreyId: target.id } : c)));
+      setCombatants(prev=>designateRangerPrey(prev,activeCombatant.id,target.id));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Hunt Prey (1◆)', detail: `Designated ${target.name} as Hunted Prey!` });
+      if(hasRangerMonsterHunter(activeCombatant))openHuntRecall(activeCombatant.id,target.id);
     } else if (key === 'hunted_shot' && activeActionsRemaining >= 1 && feat.name.toLowerCase() === 'twin takedown') {
-      const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w));
-      if (melee.length < 2 || target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Requires two melee weapons and your hunted prey.' }); return; }
+      const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w)&&activeCombatant.heldWeaponHands?.[w.id]===1);
+      if (!hasActionGrant(activeCombatant,'activity:twin-takedown')||activeCombatant.shieldHeld||melee.length < 2 || target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Requires two melee weapons and your hunted prey.' }); return; }
       combined('Twin Takedown',melee.slice(0,2),1);
     } else if (key === 'hunted_shot' && activeActionsRemaining >= 1 && rangedWpn) {
-      if (target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Select your hunted prey.' }); return; }
+      if (!hasActionGrant(activeCombatant,'activity:hunted-shot')||target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Select your hunted prey.' }); return; }
       if(rangedWpn.reload!==0)return;
       combined('Hunted Shot',[rangedWpn,rangedWpn],1);
     } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1) {

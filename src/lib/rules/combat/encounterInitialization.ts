@@ -1,6 +1,7 @@
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
+import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
@@ -368,6 +369,7 @@ export function initializeEncounterWithExploration(
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,
+      rangerFavoredTerrain:pc.rangerFavoredTerrain,
       devisedRoll: null,
       actionsRemaining: 3,
       reactionAvailable: true,
@@ -478,6 +480,7 @@ export function initializeEncounterWithExploration(
   }
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes);
+  combatants = restoreMonsterHunterRewards(combatants);
   combatants = applyPostSpawnExploration(combatants, party, encounter, avoidNoticeRolls, explorationLogs);
 
   combatants.sort((a, b) => {

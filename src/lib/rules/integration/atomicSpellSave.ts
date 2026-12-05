@@ -1,4 +1,5 @@
 import {combatLightsForState} from './wispAbilities';
+import {consumeMonsterHunterReward} from './monsterHunter';
 import type {Combatant,SpellEntry,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
@@ -70,7 +71,8 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller){
  const caster=actorFor(state,casterId)!;
  const outcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId});
- const result=settleSaveOutcome(state,outcome,{spell:true,originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
+ const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
+ const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
  return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;

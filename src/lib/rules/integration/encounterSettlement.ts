@@ -1,5 +1,6 @@
 import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {applyRageFatigue,rageFatigueSource} from '../../playerRules';
+import {settleMonsterHunterDaily} from './monsterHunter';
 import type { RestrictedSpellAuthority } from './restrictedSpellAuthority';
 import { mergeRestrictedSpellSettlement } from './restrictedSpellSession';
 
@@ -66,7 +67,8 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
           spellcastersByPc[c.sourceCharacterId]=c.spellcasters.map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
         }
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
-        if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
+        const daily=settleMonsterHunterDaily(c,combatants);
+        if(daily)dailyByPc[c.sourceCharacterId]=daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
         conditionsByPc[c.sourceCharacterId] = (c.rageSecondWind&&c.conditions.some(k=>k.name==='Raging')?applyRageFatigue(c.conditions):c.conditions)
           .filter((cond) => LASTING_CONDITIONS.includes(cond.name))

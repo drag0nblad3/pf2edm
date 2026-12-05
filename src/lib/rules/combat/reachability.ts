@@ -10,6 +10,7 @@ import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 import { isWall } from './visibility';
 
+import {ignoresRangerTerrain} from '../integration/rangerTerrain';
 import { hasReviewedRuggedTravel } from '../integration/ruggedTravel';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
@@ -163,7 +164,7 @@ export function computeReachableCells(
         if (tiles.some(t=>t?.terrain==='greater_difficult')) {
           if (mode === 'step') continue;
           moveCost += 10;
-        } else if (tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='water') || blind) {
+        } else if (tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t))||t?.terrain==='water') || blind) {
           if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0){
             ruggedUsed=true;
           }else{

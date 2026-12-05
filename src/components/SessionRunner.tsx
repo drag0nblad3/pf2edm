@@ -1037,6 +1037,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     const check = hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined;
     const actor = check?.actor ?? activePc;
     if (!hs || hs.utilitySpell || hs.squeeze || !actor || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
+    if(hs.animalEmpathy&&(!check||(partyHp[actor.id]??actor.currentHp)<=0))return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
 
     let resultText = hs.outcomes.success;
@@ -1088,6 +1089,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
       playSfx('miss');
     }
 
+    if(hs.animalEmpathy)advanceClockWithFatigue(hs.animalEmpathy.minutes,`Animal Empathy: ${hs.label} (${formatDuration(hs.animalEmpathy.minutes)}).`);
     setHotspotResults(prev => commitHotspotResult(scene, prev, hs, resultText));
   };
 
@@ -2114,10 +2116,11 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                         {!res && (
                           <button
                             type="button"
+                            disabled={!!hs.animalEmpathy&&!check}
                             onClick={() => handleInspectHotspot(currentNode, hs.id)}
                             className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
                           >
-                            {hs.skill
+                            {hs.animalEmpathy&&!check?'Requires Ranger Animal Empathy':hs.skill
                               ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${check?.label ?? hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${(check?.dc ?? hs.dc)}`})`
                               : 'Inspect'}
                             {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {(check?.dc ?? hs.dc)}]</span>}
