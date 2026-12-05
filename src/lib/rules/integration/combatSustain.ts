@@ -185,8 +185,39 @@ export function compiledSustainChoices(state:readonly Combatant[],ownerId:string
   return [{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}];
  }));
 }
+export function refreshLiveCompiledSustain(state:readonly Combatant[],ownerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
+ if(!compiledSustainChoices(state,ownerId).some(c=>c.recipientId===choice.recipientId&&c.groupId===choice.groupId&&c.sourceId===choice.sourceId))return null;
+ return settleLiveCompiledLifecycle(state,choice.recipientId,choice.sourceId,{effectId:choice.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:choice.groupId,ownerId});
+}
+
 export function planLiveCompiledSustain(state:readonly Combatant[],ownerId:string,turnOwnerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
  const debit=planSustainDebit(state,ownerId,turnOwnerId);
- if(!debit||!compiledSustainChoices(state,ownerId).some(c=>c.recipientId===choice.recipientId&&c.groupId===choice.groupId&&c.sourceId===choice.sourceId))return null;
- return settleLiveCompiledLifecycle(applyCombatActionDebit(state,debit),choice.recipientId,choice.sourceId,{effectId:choice.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:choice.groupId,ownerId});
+ return debit?refreshLiveCompiledSustain(applyCombatActionDebit(state,debit),ownerId,choice,outcome):null;
+}
+
+/** A fixed-duration effect can have a special Sustain benefit without a
+ * renewable duration. Authorization uses the same effect lifecycle. */
+export function eligibleAuraSustain(caster:Combatant,name:ConditionName,round:number):ConditionInstance|undefined{
+ if(caster.defeated||!Number.isSafeInteger(round))return;
+ const choices=caster.conditions.filter(c=>c.name===name&&c.sourceId===caster.id&&c.auraSustain&&
+  Number.isSafeInteger(c.auraSustain.expandFt)&&c.auraSustain.expandFt>0&&
+  Number.isSafeInteger(c.durationRounds)&&(c.durationRounds??0)>0&&Number.isSafeInteger(c.auraRadiusFt)&&c.auraRadiusFt!>0&&c.sustainedRound!==round&&
+  (c.auraSustain.save===undefined||c.auraSustain.save==='will'&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0));
+ return choices.length===1?choices[0]:undefined;
+}
+export function refreshAuraSustain(state:readonly Combatant[],sourceId:string,name:ConditionName,round:number,affectedIds?:string[],outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
+ const actor=state.find(c=>c.id===sourceId);
+ const selected=actor&&eligibleAuraSustain(actor,name,round);
+ if(!actor||!selected)return null;
+ const effect={id:'aura',duration:{kind:'turns' as const,actorId:sourceId,boundary:'start' as const,remaining:selected.durationRounds!}};
+ const result=settleEffectAction([effect],{effectId:effect.id,actorId:sourceId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:effect.id,ownerId:sourceId,specialSustain:true});
+ if(!result.ok)return null;
+ if(result.removed.length)return state.map(c=>c.id===sourceId?reconcileCombatTemporaryHp({...c,conditions:c.conditions.filter(k=>k!==selected)}):c);
+ if(!result.specialSustain)return null;
+ if(selected.auraSustain!.save==='will'&&!affectedIds)return null;
+ return state.map(c=>c.id===sourceId?{...c,conditions:c.conditions.map(k=>k===selected?{...k,auraRadiusFt:k.auraRadiusFt!+k.auraSustain!.expandFt,sustainedRound:round,affectedIds:affectedIds??k.affectedIds}:k)}:c);
+}
+export function planAuraSustain(state:readonly Combatant[],sourceId:string,turnOwnerId:string,name:ConditionName,round:number,affectedIds?:string[],outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
+ const debit=planSustainDebit(state,sourceId,turnOwnerId);
+ return debit?refreshAuraSustain(applyCombatActionDebit(state,debit),sourceId,name,round,affectedIds,outcome):null;
 }
