@@ -15,7 +15,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;phaseFamiliarResistance?:number};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -41,7 +41,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const nonlethal=extra?.nonlethal===true;
  if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
-  const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit,extra?.damageSource);
+  const phase=extra?.phaseFamiliarResistance??0;
+  const defended=phase>0&&target.companionKind==='familiar'?{...target,hasPrecisionImmunity:true,resistances:[...(target.resistances??[]),{type:'all',value:phase}]}:target;
+  const result = resolveDamagePackets(defended, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit,extra?.damageSource);
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
