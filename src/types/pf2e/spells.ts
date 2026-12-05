@@ -15,7 +15,7 @@ export interface SpellSaveOutcomeCondition {
   expiresAt?: 'start' | 'end';
 }
 /** Fixed radial displacement; arbitrary destination choice is a separate activity. */
-export interface SpellForcedMovement { direction:'away'; feet:number }
+export interface SpellForcedMovement { direction:'away'|'toward'; feet:number }
 export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];
@@ -50,6 +50,8 @@ export interface SpellCastVariant {
   /** Reviewed effect-only cast at this exact rank/mode. */
   compiledEffect?: CompiledEffectDefinition;
   actions:1|2|3;
+  /** Full reviewed cast-mode traits; only casting traits may differ from the root. */
+  traits?:string[];
   targetType:SpellEntry['targetType'];
   targetCount?:SpellTargetCount;
   rangeFt:number;
@@ -202,6 +204,14 @@ export interface DailyResources {
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */
   vials?: { current: number; max: number };
+  /** Advanced Alchemy: today's infused items (formula families and how many of each remain). */
+  advancedAlchemy?: { formula: string; count: number }[];
+  /** Advanced Alchemy: the batch chosen at daily preparations (made again each day). */
+  advancedAlchemyPlan?: { formula: string; count: number }[];
+  /** Improvise Admixture (once per day) was used. */
+  improviseAdmixtureUsed?: boolean;
+  /** Oracle: use Oracular Warning automatically when rolling initiative. */
+  oracularWarning?: boolean;
   /** Commander: tactics in the folio. */
   folio?: string[];
   /** Commander: tactics prepared today. */

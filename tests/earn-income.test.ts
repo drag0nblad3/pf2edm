@@ -14,6 +14,10 @@ assert.equal(earnIncomeDailyGp(3, 2, 'criticalFailure'), 0);
 assert.equal(earnIncomeDailyGp(1, 0, 'success'), 0);
 assert.equal(earnIncomeDailyGp(1, 0, 'failure'), 0);
 
+// Pin the d20 to a natural 11 so a natural 1 (one degree worse) can't make
+// the fixed-modifier assertions below fail 5% of the time.
+const realRandom = Math.random;
+Math.random = () => 0.5;
 const pc = { id: 'pc', name: 'Valeros', level: 9, skills: { crafting: { modifier: 100, profRank: 4 } } } as unknown as CharacterSheet;
 const high = runEarnIncomeCheck(pc, 'crafting', 9, 2, 1);
 assert.equal(high.dc, 26, 'a level 9 task uses the level 9 DC instead of being clamped to 7');
@@ -38,3 +42,4 @@ assert.equal(vaultResaleGp({ gpValue: 0.5 }), 0.25);
 assert.equal(vaultResaleGp({ gpValue: 3 }), 1.5);
 assert.equal(vaultResaleGp({ gpValue: 0.03 }), 0.01);
 console.log('Half-price resale passed');
+Math.random = realRandom;

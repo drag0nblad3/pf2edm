@@ -92,7 +92,7 @@ export function computeReachableCells(
     customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+    - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = conditionTerrain(effects,true)==='difficult';

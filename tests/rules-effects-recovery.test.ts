@@ -108,7 +108,7 @@ const settledStun=settleMidTurnStun(gainedStun);
 assert.equal(settledStun.actionsRemaining,0);assert.equal(settledStun.quickenedAction,false);
 assert.equal(getConditionValue(settledStun,'Stunned'),1);assert.equal(settledStun.reactionAvailable,true);
 const requestStun={id:'activity',actorId:beforeStun.id,actionId:'test:activity',targetIds:[]};
-const sourceStun={id:'test:activity',kind:'basic-action' as const,name:'Activity'};
+const sourceStun={id:'test:activity',kind:'basic' as const,name:'Activity'};
 const stunChanges=planMidTurnStunSettlement([beforeStun],[gainedStun],beforeStun.id,requestStun,sourceStun);
 assert.equal(stunChanges.length,1);assert.deepEqual(applyMidTurnStunSettlement([gainedStun],stunChanges[0]),[settledStun]);
 assert.deepEqual(planMidTurnStunSettlement([beforeStun],[gainedStun],'another',requestStun,sourceStun),[]);

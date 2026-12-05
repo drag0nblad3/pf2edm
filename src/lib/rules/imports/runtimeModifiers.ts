@@ -79,7 +79,7 @@ export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBindin
 /** Initiative is rolled afresh from Perception or another skill, so its own
  * feat modifiers are not already included. All existing circumstance
  * candidates participate in the same stacking calculation. */
-export type InitiativeStatistic='perception'|'stealth';
+export type InitiativeStatistic='perception'|'stealth'|'deception';
 /** Read-only native encounter initialization observation. Not a persisted
  * acquisition proof or a second roll executor. The base is the actual
  * exploration-adjusted statistic before separate initiative modifiers. */
@@ -95,7 +95,7 @@ const initiativeCatalog:FeatRuleCatalog={...catalog,records:[...new Map([...cata
 export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[],statistic?:InitiativeStatistic){
  // Both Foundry spellings describe the base statistic used for initiative.
  // Do not infer a complete option domain if the caller cannot establish it.
- const options=statistic?new Map([['perception','initiative:perception'],['stealth','initiative:stealth'],['check:statistic:base:perception','initiative:perception'],['check:statistic:base:stealth','initiative:stealth']]):new Map<string,string>();
+ const options=statistic?new Map([['perception','initiative:perception'],['stealth','initiative:stealth'],['deception','initiative:deception'],['check:statistic:base:deception','initiative:deception'],['check:statistic:base:perception','initiative:perception'],['check:statistic:base:stealth','initiative:stealth']]):new Map<string,string>();
  return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
 }
 

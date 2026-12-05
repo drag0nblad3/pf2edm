@@ -40,6 +40,7 @@ export type PfsFaction =
 export type ExplorationActivity =
   | 'Scout'
   | 'Avoid Notice'
+  | 'Deception Initiative (GM)'
   | 'Detect Magic'
   | 'Investigate'
   | 'Search'

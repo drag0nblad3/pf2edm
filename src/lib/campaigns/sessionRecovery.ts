@@ -5,8 +5,9 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
-import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
+import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
+import { refocusCursebound } from '../oracleClass';
 import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
@@ -107,6 +108,16 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
         for (const p of vialers) next[p.id] = regainVials(prev[p.id]) ?? prev[p.id];
         return next;
       });
+    }
+    // Refocus reduces the oracle's cursebound condition by 1 (the only way to reduce it).
+    const cursed = party.filter((p) => p.id !== busyPcId && p.focusPointsMax > 0 && (partyConditions[p.id] ?? []).some((c) => c.name === 'Cursebound'));
+    if (cursed.length) {
+      setPartyConditions((prev) => {
+        const next = { ...prev };
+        for (const p of cursed) next[p.id] = refocusCursebound({ conditions: prev[p.id] ?? [] }).conditions;
+        return next;
+      });
+      notes.push(`${cursed.map((p) => p.name).join(', ')} ease${cursed.length === 1 ? 's' : ''} their curse (cursebound −1)`);
     }
     const healed = party.filter(
       (p) =>
@@ -280,7 +291,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const handleDailyRest = () => {
     if (!dailyRestCheck.allowed) return;
     const summary: string[] = [];
-    const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p))]));
+    const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p),nightlyConditionReduction(p))]));
     for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
     setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));

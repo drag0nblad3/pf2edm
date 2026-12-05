@@ -20,6 +20,8 @@ import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
 import { startHymnTurn } from './bardHymn';
+import { expireQuickAlchemy } from './alchemistActions';
+import { oracleCurseFireDamage } from '../../oracleClass';
 import { settleDyingRecovery } from './dyingState';
 import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
@@ -34,6 +36,8 @@ interface BoardTurnContext {
   sizeGeometry?:SizeGeometry;
   auraGeometry?:{encounter:CombatEncounterData;lightSources:MapLightSource[];darknessZones:DarknessZone[]};
   turnIndex: number;
+  /** Current round (Quick Alchemy potency windows). */
+  round?: number;
   setRound: (update: (prev: number) => number) => void;
   setCombatants: CombatantUpdater;
   setTurnIndex: (index: number) => void;
@@ -45,7 +49,7 @@ interface BoardTurnContext {
 }
 
 /** End-of-turn processing and start-of-turn state reset. The board owns prompt and transaction guards. */
-export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, auraGeometry, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
+export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, auraGeometry, turnIndex, round = 1, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
@@ -95,6 +99,14 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
           detail: `Rolled ${pdmg} raw ${pType} damage. Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
         });
       }
+    }
+
+    // Curse of Engulfing Flames: fire damage equal to cursebound at the end of the oracle's turn.
+    // It is persistent damage only Refocusing ends, so there is no recovery check.
+    const curseFire = oracleCurseFireDamage(turnOwner);
+    if (curseFire > 0 && !turnOwner.defeated) {
+      applyDamageToCombatant(turnOwner.id, curseFire, 'fire', false, 'Curse of Engulfing Flames');
+      pushLog({ actorName: turnOwner.name, side: turnOwner.side, action: 'Curse of Engulfing Flames', detail: `${curseFire} fire damage from the oracular curse (cursebound ${curseFire}).` });
     }
 
     // Auto-dismiss any Summoned Minion that was NOT Sustained this turn!
@@ -175,6 +187,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
+          updated=expireQuickAlchemy(updated,'end',round);
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
@@ -185,6 +198,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         // Start of nextActor's turn
         if (idx === nextIdx) {
+          updated=expireQuickAlchemy(updated,'start',wrapped?round+1:round);
           const conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
           return {
             ...updated,

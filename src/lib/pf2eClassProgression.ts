@@ -57,6 +57,7 @@ const reviewedEarlyRanks: Readonly<Record<string, Partial<Record<
   thaumaturge: { refBumpLevels: 3 }, // o1UCf: Reflex Expertise
   witch: { fortBumpLevels: 5 }, // vkt9a: Magical Fortitude
   kineticist: { willBumpLevels: 3 }, // lS1AZ: Will Expertise
+  oracle: { refBumpLevels: 13, willBumpLevels: 7 }, // Premonition Reflexes (13), Mysterious Resolve (7)
 };
 
 export function getClassProgressionProfile(className: string): ClassProgressionProfile {
@@ -445,7 +446,7 @@ export function getReviewedEarlyClericRanks(className:string,level:number,subcla
 export type WeaponProficiencyCategory = 'simple' | 'martial' | 'advanced' | 'unarmed';
 // This gate denotes reviewed progression coverage, not weapon eligibility.
 // Category eligibility and starting ranks come from the source class record.
-const reviewedWeaponProgression = new Set(['psychic','cleric','druid','monk','sorcerer','summoner','witch','wizard','kineticist','barbarian','bard','champion','investigator','magus','ranger','rogue','swashbuckler','thaumaturge']);
+const reviewedWeaponProgression = new Set(['alchemist','oracle','psychic','cleric','druid','monk','sorcerer','summoner','witch','wizard','kineticist','barbarian','bard','champion','investigator','magus','ranger','rogue','swashbuckler','thaumaturge']);
 export const FIGHTER_WEAPON_GROUPS: readonly WeaponGroup[] = ['sword','axe','hammer','flail','knife','bow','spear','polearm','pick','brawling','club','firearm','sling','crossbow','dart','shield','bomb'];
 export function isFighterWeaponGroup(value: unknown): value is WeaponGroup {
   return typeof value === 'string' && FIGHTER_WEAPON_GROUPS.some(group => group === value);

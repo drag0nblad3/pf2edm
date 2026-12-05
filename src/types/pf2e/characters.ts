@@ -104,6 +104,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Stable published equipment identity, independent of display name. */
+  equipmentSourceId?: string;
   id: string;
   name: string;
   quantity: number;
@@ -121,6 +123,31 @@ export interface ConsumableItem {
   partyBuffCondition?: { name: ConditionName; value?: number; durationRounds?: number };
   removesConditions?: ConditionName[];
   effectNote?: string;
+  /** Item level (alchemical items: used for Burn It! and formula levels). */
+  itemLevel?: number;
+  /** Bomb item bonus to attack rolls (moderate +1, greater +2, ...). */
+  attackItemBonus?: number;
+  /** Bomb range increment (20 ft; Far Lobber makes it 30). */
+  rangeIncrementFt?: number;
+  /** Archive traits, when known (alchemical, bomb, splash, infused, ...). */
+  traits?: string[];
+  /** A versatile vial (Quick Vial or one drawn from the daily stock). */
+  versatileVial?: boolean;
+  /** Quick Alchemy items lose potency: 'end-turn' (quick vial), 'start-next-turn'
+   * (created consumable) or 'end-next-turn' (Enduring Alchemy tools/elixirs). */
+  quickAlchemyExpiry?: 'end-turn' | 'start-next-turn' | 'end-next-turn';
+  /** Round the Quick Alchemy item was made (for 'end-next-turn'). */
+  quickAlchemyRound?: number;
+  /** Advanced Alchemy infused item: gone at the next daily preparations. */
+  infused?: boolean;
+  /** Bomb rider value on a critical hit (Dread Ampoule: Frightened 2). */
+  criticalConditionValue?: number;
+  /** Bomb rider lasts until the start of the thrower's next turn (Ghost Charge, Bottled Lightning). */
+  riderUntilThrowerTurn?: boolean;
+  /** Bomb rider only affects undead and creatures with void healing (vitality damage). */
+  riderVitalityOnly?: boolean;
+  /** A rider the engine doesn't resolve yet (saves after a bomb hit). */
+  riderManual?: string;
 }
 
 /** Explicit native Blessing of the Devoted choice. */
@@ -214,6 +241,11 @@ export interface CharacterSheet {
   lastUpdatedAt: string;
   name: string;
   ancestry: string;
+  /** Source-backed base traits; not a claim that all physiology mechanics are implemented. */
+  ancestryTraits?: string[];
+  versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
+  /** Non-executable ancestry review notes, kept out of feat/special inference. */
+  ancestryManualReview?: string[];
   size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
   heritage: string;
   background: string;
@@ -253,6 +285,8 @@ export interface CharacterSheet {
   rituals: string[];
   feats: ImportedFeat[];
   specials: string[];
+  /** Alchemist formula book: formula families (one formula covers every type). */
+  formulaBook?: string[];
   languages: string[];
   equipment: string[];
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */

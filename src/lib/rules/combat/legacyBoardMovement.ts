@@ -63,24 +63,28 @@ export function settleRadialForcedMovement(
  const unchanged=(status:ForcedMovementResult['status'],reason?:string):ForcedMovementResult=>({state:[...state],status,distanceFt:0,...(reason?{reason}:{})});
  const origin=state.find(c=>c.id===originId),target=state.find(c=>c.id===targetId);
  if(!origin||!target||origin.id===target.id||target.defeated)return unchanged('absent');
- if(movement.direction!=='away'||!Number.isSafeInteger(movement.feet)||movement.feet<=0||movement.feet>60||movement.feet%5!==0)return unchanged('manual','Unsupported displacement');
+ if(!['away','toward'].includes(movement.direction)||!Number.isSafeInteger(movement.feet)||movement.feet<=0||movement.feet>60||movement.feet%5!==0)return unchanged('manual','Unsupported displacement');
  if(target.mountedOnId||target.mountedRiderId||target.companionKind==='eidolon'||target.conditions.some(c=>['Grabbed','Restrained','Immobilized','Flying','Climbing'].includes(c.name)))
   return unchanged('manual','Resolve restraint, mounted/linked or non-ground movement');
  const start=footprintCenter(target),from=footprintCenter(origin);
  const dx=start.x-from.x,dy=start.y-from.y,dominant=Math.max(Math.abs(dx),Math.abs(dy));
  if(!dominant)return unchanged('manual','Overlapping origin requires a direction ruling');
- const budget=heritageForcedMovementDistance(target,movement.feet);
+ const budget=heritageForcedMovementDistance(target,movement.feet),sign=movement.direction==='away'?1:-1;
  let current=target,cost=0,diagonals=0;
  const ground=getTileElevationFt(target.x,target.y,tiles);
  if(Math.abs(target.zFt-ground)>0.001||occupiedSquareKeys(target).some(k=>(tiles.get(k)?.elevationFt??0)!==ground))
   return unchanged('manual','Resolve elevation or unsupported footprint');
  for(let step=1;step<=Math.ceil(budget/5);step++){
-  const x=target.x+Math.sign(dx)*Math.round(Math.abs(dx)*step/dominant);
-  const y=target.y+Math.sign(dy)*Math.round(Math.abs(dy)*step/dominant);
+  const x=target.x+sign*Math.sign(dx)*Math.round(Math.abs(dx)*step/dominant);
+  const y=target.y+sign*Math.sign(dy)*Math.round(Math.abs(dy)*step/dominant);
   const diagonal=x!==current.x&&y!==current.y;
   const stepCost=diagonal&&diagonals%2===1?10:5;
   if(cost+stepCost>budget)break;
   const next={...current,x,y};
+  if(movement.direction==='toward'){
+   const nextCenter=footprintCenter(next),currentCenter=footprintCenter(current);
+   if(Math.hypot(nextCenter.x-from.x,nextCenter.y-from.y)>=Math.hypot(currentCenter.x-from.x,currentCenter.y-from.y))break;
+  }
   if(!footprintStepFits(current,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,state))break;
   const previous=new Set(occupiedSquareKeys(current));
   if(occupiedSquareKeys(next).some(k=>!previous.has(k)&&(tiles.get(k)?.terrain==='hazard'||(tiles.get(k)?.elevationFt??0)!==ground)))

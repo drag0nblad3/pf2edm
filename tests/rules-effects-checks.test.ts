@@ -39,3 +39,8 @@ console.log('Agent D condition checks fixtures passed');
 
 assert.equal(actionDisruption(effects,{id:'cast',traits:[' Manipulate ','AUDITORY'],castsSpell:true})?.dc,7);
 assert.equal(actionDisruption([e('grabbed')],{id:'interact',traits:[' Manipulate ']})?.dc,5);
+
+const improvedRest=finishRest({...hp,drained:3,doomed:3},3,4,2);
+assert.equal(improvedRest.drained,1);
+assert.equal(improvedRest.doomed,1);
+assert.equal(improvedRest.maxHp,16);

@@ -1,3 +1,4 @@
+import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {mitigateDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
 import {hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
@@ -47,8 +48,8 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const}]:[])];
  });
  const weaknesses=valued('weakness',[...(target.weaknesses??[]),...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
- const druidResistance=druidPoisonResistance(target);
- const resistances=valued('resistance',[...(target.resistances??[]),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[])]);
+ const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
+ const resistances=valued('resistance',[...(target.resistances??[]),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
  let result=mitigateDamage({components},defenses);
  // Attach a forced weakness to the first surviving component. Do not fabricate

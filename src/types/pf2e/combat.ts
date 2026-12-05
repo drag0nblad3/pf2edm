@@ -42,6 +42,9 @@ export type ConditionName =
   | 'Shield Raised'
   | 'Dueling Parry'
   | 'Twin Parry'
+  | 'Cursebound'
+  | 'Whispers of Weakness'
+  | 'Whispers of Weakness Immunity'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -71,6 +74,8 @@ export type ConditionName =
   | 'Soothe'
   | 'Frostbite Weakness'
   | 'Chilling Spray'
+  /** Frost Vial: status penalty to Speeds (value in feet). */
+  | 'Frost Vial'
   | 'Bless Aura'
   | 'Marshal Aura'
   | 'Sure Strike Immunity'
@@ -401,6 +406,9 @@ export interface Combatant {
   goblinSongImmuneByActorId?: string[];
   /** Wielded two-handed melee weapon currently extended with Leshy Grasping Reach. */
   graspingReachWeaponId?: string;
+  dragonbloodBreathReadyRound?:number;
+  beastkinForm?:'hybrid'|'humanoid';
+  versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
@@ -452,6 +460,8 @@ export interface Combatant {
   daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
+  /** Alchemist formula book (Quick Alchemy choices). */
+  formulaBook?: string[];
   abilities?: EnemyAbility[];
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;

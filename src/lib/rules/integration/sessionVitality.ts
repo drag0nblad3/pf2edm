@@ -12,13 +12,13 @@ export function restClearsWounded(pc:Patient,hp:number,conditions:readonly Condi
  return before.wounded>0&&clearWounded(before,{kind:'rest',minutes}).wounded===0;
 }
 /** Carry remaining condition applications, not fresh anonymous replacements. */
-export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number){
+export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,reduction=1){
  const before=sessionVitality(pc,hp,conditions);
- const rested=finishRest(before,pc.level);
+ const rested=finishRest(before,pc.level,4,reduction);
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
   if(c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0)return [];
-  if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-1);return value?[{...c,value}]:[];}
+  if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
  });
  return {hp:after.hp,maxHp:after.maxHp,conditions:next};
