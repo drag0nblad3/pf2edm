@@ -522,7 +522,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   >
                     {BUILDER_ANCESTRIES.map((a) => (
                       <option key={a.name} value={a.name}>
-                        {a.name} ({a.hp} HP · {a.speedFt} ft)
+                        {a.name} ({a.hp} HP · {a.speedFt} ft{a.rarity&&a.rarity!=='common'?` · ${a.rarity}`:''})
                       </option>
                     ))}
                   </select>
@@ -536,13 +536,15 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   >
                     {selectedAncestry.heritages.map((h) => (
                       <option key={h.name} value={h.name}>
-                        {h.name}
+                        {h.name}{h.manualReview?' · Review rules':''}
                       </option>
                     ))}
                   </select>
                   <p className="text-[11px] text-[#9CA3AF] mt-1">
                     {selectedAncestry.heritages.find((h) => h.name === draft.heritageName)?.note}
                   </p>
+                  {!!selectedAncestry.manualReview?.length&&<p className="text-xs text-[#E5B85C] mt-2">Ancestry features require mechanical review: {selectedAncestry.manualReview.join('; ')}. Some may already be partially automated.</p>}
+                  {selectedAncestry.rarity&&selectedAncestry.rarity!=='common'&&<p className="text-xs text-[#E5B85C]">Confirm access with your GM.</p>}
                   {heritageMagic&&!heritageMagic.fixed&&<div className="space-y-2 mt-2">
                     {heritageMagic.traditions.length>1&&<label className="block text-xs text-[#B4BAC6]">Innate tradition
                       <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.heritageMagic?.tradition??''} onChange={e=>{

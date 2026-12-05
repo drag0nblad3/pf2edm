@@ -26,6 +26,10 @@ on:
       - 'src/lib/rules/integration/persistentDamage.ts'
       - 'src/components/CharacterBuilder.tsx'
       - 'src/data/characterBuilder/**'
+      - 'data/pf2e-source/ancestries-001.jsonl'
+      - 'data/pf2e-source/heritages-001.jsonl'
+      - 'scripts/build-ancestry-catalog.mjs'
+      - 'tests/ancestry-archive-catalog.test.ts'
       - 'tests/class-feats.test.ts'
       - 'tests/bestiary-runtime.test.ts'
       - 'tests/rules-dying-state.test.ts'
@@ -47,6 +51,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       # These pure runtime regression scripts consume checked-in data and
       # require no third-party packages. Existing frozen install/build gates remain.
+      - run: bun scripts/build-ancestry-catalog.mjs --check
+      - run: bun tests/ancestry-archive-catalog.test.ts
       - run: bun tests/ancestry-passive-batch.test.ts
       - run: bun tests/level1-ancestry-rules.test.ts
       - run: bun test tests/player-verification/goblin-song.test.ts tests/player-verification/catfolk-dance.test.ts tests/player-verification/grasping-reach.test.ts tests/player-verification/scamper.test.ts tests/player-verification/cringe.test.ts tests/player-verification/titan-slinger.test.ts

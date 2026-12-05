@@ -1,6 +1,8 @@
 import type { AncestryOption } from './types';
 
-export const BUILDER_ANCESTRIES: AncestryOption[] = [
+import { ARCHIVE_ANCESTRIES, ARCHIVE_HERITAGES, type ArchiveHeritage } from './ancestryArchive';
+
+const reviewedAncestries: AncestryOption[] = [
   {
     name: 'Human',
     hp: 8,
@@ -159,3 +161,22 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     ],
   },
 ];
+
+/** Keep reviewed legacy labels/default order; append all source-backed options.
+ * The archive supplies base facts, not blanket approval of special mechanics. */
+const heritageKey=(name:string)=>name.toLowerCase().replace(/ \(half-(elf|orc)\)$/,'');
+const projectedHeritage=(h:ArchiveHeritage):AncestryOption['heritages'][number]=>({
+ name:h.name,sourceId:h.id,rarity:h.rarity,manualReview:true,
+ note:'Partial automation — review heritage-specific rules and access. '+h.description,
+});
+function assembleAncestry(name:string):AncestryOption {
+ const base=ARCHIVE_ANCESTRIES.find(a=>a.name===name)!;
+ const reviewed=reviewedAncestries.find(a=>a.name===name);
+ const options=ARCHIVE_HERITAGES.filter(h=>h.ancestry===name||h.ancestry===null);
+ const existing=(reviewed?.heritages??[]).map(h=>({...h,sourceId:options.find(x=>heritageKey(x.name)===heritageKey(h.name))?.id}));
+ const seen=new Set(existing.map(h=>heritageKey(h.name)));
+ const extra=options.filter(h=>!seen.has(heritageKey(h.name))).sort((a,b)=>Number(a.ancestry===null)-Number(b.ancestry===null)||a.name.localeCompare(b.name)).map(projectedHeritage);
+ const manualReview=[...base.features.map(f=>'Ancestry feature: '+f),...base.ruleKeys.map(k=>'Ancestry rule: '+k)];
+ return {name,sourceId:base.id,rarity:base.rarity,hp:base.hp,speedFt:base.speedFt,vision:base.vision,fixedBoosts:[...base.fixedBoosts],freeBoosts:base.freeBoosts,flaw:base.flaw,manualReview,heritages:[...existing,...extra]};
+}
+export const BUILDER_ANCESTRIES:AncestryOption[]=[...reviewedAncestries.map(a=>a.name),...ARCHIVE_ANCESTRIES.filter(a=>!reviewedAncestries.some(r=>r.name===a.name)).map(a=>a.name)].map(assembleAncestry);
