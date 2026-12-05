@@ -277,6 +277,10 @@ export interface EnemyStatblock {
   recallLoreSubjects?: {specific?: string[]; unspecific?: string[]};
   falseRecallFact?: string; // Plausible RAW misinformation on secret Crit Failure!
   tactics: 'melee_flanker' | 'ranged_skirmisher' | 'brute' | 'caster_support';
+  /** Published source facts. Alternate movement is not enabled by data alone. */
+  attributes?: Record<string,number>;
+  alternateSpeeds?: {type:string;value:number;[key:string]:unknown}[];
+  languages?: string[];
   /** Published Intelligence modifier; drives enemy cognition (src/lib/rules/combat/enemyCognition.ts). */
   intelligenceMod?: number;
   /** Designer override when traits and Intelligence mislead. */
