@@ -20,6 +20,8 @@ const links=new Map([
  ['Immunity',['damage-mitigation','damage.iwr']],
  ['BaseSpeed',['derived-preparation','movement.ground-plan']],
  ['Sense',['derived-preparation','sense.precise-imprecise']],
+ ['CreatureSize',['derived-preparation','movement.footprint','target.reach']],
+ ['DexterityModifierCap',['derived-preparation','equipment.armor-penalty']],
  ['MartialProficiency',['derived-preparation','modifier.proficiency']],
  ['SpecialResource',['acquisition','resource.cost','resource.recovery']],
  ['Strike',['before-action','action.strike']],
@@ -43,7 +45,10 @@ const fieldLinks=new Map([
  ['SpecialResource',{'max':['resource.cost'],'renew':['resource.recovery']}],
  ['Resistance',{'type':['damage.iwr'],'value':['damage.iwr']}],['Weakness',{'type':['damage.iwr'],'value':['damage.iwr']}],['Immunity',{'type':['damage.iwr']}],
  ['BaseSpeed',{'selector':['movement.ground-plan'],'value':['movement.ground-plan']}],
- ['Sense',{'selector':['sense.precise-imprecise'],'acuity':['sense.precise-imprecise'],'range':['sense.precise-imprecise']}]
+ ['Sense',{'selector':['sense.precise-imprecise'],'acuity':['sense.precise-imprecise'],'range':['sense.precise-imprecise']}],
+ ['CreatureSize',{'value':['movement.footprint'],'reach':['target.reach']}],
+ ['DexterityModifierCap',{'value':['equipment.armor-penalty']}],
+ ['MartialProficiency',{'definition':['modifier.proficiency'],'sameAs':['modifier.proficiency'],'maxRank':['modifier.proficiency'],'value':['modifier.proficiency']}]
 ]);
 function fieldConcepts(key,path){
  // Only map a specific path. A literal "*" object key must never alias the
@@ -54,6 +59,7 @@ function fieldConcepts(key,path){
 }
 const common=new Set('key ignored slug label priority predicate requiresEquipped requiresInvestment spinoff'.split(' '));
 const fields=new Map([
+ ['BaseSpeed','selector value force'],['Sense','selector acuity range force'],['CreatureSize','value reach resizeEquipment minimumSize maximumSize'],['DexterityModifierCap','value'],['MartialProficiency','kind definition sameAs maxRank value visible'],
  ['FlatModifier','selector type value ability min max force fromEquipment damageType damageCategory critical tags removeAfterRoll battleForm'],
  ['RollOption','option domain toggleable value disabledIf disabledValue suboptions selection alwaysActive'],
  ['ActiveEffectLike','mode path value phase priority'],['ItemAlteration','mode property itemType value priority'],
