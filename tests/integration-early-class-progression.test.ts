@@ -470,3 +470,26 @@ for(const [element,type] of [['Air','slashing'],['Earth','bludgeoning'],['Fire',
  }
 }
 console.log('Elemental Toss: six influences, rank scaling, resource debit and unknown influence passed.');
+
+import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier} from '../src/lib/rules/integration/sorcererBloodMagic';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+const bloodSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',3),subclassName:'Aberrant (Occult)',selectedFeats:[]});
+const bloodOrigin=initializeCombatants([bloodSheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+const bloodTarget={...bloodOrigin,id:'blood-magic-target',side:'enemy' as const,compiledEffects:undefined};
+const bloodSpell=bloodOrigin.spellcasters![0].spells.find(s=>s.name==='Phantom Pain')!;
+const bloodCast={spell:bloodSpell,castKind:'spontaneous' as const,casterIndex:0};
+const bloodClock={encounterId:'blood-magic-encounter',turnOwnerId:bloodOrigin.id,applicationId:'blood-magic-cast-1'};
+assert.equal(bloodMagicEligible(bloodOrigin,bloodCast),true);
+assert.equal(bloodMagicEligible(bloodOrigin,{...bloodCast,castKind:'staff'}),false);
+assert.equal(bloodMagicEligible(bloodOrigin,{...bloodCast,spell:{...bloodSpell,isCantrip:true}}),false);
+assert.equal(bloodMagicChoices(bloodOrigin,bloodCast).length,2);
+const settleBlood=(degree:'success'|'failure',id='aberrant-target',completed=true)=>settleBloodMagicModifier([bloodOrigin,bloodTarget],bloodOrigin.id,bloodTarget.id,bloodCast,id,{kind:'save',degree,completed},bloodClock);
+assert.equal(liveCompiledModifiers(settleBlood('success')[1],'will').length,0);
+assert.equal(liveCompiledModifiers(settleBlood('failure')[1],'will')[0]?.value,-1);
+assert.equal(liveCompiledModifiers(settleBlood('failure','aberrant-target',false)[1],'will').length,0);
+assert.equal(liveCompiledModifiers(settleBlood('success','aberrant-self')[0],'will')[0]?.value,2);
+assert.equal(liveCompiledModifiers(settleBlood('failure','imperial-ac')[0],'ac').length,0);
+const affected=settleBlood('failure')[1];
+assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(affected,[bloodTarget.id],'start'),'will').length,1);
+assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(affected,[bloodOrigin.id],'start'),'will').length,0);
+console.log('Blood Magic: authoritative spell kind, explicit choice, save outcome, disruption and origin expiry passed.');

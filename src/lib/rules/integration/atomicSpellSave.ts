@@ -24,6 +24,7 @@ import {composeSaveBatch} from './saveOutcomeBatch';
 import {deduceSaveModFromHiddenSave,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {equalJson} from '../core/predicates';
 import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
+import {bloodMagicChoice,settleBloodMagicModifier} from './sorcererBloodMagic';
 
 const costs=[1,2,3] as const;
 type Cost=typeof costs[number];
@@ -34,12 +35,12 @@ for(const cost of costs)registry.registerAction({id:actionId(cost),source,automa
  costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],
  target:{min:1,max:1,kind:'creature'},effects:[{id:actionId(cost)+':resolve',type:'spell.direct-save',data:{}}]});
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
-export function directSaveSpellRequest(id:string,selection:CastExecutionSelection,targetId:string):ActionRequest{
- return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:[targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
+export function directSaveSpellRequest(id:string,selection:CastExecutionSelection,targetId:string,bloodMagic?:string):ActionRequest{
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:[targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(bloodMagic?{bloodMagic}:{})}};
 }
 function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const actionCost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
- if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'))return;
+ if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='bloodMagic')||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost};
 }
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -80,8 +81,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const spell=plan?.ok?plan.spell:undefined;
  const actualSource:RuleSource=spell?{id:reviewedAtomicDirectSaveSource(spell)??spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
+ const bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const validate=(state:readonly Combatant[])=>{
-   const issue=!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':capabilityIssue(state,selection,spell,plan.casterIndex,request.targetIds[0],g);
+   const caster=actorFor(state,request.actorId);
+   const issue=!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic))?'Invalid Blood Magic choice':capabilityIssue(state,selection,spell,plan.casterIndex,request.targetIds[0],g);
    return issue?[{code:'spell-pilot-unavailable',ruleId:request.actionId,message:issue,source:actualSource}]:[];
  };
  const ports:ResolverPorts<Combatant[]>={
@@ -98,6 +101,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        const result=planSpellCastDebit(state,selection,spell);
        if(!result.ok)throw Error(result.reason);
        return result.state;
+     }
+     if(change.type==='spell.blood-magic'){
+       if(!plan?.ok||!bloodMagic)throw Error('Blood Magic unavailable');
+       return settleBloodMagicModifier(state,request.actorId,request.targetIds[0],plan,bloodMagic,{kind:'save',degree:change.data.degree as DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'});
      }
      if(change.type==='spell.save-outcome'){
        const tape=[...(change.data.recoveryDice as readonly number[])];
@@ -122,14 +129,15 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    resolve:(state,_action,random)=>{
      if(!spell||!plan?.ok||!spell.saveType)throw Error('Spell unavailable');
      const caster=actorFor(state,request.actorId)!,target=actorFor(state,request.targetIds[0])!,roll=dieRollerFromRandom(random);
+     const bloodChange=(degree?:DegreeOfSuccess):StateChange[]=>bloodMagic?[{id:request.id+':blood-magic',entityId:caster.id,type:'spell.blood-magic',source:actualSource,data:{...(degree?{degree}:{})}}]:[];
      const immune=spellEffectImmunity(target,spell);
-     if(immune.length||isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {changes:[],events:[event('immune','check.after',{immune:true})],trace:[{phase:'effect',ruleId:spell.id,outcome:'suppressed',detail:'Target immune',source:actualSource}]};
+     if(immune.length||isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {changes:bloodChange(),events:[event('immune','check.after',{immune:true})],trace:[{phase:'effect',ruleId:spell.id,outcome:'suppressed',detail:'Target immune',source:actualSource}]};
      const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
      const events:RuleEvent[]=[];
      if(visibility.flatCheckDC){
        const flat=resolveFlatCheck(visibility.flatCheckDC,roll);
        events.push(event('target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
-       if(!flat.success)return {changes:[],events,trace:[]};
+       if(!flat.success)return {changes:bloodChange(),events,trace:[]};
      }
      const sc=caster.spellcasters![plan.casterIndex],dc=resolveSpellDC(caster,sc.spellDC,sc.ability).total;
      const save=spell.saveType;
@@ -149,7 +157,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        events.push(reactionEvent('check.degree',{degree:hit.degree,saveType:'reflex'}),reactionEvent('damage.after',{amount:hit.amount,hpLost:hit.hpLost}));
      }
      for(const [i,condition] of preview.outcome.conditions.entries())events.push(event('condition:'+i,'condition.apply',{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}));
-     return {changes:[change],events,trace:[]};
+     return {changes:[change,...bloodChange(result.degree)],events,trace:[]};
    }
  };
  return new ActionResolver(registry,ports);
