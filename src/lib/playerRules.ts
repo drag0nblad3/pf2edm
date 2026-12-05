@@ -446,21 +446,40 @@ export function weaponHands(w:WeaponAttack):0|1|2{
  return 1;
 }
 export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??(w.group==='bow'?2:weaponHands(w));}
+/** A shield boss or spikes occupies the shield's hand, not a second weapon slot. */
+export function isShieldAttachment(w:WeaponAttack):boolean{
+ return !w.isRanged&&['shield boss','shield spikes'].includes(w.name.trim().toLowerCase());
+}
+export const EVERSTAND_STANCE='feat:everstand-stance';
+export function everstandGrip(actor:Pick<Combatant,'stanceState'|'shieldHeld'>):boolean{
+ return actor.shieldHeld===true&&actor.stanceState?.active?.id===EVERSTAND_STANCE;
+}
+export function effectiveShieldHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>):number{
+ return (actor.shield?.hardness??0)+(actor.shield&&everstandGrip(actor)?2:0);
+}
+export function effectiveShieldWeapon(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shieldAgileGrip'>,w:WeaponAttack):WeaponAttack{
+ if(!actor.shieldHeld||!isShieldAttachment(w))return w;
+ if(everstandGrip(actor)){
+   const next=[4,6,8,10,12].find(n=>n>w.damageDie)??w.damageDie;
+   return {...w,damageDie:next};
+ }
+ return actor.shieldAgileGrip?{...w,damageDie:4,traits:w.traits.some(t=>t.trim().toLowerCase()==='agile')?w.traits:[...w.traits,'agile']}:w;
+}
 export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:boolean){
  const heldWeaponHands:Record<string,number>={};let used=0;
- const first=weapons.find(w=>weaponHands(w)>0);
+ const first=weapons.find(w=>weaponHands(w)>0&&!(hasShield&&isShieldAttachment(w)));
  if(first){heldWeaponHands[first.id]=weaponHands(first);used+=weaponHands(first);}
  const shieldHeld=hasShield&&used<2;
  if(shieldHeld)used++;
- if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
+ if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||hasShield&&isShieldAttachment(w)||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
  return {heldWeaponHands,shieldHeld,freeHands:2-used};
 }
-type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>;
+type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>;
 export function availableHands(actor:HandState):number{
  if(!actor.heldWeaponHands)return actor.freeHands??2;
- return Math.max(0,2-Number(actor.shieldHeld??false)-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
+ return Math.max(0,2-(actor.combatGrabHands??0)-(everstandGrip(actor)?2:Number(actor.shieldHeld??false))-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
 }
-export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
+export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld===true||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
 export function weaponGripTraits(w:WeaponAttack){
  const set=normalizeTraits(w.traits,'weapon');
  return {twoHand:hasTrait(set,'two-hand'),fatalAim:hasTrait(set,'fatal-aim')};
@@ -472,12 +491,13 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  if(!actor.heldWeaponHands||weaponHands(w)!==1||(!traits.twoHand&&!traits.fatalAim)||held!==3-hands)return null;
  if(hands===2&&availableHands(actor)<1)return null;
  const next={...actor.heldWeaponHands,[w.id]:hands};
- return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:next,shieldHeld:actor.shieldHeld})};
+ return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
 }
 export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'>>,w:WeaponAttack){
  if(!bestialWeaponAvailable(actor,w))return false;
  if(!actor.heldWeaponHands)return true;
  if(!weaponHeld(actor,w))return false;
+ if(isShieldAttachment(w)&&actor.shieldHeld!==undefined)return actor.shieldHeld;
  const held=actor.heldWeaponHands[w.id]??0;
  // A Fatal Aim weapon supported under one arm requires the other hand free
  // when firing; adding the second hand to its grip is a distinct Interact.
@@ -486,10 +506,10 @@ export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'
 }
 export function canReloadWeapon(actor:HandState,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0);}
 export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
- if(!actor.heldWeaponHands||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
+ if(!actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld!==undefined||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};
  if(draw){if(weaponHands(w)>availableHands(actor))return null;hands[w.id]=weaponHands(w);}else delete hands[w.id];
- return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:hands,shieldHeld:actor.shieldHeld})};
+ return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:hands})};
 }
 export function equipShield(actor:HandState,draw:boolean){
  if(!actor.heldWeaponHands||draw===!!actor.shieldHeld||draw&&availableHands(actor)<1)return null;

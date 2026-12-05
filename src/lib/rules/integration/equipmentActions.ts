@@ -11,7 +11,7 @@ import type { ActionDefinition, RuleIssue, StateChange } from '../core/contracts
 import type { EffectHandler } from '../core/effectRegistry';
 import { actionDisruption } from '../effects/conditionChecks';
 import { dieRollerFromRandom, resolveFlatCheck } from '../resolution/checks';
-import { canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, duelingParryBonus } from '../../playerRules';
+import { availableHands, isShieldAttachment, everstandGrip, weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, duelingParryBonus } from '../../playerRules';
 import { checkLineAndCover, hasCondition, removeCondition } from '../../combatEngine';
 import { combatActionRestrictions, projectCombatConditions } from './combatConditionProjection';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
@@ -35,7 +35,58 @@ const definition=(id:EquipmentActionId):ActionDefinition=>({
  costs:isRelease(id)?[]:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[{id:id+':effect',type:'equipment.interact',data:{}}]
 });
-export const equipmentActionDefinitions=equipmentActionIds.map(definition);
+export const LIGHTNING_SWAP='feat:lightning-swap';
+const swapSource={id:LIGHTNING_SWAP,kind:'feat' as const,name:'Lightning Swap'};
+export const lightningSwapDefinition:ActionDefinition={
+ id:LIGHTNING_SWAP,source:swapSource,automation:'automated',traits:{action:[{id:'flourish'},{id:'manipulate'}]},
+ costs:[{id:LIGHTNING_SWAP+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[{id:LIGHTNING_SWAP+':effect',type:'equipment.interact',data:{}}]
+};
+export const equipmentActionDefinitions=[...equipmentActionIds.map(definition),lightningSwapDefinition];
+export type LightningSwapSelection={kind:'swap';weaponIds:string[];shield:boolean};
+export function lightningSwapLoadout(actor:Combatant,selection:LightningSwapSelection){
+ if(!actor.heldWeaponHands||selection.weaponIds.length>2||new Set(selection.weaponIds).size!==selection.weaponIds.length||
+    selection.shield&&(!actor.shield||selection.weaponIds.length>1))return null;
+ const heldWeaponHands:Record<string,number>={};
+ for(const id of selection.weaponIds){
+   const weapon=actor.weapons.find(w=>w.id===id);
+   if(!weapon||weaponHands(weapon)===0||actor.shield&&isShieldAttachment(weapon))return null;
+   heldWeaponHands[id]=actor.heldWeaponHands[id]??weaponHands(weapon);
+   if(![1,2].includes(heldWeaponHands[id]))return null;
+ }
+ const used=(selection.shield&&everstandGrip(actor)?2:Number(selection.shield))+Object.values(heldWeaponHands).reduce((n,h)=>n+h,0)+(actor.combatGrabHands??0);
+ if(used>2)return null;
+ if(selection.shield===!!actor.shieldHeld&&Object.keys(actor.heldWeaponHands).length===selection.weaponIds.length&&selection.weaponIds.every(id=>actor.heldWeaponHands?.[id]===heldWeaponHands[id]))return null;
+ return {heldWeaponHands,shieldHeld:selection.shield,freeHands:availableHands({...actor,heldWeaponHands,shieldHeld:selection.shield})};
+}
+export function lightningSwapChoices(actor:Combatant):{selection:LightningSwapSelection;label:string}[]{
+ const weapons=actor.weapons.filter(w=>weaponHands(w)>0&&!(actor.shield&&isShieldAttachment(w)));
+ const options:LightningSwapSelection[]=[{kind:'swap',weaponIds:[],shield:false}];
+ if(actor.shield)options.push({kind:'swap',weaponIds:[],shield:true});
+ for(let i=0;i<weapons.length;i++){
+   options.push({kind:'swap',weaponIds:[weapons[i].id],shield:false});
+   if(actor.shield)options.push({kind:'swap',weaponIds:[weapons[i].id],shield:true});
+   for(let j=i+1;j<weapons.length;j++)options.push({kind:'swap',weaponIds:[weapons[i].id,weapons[j].id],shield:false});
+ }
+ return options.filter(s=>!!lightningSwapLoadout(actor,s)).map(selection=>({selection,label:[...selection.weaponIds.map(id=>actor.weapons.find(w=>w.id===id)!.name),...(selection.shield?[actor.shield!.name]:[])].join(' + ')||'Stow all held equipment'}));
+}
+export function lightningSwapAcquired(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.level>=2&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='lightning swap'&&f.level<=actor.level);
+}
+export function planLightningSwap(state:readonly Combatant[],actorId:string,selection:LightningSwapSelection,geometry?:GroundGeometry){
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||!lightningSwapAcquired(actor)||actor.flourishUsed||geometry?.strike?.turnOwnerId!==actor.id||!lightningSwapLoadout(actor,selection))
+   return {route:'rejected' as const,reason:'Requires acquired Lightning Swap, unused Flourish, own turn and a changed legal loadout'};
+ if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
+   return {route:'rejected' as const,reason:'Actor cannot voluntarily Interact'};
+ const threats=manipulateThreats(state,actor,geometry);
+ if(threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
+   return {route:'legacy' as const,reason:'Unsupported Manipulate reaction'};
+ return {route:'resolver' as const,selection,name:'Lightning Swap'};
+}
+export function lightningSwapRequest(id:string,actorId:string,selection:LightningSwapSelection){
+ return {id,actorId,actionId:LIGHTNING_SWAP,targetIds:[],choices:{weaponIds:selection.weaponIds,shield:selection.shield}};
+}
 type Plan={route:'rejected'|'legacy';reason:string}|{route:'resolver';selection:EquipmentSelection;name:string};
 export function planEquipmentAction(state:readonly Combatant[],actorId:string,id:EquipmentActionId,selection:EquipmentSelection,geometry?:GroundGeometry):Plan{
  const actor=state.find(c=>c.id===actorId);
@@ -62,6 +113,21 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
 export function applyEquipmentChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId);
  if(!actor)throw Error('Missing equipment owner');
+ if(change.type==='equipment.swap-flourish'){
+   if(!lightningSwapAcquired(actor)||actor.flourishUsed)throw Error('Lightning Swap Flourish unavailable');
+   return state.map(c=>c.id===actor.id?{...c,flourishUsed:true}:c);
+ }
+ if(change.data.actionId===LIGHTNING_SWAP){
+   const ids=change.data.weaponIds;
+   if(!Array.isArray(ids)||!ids.every(id=>typeof id==='string')||typeof change.data.shield!=='boolean')throw Error('Invalid Lightning Swap selection');
+   const next=lightningSwapLoadout(actor,{kind:'swap',weaponIds:ids as string[],shield:change.data.shield});
+   if(!next)throw Error('Lightning Swap loadout unavailable');
+   return refreshEidolonWeaponLinks(state.map(c=>{
+     if(c.id!==actor.id)return c;
+     const updated={...c,...next,conditions:next.shieldHeld&&actor.shieldHeld?c.conditions:removeCondition(c.conditions,'Shield Raised')};
+     return duelingParryBonus(updated)===0?{...updated,conditions:removeCondition(updated.conditions,'Dueling Parry')}:updated;
+   }));
+ }
  const id=change.data.actionId as EquipmentActionId;
  if(!equipmentActionIds.includes(id))throw Error('Unknown equipment action');
  const selection=change.data.kind==='shield'?{kind:'shield' as const}:change.data.kind==='weapon'&&typeof change.data.weaponId==='string'?{kind:'weapon' as const,weaponId:change.data.weaponId}:null;
@@ -95,6 +161,12 @@ function markManipulateReaction(result:ReactionPhase,alreadyCritical=false){
 export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],invocation:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
    const context=invocation.action.context,id=context.actionId as EquipmentActionId,f=context.facts;
+   if(context.actionId===LIGHTNING_SWAP){
+     const ids=f['swap.weaponIds'],shield=f['swap.shield'];
+     return Array.isArray(ids)&&ids.every(id=>typeof id==='string')&&typeof shield==='boolean'
+       ?planLightningSwap(state,context.actorId,{kind:'swap',weaponIds:ids as string[],shield},geometry)
+       :{route:'rejected' as const,reason:'Missing Lightning Swap selection'};
+   }
    const selection:EquipmentSelection|null=f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId']}:null;
    return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
  };
@@ -127,6 +199,7 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'equipment-window-v1',occurrenceId:invocation.occurrenceId,inner:resolution.continuation})};
    const working=applyChanges([...state],changes,mutate,new Set());
    const plan=read(working,invocation),context=invocation.action.context;
+   if(context.actionId===LIGHTNING_SWAP)changes.push({id:invocation.occurrenceId+':flourish',type:'equipment.swap-flourish',entityId:context.actorId,source:swapSource,data:{}});
    if(resolution.status==='disrupted'||plan.route!=='resolver'||!context.instance)return {status:'disrupted',changes,events,trace};
    const actor=working.find(c=>c.id===context.actorId)!;
    const check=actionDisruption(projectCombatConditions(actor),{id:'interact',traits:['manipulate']});

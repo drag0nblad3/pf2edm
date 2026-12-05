@@ -229,5 +229,6 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
      boneArmor.hits.push({targetId:victim.id,degree:check.degree,amount:hit.damage,hpLost:Math.max(0,before-(updatedList.find(c=>c.id===victim.id)?.currentHp??before))});
    }
  }
+ if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?{...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]}:c);
  return {state:releaseDefeatedMonsterHolds(updatedList),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
 }

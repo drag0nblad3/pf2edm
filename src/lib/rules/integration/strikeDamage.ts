@@ -1,3 +1,4 @@
+import {pointBlankDamage} from './fighterStances';
 import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -14,7 +15,7 @@ import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnima
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
+import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
@@ -22,14 +23,18 @@ import { countFormulaDice } from '../combat/attackVfx';
 export interface StrikeDamageOptions {
  tileMap?:Map<string,GridTile>;
  furiousFinish?:boolean;
- extraDice?:number; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
+ extraDice?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
 }
 /** Preserve the board's damage rules, returning a plan rather than mutating
  * combatants or applying damage. Critical specialization and defensive
  * reactions are separate execution phases. All rolls are injected. */
+export function unitedAssaultBonus(attacker:Pick<Combatant,'id'>,target:Pick<Combatant,'damageSourceIdsSinceTurnEnd'>):number{
+ return Math.min(4,new Set((target.damageSourceIdsSinceTurnEnd??[]).filter(id=>id!==attacker.id)).size);
+}
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
+ weapon=effectiveShieldWeapon(attacker,weapon);
  const traitsLower=weapon.traits.map(t=>t.toLowerCase());
  const roll=(sides:number)=>checkedDie(die,sides);
  const formula=(value:string)=>rollFormula(value,roll);
@@ -62,6 +67,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
+      {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
+      {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
