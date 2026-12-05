@@ -10,7 +10,7 @@ import {combatConditionOptions} from './combatConditionProjection';
 import {canonicalDamageType} from '../../damagePackets';
 import {nominalDamageMean} from '../resolution/damageFormula';
 import {applyDegreeAdjustments,evaluateCheckDegree,multipleAttackPenalty} from '../resolution/checks';
-import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
+import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
 type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'>;
 type SaveModifierSource=Pick<SpellEntry,'saveModifiers'>;
@@ -87,11 +87,8 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
    {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
    ...(context.extra??[]),
  ];
- const result=stackModifiers(candidates,context.ignoreCircumstancePenalties?[{
-   id:'spell-attack:ignore-circumstance-penalties',priority:50,
-   target:{type:'circumstance',sign:'penalty'},mode:'suppress',
-   reason:'Sure Strike ignores circumstance penalties',
- }]:[]);
+ const result=stackModifiers(candidates,circumstancePenaltyAdjustments(context.ignoreCircumstancePenalties,
+   'Sure Strike ignores circumstance penalties'));
  return {base,total:base+result.total,mapPenalty,trace:result.trace,adjustmentTrace:result.adjustmentTrace};
 }
 export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Combatant>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){

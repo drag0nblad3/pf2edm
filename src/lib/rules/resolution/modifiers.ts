@@ -44,6 +44,12 @@ export interface ModifierResult {
   trace: ModifierTrace[];
   adjustmentTrace?: ModifierAdjustmentTrace[];
 }
+/** Existing native attack options share the same scoped suppression rule. */
+export function circumstancePenaltyAdjustments(ignore: boolean | undefined,
+  reason = 'Circumstance penalties ignored'): readonly NumericModifierAdjustment[] {
+  return ignore ? [{id:'check:ignore-circumstance-penalties',priority:50,
+    target:{type:'circumstance',sign:'penalty'},mode:'suppress',reason}] : [];
+}
 const modifierTypes: readonly NumericModifierType[] = ['circumstance','item','status','proficiency','untyped'];
 function validTarget(target: ModifierAdjustmentTarget): boolean {
   if (!target || typeof target !== 'object') return false;

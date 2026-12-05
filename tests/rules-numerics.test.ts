@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {rollStrikeCheck} from '../src/lib/rules/integration/strikeCheck';
+import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import { stackModifiers, proficiencyBonus, resolveDC, type NumericModifier, type NumericModifierAdjustment } from '../src/lib/rules/resolution/modifiers';
 import { resolveD20, resolveCheck, resolveFlatCheck, multipleAttackPenalty, checkDistribution, applyDegreeAdjustments, dieRollerFromRandom } from '../src/lib/rules/resolution/checks';
 import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents, scaleDamageRoll, resolveShieldBlock, maximumResistanceAssignment, groupSharedPoolDamage, splitDamageTransfer } from '../src/lib/rules/resolution/damage';
@@ -84,6 +86,14 @@ assert.equal(resolveD20({substitution:fixedMisfortune,fortune:'opposing'},()=>12
 assert.throws(()=>resolveD20({substitution:{...fixedFortune,value:21}},noRoll));
 assert.throws(()=>resolveD20({substitution:{...fixedFortune,value:0}},noRoll));
 assert.equal(resolveD20({},()=>9).natural,9);
+// Native Strike uses the same zero-draw substitution and natural adjustment.
+{
+ const finesse={id:'sword',name:'Sword',attackBonus:9,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['finesse'],propertyRunes:[]} as WeaponAttack;
+ const devised={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:1,actionsRemaining:3,currentHp:20,maxHp:20,tempHp:0,conditions:[],weapons:[finesse],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false,devisedTargetId:'enemy',devisedRoll:15} as unknown as Combatant;
+ const fortune: Combatant={...devised,conditions:[{name:'Sure Strike'}]};
+ assert.equal(rollStrikeCheck(fortune,'enemy',finesse,9,20,noRoll).nat,15);
+ assert.equal(rollStrikeCheck({...devised,devisedRoll:20},'enemy',finesse,9,29,noRoll).degree,'criticalSuccess');
+}
 assert.equal(resolveFlatCheck(21, () => { throw Error('No roll'); }).success, false);
 assert.equal(resolveFlatCheck(1, () => { throw Error('No roll'); }).success, true);
 assert.equal(resolveFlatCheck(5, () => 5).success, true);
