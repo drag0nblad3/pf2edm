@@ -320,11 +320,11 @@ export function ragingIntimidationGrantsGlare(actor:Pick<Combatant,'className'|'
 }
 /** Moment of Clarity is an activated, turn-limited exception, not a passive grant. */
 export function hasMomentOfClarity(actor:Pick<Combatant,'conditions'>):boolean{
- return actor.conditions.some(c=>c.name==='Moment of Clarity');
+ return (actor.conditions??[]).some(c=>c.name==='Moment of Clarity');
 }
 export function canConcentrateWhileRaging(actor:Pick<Combatant,'conditions'>,traits:readonly string[],actionId:string):boolean{
  const normalized=traits.map(t=>t.trim().toLowerCase());
- return !actor.conditions.some(c=>c.name==='Raging')||!normalized.includes('concentrate')||
+ return !(actor.conditions??[]).some(c=>c.name==='Raging')||!normalized.includes('concentrate')||
   normalized.includes('rage')||actionId==='seek'||hasMomentOfClarity(actor);
 }
 export function canDemoralizeWhileRaging(actor:Pick<Combatant,'conditions'|'className'|'level'|'feats'>):boolean{
