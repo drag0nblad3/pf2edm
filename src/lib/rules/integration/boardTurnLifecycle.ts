@@ -1,5 +1,5 @@
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
-import {recoverLiveActorTurn,reduceLiveCondition} from '../combat/conditionState';
+import {recoverLiveActorTurn,recoverLiveReaction,reduceLiveCondition} from '../combat/conditionState';
 import {heldImplementBonus} from './thaumaturge';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
@@ -218,7 +218,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             attacksThisTurn: 0,
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
-            reactionAvailable: !cannotAct(updated),
+            reactionAvailable: false,
+            quickenedAction:false,
             preparedAidForId:undefined,
             preparedAidAssuranceSkill:undefined,
             commandedThisTurn: false,
@@ -238,7 +239,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      const recoveredState=startTick.combatants.map(c=>c.id!==nextActor.id?c:recoverLiveActorTurn(c));
+      const recoveredState=startTick.combatants.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
       return expireRestoreMind(startHymnTurn(recoveredState,[nextActor.id,...nextLinkedIds]).map(c=>{
         c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
