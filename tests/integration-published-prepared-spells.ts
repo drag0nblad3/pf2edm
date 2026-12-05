@@ -12,8 +12,10 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {executeBoardTurnTransition} from '../src/lib/rules/integration/boardTurnLifecycle';
+import {tickConditionDurations,removeLiveConditionSource} from '../src/lib/rules/combat/conditionState';
 import {decodeFixtureCheckpoint} from './integration-checkpoint-authority';
-import type {CombatEncounterData,CharacterSheet,DegreeOfSuccess} from '../src/types/pf2e';
+import type {CombatEncounterData,CharacterSheet,DegreeOfSuccess,Combatant} from '../src/types/pf2e';
 
 const rawRoot=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
 const manifest=JSON.parse(readFileSync(rawRoot+'manifest.json','utf8'));
@@ -34,7 +36,7 @@ function expectedDegree(die:number,modifier:number,dc:number){
 }
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');
 assert.ok(wolf);
-let count=0;
+let count=0,expiryChecks=0;
 for(const c of cases){
  const record=source.find(r=>r.id===c.id);
  assert.ok(record,c.id);
@@ -99,6 +101,8 @@ for(const c of cases){
     assert.equal(condition.durationRounds,value===1?1:10);
     assert.equal(condition.expiresOnId,hero.id);
     assert.equal(condition.expiresAt,'start');
+    assert.equal(condition.sourceId,hero.id);
+    assert.equal(condition.applicationId,request.id);
    }
    const remaining=buildCastOptions(caster).find(o=>o.key===option.key)?.remaining??0;
    assert.equal(remaining,option.remaining-1,'Exactly one prepared use spent');
@@ -115,6 +119,38 @@ for(const c of cases){
    const unaffordable=executeDirectSaveSpell(saved.snapshot,{...request,id:request.id+':repeat'},1,geometry,{next:()=>{throw Error('Rejected cast must not roll');}});
    assert.equal(unaffordable.status,'rejected');
    assert.deepEqual(unaffordable.snapshot,saved.snapshot);
+   // Use the actual board turn transition, not a fabricated round counter.
+   // These spells have no damage or recurring RNG; callbacks must not roll.
+   if(value>0){
+    let state=JSON.parse(JSON.stringify(saved.snapshot.state)) as Combatant[];
+    let index=state.findIndex(a=>a.id===hero.id),round=1;
+    const findEffect=()=>state.find(a=>a.id===enemy.id)!.conditions.find(k=>k.applicationId===request.id);
+    const duration=value===1?1:10;
+    for(let turn=0;turn<duration;turn++){
+     assert.equal(findEffect()?.durationRounds,duration-turn);
+     executeBoardTurnTransition({turnOwner:state[index],combatants:state,turnIndex:index,round,
+      setRound:update=>{round=update(round);},setCombatants:update=>{state=update(state);},setTurnIndex:i=>{index=i;},
+      applyDamageToCombatant:()=>{throw Error('No damage expected during spell expiration');},
+      spawnVfx:()=>{},spawnFloat:()=>{},showResultBanner:()=>{},pushLog:()=>{}});
+     assert.equal(state[index].id,enemy.id);
+     assert.equal(findEffect()?.durationRounds,duration-turn,'Recipient turn cannot advance caster-owned clock');
+     executeBoardTurnTransition({turnOwner:state[index],combatants:state,turnIndex:index,round,
+      setRound:update=>{round=update(round);},setCombatants:update=>{state=update(state);},setTurnIndex:i=>{index=i;},
+      applyDamageToCombatant:()=>{throw Error('No damage expected during spell expiration');},
+      spawnVfx:()=>{},spawnFloat:()=>{},showResultBanner:()=>{},pushLog:()=>{}});
+     assert.equal(state[index].id,hero.id);
+     if(turn+1<duration)assert.equal(findEffect()?.durationRounds,duration-turn-1);
+     else assert.equal(findEffect(),undefined,'Application must expire on its last caster-start boundary');
+     assert.equal(state.find(a=>a.id===enemy.id)!.currentHp,enemy.currentHp);
+    }
+    expiryChecks++;
+    // Narrow source-removal negative case: unrelated source and application
+    // IDs must not remove the actual transaction-owned condition.
+    assert.deepEqual(removeLiveConditionSource(target.conditions,c.condition,'unrelated'),target.conditions);
+    assert.deepEqual(removeLiveConditionSource(target.conditions,c.condition,hero.id,'unrelated'),target.conditions);
+    assert.ok(!removeLiveConditionSource(target.conditions,c.condition,hero.id,request.id).some(k=>k.applicationId===request.id));
+    assert.deepEqual(tickConditionDurations(saved.snapshot.state,[hero.id],'end').combatants.find(a=>a.id===enemy.id)!.conditions,target.conditions);
+   }
    count++;
   }
   const wrongTarget=directSaveSpellRequest(c.id+':self:'+level,selection,hero.id);
@@ -129,4 +165,5 @@ for(const level of [1,2]){
  assert.ok(!sheet.spellcasters?.some(s=>s.spells.some(x=>x.name==='Stupefy')),'Rank 2 unavailable before character level 3');
 }
 assert.equal(count,24);
-console.log('Independent published prepared spell journeys: '+count+' native rank/level/degree transactions; no whole-entry certification.');
+assert.equal(expiryChecks,18);
+console.log('Independent published prepared spell journeys: '+count+' native rank/level/degree transactions; '+expiryChecks+' application expiration journeys; no whole-entry certification.');
