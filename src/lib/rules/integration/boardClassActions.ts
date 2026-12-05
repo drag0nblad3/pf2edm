@@ -5,7 +5,7 @@ import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTar
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
-import { assuranceResult, godlessHealingBonus, treatWoundsDegree, battleMedicineImmune, recordBattleMedicineImmunity, ownsMedicineFeat } from '../exploration/medicineFeats';
+import { assuranceResult, medicineHealingBonus, treatWoundsDegree, battleMedicineImmune, recordBattleMedicineImmunity, shortBattleMedicineImmunity } from '../exploration/medicineFeats';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
@@ -181,7 +181,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       const check=treatWoundsDegree(useMedicineAssurance?'assurance':'normal',med,tier.dc,useMedicineAssurance?undefined:rollD20(),fixed);
       const deg=check.degree;
       const heal =
-        (deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0)+godlessHealingBonus(ally,deg);
+        (deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0)+medicineHealingBonus(ally,deg);
       if (heal > 0) healCombatant(ally.id, heal);
       let hurt = 0;
       if (deg === 'criticalFailure') {
@@ -199,7 +199,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${check.total}${useMedicineAssurance?' (Assurance)':''} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for ${ownsMedicineFeat(ally,'godless healing')?'1 hour':'a day'}.`,
+        detail: `Medicine ${check.total}${useMedicineAssurance?' (Assurance)':''} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for ${shortBattleMedicineImmunity(ally)?'1 hour':'a day'}.`,
         degree: deg,
       });
       return;
