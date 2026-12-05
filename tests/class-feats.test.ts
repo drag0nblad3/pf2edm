@@ -125,3 +125,8 @@ assert.equal(ownedRangerCompanion.companions?.[0].isMature,false);
 assert.equal(ownedRangerCompanion.companions?.[0].isMount,false);
 const unownedRangerCompanion=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],attachCompanion:true,companionKind:'animal_companion'});
 assert.equal(unownedRangerCompanion.companions?.length??0,0);
+
+const favoredRanger=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'});
+assert.equal(favoredRanger.rangerFavoredTerrain,'forest');
+assert.equal(buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);
+assert.equal(buildCharacterSheetFromDraft({...ranger,level:1,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);

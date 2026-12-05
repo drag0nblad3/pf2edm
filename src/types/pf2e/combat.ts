@@ -1,6 +1,6 @@
 import type { CompiledEffectDefinition, CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../../lib/rules/effects/sourceScopedEffects';
-import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, DegreeOfSuccess, VisionType, LightLevel, ExplorationActivity } from './core';
+import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, DegreeOfSuccess, VisionType, LightLevel, ExplorationActivity, RangerTerrain } from './core';
 import type { DamageComponent, DamagePacket, TurnWeaponAttempt, WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
 import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, SupportEffectKey } from './characters';
@@ -119,6 +119,8 @@ export interface GridTile {
   x: number;
   y: number;
   terrain: TerrainType;
+  /** Explicitly authored nonmagical natural terrain classification. */
+  naturalTerrain?: RangerTerrain;
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
@@ -365,6 +367,7 @@ export interface Combatant {
   sneakAttackDice: number;
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  rangerFavoredTerrain?: RangerTerrain;
   huntedPreyId?: string;
   /** Individual creature IDs already assessed for Monster Hunter in this encounter. */
   monsterHunterGrantedIds?: string[];

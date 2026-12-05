@@ -36,7 +36,9 @@ import {
   rangerWardenChoiceCount,
   selectedRangerWardenSpells,
   rangerAnimalCompanionGranted,
+  rangerFavoredTerrainGranted,
 } from '../lib/pf2eBuilderData';
+import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
@@ -303,6 +305,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(rangerFavoredTerrainGranted(draft)&&!validRangerTerrain(draft.rangerFavoredTerrain)){setFeatError('Choose a favored terrain.');setStep(4);return;}
     if(selectedRangerWardenSpells(draft).length!==rangerWardenChoiceCount(draft)){setFeatError('Choose one distinct initial warden spell for each Initiate Warden feat.');setStep(4);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
@@ -1032,7 +1035,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               </div>
 
               {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={setRestrictedSelection} disabled={restrictedCreationPending}/>}
-              {draft.className==='Ranger' && rangerWardenChoiceCount(draft)>0 && (
+              {rangerFavoredTerrainGranted(draft)&&(
+ <label className="block text-sm text-[#E5B85C]">Favored terrain
+ <select value={draft.rangerFavoredTerrain??''} onChange={e=>{const v=e.target.value;setDraft(prev=>({...prev,rangerFavoredTerrain:validRangerTerrain(v)?v:undefined}));}} className="block w-full mt-1 min-h-[44px] bg-[#11141B] rounded border border-white/15 text-[#F3F4F6] px-2">
+ <option value="">Choose terrain</option>{RANGER_FAVORED_TERRAINS.map(t=><option key={t} value={t}>{t.charAt(0).toUpperCase()+t.slice(1)}</option>)}
+ </select><span className="text-xs text-[#B4BAC6]">Ignore matching nonmagical difficult terrain on classified maps.</span></label>
+ )}
+ {draft.className==='Ranger' && rangerWardenChoiceCount(draft)>0 && (
                 <div className="pt-3 border-t border-white/10 space-y-2">
                   <p className="text-xs font-semibold text-[#E5B85C]">Initial warden spells ({selectedRangerWardenSpells(draft).length}/{rangerWardenChoiceCount(draft)})</p>
                   <p className="text-xs text-[#9CA3AF]">Primal focus spells use Wisdom; effects currently require adjudication.</p>

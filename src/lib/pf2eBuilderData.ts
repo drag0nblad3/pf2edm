@@ -7,6 +7,7 @@ import {
   ImportedFeat,
   PfsFaction,
   ProficiencyRank,
+  RangerTerrain,
   SaveKey,
   ShieldProfile,
   SkillKey,
@@ -28,6 +29,7 @@ import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from 
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import {validRangerTerrain} from './rules/integration/rangerTerrain';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -68,6 +70,7 @@ export interface CharacterBuilderDraft {
   selectedFeats: string[];
   /** Distinct initial warden spells, one per allocated Initiate Warden feat. */
   rangerWardenSpells?: string[];
+  rangerFavoredTerrain?: RangerTerrain;
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
@@ -101,6 +104,11 @@ export function rangerAnimalCompanionGranted(draft:CharacterBuilderDraft):boolea
  if(draft.className!=='Ranger')return false;
  const assigned=auditClassFeatSlots(draft).assigned;
  return draft.selectedFeats.some((name,i)=>assigned.has(i)&&/^animal companion(?: \(ranger\))?$/i.test(name.trim()));
+}
+export function rangerFavoredTerrainGranted(draft:CharacterBuilderDraft):boolean{
+ if(draft.className!=='Ranger'||draft.level<2)return false;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return draft.selectedFeats.some((name,i)=>assigned.has(i)&&canonicalFeatName(name)==='favored terrain');
 }
 export const INITIAL_WARDEN_SPELLS = ['Gravity Weapon', 'Heal Companion', 'Magic Hide'] as const;
 export function rangerWardenChoiceCount(draft: CharacterBuilderDraft): number {
@@ -630,6 +638,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     hasBravery: cls.name === 'Fighter' && lvl >= 3,
     sneakAttackDice,
     rangerEdge,
+    rangerFavoredTerrain:rangerFavoredTerrainGranted(draft)&&validRangerTerrain(draft.rangerFavoredTerrain)?draft.rangerFavoredTerrain:undefined,
     explorationActivity: cls.name === 'Rogue' ? 'Avoid Notice' : cls.name === 'Wizard' ? 'Detect Magic' : 'Scout',
     heroPoints: 1,
     physicalDescription:

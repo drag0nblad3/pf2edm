@@ -342,6 +342,7 @@ export function initializeEncounterWithExploration(
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,
+      rangerFavoredTerrain:pc.rangerFavoredTerrain,
       devisedRoll: null,
       actionsRemaining: 3,
       reactionAvailable: true,
