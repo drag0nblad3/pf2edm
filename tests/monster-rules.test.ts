@@ -265,7 +265,7 @@ assert.equal(twoCross.has('3,0'),false,'one action cannot cross two distinct opp
 
 import {reviewedFlySpeed,reviewedHorizontalFlightCells} from '../src/lib/rules/combat/reachability';
 import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
 const flyingWisp:Combatant={...wisp,x:0,y:0,zFt:0,actionsRemaining:3};
 const flightEncounter={...defenseEncounter("Will-o'-Wisp"),gridWidth:14,gridHeight:1};
 const flightTiles=buildTileMap([{x:1,y:0,terrain:'greater_difficult'}]);
@@ -1184,3 +1184,23 @@ const lockedWorryResult=dispatchCombatAction(lockedWorry,worryReq,0,direG,{next:
 assert.ok(lockedWorryResult.route.route==='resolver'&&lockedWorryResult.route.result.status==='rejected');
 assert.deepEqual(lockedWorryResult.snapshot,lockedWorry);
 console.log('Dire Wolf Worry: exact held target, fixed basic Fortitude save, attack trait and subsequent MAP, AI and duplicate receipt passed.');
+
+// Grab uses the same footprint-aware 10-foot melee geometry as Strike.
+const diagonalPrey={...worryPrey,x:4,y:4};
+assert.equal(monsterGrabIssue([worryWolf,diagonalPrey],worryWolf.id,diagonalPrey.id,direG.strike),undefined);
+const foreignHold:Combatant['conditions'][number]={name:'Grabbed',sourceId:'foreign-holder',expiresOnId:'foreign-holder',expiresAt:'end',durationRounds:2};
+const placementSnapshot=initialCombatantSnapshot([worryWolf,{...worryPrey,conditions:[...worryPrey.conditions,foreignHold]}]);
+const ownsHold=(state:Combatant[])=>state.find(c=>c.id===worryPrey.id)!.conditions.some(c=>c.name==='Grabbed'&&c.sourceId===worryWolf.id);
+const foreignRemains=(state:Combatant[])=>state.find(c=>c.id===worryPrey.id)!.conditions.some(c=>c.sourceId==='foreign-holder');
+const legacyChange=(id:string,changes:Partial<Combatant>)=>updateLegacyCombatants(placementSnapshot,state=>state.map(c=>c.id===id?{...c,...changes}:c));
+assert.ok(ownsHold(legacyChange(worryPrey.id,{x:3}).state),'target moved within reach');
+assert.ok(!ownsHold(legacyChange(worryPrey.id,{x:7}).state),'target displaced outside reach');
+assert.ok(!ownsHold(legacyChange(worryWolf.id,{x:0}).state),'holder moved');
+assert.ok(foreignRemains(legacyChange(worryWolf.id,{x:0}).state));
+assert.ok(!ownsHold(legacyChange(worryWolf.id,{conditions:[{name:'Unconscious'}]}).state));
+assert.ok(ownsHold(legacyChange(worryWolf.id,{conditions:[{name:'Prone'}]}).state));
+assert.ok(ownsHold(legacyChange(worryWolf.id,{monsterSaveRoot:undefined,x:0}).state),'unreviewed source not rewritten');
+const stepWithHold=dispatchCombatAction(placementSnapshot,moveRequest('wolf-move-release',worryWolf.id,'step',0,1),0,direG,{next:()=>0});
+assert.ok(stepWithHold.route.route==='resolver'&&stepWithHold.route.result.status==='completed',JSON.stringify(stepWithHold.route));
+assert.ok(!ownsHold(stepWithHold.snapshot.state));assert.ok(foreignRemains(stepWithHold.snapshot.state));
+console.log('Reviewed holds: shared 10-foot reach, legacy displacement and unconsciousness, native Step release, foreign hold preservation passed.');
