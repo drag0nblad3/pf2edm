@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`255194b322`](https://github.com/drag0nblad3/pf2edm/commit/255194b3223c54ea9bcc1e415fada36ab41cedc9). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`45132229c7`](https://github.com/drag0nblad3/pf2edm/commit/45132229c7d45d0a730a43b2df5f68c659283cce). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,10 +9,10 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3611 | 3 | 0 | 127 | 3 | 3 | 3475 |
+| All playable | 3611 | 3 | 0 | 169 | 3 | 3 | 3433 |
 | familiar/familiar | 79 | 0 | 0 | 0 | 0 | 0 | 79 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| feat/ancestry | 977 | 0 | 0 | 20 | 0 | 0 | 957 |
+| feat/ancestry | 977 | 0 | 0 | 62 | 0 | 0 | 915 |
 | feat/archetype | 668 | 0 | 0 | 60 | 0 | 0 | 608 |
 | feat/class | 674 | 3 | 0 | 10 | 0 | 3 | 658 |
 | feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
@@ -34,7 +34,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | ancestry/azarketi | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/beastkin | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
 | ancestry/bugbear | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
-| ancestry/catfolk | 16 | 0 | 0 | 2 | 0 | 0 | 14 |
+| ancestry/catfolk | 16 | 0 | 0 | 6 | 0 | 0 | 10 |
 | ancestry/centaur | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | ancestry/changeling | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/conrasu | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
@@ -43,27 +43,27 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | ancestry/dragonet | 11 | 0 | 0 | 0 | 0 | 0 | 11 |
 | ancestry/dromaar | 4 | 0 | 0 | 1 | 0 | 0 | 3 |
 | ancestry/duskwalker | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/dwarf | 28 | 0 | 0 | 2 | 0 | 0 | 26 |
-| ancestry/elf | 32 | 0 | 0 | 1 | 0 | 0 | 31 |
+| ancestry/dwarf | 28 | 0 | 0 | 8 | 0 | 0 | 20 |
+| ancestry/elf | 32 | 0 | 0 | 6 | 0 | 0 | 26 |
 | ancestry/fadrim | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/faun | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/fetchling | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/fleshwarp | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/ghoran | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
-| ancestry/gnome | 24 | 0 | 0 | 1 | 0 | 0 | 23 |
-| ancestry/goblin | 27 | 0 | 0 | 4 | 0 | 0 | 23 |
+| ancestry/gnome | 24 | 0 | 0 | 5 | 0 | 0 | 19 |
+| ancestry/goblin | 27 | 0 | 0 | 8 | 0 | 0 | 19 |
 | ancestry/goloma | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/gremlin | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/halfling | 19 | 0 | 0 | 2 | 0 | 0 | 17 |
+| ancestry/halfling | 19 | 0 | 0 | 6 | 0 | 0 | 13 |
 | ancestry/hobgoblin | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
-| ancestry/human | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
+| ancestry/human | 25 | 0 | 0 | 3 | 0 | 0 | 22 |
 | ancestry/hungerseed | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | ancestry/jotunborn | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/kashrishi | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/kholo | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/kitsune | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| ancestry/kobold | 22 | 0 | 0 | 4 | 0 | 0 | 18 |
-| ancestry/leshy | 18 | 0 | 0 | 3 | 0 | 0 | 15 |
+| ancestry/kobold | 22 | 0 | 0 | 8 | 0 | 0 | 14 |
+| ancestry/leshy | 18 | 0 | 0 | 6 | 0 | 0 | 12 |
 | ancestry/lizardfolk | 19 | 0 | 0 | 0 | 0 | 0 | 19 |
 | ancestry/merfolk | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/minotaur | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
@@ -71,7 +71,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | ancestry/nagaji | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/nephilim | 47 | 0 | 0 | 0 | 0 | 0 | 47 |
 | ancestry/nymph | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/orc | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
+| ancestry/orc | 18 | 0 | 0 | 5 | 0 | 0 | 13 |
 | ancestry/oread | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/poppet | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/ratfolk | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
@@ -213,33 +213,75 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | Assisting Shot | class | partial | Native Strike follow-up modifier; other attack routes not fully migrated. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
 | Barbarian Dedication | archetype | partial | Rage base damage and AC penalty integrated; instinct anathema contextual. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
 | Bashing Charge | class | unimplemented | Destructible obstacles and composite movement require new mechanics. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
+| Bouncy Goblin | ancestry | partial | Native Acrobatics grant and duplicate replacement; reviewed contextual Tumble Through bonus. Exact heritage acquisition now tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Brutish Shove | class | partial | Strike and off-guard implemented; optional forced displacement manual. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
-| Burn It! | ancestry | partial | Minimum fire item bonus, persistent fire and spell damage slice; exact item-level provenance and all status stacking remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
-| Catfolk Dance | ancestry | partial | Adjacent target check, typed Reflex penalty and critical off-guard; persistence and overlapping effects need review. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Burn It! | ancestry | partial | Fire spell, persistent fire and alchemical Strike slice; live Strike scaling consumes explicit source item level, with minimum fallback for unknown levels. Equipment-catalog projection, import format parity and all persistent/status stacking remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Cat's Luck | ancestry | partial | Daily fortune choice; alternate check routes and day settlement need verification. ([code](../src/lib/ancestryReactions.ts)) | Unverified |
+| Catfolk Dance | ancestry | partial | Adjacent target check, typed Reflex penalty and critical off-guard; persistence and overlapping effects need review. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/player-verification/catfolk-dance.test.ts) |
+| Catfolk Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Catfolk Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Childlike Plant | ancestry | partial | Deception grant; heritage prerequisite and Impersonate mechanics need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Cobra Stance | class | partial | Native stance, attack, Fortitude bonus and poison resistance; imported attack and venomous trait coverage not established. ([code](../src/lib/rules/integration/classStanceActions.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
 | Combat Grab | class | partial | Native hold; overlapping holds and broader Escape integration remain partial. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
-| Cringe | ancestry | partial | Critical Strike reaction and reduction; 24-hour immunity persistence needs review. ([code](../src/lib/ancestryReactions.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Cooperative Nature | ancestry | partial | Existing compiled typed Aid bonus; actual skill-check regression added; other Aid paths need whole-entry review. ([code](../src/lib/rules/imports/runtimeModifiers.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Cringe | ancestry | partial | Critical Strike reaction and reduction; 24-hour immunity persistence needs review. ([code](../src/lib/ancestryReactions.ts)) | [test reference](../tests/player-verification/cringe.test.ts) |
+| Demonbane Warrior | ancestry | partial | Existing compiled demon-target damage scaling; sin vulnerability secondary clause remains open. ([code](../src/lib/rules/imports/strikeFeatModifiers.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Draconic Sycophant | ancestry | partial | Typed Perception and save bonus against explicit dragon source; immediate Make an Impression social route not implemented. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Dragon's Presence | ancestry | partial | Fear save degrees with Dragonscaled heritage; Demoralize helper requires live-call verification. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Dread Striker | class | engine | Shared attacker-specific off-guard against frightened targets. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
+| Dwarven Doughtiness | ancestry | partial | Frightened decay helper; encounter variants need testing. ([code](../src/lib/ancestryFeatEffects.ts)) | Unverified |
+| Dwarven Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Dwarven Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Elven Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Elven Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Extra Squishy | ancestry | partial | Native Acrobatics grant and duplicate replacement; Squeeze outcome and forced movement DC still manual. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Eye for Treasure | ancestry | partial | Native Crafting grant and Crafter's Appraisal grant; Recall Knowledge and Identify Magic routes require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Far Shot | class | engine | Shared range increment affects range penalties and maximum range. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
 | Fey Fellowship | ancestry | partial | Perception and saves against explicitly identified fey; social action remains manual. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
-| Goblin Song | ancestry | partial | Resolver check, target scaling, condition, immunity and expiration. Full cross-session immunity and alternate checks not certified. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
-| Grasping Reach | ancestry | partial | Grip toggle, reach and damage die, equipment invalidation; manipulate reaction and all alternate weapon routes need review. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| First World Magic | ancestry | partial | Native cantrip choice and tradition; spell effects and heritage variants unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | Unverified |
+| Forlorn | ancestry | partial | Existing compiled emotion save bonus and degree adjustment; regression added against live save path. ([code](../src/lib/rules/imports/inheritedCheckEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| General Training | ancestry | partial | Prerequisite-free common general feat choices; other prerequisites remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Gnome Obsession | ancestry | partial | Lore choice, rank and Assurance helper; live Lore integration unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Gnome Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Goblin Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Goblin Song | ancestry | partial | Resolver check, target scaling, condition, immunity and expiration. Full cross-session immunity and alternate checks not certified. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/player-verification/goblin-song.test.ts) |
+| Goblin Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Grasping Reach | ancestry | partial | Grip toggle, reach and damage die, equipment invalidation; manipulate reaction and all alternate weapon routes need review. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/player-verification/grasping-reach.test.ts) |
+| Halfling Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Halfling Luck | ancestry | partial | Daily fortune choice; alternate check routes and day settlement need verification. ([code](../src/lib/ancestryReactions.ts)) | Unverified |
+| Halfling Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Harmlessly Cute | ancestry | partial | Shameless Request grant; Deception initiative helper and social skill feat need verification. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Illusion Sense | ancestry | partial | Explicit illusion Perception/Will check adapter; automatic secret disbelief trigger and all callers not verified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Iron Fists | ancestry | partial | Native fist trait mutation; imported and alternate unarmed attacks need review. ([code](../src/lib/pf2eBuilderData.ts)) | Unverified |
+| Kobold Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Kobold Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Leshy Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Lunge | class | partial | Native extended-reach Strike; maneuver alternatives manual. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
 | Marshal Dedication | archetype | partial | Position-derived fear save aura; whole entry not exhaustively verified. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | Unverified |
 | Medic Dedication | archetype | partial | Healing and immunity override implemented; hourly master cooldown approximated by encounter. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
+| Mountain Strategy | ancestry | partial | Existing trait-scoped Strike damage and retaliation mark; live damage regression added; complete triggering paths need review. ([code](../src/lib/rules/imports/strikeFeatModifiers.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Natural Skill | ancestry | partial | Distinct skill choices; imported advancement parity unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
 | No Escape | class | unimplemented | Reactive pursuit requires a movement trigger and legal reaction path. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
+| Orc Ferocity | ancestry | partial | Transactional damage survival and daily use; alternate damage routes unverified. ([code](../src/lib/ancestryReactions.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Orc Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Orc Sight | ancestry | partial | Vision projection; full source eligibility and import parity need review. ([code](../src/lib/ancestryFeatSlots.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Orc Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Otherworldly Magic | ancestry | partial | Native cantrip selection and spell profile; spell effects not certified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
 | Prairie Rider | ancestry | partial | Nature grant; traditional mount check remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Rock Runner | ancestry | partial | Explicit stone terrain and Balance slice; map authoring and off-guard exception need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Rough Rider | ancestry | partial | Ride grant; mount targeting and wolf companion remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
-| Scamper | ancestry | partial | Composed Stride, adjacency, Speed and Reactive Strike modifier; all movement variants need review. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Saber Teeth | ancestry | partial | Native unarmed attack generation; source-specific traits and import parity require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Scamper | ancestry | partial | Composed Stride, adjacency, Speed and Reactive Strike modifier; all movement variants need review. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/player-verification/scamper.test.ts) |
+| Seedpod | ancestry | partial | Native unarmed attack generation; source-specific traits and import parity require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Slither | ancestry | partial | Grants Quick Squeeze without requiring Acrobatics training; Squeeze resolution remains manual. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Snare Setter | ancestry | partial | Crafting training and Snare Crafting grant; uncommon formula access and acquisition prerequisite unresolved. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Stonemason's Eye | ancestry | partial | Crafting training and Specialty Crafting fallback; unusual stonework detection remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
-| Titan Slinger | ancestry | partial | Sling-group damage die against Large+ targets; critical and imported weapon variants need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Sure Feet | ancestry | partial | Climb and Balance degree/off-guard helpers; live contexts need review. ([code](../src/lib/ancestryHeritageRules.ts)) | Unverified |
+| Titan Slinger | ancestry | partial | Sling-group damage die against Large+ targets; critical and imported weapon variants need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/player-verification/titan-slinger.test.ts) |
+| Tusks (Orc) | ancestry | partial | Native unarmed attack generation; source-specific traits and import parity require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Twin Parry | class | engine | Native action and typed AC; expires and invalidates on loss of equipment. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
+| Unburdened Iron | ancestry | partial | Nonarmor speed penalty reduction; armor and selection not complete. ([code](../src/lib/ancestryFeatEffects.ts)) | Unverified |
+| Undaunted | ancestry | partial | Existing compiled emotion save bonus and degree adjustment; regression added against live save path. ([code](../src/lib/rules/imports/inheritedCheckEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Unwavering Mien | ancestry | partial | Sleep degree and mental-duration helper; live duration choice and all saves need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Very Sneaky | ancestry | partial | Sneak distance increase; chained Sneak visibility exception remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Well-Met Traveler | ancestry | partial | Diplomacy training and Hobnobber grant; granted social feat not certified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
@@ -257,3 +299,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - spell:Rising Surf (Pathfinder Player Core)
 
 See [machine-readable source rows](player-automation-report.json) and [methodology](PLAYER_AUTOMATION.md).
+
+## Incremental verification
+
+See [current verification freshness and test outcomes](PLAYER_VERIFICATION.md). Automation classification and test freshness are independent.
