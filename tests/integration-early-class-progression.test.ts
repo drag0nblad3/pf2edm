@@ -380,3 +380,74 @@ for(const cls of ['Wizard','Sorcerer']){
  assert.equal(cantripExpansionBonus({...sheet,level:1}),0);
 }
 console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous cast option regressions passed.');
+
+// Thaumaturge L1–3: native acquisition and actual resolver check -> saved
+// choice -> weapon damage plan -> single post-critical weakness settlement.
+import {implementsEmpowerment,implementHeld,IMPLEMENT_HAND_ID,chooseExploit,strikeExploit,esotericLore} from '../src/lib/rules/integration/thaumaturge';
+import {exploitRequest} from '../src/lib/rules/integration/thaumaturgeActions';
+import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+for(const level of [1,2,3]){
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',level),subclassName:'Amulet Implement',primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none',selectedFeats:[],attachCompanion:false});
+ const actor=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+ assert.ok(actor);
+ assert.deepEqual(sheet.lores.find(l=>l.name==='Esoteric Lore'),esotericLore(level,sheet.attributes.cha));
+ assert.equal(sheet.lores.find(l=>l.name==='Esoteric Lore')?.profRank,level>=3?4:2);
+ assert.ok(sheet.feats.some(f=>f.name==='Dubious Knowledge'));
+ assert.ok(implementHeld(actor));
+ const weapon=actor.weapons.find(w=>w.id==='wpn-b-longsword')!;
+ assert.ok(weapon);
+ assert.equal(implementsEmpowerment(actor,weapon),2*weapon.damageDice);
+ assert.equal(implementsEmpowerment({...actor,shieldHeld:true},weapon),0);
+ assert.equal(implementsEmpowerment({...actor,className:'Fighter'},weapon),0);
+ assert.equal(implementsEmpowerment({...actor,heldWeaponHands:{[weapon.id]:1}},weapon),0);
+ assert.equal(implementsEmpowerment(actor,{...weapon,damageDice:2}),4);
+ const enemy:Combatant={...actor,id:'thaum-target',name:'Fixture enemy',side:'enemy',className:undefined,sourceCharacterId:undefined,sourceEnemyId:'fixture-1',x:actor.x+1,conditions:[],reactionAvailable:false,weaknesses:[{type:'fire',value:5}],resistances:[],immunities:[],currentHp:100,maxHp:100};
+ const ready:Combatant={...actor,actionsRemaining:3,conditions:[],reactionAvailable:true};
+ const geometry={encounter:speedEncounter,tileMap:speedTiles,strike:{encounter:speedEncounter,tileMap:speedTiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:ready.id}};
+ const req=exploitRequest('exploit-'+level,ready.id,enemy.id);
+ const initial=initialCombatantSnapshot([ready,enemy]);
+ const result=dispatchCombatAction(initial,req,0,geometry,{next:()=>0.99});
+ assert.equal(result.route.route,'resolver');
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ const pending=result.snapshot.state[0];
+ assert.equal(pending.exploitRound,1);
+ assert.ok(pending.exploitPending?.choices.some(c=>c.mode==='mortal'&&c.amount===5));
+ const stored=JSON.parse(JSON.stringify(pending)) as Combatant;
+ const mortal=chooseExploit(stored,{mode:'mortal',type:'fire'});
+ const personal=chooseExploit(stored,{mode:'personal',type:'personal antithesis'});
+ assert.equal(chooseExploit(stored,{mode:'mortal',type:'cold'}),stored);
+ assert.equal(strikeExploit(mortal,enemy,true)?.amount,5);
+ assert.equal(strikeExploit(personal,enemy,true)?.amount,2+Math.floor(level/2));
+ assert.equal(strikeExploit(mortal,enemy,false),undefined);
+ const other={...enemy,id:'same-type'};
+ assert.equal(strikeExploit(mortal,other,true)?.amount,5);
+ assert.equal(strikeExploit(personal,other,true),undefined);
+ assert.equal(strikeExploit(mortal,{...other,sourceEnemyId:'other-type'},true),undefined);
+ const plainWeapon={...weapon,potency:0,striking:0,propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true}};
+ assert.equal(strikeDamageSource(mortal,plainWeapon,{targetId:enemy.id,magicalLight:false})?.magical,true);
+ assert.equal(strikeDamageSource(mortal,plainWeapon,{targetId:'unrelated',magicalLight:false})?.magical,false);
+ const hit=planStrikeDamage(personal,enemy,weapon,[personal,enemy],1,false,false,false,undefined,()=>1);
+ const noImplement=planStrikeDamage({...personal,heldWeaponHands:{[weapon.id]:1}},enemy,weapon,[personal,enemy],1,false,false,false,undefined,()=>1);
+ assert.equal(hit.baseDmg-noImplement.baseDmg,2*weapon.damageDice);
+ const crit=planStrikeDamage(personal,enemy,weapon,[personal,enemy],1,true,false,false,undefined,()=>1);
+ const critStowed=planStrikeDamage({...personal,heldWeaponHands:{[weapon.id]:1}},enemy,weapon,[personal,enemy],1,true,false,false,undefined,()=>1);
+ assert.equal(crit.baseDmg-critStowed.baseDmg,4*weapon.damageDice);
+ assert.equal(resolveDamagePackets(enemy,[{type:'slashing',amount:10}],strikeExploit(mortal,enemy,true)).total,15);
+ assert.equal(resolveDamagePackets(enemy,[{type:'slashing',amount:10},{type:'fire',amount:2}],strikeExploit(mortal,enemy,true)).total,17);
+ const damage=applyCombatDamage([personal,enemy],{targetId:enemy.id,rawDamage:20,damageType:'slashing',isCrit:true,extra:{attackerId:personal.id,physicalAttack:true}},personal.id,()=>1);
+ assert.equal(damage.damage,20+2+Math.floor(level/2));
+ const repeat=previewBasicAction(result.snapshot,{...req,id:'again'},geometry);
+ assert.ok(repeat.route==='resolver'&&!repeat.result.allowed);
+ const stowedActor={...ready,heldWeaponHands:{[weapon.id]:1}};
+ assert.ok(!implementHeld(stowedActor));
+ const denied=previewBasicAction(initialCombatantSnapshot([stowedActor,enemy]),req,geometry);
+ assert.ok(denied.route==='resolver'&&!denied.result.allowed);
+ const failure=dispatchCombatAction(initial,req,0,geometry,{next:()=>0});
+ assert.equal(failure.snapshot.state[0].exploitRound,1);
+ assert.equal(failure.snapshot.state[0].exploitedVulnerability,undefined);
+ assert.ok(failure.snapshot.state[0].conditions.some(c=>c.name==='Off-Guard'));
+}
+console.log('Thaumaturge: implement ownership, native Exploit Vulnerability receipt, saved choice, scoped damage and progression fixtures passed.');
