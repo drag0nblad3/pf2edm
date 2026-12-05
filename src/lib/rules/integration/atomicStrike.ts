@@ -172,7 +172,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
  if(change.type==='strike.damage'){
    const tape=[...(d.recoveryDice as readonly number[])];
    const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
-     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{})}},
+     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strikeDamage:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{})}},
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;});
    if(tape.length)throw Error('Unused recovery die');
    return result.state;
@@ -185,7 +185,7 @@ export interface PendingStrikeDamage { targetId:string; damageType:string; packe
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
- const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,nonlethal:plan.nonlethal,damageSource:plan.damageSource,boneArmor:plan.boneArmor}};
+ const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strikeDamage:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,nonlethal:plan.nonlethal,damageSource:plan.damageSource,boneArmor:plan.boneArmor}};
  const preview=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
  const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness})}};
  const before=state.find(c=>c.id===plan.targetId)?.currentHp??0,after=preview.state.find(c=>c.id===plan.targetId)?.currentHp??0;

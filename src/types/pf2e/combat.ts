@@ -95,6 +95,8 @@ export interface ConditionInstance {
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
   sourceId?: string;
+  /** Martial Performance extends each composition casting at most once. */
+  compositionExtended?: true;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
