@@ -1,4 +1,4 @@
-import { IMPLEMENT_HAND_ID, selectedImplement } from '../integration/thaumaturge';
+import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
@@ -276,6 +276,7 @@ export function initializeEncounterWithExploration(
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
     const thaumaturgeImplement=pc.className.trim().toLowerCase()==='thaumaturge'?selectedImplement([pc.subclass??'',...(pc.specials??[])]):undefined;
+    const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
     // Nonweapon implements are readied at encounter start, with one hand
     // reserved. A weapon implement requires an explicit equipment selection.
@@ -284,6 +285,9 @@ export function initializeEncounterWithExploration(
       const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
       held.heldWeaponHands=first?{[first.id]:1,[IMPLEMENT_HAND_ID]:1}:{[IMPLEMENT_HAND_ID]:1};
       held.freeHands=first?0:1;
+    }
+    if(thaumaturgeImplementWeaponId){
+      held.heldWeaponHands={[thaumaturgeImplementWeaponId]:1};held.shieldHeld=false;held.freeHands=1;
     }
     combatants.push({
       id: `comb-pc-${pc.id}`,
@@ -311,10 +315,12 @@ export function initializeEncounterWithExploration(
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
-      lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
+      lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier})),
       weapons: playerWeapons,
       ...held,
       thaumaturgeImplement,
+      thaumaturgeImplementWeaponId,
+      thaumaturgeWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,
       shield: pc.shield ? { ...pc.shield } : undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
