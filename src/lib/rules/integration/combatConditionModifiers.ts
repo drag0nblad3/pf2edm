@@ -44,6 +44,7 @@ export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-f
  const result:NumericModifier[]=[];
  if(tag==='attack'&&names.has('bosun-command-attack'))result.push({source:'bosun-command',type:'status',value:2});
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
+ if(tag==='damage'&&names.has('stoke-the-heart'))result.push({source:'stoke-the-heart',type:'status',value:conditionValue(projectCombatConditions(actor),'stoke-the-heart')});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
  return result;
 }
