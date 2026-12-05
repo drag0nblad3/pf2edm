@@ -40,7 +40,7 @@ const sameList=(a:unknown,b:unknown):boolean=>Array.isArray(a)&&Array.isArray(b)
 const sameDraft=(a:unknown,b:unknown):boolean=>isJson(a)&&isJson(b)&&equalJson(a,b);
 const ruleOccurrence=(id:unknown,doc:string):id is string=>text(id)&&id.startsWith(doc+'/rule:')&&/^(0|[1-9][0-9]*)$/.test(id.slice(doc.length+6));
 function validDraft(d:GrantDraft):boolean{
- if(!d||!isJson(d)||!isRecord(d)||Object.keys(d).length!==5||!d.source||!text(d.source.id)||!text(d.source.name)||
+ if(!d||!isJson(d)||!isRecord(d)||Object.keys(d).length!==5||Object.keys(d).some(k=>!['source','revision','fingerprint','choices','edges'].includes(k))||!d.source||!text(d.source.id)||!text(d.source.name)||
    !text(d.source.origin)||!d.source.origin.startsWith('foundryvtt/pf2e@'+d.revision+':')||
    !['class','feat','ancestry','basic'].includes(d.source.kind)||d.revision!==characterSourceRevision||!hash(d.fingerprint)||
    !Array.isArray(d.choices)||!Array.isArray(d.edges)||d.choices.length+d.edges.length>MAX)return false;
@@ -58,16 +58,27 @@ function validDraft(d:GrantDraft):boolean{
 function targetsOf(d:GrantDraft):readonly ReviewedGrantTarget[]|undefined{
  const targets:ReviewedGrantTarget[]=[];
  for(const choice of d.choices){
-  for(const a of choice.alternatives??[]){
+  for(const [i,a] of (choice.alternatives??[]).entries()){
    if(!isRecord(a))return undefined;
-   if(a.target!==undefined)targets.push(a.target as unknown as ReviewedGrantTarget);
+   if(a.target!==undefined){
+    const t=a.target as unknown as ReviewedGrantTarget;
+    const prefix=choice.occurrenceId+'/ref:';
+    if(!t||!(t.referenceId===prefix+JSON.stringify(['choices',i])||
+       t.referenceId===prefix+JSON.stringify(['choices',i,'value'])))return undefined;
+    targets.push(t);
+   }
   }
  }
  for(const edge of d.edges){
-  if(!isRecord(edge.target))return undefined;
-  if('choiceOccurrenceId'in edge.target){
-   if(Object.keys(edge.target).length!==1||!d.choices.some(c=>c.occurrenceId===edge.target.choiceOccurrenceId))return undefined;
-  }else targets.push(edge.target);
+  const target=edge.target;
+  if(!isRecord(target))return undefined;
+  if('choiceOccurrenceId'in target){
+   const id=target.choiceOccurrenceId;
+   if(Object.keys(target).length!==1||!d.choices.some(c=>c.occurrenceId===id))return undefined;
+  }else{
+   if(target.referenceId!==edge.occurrenceId+'/ref:'+JSON.stringify(['uuid']))return undefined;
+   targets.push(target);
+  }
  }
  return targets;
 }
@@ -99,7 +110,9 @@ export function assembleReviewedGrantManifest(handoffs:readonly CompilerGrantHan
     h.siblingIds.some(s=>!ruleOccurrence(s,id)||[...d.edges,...d.choices].some(r=>r.occurrenceId===s))||
     h.otherDependencyIds.some(s=>!s.startsWith(id+'/')))
    return fail('stale-grant-manifest-review',id,'Normalized operations or reviewed sibling/dependency inventory differs');
-  catalog.set(id,{...d,reviewId:a.reviewId,inventoryComplete:true});
+  // Keep the bound catalog independent of subsequent caller mutations.
+  const copy=JSON.parse(JSON.stringify(d)) as GrantDraft;
+  catalog.set(id,{...copy,reviewId:a.reviewId,inventoryComplete:true});
  }
  for(const d of catalog.values()){
   const targets=targetsOf(d);

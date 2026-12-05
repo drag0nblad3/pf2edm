@@ -1,7 +1,7 @@
 import type { RuleIssue, RuleSource } from '../core/contracts';
 import type { ReviewedGrantDocument, ReviewedGrantEdge, ReviewedGrantTarget } from '../core/reviewedGrantInventory';
 import { validGrantPathOccurrence } from '../core/reviewedGrantInventory';
-import { isRecord } from '../core/predicates';
+import { equalJson,isJson,isRecord } from '../core/predicates';
 import { characterSourceRevision, classSourceFacts } from '../../characterSourceFacts';
 
 /** Worker B's offline progression review. Its fingerprint is a source
@@ -29,7 +29,7 @@ export interface ReviewedProgressionApproval {
  readonly reviewId:string;
  /** Exact reviewed rows including raw fingerprint, target and level. All
   * rows must be reviewed, not just the ones currently below actor level. */
- readonly rows:readonly {readonly referenceId:string;readonly rawFingerprint:string;readonly target:ReviewedGrantTarget;readonly level:number}[];
+ readonly rows:readonly {readonly referenceId:string;readonly rawFingerprint:string;readonly target:ReviewedGrantTarget;readonly level:number;readonly raw:ProgressionReviewRow['raw']}[];
 }
 const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const hash=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -57,7 +57,7 @@ export function bindReviewedProgressionEdges(source:RuleSource,packet:Progressio
  // Existing compact class facts independently confirm the full top-level
  // schedule keys, raw references and levels without a second raw database.
  const native=packet.kind==='class'?classSourceFacts(source.name,source.id):undefined;
- if(packet.kind==='class'&&(!native||native.grants.length!==packet.progression.length))
+ if(packet.kind==='class'&&(!native||native.name!==source.name||native.grants.length!==packet.progression.length))
   return fail('incomplete-native-progression','Local pinned class schedule differs from compiler inventory');
  const seen=new Set<string>(),edges:ReviewedGrantEdge[]=[];
  for(const row of packet.progression){
@@ -70,13 +70,14 @@ export function bindReviewedProgressionEdges(source:RuleSource,packet:Progressio
    return fail('invalid-progression-row','Unsupported or malformed exact progression entry');
   const reviews=approval.rows.filter(a=>a?.referenceId===row.referenceId);
   if(reviews.length!==1||!validTarget(reviews[0].target)||reviews[0].rawFingerprint!==row.rawFingerprint||
-    reviews[0].level!==row.level||targetKey(reviews[0].target)!==targetKey(row.target))
+    reviews[0].level!==row.level||targetKey(reviews[0].target)!==targetKey(row.target)||
+    !isJson(reviews[0].raw)||!isJson(row.raw)||!equalJson(reviews[0].raw,row.raw))
    return fail('stale-progression-review','Independent progression row approval differs from source');
   if(native&&native.grants.filter(g=>g.key===row.sourcePath[2]&&g.level===row.level&&g.uuid===row.raw.uuid).length!==1)
    return fail('stale-native-progression','Local pinned class key, level or source reference mismatch');
   seen.add(row.referenceId);
   edges.push({occurrenceId:row.referenceId,sourcePath:[...row.sourcePath],rawFingerprint:row.rawFingerprint,
-   minLevel:row.level,lifecycle:'derived-cascade-no-duplicates',target:row.target});
+   minLevel:row.level,lifecycle:'derived-cascade-no-duplicates',target:{...row.target}});
  }
  return {edges:edges.sort((a,b)=>a.occurrenceId.localeCompare(b.occurrenceId)),issues:[]};
 }
