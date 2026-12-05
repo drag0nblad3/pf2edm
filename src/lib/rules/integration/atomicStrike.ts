@@ -9,7 +9,7 @@ import {revealWispShock} from './wispVisibility';
 import {reviewedGrabWeapon} from './monsterGrab';
 import {reviewedWolfJaws} from './packAnimals';
 import {reviewedBosunPike} from './bosunPike';
-import {getPf2eDistanceFt3D,creatureDistanceFt,footprintsOverlap} from '../combat/gridGeometry';
+import {getPf2eDistanceFt3D,creatureDistanceFt,withinCreatureReach,footprintsOverlap} from '../combat/gridGeometry';
 import {occupiedSquareKeys} from '../combat/areaGeometry';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import { recordWeaponAttempt, weaponTurnId } from './weaponHistory';
@@ -157,7 +157,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
  if(change.type==='strike.pike-shift'){
    const actor=state.find(c=>c.id===d.actorId),target=state.find(c=>c.id===change.entityId);
    const weapon=actor&&reviewedBosunPike(actor);
-   if(!actor||!weapon||!target||target.defeated||target.x!==d.originX||target.y!==d.originY||target.zFt!==d.originZ||typeof d.x!=='number'||typeof d.y!=='number'||typeof d.zFt!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,d.x,d.y,d.zFt)!==5||creatureDistanceFt(actor,{...target,x:d.x,y:d.y,zFt:d.zFt})>meleeReachFt(actor,weapon)||state.some(c=>c.id!==target.id&&!c.defeated&&footprintsOverlap(c,{...target,x:Number(d.x),y:Number(d.y)})))throw Error('Invalid pike reposition delta');
+   if(!actor||!weapon||!target||target.defeated||target.x!==d.originX||target.y!==d.originY||target.zFt!==d.originZ||typeof d.x!=='number'||typeof d.y!=='number'||typeof d.zFt!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,d.x,d.y,d.zFt)!==5||!withinCreatureReach(actor,{...target,x:d.x,y:d.y,zFt:d.zFt},meleeReachFt(actor,weapon))||state.some(c=>c.id!==target.id&&!c.defeated&&footprintsOverlap(c,{...target,x:Number(d.x),y:Number(d.y)})))throw Error('Invalid pike reposition delta');
    return state.map(c=>c.id===target.id?{...c,x:Number(d.x),y:Number(d.y),zFt:Number(d.zFt),conditions:removeCondition(c.conditions,'Taking Cover')}:c);
  }
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);

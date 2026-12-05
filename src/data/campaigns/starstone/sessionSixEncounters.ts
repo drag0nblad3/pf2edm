@@ -373,7 +373,7 @@ const RAW_APEX_PREDATOR_ENCOUNTER: CombatEncounterData = {
   severity: 'Severe',
   xpReward: 120,
   description:
-    'The spring tide roars through the sea-arch, churning the cavern into white foam—and riding the flood alone comes the undisputed sovereign of Otari’s reefs! Old Saltjaw, a scarred, iron-jawed apex krooth, lunges straight out of the surging channel with venomous thrashing tail!',
+    'The spring tide roars through the sea-arch, churning the cavern into white foam—and riding the flood alone comes the undisputed sovereign of Otari’s reefs! Old Saltjaw, a colossal, scarred, iron-jawed apex krooth, lunges straight out of the surging channel with venomous thrashing tail!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -431,6 +431,7 @@ const RAW_APEX_PREDATOR_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core:f15mNNhOT3aq66VQ',
       id: 's6-boss-reef-krooth',
       name: 'Old Saltjaw (Apex Brine Reef Krooth)',
+      size: 'Huge',
       spawnX: 11,
       spawnY: 9,
       template: 'elite',
