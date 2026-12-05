@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type { CharacterSheet, CombatEncounterData, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import type { ReviewedGrantDocument, ReviewedOwnedWeaponFilter } from '../src/lib/rules/core/reviewedGrantInventory';
+import { diffReviewedGrantInventories } from '../src/lib/rules/core/reviewedGrantTransitions';
 import { applyReviewedFeatGrantAcquisitions,collectReviewedFeatGrants } from '../src/lib/rules/integration/reviewedFeatGrants';
 import { ownedWeaponChoiceValue,resolveReviewedOwnedWeaponChoice } from '../src/lib/rules/integration/reviewedOwnedWeaponChoices';
 import { featSelectionKey } from '../src/lib/rules/integration/persistedFeatSources';
@@ -35,7 +36,7 @@ assert.equal(choose(sheet,{...query,allTraits:['unsupported-made-up-trait']}).is
 assert.equal(choose(sheet,{...query,held:true} as unknown as ReviewedOwnedWeaponFilter).issues[0].code,'unsupported-owned-item-filter');
 assert.notEqual(ownedWeaponChoiceValue({...sheet,id:'foreign'},one),oneValue);
 const rootId='feats:OwnedWeaponChoiceFixture',occurrenceId=rootId+'/rule:0';
-const feat:ImportedFeat={id:'fixture-owned-weapon-choice',name:'Synthetic owned weapon choice',category:'Class',level:1,summary:'test'};
+const feat:ImportedFeat={id:'fixture-owned-weapon-choice',name:'Synthetic owned weapon choice',category:'Class',level:1,summary:'test',ruleStatus:'custom'};
 const approval={ownerId:sheet.id,acquisitionId:'fixture-instance',documentId:rootId,revision,fingerprint,selectionKey:featSelectionKey(feat)};
 const decision={...approval,occurrenceId,rawFingerprint,value:oneValue};
 const catalog:ReviewedGrantDocument[]=[{source:{id:rootId,name:'Fixture',kind:'feat',origin:'fixture'},revision,fingerprint,reviewId:'synthetic',inventoryComplete:true,
@@ -58,3 +59,18 @@ assert.deepEqual(inCombat.issues,[]);
 assert.equal(inCombat.rootSelections?.[0].selections[0].value,oneValue);
 assert.equal(inCombat.rootSelections?.[0].stamp.acquisition.ownerId,actor.id);
 console.log('Owned weapon choices: typed filters, exact physical instances, no duplicate grant, removal and combat identity');
+
+const selectionDelta=diffReviewedGrantInventories(sheet.id,transaction.inventory,changed.inventory);
+assert.deepEqual(selectionDelta.issues,[]);
+assert.deepEqual(selectionDelta.activated,[]);
+assert.deepEqual(selectionDelta.deactivated,[]);
+assert.equal(selectionDelta.rootChoiceChanges?.[0].reason,'selection-changed');
+assert.equal(selectionDelta.rootChoiceChanges?.[0].before?.selections[0].value,oneValue);
+assert.equal(selectionDelta.rootChoiceChanges?.[0].after?.selections[0].value,twoValue);
+const blockedDelta=diffReviewedGrantInventories(sheet.id,transaction.inventory,gone);
+assert.ok(blockedDelta.issues.length);
+assert.equal(blockedDelta.rootChoiceChanges,undefined);
+const removed=diffReviewedGrantInventories(sheet.id,transaction.inventory,{issues:[],grants:[]});
+assert.equal(removed.rootChoiceChanges?.[0].reason,'selection-removed');
+const invalidRoot={...transaction.inventory,rootSelections:transaction.inventory.rootSelections!.map(r=>({...r,stamp:{...r.stamp,acquisition:{...r.stamp.acquisition,ownerId:'other'}}}))};
+assert.ok(diffReviewedGrantInventories(sheet.id,invalidRoot,changed.inventory).issues.some(i=>i.code==='invalid-root-choice-transition'));
