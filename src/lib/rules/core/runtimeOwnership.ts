@@ -21,6 +21,8 @@ export interface RuntimeSource {
   readonly kind: 'intrinsic' | 'equipment' | 'grant' | 'effect';
   readonly activation: 'active' | 'inactive' | 'unknown';
   readonly itemInstanceId?: string;
+  /** Verified persistent application origin; never inferred from the current action. */
+  readonly originId?: string;
 }
 const nonempty = (s: unknown): s is string => typeof s === 'string' && s.trim().length > 0;
 export function sourceOccurrenceId(occurrence: SourceOccurrence, source: RuntimeSource): string {
@@ -32,12 +34,19 @@ export function sourceOccurrenceId(occurrence: SourceOccurrence, source: Runtime
 
 /** Completeness is per exact option, not a blanket assertion that all absent
  * Foundry options are false. The snapshot adapter must produce these facts. */
+export interface RuntimeActorFacts {
+  readonly level?:number;
+  readonly currentHp?:number;
+  readonly maxHp?:number;
+}
 export interface RuntimeContext {
   readonly context: RuleContext;
   readonly selectors: readonly string[];
   readonly knownOptions: readonly string[];
   readonly completeTraits: readonly TraitDomain[];
   readonly itemInstanceId?: string;
+  /** Authoritative bounded actor snapshot, populated by the combat adapter. */
+  readonly actorFactsById?: Readonly<Record<string,RuntimeActorFacts>>;
 }
 export function predicateContextComplete(predicate: Predicate | undefined, scope: RuntimeContext): boolean {
   if (predicate === undefined) return true;
@@ -60,6 +69,30 @@ export function evaluateRuntimePredicate(predicate: Predicate | undefined, scope
 }
 export function runtimeFact(scope: RuntimeContext, name: string): Json | undefined {
   return Object.hasOwn(scope.context.facts, name) && isJson(scope.context.facts[name]) ? scope.context.facts[name] : undefined;
+}
+
+/** Bind each contribution to its verified acquisition/application. Source
+ * origin may differ from both the action actor and the roll subject.
+ * Never retain source-specific facts from another row or previous roll.
+ * Native effect membership supplies originId; an unknown origin stays unknown. */
+export function bindRuntimeSourceContext(scope:RuntimeContext,occurrence:SourceOccurrence,source:RuntimeSource):RuntimeContext{
+  sourceOccurrenceId(occurrence,source);
+  const facts:Record<string,Json>=Object.create(null);
+  for(const [key,value] of Object.entries(scope.context.facts)){
+    if(!key.startsWith('source:')&&!key.startsWith('source-origin:'))facts[key]=value;
+  }
+  if(source.activation==='active'){
+    facts['source:owner-id']=source.ownerId;
+    facts['source:instance-id']=source.instanceId;
+    if(source.kind==='effect'&&nonempty(source.originId)&&scope.actorFactsById&&Object.hasOwn(scope.actorFactsById,source.originId)){
+      const origin=scope.actorFactsById[source.originId];
+      facts['source-origin:id']=source.originId;
+      if(Number.isSafeInteger(origin.level)&&origin.level!>=-1)facts['source-origin:level']=origin.level!;
+      if(Number.isSafeInteger(origin.currentHp)&&origin.currentHp!>=0)facts['source-origin:hp:current']=origin.currentHp!;
+      if(Number.isSafeInteger(origin.maxHp)&&origin.maxHp!>0)facts['source-origin:hp:max']=origin.maxHp!;
+    }
+  }
+  return {...scope,context:{...scope.context,source:occurrence.source,facts}};
 }
 
 export interface OwnedModifier {
@@ -103,7 +136,7 @@ export function projectOwnedModifiers(scope: RuntimeContext, rows: readonly Owne
         p.modifier.type!==modifier.type||!sameValue(p.modifier.value,modifier.value)||
         !sameValue(p.modifier.predicate,modifier.predicate)||p.ownership!==row.ownership||
         p.itemScope!==row.itemScope||p.acquisition.kind!==acquisition.kind||
-        p.acquisition.activation!==acquisition.activation||p.acquisition.itemInstanceId!==acquisition.itemInstanceId){
+        p.acquisition.activation!==acquisition.activation||p.acquisition.itemInstanceId!==acquisition.itemInstanceId||p.acquisition.originId!==acquisition.originId){
         issue('duplicate-occurrence','Conflicting or repeated occurrence selector');
       }
       previous.selectors.add(modifier.selector);
@@ -123,7 +156,7 @@ export function projectOwnedModifiers(scope: RuntimeContext, rows: readonly Owne
       }
       if (acquisition.itemInstanceId !== scope.itemInstanceId) continue;
     }
-    const bound: RuntimeContext = { ...scope, context: { ...scope.context, source: occurrence.source } };
+    const bound = bindRuntimeSourceContext(scope,occurrence,acquisition);
     const matches = evaluateRuntimePredicate(modifier.predicate, bound);
     if (matches === undefined) { issue('unknown-predicate', 'Predicate context is incomplete or malformed'); continue; }
     if (matches) {
