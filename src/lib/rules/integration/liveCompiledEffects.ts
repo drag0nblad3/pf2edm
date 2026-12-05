@@ -1,6 +1,8 @@
 import type {Combatant} from '../../../types/pf2e';
 import {activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState} from '../effects/compiledEffects';
 import {validateEffectGroups} from '../effects/effectGroups';
+import {advanceScopedEffects} from '../effects/sourceScopedEffects';
+import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
@@ -64,11 +66,27 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
 export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[]):NumericModifier[]{
  return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits):[];
 }
-export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string[],boundary:'start'|'end'):Combatant{
+function advanceLiveCompiledEvent(actor:Combatant,event:DurationEvent):Combatant{
  if(!actor.compiledEffects)return actor;
- let state=actor.compiledEffects;
- for(const actorId of new Set(ownerIds))state=advanceCompiledEffects(state,{kind:'turn',actorId,boundary}).state;
- return {...actor,compiledEffects:state.groups.length?state:undefined};
+ const next=advanceCompiledEffects(actor.compiledEffects,event);
+ return {...actor,compiledEffects:next.state.groups.length?next.state:undefined};
+}
+export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string[],boundary:'start'|'end'):Combatant{
+ return [...new Set(ownerIds)].reduce((state,actorId)=>advanceLiveCompiledEvent(state,{kind:'turn',actorId,boundary}),actor);
+}
+/** One owned-effects boundary adapter for both persisted stores. It accepts
+ * explicit native events only; the caller supplies the authoritative time or
+ * encounter identity and settles the surrounding transaction once. This does
+ * not advance legacy condition clocks, or invent a campaign elapsed clock. */
+export function advanceCombatOwnedEffects(actor:Combatant,event:DurationEvent):Combatant{
+ if(!isValidDurationEvent(event))throw Error('Invalid duration event');
+ const compiled=advanceLiveCompiledEvent(actor,event);
+ if(!compiled.sourceScopedEffects?.length)return compiled;
+ const next=advanceScopedEffects(compiled.sourceScopedEffects,event);
+ return {...compiled,sourceScopedEffects:next.active};
+}
+export function tickCombatOwnedEffects(actor:Combatant,ownerIds:readonly string[],boundary:'start'|'end'):Combatant{
+ return [...new Set(ownerIds)].reduce((state,actorId)=>advanceCombatOwnedEffects(state,{kind:'turn',actorId,boundary}),actor);
 }
 
 /** Single live compiled lifecycle transition for both transaction resolver and

@@ -26,7 +26,22 @@ export type DurationEvent =
   | { kind: 'encounter-end'; encounterId: string }
   | { kind: 'daily-preparations'; actorId: string };
 
+/** Reject malformed runtime boundary events rather than ticking a clock
+ * against guessed or non-finite facts. Event identity/replay remains the
+ * transaction owner's responsibility. */
+export function isValidDurationEvent(event:unknown):event is DurationEvent{
+ if(!event||typeof event!=='object'||Array.isArray(event))return false;
+ const e=event as Record<string,unknown>;
+ switch(e.kind){
+  case 'turn':return validId(e.actorId)&&(e.boundary==='start'||e.boundary==='end');
+  case 'time':return validTime(e.nowSeconds);
+  case 'encounter-end':return validId(e.encounterId);
+  case 'daily-preparations':return validId(e.actorId);
+  default:return false;
+ }
+}
 export function advanceDuration(duration: EffectDuration, event: DurationEvent): EffectDuration | null {
+  if(!isValidDurationEvent(event))throw Error('Invalid duration event');
   switch (duration.kind) {
     case 'turns':
       if (duration.remaining <= 0) return null;

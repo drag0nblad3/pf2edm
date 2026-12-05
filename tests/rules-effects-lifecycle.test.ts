@@ -510,3 +510,11 @@ assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:-
 assert.equal(durationActivity({kind:'encounter',encounterId:'one'},{}),undefined);
 assert.equal(durationActivity({kind:'encounter',encounterId:'one'},{encounterId:'two'}),false);
 assert.equal(durationActivity(sustained,{nowSeconds:700}),false);
+
+
+import {isValidDurationEvent} from '../src/lib/rules/effects/durations';
+assert.equal(isValidDurationEvent({kind:'turn',actorId:'caster',boundary:'middle'}),false);
+assert.equal(isValidDurationEvent({kind:'time',nowSeconds:Infinity}),false);
+assert.equal(isValidDurationEvent({kind:'daily-preparations',actorId:'caster'}),true);
+assert.equal(isValidDurationEvent({kind:'encounter-end',encounterId:''}),false);
+assert.throws(()=>advanceDuration(sustained,{kind:'time',nowSeconds:-1}),/Invalid duration event/);
