@@ -16,7 +16,7 @@
   "src/components/RosterManager.tsx": 61046,
   "src/components/RulesBrowser.tsx": 33821,
   "src/components/SessionRunner.tsx": 177489,
-  "src/components/TacticalCombatBoard.tsx": 439483,
+  "src/components/TacticalCombatBoard.tsx": 284824,
   "src/data/archetypes/dedications.ts": 37816,
   "src/data/campaigns/starstone/sessionEightEncounters.ts": 30825,
   "src/data/campaigns/starstone/sessionEightNodes01.ts": 33039,
@@ -33,7 +33,7 @@
   "src/lib/campaigns/characterAdvancement.ts": 31228,
   "src/lib/compendium/spellRules.ts": 31375,
   "src/lib/pathbuilder/parse.ts": 25764,
-  "src/lib/pf2eBuilderData.ts": 81629,
+  "src/lib/pf2eBuilderData.ts": 57208,
   "src/lib/playerRules.ts": 46686,
   "src/lib/roadmapSessionBuilder.ts": 26412,
   "src/lib/rules/combat/encounterInitialization.ts": 29445,
@@ -63,5 +63,7 @@
   "tests/rules-inherited-check-effects.test.ts": 54504,
   "tests/rules-published-spell-outcomes.test.ts": 27315,
   "tests/rules-restricted-spell-pools.test.ts": 40266,
-  "tests/rules-strike-planning.test.ts": 35323
+  "tests/rules-strike-planning.test.ts": 35323,
+  "src/components/CombatBoardMapPane.tsx": 56376,
+  "src/components/CombatBoardCommandDeck.tsx": 108217
 }
