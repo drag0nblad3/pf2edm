@@ -24,7 +24,20 @@ export function assuranceResult(owner:FeatOwner,skill:SkillKey,level:number,rank
 export function godlessHealingBonus(patient:FeatOwner,degree:DegreeOfSuccess):number{
  return (degree==='success'||degree==='criticalSuccess')&&ownsMedicineFeat(patient,'godless healing')?5:0;
 }
-export type TreatWoundsMode='normal'|'assurance'|'risky-surgery';
+export function hasRobustHealth(patient:FeatOwner&{level?:number}):boolean{
+ return Number.isSafeInteger(patient.level)&&patient.level!>=3&&patient.level!<=20&&ownsMedicineFeat(patient,'robust health');
+}
+export function medicineHealingBonus(patient:FeatOwner&{level?:number},degree:DegreeOfSuccess,otherCircumstance=0):number{
+ if(degree!=='success'&&degree!=='criticalSuccess')return 0;
+ return godlessHealingBonus(patient,degree)+Math.max(otherCircumstance,hasRobustHealth(patient)?patient.level!:0);
+}
+export function shortBattleMedicineImmunity(patient:FeatOwner&{level?:number}):boolean{
+ return ownsMedicineFeat(patient,'godless healing')||hasRobustHealth(patient);
+}
+export function canUseNaturalMedicine(owner:FeatOwner,rank:number):boolean{
+ return [2,4,6,8].includes(rank)&&ownsMedicineFeat(owner,'natural medicine');
+}
+export type TreatWoundsMode='normal'|'assurance'|'risky-surgery'|'nature'|'nature-assurance';
 /** The current session HP state cannot represent a surgery-induced dying
  * transition. Restrict this adapter to a single patient who cannot drop to 0
  * from the maximum surgery damage. The check rule itself has no HP minimum. */
@@ -32,7 +45,7 @@ export function canUseRiskySurgery(owner:FeatOwner,rank:number,hp:number):boolea
  return rank>=2&&hp>8&&ownsMedicineFeat(owner,'risky surgery');
 }
 export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:number,natural?:number,fixedTotal?:number){
- if(mode==='assurance'){
+ if(mode==='assurance'||mode==='nature-assurance'){
   if(!Number.isSafeInteger(fixedTotal))throw Error('Missing Assurance result');
   const total=fixedTotal!;
   // Assurance has no natural roll and ignores other modifiers.
@@ -52,12 +65,12 @@ type MedicineImmunityOwner={battleMedicineUsedOn?:readonly string[];battleMedici
 export function battleMedicineImmune(medic:MedicineImmunityOwner,patientId:string,round:number):boolean{
  return !!medic.battleMedicineUsedOn?.includes(patientId)||(medic.battleMedicineUntilRound?.[patientId]??0)>round;
 }
-export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient:FeatOwner&{id:string},round:number){
+export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient:FeatOwner&{id:string;level?:number},round:number){
  if(!Number.isSafeInteger(round)||round<1||!patient.id)throw Error('Invalid Battle Medicine immunity');
  const battleMedicineUsedOn=[...(medic.battleMedicineUsedOn??[])];
  const battleMedicineUntilRound={...medic.battleMedicineUntilRound};
  if(!battleMedicineImmune(medic,patient.id,round)){
-   if(ownsMedicineFeat(patient,'godless healing'))battleMedicineUntilRound[patient.id]=round+GODLESS_BATTLE_MEDICINE_ROUNDS;
+   if(shortBattleMedicineImmunity(patient))battleMedicineUntilRound[patient.id]=round+GODLESS_BATTLE_MEDICINE_ROUNDS;
    else {delete battleMedicineUntilRound[patient.id];battleMedicineUsedOn.push(patient.id);}
  }
  return {battleMedicineUsedOn,battleMedicineUntilRound};
