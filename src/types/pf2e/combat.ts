@@ -457,6 +457,8 @@ export interface Combatant {
   finisherUsed?: boolean;
   /** A hex has already been cast on this actor's current turn. */
   hexCastThisTurn?: boolean;
+  /** The beginning-of-turn Patron's Puppet trigger is still available. */
+  witchPuppetWindow?: boolean;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
