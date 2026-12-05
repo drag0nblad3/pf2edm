@@ -1,5 +1,5 @@
 import type { RuleIssue } from './contracts';
-import type { ReviewedGrantInventory, ReviewedGrantedSource, ReviewedGrantSelection, ReviewedRootSelections } from './reviewedGrantInventory';
+import { validGrantPathOccurrence, type ReviewedGrantInventory, type ReviewedGrantedSource, type ReviewedGrantSelection, type ReviewedRootSelections } from './reviewedGrantInventory';
 
 /** Pure acquisition delta for a caller holding the previous and next trusted
  * graph projections. This is not an effect clock, a physical item deletion
@@ -49,8 +49,7 @@ function validGrant(ownerId:string,g:ReviewedGrantedSource):boolean{
     p.documents.length<2||!unique(p.documents)||p.documents[p.documents.length-1]!==a.documentId||
     p.occurrences.length!==p.documents.length-1||!unique(p.occurrences))return false;
   for(let i=0;i<p.occurrences.length;i++){
-   const prefix=p.documents[i]+'/rule:';
-   if(!p.occurrences[i].startsWith(prefix)||!/^(0|[1-9][0-9]*)$/.test(p.occurrences[i].slice(prefix.length)))return false;
+   if(!validGrantPathOccurrence(p.occurrences[i],p.documents[i]))return false;
   }
  }
  if(!unique(g.paths.map(pathKey)))return false;
