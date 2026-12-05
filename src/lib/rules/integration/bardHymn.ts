@@ -14,7 +14,8 @@ export function beginHymn(state:Combatant[],sourceId:string,targetId:string,rank
  return state.map(c=>c.id===targetId&&validTarget(c)?grantHymnTemp({...c,conditions:[...c.conditions.filter(k=>!hymn(k,sourceId)),{name:'Hymn of Healing',value:2*rank,sourceId,expiresOnId:sourceId,expiresAt:'end',durationRounds:2,hymnRoundsRemaining:4,hymnSustainedThisTurn:true}]},sourceId,2*rank):c);
 }
 export function hymnSustainTarget(state:readonly Combatant[],sourceId:string):Combatant|undefined{
- return state.find(c=>validTarget(c)&&c.conditions.some(k=>hymn(k,sourceId)&&renewConditionSustain(k,sourceId)!==null));
+ const matches=state.filter(c=>validTarget(c)&&c.conditions.some(k=>hymn(k,sourceId)&&renewConditionSustain(k,sourceId)!==null));
+ return matches.length===1&&matches[0].conditions.filter(k=>hymn(k,sourceId)&&renewConditionSustain(k,sourceId)!==null).length===1?matches[0]:undefined;
 }
 export function sustainHymn(state:Combatant[],sourceId:string):Combatant[]{
  const target=hymnSustainTarget(state,sourceId);

@@ -20,13 +20,13 @@ export function planSustainDebit(state:readonly Combatant[],actorId:string,turnO
  * written together. An invalid or missing source cannot authorize Sustain. */
 export function conditionSustainClock(c:ConditionInstance):TurnSustainClock|undefined{
  const maximum=c.hexSustainRemaining??c.hymnRoundsRemaining;
- if(maximum===undefined||!c.sourceId||c.expiresOnId!==c.sourceId||c.expiresAt!=='end'||(c.durationRounds!==1&&c.durationRounds!==2))return;
- return {ownerId:c.sourceId,remainingEnds:c.durationRounds,maximumEndsRemaining:maximum};
+ if(maximum===undefined||(c.hexSustainRemaining!==undefined&&c.hymnRoundsRemaining!==undefined)||!c.sourceId||c.expiresOnId!==c.sourceId||c.expiresAt!=='end'||(c.durationRounds!==1&&c.durationRounds!==2))return;
+ return {ownerId:c.sourceId,remainingEnds:c.durationRounds,maximumStartsRemaining:maximum};
 }
 export function writeConditionSustainClock(c:ConditionInstance,clock:TurnSustainClock):ConditionInstance{
  return {...c,durationRounds:clock.remainingEnds,
-  ...(c.hexSustainRemaining!==undefined?{hexSustainRemaining:clock.maximumEndsRemaining,hexSustainedThisTurn:clock.remainingEnds===2}:{}),
-  ...(c.hymnRoundsRemaining!==undefined?{hymnRoundsRemaining:clock.maximumEndsRemaining,hymnSustainedThisTurn:clock.remainingEnds===2}:{})};
+  ...(c.hexSustainRemaining!==undefined?{hexSustainRemaining:clock.maximumStartsRemaining,hexSustainedThisTurn:clock.remainingEnds===2}:{}),
+  ...(c.hymnRoundsRemaining!==undefined?{hymnRoundsRemaining:clock.maximumStartsRemaining,hymnSustainedThisTurn:clock.remainingEnds===2}:{})};
 }
 export function renewConditionSustain(c:ConditionInstance,sourceId:string):ConditionInstance|null{
  const clock=conditionSustainClock(c);
@@ -87,10 +87,10 @@ export function planSustainSummon(state:readonly Combatant[],sourceId:string,tur
  if(!target||!debit||!summonSustainReady(target,sourceId))return null;
  return applyCombatActionDebit(state,debit).map(c=>c.id===targetId?renewSummonSustain(c,sourceId)??c:c);
 }
-export function advanceSummonSustain(target:Combatant,ownerId:string):Combatant{
+export function advanceSummonSustain(target:Combatant,ownerId:string,phase:'start'|'end'='end'):Combatant{
  if(!target.isSummoned||target.defeated||target.masterCombatantId!==ownerId)return target;
  const clock=target.summonSustain;
- const remaining=clock&&clock.ownerId===ownerId?advanceTurnSustainClock(clock,{kind:'turn',actorId:ownerId,boundary:'end'}):null;
- return remaining?{...target,summonSustain:remaining,sustainedThisTurn:false}:
+ const remaining=clock&&clock.ownerId===ownerId?advanceTurnSustainClock(clock,{kind:'turn',actorId:ownerId,boundary:phase}):null;
+ return remaining?{...target,summonSustain:remaining,sustainedThisTurn:remaining.remainingEnds===2}:
   {...target,summonSustain:undefined,sustainedThisTurn:false,currentHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
 }

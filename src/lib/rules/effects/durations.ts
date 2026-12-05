@@ -89,33 +89,34 @@ export function renewSustainedDuration(duration:SustainedDuration,actorId:string
 
 /** Encounter-local adapter for content with a declared round cap. This is
  * separate from the elapsed-time clock: a caller without an authoritative
- * elapsed clock must not manufacture timestamps. Both counters advance only
- * at the owner's end boundary, and renewal never resets the maximum. */
+ * elapsed clock must not manufacture timestamps. The renewal window advances
+ * at owner end; the round cap advances at subsequent owner starts. Renewal
+ * never resets the maximum, including on the final usable turn. */
 export interface TurnSustainClock {
  ownerId:string;
  remainingEnds:1|2;
- maximumEndsRemaining:number;
+ maximumStartsRemaining:number;
 }
 export function validTurnSustainClock(clock:TurnSustainClock):boolean{
  return !!clock&&validId(clock.ownerId)&&(clock.remainingEnds===1||clock.remainingEnds===2)&&
-  Number.isSafeInteger(clock.maximumEndsRemaining)&&clock.maximumEndsRemaining>0;
+  Number.isSafeInteger(clock.maximumStartsRemaining)&&clock.maximumStartsRemaining>0;
 }
-export function startTurnSustainClock(ownerId:string,maximumEnds:number,duringOwnerTurn=true):TurnSustainClock{
- const clock:TurnSustainClock={ownerId,remainingEnds:duringOwnerTurn?2:1,maximumEndsRemaining:maximumEnds};
+export function startTurnSustainClock(ownerId:string,maximumStarts:number,duringOwnerTurn=true):TurnSustainClock{
+ const clock:TurnSustainClock={ownerId,remainingEnds:duringOwnerTurn?2:1,maximumStartsRemaining:maximumStarts};
  if(!validTurnSustainClock(clock))throw Error('Invalid turn sustain clock');
  return clock;
 }
 export function advanceTurnSustainClock(clock:TurnSustainClock,event:DurationEvent):TurnSustainClock|null{
  if(!validTurnSustainClock(clock))return null;
  const window=advanceDuration({kind:'turns',actorId:clock.ownerId,boundary:'end',remaining:clock.remainingEnds},event);
- const cap=advanceDuration({kind:'turns',actorId:clock.ownerId,boundary:'end',remaining:clock.maximumEndsRemaining},event);
+ const cap=advanceDuration({kind:'turns',actorId:clock.ownerId,boundary:'start',remaining:clock.maximumStartsRemaining},event);
  if(!window||!cap||window.kind!=='turns'||cap.kind!=='turns')return null;
- if(window.remaining===clock.remainingEnds&&cap.remaining===clock.maximumEndsRemaining)return clock;
- return {...clock,remainingEnds:window.remaining as 1|2,maximumEndsRemaining:cap.remaining};
+ if(window.remaining===clock.remainingEnds&&cap.remaining===clock.maximumStartsRemaining)return clock;
+ return {...clock,remainingEnds:window.remaining as 1|2,maximumStartsRemaining:cap.remaining};
 }
 /** The final capped turn cannot be extended beyond the cap. An idempotent
  * duration renewal is distinct from any special benefit or cost. */
 export function renewTurnSustainClock(clock:TurnSustainClock,ownerId:string):TurnSustainClock|null{
- if(!validTurnSustainClock(clock)||clock.ownerId!==ownerId||clock.maximumEndsRemaining<=1)return null;
+ if(!validTurnSustainClock(clock)||clock.ownerId!==ownerId)return null;
  return clock.remainingEnds===2?clock:{...clock,remainingEnds:2};
 }
