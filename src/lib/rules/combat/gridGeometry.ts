@@ -1,5 +1,5 @@
-import { archiveAncestry } from '../../../data/characterBuilder/ancestryArchive';
 import type { GridTile, Combatant, CombatEncounterData } from '../../../types/pf2e';
+import { ancestrySourceFacts } from '../../characterSourceFacts';
 
 export function tileKey(x: number, y: number): string {
   return `${x},${y}`;
@@ -149,8 +149,10 @@ export function footprintStepFits(from:Footprint,to:Footprint,grid:{gridWidth:nu
 /** Legacy character sheets lack size. Use only unambiguous published ancestry defaults;
  * explicit imported size always takes precedence. */
 export function defaultAncestrySize(ancestry?:string):CreatureSize{
+  // Legacy explicit choice, not a general ancestry classification.
   if(ancestry?.trim().toLowerCase()==='awakened animal (tiny)')return 'Tiny';
-  return archiveAncestry(ancestry)?.size??'Medium';
+  const source=ancestrySourceFacts(ancestry??'');
+  return normalizeCreatureSize(source?.size)??'Medium';
 }
 
 /** Count actual anchor translations, not the number of occupied squares. */

@@ -11,7 +11,7 @@ assert.equal(BUILDER_ANCESTRIES[0].heritages[0].name,'Versatile Human');
 for(const source of ARCHIVE_ANCESTRIES){
  const builder=BUILDER_ANCESTRIES.find(x=>x.sourceId===source.id)!;
  assert.ok(builder);assert.equal(builder.hp,source.hp);assert.equal(builder.speedFt,source.speedFt);assert.equal(builder.freeBoosts,source.freeBoosts);assert.deepEqual(builder.fixedBoosts,source.fixedBoosts);assert.equal(builder.flaw,source.flaw);
- assert.equal(defaultAncestrySize(source.name),source.size);assert.equal(resolveAncestryVision(source.name,''),source.vision);assert.deepEqual(ancestryStartingLanguages(source.name),source.languages);
+ assert.equal(defaultAncestrySize(source.name),source.size);assert.equal(resolveAncestryVision(source.name,''),source.vision);assert.deepEqual([...ancestryStartingLanguages(source.name)].sort(),[...source.languages].sort(),source.name+" languages (main lists Common first)");
  for(const h of ARCHIVE_HERITAGES.filter(h=>h.ancestry===source.name||h.ancestry===null&&versatileHeritageAllowed(source.name,h.name)))assert.ok(builder.heritages.some(x=>x.sourceId===h.id),source.name+' / '+h.name);
  for(const h of builder.heritages.filter(h=>h.sourceId)){const raw=ARCHIVE_HERITAGES.find(x=>x.id===h.sourceId)!;assert.ok(raw.ancestry===null||raw.ancestry===source.name);}
  assert.equal(new Set(builder.heritages.map(h=>h.name)).size,builder.heritages.length);

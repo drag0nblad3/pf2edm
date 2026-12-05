@@ -13,6 +13,8 @@ export interface TurnWeaponAttempt {
  outcome:'criticalSuccess'|'success'|'failure'|'criticalFailure';
 }
 export interface WeaponAttack {
+  /** Stable published equipment identity, independent of display name. */
+  equipmentSourceId?: string;
   /** Explicit larger personal weapon selected by a native Giant Instinct build. */
   titanMaulerOversized?:true;
   /** Temporary Animal Instinct Strike; never a held piece of equipment. */

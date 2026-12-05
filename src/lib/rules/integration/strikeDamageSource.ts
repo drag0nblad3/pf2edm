@@ -32,7 +32,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   const exploit=exploitMakesStrikeMagical(attacker,options.targetId);
   if(options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')){
    // Positive facts only: unknown ammunition materials and runes are not closed.
-   const magical=exploit||weapon.potency>0||weapon.striking>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
+   const magical=exploit||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
    return {magical:true,...(magical?{ghostTouch:true}:{})};
   }
   return exploit?{magical:true}:undefined;

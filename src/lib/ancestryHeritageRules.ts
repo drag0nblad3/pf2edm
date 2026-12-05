@@ -8,6 +8,7 @@ import { calculateFallingDamage } from './pf2eRules';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
+import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
 /** Exact identity pairing for reviewed native heritage mechanics. A versatile
@@ -17,16 +18,17 @@ export function heritageMatches(ancestry:string,heritage:string,row:{ancestry:st
   return ancestryIdentity(heritage)===ancestryIdentity(row.heritage)&&
     (row.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(row.ancestry));
 }
-/** Structured archive projection; unknown/conditional effects stay manual. */
+/** Published heritage resistances from character source facts, including the
+ * heritage an Elf Atavism choice grants. Unknown/conditional effects stay manual. */
 export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'|'versatileChoices'>>):NonNullable<Combatant['resistances']>{
- if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return [];
- const byType=new Map<string,number>();
- const atavism=elfAtavismHeritage(pc.heritage,pc.feats??[],pc.versatileChoices);
- for(const row of [...(heritagePassive(pc.ancestry,pc.heritage)?.resistances??[]),...(atavism?heritagePassive('Elf',atavism)?.resistances??[]:[])]){
-  const value=typeof row.value==='number'?row.value:Math.max(row.value==='half-min1'?1:0,Math.floor(pc.level/2));
-  if(value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
- }
- return [...byType].map(([type,value])=>({type,value}));
+  if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return [];
+  const byType=new Map<string,number>();
+  const atavism=elfAtavismHeritage(pc.heritage,pc.feats??[],pc.versatileChoices);
+  for(const row of [...(heritageSourceFacts(pc.ancestry,pc.heritage)?.resistances??[]),...(atavism?heritageSourceFacts('Elf',atavism)?.resistances??[]:[])]){
+    const value=typeof row.value==='number'?row.value:Math.max(row.value==='max(1,floor(@actor.level/2))'?1:0,Math.floor(pc.level/2));
+    if(value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
+  }
+  return [...byType].map(([type,value])=>({type,value}));
 }
 export function heritageAncestryHp(ancestry:string,heritage:string,fallback:number):number{
  const hp=heritagePassive(ancestry,heritage)?.hp;

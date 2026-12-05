@@ -1,7 +1,9 @@
 import {beastkinJaws} from './rules/integration/beastkinShape';
 import {resolveVersatileChoices,elfAtavismHeritage,type VersatileChoices} from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
-import { archiveAncestry, archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
+import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
+import { ancestrySourceFacts } from './characterSourceFacts';
+import {mainClassPreparationAccess} from './rules/spellcasting/preparationAccess';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import {
@@ -965,6 +967,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
       tradition,
       castingType: cls.castingType,
+      ...(cls.castingType==='prepared'?{preparationAccess:mainClassPreparationAccess(cls.name,tradition)}:{}),
       ability: spellAbility,
       attackBonus: spellMod + lvl + spellProf,
       spellDC: 10 + spellMod + lvl + spellProf,
@@ -1020,6 +1023,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       name: `${sc.className} Dedication (${sc.tradition[0].toUpperCase()}${sc.tradition.slice(1)})`,
       tradition: sc.tradition,
       castingType: sc.castingType,
+      ...(sc.castingType==='prepared'?{preparationAccess:'known' as const}:{}),
       ability: sc.ability,
       attackBonus: mod + lvl + 2,
       spellDC: 10 + mod + lvl + 2,
@@ -1178,7 +1182,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     name: cleanName,
     ancestry: anc.name,
     versatileChoices: versatile.choices,
-    ancestryTraits: versatileActorTraits(anc.name,heritage.name,archiveAncestry(anc.name)?.traits??[]),
+    ancestryTraits: versatileActorTraits(anc.name,heritage.name,ancestrySourceFacts(anc.name)?.traits??[]),
     ancestryManualReview: [...(versatile.choices.elfAtavism==='manual'?['Elf Atavism: GM-adjudicated heritage']:[]),...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
     size: archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name),
     heritage: heritage.name,

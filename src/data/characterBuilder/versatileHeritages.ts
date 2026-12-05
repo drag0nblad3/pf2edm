@@ -1,4 +1,4 @@
-import {archiveAncestry} from './ancestryArchive';
+import {ancestrySourceFacts} from '../../lib/characterSourceFacts';
 // Reviewed source heritage IDs. Traits and exact unconditional rule shapes from
 // heritages-001.jsonl; the Beastkin restriction and language/access clauses are
 // explicitly reviewed from the published description. No inferred physiology.
@@ -235,5 +235,5 @@ export const VERSATILE_HERITAGES=[
 ] as const;
 const key=(s:string)=>s.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
 export function versatileHeritage(heritage:string){const h=key(heritage);return VERSATILE_HERITAGES.find(r=>key(r.name)===h||r.name==='Aiuvarin'&&['half elf','aiuvarin (half elf)'].includes(h)||r.name==='Dromaar'&&['half orc','dromaar (half orc)'].includes(h));}
-export function versatileHeritageAllowed(ancestry:string,heritage:string):boolean{const r=versatileHeritage(heritage);return !r?.requiresHumanoid||archiveAncestry(ancestry)?.traits.includes('humanoid')===true;}
+export function versatileHeritageAllowed(ancestry:string,heritage:string):boolean{const r=versatileHeritage(heritage);return !r?.requiresHumanoid||ancestrySourceFacts(ancestry)?.traits.includes('humanoid')===true;}
 export function versatileActorTraits(ancestry:string,heritage:string,base:readonly string[]=[]):string[]{const r=versatileHeritage(heritage);return [...new Set([...base,...(r&&versatileHeritageAllowed(ancestry,heritage)?r.traits:[])])];}

@@ -298,15 +298,15 @@ export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
  return ownsAncestryFeat(actor,'goblin','Very Sneaky')?Math.min(speed,base+5):base;
 }
 /** Only explicitly authored terrain causes qualify. A forest/mountain map
- * theme alone does not establish what made an individual square difficult. */
+ * theme alone does not establish what made an individual square difficult.
+ * Remaster Woodland Elf only changes Climb speed and Take Cover, so it does
+ * not ignore difficult terrain. */
 export function ignoresAncestryTerrain(actor:AncestryActor,tile:GridTile|undefined):boolean{
  if(tile?.terrain!=='difficult')return false;
  const cause=tile.ancestryTerrainCause;
  const wildwood=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
   ancestryIdentity(actor.playerAncestry??'')==='halfling'&&ancestryIdentity(actor.playerHeritage??'')==='wildwood halfling';
- return (wildwood&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone')||
-  (actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='elf'&&
-   ancestryIdentity(actor.playerHeritage??'')==='woodland elf'&&cause==='foliage');
+ return (wildwood&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone');
 }
 export function burnItAlchemicalFireBonus(actor:AncestryActor,weapon:Pick<WeaponAttack,'damageType'|'traits'>,itemLevel?:number):number{
  if(!ownsAncestryFeat(actor,'goblin','Burn It!')||weapon.damageType.toLowerCase()!=='fire'||!weapon.traits.some(t=>normalizeRulesName(t)==='alchemical'))return 0;

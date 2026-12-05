@@ -1,24 +1,30 @@
 import { blessedArmamentCritical } from '../progression/champion';
+import {classCriticalEligibility} from './classCriticalPredicates';
 import type { Combatant, ConditionInstance, WeaponAttack, DamageComponent } from '../../../types/pf2e';
 import { getEffectiveSave,hasCondition } from '../../combatEngine';
 import { getCritSpecDescription } from '../../pf2eCompendium';
 import { weaponPotency } from '../../playerRules';
 import { evaluateCheckDegree,checkedDie,type DieRoller } from '../resolution/checks';
 
-export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack){
- return blessedArmamentCritical(actor,weapon.id)||!!actor.hasCritSpecialization&&(!/barbarian/i.test(actor.className??'')||(hasCondition(actor,'Raging')&&!weapon.isRanged));
+export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
+ if(blessedArmamentCritical(actor,weapon.id))return true;
+ if(actor.criticalSpecializationFromClass)return classCriticalEligibility(actor,weapon,target,offGuard)===true;
+ // Old saves lack the acquisition projection; preserve their historical behavior.
+ return !!actor.hasCritSpecialization&&(actor.className?.trim().toLowerCase()!=='barbarian'||(hasCondition(actor,'Raging')&&!weapon.isRanged));
 }
 /** Choice-dependent displacement, secondary targets and pinning are not
  * automated here. Unknown group is not a grant of a made-up effect. */
-export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAttack){
- if(!criticalSpecializationActive(actor,weapon))return true;
+export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
+ // Unknown context cannot certify an atomic Strike as fully automated.
+ if(actor.criticalSpecializationFromClass&&!blessedArmamentCritical(actor,weapon.id)&&classCriticalEligibility(actor,weapon,target,offGuard)===undefined)return false;
+ if(!criticalSpecializationActive(actor,weapon,target,offGuard))return true;
  const spec=getCritSpecDescription(weapon.group);
  return !!spec.label&&!spec.pushFt&&!spec.splashToAdjacent&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
 }
-export function planCriticalSpecialization(actor:Combatant,target:Combatant,weapon:WeaponAttack,roll:DieRoller){
+export function planCriticalSpecialization(actor:Combatant,target:Combatant,weapon:WeaponAttack,roll:DieRoller,offGuard?:boolean){
  const conditions:ConditionInstance[]=[],persistent:DamageComponent[]=[];
- if(!criticalSpecializationActive(actor,weapon))return {conditions,persistent,extraDamage:0};
- if(!criticalSpecializationSupported(actor,weapon))throw Error('Critical specialization requires unsupported choice or class DC');
+ if(!criticalSpecializationActive(actor,weapon,target,offGuard))return {conditions,persistent,extraDamage:0};
+ if(!criticalSpecializationSupported(actor,weapon,target,offGuard))throw Error('Critical specialization requires unsupported choice or class DC');
  const spec=getCritSpecDescription(weapon.group);
  let save:{type:'fortitude'|'reflex';natural:number;total:number;dc:number;degree:ReturnType<typeof evaluateCheckDegree>}|undefined;
  if(spec.saveType){
