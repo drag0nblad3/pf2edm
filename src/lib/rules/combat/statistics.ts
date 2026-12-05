@@ -288,6 +288,7 @@ export function getEffectiveAC(
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
     ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
+    {source:'Calculate Threats',type:'circumstance',value:hasCondition(target,'Calculate Threats')?2:0},
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
     {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target,allCombatants)},
     // Mountain Stance (+4 item, Dex cap +0) and Crane Stance (+1 circumstance).
@@ -409,6 +410,9 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...worn.candidates,
    ...combatConditionCandidates(c,save),
    ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
+   {source:'Amped Daze',type:'status',value:save==='will'&&hasCondition(c,'Daze Weakness')?-1:0},
+   {source:'Calculate Threats',type:'circumstance',value:save==='reflex'&&hasCondition(c,'Calculate Threats')?2:0},
+   {source:'Restore the Mind',type:'status',value:effectTraits?.some(t=>t.trim().toLowerCase()==='mental')&&hasCondition(c,'Restore the Mind')?1:0},
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    ...extra,

@@ -83,12 +83,15 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
         if (p.id === busyPcId) continue;
         const cur = prev[p.id] ?? p.focusPointsMax;
         if (p.focusPointsMax > 0 && cur < p.focusPointsMax) {
-          next[p.id] = cur + 1;
-          gained.push(p.name);
+          const gain=p.className.toLowerCase()==='psychic'&&partyDaily[p.id]?.psychicNonClassFocusSpent!==true&&(partyDaily[p.id]?.psychicNonClassFocusSpent===false||p.focusSpells.length===0)?2:1;
+          next[p.id] = Math.min(p.focusPointsMax,cur+gain);
+          gained.push(p.name+' (+'+(next[p.id]-cur)+' Focus)');
         }
       }
       return next;
     });
+    const psychics=party.filter(p=>p.id!==busyPcId&&p.className.toLowerCase()==='psychic'&&p.focusPointsMax>0);
+    if(psychics.length)setPartyDaily(prev=>{const next={...prev};for(const p of psychics)next[p.id]={...prev[p.id],psychicNonClassFocusSpent:false};return next;});
     const vialers = party.filter((p) => {
       if (p.id === busyPcId || !isAlchemist(p)) return false;
       const v = partyDaily[p.id]?.vials;
@@ -114,7 +117,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
         return next;
       });
     }
-    if (gained.length) notes.push(`${gained.join(', ')} Refocus (+1 Focus)`);
+    if (gained.length) notes.push(`${gained.join(', ')} Refocus`);
     if (vialers.length) notes.push(`${vialers.map((p) => p.name).join(', ')} gather 2 vials`);
     if (healed.length) notes.push(`${healed.map((p) => p.name).join(', ')} clear Wounded`);
     return notes;

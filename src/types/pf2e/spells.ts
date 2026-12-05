@@ -183,6 +183,8 @@ export interface DailyResources {
   monsterHunterDailyGrants?: string[];
   /** Unconsumed bonuses, keyed by stable individual creature identity. */
   monsterHunterPending?: {creatureKey:string;attack:boolean;defense:boolean}[];
+  /** A non-Psychic focus spell was cast since the last Refocus. */
+  psychicNonClassFocusSpent?: boolean;
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */

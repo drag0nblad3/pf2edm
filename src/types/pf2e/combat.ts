@@ -92,6 +92,13 @@ export type ConditionName =
   | 'Monster Warden'
   | 'Gravity Weapon'
   | 'Magic Hide'
+  | 'Thermal Stasis'
+  | 'Daze Weakness'
+  | 'Calculate Threats'
+  | 'Fade Into Daydreams'
+  | 'Recall the Teachings'
+  | 'Restore the Mind'
+  | 'Restore the Mind Immunity'
   | 'Reinforced'
   | 'Enlarged'
   | 'Shrunken'
@@ -404,6 +411,10 @@ export interface Combatant {
   focusPointsMax?: number;
   focusPointsCurrent?: number;
   focusSpells?: SpellEntry[];
+  /** Encounter-local Unleash Psyche opportunity and recovery clocks. */
+  psychicPsyche?: import('../../lib/rules/integration/psychicPsyche').PsychicPsycheState;
+  /** Psi Burst frequency is once per encounter round, not per action. */
+  psychicPsiBurstRound?:number;
   daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];

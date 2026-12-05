@@ -1,3 +1,4 @@
+import {recallsTeachings} from './psychicActions';
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
 import {ancestryLuckOptions,selectAncestryLuckRoll,spendAncestryDailyUse,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
 import { cannotAct, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
@@ -95,11 +96,11 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
 
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
-      (c) => (c.preparedAidForId === helped.id||overtureForSkill(c,helped.id,skill)) && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
+      (c) => (c.preparedAidForId === helped.id||overtureForSkill(c,helped.id,skill)||recallsTeachings(c,helped)) && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
     );
     if (!aider) return { value: 0 };
     const overture=overtureForSkill(aider,helped.id,skill);
-    const aidSkill=overture?'performance':skill;
+    const aidSkill=overture?'performance':recallsTeachings(aider,helped)?'occultism':skill;
     const cooperation = [{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
     const mod = aidSkill
       ? resolveCombatSkillCheck(aider,aidSkill,cooperation,'aid').total

@@ -1,3 +1,4 @@
+import {closePsychicWindow} from './psychicPsyche';
 import type { Combatant } from '../../../types/pf2e';
 import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
 
@@ -33,6 +34,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
    if(debit.cost>0&&(c.lastRaiseShieldAction||c.combatAssessmentOffer))next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
    if(debit.cost>0&&c.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
    if(debit.cost>0&&c.witchPuppetWindow)next={...next,witchPuppetWindow:false};
+   if(debit.cost>0)next=closePsychicWindow(next);
     if(debit.cost>0&&c.quickTemperAvailable)next={...next,quickTemperAvailable:false};
    // Grab/Knockdown require the immediately preceding successful Strike.
    // A new action invalidates it before that action's outcome is known.

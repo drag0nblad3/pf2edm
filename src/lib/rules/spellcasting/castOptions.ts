@@ -1,5 +1,6 @@
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
+import { ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
@@ -40,6 +41,7 @@ export interface CastOption {
   /** Drain Bonded Item and cast the previously expended preparation together. */
   bondedRecall?: true;
   isSignature?: boolean;
+  psiAmp?: boolean;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
   usable: boolean;
@@ -79,16 +81,22 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       const k = normalizeRulesName(sp.name);
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);
+      const psi=ownsPsiCantrip(pc,sc,sp);
+      const refreshed=refreshCantrip(sp,pc.level);
       out.push({
         key: `c${ci}-${sp.id}`,
         kind: 'cantrip',
         casterIndex: ci,
-        spell: refreshCantrip(sp, pc.level),
+        spell: psi?psiBaseSpell(refreshed,pc.level):refreshed,
         ranks: [],
         defaultRank: null,
         remaining: Infinity,
         usable: true,
       });
+      if(psi){
+        const fp=pc.focusPointsCurrent??0;
+        out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
+      }
     }
 
     if (sc.castingType === 'innate') {

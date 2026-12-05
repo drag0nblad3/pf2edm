@@ -148,7 +148,7 @@ export function getTargetVisibilityState(
       reason: `Target is in Darkness (${vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
-  if ((!revealed&&hasCondition(target, 'Concealed'))||rangedAttack&&elementalRageConceals(target)) {
+  if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||rangedAttack&&elementalRageConceals(target)) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   if (hasCondition(attacker, 'Dazzled')) {

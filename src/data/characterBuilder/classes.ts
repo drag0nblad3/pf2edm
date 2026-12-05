@@ -3,6 +3,30 @@ import type { ClassOption } from './types';
 import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
 import { SORCERER_BLOODLINES } from '../../lib/rules/spellcasting/sorcererAcquisition';
 
+// Dark Archive Remastered: classes:Inq4gH3P5PYjSQbD. Psi execution is manual until native amp/passive rules are bound.
+export const PSYCHIC_MINDS = {
+  'The Distant Grasp': { psi: ['Telekinetic Hand', 'Telekinetic Projectile', 'Telekinetic Rend'], ranked: ['Kinetic Ram', 'Telekinetic Maneuver'] },
+  'The Infinite Eye': { psi: ['Detect Magic', 'Guidance', 'Glimpse Weakness'], ranked: ['Sure Strike', 'Augury'] },
+  'The Oscillating Wave': { psi: ['Frostbite', 'Ignition', 'Thermal Stasis'], ranked: ['Breathe Fire', 'Blazing Bolt'] },
+  'The Silent Whisper': { psi: ['Daze', 'Message', 'Forbidden Thought'], ranked: ['Mindlink', 'Stupefy'] },
+  'The Tangible Dream': { psi: ['Figment', 'Shield', 'Imaginary Weapon'], ranked: ['Dizzying Colors', 'Invisibility'] },
+  'The Unbound Step': { psi: ['Phase Bolt', 'Warp Step', 'Distortion Lens'], ranked: ['Thoughtful Gift', 'Enlarge'] },
+} as const;
+export const PSYCHIC_SUBCONSCIOUS = {
+  'Gathered Lore': { ability: 'int', action: 'Recall the Teachings' },
+  'Precise Discipline': { ability: 'int', action: 'Calculate Threats' },
+  'Emotional Acceptance': { ability: 'cha', action: 'Restore the Mind' },
+  'Wandering Reverie': { ability: 'cha', action: 'Fade Into Daydreams' },
+} as const;
+export type PsychicSubconscious = keyof typeof PSYCHIC_SUBCONSCIOUS;
+export function psychicSubconscious(name: string | undefined, ability: string): PsychicSubconscious {
+  return name && Object.hasOwn(PSYCHIC_SUBCONSCIOUS,name) ? name as PsychicSubconscious :
+    ability === 'cha' ? 'Emotional Acceptance' : 'Gathered Lore';
+}
+export function psychicMind(name: string) {
+  return Object.hasOwn(PSYCHIC_MINDS, name) ? PSYCHIC_MINDS[name as keyof typeof PSYCHIC_MINDS] : undefined;
+}
+
 export const BUILDER_CLASSES: ClassOption[] = [
   {
     name: 'Fighter',
@@ -361,6 +385,27 @@ export const BUILDER_CLASSES: ClassOption[] = [
     defaultCompanionKind: 'familiar',
     portraitColor: '#786BA8',
     roleSummary: 'Patron-bound prepared caster accompanied by a magical Familiar minion.',
+  },
+  {
+    name: 'Psychic',
+    hpPerLevel: 6,
+    keyAbilities: ['int', 'cha'],
+    subclasses: Object.keys(PSYCHIC_MINDS),
+    perceptionRank: 2,
+    saves: { fortitude: 2, reflex: 2, will: 4 },
+    weaponProfLvl1: 2,
+    armorProfLvl1: 2,
+    baseTrainedSkills: 3,
+    autoSkills: ['occultism'],
+    tradition: 'occult',
+    castingType: 'spontaneous',
+    autoFeats: ['Psychic Spellcasting', 'Spell Repertoire', 'Psi Cantrips and Amps', 'Unleash Psyche', 'Subconscious Mind', 'Conscious Mind'],
+    recommendedFeats: ['Cantrip Expansion', 'Psi Burst', 'Mental Buffer', 'Psychic Rapport', 'Mental Balm', 'Warp Space', 'Ancestral Mind', 'Counter Thought', 'Toughness'],
+    defaultWeaponId: 'staff',
+    defaultArmorId: 'explorers_clothing',
+    defaultShieldId: 'none',
+    portraitColor: '#9974C0',
+    roleSummary: 'Occult spontaneous caster with two Focus Points for psi amps. Psychic-specific effects currently require manual adjudication.',
   },
   {
     name: 'Kineticist',
