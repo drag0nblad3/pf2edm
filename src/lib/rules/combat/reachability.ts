@@ -73,7 +73,7 @@ export function computeReachableCells(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   allCombatants: Combatant[],
-  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' = 'stride',
+  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'sneak' = 'stride',
   customSpeedFt?: number,
   horizontalFlightOnly=false
 ): Map<string, ReachableCell> {
@@ -94,11 +94,11 @@ export function computeReachableCells(
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
-  const rugged = !isFlying && !blind && (mode==='step'||mode==='stride') && occupiedSquareKeys(actor).length===1 && hasReviewedRuggedTravel(actor);
+  const rugged = !isFlying && !blind && (mode==='step'||mode==='stride'||mode==='sneak') && occupiedSquareKeys(actor).length===1 && hasReviewedRuggedTravel(actor);
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
       ? 5
-      : mode === 'climb'
+      : mode === 'climb' || mode === 'sneak'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
 

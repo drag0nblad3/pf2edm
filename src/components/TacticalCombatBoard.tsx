@@ -6,13 +6,15 @@ import {combatActionRestrictions} from '../lib/rules/integration/combatCondition
 import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, flingMagicRequest, chooseDiverseLore, DRINK_CHALICE, drinkChaliceRequest, chaliceCanDrain } from '../lib/rules/integration/thaumaturgeActions';
 import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
-import {maneuverDefenseDC} from '../lib/rules/combat/statistics';
+import {maneuverDefenseDC,strikeLethality,nativeNonlethal} from '../lib/rules/combat/statistics';
 import {ancestryFallingDamage,heritageForcedMovementDistance} from '../lib/ancestryHeritageRules';
 import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
 import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,witchConditionValue,planFreeWitchHex,phaseFamiliarCandidate,planPhaseFamiliar,planRetch} from '../lib/rules/integration/witchHexEffects';
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
+import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
+import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
@@ -218,7 +220,7 @@ import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../
 import {canPsiBurst,planPsiBurst,type PsiBurstMode} from '../lib/rules/integration/psychicFeats';
 import {ownedPsycheAction,canUsePsycheAction,planPsycheAction,restoreMindEligible,type PsycheAction} from '../lib/rules/integration/psychicActions';
 import {canUnleashPsyche,unleashPsyche,recordPsychicCast,psycheDamageBonus} from '../lib/rules/integration/psychicPsyche';
-import { basicDamage, vitalSpellMode,vitalSpellDice,panicTheDeadConditions,rollSpellDamagePackets,scaleSpellAttackPackets,addSorcerousPotency,sorcerousPotency } from '../lib/spellEffects';
+import { basicDamage, vitalSpellMode,vitalSpellDice,panicTheDeadConditions,rollSpellDamagePackets,scaleSpellAttackPackets,addSpellStatusDamage,sorcerousPotency } from '../lib/spellEffects';
 import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
@@ -362,6 +364,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [scoundrelStepDraft,setScoundrelStepDraft]=useState<{actorId:string;round:number;x:number;y:number}|null>(null);
   const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string;assuranceSkill?:SkillKey}|null>(null);
   const [moveMode, setMoveModeRaw] = useState<BoardMoveMode>('none');
+  /** Player's lethality choice for Strikes; a weapon used against its own nonlethal trait takes -2. */
+  const [nonlethalStrikes, setNonlethalStrikes] = useState(false);
   const [moveAssurance,setMoveAssurance]=useState<{actorId:string;mode:'climb'|'tumble'|'quick_jump'}|null>(null);
   const setMoveMode=useCallback((mode:BoardMoveMode)=>{setMoveAssurance(null);setMoveModeRaw(mode);},[]);
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
@@ -1212,12 +1216,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       historyAttemptId?:string;
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
+      /** Explicit lethality choice; differs from the weapon's own at -2 (Player Core). */
+      nonlethal?: boolean;
     }
   ): boolean => {
     if(resolverPending||pilotBusyRef.current)return false;
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
-    const basic=options?.basicStrike??!options;
+    const lethalityOnly=!!options&&Object.keys(options).every(k=>k==='nonlethal');
+    const basic=options?.basicStrike??(!options||lethalityOnly);
     const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
     if(!legality.allowed){
       if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
@@ -1334,7 +1341,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const aidRes=resolvePreparedAid(attacker);
     const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
-      ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,
+      ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options?.nonlethal,
       ...(useInt?{attackAttributeOverride:'int' as const}:{}),
       extraModifiers:[{source:'Prepared Aid',type:'circumstance',value:aidRes.value},{source:'Activity attack modifier',type:'untyped',value:options?.attackBonusMod??0}],
     });
@@ -1571,7 +1578,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             creatureDistanceFt(c,target) === 5 &&
             withinCreatureReach(attacker,c,reach) &&
             c.side !== attacker.side &&
-            getEffectiveAC(c, attacker, combatants, tileMap).ac < total
+            getEffectiveAC(c, attacker, combatants, tileMap, { ranged: false }).ac < total
         );
         if (second) {
           applyDamageToCombatant(second.id, diceRolled, weapon.damageType, false, `${weapon.name} (axe)`);
@@ -1584,7 +1591,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
-    const nonlethal=weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&!extraPackets.length&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
+    const nonlethal=strikeLethality(weapon,options?.nonlethal).nonlethal&&!extraPackets.length&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
+    if(options?.nonlethal&&!nonlethal)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Mixed or added damage cannot be made nonlethal here; this hit deals lethal damage.'});
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
 
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
@@ -1745,7 +1753,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    executeBoardMovement({ activeCombatant, moveMode, assuranceChoice:moveAssurance, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }, x, y);
+    executeBoardMovement({ activeCombatant, moveMode, assuranceChoice:moveAssurance, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes, stealthShelterFrom }, x, y);
   };
 
   /**
@@ -2242,7 +2250,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const allocations=rollAllocatedProjectiles(projectileRule,projectileAllocations.allocations,f=>rollFormula(f).total);
       focusActionAndReturn([activeCombatant,...allocations.map(a=>a.target)],900);
       for(const {target,count,packet:rawPacket} of allocations){
-        const packet=addSorcerousPotency([rawPacket],damagePotency)[0];
+        const packet=addSpellStatusDamage([rawPacket],damagePotency,activeCombatant,spell.rank)[0];
         const immunity=spellEffectImmunity(target,spell);
         if(immunity.length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
         const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
@@ -2417,7 +2425,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }else if(spell.targetType==='multiEnemy'){
       const others=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==primaryTarget?.id&&
         validateSpellPoint(activeCombatant,c,effectiveRange,encounter,tileMap).ok);
-      targets=selectedTargets??[...targets,...others].slice(0,2);
+      targets=selectedTargets??[...targets,...others].slice(0,spellTargetCount(spell)?.max??2);
     }
 
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, originTile], 950);
@@ -2539,7 +2547,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const {total:atkMod,rollTotal:total,degree:deg,rawDegree,mapPenalty:spellMap}=attackOf(nat);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, rawDegree, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
-        const packets=scaleSpellAttackPackets(addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency),deg);
+        const packets=scaleSpellAttackPackets(addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency,activeCombatant,spell.rank),deg);
         const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
         const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
         const mainSpellType = resolveMainDamageType(spell.damageType ?? 'force', packets);
@@ -2653,7 +2661,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const spellPackets=addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency);
+    const spellPackets=addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency,activeCombatant,spell.rank);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
       if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){spawnImmunityOverlay(foe);spawnFloat(foe.x,foe.y,'IMMUNE','miss');summaryParts.push(foe.name+': temporarily immune');continue;}
@@ -2777,7 +2785,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler
    */
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget });
+  /** Cover and concealment a creature's position gives it against one observer,
+   * ignoring its current Hidden/Undetected state. */
+  const stealthShelterFrom=(actor:Combatant,observer:Combatant):StealthShelter=>{
+    const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
+    return {cover:getEffectiveAC(seen,observer,combatants,tileMap,{ranged:true}).coverBonus,
+      concealed:getTargetVisibilityState(observer,seen,encounter,tileMap,lightSources,darknessZones).state!=='observed'};
+  };
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
+    stealthShelterFrom });
 
   /**
    * PF2e Remastered Tactical Maneuvers & Skill Actions:
@@ -2798,6 +2814,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
     if(overextend&&(kind!=='feint'||!ownsOverextendingFeint(activeCombatant)))return;
+    // Player Core: Feint (Deception) and Disarm (Athletics) are trained-only actions.
+    if(!tacticalSkillTrainingAllows(activeCombatant,kind)){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:kind.charAt(0).toUpperCase()+kind.slice(1),
+        detail:`You must be trained in ${kind==='feint'?'Deception':'Athletics'} to ${kind==='feint'?'Feint':'Disarm'}.`});
+      return;
+    }
 
     // Restrained PCs may only attempt Escape!
     if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
@@ -4371,7 +4393,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump';
+    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump' | 'sneak';
     label: string;
     shortDesc: string;
     rules: string;
@@ -4387,6 +4409,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       label: 'Step',
       shortDesc: '5 ft Safe',
       rules: 'Carefully move 5 feet into an open square without triggering reactions such as Reactive Strike. Cannot Step into difficult terrain.',
+    },
+    {
+      mode: 'sneak',
+      label: 'Sneak',
+      shortDesc: `${Math.max(5, Math.floor((activeCombatant?.speedFt ?? 25) / 10) * 5)} ft · Stealth`,
+      rules: 'Stride up to half your Speed. Against each creature you were hidden from or undetected by, the GM rolls Stealth in secret: with cover or concealment at the end, success keeps you undetected, failure leaves you hidden; otherwise you become observed. Any other move except Step reveals you.',
     },
     {
       mode: 'crawl',
@@ -5683,8 +5711,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             </div>}
                             {isThaumaturge(activeCombatant)&&activeCombatant.thaumaturgeImplement&&activeCombatant.thaumaturgeImplement!=='weapon'&&<button type="button" className="w-full text-xs border rounded px-2 py-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!implementHeld(activeCombatant)&&availableHands(activeCombatant)<1} onClick={()=>dispatchEquipment(activeCombatant,implementHeld(activeCombatant)?'basic:stow':'basic:draw',{kind:'implement'})}>{implementHeld(activeCombatant)?'Stow':'Draw'} {activeCombatant.thaumaturgeImplement} implement (1◆)</button>}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
+                            <label className="flex items-center gap-2 text-xs text-[#9CA3AF]"><input type="checkbox" checked={nonlethalStrikes} onChange={e=>setNonlethalStrikes(e.target.checked)}/>Nonlethal attacks (−2 with a weapon that lacks the nonlethal trait)</label>
                             {activeCombatant.weapons.filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
-                              const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round)});
+                              const lethality = nonlethalStrikes!==nativeNonlethal(w)?{nonlethal:nonlethalStrikes}:undefined;
+                              const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round),nonlethal:lethality?.nonlethal});
                               const needsReload = w.reload > 0 && w.loaded === false;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
@@ -5698,7 +5728,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     type="button"
                                     {...wLp}
                                     disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||!ready||!!stanceStrikeProblem(activeCombatant,w)}
-                                    onClick={() => selectedTarget && executeStrike(activeCombatant, selectedTarget, w)}
+                                    onClick={() => selectedTarget && executeStrike(activeCombatant, selectedTarget, w, lethality)}
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >
                                     <div className="min-w-0">

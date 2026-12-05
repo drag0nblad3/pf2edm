@@ -19,6 +19,13 @@ export function matchesAncestryFeat(traits:readonly string[], ancestry:string, h
   return traits.some(t=>access.has(ancestryIdentity(t)));
 }
 
+/** "Adopted Ancestry (Elf)" or "Adopted Ancestry: Elf" -> "elf". */
+export function adoptedAncestryChoice(name:string):string|undefined{
+  const m=/^adopted ancestry\s*(?:\(([^)]+)\)|:\s*(.+))$/i.exec(name.trim());
+  const choice=(m?.[1]??m?.[2])?.trim();
+  return choice?ancestryIdentity(choice):undefined;
+}
+
 export interface AncestryFeatSlot { level:number; label:string; paragon?:boolean }
 export interface AncestryFeatSelection {
   ancestryName:string; heritageName:string; level:number; selectedFeats:readonly string[];
@@ -37,14 +44,19 @@ export function auditAncestryFeatSlots(d:AncestryFeatSelection,paragon=false){
   const unmatched:string[]=[];
   const seen=new Set<string>();
   let lineage=false;
+  let adopted:string|undefined;
   for(const [index,name] of d.selectedFeats.entries()){
+    // Adopted Ancestry (Player Core general feat): ancestry feats of the chosen
+    // ancestry are available from the next pick on. Physiology limits stay GM-judged.
+    const adoption=adoptedAncestryChoice(name);
+    if(adoption&&adoption!==ancestryIdentity(d.ancestryName)){adopted ??= adoption;continue;}
     const feat=lookupCompendiumFeat(name);
     if(feat?.c!=='ancestry')continue;
     const nameKey=normalizeRulesName(feat.n);
     const slot=slots[assigned.size];
     const isLineage=feat.t.includes('lineage');
     const firstOnly=isLineage||(feat.t.includes('orc')&&['tusks','tusks (orc)'].includes(nameKey))||/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
-    if(!slot||feat.l>slot.level||!matchesAncestryFeat(feat.t,d.ancestryName,d.heritageName)||seen.has(nameKey)||
+    if(!slot||feat.l>slot.level||!(matchesAncestryFeat(feat.t,d.ancestryName,d.heritageName)||adopted!==undefined&&!isLineage&&matchesAncestryFeat(feat.t,adopted,adopted))||seen.has(nameKey)||
        (firstOnly&&slot.level!==1)||(isLineage&&lineage)||(slot.paragon&&(feat.l!==1||isLineage))||
        (ancestryIdentity(d.heritageName)==='jinxed halfling'&&nameKey==='halfling luck')){
       unmatched.push(name);continue;

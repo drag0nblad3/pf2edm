@@ -165,11 +165,12 @@ const left:Combatant={...monk3.actor,id:'left',side:'enemy',x:4,y:1,zFt:0,condit
 const right:Combatant={...left,id:'right',x:6,level:4};
 const field=[defender,left,right];
 assert.equal(isFlankedBy(defender,left,field),true);
-assert.equal(isOffGuardAgainst(defender,left,field).offGuard,false);
-assert.equal(isOffGuardAgainst(defender,right,field).offGuard,true);
-assert.equal(isOffGuardAgainst({...defender,level:2},left,field).offGuard,true);
-assert.equal(getEffectiveAC(defender,left,field,speedTiles).isOffGuard,false);
-assert.equal(getEffectiveAC(defender,right,field,speedTiles).isOffGuard,true);
+assert.equal(isOffGuardAgainst(defender,left,field,true).offGuard,false);
+assert.equal(isOffGuardAgainst(defender,right,field,true).offGuard,true);
+assert.equal(isOffGuardAgainst({...defender,level:2},left,field,true).offGuard,true);
+assert.equal(getEffectiveAC(defender,left,field,speedTiles,{ranged:false}).isOffGuard,false);
+assert.equal(getEffectiveAC(defender,right,field,speedTiles,{ranged:false}).isOffGuard,true);
+assert.equal(getEffectiveAC(defender,right,field,speedTiles,{ranged:true}).isOffGuard,false,'flanking makes a creature off-guard only to melee attacks');
 for(const name of ['Hidden','Undetected'] as const){
  const hidden:Combatant={...left,x:3,conditions:[{name,vsId:defender.id}]};
  assert.equal(isOffGuardAgainst(defender,hidden,[defender,hidden]).offGuard,false);
