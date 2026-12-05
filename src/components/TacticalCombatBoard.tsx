@@ -1071,6 +1071,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     options?: {
       actionCost?: number;
       extraDice?: number;
+      furiousFinish?:boolean;
       mapOverride?: number;
       mapIncrement?: number;
       bonusPrecisionDice?: number;

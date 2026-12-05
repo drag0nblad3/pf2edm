@@ -133,6 +133,10 @@ export function classifyImportedFeat(
   const cached = cache.feats[norm];
 
   // Explicit live executor takes priority over older generated cache metadata.
+  if (norm==='furious finish'&&category==='Class') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Strike with a circumstance damage bonus equal to remaining Rage rounds, then end Rage and become Fatigued.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'furious_finish',ruleStatus:'automated'};
+  }
   if (norm==='moment of clarity'&&category==='Class') {
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'While raging, permit concentrate actions until the end of this turn.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'moment_of_clarity',ruleStatus:'automated'};

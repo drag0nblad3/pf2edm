@@ -48,6 +48,7 @@ export interface ImportedFeat {
     | 'intimidating_strike'
     | 'rage'
     | 'moment_of_clarity'
+    | 'furious_finish'
     | 'hunt_prey'
     | 'hunted_shot'
     | 'flurry_of_blows'
