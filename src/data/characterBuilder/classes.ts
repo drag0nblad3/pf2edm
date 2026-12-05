@@ -181,7 +181,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     tradition: 'primal',
     castingType: 'prepared',
     autoFeats: ['Shield Block'],
-    recommendedFeats: ['Animal Companion', 'Mature Animal Companion', 'Reach Spell', 'Battle Medicine', 'Familiar'],
+    recommendedFeats: ['Reach Spell', 'Widen Spell', 'Poison Resistance', 'Order Explorer', 'Enhanced Familiar', 'Call of the Wild', 'Verdant Weapon', 'Animal Empathy', 'Plant Empathy', 'Battle Medicine'],
     defaultWeaponId: 'staff',
     defaultArmorId: 'hide',
     defaultShieldId: 'wooden_shield',

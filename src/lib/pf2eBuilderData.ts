@@ -21,7 +21,7 @@ import { ragingIntimidationGrantsGlare } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder } from './classFeatSlots';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
@@ -72,6 +72,9 @@ export interface CharacterBuilderDraft {
   fighterWeaponGroup?: WeaponGroup;
   /** Voice of Nature grants one of these feats, outside class feat slots. */
   druidVoiceOfNature?: 'Animal Empathy' | 'Plant Empathy';
+  druidExploredOrder?: string;
+  /** Name of a second companion when Animal and Leaf orders are combined. */
+  druidSecondCompanionName?: string;
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
@@ -273,6 +276,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
+  const exploration=druidExploration(draft,slotAudit);
+  if(exploration) addFeat(exploration.order.feat,'Feature',2,'Order Explorer grant');
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
   for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
@@ -285,6 +290,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if(kind==='general'&&!assigned)continue;
+    if(order&&lvl<=3&&kind==='class'){
+      const key=canonicalFeatName(name);
+      // Fixed order grants cannot be purchased independently of membership.
+      if(Object.values(DRUID_ORDERS).some(o=>canonicalFeatName(o.feat)===key))continue;
+      if(!assigned||key==='order explorer'&&exploration?.index!==index)continue;
+      if(key==='enhanced familiar'&&order.companion!=='familiar')continue;
+    }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
@@ -484,12 +496,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     focusSpells.push(spell);
   }
 
+  // Untamed Form itself grants an order spell, unlike the other order feats.
+  if(exploration?.order.feat==='Untamed Form') focusSpells.push(resolveSpellEntry('Untamed Form',1,'focus',lvl,true));
+
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
   // The initial order grants a companion even when the generic optional toggle is off.
   // Do not turn an order grant into a different creature via stale draft fields.
-  const companionKind=order?.companion ?? draft.companionKind;
-  const attachCompanion=order && lvl<=3 ? Boolean(order.companion) : draft.attachCompanion || Boolean(order?.companion);
+  const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
+  const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
   if (attachCompanion) {
     if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
@@ -497,7 +512,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       if(eidolon) companions.push(eidolon);
     } else if (companionKind === 'familiar') {
       const familiar=createFamiliar(lvl, ac, draft.companionName || 'Pip');
-      companions.push(order?.companion==='familiar'?{...familiar,subtype:'Leshy'}:familiar);
+      companions.push(order?.companion==='familiar'||exploration?.order.companion==='familiar'?{...familiar,subtype:'Leshy'}:familiar);
     } else {
       companions.push(
         createAnimalCompanion(draft.companionSubtype, lvl, {
@@ -507,6 +522,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
         })
       );
     }
+  }
+
+  if(order?.companion&&exploration?.order.companion&&order.companion!==exploration.order.companion){
+    const name=draft.druidSecondCompanionName?.trim();
+    if(exploration.order.companion==='familiar') companions.push({...createFamiliar(lvl,ac,name||'Leshy'),subtype:'Leshy'});
+    else companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{name:name||'Companion',isMature:false,isMount:draft.companionMount}));
   }
 
   const consumables: ConsumableItem[] = [
@@ -548,6 +569,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const specials: string[] = [
     ...(draft.subclassName ? [draft.subclassName] : []),
+    ...(exploration?[exploration.orderName]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
