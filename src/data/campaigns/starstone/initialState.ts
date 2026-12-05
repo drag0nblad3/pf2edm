@@ -9,6 +9,8 @@ import { INITIAL_SESSION_FOUR } from './sessionFour';
 import { INITIAL_SESSION_FIVE } from './sessionFive';
 import { INITIAL_SESSION_SIX } from './sessionSix';
 import { INITIAL_SESSION_SEVEN } from './sessionSeven';
+import { INITIAL_SESSION_EIGHT } from './sessionEight';
+import { INITIAL_SESSION_NINE } from './sessionNine';
 import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
 import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
 import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
@@ -129,6 +131,26 @@ export function createInitialCampaignState(): CampaignState {
         portraitUrl: NPC_GENERATED_PORTRAITS.shipwreckCartographer,
         recognizedCharacters: {},
       },
+      {
+        id: 'npc-stella-fane',
+        name: 'Venture-Captain Stella Fane',
+        role: 'Pathfinder Society Alkenstar Liaison',
+        faction: 'Pathfinder Society',
+        attitude: 'Friendly',
+        summary: 'Sharp-eyed black-powder strategist coordinating Pathfinder operations inside Alkenstar and the Mana Wastes.',
+        portraitUrl: NPC_GENERATED_PORTRAITS.stellaFane,
+        recognizedCharacters: {},
+      },
+      {
+        id: 'npc-dwarven-artificer',
+        name: 'Master Artificer Bruga Flintgear',
+        role: 'Alkenstar Black-Powder & Optics Guildmaster',
+        faction: 'Alkenstar Guilds',
+        attitude: 'Indifferent',
+        summary: 'Gruff dwarven forge-master protecting honest Alkenstar workshops and prototyping harmonic dampeners.',
+        portraitUrl: NPC_GENERATED_PORTRAITS.dwarvenArtificer,
+        recognizedCharacters: {},
+      },
     ],
     roster,
     activePartyIds: roster.slice(0, 4).map((c) => c.id),
@@ -140,6 +162,8 @@ export function createInitialCampaignState(): CampaignState {
       INITIAL_SESSION_FIVE,
       INITIAL_SESSION_SIX,
       INITIAL_SESSION_SEVEN,
+      INITIAL_SESSION_EIGHT,
+      INITIAL_SESSION_NINE,
     ],
     completedSessions: [],
     activeSessionId: null,

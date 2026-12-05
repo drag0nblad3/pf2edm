@@ -6,6 +6,8 @@ import { INITIAL_SESSION_FOUR as s4 } from '../src/data/campaigns/starstone/sess
 import { INITIAL_SESSION_FIVE as s5 } from '../src/data/campaigns/starstone/sessionFive';
 import { INITIAL_SESSION_SIX as s6 } from '../src/data/campaigns/starstone/sessionSix';
 import { INITIAL_SESSION_SEVEN as s7 } from '../src/data/campaigns/starstone/sessionSeven';
+import { INITIAL_SESSION_EIGHT as s8 } from '../src/data/campaigns/starstone/sessionEight';
+import { INITIAL_SESSION_NINE as s9 } from '../src/data/campaigns/starstone/sessionNine';
 import { STANDALONE_ENCOUNTERS } from '../src/data/campaigns/starstone/standaloneEncounters';
 import { createStarterRoster } from '../src/lib/pathbuilderParser';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
@@ -13,9 +15,9 @@ import { buildTileMap, canShareFootprint, footprintFits, footprintWidth, creatur
 import { enemyCreatureSize, lookupCreature } from '../src/lib/bestiary';
 import type { CombatEncounterData } from '../src/types/pf2e';
 const encounters=new Map<string,CombatEncounterData>();
-for(const session of [s1,s2,s3,s4,s5,s6,s7])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
+for(const session of [s1,s2,s3,s4,s5,s6,s7,s8,s9])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
 for(const encounter of STANDALONE_ENCOUNTERS)encounters.set(encounter.id,encounter);
-assert.ok(encounters.size>=27);
+assert.ok(encounters.size>=37);
 
  // Act I type diversity: preserve slot identities, levels, rewards and conditional spawns.
 const diversitySlots = [

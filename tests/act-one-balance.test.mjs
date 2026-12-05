@@ -5,6 +5,7 @@ const files = ['sessionOne','sessionTwo','sessionThree','sessionFour'];
 import { readSessionSource } from './starstone-session-source.mjs';
 const creatures = new Map(JSON.parse(readFileSync(new URL('../src/data/compendium/creatures.json',import.meta.url),'utf8')).map(c=>[c.id,c]));
 const costs = new Map([[-4,10],[-3,15],[-2,20],[-1,30],[0,40],[1,60],[2,80],[3,120],[4,160]]);
+const actOneSoloEncounters = [];
 for (const [index, file] of files.entries()) {
   const source = readSessionSource(file);
   const level = [2,2,3,4][index];
@@ -25,6 +26,7 @@ for (const [index, file] of files.entries()) {
       assert.equal(xp, levels.reduce((total,l)=>total+costs.get(l-level),0), encName);
       if (levels.length === 1) {
         assert.ok(xp <= 120 && severity !== 'Extreme', `${file}:${encName} solo boss must not exceed Severe (120 XP), got ${severity} (${xp} XP)`);
+        actOneSoloEncounters.push(`${file}:${encName}`);
       }
       if (encName !== 'SPARRING_YARD') {
         campaignBattleSizes.add(levels.length);
@@ -34,7 +36,6 @@ for (const [index, file] of files.entries()) {
       }
     }
     assert.ok(campaignBattleSizes.size >= 3, `${file} must have >= 3 distinct battle sizes (got ${[...campaignBattleSizes].join(',')})`);
-    assert.ok(campaignBattleSizes.has(1), `${file} should feature a solo mini-boss encounter (sizes: ${[...campaignBattleSizes].join(',')})`);
   });
   test(file+' alternate routes are reachable and backed by a success flag', () => {
     const routes = JSON.parse(source.match(/alternateRoutes: (\[.*\]),/)[1]);
@@ -50,6 +51,13 @@ for (const [index, file] of files.entries()) {
     assert.match(source,/restAvailability:\s*'short_only'/);
   });
 }
+
+test('Act I solo encounter pacing stays selective (1-2 solo fights across Sessions 1-4)', () => {
+  assert.ok(
+    actOneSoloEncounters.length >= 1 && actOneSoloEncounters.length <= 2,
+    `Act I should have 1-2 solo encounters across S1-S4, got ${actOneSoloEncounters.length}: ${actOneSoloEncounters.join(', ')}`,
+  );
+});
 
 test('Act I finale has a pre-climax Long Rest camp leading into a multi-foe Extreme (160 XP) encounter', () => {
   const s4 = readSessionSource('sessionFour');

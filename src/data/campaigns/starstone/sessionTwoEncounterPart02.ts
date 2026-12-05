@@ -258,6 +258,7 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 17,
       spawnY: 22,
       spawnElevationFt: -2.5,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.archivistVaelen,
       tokenColor: '#22C55E',
     },
     {
@@ -326,6 +327,7 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 15,
       spawnY: 20,
       spawnElevationFt: 0,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.veiledAdept,
       tokenColor: '#6D28D9',
     },
 

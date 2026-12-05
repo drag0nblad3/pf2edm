@@ -37,6 +37,7 @@ import {recallsTeachings} from './psychicActions';
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
 import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
 import { reconcileReachBoundConditions } from '../combat/conditionState';
+import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 
 export const STRIKE='basic:strike';
 export const EXACTING_STRIKE='feat:exacting-strike';
@@ -152,7 +153,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
  if(state.some(c=>(c.preparedAidForId===a.id||recallsTeachings(c,a))&&canOfferReaction(c)))return ['Aid window not migrated'];
  if(phaseFamiliarCandidate(state,t.id))return ['Phase Familiar reaction window not migrated'];
- if(t.side==='pc'&&canOfferReaction(t)&&(hasCondition(t,'Magic Shield')||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')))))return ['Defensive reaction window not migrated'];
+ if(t.side==='pc'&&canOfferReaction(t)&&(hasCondition(t,'Magic Shield')||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')||ownsAncestryFeat(t,'kobold','Cringe')))))return ['Defensive reaction window not migrated'];
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive))return ['Companion support effects not migrated'];
  return [];
@@ -177,6 +178,18 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor||actor.orcFerocityChoice===true)throw Error('Invalid Ferocity choice');
    return state.map(c=>c.id===actor.id?{...c,orcFerocityChoice:true}:c);
+ }
+ if(change.type==='strike.cringe-choice'){
+   const actor=state.find(c=>c.id===change.entityId);
+   const attackerId=typeof d.attackerId==='string'?d.attackerId:undefined;
+   const penalty=Number(d.penalty);
+   if(!actor||!attackerId||!Number.isSafeInteger(penalty)||penalty<1||actor.cringeImmuneByActorId?.includes(attackerId))throw Error('Invalid Cringe choice');
+   return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:penalty,cringeImmuneByActorId:[...(c.cringeImmuneByActorId??[]),attackerId]}:c);
+ }
+ if(change.type==='strike.cringe-clear'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor)throw Error('Missing Cringe actor');
+   return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:undefined}:c);
  }
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);

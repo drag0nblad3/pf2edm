@@ -198,17 +198,27 @@ export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):N
  return (action==='climb'||action==='swim')&&hasActorHeritage(actor,'Orc','Rainfall Orc')?[{source:'heritage:Rainfall Orc',type:'circumstance',value:2}]:[];
 }
 
-/** Pinned Vine Leshy (evXJISqyhl3fHE9u) and Caveclimber Kobold
- * (5A1wMPdzN1OWE4cY): only a successful Athletics check to Climb
- * improves. Other Athletics actions and all other degrees are unchanged. */
-export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combatant,'feats'|'level'>>,action:string,degree:DegreeOfSuccess):DegreeOfSuccess{
- return (action==='climb'||action==='balance')&&degree==='success'&&
-  (action==='climb'&&(hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold'))||ownsSureFeet(actor))?'criticalSuccess':degree;
+/** Pinned Vine Leshy (evXJISqyhl3fHE9u), Caveclimber Kobold (5A1wMPdzN1OWE4cY),
+ * Sure Feet, and Rock Runner (NIUSBGMmdqhkYtmo, stone/earth Balance only).
+ * Other actions and all other degrees are unchanged. */
+export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combatant,'feats'|'level'>>,action:string,degree:DegreeOfSuccess,opts?:{stoneTerrain?:boolean}):DegreeOfSuccess{
+ if(degree!=='success')return degree;
+ if(action==='climb'&&(hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold')||ownsSureFeet(actor)))return 'criticalSuccess';
+ if(action==='balance'&&ownsSureFeet(actor))return 'criticalSuccess';
+ if(action==='balance'&&opts?.stoneTerrain&&actor.side==='pc'&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+   ancestryIdentity(actor.playerAncestry)==='dwarf'&&!!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name.trim().toLowerCase()==='rock runner'&&(actor.level===undefined||f.level<=actor.level)))
+   return 'criticalSuccess';
+ return degree;
 }
 /** Sure Feet (halfling): success to Balance or Climb becomes a critical
  * success, and you aren't off-guard while Balancing or Climbing. */
 export function ownsSureFeet(actor:Partial<Pick<Combatant,'feats'|'level'>>):boolean{
  return !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='sure feet'&&(actor.level===undefined||f.level<=actor.level));
+}
+/** Seer Elf (heritages:jEtVesbqYcWGbBYk): +1 circumstance bonus to Identify Magic and Decipher Writing of a magical nature. */
+export function heritageMagicSkillModifiers(actor:HeritageActor,action?:string):NumericModifier[]{
+ return (action==='identify-magic'||action==='decipher-writing')&&hasActorHeritage(actor,'Elf','Seer Elf')
+  ?[{source:'heritage:Seer Elf',type:'circumstance',value:1}]:[];
 }
 
 /** Whisper Elf: hearing a concealed or hidden target lowers the targeting

@@ -305,7 +305,7 @@ export const nodes: Record<string, SessionNode> = {
           location: 'Diobel · Pier Four Customs Slip',
           category: 'Optional Combat',
           description:
-            'Recover the prism’s transshipment ledger and a +1 Armor Potency Runestone from solo Aspis mastermind Pip—or walk straight through without drawing steel if you hold Lady Varn’s customs seal (Moderate · 80 XP)!',
+            'Recover the prism’s transshipment ledger and a +1 Armor Potency Runestone from Aspis mastermind Pip and his watch-hound—or walk straight through without drawing steel if you hold Lady Varn’s customs seal (Moderate · 80 XP)!',
           targetNodeId: 'node-s5-bonded-customs',
           timeCostSegments: 1,
           optional: true,
