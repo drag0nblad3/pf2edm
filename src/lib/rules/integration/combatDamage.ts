@@ -1,3 +1,4 @@
+import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
 import {dyingAfterDamage} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
@@ -10,7 +11,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -50,7 +51,10 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
   const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&target.hasFerocity&&target.reactionAvailable&&!cannotAct(target)&&getConditionValue(target,'Wounded')<3;
-  const newHp=ferocity?1:wouldDrop;
+  const pcFerocity=extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
+  if(extra?.orcFerocity===true&&!pcFerocity)throw Error('Orc Ferocity no longer eligible');
+  const anyFerocity=ferocity||pcFerocity;
+  const newHp=anyFerocity?1:wouldDrop;
 
   // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
   let newlyDyingPcId: string | null = null;
@@ -59,7 +63,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
     let nextConditions = [...c.conditions];
-    if(ferocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
+    if(anyFerocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
       if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
     }
@@ -106,7 +110,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
       currentHp: newHp,
-      reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
+      reactionAvailable: anyFerocity&&c.id===targetId?false:c.reactionAvailable,
+      ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
+      ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(c.daily,'Orc Ferocity')}:{}),
       actionsRemaining: nextActions,
       conditions: nextConditions,
       defeated,

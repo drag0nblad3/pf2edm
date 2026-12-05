@@ -61,3 +61,16 @@ assert.ok(ancestryAuthorityIssue(scarredActor));
 assert.ok(ancestryAuthorityIssue({...scarredActor,heritageDiehard:undefined},ancestryAuthority));
 assert.ok(ancestryAuthorityIssue({...scarredActor,playerHeritage:'Battle-Ready Orc'},ancestryAuthority));
 console.log('Exact heritage Diehard damage, recovery and ownership boundaries passed.');
+
+import {orcFerocityEligible} from '../src/lib/ancestryReactions';
+const ferocitySheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Orc',heritageName:'Hold-Scarred Orc',selectedFeats:['Orc Ferocity']});
+const ferocious=initializeCombatants([ferocitySheet],{id:'ferocity',title:'Ferocity',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]},[]).find(c=>c.side==='pc')!;
+const atOne={...ferocious,currentHp:1,conditions:[],reactionAvailable:true};
+assert.equal(orcFerocityEligible(atOne,1,false),true);
+assert.equal(orcFerocityEligible({...atOne,tempHp:2},1,false),false);
+assert.equal(orcFerocityEligible({...atOne,conditions:[condition('Wounded',4)]},1,false),false);
+const savedOrc=applyCombatDamage([atOne],{targetId:atOne.id,rawDamage:1,damageType:'fire',extra:{orcFerocity:true}},undefined,()=>1).state[0];
+assert.equal(savedOrc.currentHp,1);assert.equal(savedOrc.reactionAvailable,false);
+assert.equal(getConditionValue(savedOrc,'Wounded'),1);assert.deepEqual(savedOrc.daily?.ancestryUses,['Orc Ferocity']);
+assert.equal(orcFerocityEligible({...savedOrc,reactionAvailable:true},1,false),false);
+assert.equal(getConditionValue(applyCombatDamage([atOne],{targetId:atOne.id,rawDamage:1,damageType:'fire'},undefined,()=>1).state[0],'Dying'),1);
