@@ -445,7 +445,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
 }
 
 /** Pre-alteration native rank baseline for a fresh draft, used by the shadow
- * reviewed-derived path only. buildCharacterSheetFromDraft layers class,
+ * reviewed-derived path only. It follows the native class save progression
+ * (including early Cleric doctrine ranks). buildCharacterSheetFromDraft layers
  * heritage and dedication rank features on top of this baseline; it is not a
  * reconstruction of imported or already modified sheet totals. */
 export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
@@ -461,7 +462,7 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
   const skills={} as Record<SkillKey,ProficiencyRank>;
   for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
   return {perception:rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels),
-    saves:{fortitude:rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels),
+    saves:{fortitude:getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName)?.fortitude??rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels),
       reflex:rankAt(cls.saves.reflex as ProficiencyRank,prog.refBumpLevels),
       will:rankAt(cls.saves.will as ProficiencyRank,prog.willBumpLevels)},skills};
 }
