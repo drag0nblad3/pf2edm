@@ -1,6 +1,8 @@
 import type {Combatant,WeaponAttack,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import {tileKey,getPf2eDistanceFt} from '../combat/gridGeometry';
 import {checkLineAndCover} from '../combat/visibility';
+import {reviewedSedacthyTrident} from './sedacthy';
+import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {isReviewedWispShock} from './wispAbilities';
 import {monsterDamageRevision} from '../imports/monsterDamageDefenses';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -22,6 +24,7 @@ export function mysticStrikeIsMagical(attacker:Partial<Pick<Combatant,'side'|'cl
  * damage riders and magical-light exposure require separate projections. */
 export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean}={}):DamageSourceContext|undefined{
  if(options.mixed||weapon.isRanged)return;
+ if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));

@@ -19,7 +19,7 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 75,
   description:
-    'Beneath ruined Siege Tower Seven outside Absalom’s northern walls, four iron wall sconces and a pulsing Starstone sigil cast pools of flickering amber light across a wide subterranean chamber. Four massive carved pillars throw long wedges of shadow toward the collapsed corner rubble while an Aspis Consortium crew battles to control the awakened Azlanti clockwork guardian.',
+    'Beneath ruined Siege Tower Seven outside Absalom’s northern walls, four iron wall sconces and a pulsing Starstone sigil cast pools of flickering amber light across a wide subterranean chamber. Four massive carved pillars throw long wedges of shadow toward the collapsed corner rubble while an Aspis Consortium crew battles to control the awakened, towering Azlanti clockwork guardian.',
   gridWidth: 26,
   gridHeight: 15,
   ambientLight: 'dim',
@@ -84,6 +84,7 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
     {
       id: 'clockwork-warden',
       name: 'Cairn Clockwork Warden',
+      size: 'Large',
       level: 1,
       traits: ['Construct', 'Clockwork', 'Mindless'],
       vision: 'darkvision',

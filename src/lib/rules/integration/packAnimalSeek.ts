@@ -5,7 +5,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {hasReviewedPackScent} from './packAnimals';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
-import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
+import {getPf2eDistanceFt3D,footprintCells} from '../combat/gridGeometry';
 import {checkLineAndCover,computeSquareLightLevel} from '../combat/visibility';
 import {getEffectiveSkill,resolveRolledPerceptionCheck} from '../combat/statistics';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -32,10 +32,10 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   if(t.side!=='pc'||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()))||!Number.isFinite(t.skills.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
   if(rows.length!==1||rows[0].vsId!==actor.id)continue;
-  const distance=getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,t.x,t.y,t.zFt);
-  if(distance>15||checkLineAndCover(actor.x,actor.y,t.x,t.y,g.tileMap).blocked)continue;
-  const light=computeSquareLightLevel(t.x,t.y,g.encounter,g.tileMap,lights,g.darknessZones);
-  const precise=!hasCondition(actor,'Blinded')&&!checkLineAndCover(actor.x,actor.y,t.x,t.y,g.tileMap,true).blocked&&(light!=='dark'||actor.vision==='darkvision')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark');
+  // Use occupied squares, not the top-left anchor of a Large creature.
+  const paths=footprintCells(actor).flatMap(from=>footprintCells(t).map(to=>({from,to}))).filter(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=15&&!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap).blocked);
+  if(!paths.length)continue;
+  const precise=!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
   const previous=rows[0].name==='Undetected'?'undetected':'hidden';
   if(previous==='hidden'&&!precise)continue;
   out.push({target:t,previous,precise});
