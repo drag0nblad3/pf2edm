@@ -218,6 +218,16 @@ export function resolveSpellEntry(
   if (norm === 'counter performance') {
     return { ...base, actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
   }
+  // These school spells require live weapon selection / sustained aura support.
+  // Do not let generic compendium heuristics invent an attack or an effect.
+  if (norm === 'protective wards' || norm === 'protective ward') {
+    return { ...base, actions: 1, targetType: 'utility', rangeFt: 0, manualOnly: true,
+      ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Sustained protective aura grants allies a +1 status bonus to AC; its radius grows with Sustain.' };
+  }
+  if (norm === 'hand of the apprentice') {
+    return { ...base, actions: 1, targetType: 'utility', rangeFt: 500, manualOnly: true,
+      ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Make a spell attack with a held trained melee weapon; use its Strike damage with your spellcasting ability instead of Strength.' };
+  }
   if (norm === 'force bolt') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };
   }

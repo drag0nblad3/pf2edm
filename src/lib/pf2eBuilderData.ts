@@ -465,8 +465,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     });
   }
 
-  if (cls.defaultFocusSpells?.length) {
-    for (const fs of cls.defaultFocusSpells) {
+  // School selection, not a generic wizard default, grants the initial focus spell.
+  const wizardSchoolSpells: Record<string, string> = {
+    'School of Battle Magic': 'Force Bolt',
+    'School of Ars Grammatica': 'Protective Wards',
+    'School of Unified Magical Theory': 'Hand of the Apprentice',
+  };
+  const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)
+    ? wizardSchoolSpells[draft.subclassName] : undefined;
+  const initialFocusSpells = cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.defaultFocusSpells;
+  if (initialFocusSpells?.length) {
+    for (const fs of initialFocusSpells) {
       focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
     }
   }

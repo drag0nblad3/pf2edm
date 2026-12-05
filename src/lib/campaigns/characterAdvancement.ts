@@ -318,14 +318,21 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       nextSlotsMax[sc.batterySlotRank] = Math.max(0, (nextSlotsMax[sc.batterySlotRank] ?? 0) - 1);
     }
 
+    // A native ordinary wizard pool excludes the school's restricted slot.
+    // Do not silently give an unrestricted slot on rank unlock; existing
+    // imported aggregate pools and iconic plans retain their own progression.
+    const ordinaryNativeWizard = pc.source === 'builder' && pc.className === 'Wizard' &&
+      sc.name === 'Wizard (Arcane)' && sc.tradition === 'arcane' && sc.castingType === 'prepared' &&
+      !sc.curriculum && !iconicPlan;
+    const extraSlots = ordinaryNativeWizard ? 0 : profile.extraSlotsPerRank;
     if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
       nextSlotsMax[10] = 1;
       if (toLevel === 19) { nextSlotsUsed[10] = 0; unlockedSpellRankNote = 'Rank 10 Spell Unlocked'; }
     } else if (profile.isFullCaster) {
-      const cap = 3 + profile.extraSlotsPerRank;
+      const cap = 3 + extraSlots;
       if (toLevel % 2 === 1 && highestUnlockedRank >= 2) {
         // Odd level: unlock new spell rank with 2 (or 3) slots
-        nextSlotsMax[highestUnlockedRank] = Math.max(nextSlotsMax[highestUnlockedRank] ?? 0, 2 + profile.extraSlotsPerRank);
+        nextSlotsMax[highestUnlockedRank] = Math.max(nextSlotsMax[highestUnlockedRank] ?? 0, 2 + extraSlots);
         nextSlotsUsed[highestUnlockedRank] = 0;
         unlockedSpellRankNote = `Rank ${highestUnlockedRank} Spells Unlocked`;
       } else if (toLevel % 2 === 0) {
