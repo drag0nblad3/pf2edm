@@ -17,7 +17,7 @@ import {
   WeaponGroup,
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
-import { ragingIntimidationGrantsGlare } from './playerRules';
+import { ragingIntimidationGrantsGlare, elementalEvolutionOptions } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
@@ -65,6 +65,7 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
+  elementalEvolutionDamage?:string;
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
@@ -243,7 +244,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const key = canonicalFeatName(name);
     if (seen.has(key)) return;
     seen.add(key);
-    feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {})});
+    const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
+    feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
   const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
