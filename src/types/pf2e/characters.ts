@@ -1,4 +1,4 @@
-import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup } from './core';
+import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup, RangerTerrain } from './core';
 import type { WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
 import type { ConditionName, ConditionInstance } from './combat';
@@ -245,6 +245,7 @@ export interface CharacterSheet {
   /** Sneak attack die size (6 = d6). Archetype Sneak Attacker uses d4 until 6th level. Defaults to 6. */
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  rangerFavoredTerrain?: RangerTerrain;
   explorationActivity: ExplorationActivity;
   portraitColor: string;
   portraitUrl?: string;

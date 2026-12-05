@@ -270,3 +270,18 @@ assert.equal(monsterHunterCandidates(afterAttack,'Monster Warden',target.id).len
 const afterDefense={...afterAttack,conditions:consumeMonsterHunterReward(afterAttack.conditions,'Monster Warden',target.id)};
 assert.equal(monsterHunterCandidates(afterDefense,'Monster Warden',target.id).length,0);
 assert.deepEqual(grantMonsterHunterRewards([assessed[0],afterDefense,...assessed.slice(2)],identifying.id,target.id,'criticalSuccess',[ally.id])[1],afterDefense);
+
+import {ignoresRangerTerrain} from '../src/lib/rules/integration/rangerTerrain';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import type {CombatEncounterData,GridTile} from '../src/types/pf2e';
+const forestRanger={...actor,level:2,className:'Ranger',rangerFavoredTerrain:'forest' as const,feats:[{id:'feat:favored-terrain',name:'Favored Terrain',category:'Class' as const,level:2}],speedFt:5};
+const forestTile={x:1,y:0,terrain:'difficult' as const,naturalTerrain:'forest' as const};
+assert.equal(ignoresRangerTerrain(forestRanger,forestTile),true);
+assert.equal(ignoresRangerTerrain(forestRanger,{...forestTile,naturalTerrain:'desert'}),false);
+assert.equal(ignoresRangerTerrain(forestRanger,{...forestTile,terrain:'greater_difficult'}),false);
+assert.equal(ignoresRangerTerrain({...forestRanger,feats:[]},forestTile),false);
+assert.equal(ignoresRangerTerrain(forestRanger,{...forestTile,naturalTerrain:undefined}),false);
+const forestMap=new Map<string,GridTile>([['1,0',forestTile]]);
+const forestEncounter={gridWidth:2,gridHeight:1} as CombatEncounterData;
+assert.equal(computeReachableCells(forestRanger,forestEncounter,forestMap,[forestRanger],'stride').get('1,0')?.cost,5);
+assert.equal(computeReachableCells({...forestRanger,rangerFavoredTerrain:'desert'},forestEncounter,forestMap,[forestRanger],'stride').has('1,0'),false);
