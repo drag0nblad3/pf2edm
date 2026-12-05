@@ -240,4 +240,6 @@ export interface ContributionScope {
 export interface ContributionLifecycleReceipt {
   readonly phase: ContributionPhase;
   readonly event: RuleEvent;
+  /** For turn/round phases the actual boundary actor, which can differ from the recipient. */
+  readonly boundaryActorId?: EntityId;
 }

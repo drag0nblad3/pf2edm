@@ -27,11 +27,11 @@ assert.equal(collectDeferredContributions(dispatch,[{...row,occurrence:{...row.o
 assert.equal(collectDeferredContributions({...dispatch,subjectId:'other'},[row]).issues[0].code,'invalid-dispatch-context');
 assert.equal(collectDeferredContributions({...dispatch,phase:'turn-start'},[]).issues[0].code,'invalid-dispatch-context');
 const event={id:'event:1',type:'turn.start' as const,transactionId:'tx:1',actorId:'defender',actionId:'turn',targetIds:[],data:{}};
-const lifecycleDispatch:RuntimeDispatchContext={...dispatch,phase:'turn-start',lifecycle:{phase:'turn-start',event},
+const lifecycleDispatch:RuntimeDispatchContext={...dispatch,phase:'turn-start',lifecycle:{phase:'turn-start',event,boundaryActorId:'defender'},
  scope:{...dispatch.scope,context:{...dispatch.scope.context,roll:undefined}},domains:{event:['turn.start']}};
 const lifecycleRow:RuntimeContribution={...row,phase:'turn-start',scope:{domain:'event',selectors:['turn.start'],ownerRole:'subject'}};
 assert.equal(collectDeferredContributions(lifecycleDispatch,[lifecycleRow]).deferred.length,1);
-assert.equal(collectDeferredContributions({...lifecycleDispatch,lifecycle:{phase:'turn-start',event:{...event,type:'turn.end'}}},[lifecycleRow]).issues[0].code,'invalid-dispatch-context');
+assert.equal(collectDeferredContributions({...lifecycleDispatch,lifecycle:{phase:'turn-start',event:{...event,type:'turn.end'},boundaryActorId:'defender'}},[lifecycleRow]).issues[0].code,'invalid-dispatch-context');
 assert.equal(collectDeferredContributions(dispatch,[{...row,scope:{...row.scope,domain:'item'}}]).issues[0].code,'unknown-selector-domain');
 assert.equal(ids([{...row,scope:{...row.scope,itemScope:'source-item'},acquisition:{...row.acquisition,itemInstanceId:'other'}}]).length,0);
 assert.equal(ids([{...row,scope:{...row.scope,itemScope:'source-item'},acquisition:{...row.acquisition,itemInstanceId:'selected'}}]).length,1);
@@ -41,3 +41,14 @@ const pending=collectDeferredContributions(dispatch,[{...row,predicate:{not:{opt
 assert.equal(pending.trace[0].outcome,'observed');
 assert.equal(pending.deferred.length,1);
 console.log('Foundry compatibility: deferred contribution scope, phase, provenance, ownership and deterministic order passed.');
+
+const itemRow:RuntimeContribution={...row,scope:{...row.scope,domain:'item'}};
+assert.equal(collectDeferredContributions({...dispatch,domains:{item:[]}},[itemRow]).issues.length,0);
+assert.equal(collectDeferredContributions({...dispatch,domains:{item:[]}},[itemRow]).deferred.length,0);
+assert.equal(collectDeferredContributions(dispatch,[itemRow]).issues[0].code,'unknown-selector-domain');
+assert.equal(collectDeferredContributions({...lifecycleDispatch,lifecycle:{phase:'turn-start',event,boundaryActorId:'other'}},[lifecycleRow]).issues[0].code,'invalid-dispatch-context');
+assert.equal(collectDeferredContributions({...lifecycleDispatch,lifecycle:{phase:'turn-start',event}},[lifecycleRow]).issues[0].code,'invalid-dispatch-context');
+assert.equal(collectDeferredContributions({...lifecycleDispatch,domains:{event:['not-the-event']}},[{...lifecycleRow,scope:{...lifecycleRow.scope,selectors:['not-the-event']}}]).issues[0].code,'invalid-event-domain');
+assert.equal(collectDeferredContributions(dispatch,[{...row,kind:'unknown'} as unknown as RuntimeContribution]).issues[0].code,'invalid-contribution-payload');
+assert.equal(collectDeferredContributions(dispatch,[{...row,payload:{type:'status',value:Infinity}}]).issues[0].code,'invalid-contribution-payload');
+assert.equal(collectDeferredContributions(dispatch,[{...row,kind:'roll-option',payload:{option:'fixture',toggle:'constant',suboptions:[{value:'x'}]}}]).issues[0].code,'invalid-contribution-payload');

@@ -1,7 +1,7 @@
 import type { ContributionPhase, ContributionScope, ContributionSelectorDomain, ContributionLifecycleReceipt, RuleTrace, Json, Predicate, RuleContext, RuleIssue, RuleModifier, RuleSource, TraitDomain } from './contracts';
 import { contributionPhases } from './contracts';
-import type { RollOptionPayload } from './runtimeRollOptions';
-import { equalJson, isPredicate, matchesPredicate, isJson, numericComparisonComplete } from './predicates';
+import { rollOptionOutputs, type RollOptionPayload } from './runtimeRollOptions';
+import { isRecord, equalJson, isPredicate, matchesPredicate, isJson, numericComparisonComplete } from './predicates';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { resolveContextualNumber, type ContextualNumber } from './contextualNumbers';
 
@@ -217,20 +217,40 @@ const fingerprintValid=(value:unknown):value is string=>typeof value==='string'&
 function lifecycleReceiptMatches(phase:ContributionPhase,receipt:ContributionLifecycleReceipt|undefined):boolean{
   if(!receipt)return !lifecyclePhases.has(phase);
   if(receipt.phase!==phase||!nonempty(receipt.event?.id)||!nonempty(receipt.event?.transactionId))return false;
-  if(phase==='turn-start'||phase==='round-start')return receipt.event.type==='turn.start';
-  if(phase==='turn-end'||phase==='round-end')return receipt.event.type==='turn.end';
+  if(phase==='turn-start'||phase==='round-start'||phase==='turn-end'||phase==='round-end'){
+    const expected=phase.endsWith('-start')?'turn.start':'turn.end';
+    return receipt.event.type===expected&&nonempty(receipt.boundaryActorId)&&receipt.event.actorId===receipt.boundaryActorId;
+  }
   // Expiration/removal may be caused by several native event families.
   // The owning handler must prove the actual removal/expiration transition.
   return true;
 }
 const compareId = (a:string,b:string) => a<b?-1:a>b?1:0;
-const validSelectors = (selectors:readonly string[]) =>
-  Array.isArray(selectors) && selectors.length>0 && selectors.every(nonempty) && new Set(selectors).size===selectors.length;
+const validSelectors = (selectors:readonly string[],allowEmpty=false) =>
+  Array.isArray(selectors) && (allowEmpty||selectors.length>0) &&
+  Array.from(selectors).every(nonempty) && new Set(selectors).size===selectors.length;
+function validContributionPayload(row:RuntimeContribution):boolean {
+  const payload:unknown=row.payload;
+  if(!isRecord(payload))return false;
+  if(row.kind==='modifier'){
+    return Object.keys(payload).length===2&&['status','item','circumstance','untyped','proficiency'].includes(String(payload.type))&&
+      (typeof payload.value==='number'?Number.isSafeInteger(payload.value):isRecord(payload.value)&&isJson(payload.value));
+  }
+  if(row.kind==='roll-option'){
+    return Object.keys(payload).every(k=>['option','toggle','suboptions'].includes(k))&&
+      rollOptionOutputs(row.payload)!==undefined;
+  }
+  return false;
+}
 /** Collect deferred contributions for exactly one native phase. This is a
  * preflight, not a second predicate evaluator or a mutation dispatcher.
  * Predicates are evaluated by the owning projector after its dependencies
  * settle (notably RollOption). A multi-selector occurrence is collected once.
- * Runtime activation and ownership must be furnished by the native adapter. */
+ * Runtime activation and ownership must be furnished by the native adapter.
+ * This internal typed boundary requires independently matched archive fingerprints
+ * and reviewed activation receipts (e.g. projectReviewedRoll); a syntactically
+ * valid hash or compiler declaration is not proof. Payload validation here is
+ * structural; numeric facts and full semantic validation belong to the handler. */
 export function collectDeferredContributions(dispatch:RuntimeDispatchContext,rows:readonly RuntimeContribution[]):DeferredContributionCollection {
   const issues:RuleIssue[]=[], trace:RuleTrace[]=[], deferred:DeferredContribution[]=[];
   const {scope,phase,subjectId,domains,lifecycle}=dispatch;
@@ -257,10 +277,13 @@ export function collectDeferredContributions(dispatch:RuntimeDispatchContext,row
     }
     if(acquisition.ownerId!==owner)continue;
     const selectors=row.scope.domain==='roll'?scope.selectors:domains[row.scope.domain];
-    if(!selectors||!validSelectors(selectors)||(row.scope.domain==='roll'&&!scope.context.roll)){
+    if(!selectors||!validSelectors(selectors,true)||(row.scope.domain==='roll'&&(!scope.context.roll||!selectors.includes(scope.context.roll.selector)))){
       block(occurrence.path,'unknown-selector-domain','Selector domain is not authoritative for this phase',occurrence.source);continue;
     }
     if(!row.scope.selectors.some(s=>selectors.includes(s)))continue;
+    if(row.scope.domain==='event'&&lifecycle&&!selectors.includes(lifecycle.event.type)){
+      block(occurrence.path,'invalid-event-domain','Event selectors must include the actual lifecycle event',occurrence.source);continue;
+    }
     let id:string;
     try{id=sourceOccurrenceId(occurrence,acquisition);}catch{
       block(occurrence.path,'invalid-source','Invalid occurrence provenance',occurrence.source);continue;
@@ -273,6 +296,9 @@ export function collectDeferredContributions(dispatch:RuntimeDispatchContext,row
     if(acquisition.activation==='inactive'){observe('Inactive source');continue;}
     if(acquisition.activation!=='active'||row.ownership!=='disjoint'){
       block(id,'unresolved-contribution-ownership','Activation or native ownership unresolved',occurrence.source);continue;
+    }
+    if(!validContributionPayload(row)){
+      block(id,'invalid-contribution-payload','Unsupported contribution kind or malformed native payload',occurrence.source);continue;
     }
     if(!fingerprintValid(occurrence.fingerprint)||!Number.isSafeInteger(row.priority)||
       (row.predicate!==undefined&&!isPredicate(row.predicate))){
