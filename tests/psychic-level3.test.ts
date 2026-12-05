@@ -91,3 +91,15 @@ for(const [subclassName,mind] of Object.entries(PSYCHIC_MINDS)){
   assert.equal(planCastResources({...sheet,className:'Bard'},{actorId:sheet.id,optionKey:opt.key,rank:opt.spell.rank}).ok,false);
  }
 }
+
+import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
+const l1=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',1),selectedFeats:[]});
+const l2=applyPf2eLevelUp({...l1,focusPointsCurrent:0});
+const l3=applyPf2eLevelUp(l2);
+assert.equal(l2.spellcasters[0].slotsMax[1],2);
+assert.equal(l2.spellcasters[0].spells.filter(s=>s.rank===1&&!s.isCantrip).length,3);
+assert.equal(l3.spellcasters[0].slotsMax[2],1);
+assert.equal(l3.spellcasters[0].spells.filter(s=>s.rank===2&&!s.isCantrip).length,2);
+assert.equal(l3.spellcasters[0].signatureSpells?.length,2);
+assert.equal(l3.focusPointsCurrent,0);
+assert.equal(buildCastOptions(l3).filter(o=>o.psiAmp).length,3);

@@ -172,6 +172,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** A non-Psychic focus spell was cast since the last Refocus. */
+  psychicNonClassFocusSpent?: boolean;
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */
