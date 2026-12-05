@@ -143,7 +143,7 @@ assert.equal(aidState[0].preparedAidForId,undefined);
 assert.equal(aidState[0].preparedAidAssuranceSkill,undefined);
 assert.match(aidLogs[0].detail,/Assurance 15/);
 assert.equal(checkActions().resolvePreparedAid(helped,'athletics').value,0);
-for(const invalid of [{...aider,reserveAid:true},{...aider,feats:[]},{...aider,skillRanks:{athletics:0 as const}},{...aider,defeated:true},{...aider,reactionAvailable:false}]){
+for(const invalid of [{...aider,reserveAid:true},{...aider,feats:[]},{...aider,skillRanks:{athletics:0 as const}},{...aider,defeated:true},{...aider,conditions:[{name:'Confused' as const}]},{...aider,reactionAvailable:false}]){
  aidState=[invalid,helped];
  assert.equal(checkActions().resolvePreparedAid(helped,'athletics').value,0);
  assert.deepEqual(aidState,[invalid,helped]);
@@ -152,3 +152,9 @@ aidState=[{...aider,level:1},helped];
 assert.equal(checkActions().resolvePreparedAid(helped,'athletics').value,0);
 assert.equal(aidState[0].reactionAvailable,false,'A fixed failure still spends the reaction');
 console.log('Prepared Aid Assurance: skill match, fixed check, no reroll, reaction consumption and stale choices passed.');
+
+// A stale render snapshot cannot double-spend its prepared reaction.
+aidState=[aider,helped];
+const staleActions=checkActions();
+assert.equal(staleActions.resolvePreparedAid(helped,'athletics').value,1);
+assert.equal(staleActions.resolvePreparedAid(helped,'athletics').value,0);
