@@ -32,6 +32,9 @@ import {
   computeDraftAttributes,
   createRecommendedDraft,
   resolveClassTradition,
+  INITIAL_WARDEN_SPELLS,
+  rangerWardenChoiceCount,
+  selectedRangerWardenSpells,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -299,6 +302,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(selectedRangerWardenSpells(draft).length!==rangerWardenChoiceCount(draft)){setFeatError('Choose one distinct initial warden spell for each Initiate Warden feat.');setStep(4);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
@@ -1022,6 +1026,15 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               </div>
 
               {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={setRestrictedSelection} disabled={restrictedCreationPending}/>}
+              {draft.className==='Ranger' && rangerWardenChoiceCount(draft)>0 && (
+                <div className="pt-3 border-t border-white/10 space-y-2">
+                  <p className="text-xs font-semibold text-[#E5B85C]">Initial warden spells ({selectedRangerWardenSpells(draft).length}/{rangerWardenChoiceCount(draft)})</p>
+                  <p className="text-xs text-[#9CA3AF]">Primal focus spells use Wisdom; effects currently require adjudication.</p>
+                  <div className="flex flex-wrap gap-2">{INITIAL_WARDEN_SPELLS.map(name => <button key={name} type="button" aria-pressed={selectedRangerWardenSpells(draft).includes(name)} className={`px-3 py-2 border rounded text-xs ${selectedRangerWardenSpells(draft).includes(name)?'border-[#E5B85C] text-[#E5B85C]':'border-white/15 text-[#B4BAC6]'}`} onClick={()=>setDraft(prev=>({...prev,rangerWardenSpells:toggleInList(selectedRangerWardenSpells(prev),name,rangerWardenChoiceCount(prev))}))}>{name}</button>)}</div>
+                  {rangerWardenChoiceCount(draft)<3 && (()=>{const repeated={...draft,selectedFeats:[...draft.selectedFeats,'Initiate Warden']};return rangerWardenChoiceCount(repeated)>rangerWardenChoiceCount(draft)&&!auditClassFeatSlots(repeated).unmatched.length;})() && <button type="button" className="text-xs text-[#E5B85C] underline" onClick={()=>setDraft(prev=>({...prev,selectedFeats:[...prev.selectedFeats,'Initiate Warden']}))}>Take Initiate Warden again using a spare class feat slot</button>}
+                  {rangerWardenChoiceCount(draft)>1 && <button type="button" className="block text-xs text-[#B4BAC6] underline" onClick={()=>setDraft(prev=>{const i=prev.selectedFeats.lastIndexOf('Initiate Warden');const next={...prev,selectedFeats:prev.selectedFeats.filter((_,index)=>index!==i)};return {...next,rangerWardenSpells:selectedRangerWardenSpells(next)};})}>Remove one repeated Initiate Warden feat</button>}
+                </div>
+              )}
               {/* Tradition Spell Picker (if spellcaster) */}
               {tradition && selectedClass.castingType && (
                 <div className="pt-3 border-t border-white/10 space-y-3">

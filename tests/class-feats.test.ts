@@ -77,3 +77,21 @@ assert.ok(cleric.feats.some(f=>f.name==='Domain Initiate'));
 assert.ok(!cleric.feats.some(f=>f.name==='Shield Block'));
 assert.equal(isRepeatableFeat(feat(undefined,{d:'You can take this feat up to three times.'})),true);
 console.log('Class feat slot and fixed subclass grant regressions passed.');
+
+// Initiate Warden: allocated, distinct focus choices, Wisdom casting, no rank slots.
+const ranger = createRecommendedDraft('Ranger', 3);
+const warden = buildCharacterSheetFromDraft({...ranger,selectedFeats:['Initiate Warden','Initiate Warden'],rangerWardenSpells:['Gravity Weapon','Magic Hide','Gravity Weapon','Fireball']});
+assert.deepEqual(warden.focusSpells.map(sp=>sp.name),['Gravity Weapon','Magic Hide']);
+assert.equal(warden.focusPointsMax,2);
+assert.equal(warden.focusPointsCurrent,2);
+assert.equal(warden.spellcasters[0]?.ability,'wis');
+assert.equal(warden.spellcasters[0]?.spellDC,10+warden.attributes.wis+3+2);
+assert.deepEqual(warden.spellcasters[0]?.slotsMax,{});
+assert.ok(warden.focusSpells.every(sp=>sp.isFocus&&sp.rank===2&&sp.manualOnly));
+assert.equal(warden.feats.filter(f=>f.name==='Initiate Warden').length,2);
+const unownedWarden=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerWardenSpells:['Gravity Weapon']});
+assert.equal(unownedWarden.focusSpells.length,0);
+const firstWarden=buildCharacterSheetFromDraft({...ranger,level:1,selectedFeats:['Initiate Warden','Initiate Warden'],rangerWardenSpells:['Gravity Weapon','Magic Hide']});
+assert.equal(firstWarden.focusPointsMax,1);
+assert.equal(firstWarden.feats.filter(f=>f.name==='Initiate Warden').length,1);
+console.log('Ranger warden focus acquisition regressions passed.');

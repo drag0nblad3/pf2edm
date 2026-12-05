@@ -64,6 +64,8 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
+  /** Distinct initial warden spells, one per allocated Initiate Warden feat. */
+  rangerWardenSpells?: string[];
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
@@ -89,6 +91,16 @@ export interface CharacterBuilderDraft {
   physicalDescription: string;
   backgroundSummary: string;
   personalHooks: string;
+}
+
+export const INITIAL_WARDEN_SPELLS = ['Gravity Weapon', 'Heal Companion', 'Magic Hide'] as const;
+export function rangerWardenChoiceCount(draft: CharacterBuilderDraft): number {
+  if (draft.className !== 'Ranger') return 0;
+  const assigned = auditClassFeatSlots(draft).assigned;
+  return Math.min(3, draft.selectedFeats.filter((name,index) => canonicalFeatName(name)==='initiate warden' && assigned.has(index)).length);
+}
+export function selectedRangerWardenSpells(draft: CharacterBuilderDraft): string[] {
+  return [...new Set(draft.rangerWardenSpells ?? [])].filter(name => INITIAL_WARDEN_SPELLS.some(spell=>spell===name)).slice(0,rangerWardenChoiceCount(draft));
 }
 
 export function resolveClassTradition(
@@ -239,10 +251,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const seen = new Set<string>();
   const addFeat = (name: string, category: ImportedFeat['category'], level: number, slot?: string) => {
     if (!name) return;
-    const key = canonicalFeatName(name);
+    const canonical = canonicalFeatName(name);
+    const key = cls.name==='Ranger' && canonical==='initiate warden' && slot ? `${canonical}:${slot}` : canonical;
     if (seen.has(key)) return;
     seen.add(key);
-    feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {})});
+    const classified=classifyImportedFeat(name, category, level);
+    feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {})});
   };
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
   const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
@@ -277,6 +291,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if(kind==='general'&&!assigned)continue;
+    if(cls.name==='Ranger'&&canonicalFeatName(name)==='initiate warden'&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
@@ -471,6 +486,16 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
 
+  const wardenSpells = selectedRangerWardenSpells(draft);
+  for (const name of wardenSpells) {
+    // Acquisition is native; effect-specific automation must be reviewed before executing these spells.
+    focusSpells.push({...resolveSpellEntry(name, 1, 'primal', lvl, true), manualOnly:true});
+  }
+  if (wardenSpells.length) {
+    spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+  }
+  const focusPool = cls.name==='Ranger' ? Math.min(3,wardenSpells.length) : focusSpells.length > 0 ? 1 : 0;
+
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
   if (draft.attachCompanion) {
@@ -570,8 +595,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: focusSpells.length > 0 ? 1 : 0,
-    focusPointsCurrent: focusSpells.length > 0 ? 1 : 0,
+    focusPointsMax: focusPool,
+    focusPointsCurrent: focusPool,
     focusSpells,
     rituals: [],
     feats,
