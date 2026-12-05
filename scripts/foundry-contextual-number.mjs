@@ -107,3 +107,48 @@ export function bindContextualNumber(raw,referenceFacts){
  const bind=x=>Object.hasOwn(x,'reference')?{fact:referenceFacts.get(x.reference)}:x.reviewFunction==='ternary'?{op:'ternary',test:{operator:x.args[0].comparison,args:x.args[0].args.map(bind)},args:x.args.slice(1).map(bind)}:x.args?{op:x.op,args:x.args.map(bind)}:x;
  return {status:'native-shape-review',expression:bind(parsed.expression),requiredReferences:parsed.requiredReferences};
 }
+
+// The pinned ResolvableValueField still cleans legacy bracket-shaped values,
+// but its pinned base resolveValue implementation does not select brackets.
+// Preserve structural evidence, NEVER lower an assumed old-runtime selection
+// algorithm into native ContextualNumber. No default fallback is invented.
+export function inspectLegacyBracketValues(raw){
+ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const findings=[];let budget=4096;
+ function walk(value,path,depth){
+  if(--budget<0||depth>24)return;
+  if(Array.isArray(value)){value.forEach((x,i)=>walk(x,[...path,i],depth+1));return;}
+  if(!object(value))return;
+  if(Object.hasOwn(value,'brackets')){
+   const issues=new Set(['legacy-bracket-resolution-unverified']);
+   const field=value.field===undefined?'actor|level':value.field;
+   if(typeof field!=='string'||!(/^(actor|item|spell|weapon|target)\|[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(field))||field.split(/[|.]/).some(x=>['__proto__','constructor','prototype'].includes(x)))issues.add('unsupported-bracket-field');
+   if(Object.keys(value).some(k=>!['field','brackets'].includes(k)))issues.add('unknown-bracket-fields');
+   const entries=value.brackets,rows=[];
+   if(!Array.isArray(entries)||!entries.length||entries.length>128)issues.add('unsupported-bracket-list');
+   else for(const [index,bracket] of entries.entries()){
+    if(!object(bracket)||Object.keys(bracket).some(k=>!['start','end','value'].includes(k))||!Object.hasOwn(bracket,'value')){issues.add('malformed-bracket-row');continue;}
+    const start=bracket.start??null,end=bracket.end??null;
+    if(start!==null&&!Number.isSafeInteger(start)||end!==null&&!Number.isSafeInteger(end)||start!==null&&end!==null&&start>end){issues.add('invalid-bracket-bounds');continue;}
+    const parsed=parseContextualNumber(bracket.value,{reviewConditionals:true});
+    if(parsed.status==='blocked'||parsed.nativeGrammar==='unsupported-conditional')issues.add('unsupported-bracket-operand');
+    rows.push({index,start,end,rawValue:bracket.value,expression:parsed.status==='review-expression'?parsed:null});
+   }
+   // Detect overlaps and uncovered intervals independently of source order.
+   // These are diagnostics, not a decision about first/last/default matching.
+   const sorted=rows.slice().sort((a,b)=>(a.start??-Infinity)-(b.start??-Infinity)||a.index-b.index);
+   let furthest=-Infinity;
+   for(const row of sorted){
+    const start=row.start??-Infinity,end=row.end??Infinity;
+    if(furthest!==-Infinity&&start<=furthest)issues.add('overlapping-bracket-ranges');
+    if(furthest!==-Infinity&&start>furthest+1)issues.add('internal-bracket-gap');
+    furthest=Math.max(furthest,end);
+   }
+   findings.push({path,sourceField:value.field??null,fieldHint:field,rows,openStart:sorted[0]?.start===null,
+    openEnd:furthest===Infinity,issues:[...issues].sort(),nativeBindingAllowed:false});
+  }
+  for(const k of Object.keys(value).sort())walk(value[k],[...path,k],depth+1);
+ }
+ walk(raw,[],0);
+ return findings;
+}
