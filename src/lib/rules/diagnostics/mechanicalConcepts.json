@@ -482,12 +482,16 @@
   },
   {
     "id": "damage.iwr",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/resolution/damage.ts",
       "symbol": "mitigateDamage"
     },
-    "testCandidate": "tests/rules-numerics.test.ts"
+    "testCandidate": "tests/rules-numerics.test.ts",
+    "integrationEvidence": [
+      "src/lib/damagePackets.ts: resolveDamagePackets delegates ordinary damage to mitigateDamage",
+      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage"
+    ]
   },
   {
     "id": "damage.massive",
