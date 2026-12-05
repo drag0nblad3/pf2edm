@@ -1,4 +1,4 @@
-import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon, activeSkillStratagem, consumeSkillStratagem } from '../src/lib/playerRules';
+import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon, activeSkillStratagem, consumeSkillStratagem, forensicMedicineHealing } from '../src/lib/playerRules';
 import { weaponTurnId, recordWeaponAttempt } from '../src/lib/rules/integration/weaponHistory';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
@@ -211,3 +211,7 @@ assert.equal(activeSkillStratagem(spentPlan,target.id),false);
 assert.equal(spentPlan.devisedTargetId,target.id);
 assert.equal(validateStrike(spentPlan,target,finesse,[spentPlan,target],tiles,1,true).allowed,false);
 assert.equal(resolveSeekPerception(spentPlan,target.id).total,6);
+
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Forensic Medicine',level:3},8),11);
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Forensic Medicine',level:3},0),0);
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Empiricism',level:3},8),8);
