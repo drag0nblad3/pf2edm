@@ -1,5 +1,6 @@
 import type {Combatant,DailyResources,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
 import {hasNativeAncestryFeat} from './ancestryFeatEffects';
+import {dyingAfterDamage} from './rules/integration/dyingState';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 export type AncestryLuckName='Halfling Luck'|"Cat's Luck";
 export type AncestryDailyUse=AncestryLuckName|'Orc Ferocity';
@@ -26,4 +27,13 @@ export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second
  if(name==='Halfling Luck')return second;
  const a=order[degreeOf(first)],b=order[degreeOf(second)];
  return a>b||a===b&&first>second?first:second;
+}
+
+/** Damage must already include IWR, and temporary HP absorbs it first.
+ * A lethal threshold (including Doomed/Wounded) never offers Ferocity. */
+export function orcFerocityEligible(actor:Combatant,damage:number,critical:boolean,nonlethal=false):boolean{
+ return ownsAncestryAbility(actor,'Orc Ferocity')&&actor.reactionAvailable&&!actor.defeated&&actor.currentHp>0&&
+  !actor.daily?.ancestryUses?.includes('Orc Ferocity')&&!actor.conditions.some(c=>['Unconscious','Dying','Paralyzed','Petrified','Confused','Stunned'].includes(c.name))&&
+  Number.isFinite(damage)&&damage>=actor.currentHp+actor.tempHp&&damage<actor.maxHp*2&&
+  (nonlethal||!dyingAfterDamage(actor,critical).dead);
 }

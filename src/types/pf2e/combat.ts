@@ -302,6 +302,8 @@ export interface Combatant {
   /** Character ancestry identity projected at encounter initialization. */
   playerAncestry?: string;
   playerHeritage?: string;
+  /** Transaction-local selected Ferocity response, cleared by damage settlement. */
+  orcFerocityChoice?: boolean;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
   monsterSaveRoot?: MonsterSaveRoot;
