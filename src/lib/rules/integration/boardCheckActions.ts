@@ -1,5 +1,5 @@
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
-import { cannotAct, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
+import { cannotAct, hasCondition, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
 import { rollD20, degreeLabel, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import { resolveContextualFeatCheck } from '../imports/runtimeModifiers';
 import { receivedAidBonus, inheritedActionCheckDegree, waivesAidFailurePenalty } from '../imports/inheritedCheckEffects';
@@ -84,9 +84,11 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
     step(0);
   };
 
+  // React state setters are asynchronous; one resolver snapshot must not spend the same reaction twice.
+  const aidSpent=new Set<string>();
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
-      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.side===helped.side && !c.defeated && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)&&(!c.preparedAidAssuranceSkill||!!preparedAidAssurance(c,skill))
+      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.side===helped.side && !c.defeated && c.reactionAvailable && !cannotAct(c)&&!hasCondition(c,'Confused')&&!aidSpent.has(c.id)&&!(c.side==='pc'&&c.reserveAid)&&(!c.preparedAidAssuranceSkill||!!preparedAidAssurance(c,skill))
     );
     if (!aider) return { value: 0 };
     const cooperation = [{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
@@ -100,6 +102,7 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
     const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',fixed?fixed.degree:evaluateDegreeOfSuccess(aidNat!,total,15)).degree;
     const value =
       aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' && !waivesAidFailurePenalty(aider) ? -1 : 0;
+    aidSpent.add(aider.id);
     setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined, preparedAidAssuranceSkill:undefined } : c)));
     pushLog({
       actorName: aider.name,
