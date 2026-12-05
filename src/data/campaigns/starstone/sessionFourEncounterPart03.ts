@@ -366,7 +366,7 @@ const RAW_WOLF_GULLY_ENCOUNTER: CombatEncounterData = {
   subtitle: 'Northern Cairnlands · Sheltered Shale Gully (Moderate · 80 XP)',
   severity: 'Moderate',
   xpReward: 80,
-  description: 'A four-wolf hunting pack—a scarred dire alpha and three displaced ridge wolves driven out by the brass survey resonance—defends the only pass. Cornered, they circle fast, though a prior wildlife approach lets the squad pass unharmed.',
+  description: 'A four-creature hunting pack—a scarred dire alpha, two displaced ridge wolves, and a cunning warg that joined them after the brass survey resonance drove them from their territory—defends the only pass. Cornered, they circle fast, though a prior wildlife approach lets the squad pass unharmed.',
   gridWidth: 18,
   gridHeight: 16,
   ambientLight: 'bright',
@@ -375,7 +375,7 @@ const RAW_WOLF_GULLY_ENCOUNTER: CombatEncounterData = {
   pcSpawns: [{x:7,y:13},{x:8,y:13},{x:9,y:13},{x:10,y:13}],
   enemies: [
     instantiateCreature({compendiumId:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',id:'s4-gully-dire-1',spawnX:6,spawnY:3,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-wolf',name:'Alpha Ridge Wolf',spawnX:12,spawnY:3,template:'elite',portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:x7Aa4Tvr9eBaHryF',id:'s4-gully-wolf',name:'Cairnlands Warg',spawnX:12,spawnY:3,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-pack-1',name:'Cairnlands Pack Wolf (West)',spawnX:7,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-pack-2',name:'Cairnlands Pack Wolf (East)',spawnX:11,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
   ],
