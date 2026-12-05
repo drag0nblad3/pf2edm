@@ -11,7 +11,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -173,7 +173,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         dispatchBoardTransaction(snaggingStrikeRequest('board:snagging:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
       return;
     }
-    if(key==='combat_assessment'){
+    if(key==='united_assault'){
+       const weapon=target&&activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+       if(target&&weapon&&canPay(activeCombatant,1)&&!activeCombatant.flourishUsed)
+         dispatchBoardTransaction(unitedAssaultRequest('board:united-assault:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
+       return;
+     }
+     if(key==='combat_assessment'){
        const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1))
          dispatchBoardTransaction(combatAssessmentRequest('board:assessment:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
