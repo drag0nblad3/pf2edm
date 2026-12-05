@@ -1,0 +1,322 @@
+[
+  {
+    "damageType": "bludgeoning",
+    "dragon": "adamantine",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "burrow",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "force",
+    "dragon": "barrage",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "acid",
+    "dragon": "bog",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "swim",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "bludgeoning",
+    "dragon": "brine",
+    "save": "reflex",
+    "shape": "line",
+    "speed": "swim",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "fire",
+    "dragon": "cinder",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "electricity",
+    "dragon": "cloud",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "poison",
+    "dragon": "conspirator",
+    "save": "fortitude",
+    "shape": "cone",
+    "speed": "climb",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "bludgeoning",
+    "dragon": "coral",
+    "save": "reflex",
+    "shape": "line",
+    "speed": "swim",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "piercing",
+    "dragon": "crystal",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "spirit",
+    "dragon": "delight",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "divine"
+  },
+  {
+    "damageType": "sonic",
+    "dragon": "despair",
+    "save": "will",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "fire",
+    "dragon": "diabolic",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "divine"
+  },
+  {
+    "damageType": "spirit",
+    "dragon": "empyreal",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "divine"
+  },
+  {
+    "damageType": "sonic",
+    "dragon": "executor",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "divine"
+  },
+  {
+    "damageType": "piercing",
+    "dragon": "forest",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "force",
+    "dragon": "fortune",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "poison",
+    "dragon": "horned",
+    "save": "fortitude",
+    "shape": "cone",
+    "speed": "swim",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "fire",
+    "dragon": "magma",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "burrow",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "mental",
+    "dragon": "mirage",
+    "save": "will",
+    "shape": "cone",
+    "speed": "climb",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "bludgeoning",
+    "dragon": "mocking",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "spirit",
+    "dragon": "oath",
+    "save": "will",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "divine"
+  },
+  {
+    "damageType": "mental",
+    "dragon": "omen",
+    "save": "will",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "force",
+    "dragon": "phase",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "spirit",
+    "dragon": "requiem",
+    "save": "will",
+    "shape": "line",
+    "speed": "swim",
+    "tradition": "divine"
+  },
+  {
+    "damageType": "void",
+    "dragon": "resurrection",
+    "save": "fortitude",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "divine"
+  },
+  {
+    "damageType": "cold",
+    "dragon": "rime",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "swim",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "fire",
+    "dragon": "rune",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "mental",
+    "dragon": "sage",
+    "save": "will",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "bludgeoning",
+    "dragon": "sea",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "swim",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "electricity",
+    "dragon": "sky",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "divine"
+  },
+  {
+    "damageType": "mental",
+    "dragon": "sovereign",
+    "save": "will",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "electricity",
+    "dragon": "stormcrown",
+    "save": "reflex",
+    "shape": "line",
+    "speed": "none",
+    "tradition": "primal"
+  },
+  {
+    "damageType": "force",
+    "dragon": "time",
+    "save": "will",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "void",
+    "dragon": "umbral",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "fire",
+    "dragon": "underworld",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "burrow",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "fire",
+    "dragon": "vizier",
+    "save": "reflex",
+    "shape": "cone",
+    "speed": "swim",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "void",
+    "dragon": "vorpal",
+    "save": "will",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "sonic",
+    "dragon": "wailing",
+    "save": "fortitude",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "arcane"
+  },
+  {
+    "damageType": "mental",
+    "dragon": "whisper",
+    "save": "will",
+    "shape": "cone",
+    "speed": "none",
+    "tradition": "occult"
+  },
+  {
+    "damageType": "mental",
+    "dragon": "wish",
+    "save": "will",
+    "shape": "cone",
+    "speed": "climb",
+    "tradition": "arcane"
+  }
+]

@@ -1,3 +1,4 @@
+import {archiveHeritageLandSpeed} from '../src/data/characterBuilder/ancestryArchive';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -51,7 +52,7 @@ for(const ancestry of BUILDER_ANCESTRIES)for(const level of [3,4,5]){
  assert.ok(observation);assert.equal(observation.unmodified,base.speedFt);assert.equal(observation.total,native.speedFt);
  const feat=native.feats.find(f=>f.name==='Fleet');assert.ok(feat);
  assert.equal(feat.category,'General');assert.equal(feat.sourceLink,undefined);
- assert.equal(base.speedFt,ancestry.speedFt);assert.equal(native.speedFt,base.speedFt+5);
+ assert.equal(base.speedFt,archiveHeritageLandSpeed(ancestry.name,draft.heritageName,ancestry.speedFt));assert.equal(native.speedFt,base.speedFt+5);
  // Fixture approval only; actual exact Fleet selection isn't exposed yet.
  const approval={documentId:id,revision:doc.revision,fingerprint:doc.sourceFingerprint,ownerId:native.id,acquisitionId:'fixture:fleet:'+native.id,selectionKey:featSelectionKey(feat)};
  const stamped=applyReviewedFeatAcquisitions(native,[approval]);assert.equal(stamped.ok,true);
@@ -104,7 +105,7 @@ for(const ancestry of BUILDER_ANCESTRIES)for(const level of [3,4,5]){
  const built=buildReviewedPilotCharacter(draft);assert.ok(built.ok);
  assert.equal(built.approvals.length,1);assert.equal(built.approvals[0].ownerId,built.sheet.id);assert.equal(built.approvals[0].documentId,id);
  assert.equal(built.sheet.feats.find(f=>f.sourceLink?.documentId===id).slot,'General Feat 3');
- assert.equal(built.sheet.speedFt,ancestry.speedFt+5);assert.ok(built.fleetShadow?.ok);
+ assert.equal(built.sheet.speedFt,archiveHeritageLandSpeed(ancestry.name,draft.heritageName,ancestry.speedFt)+5);assert.ok(built.fleetShadow?.ok);
  assert.equal(built.fleetShadow.total,built.sheet.speedFt);assert.equal(built.fleetShadow.trace.length,1);
  assert.equal(built.fleetShadow.trace[0].modifier.source,built.fleetShadow.compiledOccurrence);
  const restored=JSON.parse(JSON.stringify(built.sheet));

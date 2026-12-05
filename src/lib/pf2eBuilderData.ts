@@ -1,3 +1,8 @@
+import {beastkinJaws} from './rules/integration/beastkinShape';
+import {resolveVersatileChoices,elfAtavismHeritage,type VersatileChoices} from './versatileHeritageChoices';
+import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
+import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
+import { ancestrySourceFacts } from './characterSourceFacts';
 import {mainClassPreparationAccess} from './rules/spellcasting/preparationAccess';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
@@ -42,8 +47,8 @@ import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wiza
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
 import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
-import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, versatileFeatLanguages, type AncestryMagicChoices } from './ancestryFeatEffects';
+import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
@@ -73,6 +78,7 @@ export interface CharacterBuilderDraft {
   ancestryName: string;
   heritageName: string;
   heritageMagic?: HeritageMagicChoice;
+  versatileChoices?: VersatileChoices;
   ancestryMagicChoices?: AncestryMagicChoices;
   generalTrainingChoice?: string;
   gnomeObsessionLore?: string;
@@ -651,7 +657,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Skills: fixed ancestry training precedes free choices; duplicate Lore
   // training contributes an extra free choice in the same native budget.
   // The witch patron skill is part of builderLockedSkills.
-  const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats);
+  const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats,replaceableHeritageSkills(anc.name,heritage.name));
   for(const grant of ancestryFeatBonusGrants(feats,training.fallbackFeats)){
     const key=canonicalFeatName(grant.name);
     if(seen.has(key))continue;
@@ -875,7 +881,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const naturalRank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',fighterWeaponGroup,draft.subclassName);
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
-  weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
+  const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
+  if(heritage.name==='Beastkin'&&versatile.choices.inherentAnimal)weapons.push(beastkinJaws(lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
+  weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,anc.name,heritage.name,versatile.choices));
 
   if(cls.name==='Witch'&&feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name).replace(/[’']/g,'')==='witchs armaments')){
     const choice=draft.witchArmament&&WITCH_ARMAMENTS.includes(draft.witchArmament)?draft.witchArmament:'Eldritch Nails';
@@ -1018,6 +1026,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const innate=heritageInnateCaster(anc.name,heritage.name,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2);
   if(innate)spellcasters.push(innate);
+  const atavism=elfAtavismHeritage(heritage.name,feats,versatile.choices);
+  if(atavism){const inherited=heritageInnateCaster('Elf',atavism,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
 
   // School selection, not a generic wizard default, grants the initial focus spell.
@@ -1221,7 +1231,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     lastUpdatedAt: new Date().toISOString(),
     name: cleanName,
     ancestry: anc.name,
-    size: defaultAncestrySize(anc.name),
+    versatileChoices: versatile.choices,
+    ancestryTraits: versatileActorTraits(anc.name,heritage.name,ancestrySourceFacts(anc.name)?.traits??[]),
+    ancestryManualReview: [...(versatile.choices.elfAtavism==='manual'?['Elf Atavism: GM-adjudicated heritage']:[]),...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
+    size: archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name),
     heritage: heritage.name,
     background: bg.name,
     className: cls.name,
@@ -1234,7 +1247,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     level: lvl,
     xp: 0,
     faction: draft.faction,
-    vision: resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),
+    vision: atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),
     keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,
@@ -1242,7 +1255,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     tempHp: 0,
     ac,
     armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
-    speedFt: anc.speedFt + nativeBuilderSpeedBonus(feats),
+    speedFt: archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt) + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
@@ -1259,7 +1272,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     feats,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
-    languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...(order?['Wildsong']:[]),...dedications.languages])],
+    languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages])],
     equipment,
     consumables,
     companions,
@@ -1286,6 +1299,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     portraitColor: cls.portraitColor,
     sessionsPlayed: [],
   });
-  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,anc.speedFt,feats,sheet.speedFt));
+  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
   return sheet;
 }
