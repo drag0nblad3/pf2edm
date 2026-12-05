@@ -60,6 +60,7 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  if(target.masterCombatantId||target.companionKind||state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'))return 'Linked target not migrated';
  const definitionIssue=validateSpellSaveOutcomes(spell,caster.level)??validateSpellImmunity(spell);
  if(definitionIssue)return definitionIssue;
+ if(Object.values(spell.saveOutcomes).some(outcome=>outcome.forcedMovement))return 'Forced movement uses the board settlement route';
  const sc=caster.spellcasters?.[casterIndex];
  if(!sc||!Number.isSafeInteger(sc.spellDC))return 'Verified caster DC unavailable';
  if(spell.damageFormula&&(!spell.damageType||!parseDamageFormula(spell.damageFormula))||spell.damageComponents?.some(c=>!parseDamageFormula(c.formula)||!c.type||c.category&&c.category!=='normal'&&c.category!=='precision'))return 'Unsupported damage formula or component';

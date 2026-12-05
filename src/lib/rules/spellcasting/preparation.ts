@@ -307,6 +307,7 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
     damageComponents: h.damageComponents??spell.damageComponents,
     // Reviewed outcome tables can have rank-specific persistent riders.
     saveOutcomes: spell.ruleStatus==='custom' ? spell.saveOutcomes : h.saveOutcomes??spell.saveOutcomes,
+    saveModifiers: spell.ruleStatus==='custom' ? spell.saveModifiers : h.saveOutcomes ? h.saveModifiers : spell.saveModifiers,
     areaRadiusFt: spell.areaRadiusFt,
   };
 }
