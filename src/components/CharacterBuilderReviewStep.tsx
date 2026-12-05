@@ -1,0 +1,154 @@
+import {
+  AttributeKey,
+  CharacterSheet,
+  CompanionKind,
+  PfsFaction,
+  SkillKey,
+} from '../types/pf2e';
+import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
+import {
+  ARMOR_CATALOG,
+  BUILDER_ANCESTRIES,
+  BUILDER_BACKGROUNDS,
+  BUILDER_CLASSES,
+  CharacterBuilderDraft,
+  SHIELD_CATALOG,
+  SPELL_POOL_BY_TRADITION,
+  WEAPON_CATALOG,
+  buildCharacterSheetFromDraft,
+  computeDraftAttributes,
+  createRecommendedDraft,
+  resolveClassTradition,
+  builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
+  INITIAL_WARDEN_SPELLS,
+  rangerWardenChoiceCount,
+  selectedRangerWardenSpells,
+  rangerAnimalCompanionGranted,
+  rangerFavoredTerrainGranted,
+  auditDraftArchetypes,
+} from '../lib/pf2eBuilderData';
+import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
+import type { CharacterBuilderViewContext } from './CharacterBuilder';
+
+export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderViewContext}) {
+  const { step, draft, setDraft, selectedClass, livePreview, order, druidCompanionKind, companionKind, secondCompanion } = context;
+  return (<>
+          {/* STEP 5: Companion / Eidolon / Familiar + Final Verification */}
+          {step === 5 && (
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)}
+                    disabled={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||Boolean(order&&draft.level<=3)}
+                    onChange={(e) => setDraft({ ...draft, attachCompanion: e.target.checked })}
+                  />
+                  <span>Include Animal Companion, Summoner Eidolon, or Familiar</span>
+                </label>
+
+                {(selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                    <select
+                      value={selectedClass.name==='Witch'?'familiar':rangerAnimalCompanionGranted(draft)?'animal_companion':companionKind}
+                      disabled={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||Boolean(druidCompanionKind)}
+                      onChange={(e) => {
+                        const k = e.target.value as CompanionKind;
+                        setDraft((prev) => ({
+                          ...prev,
+                          companionKind: k,
+                          companionSubtype:
+                            k === 'eidolon'
+                              ? prev.subclassName
+                              : k === 'animal_companion'
+                              ? ANIMAL_COMPANION_PRESETS[0].subtype
+                              : 'Familiar',
+                        }));
+                      }}
+                      className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                    >
+                      <option value="animal_companion" disabled={draft.className==='Ranger'&&draft.level<=3&&!rangerAnimalCompanionGranted(draft)}>Animal Companion</option>
+                      <option value="eidolon" disabled={draft.className !== 'Summoner'}>Summoner Eidolon</option>
+                      <option value="familiar">Familiar (Tiny Minion)</option>
+                    </select>
+
+                    {(rangerAnimalCompanionGranted(draft)||companionKind !== 'familiar'||secondCompanion) && (
+                      <select
+                        value={companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
+                        disabled={companionKind === 'eidolon'}
+                        onChange={(e) => {
+                          const sub = e.target.value;
+                          const preset = ANIMAL_COMPANION_PRESETS.find((p) => p.subtype === sub);
+                          setDraft((prev) => ({
+                            ...prev,
+                            companionSubtype: sub,
+                            companionMount: preset ? preset.isMount : prev.companionMount,
+                          }));
+                        }}
+                        className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                      >
+                        {(companionKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS).map((p) => (
+                          <option key={p.subtype} value={p.subtype}>{p.subtype}</option>
+                        ))}
+                      </select>
+                    )}
+
+                    <input
+                      type="text"
+                      value={draft.companionName}
+                      onChange={(e) => setDraft({ ...draft, companionName: e.target.value })}
+                      placeholder="Companion Name"
+                      className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                    />
+
+                    {secondCompanion&&<input type="text" value={draft.druidSecondCompanionName??''} onChange={e=>setDraft({...draft,druidSecondCompanionName:e.target.value})} placeholder="Second companion name" className="px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"/>}
+                    {(rangerAnimalCompanionGranted(draft)||companionKind === 'animal_companion'||secondCompanion) && (
+                      <div className="sm:col-span-3 flex flex-wrap gap-4 text-xs text-[#B4BAC6] pt-1">
+                        <label className="inline-flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={livePreview.companions?.some(c=>c.kind==='animal_companion'&&c.isMature)??false}
+                            disabled
+                            readOnly
+                          />
+                          <span>Mature Companion (from a Mature … Companion feat: 1 free Stride/Strike if not Commanded)</span>
+                        </label>
+                        <label className="inline-flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={rangerAnimalCompanionGranted(draft)?(ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===draft.companionSubtype)?.isMount??false):draft.companionMount}
+                            disabled={rangerAnimalCompanionGranted(draft)}
+                            onChange={(e) => setDraft({ ...draft, companionMount: e.target.checked })}
+                          />
+                          <span>Mount Trait (Rideable in Combat)</span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-3 border-t border-white/10 space-y-2 text-xs text-[#B4BAC6]">
+                <div className="font-semibold text-[#E5B85C]">Ready to Deploy Summary</div>
+                <p>
+                  <strong className="text-[#F3F4F6]">{livePreview.name}</strong> — Level {livePreview.level}{' '}
+                  {livePreview.ancestry} ({livePreview.heritage}) {livePreview.className}
+                  {livePreview.subclass ? ` · ${livePreview.subclass}` : ''} · {livePreview.background} · {livePreview.faction}
+                </p>
+                <p>
+                  Weapons: {livePreview.weapons.map((w) => `${w.name} (${formatMod(w.attackBonus)})`).join(', ')}
+                  {livePreview.shield ? ` · Shield: ${livePreview.shield.name}` : ''}
+                </p>
+                <p>
+                  Feats ({livePreview.feats.length}): {livePreview.feats.map((f) => f.name).join(', ')}
+                </p>
+                {livePreview.companions && livePreview.companions.length > 0 && (
+                  <p className="text-[#62C38E]">
+                    Partner Attached: {livePreview.companions[0].name} ({livePreview.companions[0].subtype})
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+  </>);
+}

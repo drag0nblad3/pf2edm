@@ -1,0 +1,345 @@
+import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Sparkles,
+  UserCheck,
+  Wand2,
+  X,
+} from 'lucide-react';
+import { PSYCHIC_SUBCONSCIOUS, psychicSubconscious, psychicMind, type PsychicSubconscious } from '../data/characterBuilder/classes';
+import { cantripExpansionBonus } from '../lib/spellcasting';
+import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
+import { bardMuseSpell, bardRepertoireChoices, bardRankChoiceLimit } from '../lib/rules/spellcasting/bardAcquisition';
+import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
+import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
+import {
+  ARMOR_CATALOG,
+  BUILDER_ANCESTRIES,
+  BUILDER_BACKGROUNDS,
+  BUILDER_CLASSES,
+  CharacterBuilderDraft,
+  SHIELD_CATALOG,
+  SPELL_POOL_BY_TRADITION,
+  WEAPON_CATALOG,
+  buildCharacterSheetFromDraft,
+  computeDraftAttributes,
+  createRecommendedDraft,
+  resolveClassTradition,
+  builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
+  INITIAL_WARDEN_SPELLS,
+  rangerWardenChoiceCount,
+  selectedRangerWardenSpells,
+  rangerAnimalCompanionGranted,
+  rangerFavoredTerrainGranted,
+  auditDraftArchetypes,
+} from '../lib/pf2eBuilderData';
+import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
+import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
+import { ORACLE_MYSTERIES, oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
+import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
+import { FeatBrowser, SpellBrowser } from './RulesBrowser';
+import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
+import type { CharacterBuilderViewContext } from './CharacterBuilder';
+
+export function CharacterBuilderGearStep({context}: {context:CharacterBuilderViewContext}) {
+  const { onCreateRestricted, restrictedCreationPending, SPELL_PICK_ROWS, step, draft, setDraft, restrictedSelection, setRestrictedSelection, spellBrowserRank, setSpellBrowserRank, selectedClass, tradition, livePreview, chosenDeity, deityBenefits, domainDeity, domainOptions, bloodline, patron, basicLesson, maxSpellRank, toggleInList } = context;
+  return (<>
+          {/* STEP 4: Weapons, Armor, Shield & Spells */}
+          {step === 4 && (
+            <div className="space-y-4">
+              {draft.className === 'Champion' && draft.level >= 3 && (
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium text-[#B4BAC6]" htmlFor="champion-blessing">Blessing of the Devoted (level 3)</label>
+                  <select id="champion-blessing" value={draft.championBlessingChoice??''}
+                    onChange={e=>{const choice=e.target.value;if(choice==='shield'||choice==='swiftness'||choice==='armament')setDraft(prev=>({...prev,championBlessingChoice:choice}));}}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="" disabled>Choose a blessing</option>
+                    <option value="shield">Blessed Shield — reinforcing rune</option>
+                    <option value="swiftness">Blessed Swiftness — +5 ft status Speed</option>
+                    <option value="armament">Blessed Armament — Ghost Touch</option>
+                  </select>
+                  {draft.championBlessingChoice==='armament'&&<>
+                    <label className="block text-xs font-medium text-[#B4BAC6]" htmlFor="champion-armament">Blessed weapon</label>
+                    <select id="champion-armament" value={draft.championArmamentSlot??'primary'}
+                      onChange={e=>setDraft(prev=>({...prev,championArmamentSlot:e.target.value==='secondary'?'secondary':'primary'}))}
+                      className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                      <option value="primary">Primary weapon</option>
+                      <option value="secondary" disabled={!draft.secondaryWeaponId||draft.secondaryWeaponId===draft.primaryWeaponId}>Secondary weapon</option>
+                    </select>
+                    <p className="text-xs text-[#B4BAC6]">Ghost Touch and critical specialization apply to the chosen weapon. Other rune choices and daily reassignment are not automated yet.</p>
+                  </>}
+                  {draft.championBlessingChoice==='swiftness'&&<p className="text-xs text-[#B4BAC6]">Speed bonus follows your mount when mounted. Ally defenses against movement reactions are not yet automated.</p>}
+                </div>
+              )}
+              {draft.className === 'Fighter' && draft.level >= 5 && (
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1" htmlFor="fighter-weapon-group">Fighter Weapon Mastery — choose one group</label>
+                  <select id="fighter-weapon-group" value={draft.fighterWeaponGroup ?? ''}
+                    onChange={(e) => { const group = e.target.value; if (isFighterWeaponGroup(group)) setDraft(prev => ({...prev, fighterWeaponGroup: group})); }}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="" disabled>Choose a group</option>
+                    {FIGHTER_WEAPON_GROUPS.map(group => <option key={group} value={group}>{group}</option>)}
+                  </select>
+                  <p className="text-xs text-[#B4BAC6] mt-1">Applies to this group only, even when your equipped weapon changes.</p>
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Primary Weapon</label>
+                  <select
+                    value={draft.primaryWeaponId}
+                    onChange={(e) => setDraft({ ...draft, primaryWeaponId: e.target.value })}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                  >
+                    {WEAPON_CATALOG.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Secondary / Ranged Backup</label>
+                  <select
+                    value={draft.secondaryWeaponId}
+                    onChange={(e) => setDraft({ ...draft, secondaryWeaponId: e.target.value })}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                  >
+                    <option value="">None</option>
+                    {WEAPON_CATALOG.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name} (1d{w.die} {w.damageType}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Armor</label>
+                  <select
+                    value={draft.armorId}
+                    onChange={(e) => setDraft({ ...draft, armorId: e.target.value })}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                  >
+                    {ARMOR_CATALOG.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} (+{a.acBonus} AC, DEX cap +{a.dexCap})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Shield</label>
+                  <select
+                    value={draft.shieldId}
+                    onChange={(e) => setDraft({ ...draft, shieldId: e.target.value })}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                  >
+                    {SHIELD_CATALOG.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}{s.acBonus > 0 ? ` (+${s.acBonus} AC, H${s.hardness}, ${s.maxHp} HP)` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={value=>{setRestrictedSelection(value);setDraft(d=>({...d,clericDomain:undefined,clericSanctification:undefined}));}} disabled={restrictedCreationPending}/>}
+              {chosenDeity&&deityBenefits&&<label className="block text-xs text-[#B4BAC6]">
+                {deityBenefits.name} · Trained {deityBenefits.skill} · Favored weapon: {deityBenefits.weaponId}
+                <select className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]"
+                  disabled={restrictedCreationPending||deityBenefits.required}
+                  value={draft.clericSanctification?.deityId===chosenDeity?draft.clericSanctification.choice:deityBenefits.sanctification[0]}
+                  onChange={e=>{const choice=deityBenefits.sanctification.find(c=>c===e.target.value);if(choice)setDraft(d=>({...d,clericSanctification:{deityId:chosenDeity,choice}}));}}>
+                  {deityBenefits.sanctification.map(c=><option key={c} value={c}>Sanctification: {c}</option>)}
+                </select>
+              </label>}
+              {domainDeity&&domainOptions.length>0&&<label className="block text-xs text-[#B4BAC6]">
+                Domain Initiate — primary domain
+                <select className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]" disabled={restrictedCreationPending}
+                  value={draft.clericDomain?.deityId===domainDeity?draft.clericDomain.domain:''}
+                  onChange={e=>setDraft(d=>({...d,clericDomain:e.target.value?{deityId:domainDeity,domain:e.target.value}:undefined}))}>
+                  <option value="">No domain selected (manual)</option>
+                  {domainOptions.map(o=><option key={o.domain} value={o.domain}>{o.domain} — {o.spell}</option>)}
+                </select>
+              </label>}
+              {rangerFavoredTerrainGranted(draft)&&(
+ <label className="block text-sm text-[#E5B85C]">Favored terrain
+ <select value={draft.rangerFavoredTerrain??''} onChange={e=>{const v=e.target.value;setDraft(prev=>({...prev,rangerFavoredTerrain:validRangerTerrain(v)?v:undefined}));}} className="block w-full mt-1 min-h-[44px] bg-[#11141B] rounded border border-white/15 text-[#F3F4F6] px-2">
+ <option value="">Choose terrain</option>{RANGER_FAVORED_TERRAINS.map(t=><option key={t} value={t}>{t.charAt(0).toUpperCase()+t.slice(1)}</option>)}
+ </select><span className="text-xs text-[#B4BAC6]">Ignore matching nonmagical difficult terrain on classified maps.</span></label>
+ )}
+ {draft.className==='Ranger' && rangerWardenChoiceCount(draft)>0 && (
+                <div className="pt-3 border-t border-white/10 space-y-2">
+                  <p className="text-xs font-semibold text-[#E5B85C]">Initial warden spells ({selectedRangerWardenSpells(draft).length}/{rangerWardenChoiceCount(draft)})</p>
+                  <p className="text-xs text-[#9CA3AF]">Primal focus spells use Wisdom; effects currently require adjudication.</p>
+                  <div className="flex flex-wrap gap-2">{INITIAL_WARDEN_SPELLS.map(name => <button key={name} type="button" aria-pressed={selectedRangerWardenSpells(draft).includes(name)} className={`px-3 py-2 border rounded text-xs ${selectedRangerWardenSpells(draft).includes(name)?'border-[#E5B85C] text-[#E5B85C]':'border-white/15 text-[#B4BAC6]'}`} onClick={()=>setDraft(prev=>({...prev,rangerWardenSpells:toggleInList(selectedRangerWardenSpells(prev),name,rangerWardenChoiceCount(prev))}))}>{name}</button>)}</div>
+                  {rangerWardenChoiceCount(draft)<3 && (()=>{const repeated={...draft,selectedFeats:[...draft.selectedFeats,'Initiate Warden']};return rangerWardenChoiceCount(repeated)>rangerWardenChoiceCount(draft)&&!auditClassFeatSlots(repeated).unmatched.length;})() && <button type="button" className="text-xs text-[#E5B85C] underline" onClick={()=>setDraft(prev=>({...prev,selectedFeats:[...prev.selectedFeats,'Initiate Warden']}))}>Take Initiate Warden again using a spare class feat slot</button>}
+                  {rangerWardenChoiceCount(draft)>1 && <button type="button" className="block text-xs text-[#B4BAC6] underline" onClick={()=>setDraft(prev=>{const i=prev.selectedFeats.lastIndexOf('Initiate Warden');const next={...prev,selectedFeats:prev.selectedFeats.filter((_,index)=>index!==i)};return {...next,rangerWardenSpells:selectedRangerWardenSpells(next)};})}>Remove one repeated Initiate Warden feat</button>}
+                </div>
+              )}
+              {/* Tradition Spell Picker (if spellcaster) */}
+              {tradition && selectedClass.castingType && (
+                <div className="pt-3 border-t border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span className="capitalize">{tradition} {selectedClass.name==='Wizard'?'Spellbook':`Spells (${selectedClass.castingType})`}</span>
+                    </span>
+                    <span className="text-[11px] text-[#9CA3AF] tabular-nums">
+                      Spell DC {livePreview.spellcasters[0]?.spellDC} · Atk {formatMod(livePreview.spellcasters[0]?.attackBonus ?? 0)}
+                    </span>
+                  </div>
+
+                  {patron && <div className="space-y-2 rounded border border-white/15 p-2 text-xs">
+                    <p>Patron grants {patron.hex}, {patron.spell}, and {patron.familiarAbility}. Choose the familiar's known spells below; the first prepared cantrips are selected from that library.</p>
+                    <label className="block">Initial focus hex
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchInitialHex??'Patron’s Puppet'} onChange={e=>setDraft(prev=>({...prev,witchInitialHex:e.target.value as 'Phase Familiar'|'Patron’s Puppet'}))}>
+                        <option>Patron’s Puppet</option><option>Phase Familiar</option>
+                      </select>
+                    </label>
+                    {draft.selectedFeats.some(f=>f.toLowerCase().replace(/[’']/g,'')==='witchs armaments')&&<label className="block">Witch's Armaments
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchArmament??'Eldritch Nails'} onChange={e=>setDraft(prev=>({...prev,witchArmament:e.target.value as WitchArmament}))}>
+                        {WITCH_ARMAMENTS.map(a=><option key={a}>{a}</option>)}
+                      </select>
+                    </label>}
+                    {patron.name==='Wilding Steward'&&<label className="block">Patron's granted spell
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchWildingSpell??'Summon Animal'} onChange={e=>setDraft(prev=>({...prev,witchWildingSpell:e.target.value as 'Summon Animal'|'Summon Plant or Fungus'}))}>
+                        <option>Summon Animal</option><option>Summon Plant or Fungus</option>
+                      </select>
+                    </label>}
+                    {draft.selectedFeats.some(f=>f.toLowerCase()==='basic lesson')&&<div className="space-y-2">
+                      <label className="block">Basic Lesson
+                        <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchLesson??''} onChange={e=>setDraft(prev=>({...prev,witchLesson:e.target.value,witchLessonSpell:undefined}))}>
+                          <option value="">Choose a lesson</option>
+                          {WITCH_BASIC_LESSONS.map(l=><option key={l.name}>{l.name}</option>)}
+                        </select>
+                      </label>
+                      {basicLesson&&<p>Grants {basicLesson.hex} and {basicLesson.spell}.</p>}
+                      {basicLesson?.name==='Lesson of Elements'&&<label>Granted spell
+                        <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={basicLesson.spell} onChange={e=>setDraft(prev=>({...prev,witchLessonSpell:e.target.value}))}>
+                          {WITCH_BASIC_LESSONS[1].spells.map(s=><option key={s}>{s}</option>)}
+                        </select>
+                      </label>}
+                    </div>}
+                  </div>}
+                  {selectedClass.name==='Wizard'&&<p className="text-[11px] text-[#9CA3AF]">Select spells known in your spellbook. Daily preparations choose which {5+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)})} ordinary cantrips are available to cast. Approved curriculum resources are separate.</p>}
+                  {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
+                    const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
+                    const giftRank = row.rank <= 2 ? row.rank as 0 | 1 | 2 : undefined;
+                    const gift = bloodline && giftRank !== undefined ? bloodline.gifts[giftRank] : undefined;
+                    const psychic=selectedClass.name==='Psychic';
+                    const mind=psychic?psychicMind(draft.subclassName):undefined;
+                    const mystery=selectedClass.name==='Oracle'?oracleMysteryName(draft.subclassName):undefined;
+                    const grants:string[]=mystery?oracleGrantedSpells(mystery,draft.level).filter(g=>g.rank===row.rank).map(g=>g.name):row.rank===0?[...(mind?.psi??[])]:mind?.ranked[row.rank-1]?[mind.ranked[row.rank-1]]:[];
+                    const granted=(name:string)=>grants.some(g=>normalizeRulesName(g)===normalizeRulesName(name));
+                    const bard=draft.className==='Bard';
+                    const museSpell=bard&&row.rank===1?bardMuseSpell(draft.subclassName):undefined;
+                    const bardLimited=bard&&row.rank>0&&row.rank<=2;
+                    const selected = mystery ? oracleRepertoireChoices(mystery, row.rank, draft.level, draft[row.field] ?? [], bonus)
+                      : bloodline && giftRank !== undefined ? sorcererFreeChoices(bloodline, giftRank, draft.level, draft[row.field] ?? [], bonus)
+                      : bardLimited ? bardRepertoireChoices(draft[row.field]??[],draft.level,row.rank,museSpell) : (draft[row.field] ?? []).filter(n=>!granted(n));
+                    const wizard = selectedClass.name==='Wizard';
+                    const lowWizard = wizard&&draft.level<=3;
+                    const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
+                    const pickMax = mystery?oracleFreeChoiceLimit(draft.level,row.rank,bonus):psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                      wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
+                      lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
+                      lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):
+                      row.rank===0?row.max+bonus:bardLimited?bardRankChoiceLimit(draft.level,row.rank):row.max;
+                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected])).filter(sp => (!gift || normalizeRulesName(sp) !== normalizeRulesName(gift))&&(!museSpell||normalizeRulesName(sp)!==normalizeRulesName(museSpell))&&!granted(sp));
+                    const pick=(name:string)=>setDraft(prev=>({...prev,[row.field]:toggleInList(bardLimited?bardRepertoireChoices(prev[row.field]??[],prev.level,row.rank,museSpell):selected,name,pickMax)}));
+                    const signatureChoices=psychic&&draft.level>=3&&row.rank>0?(livePreview.spellcasters[0]?.spells??[]).filter(s=>s.rank===row.rank):[];
+                    const currentSignature=signatureChoices.find(s=>livePreview.spellcasters[0]?.signatureSpells?.includes(s.name))?.name??'';
+                    return (
+                      <div key={row.rank} className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[#9CA3AF]">
+                            {row.rank === 0 ? 'Cantrips' : `Rank ${row.rank} Spells`} ({selected.length}/{pickMax} picked)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSpellBrowserRank(spellBrowserRank === row.rank ? null : row.rank)}
+                            className="text-[11px] text-[#E5B85C] hover:underline"
+                          >
+                            {spellBrowserRank === row.rank ? 'Close browser' : `Browse all ${tradition} ${row.rank === 0 ? 'cantrips' : `rank ${row.rank}`}`}
+                          </button>
+                        </div>
+                        {gift && <p className="text-xs text-[#E5B85C]">Bloodline gift (always known): {gift}</p>}
+                        {museSpell&&<div className="text-xs text-[#E5B85C]">Muse grant: {museSpell} (additional known spell, no extra slot)</div>}
+                        {(bloodline||bard&&row.rank<=2) && draft.level >= 3 && row.rank > 0 && (
+                          <label className="block text-xs text-[#9CA3AF]">Signature spell
+                            <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={(()=>{const v=(bloodline?draft.sorcererSignatureChoices:draft.bardSignatureChoices)?.[row.rank]??'';return [...selected,...(gift?[gift]:[]),...(museSpell?[museSpell]:[])].includes(v)?v:'';})()}
+                              onChange={e => setDraft(prev => bloodline ? { ...prev, sorcererSignatureChoices: { ...prev.sorcererSignatureChoices, [row.rank]: e.target.value } } : { ...prev, bardSignatureChoices: { ...prev.bardSignatureChoices, [row.rank]: e.target.value } })}>
+                              <option value="">Choose one</option>
+                              {[...selected, ...(gift ? [gift] : []), ...(museSpell ? [museSpell] : [])].map(n => <option key={n} value={n}>{n}</option>)}
+                            </select>
+                          </label>
+                        )}
+                        {grants.length>0&&<div className="text-xs text-[#86EFAC]">{mystery?'Mystery grants':'Mind grants'}: {grants.join(' · ')}</div>}
+                        {mystery && draft.level >= 3 && row.rank > 0 && (
+                          <label className="block text-xs text-[#9CA3AF]">Signature spell
+                            <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={[...selected,...grants].includes(draft.oracleSignatureChoices?.[row.rank]??'')?draft.oracleSignatureChoices?.[row.rank]:''}
+                              onChange={e => setDraft(prev => ({ ...prev, oracleSignatureChoices: { ...prev.oracleSignatureChoices, [row.rank]: e.target.value } }))}>
+                              <option value="">Automatic</option>
+                              {[...selected, ...grants].map(n => <option key={n} value={n}>{n}</option>)}
+                            </select>
+                          </label>
+                        )}
+                        {signatureChoices.length>0&&<label className="block text-xs text-[#B4BAC6]">Signature spell <select value={currentSignature} onChange={e=>setDraft(prev=>({...prev,psychicSignatures:{...prev.psychicSignatures,[row.rank]:e.target.value}}))} className="ml-2 bg-[#11141B] border border-white/15 rounded p-1">{signatureChoices.map(s=><option key={s.id} value={s.name}>{s.name}</option>)}</select></label>}
+                        <div className="flex flex-wrap gap-1.5">
+                          {pool.map((sp) => {
+                            const on = selected.includes(sp);
+                            return (
+                              <button
+                                key={sp}
+                                type="button"
+                                onClick={() =>
+                                  pick(sp)
+                                }
+                                className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
+                                  on
+                                    ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold'
+                                    : 'bg-[#11141B] border-white/10 text-[#B4BAC6]'
+                                }`}
+                              >
+                                {sp}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {spellBrowserRank === row.rank && (
+                          <SpellBrowser
+                            key={`${tradition}-${row.rank}`}
+                            title={`${tradition} ${row.rank === 0 ? 'cantrips' : `rank ${row.rank} spells`}`}
+                            preset={{
+                              traditions: [tradition],
+                              ranks: [row.rank],
+                              kinds: [row.rank === 0 ? 'cantrip' : 'spell'],
+                              hideOwned: false,
+                            }}
+                            lockTraditions
+                            maxRank={maxSpellRank}
+                            ownedNames={gift ? [...selected, gift] : selected}
+                            pickLabel={selected.length >= pickMax ? 'Swap in' : 'Add'}
+                            onPick={(sp) => {
+                              if (gift && normalizeRulesName(sp.n) === normalizeRulesName(gift)) return;
+                              if (museSpell && normalizeRulesName(sp.n) === normalizeRulesName(museSpell)) return;
+                              if (granted(sp.n)) return;
+                              pick(sp.n);
+                            }}
+                            onClose={() => setSpellBrowserRank(null)}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+  </>);
+}

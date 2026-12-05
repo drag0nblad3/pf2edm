@@ -3,8 +3,7 @@
   "scripts/integration-compiler-crosscheck.mjs": 33804,
   "src/App.tsx": 38986,
   "src/components/ArcRoadmapPanel.tsx": 30900,
-  "src/components/CampaignHub.tsx": 80007,
-  "src/components/CharacterBuilder.tsx": 125471,
+  "src/components/CharacterBuilder.tsx": 31702,
   "src/components/ChaseSubsystem.tsx": 25285,
   "src/components/CombatVfxLayer.tsx": 44039,
   "src/components/DailyPreparationsPanel.tsx": 49384,
@@ -65,5 +64,10 @@
   "tests/rules-restricted-spell-pools.test.ts": 40266,
   "tests/rules-strike-planning.test.ts": 35323,
   "src/components/CombatBoardActiveHeader.tsx": 37000,
-  "src/components/CombatBoardMapOverlays.tsx": 29072
+  "src/components/CombatBoardMapOverlays.tsx": 29072,
+  "src/components/CharacterBuilderClassStep.tsx": 24976,
+  "src/components/CharacterBuilderSkillsStep.tsx": 29484,
+  "src/components/CharacterBuilderGearStep.tsx": 28204,
+  "src/components/CampaignHubLibrary.tsx": 28231,
+  "src/components/CampaignHubWorkspace.tsx": 40048
 }
