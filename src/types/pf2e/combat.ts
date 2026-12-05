@@ -8,6 +8,7 @@ import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, Suppor
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Distracting Feint'
   | 'Off-Guard'
   | 'Frightened'
   | 'Prone'
@@ -125,6 +126,8 @@ export interface GridTile {
   lightOverride?: LightLevel; // Explicit unlit alcove or lit tile when differing from ambient
   blocksLight?: boolean; // Only large/tall obstacles block localized point light sources
   label?: string;
+  /** Authored classification; unlabeled legacy hazards remain unclassified. */
+  hazardKind?: 'trap' | 'environmental';
   hazardDC?: number;
   hazardDamage?: string;
 }

@@ -32,6 +32,7 @@ import {
   computeDraftAttributes,
   createRecommendedDraft,
   resolveClassTradition,
+  builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import type { DedicationResult } from '../lib/archetypeDedications';
@@ -147,14 +148,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
-  const maxExtraTrainedSkills = Math.max(
-    1,
-    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
-  );
-  const lockedSkills = useMemo(
-    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill]),
-    [selectedClass, selectedBackground]
-  );
+  const maxExtraTrainedSkills = builderFreeSkillBudget(draft,liveMods.int);
+  const lockedSkills = useMemo(()=>builderLockedSkills(draft),[draft]);
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
 
@@ -544,6 +539,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       setDraft((prev) => ({
                         ...prev,
                         subclassName: sub,
+                        keyAbility:selectedClass.name==='Rogue'&&!rogueKeyAbilities(sub).includes(prev.keyAbility)?'dex':prev.keyAbility,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
                         attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
                         selectedCantrips: pool ? pool.cantrips.slice(0, 5) : prev.selectedCantrips,
@@ -564,7 +560,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     onChange={(e) => setDraft({ ...draft, keyAbility: e.target.value as AttributeKey })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] uppercase"
                   >
-                    {selectedClass.keyAbilities.map((ka) => (
+                    {(selectedClass.name==='Rogue'?rogueKeyAbilities(draft.subclassName):selectedClass.keyAbilities).map((ka) => (
                       <option key={ka} value={ka}>{ka.toUpperCase()}</option>
                     ))}
                   </select>
@@ -761,10 +757,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </span>
                   <span className="text-[11px] text-[#9CA3AF]">Class &amp; Background skills auto-locked</span>
                 </div>
+                {selectedClass.name==='Rogue'&&draft.subclassName==='Mastermind Racket'&&<label className="block text-xs mb-2 text-[#B4BAC6]">
+                  Mastermind knowledge skill
+                  <select value={draft.rogueMastermindSkill??'arcana'} onChange={e=>setDraft(prev=>({...prev,rogueMastermindSkill:e.target.value as typeof ROGUE_MASTERMIND_SKILLS[number]}))} className="w-full mt-1 px-2 py-2 rounded border border-white/15 bg-[#11141B] capitalize">
+                    {ROGUE_MASTERMIND_SKILLS.map(k=><option key={k} value={k}>{k}</option>)}
+                  </select>
+                </label>}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {ALL_SKILLS.map((sk) => {
                     const isLocked = lockedSkills.has(sk.key);
-                    const isTrained = isLocked || draft.trainedSkills.includes(sk.key);
+                    const isTrained = livePreview.skills[sk.key].profRank>0;
                     const mod = livePreview.skills[sk.key].modifier;
                     return (
                       <button
@@ -788,6 +790,25 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 </div>
               </div>
 
+              {selectedClass.name==='Rogue'&&draft.level>=2&&<div className="space-y-2 border-t border-white/10 pt-2">
+                <p className="text-xs font-semibold text-[#E5B85C]">Rogue skill increases</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {Array.from({length:Math.min(20,draft.level)-1},(_,i)=>{
+                    const level=i+2,ranks=rogueSkillRanksThrough(draft,level-1),cap=level>=15?8:level>=7?6:4;
+                    const pick=draft.rogueSkillIncreases?.[i]??'';
+                    return <label key={level} className="text-xs text-[#B4BAC6]">Level {level}
+                      <select value={pick} onChange={e=>setDraft(prev=>{
+                        const choices=Array.from({length:Math.max(i+1,prev.rogueSkillIncreases?.length??0)},(_,j)=>prev.rogueSkillIncreases?.[j]??'');
+                        choices[i]=e.target.value as SkillKey|'';
+                        return {...prev,rogueSkillIncreases:choices};
+                      })} className="block w-full mt-1 px-2 py-2 rounded border border-white/15 bg-[#11141B]">
+                        <option value="">Choose skill increase</option>
+                        {ALL_SKILLS.map(sk=><option key={sk.key} value={sk.key} disabled={ranks[sk.key]>=cap}>{sk.label} ({['U','T','E','M','L'][ranks[sk.key]/2]} → {ranks[sk.key]<cap?['U','T','E','M','L'][ranks[sk.key]/2+1]:'max'})</option>)}
+                      </select>
+                    </label>;
+                  })}
+                </div>
+              </div>}
               <div className="pt-2 border-t border-white/10 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#E5B85C]">

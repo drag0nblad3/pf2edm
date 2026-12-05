@@ -44,6 +44,7 @@ export interface ImportedFeat {
     | 'dueling_parry'
     | 'vicious_swing'
     | 'double_slice'
+    | 'twin_feint'
     | 'slam_down'
     | 'intimidating_strike'
     | 'rage'
