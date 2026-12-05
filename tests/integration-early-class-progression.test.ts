@@ -438,3 +438,38 @@ for(const level of [1,2,3]){
    assert.equal(manual.healFormula,undefined,n);
  }
 }
+
+// Order Explorer uses a real level-2 slot and never grants another order's
+// skill or initial focus spell. The Untamed Form feat itself is the exception.
+for(const [initial,other,granted,focus,kind] of [
+ ['Storm Order','Animal Order','Animal Companion',['Tempest Surge'],'animal_companion'],
+ ['Animal Order','Leaf Order','Leshy Familiar',['Heal Animal'],'familiar'],
+ ['Leaf Order','Animal Order','Animal Companion',['Cornucopia'],'animal_companion'],
+ ['Wave Order','Untamed Order','Untamed Form',['Rising Surf','Untamed Form'],undefined],
+ ['Untamed Order','Storm Order','Storm Born',['Untamed Shift','Untamed Form'],undefined],
+] as const) for(const level of [2,3]){
+ const d=createRecommendedDraft('Druid',level);
+ const base={...d,subclassName:initial,selectedFeats:[],trainedSkills:[],attachCompanion:false};
+ const original=buildCharacterSheetFromDraft(base);
+ const pc=buildCharacterSheetFromDraft({...base,selectedFeats:['Order Explorer'],druidExploredOrder:other});
+ assert.ok(pc.feats.some(f=>f.name==='Order Explorer'&&f.slot==='Class Feat 2'));
+ assert.ok(pc.feats.some(f=>f.name===granted&&f.slot==='Order Explorer grant'&&f.level===2));
+ assert.ok(pc.specials.includes(other));
+ assert.deepEqual(pc.skills,original.skills);
+ assert.deepEqual(pc.focusSpells.map(s=>s.name),[...focus]);
+ assert.equal(pc.focusPointsMax,focus.length);
+ if(kind)assert.ok(pc.companions?.some(c=>c.kind===kind));
+ assert.equal(pc.companions?.length??0,(original.companions?.length??0)+(kind?1:0));
+ const invalid=buildCharacterSheetFromDraft({...base,selectedFeats:['Order Explorer'],druidExploredOrder:initial});
+ assert.ok(!invalid.feats.some(f=>f.name==='Order Explorer'));
+ const forged=buildCharacterSheetFromDraft({...base,selectedFeats:[granted],druidExploredOrder:other});
+ assert.ok(!forged.feats.some(f=>f.name===granted));
+ const stale=buildCharacterSheetFromDraft({...base,druidExploredOrder:other});
+ assert.deepEqual(stale.focusSpells.map(s=>s.name),original.focusSpells.map(s=>s.name));
+}
+{
+ const d=createRecommendedDraft('Druid',1);
+ const pc=buildCharacterSheetFromDraft({...d,subclassName:'Storm Order',selectedFeats:['Order Explorer'],druidExploredOrder:'Animal Order'});
+ assert.ok(!pc.feats.some(f=>f.name==='Order Explorer'||f.name==='Animal Companion'));
+ assert.equal(pc.companions?.length??0,0);
+}

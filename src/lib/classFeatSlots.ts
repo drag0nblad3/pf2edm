@@ -3,7 +3,7 @@ import { canonicalFeatName, featKind } from './rulesFilter';
 import type { SkillKey } from '../types/pf2e';
 
 /** Pinned ORC class-features archive: Druidic Order (8STJEFVJISujgpMR).
- * Initial orders only; Order Explorer and Order Magic require separate choices. */
+ * Order Explorer grants the feat only; Order Magic is a level-4 choice. */
 export const DRUID_ORDERS = {
   'Animal Order': { skill: 'athletics', feat: 'Animal Companion', spells: ['Heal Animal'], companion: 'animal_companion', source: 'POBvoXifa9HaejAg' },
   'Leaf Order': { skill: 'diplomacy', feat: 'Leshy Familiar', spells: ['Cornucopia'], companion: 'familiar', source: 'u4nlOzPj2WHkIj9l' },
@@ -21,7 +21,19 @@ export function druidOrder(className:string,subclassName:string):DruidOrder|unde
 }
 
 export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' }
-export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[] }
+export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[]; druidExploredOrder?: string }
+/** Level 2–3 native Order Explorer: an explicit other order and a real slot.
+ * Never infer membership from a bare imported feat name or stale draft choice. */
+export function druidExploration(d:ClassFeatSelection,audit=auditClassFeatSlots(d)){
+ const initial=druidOrder(d.className,d.subclassName);
+ const name=d.druidExploredOrder;
+ const explored=name&&druidOrder(d.className,name);
+ if(!initial||!explored||initial===explored||d.level<2||d.level>3)return undefined;
+ const idx=d.selectedFeats.findIndex((n,i)=>canonicalFeatName(n)==='order explorer'&&audit.assigned.get(i)?.level===2);
+ if(idx<0)return undefined;
+ const orderName=Object.keys(DRUID_ORDERS).find(k=>druidOrder(d.className,k)===explored)!;
+ return {order:explored,orderName,index:idx};
+}
 /** Explicit native builder option mapping, not an import-name inference or
  * authorization to restore a saved provider. Only the reviewed first-doctrine
  * Shield Block route is represented; its other rules remain separate. */
