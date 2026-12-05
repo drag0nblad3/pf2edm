@@ -1414,3 +1414,22 @@ const snagFar=initialCombatantSnapshot([{...snagHero,weapons:[{...sword,reachFt:
 const snagFarPreview=previewBasicAction(snagFar,snaggingStrikeRequest('snag-far','hero','enemy','sword'),geometry);
 assert.ok(snagFarPreview.route==='resolver'&&!snagFarPreview.result.allowed);
 console.log('Snagging Strike: free hand, hand reach, source duration and permanent movement expiration regressions passed.');
+
+// Lunge: one-action Strike at weapon reach +5, without persistent reach changes.
+import {lungeStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+const lungeHero={...viciousHero,level:2,feats:[{...exactFeat,id:'lunge',name:'Lunge',level:2}]};
+const lungeEnemy={...exactEnemy,x:2};
+const lungeFixture=initialCombatantSnapshot([lungeHero,lungeEnemy]);
+const lungePreview=previewBasicAction(lungeFixture,lungeStrikeRequest('lunge-valid','hero','enemy','sword'),geometry);
+assert.ok(lungePreview.route==='resolver'&&lungePreview.result.allowed);
+let lungeRolls=0;
+const lunged=dispatchCombatAction(lungeFixture,lungeStrikeRequest('lunge-valid','hero','enemy','sword'),0,geometry,{next:()=>lungeRolls++===0?0.975:0.5});
+assert.ok(lunged.route.route==='resolver'&&lunged.route.result.status==='completed',JSON.stringify(lunged.route));
+assert.equal(lunged.snapshot.state[0].actionsRemaining,2);
+assert.equal(lunged.snapshot.state[0].attacksThisTurn,1);
+assert.equal(lunged.snapshot.state[0].weapons[0].reachFt,5);
+for(const state of [[{...lungeHero,feats:[]},lungeEnemy],[lungeHero,{...lungeEnemy,x:3}],[{...lungeHero,weapons:[{...sword,isRanged:true}]},lungeEnemy]]){
+ const preview=previewBasicAction(initialCombatantSnapshot(state),lungeStrikeRequest('lunge-invalid','hero','enemy','sword'),geometry);
+ assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+}
+console.log('Lunge Strike: temporary weapon reach, one action, feat and target validation passed.');
