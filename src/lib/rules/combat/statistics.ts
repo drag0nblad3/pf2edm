@@ -1,7 +1,7 @@
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
-import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
+import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
@@ -164,7 +164,7 @@ export function isFlankedBy(
   const attackerMelee = attacker.weapons.filter(w=>!w.isRanged);
   if(!attackerMelee.length)return false;
   const attackerReach = Math.max(...attackerMelee.map(w=>meleeReachFt(attacker,w)));
-  if (creatureDistanceFt(attacker,target) > attackerReach) {
+  if (!withinCreatureReach(attacker,target,attackerReach)) {
     return false;
   }
 
@@ -172,14 +172,14 @@ export function isFlankedBy(
   if (attacker.hasGangUp) {
     return allies.some((ally) => {
       const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
-      return creatureDistanceFt(ally,target) <= allyReach;
+      return withinCreatureReach(ally,target,allyReach);
     });
   }
 
 
   return allies.some((ally) => {
     const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
-    if (creatureDistanceFt(ally,target) > allyReach) {
+    if (!withinCreatureReach(ally,target,allyReach)) {
       return false;
     }
     return oppositeSides(attacker,ally,target);

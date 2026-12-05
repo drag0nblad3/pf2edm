@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
-import {tileKey,creatureDistanceFt,getTileElevationFt,footprintStepFits,footprintsOverlap} from '../combat/gridGeometry';
+import {tileKey,creatureDistanceFt,withinCreatureReach,getTileElevationFt,footprintStepFits,footprintsOverlap} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {occupiedSquareKeys} from '../combat/areaGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -25,15 +25,15 @@ export function bosunPikeShift(actor:Combatant,target:Combatant,state:readonly C
  if(!weapon||target.defeated||target.side==='enemy'||
    target.mountedOnId||target.mountedRiderId||target.conditions.some(c=>['Grabbed','Restrained','Immobilized','Petrified','Flying','Climbing'].includes(c.name))||
    state.some(c=>c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===target.id))||
-   actor.zFt!==target.zFt||creatureDistanceFt(actor,target)>meleeReachFt(actor,weapon)||
-   checkCreatureLine(actor,target,tileMap,meleeReachFt(actor,weapon)).blocked)return;
+   actor.zFt!==target.zFt||!withinCreatureReach(actor,target,meleeReachFt(actor,weapon))||
+   checkCreatureLine(actor,target,tileMap,meleeReachFt(actor,weapon),true).blocked)return;
  const blockers=state.filter(c=>c.id!==target.id&&!c.defeated);
  const candidates:{x:number;y:number;zFt:number;score:number}[]=[];
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   if(!dx&&!dy)continue;
   const x=target.x+dx,y=target.y+dy,zFt=getTileElevationFt(x,y,tileMap),next={...target,x,y,zFt};
   if(!footprintStepFits(target,next,encounter,tileMap)||blockers.some(c=>footprintsOverlap(c,next))||occupiedSquareKeys(next).some(k=>{const tile=tileMap.get(k);return (tile?.elevationFt??0)!==target.zFt||(tile&&tile.terrain!=='open');})||
-     checkCreatureLine(actor,next,tileMap,meleeReachFt(actor,weapon)).blocked||creatureDistanceFt(actor,next)>meleeReachFt(actor,weapon))continue;
+     checkCreatureLine(actor,next,tileMap,meleeReachFt(actor,weapon),true).blocked||!withinCreatureReach(actor,next,meleeReachFt(actor,weapon)))continue;
   // Prefer separating the target from its allies, deterministic tie order.
   const score=state.filter(c=>c.side===target.side&&c.id!==target.id&&!c.defeated).reduce((n,c)=>n+creatureDistanceFt(c,next),0);
   candidates.push({x,y,zFt,score});
