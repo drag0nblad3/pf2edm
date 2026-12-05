@@ -99,6 +99,8 @@ export function spawnEncounterEnemies(
         (enemy.portraitUrl && !isLegacyCodeArtUrl(enemy.portraitUrl) ? enemy.portraitUrl : undefined) ??
         resolveGeneratedTokenUrl({ id: enemy.id, name: enemy.name, traits: enemy.traits }),
       tactics: enemy.tactics,
+      intelligenceMod: enemy.intelligenceMod,
+      sentience: enemy.sentience,
       subtitle: `Lvl ${enemy.level} ${enemy.traits.slice(0, 2).join(' ')}`,
       defeated: false,
     });

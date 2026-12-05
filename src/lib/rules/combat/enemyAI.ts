@@ -43,6 +43,7 @@ import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, get
 import { computeReachableCells,reviewedFlySpeed,reviewedHorizontalFlightCells } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
+import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus } from './enemyCognition';
 
 export interface EnemyDecision {
   type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
@@ -68,7 +69,8 @@ export function decideEnemyAction(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   round?:number,
-  lightSources:MapLightSource[]=encounter.lightSources??[],darknessZones:DarknessZone[]=encounter.darknessZones??[],nativeGeometry?:GroundGeometry
+  lightSources:MapLightSource[]=encounter.lightSources??[],darknessZones:DarknessZone[]=encounter.darknessZones??[],nativeGeometry?:GroundGeometry,
+  random:()=>number=Math.random
 ): EnemyDecision {
   // Legacy AI can otherwise choose a Strike or special action despite a
   // hard condition restriction. This AI has no mental-only action choices.
@@ -122,6 +124,23 @@ export function decideEnemyAction(
   );
   const nearestPc = sortedByDist[0];
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
+  // Cognition (Int, mindless, instinct) and GM pressure decide how many
+  // attacks to make and which target to pick. Never by PC HP, AC or saves.
+  const profile=enemyAIProfile(enemy,encounter.enemyDifficulty);
+  const canAttack=enemy.attacksThisTurn<profile.attackLimit;
+  const allies=allCombatants.filter(c=>c.side==='enemy'&&c.id!==enemy.id&&!c.defeated&&!cannotAct(c));
+  const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>{
+    // Mindless creatures attack whatever is closest.
+    const pool=profile.sentience==='mindless'?candidates.slice(0,1):candidates;
+    return chooseEnemyOption(pool.map(pc=>({value:pc,score:scoreEnemyTarget(profile,{
+      distanceFt:creatureDistanceFt(enemy,pc),
+      flanked:flanks&&isFlankedBy(pc,enemy,allCombatants),
+      alliesNear:allies.filter(a=>creatureDistanceFt(a,pc)<=10).length,
+      flatCheckDC:getTargetVisibilityState(enemy,pc,encounter,tileMap,lightSources,darknessZones).flatCheckDC,
+      attackedThisTurn:Boolean(enemy.targetsAttackedThisTurn?.includes(pc.id)),
+      abilityBonus:bonus?.(pc),
+    })})),profile.variety,random);
+  };
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
   const renewal=nativeGeometry?.strike&&chooseGrabRenewal(enemy,allCombatants,nativeGeometry.strike);
@@ -186,8 +205,9 @@ export function decideEnemyAction(
         if (enemy.actionsRemaining >= rangedWeapon.reload) {
           return { type: 'reload', weapon: rangedWeapon };
         }
-      } else if (enemy.attacksThisTurn < 2) {
-        return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
+      } else if (canAttack) {
+        const target=pickTarget(sortedByDist.filter(pc=>{const d=creatureDistanceFt(enemy,pc);return d<=Math.min(rangedMaxRangeFt,(rangedWeapon.rangeIncrementFt??60)*2)&&!checkCreatureLine(enemy,pc,tileMap).blocked;}))??losTarget;
+        return { type: 'strike', targetId: target.id, weapon: rangedWeapon };
       }
     }
   }
@@ -211,7 +231,7 @@ export function decideEnemyAction(
     }
   }
 
-  if(nativeGeometry?.strike&&(enemy.attacksThisTurn>=2||enemy.actionsRemaining===1&&distToNearest<=20)){
+  if(nativeGeometry?.strike&&(!canAttack||enemy.actionsRemaining===1&&distToNearest<=20)){
     const recipient=chooseClockworkDefense(enemy,allCombatants,nativeGeometry.strike);
     if(recipient)return {type:'clockwork-defense',targetId:recipient};
   }
@@ -226,16 +246,15 @@ export function decideEnemyAction(
       (pc) =>
         withinCreatureReach(enemy,pc,meleeReachFt(enemy,meleeWeapon)) && !checkCreatureLine(enemy,pc,tileMap).blocked
     );
-    if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
-      const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
-      const packed=reviewedPackAttack(enemy)?inReach.filter(pc=>countAlliesWithMeleeReach(enemy,pc,allCombatants,tileMap)>=2):[];
-      const target = packed.find(pc=>isFlankedBy(pc,enemy,allCombatants))??packed.sort((a,b)=>a.currentHp-b.currentHp)[0]??flankedTarget??inReach.sort((a, b) => a.currentHp - b.currentHp)[0];
+    if (inReach.length > 0 && canAttack) {
+      const pack=reviewedPackAttack(enemy);
+      const target=pickTarget(inReach,pack?pc=>countAlliesWithMeleeReach(enemy,pc,allCombatants,tileMap)>=2:undefined,true)??inReach[0];
       return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
     }
   }
 
   const crossbow=reviewedGuardCrossbow(enemy);
-  if(crossbow&&round!==undefined&&enemy.attacksThisTurn<2&&!npcRangedThreat(enemy,allCombatants,tileMap)){
+  if(crossbow&&round!==undefined&&canAttack&&!npcRangedThreat(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round};
     const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=crossbow.rangeIncrementFt!*2&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
     if(target&&!guardBoltIssue(enemy,clock)){
@@ -244,7 +263,7 @@ export function decideEnemyAction(
     }
   }
   const bottle=reviewedCarriedThrow(enemy);
-  if(bottle&&round!==undefined&&enemy.attacksThisTurn<2&&!bottleRangedWindowUnsupported(enemy,allCombatants,tileMap)){
+  if(bottle&&round!==undefined&&canAttack&&!bottleRangedWindowUnsupported(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round};
     const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=bottle.rangeIncrementFt!*2&&!checkCreatureLine(enemy,pc,tileMap).blocked);
     if(target&&!carriedThrowStockIssue(enemy,clock,bottle.id)){
@@ -281,7 +300,7 @@ export function decideEnemyAction(
           score += 50;
           const virtualEnemy = { ...enemy, x: cx, y: cy, zFt: cz };
           if (isFlankedBy(nearestPc, virtualEnemy, allCombatants)) {
-            score += 35;
+            score += flankSeekingBonus(profile);
           }
         }
       }
@@ -304,12 +323,12 @@ export function decideEnemyAction(
   }
 
   // Fallback ranged attack if stuck on balcony or out of melee (validating reload & max range!)
-  if (rangedWeapon && !rangedNeedsReload && enemy.attacksThisTurn < 2) {
-    const losTarget = sortedByDist.find(
+  if (rangedWeapon && !rangedNeedsReload && canAttack) {
+    const losTarget = pickTarget(sortedByDist.filter(
       (pc) =>
         creatureDistanceFt(enemy,pc) <= rangedMaxRangeFt &&
         !checkCreatureLine(enemy,pc,tileMap).blocked
-    );
+    ));
     if (losTarget) {
       return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
     }
