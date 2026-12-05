@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 const archive=new URL('../data/pf2e-source/',import.meta.url);
 const runtime=new URL('../src/data/compendium/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',archive),'utf8'));
-const names=['runtime-feat-rules','runtime-contextual-feat-rules','runtime-check-feat-rules','runtime-strike-feat-rules','runtime-strike-rider-rules'];
+const names=['runtime-feat-rules','runtime-contextual-feat-rules','runtime-check-feat-rules','runtime-strike-feat-rules','runtime-strike-rider-rules','runtime-resistance-feat-rules'];
 test('all reviewed runtime feat catalogs preserve exact archived rule occurrences',()=>{
  const pack=manifest.packs.find(p=>p.pack==='feats');
  assert.ok(pack);
