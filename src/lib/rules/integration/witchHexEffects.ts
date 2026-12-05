@@ -2,7 +2,7 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {applyCombatHealing} from './combatHealing';
 import {isLiving} from '../../spellEffects';
-import {planSustainCondition,sustainConditionChoices,refreshSelectedSustain,selectedSustainCondition,canSustainCombatEffect,summonSustainReady,renewSummonSustain} from './combatSustain';
+import {planSustainCondition,sustainConditionChoices,refreshSustainApplication,canSustainCombatEffect,summonSustainReady,renewSummonSustain} from './combatSustain';
 import {cannotAct,hasCondition} from '../../combatEngine';
 import {canOfferReaction} from '../../playerRules';
 import {rollSpellDisruption} from './spellDisruption';
@@ -57,15 +57,15 @@ export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turn
  if(!target||target.defeated)return null;
  if(kind==='puppet'){
   if(!caster.witchPuppetWindow||target.masterCombatantId!==casterId||target.companionKind!=='familiar'||target.commandedThisTurn||cannotAct(target))return null;
- }else if(!canSustainCombatEffect(caster,turnOwnerId)||!(name?selectedSustainCondition(target,casterId,name,applicationId):summonSustainReady(target,casterId)))return null;
+ }else if(!canSustainCombatEffect(caster,turnOwnerId)||!(name?refreshSustainApplication(state,casterId,targetId,name,applicationId):summonSustainReady(target,casterId)))return null;
  const disrupted=!rollSpellDisruption(caster,spell,()=>natural).success;
  const next=state.map(c=>{
   if(c.id===casterId)c={...c,focusPointsCurrent:(caster.focusPointsCurrent??0)-1,hexCastThisTurn:true,witchPuppetWindow:false};
   if(disrupted||c.id!==targetId)return c;
   if(kind==='puppet')return {...c,actionsRemaining:2,commandedThisTurn:true};
-  return name?refreshSelectedSustain(c,casterId,name,applicationId)??c:renewSummonSustain(c,casterId)??c;
+  return name?c:renewSummonSustain(c,casterId)??c;
  });
- return {state:next,disrupted};
+ return {state:!disrupted&&kind==='cackle'&&name?refreshSustainApplication(next,casterId,targetId,name,applicationId)??next:next,disrupted};
 }
 
 /** The reaction belongs to the witch, not the familiar. Its resistance is
