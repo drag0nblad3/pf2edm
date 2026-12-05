@@ -20,6 +20,7 @@ export type ConditionName =
   | 'Clumsy'
   | 'Enfeebled'
   | 'Dazzled'
+  | 'Champion Revealing Light'
   | 'Concealed'
   | 'Hidden'
   | 'Blessed'

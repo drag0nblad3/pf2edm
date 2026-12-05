@@ -35,7 +35,7 @@ export function championCauseGrant(subclass: string): string[] {
   return cause ? [CHAMPION_REACTIONS[cause]] : [];
 }
 export function supportedAllyChampionReaction(cause: string | undefined): boolean {
-  return cause === 'justice' || cause === 'redemption' || cause === 'liberation';
+  return cause === 'justice' || cause === 'redemption' || cause === 'liberation' || cause === 'grandeur';
 }
 
 // class-features:Q1VfQZp49hkhY0HY (Devotion Spells). Keep a
@@ -133,4 +133,13 @@ export function blessedSwiftnessSpeed(actor:Combatant,actors:readonly Combatant[
  if(eligible(actor)&&!actor.mountedOnId)return 5;
  if(actor.mountedRiderId&&actors.some(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&eligible(c)))return 5;
  return 0;
+}
+
+/** actions:ITWUi1r8Z7EtChkB. Apply the revealing effect directly with
+ * the reaction's end-next-turn clock, independently for each champion. */
+export function grandeurReveal(target:Combatant,champion:Combatant,ownTurn:boolean):Combatant {
+ if(champion.championCause!=='grandeur'||!champion.hasChampionsReaction||target.id===champion.id)return target;
+ const dazzleImmune=(target.immunities??[]).some(i=>i.toLowerCase()==='dazzled');
+ return {...target,conditions:[...target.conditions.filter(c=>!(c.name==='Champion Revealing Light'&&c.sourceId===champion.id)),
+  {name:'Champion Revealing Light',value:dazzleImmune?0:1,sourceId:champion.id,durationRounds:ownTurn?2:1,expiresOnId:champion.id,expiresAt:'end'}]};
 }

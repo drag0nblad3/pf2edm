@@ -7,7 +7,7 @@ import { advanceScopedEffects } from '../effects/sourceScopedEffects';
 import { restoreExpiredSize, type SizeGeometry } from './sizeEffects';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
-  return c.conditions.some((cond) => cond.name === name);
+  return c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
 }
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
