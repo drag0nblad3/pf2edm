@@ -247,12 +247,12 @@ export function projectOwnedActorPreparation(base:FreshActorPreparation,scope:Ru
    const applied=next.rangeFt!==0&&(!before||p.row.force||acuityValue[next.acuity]>acuityValue[before.acuity]||
     (next.rangeFt??Infinity)>(before.rangeFt??Infinity));
    if(applied)senses!.set(next.type,next);
-   trace.push({occurrenceId:p.id,property:'sense:'+next.type,status:applied?'applied':'suppressed',before,after:applied?next:before});
+   trace.push({occurrenceId:p.id,property:`sense:${next.type}`,status:applied?'applied':'suppressed',before,after:applied?next:before});
   }else if(p.row.kind==='dex-cap'){
-   const before=dexCap!,next=p.operand!;
+   const before=dexCap===undefined?null:dexCap,next=p.operand!;
    const applied=before===null||next<before;
    if(applied)dexCap=next;
-   trace.push({occurrenceId:p.id,property:'dex-cap',status:applied?'applied':'suppressed',before,after:dexCap!});
+   trace.push({occurrenceId:p.id,property:'dex-cap',status:applied?'applied':'suppressed',before,after:dexCap===undefined?null:dexCap});
   }
  }
  return {values:{...base,speeds,size,reachFt,manipulateReachFt,...(senses?{senses:[...senses.values()]}:{}),
