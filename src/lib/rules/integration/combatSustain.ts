@@ -4,7 +4,7 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
 import {settleEffectAction} from '../effects/effectActions';
-import {grantSustainedTemporaryHp} from './combatTemporaryHp';
+import {grantSustainedTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 /** Both compiled and native clocks use the same lifecycle authorization. */
 export function renewCombatSustainClock(clock:TurnSustainClock,sourceId:string):TurnSustainClock|null{
  const effect={id:'clock',duration:{...clock,kind:'sustained-turn' as const}};
@@ -15,10 +15,10 @@ export function renewCombatSustainClock(clock:TurnSustainClock,sourceId:string):
 }
 
 /** Universal action gateway. Special benefits belong to source adapters. */
-export function canSustainCombatEffect(actor:Combatant,turnOwnerId:string):boolean{
+export function canSustainCombatEffect(actor:Combatant,turnOwnerId:string,kind:'sustain'|'dismiss'='sustain'):boolean{
  return (actor.id===turnOwnerId||actor.companionKind==='eidolon'&&actor.masterCombatantId===turnOwnerId)&&
   !cannotAct(actor)&&!hasCondition(actor,'Confused')&&!hasCondition(actor,'Fleeing')&&!hasCondition(actor,'Raging')&&
-  !combatActionRestrictions(actor,{id:'sustain',traits:['concentrate'],relatedToFascination:false}).length;
+  !combatActionRestrictions(actor,{id:kind,traits:['concentrate'],relatedToFascination:false}).length;
 }
 export function planSustainDebit(state:readonly Combatant[],actorId:string,turnOwnerId:string){
  const actor=state.find(c=>c.id===actorId);
@@ -94,10 +94,58 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
   return refreshed.length?refreshed.reduce(grantSustainedTemporaryHp,{...c,conditions}):c;
  });
 }
-export function planSustainCondition(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId?:string|null):Combatant[]|null{
- const debit=planSustainDebit(state,sourceId,turnOwnerId);
+/** Collect the exact owned native application. No name-wide removals.
+ * Dismiss is restricted to a source-declared whole-application policy. */
+function endingMembers(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss'){
+ const target=state.find(c=>c.id===targetId);
+ if(!target||target.defeated)return null;
+ const eligible=(c:ConditionInstance)=>c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||(c.applicationId??null)===applicationId)&&!!conditionSustainClock(c)&&
+   (kind==='sustain'?!!renewConditionSustain(c,sourceId):c.dismissibleBy==='source');
+ const matches=target.conditions.filter(eligible);
+ if(matches.length!==1)return null;
+ const selected=matches[0],group=groupedApplication(selected);
+ const members=state.flatMap(c=>c.conditions.filter(k=>group?sameSustainApplication(k,sourceId,group):c.id===targetId&&k===selected).map(k=>({actorId:c.id,condition:k})));
+ if(!members.length||members.some(m=>!conditionSustainClock(m.condition)||kind==='dismiss'&&m.condition.dismissibleBy!=='source'))return null;
+ // The shared lifecycle authority verifies every owned clock before removal.
+ for(const m of members){
+  const clock=conditionSustainClock(m.condition)!;
+  const effect={id:'member',duration:{...clock,kind:'sustained-turn' as const}};
+  const settled=settleEffectAction([effect],{effectId:effect.id,actorId:sourceId,action:kind,outcome:kind==='dismiss'?'completed':'disrupted',duringOwnerTurn:true},{effectId:effect.id,ownerId:sourceId,dismissActors:kind==='dismiss'?[sourceId]:undefined});
+  if(!settled.ok||settled.removed.length!==1)return null;
+ }
+ return members;
+}
+export function endSustainApplication(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss'):Combatant[]|null{
+ const members=endingMembers(state,sourceId,targetId,name,applicationId,kind);
+ if(!members)return null;
+ return state.map(c=>{
+  const removed=new Set(members.filter(m=>m.actorId===c.id).map(m=>m.condition));
+  return removed.size?reconcileCombatTemporaryHp({...c,conditions:c.conditions.filter(k=>!removed.has(k))}):c;
+ });
+}
+export function dismissSustainChoices(state:readonly Combatant[],sourceId:string):SustainConditionChoice[]{
+ const seen=new Set<string>();
+ return state.flatMap(target=>target.defeated?[]:target.conditions.flatMap(c=>{
+  if(c.sourceId!==sourceId||c.dismissibleBy!=='source'||!endingMembers(state,sourceId,target.id,c.name,c.applicationId??null,'dismiss'))return [];
+  const group=groupedApplication(c),key=group?JSON.stringify(['dismiss',sourceId,group]):selectionKey(target.id,c.name,c.applicationId);
+  if(seen.has(key))return [];
+  seen.add(key);
+  return [{targetId:target.id,targetName:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:false,spell:isSustainedSpellCondition(c)}];
+ }));
+}
+/** A completed or disrupted paid action spends exactly one action. A
+ * disrupted Sustain ends the application; a disrupted Dismiss leaves it. */
+export function planNativeEffectLifecycle(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss',outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
+ const actor=state.find(c=>c.id===sourceId);
+ const debit=actor&&canSustainCombatEffect(actor,turnOwnerId,kind)?planCombatActionDebit(state,sourceId,1,0,'basic:'+kind):null;
  if(!debit)return null;
- return refreshSustainApplication(applyCombatActionDebit(state,debit),sourceId,targetId,name,applicationId);
+ const paid=applyCombatActionDebit(state,debit);
+ if(kind==='sustain')return outcome==='completed'?refreshSustainApplication(paid,sourceId,targetId,name,applicationId):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
+ if(!endingMembers(state,sourceId,targetId,name,applicationId,'dismiss'))return null;
+ return outcome==='disrupted'?paid:endSustainApplication(paid,sourceId,targetId,name,applicationId,'dismiss');
+}
+export function planSustainCondition(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId?:string|null):Combatant[]|null{
+ return planNativeEffectLifecycle(state,sourceId,turnOwnerId,targetId,name,applicationId,'sustain');
 }
 
 /** Summon special benefit: grant two minion actions once per owner turn.
