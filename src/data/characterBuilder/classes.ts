@@ -76,7 +76,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     autoSkills: ['arcana'],
     tradition: 'arcane',
     castingType: 'prepared',
-    defaultFocusSpells: ['Force Bolt'],
+    // Initial wizard focus spell is granted by the selected arcane school.
     autoFeats: [],
     recommendedFeats: ['Reach Spell', 'Familiar', 'Toughness', 'Battle Medicine'],
     defaultWeaponId: 'staff',
