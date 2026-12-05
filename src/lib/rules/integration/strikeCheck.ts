@@ -1,3 +1,4 @@
+import {liveQuickenedActions} from '../combat/conditionState';
 import { stanceStrikeProblem } from '../../earlyClassFeatures';
 import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedMeleeReady} from './dockhandBottle';
 import { meleeReachFt } from '../combat/sizeEffects';
@@ -13,7 +14,7 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0):StrikePreflight{
  const reject=(reason:string,message?:string):StrikePreflight=>({allowed:false,reason,message});
  const owner=state.find(c=>c.id===(attacker.companionKind==='eidolon'?attacker.masterCombatantId:attacker.id));
- if(!owner||!playerActionPayment(owner.actionsRemaining,attacker.side==='pc'&&!!attacker.quickenedAction,attacker.side==='pc'&&!!attacker.tandemBonusAction,actionCost,basic?'strike':'ordinary'))return reject('no-actions');
+ if(!owner||!playerActionPayment(owner.actionsRemaining,attacker.side==='pc'&&!!attacker.quickenedAction,attacker.side==='pc'&&!!attacker.tandemBonusAction,actionCost,basic?'strike':'ordinary',liveQuickenedActions(attacker.conditions)))return reject('no-actions');
  if(attacker.finisherUsed&&actionCost>0)return reject('finisher-lock');
  if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending'))return reject('stratagem','Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.');
  const restrictions=combatActionRestrictions(attacker,{id:'strike',traits:['attack']});
