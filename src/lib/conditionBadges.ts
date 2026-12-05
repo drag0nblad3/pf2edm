@@ -4,7 +4,7 @@ export type ModifierKind = 'status' | 'circumstance' | 'item' | 'untyped';
 
 export interface StatBadgeItem {
   id: string;
-  stat: 'AC' | 'ATK' | 'SAVE' | 'ALL' | 'DMG' | 'ACT' | 'VIS' | 'HP';
+  stat: 'AC' | 'ATK' | 'SAVE' | 'ALL' | 'DMG' | 'ACT' | 'VIS' | 'HP' | 'ATH';
   deltaLabel: string;
   polarity: 'debuff' | 'buff' | 'warning';
   modType?: ModifierKind;
