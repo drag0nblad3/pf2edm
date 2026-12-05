@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feats:0lieFKdwgNVXep7u",
+      "name": "Poison Resistance",
+      "type": "feat",
+      "file": "feats/class/shared-class-feats/level-2/poison-resistance.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "poison"
+            ],
+            "selector": "saving-throw",
+            "type": "status",
+            "value": 1
+          },
+          {
+            "key": "Resistance",
+            "type": "poison",
+            "value": "floor(@actor.level/2)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:qbH9ns3HMYBxIvEQ",
+      "name": "Fire Resistance",
+      "type": "feat",
+      "file": "feats/class/druid/level-4/fire-resistance.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Secrets of Magic"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "fire"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Resistance",
+            "type": "fire",
+            "value": "floor(@actor.level/2)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:UtRW3hYBTFG8HQLh",
+      "name": "Mental Buffer",
+      "type": "feat",
+      "file": "feats/class/psychic/level-1/mental-buffer.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Dark Archive (Remastered)"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "Resistance",
+            "type": "mental",
+            "value": "max(1,floor(@actor.level/2))"
+          },
+          {
+            "key": "Resistance",
+            "predicate": [
+              "self:effect:unleash-psyche"
+            ],
+            "type": "mental",
+            "value": "@actor.level"
+          }
+        ]
+      }
+    }
+  ]
+}

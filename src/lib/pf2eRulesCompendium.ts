@@ -13,8 +13,9 @@ import reviewedSpellSaveData from '../data/compendium/runtime-spell-save-rules.j
 import familiarData from '../data/compendium/familiar-abilities.json';
 import stavesData from '../data/compendium/staves.json';
 import tacticsData from '../data/compendium/tactics.json';
-import type { ImportedFeat, SpellEntry } from '../types/pf2e';
+import type { ImportedFeat, SpellEntry, SpellRankProfile } from '../types/pf2e';
 import {equalJson} from './rules/core/predicates';
+import {resolveSpellRankProfile} from './rules/integration/spellRankProfiles';
 
 export interface CompendiumFeat {
   n: string; // name
@@ -180,8 +181,8 @@ export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean): 
   return filter ? all.filter(filter) : all;
 }
 
-/** The core rulebooks. The builder suggests only common feats from these unless the player asks for everything. */
-export const CORE_FEAT_SOURCES = new Set(['Pathfinder Player Core', 'Pathfinder Player Core 2']);
+import { CORE_FEAT_SOURCES } from './compendium/coreSources';
+export { CORE_FEAT_SOURCES };
 
 export function isCoreCommonFeat(f: CompendiumFeat): boolean {
   return CORE_FEAT_SOURCES.has(f.src) && !f.ra;
@@ -324,7 +325,30 @@ type ReviewedSpellSaveRecord={
   saveType:SpellEntry['saveType'];rangeFt:number;area:{t:string;v:number}|null;focus:boolean;basic?:boolean;
   ranks:Record<string,ReviewedSpellSavePatch>;
 };
-const reviewedSpellSaveRecords=(reviewedSpellSaveData as unknown as {records:ReviewedSpellSaveRecord[]}).records;
+type ReviewedSpellVariantRecord={
+ id:string;name:string;file:string;publication:ReviewedSpellSaveRecord['publication'];baseRank:number;
+ saveType:SpellEntry['saveType'];basic:boolean;focus:boolean;root:{actions:string;range?:string;target?:string;area:{t:string;v:number}|null;traits:string[]};
+ rankProfiles:SpellRankProfile[];
+};
+const reviewedData=reviewedSpellSaveData as unknown as {records:ReviewedSpellSaveRecord[];variantRecords?:ReviewedSpellVariantRecord[]};
+const reviewedSpellSaveRecords=reviewedData.records;
+const reviewedSpellVariantRecords=reviewedData.variantRecords??[];
+/** Source-gated rank/cost profiles. Match the original compendium shape before
+ * projecting any variant; do not infer the runtime mode from spell names. */
+function reviewedVariantEntry(hit:CompendiumSpell,entry:SpellEntry,rank:number):SpellEntry|undefined{
+ const matches=reviewedSpellVariantRecords.filter(r=>
+  normalizeRulesName(r.name)===normalizeRulesName(hit.n)&&normalizeRulesName(entry.name)===normalizeRulesName(hit.n)&&
+  r.publication.title===hit.src&&Number(r.publication.remaster)===hit.rm&&['ORC','OGL'].includes(r.publication.license)&&
+  r.baseRank===hit.r&&r.saveType===hit.sv&&r.root.actions===hit.a&&r.basic===Boolean(hit.b)&&!hit.atk&&!hit.su&&!hit.du&&
+  r.focus===Boolean(hit.fo)&&r.focus===Boolean(entry.isFocus)&&Boolean(entry.isCantrip)===(r.baseRank===0)&&
+  (r.root.range??'')===(hit.rng??'')&&(r.root.target??'')===(hit.tg??'')&&
+  (r.root.area===null?!hit.ar:r.root.area.t===hit.ar?.t&&r.root.area.v===hit.ar?.v)&&
+  equalJson([...r.root.traits].sort(),[...(hit.t??[])].sort()));
+ if(matches.length!==1)return;
+ const record=matches[0];
+ const result=resolveSpellRankProfile({...entry,publishedSpellSourceId:record.id,manualOnly:false,rankProfiles:structuredClone(record.rankProfiles)},rank);
+ return result.ok?result.spell:undefined;
+}
 /** Exact reviewed published source and rank, never a fuzzy alias or arbitrary user spell.
  * Catalog stores explicit formulas and outcomes, not executable source expressions. */
 function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|'isFocus'|'isCantrip'>,rank:number):Partial<SpellEntry>{
@@ -419,7 +443,7 @@ export function spellFromCompendium(
   if (hit.dm?.some((d) => d.m)) notes.push('Add your spellcasting attribute modifier to the damage/healing.');
   const description = `${hit.d}${notes.length ? `\n${notes.join(' ')}` : ''}`;
 
-  return {
+  const entry:SpellEntry = {
     ...base,
     publishedSpellSourceId:reviewedWispExceptionSource(hit,base.name),
     actions: spellActions(hit.a),
@@ -445,4 +469,5 @@ export function spellFromCompendium(
     ...reviewedSpellSavePatch(hit,base,effRank),
     ...sizeSpellPatch(base,effRank),
   };
+  return reviewedVariantEntry(hit,entry,effRank)??entry;
 }

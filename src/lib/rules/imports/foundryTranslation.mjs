@@ -102,7 +102,10 @@ export function translateRule(record, rule, index, context = {}) {
   // activation/lifecycle gates; do not infer those from a FlatModifier alone.
   if (record.type !== 'feat' || record.parentId || (record.system?.actionType?.value !== 'passive' && !context.authorizedSourceIds?.has(record.id)))
     return reject('unverified-source-lifecycle','Only standalone passive feats are eligible in this slice');
-  const extra = Object.keys(rule).filter(k=>!flatFields.has(k)&&!(k==='label'&&context.allowDisplayLabel===true&&typeof rule.label==='string'));
+  // A literal slug is inert only when no sibling rule references it. Never
+  // discard linked adjustment semantics (e.g. AdjustModifier).
+  const inertSlug = literal(rule.slug) && /^[a-z0-9-]+$/.test(rule.slug) && Array.isArray(record.system?.rules) && !record.system.rules.some((s,i)=>i!==index && JSON.stringify(s).includes(rule.slug));
+  const extra = Object.keys(rule).filter(k=>!flatFields.has(k)&&!(k==='label'&&context.allowDisplayLabel===true&&typeof rule.label==='string')&&!(k==='slug'&&inertSlug));
   if (extra.length) return reject('unhandled-field','Additional rule fields: '+extra.sort().join(', '));
   if (rule.ignored !== undefined && rule.ignored !== false)
     return reject('malformed-rule','Invalid ignored flag');

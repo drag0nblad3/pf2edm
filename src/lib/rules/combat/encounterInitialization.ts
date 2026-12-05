@@ -1,3 +1,7 @@
+import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
+import {resolveVersatileChoices,draconicResistance} from '../../versatileHeritageChoices';
+import {ancestrySourceFacts} from '../../characterSourceFacts';
+import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
@@ -13,7 +17,7 @@ import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, 
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
-import { lookupEquipmentByName } from '../../equipmentCompendium';
+import { lookupEquipmentByName, resolveEquipmentReference } from '../../equipmentCompendium';
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
@@ -141,7 +145,8 @@ export function initializeEncounterWithExploration(
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
       initiativeStatistic=statistic;
       const die=rollD20();
-      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}],statistic);
+      const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
+      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[])],statistic);
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
@@ -152,7 +157,10 @@ export function initializeEncounterWithExploration(
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
-    if (activity === 'Avoid Notice') {
+    if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
+      rolledInitTotal=initiative(pc.skills.deception.modifier,initCircBonus,'deception');
+      explorationLogs.push({actorName:pc.name,summary:'Initiative · Deception (GM-approved)',detail:'Roll Deception for initiative; no Avoid Notice benefits.'});
+    } else if (activity === 'Avoid Notice') {
       initBaseMod = pc.skills?.stealth?.modifier ?? pc.perception;
       rolledInitTotal = initiative(initBaseMod,initCircBonus,typeof pc.skills?.stealth?.modifier==='number'?'stealth':'perception');
       avoidNoticeRolls.push({
@@ -271,7 +279,7 @@ export function initializeEncounterWithExploration(
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
     const playerWeapons=pc.weapons.map(w=>{
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
-      const item=lookupEquipmentByName(name),usage=item?.usage??'';
+      const item=resolveEquipmentReference(w.equipmentSourceId,[name],'weapon'),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
@@ -296,6 +304,11 @@ export function initializeEncounterWithExploration(
       sourceCharacterId: pc.id,
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
+      traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
+      voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
+      ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
+      versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
+      beastkinForm:versatileHeritage(pc.heritage)?.name==='Beastkin'&&versatileHeritageAllowed(pc.ancestry,pc.heritage)&&pc.versatileChoices?.inherentAnimal?'hybrid':undefined,
       heritageDiehard: projectHeritageDiehard(pc),
       diehardAcquisition: diehardAcquisitions.get(`comb-pc-${pc.id}`),
       name: pc.name,
@@ -311,7 +324,7 @@ export function initializeEncounterWithExploration(
       tempHp: pc.tempHp,
       ac: pc.ac,
       speedFt: pc.speedFt,
-      resistances: ancestryHeritageResistances(pc),
+      resistances: [...ancestryHeritageResistances(pc),...([draconicResistance(pc.heritage,pc.feats,pc.versatileChoices,pc.level)].filter((r):r is {type:string;value:number}=>!!r))],
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,

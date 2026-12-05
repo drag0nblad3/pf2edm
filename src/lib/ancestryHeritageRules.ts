@@ -1,8 +1,13 @@
+import {elfAtavismHeritage} from './versatileHeritageChoices';
+import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
+import { heritagePassive } from '../data/characterBuilder/ancestryArchive';
+import naturalStrikeArchive from '../data/characterBuilder/ancestryNaturalStrikes.json';
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
 import { calculateFallingDamage } from './pf2eRules';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity } from './ancestryFeatSlots';
+import {ownsAncestryFeat} from './ancestryFeatEffects';
 import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
@@ -13,72 +18,68 @@ export function heritageMatches(ancestry:string,heritage:string,row:{ancestry:st
   return ancestryIdentity(heritage)===ancestryIdentity(row.heritage)&&
     (row.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(row.ancestry));
 }
-export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'>):NonNullable<Combatant['resistances']>{
+/** Published heritage resistances from character source facts, including the
+ * heritage an Elf Atavism choice grants. Unknown/conditional effects stay manual. */
+export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'|'versatileChoices'>>):NonNullable<Combatant['resistances']>{
   if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return [];
   const byType=new Map<string,number>();
-  for(const row of heritageSourceFacts(pc.ancestry,pc.heritage)?.resistances??[]){
+  const atavism=elfAtavismHeritage(pc.heritage,pc.feats??[],pc.versatileChoices);
+  for(const row of [...(heritageSourceFacts(pc.ancestry,pc.heritage)?.resistances??[]),...(atavism?heritageSourceFacts('Elf',atavism)?.resistances??[]:[])]){
     const value=typeof row.value==='number'?row.value:Math.max(row.value==='max(1,floor(@actor.level/2))'?1:0,Math.floor(pc.level/2));
     if(value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
   }
   return [...byType].map(([type,value])=>({type,value}));
 }
-
-/** Source-backed ancestry HP overrides, fixed skill/feat grants, and natural
- * Strikes for currently selectable native heritages. The grants are inventory
- * records; a feat without a verified runtime implementation stays manual. */
-const hpRows=[
-  {ancestry:'Goblin',heritage:'Unbreakable Goblin',hp:10},
-  {ancestry:'Orc',heritage:'Hold-Scarred Orc',hp:12},
-  {ancestry:'Leshy',heritage:'Root Leshy',hp:10},
-  {ancestry:'Kobold',heritage:'Dragonscaled Kobold',hp:10},
-];
 export function heritageAncestryHp(ancestry:string,heritage:string,fallback:number):number{
-  return hpRows.find(r=>heritageMatches(ancestry,heritage,r))?.hp??fallback;
+ const hp=heritagePassive(ancestry,heritage)?.hp;
+ return hp?.mode==='override'?hp.value:hp?.mode==='upgrade'?Math.max(fallback,hp.value):fallback;
 }
-const grantRows=[
-  {ancestry:'Orc',heritage:'Hold-Scarred Orc',feat:'Diehard'},
-  {ancestry:'Catfolk',heritage:'Nine Lives Catfolk',feat:'Diehard'},
-  {ancestry:'Orc',heritage:'Battle-Ready Orc',feat:'Intimidating Glare'},
-  // Pinned heritage 5A1wMPdzN1OWE4cY grants this even without prerequisites.
-  {ancestry:'Kobold',heritage:'Caveclimber Kobold',feat:'Combat Climber'},
-];
 export function fixedHeritageFeats(ancestry:string,heritage:string):string[]{
-  return grantRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>r.feat);
+ return [...new Set(heritagePassive(ancestry,heritage)?.feats??[])];
 }
-const skillRows:readonly {ancestry:string;heritage:string;skill:SkillKey}[]=[
-  {ancestry:'Orc',heritage:'Battle-Ready Orc',skill:'intimidation'},
-  {ancestry:'Orc',heritage:'Winter Orc',skill:'survival'},
-];
 export function fixedHeritageSkills(ancestry:string,heritage:string):SkillKey[]{
-  return skillRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>r.skill);
+ return (heritagePassive(ancestry,heritage)?.skills??[]).map(r=>r.skill);
 }
-interface NaturalStrikeRow {ancestry:string;heritage:string;id:string;name:string;type:string;traits:string[]}
-const naturalRows:readonly NaturalStrikeRow[]=[
-  {ancestry:'Goblin',heritage:'Razortooth Goblin',id:'razortooth-jaws',name:'Jaws',type:'piercing',traits:['finesse','unarmed']},
-  {ancestry:'Catfolk',heritage:'Clawed Catfolk',id:'catfolk-claw',name:'Claw',type:'slashing',traits:['agile','finesse','unarmed']},
-  {ancestry:'Leshy',heritage:'Cactus Leshy',id:'leshy-spine',name:'Spine',type:'piercing',traits:['finesse','unarmed']},
-  {ancestry:'Kobold',heritage:'Strongjaw Kobold',id:'strongjaw-jaws',name:'Jaws',type:'piercing',traits:['finesse','unarmed']},
-];
-/** Native builder only: imported attack totals and weapons are authoritative.
- * Natural weapons do not inherit held weapon runes or occupy hands. */
+export function replaceableHeritageSkills(ancestry:string,heritage:string):SkillKey[]{
+ return (heritagePassive(ancestry,heritage)?.skills??[]).filter(r=>r.replacement).map(r=>r.skill);
+}
+interface NaturalStrikeRow {sourceId:string;ancestry:string|null;heritage:string|null;id:string;name:string;type:string;die:number;group:'brawling'|'dart';traits:string[];range?:number;excludeHeritage?:string}
+const naturalRows=naturalStrikeArchive as NaturalStrikeRow[];
+/** Native builder only. Exact source ancestry/heritage pairing, no unconditional
+ * activation of choice/form-dependent strikes. Imported weapon totals remain authoritative. */
 export function heritageNaturalWeapons(ancestry:string,heritage:string,level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,specialization:number,thief=false):WeaponAttack[]{
-  return naturalRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>({
-    id:'ancestry-heritage-'+r.id,name:r.name,group:'brawling',attackBonus:Math.max(mods.str,mods.dex)+(rank?level+rank:0),
-    attackAttribute:mods.dex>mods.str?'dex':'str',potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},
-    handsRequired:0,attackHands:0,damageDice:1,damageDie:6,damageBonus:(thief?mods.dex:mods.str)+specialization,damageType:r.type,
-    propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:[...r.traits],
-  }));
+ return naturalRows.filter(r=>(r.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(r.ancestry))&&
+  (r.heritage===null||ancestryIdentity(heritage)===ancestryIdentity(r.heritage))&&
+  (!r.excludeHeritage||ancestryIdentity(heritage)!==ancestryIdentity(r.excludeHeritage))).map(r=>{
+    const littlehorn=ancestryIdentity(ancestry)==='minotaur'&&ancestryIdentity(heritage)==='littlehorn minotaur'&&r.sourceId==='ancestry-features:hUpYTsbLcBg4UcVp';
+    const finesse=r.traits.includes('finesse'),attribute=r.range||finesse&&mods.dex>mods.str?'dex':'str';
+    return {id:'ancestry-heritage-'+r.id,name:r.name,group:r.group,weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),
+    attackAttribute:attribute,potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},
+    handsRequired:0,attackHands:0,damageDice:1,damageDie:littlehorn?6:r.die,damageBonus:(r.range?0:thief&&finesse?mods.dex:mods.str)+specialization,damageType:r.type,
+    propertyRunes:[],isRanged:!!r.range,rangeIncrementFt:r.range,reachFt:5,reload:0,loaded:true,traits:littlehorn?[...r.traits,'agile']:[...r.traits]};
+  });
 }
 
 type InnateTradition='arcane'|'divine'|'occult'|'primal';
 export interface HeritageMagicChoice {tradition?:InnateTradition;cantrip?:string}
-type MagicRow={ancestry:string;heritage:string;traditions:readonly InnateTradition[];fixed?:string};
+type MagicRow={ancestry:string|null;heritage:string;traditions:readonly InnateTradition[];fixed?:string};
 const magicRows:readonly MagicRow[]=[
   {ancestry:'Elf',heritage:'Seer Elf',traditions:['arcane'],fixed:'Detect Magic'},
   {ancestry:'Catfolk',heritage:'Liminal Catfolk',traditions:['occult'],fixed:'Detect Magic'},
   {ancestry:'Gnome',heritage:'Fey-Touched Gnome',traditions:['primal']},
   {ancestry:'Gnome',heritage:'Wellspring Gnome',traditions:['arcane','divine','occult']},
   {ancestry:'Kobold',heritage:'Spellhorn Kobold',traditions:['arcane']},
+  {ancestry:'Shisk',heritage:'Spellkeeper Shisk',traditions:['occult','primal']},
+  {ancestry:'Centaur',heritage:'Budding Speaker Centaur',traditions:['divine','primal']},
+  {ancestry:'Samsaran',heritage:'Oracular Samsaran',traditions:['arcane','divine','occult']},
+  {ancestry:'Conrasu',heritage:'Rite of Invocation',traditions:['arcane','occult']},
+  {ancestry:'Automaton',heritage:'Mage Automaton',traditions:['arcane']},
+  {ancestry:'Jotunborn',heritage:'Plane-Hopper Jotunborn',traditions:['occult']},
+  {ancestry:'Wayang',heritage:'Shadow of the Hermit',traditions:['occult']},
+  {ancestry:'Goblin',heritage:'Dokkaebi Goblin',traditions:['occult'],fixed:'Figment'},
+  {ancestry:'Kholo',heritage:'Witch Kholo',traditions:['occult'],fixed:'Figment'},
+  {ancestry:'Goloma',heritage:'Vigilant Goloma',traditions:['arcane'],fixed:'Detect Magic'},
+  {ancestry:null,heritage:'Talos',traditions:['arcane'],fixed:'Detect Metal'},
 ];
 export function heritageMagicSpec(ancestry:string,heritage:string){return magicRows.find(r=>heritageMatches(ancestry,heritage,r));}
 export function heritageCantripOptions(tradition:InnateTradition){
@@ -104,26 +105,41 @@ export function heritageInnateCaster(ancestry:string,heritage:string,choice:Heri
 
 /** Ancestry identity is projected from the owning character at encounter
  * initialization. No creature's name, damage type or feat text implies it. */
-type HeritageActor=Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>;
+type HeritageActor=Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>&Partial<Pick<Combatant,'masterCombatantId'|'feats'|'versatileChoices'>>;
 export function hasActorHeritage(actor:HeritageActor,ancestry:string,heritage:string):boolean{
- return actor.side==='pc'&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
-  heritageMatches(actor.playerAncestry,actor.playerHeritage,{ancestry,heritage});
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+  (heritageMatches(actor.playerAncestry,actor.playerHeritage,{ancestry,heritage})||ancestryIdentity(ancestry)==='elf'&&elfAtavismHeritage(actor.playerHeritage,actor.feats??[],actor.versatileChoices)===heritage);
 }
-const heritageSaveRows:readonly {ancestry:string;heritage:string;traits:readonly string[];value:number}[]=[
+const heritageSaveRows:readonly {ancestry:string;heritage:string;traits:readonly string[];value:number;save?:'fortitude'|'reflex'|'will'}[]=[
  {ancestry:'Orc',heritage:'Grave Orc',traits:['death','void'],value:1},
  {ancestry:'Orc',heritage:'Rainfall Orc',traits:['disease'],value:1},
  {ancestry:'Kobold',heritage:'Dragonscaled Kobold',traits:['sleep'],value:1},
+ {ancestry:'Tripkee',heritage:'Thickskin Tripkee',traits:['disease','poison'],value:1},
+ {ancestry:'Nagaji',heritage:'Venomshield Nagaji',traits:['poison'],value:1},
+ {ancestry:'Nymph',heritage:'Dryad Nymph',traits:['disease','poison'],value:1},
+ {ancestry:'Ratfolk',heritage:'Sewer Rat',traits:['disease','poison'],value:1},
+ {ancestry:'Fleshwarp',heritage:'Created Fleshwarp',traits:['disease'],value:2},
+ {ancestry:'Vanara',heritage:'Wajaghand Vanara',traits:['emotion'],value:1},
+ {ancestry:'Tanuki',heritage:'Even-Tempered Tanuki',traits:['emotion'],value:1},
+ {ancestry:'Faun',heritage:'Dreaming Faun',traits:['sleep'],value:2},
+ {ancestry:'Goblin',heritage:'Dokkaebi Goblin',traits:['illusion'],value:1,save:'will'},
+ {ancestry:'Leshy',heritage:'Chrysanthemum Leshy',traits:['poison'],value:1}, // published text corrects archive typo "posion"
+ {ancestry:'Centaur',heritage:'Ponygait Centaur',traits:[],value:1,save:'reflex'},
 ];
 /** Only explicit effect traits. Unsupported origin/condition predicates stay
  * manual instead of inferring a match from prose or damage. */
-export function heritageSaveModifiers(actor:HeritageActor,traits?:readonly string[]):NumericModifier[]{
+export function heritageSaveModifiers(actor:HeritageActor,traits?:readonly string[],save?:'fortitude'|'reflex'|'will'):NumericModifier[]{
  const observed=new Set((traits??[]).map(t=>t.trim().toLowerCase()));
- return heritageSaveRows.filter(r=>hasActorHeritage(actor,r.ancestry,r.heritage)&&r.traits.some(t=>observed.has(t)))
+ return heritageSaveRows.filter(r=>hasActorHeritage(actor,r.ancestry,r.heritage)&&(!r.save||r.save===save)&&(r.traits.length===0||r.traits.some(t=>observed.has(t))))
   .map(r=>({source:'heritage:'+r.heritage,type:'circumstance',value:r.value}));
 }
 export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,traits?:readonly string[]):DegreeOfSuccess{
- if(degree!=='success')return degree;
  const observed=new Set((traits??[]).map(t=>t.trim().toLowerCase()));
+ if(hasActorHeritage(actor,'Tanuki','Even-Tempered Tanuki')&&observed.has('emotion')&&degree==='failure')return 'criticalFailure';
+ if(degree!=='success')return degree;
+ if(actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage&&versatileHeritageAllowed(actor.playerAncestry,actor.playerHeritage)&&versatileHeritage(actor.playerHeritage)?.fearSuccess&&observed.has('fear'))return 'criticalSuccess';
+ if((hasActorHeritage(actor,'Vanara','Wajaghand Vanara')||hasActorHeritage(actor,'Tanuki','Even-Tempered Tanuki'))&&observed.has('emotion'))return 'criticalSuccess';
+ if(hasActorHeritage(actor,'Ratfolk','Sewer Rat')&&(observed.has('poison')||observed.has('disease')))return 'criticalSuccess';
  if(hasActorHeritage(actor,'Halfling','Gutsy Halfling')&&observed.has('emotion'))return 'criticalSuccess';
  if(hasActorHeritage(actor,'Dwarf','Death Warden Dwarf')&&observed.has('void'))return 'criticalSuccess';
  return degree;
@@ -142,10 +158,11 @@ export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughne
 
 /** Exact heritage fall effects. Cat Fall and distance reduction both apply
  * before damage; zero damage means no fall-induced prone condition. */
-export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCatFall'|'skillRanks'>,dropFt:number):number{
- if(hasActorHeritage(actor,'Leshy','Leaf Leshy'))return 0;
+export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCatFall'|'skillRanks'>&Partial<Pick<Combatant,'feats'|'level'>>,dropFt:number):number{
+ if(hasActorHeritage(actor,'Leshy','Leaf Leshy')||hasActorHeritage(actor,'Surki','Elytron Surki')||hasActorHeritage(actor,'Poppet','Stuffed Poppet')||hasActorHeritage(actor,'Awakened Animal','Flying Animal')||hasActorHeritage(actor,'Tengu','Skyborn Tengu'))return 0;
  const distance=hasActorHeritage(actor,'Goblin','Unbreakable Goblin')?dropFt/2:dropFt;
- return calculateFallingDamage(distance,actor.hasCatFall,actor.skillRanks?.acrobatics??0);
+ const plumekith=actor.playerHeritage&&ancestryIdentity(actor.playerHeritage)==='nephilim'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name==='Plumekith');
+ return Math.floor(calculateFallingDamage(distance,actor.hasCatFall,actor.skillRanks?.acrobatics??0)*(plumekith?0.5:1));
 }
 
 /** Explicit maneuver context only; do not change the actor's ordinary save DC. */
@@ -158,7 +175,9 @@ export function heritageForcedMovementDistance(actor:HeritageActor,distanceFt:nu
  return distanceFt>=10&&hasActorHeritage(actor,'Dwarf','Rock Dwarf')?distanceFt/2:distanceFt;
 }
 export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):NumericModifier[]{
- return (action==='climb'||action==='swim')&&hasActorHeritage(actor,'Orc','Rainfall Orc')?[{source:'heritage:Rainfall Orc',type:'circumstance',value:2}]:[];
+ if((action==='climb'||action==='swim')&&hasActorHeritage(actor,'Orc','Rainfall Orc'))return [{source:'heritage:Rainfall Orc',type:'circumstance',value:2}];
+ if(action==='climb'&&hasActorHeritage(actor,'Goblin','Tailed Goblin'))return [{source:'heritage:Tailed Goblin',type:'circumstance',value:2}];
+ return [];
 }
 
 /** Pinned Vine Leshy (evXJISqyhl3fHE9u), Caveclimber Kobold (5A1wMPdzN1OWE4cY),
@@ -166,8 +185,9 @@ export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):N
  * Other actions and all other degrees are unchanged. */
 export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combatant,'feats'|'level'>>,action:string,degree:DegreeOfSuccess,opts?:{stoneTerrain?:boolean}):DegreeOfSuccess{
  if(degree!=='success')return degree;
- if(action==='climb'&&(hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold')||ownsSureFeet(actor)))return 'criticalSuccess';
+ if(action==='climb'&&(hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold')||hasActorHeritage(actor,'Lizardfolk','Cliffscale Lizardfolk')||ownsSureFeet(actor)))return 'criticalSuccess';
  if(action==='balance'&&ownsSureFeet(actor))return 'criticalSuccess';
+ if(action==='swim'&&ownsAncestryFeat(actor,'changeling','Brine May'))return 'criticalSuccess';
  if(action==='balance'&&opts?.stoneTerrain&&actor.side==='pc'&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
    ancestryIdentity(actor.playerAncestry)==='dwarf'&&!!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name.trim().toLowerCase()==='rock runner'&&(actor.level===undefined||f.level<=actor.level)))
    return 'criticalSuccess';

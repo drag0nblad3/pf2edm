@@ -26,7 +26,7 @@ function validCondition(value:unknown):value is SpellSaveOutcomeCondition{
 }
 function validOutcome(value:unknown,allowForcedMovement:boolean):value is SpellSaveOutcome{
  return record(value)&&keys(value,['damageMultiplier','conditions','persistent',...(allowForcedMovement?['forcedMovement']:[])])&&
-   (value.forcedMovement===undefined||allowForcedMovement&&record(value.forcedMovement)&&keys(value.forcedMovement,['direction','feet'])&&value.forcedMovement.direction==='away'&&positive(value.forcedMovement.feet)&&value.forcedMovement.feet<=60&&value.forcedMovement.feet%5===0)&&
+   (value.forcedMovement===undefined||allowForcedMovement&&record(value.forcedMovement)&&keys(value.forcedMovement,['direction','feet'])&&['away','toward'].includes(String(value.forcedMovement.direction))&&positive(value.forcedMovement.feet)&&value.forcedMovement.feet<=60&&value.forcedMovement.feet%5===0)&&
    typeof value.damageMultiplier==='number'&&[0,0.5,1,2].includes(value.damageMultiplier)&&
    Array.isArray(value.conditions)&&value.conditions.every(validCondition)&&
    new Set(value.conditions.map(c=>c.name)).size===value.conditions.length&&

@@ -1,4 +1,5 @@
 import {oracleCurseDefenses} from '../../oracleClass';
+import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
@@ -59,6 +60,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const reactionResistance=extra?.reactionResistance;
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target);
+  const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
   // Oracular curse: weaknesses while cursebound; matching resistances and immunities are suppressed.
   const curse=oracleCurseDefenses(target);
   const firstType=(extra?.packets?.[0]?.type??damageType).toLowerCase();
@@ -68,6 +70,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:curseWeak.length?[...(target.weaknesses??[]),...curseWeak]:target.weaknesses,
     resistances:[...kept(target.resistances),
+    ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.

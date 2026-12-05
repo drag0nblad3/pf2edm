@@ -104,6 +104,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Stable published equipment identity, independent of display name. */
+  equipmentSourceId?: string;
   id: string;
   name: string;
   quantity: number;
@@ -239,6 +241,11 @@ export interface CharacterSheet {
   lastUpdatedAt: string;
   name: string;
   ancestry: string;
+  /** Source-backed base traits; not a claim that all physiology mechanics are implemented. */
+  ancestryTraits?: string[];
+  versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
+  /** Non-executable ancestry review notes, kept out of feat/special inference. */
+  ancestryManualReview?: string[];
   size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
   heritage: string;
   background: string;

@@ -1,3 +1,4 @@
+import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import type { AttributeKey, VisionType } from '../types/pf2e';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { ancestryIdentity, ancestrySourceFacts, heritageSourceFacts } from './characterSourceFacts';
@@ -11,7 +12,10 @@ export function matchesAncestryFeat(traits:readonly string[], ancestry:string, h
   const source=heritageSourceFacts(ancestry,heritage);
   const access=new Set([a]);
   if(source){
-    if(source.ancestry===null)access.add(ancestryIdentity(source.name));
+    if(source.ancestry===null&&versatileHeritageAllowed(ancestry,heritage)){
+      access.add(ancestryIdentity(source.name));
+      for(const t of versatileHeritage(heritage)?.additionalFeatTraits??[])access.add(ancestryIdentity(t));
+    }
     for(const alias of source.countsAs)access.add(ancestryIdentity(alias));
   }
   // Some older sheets encode a versatile heritage as the ancestry itself.
@@ -62,10 +66,13 @@ export function auditAncestryFeatSlots(d:AncestryFeatSelection,paragon=false){
        (ancestryIdentity(d.heritageName)==='jinxed halfling'&&nameKey==='halfling luck')){
       unmatched.push(name);continue;
     }
-    // Only reject prerequisite clauses entirely resolved to known ancestry feats.
+    // Only reject fully modeled heritage alternatives and known ancestry feats.
     const missing=(feat.pre??'').split(/;\s*/).some(raw=>{
       const clause=raw.trim().replace(/@UUID\[[^\]]*\]\{([^}]+)\}/g,'$1').replace(/<[^>]*>/g,'').trim();
       if(!clause)return false;
+      const heritageAlternatives=clause.split(/\s+or\s+/i);
+      if(heritageAlternatives.every(option=>/^[\w\s'’-]+ heritage$/i.test(option.trim())))
+        return !heritageAlternatives.some(option=>ancestryIdentity(option.trim().replace(/\s+heritage$/i,''))===ancestryIdentity(d.heritageName));
       const exact=lookupCompendiumFeat(clause);
       const alternatives=exact?[exact]:clause.split(/\s+or\s+/i).map(n=>lookupCompendiumFeat(n.trim()));
       return alternatives.length>0&&alternatives.every(f=>f?.c==='ancestry')&&!alternatives.some(f=>f&&seen.has(normalizeRulesName(f.n)));
@@ -93,10 +100,15 @@ export function resolveAncestryVision(ancestry:string,heritage:string,features:r
     (base==='low-light'&&rule.predicate.length===1&&rule.predicate[0]==='self:low-light-vision:from-ancestry'))??[];
   const names=new Set(features.map(key));
   if(senses.some(r=>r.selector==='darkvision')||names.has('darkvision')||names.has('greater darkvision'))return 'darkvision';
+  const h=ancestryIdentity(heritage);
+  // Hag's Sight (changeling) grants darkvision with no prerequisite.
+  if(h==='changeling'&&names.has("hag's sight"))return 'darkvision';
+  // Draconic Sight: low-light vision, or darkvision if the ancestry already grants low-light vision.
+  if(h==='dragonblood'&&names.has('draconic sight'))return base==='low-light'?'darkvision':'low-light';
   const lowLight=base==='low-light'||senses.some(r=>r.selector==='low-light-vision')||names.has('low light vision');
-  // Orc Sight (orc feat 1, prerequisite low-light vision): grants darkvision.
-  // Without low-light vision the prerequisite is unmet and nothing is granted.
-  if(lowLight&&names.has('orc sight'))return 'darkvision';
+  // Feats whose prerequisite is low-light vision and which grant darkvision:
+  // Orc Sight (orc), Eyes of Night (dhampir), Gravesight (duskwalker), Nephilim Eyes (nephilim).
+  if(lowLight&&(names.has('orc sight')||(h==='dhampir'&&names.has('eyes of night'))||(h==='duskwalker'&&names.has('gravesight'))||(h==='nephilim'&&names.has('nephilim eyes'))))return 'darkvision';
   if(lowLight)return 'low-light';
   return base;
 }
@@ -113,7 +125,7 @@ export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,
  const extra=source?.additionalLanguageCount??0,heritageExtra=heritageSource?.extraLanguageCount??0;
  const maximum=Math.max(0,Math.floor(Number.isFinite(int)?int:0))+extra+heritageExtra;
  const additional=(source?.additionalLanguages??[]).map(displayLanguage);
- const optionPool=extra>0||heritageExtra>0?[...commonLanguages,...additional]:additional;
+ const optionPool=[...(extra>0||heritageExtra>0?[...commonLanguages,...additional]:additional),...(versatileHeritage(heritage)?.extraLanguages??[])];
  const options=[...new Set(optionPool)].filter(n=>!base.some(b=>key(b)===key(n))).sort();
  const selected:string[]=[];
  for(const choice of choices){

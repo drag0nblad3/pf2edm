@@ -15,7 +15,8 @@ const formula=(v:unknown):v is string=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
 const damageType=(v:unknown)=>typeof v==='string'&&damageTypes.includes(v);
 function validVariant(v:unknown):v is SpellCastVariant{
- if(!object(v)||!keys(v,['actions','targetType','targetCount','rangeFt','areaRadiusFt','saveType','isSpellAttack','damageFormula','damageType','damageComponents','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','compiledEffect']))return false;
+ if(!object(v)||!keys(v,['actions','traits','targetType','targetCount','rangeFt','areaRadiusFt','saveType','isSpellAttack','damageFormula','damageType','damageComponents','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','compiledEffect']))return false;
+ if(v.traits!==undefined&&(!Array.isArray(v.traits)||v.traits.length>32||!v.traits.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))||new Set(v.traits).size!==v.traits.length))return false;
  if(!costs.includes(v.actions as Cost)||typeof v.targetType!=='string'||!targets.includes(v.targetType)||!nonnegative(v.rangeFt))return false;
  const area=['aoeBurst','aoeCone','aoeLine','emanation'].includes(v.targetType);
  if(v.areaRadiusFt!==undefined&&(!area||!nonnegative(v.areaRadiusFt)||v.areaRadiusFt===0))return false;
@@ -51,7 +52,7 @@ function materialize(base:SpellEntry,v:SpellCastVariant):SpellEntry{
  healFormula,persistentDamage,saveOutcomes,saveModifiers,saveImmunity,conditionApplied,compiledEffect,...identity}=base;
  const resolved={...identity,...v};
  // Heal Companion's concentrate trait applies only to the two-action form.
- if(base.isFocus&&base.name.toLowerCase()==='heal companion'){
+ if(v.traits===undefined&&base.isFocus&&base.name.toLowerCase()==='heal companion'){
    const traits=(resolved.traits??[]).filter(t=>t.toLowerCase()!=='concentrate');
    return {...resolved,traits:[...new Set([...traits,'manipulate',...(v.actions===2?['concentrate']:[])])]};
  }
@@ -64,7 +65,9 @@ export function validateCastVariants(spell:SpellEntry,casterLevel:number):string
  if(!object(table)||!keys(table,['rank','variants'])||!nonnegative(table.rank)||table.rank<1||table.rank>10||
    table.rank!==effectiveSpellRank(spell,casterLevel)||!Array.isArray(table.variants)||!table.variants.length||
    !table.variants.every(validVariant)||new Set(table.variants.map(v=>v.actions)).size!==table.variants.length)return 'Invalid or stale cast variant table';
+ const invariant=(traits:readonly string[])=>[...new Set(traits.filter(t=>t!=='concentrate'&&t!=='manipulate'))].sort().join('|');
  for(const v of table.variants){
+   if(v.traits!==undefined&&(spell.traits===undefined||invariant(v.traits)!==invariant(spell.traits)))return 'Cast mode changes non-casting traits';
    const resolved=materialize(spell,v);
    const issue=validateSpellSaveOutcomes(resolved,casterLevel)??validateSpellImmunity(resolved)??validateSpellTargetCount(resolved);
    if(issue)return issue;

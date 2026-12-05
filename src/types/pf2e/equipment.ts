@@ -13,12 +13,16 @@ export interface TurnWeaponAttempt {
  outcome:'criticalSuccess'|'success'|'failure'|'criticalFailure';
 }
 export interface WeaponAttack {
+  /** Stable published equipment identity, independent of display name. */
+  equipmentSourceId?: string;
   /** Explicit larger personal weapon selected by a native Giant Instinct build. */
   titanMaulerOversized?:true;
   /** Temporary Animal Instinct Strike; never a held piece of equipment. */
   bestialRageAttack?:true;
   /** Explicitly closed source inventories; absent fields are unknown. */
   damageSourceInventory?: {materials?: string[]; propertyRunesKnown?: true};
+  /** Explicit item level from the originating equipment record/export, not actor level. */
+  sourceItemLevel?: number;
   /** Published additional strike damage and on-hit effect names. */
   damageComponents?: DamageComponent[];
   attackEffects?: string[];
@@ -49,6 +53,7 @@ export interface WeaponAttack {
   traits: string[];
   /** Stance attack (e.g. a monk's tiger claw): usable only while in this stance. */
   requiresStance?: string;
+  requiresBeastkinHybrid?:boolean;
   /** Persistent damage dealt on a critical hit that deals damage (Tiger Stance bleed). */
   critPersistentDamage?: { formula: string; type: string };
 }
