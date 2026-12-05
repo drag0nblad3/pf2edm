@@ -1166,4 +1166,8 @@ assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.actionsRemainin
 assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.attacksThisTurn,3);
 assert.equal(worryResult.snapshot.state.find(c=>c.id===worryPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
 assert.deepEqual(dispatchCombatAction(worryResult.snapshot,worryReq,0,direG,{next:()=>0.99}).snapshot,worryResult.snapshot);
+const lockedWorry=initialCombatantSnapshot([{...worryWolf,finisherUsed:true},worryPrey]);
+const lockedWorryResult=dispatchCombatAction(lockedWorry,worryReq,0,direG,{next:()=>{throw Error('Rejected Worry must not roll');}});
+assert.ok(lockedWorryResult.route.route==='resolver'&&lockedWorryResult.route.result.status==='rejected');
+assert.deepEqual(lockedWorryResult.snapshot,lockedWorry);
 console.log('Dire Wolf Worry: exact held target, fixed basic Fortitude save, attack trait and subsequent MAP, AI and duplicate receipt passed.');
