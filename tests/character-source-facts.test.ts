@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {ancestrySourceFacts,classSourceFacts} from '../src/lib/characterSourceFacts';
+import {ancestrySourceFacts,classSourceFacts,heritageSourceFacts,classFeatureAcquisitionLevel} from '../src/lib/characterSourceFacts';
 import {defaultAncestrySize} from '../src/lib/rules/combat/gridGeometry';
 import {getClassHpPerLevel,getClassWeaponRank,getClassProgressionProfile,computeSneakAttack} from '../src/lib/pf2eClassProgression';
 import {mainClassPreparationAccess,legacyPreparationAccess} from '../src/lib/rules/spellcasting/preparationAccess';
@@ -45,3 +45,28 @@ assert.equal(legacyPreparationAccess({...cleric,name:'Custom Divine Spells'},'Cl
 assert.equal(legacyPreparationAccess({...cleric,name:'Cleric'},'Fighter'),'known');
 assert.equal(legacyPreparationAccess({...cleric,castingType:'spontaneous'},'Cleric'),'known');
 console.log('Character source facts regressions passed');
+
+import {matchesAncestryFeat,resolveAncestryVision} from '../src/lib/ancestryFeatSlots';
+import {importFeats} from '../src/lib/pathbuilder/feats';
+assert.equal(heritageSourceFacts('Human','Cavern Elf'),undefined);
+assert.equal(heritageSourceFacts('Elf','Cavern Elf')?.ancestry,'elf');
+assert.equal(heritageSourceFacts('Human','Aiuvarin (Half-Elf)')?.ancestry,null);
+assert.equal(matchesAncestryFeat(['elf'],'Human','Aiuvarin (Half-Elf)'),true);
+assert.equal(matchesAncestryFeat(['orc'],'Human','Dromaar (Half-Orc)'),true);
+assert.equal(matchesAncestryFeat(['elf'],'Human','Cavern Elf'),false);
+assert.equal(matchesAncestryFeat(['hungerseed'],'Human','Hungerseed'),true);
+assert.equal(matchesAncestryFeat(['nephilim'],'Dwarf','Nephilim'),true);
+assert.equal(resolveAncestryVision('Elf','Changeling'),'darkvision');
+assert.equal(resolveAncestryVision('Human','Changeling'),'low-light');
+assert.equal(resolveAncestryVision('Human','Cavern Elf'),'normal');
+assert.equal(resolveAncestryVision('Elf','Cavern Elf'),'darkvision');
+assert.equal(classFeatureAcquisitionLevel('Fighter','Fighter Weapon Mastery'),5);
+assert.equal(classFeatureAcquisitionLevel('Wizard','Weapon Specialization'),13);
+assert.equal(classFeatureAcquisitionLevel('Rogue','Weapon Specialization'),7);
+assert.equal(classFeatureAcquisitionLevel('Wizard','Fake Weapon Mastery'),undefined);
+const sliced=importFeats({build:{class:'Fighter',specials:['Fighter Weapon Mastery','Bravery','Custom Mastery']},level:5,isSlicedDown:true});
+assert.ok(sliced.specials.includes('Fighter Weapon Mastery'));
+assert.ok(sliced.specials.includes('Custom Mastery'));
+assert.ok(sliced.report.warnings.some(w=>w.includes('Custom Mastery')));
+const lower=importFeats({build:{class:'Fighter',specials:['Fighter Weapon Mastery','Bravery']},level:2,isSlicedDown:true});
+assert.deepEqual(lower.specials,[]);
