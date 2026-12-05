@@ -17,6 +17,7 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { cantripExpansionBonus } from '../lib/spellcasting';
+import { swashbucklerStyleSkill } from '../lib/playerRules';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
 import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
@@ -138,8 +139,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
   );
   const lockedSkills = useMemo(
-    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill]),
-    [selectedClass, selectedBackground]
+    () => new Set<SkillKey>([...selectedClass.autoSkills, ...swashbucklerStyleSkill(selectedClass.name,draft.subclassName), selectedBackground.trainedSkill]),
+    [selectedClass, selectedBackground, draft.subclassName]
   );
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
