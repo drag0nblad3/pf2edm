@@ -19,7 +19,7 @@ import { criticalSpecializationSupported, planCriticalSpecialization } from './c
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
-import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
+import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta,spiritRageGhostTouch } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
 import {planBoneArmor,type BoneArmorPlan} from './ruggedTravel';
@@ -283,7 +283,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:strikeDamageSource(attacker,weapon,{mixed:damage.extraPackets.length>0||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)})};
+   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:strikeDamageSource(attacker,weapon,{mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)})};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random);
