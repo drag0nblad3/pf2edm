@@ -1,4 +1,4 @@
-import {settleCombatTemporaryHp} from './combatTemporaryHp';
+import {settleCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import {isMassiveDamage,effectiveMaxHp} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
@@ -156,8 +156,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     }
 
     return {
-      ...settleCombatTemporaryHp(c,c.id===targetId?(newHp===0&&c.rageTempHp?0:newTemp):c.tempHp),
-      rageTempHp:newHp>0&&c.rageTempHp&&(c.id===targetId?newTemp:c.tempHp)>0,
+      ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
@@ -273,5 +272,5 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
    }
  }
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?{...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]}:c);
- return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(reconcilePsychicUnconscious))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileCombatTemporaryHp(reconcilePsychicUnconscious(c))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
 }

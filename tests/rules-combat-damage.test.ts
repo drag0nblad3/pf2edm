@@ -157,3 +157,12 @@ assert.equal(applyCombatDamage([damagedPool],input,'hero',noRoll).state[0].tempo
 const separatePool={...base,id:'eidolon',companionKind:'eidolon' as const,masterCombatantId:'hero',tempHp:9,temporaryHpSource:'grant:other'};
 const separateHit=applyCombatDamage([replacedPool,separatePool],input,'hero',noRoll).state;
 assert.equal(separateHit[1].tempHp,9);assert.equal(separateHit[1].temporaryHpSource,'grant:other');
+
+import {reconcileCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const boundCondition={name:'Familiar Restored Spirit' as const,sourceId:'a',durationRounds:1};
+const boundPool=grantCombatTemporaryHp({...base,tempHp:0,conditions:[boundCondition]},6,'grant:condition',true,{name:boundCondition.name,sourceId:'a'});
+assert.equal(reconcileCombatTemporaryHp(boundPool),boundPool);
+assert.equal(reconcileCombatTemporaryHp({...boundPool,conditions:[{...boundCondition,sourceId:'b'}]}).tempHp,0);
+const newerPool=grantCombatTemporaryHp(boundPool,7,'grant:newer');
+assert.equal(reconcileCombatTemporaryHp({...newerPool,conditions:[]}).tempHp,7);
+assert.equal(newerPool.temporaryHpExpiresWith,undefined);

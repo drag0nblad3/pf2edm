@@ -581,7 +581,11 @@
     "integrationEvidence": [
       "src/lib/rules/integration/combatDamage.ts: absorption and selected pool identity",
       "src/lib/rules/integration/thaumaturgeActions.ts: source-owned grant and expiry",
-      "src/lib/rules/integration/bardHymn.ts: source-owned grant and expiry"
+      "src/lib/rules/integration/bardHymn.ts: source-owned grant and expiry",
+      "src/lib/rules/integration/boardClassActions.ts: Rage grants and expiration",
+      "src/lib/rules/integration/witchPatronEffects.ts: condition-bound temporary HP",
+      "src/lib/rules/integration/classStanceActions.ts: stance-entry grant",
+      "src/lib/rules/combat/conditionState.ts: reconcile condition-bound pool expiration"
     ]
   },
   {
