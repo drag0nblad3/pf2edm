@@ -1,0 +1,374 @@
+[
+  {
+    "sourceId": "heritages:2cii5ZkBsJ4DYdd2",
+    "ancestry": "Leshy",
+    "heritage": "Cactus Leshy",
+    "id": "cactus-spine",
+    "name": "Spine",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:4PlxFnLXnjoGyHfa",
+    "ancestry": "Sprite",
+    "heritage": "Veredram Sprite",
+    "id": "4PlxFnLXnjoGyHfa",
+    "name": "Prickly Vine",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:9FlpW1nSczH8f85v",
+    "ancestry": null,
+    "heritage": "Hungerseed",
+    "id": "9FlpW1nSczH8f85v",
+    "name": "Horns",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:9Iu1gFEuvVz9zaYU",
+    "ancestry": "Azarketi",
+    "heritage": "Spined Azarketi",
+    "id": "9Iu1gFEuvVz9zaYU",
+    "name": "Spine",
+    "die": 4,
+    "type": "poison",
+    "group": "dart",
+    "traits": [
+      "unarmed"
+    ],
+    "range": 10
+  },
+  {
+    "sourceId": "heritages:BDBzVaZx3GfZXs5b",
+    "ancestry": "Surki",
+    "heritage": "Breaker Surki",
+    "id": "BDBzVaZx3GfZXs5b",
+    "name": "Claw",
+    "die": 4,
+    "type": "slashing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed",
+      "versatile b"
+    ]
+  },
+  {
+    "sourceId": "heritages:CkrTRdLfDDDUOCqP",
+    "ancestry": "Athamaru",
+    "heritage": "Quilled Athamaru",
+    "id": "CkrTRdLfDDDUOCqP",
+    "name": "Quill",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:Kq3k1Z6IWGVsLrmg",
+    "ancestry": "Vanara",
+    "heritage": "Lahkgyan Vanara",
+    "id": "Kq3k1Z6IWGVsLrmg",
+    "name": "Jaws",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:MUujYQYWg6PNVaaN",
+    "ancestry": "Strix",
+    "heritage": "Predator Strix",
+    "id": "MUujYQYWg6PNVaaN",
+    "name": "Talon",
+    "die": 4,
+    "type": "slashing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:WaCn0mcivFv1omNK",
+    "ancestry": "Kobold",
+    "heritage": "Strongjaw Kobold",
+    "id": "strongjaw-jaws",
+    "name": "Jaws",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:Wk4HyaZtC1j221i1",
+    "ancestry": "Kitsune",
+    "heritage": "Earthly Wilds Kitsune",
+    "id": "Wk4HyaZtC1j221i1",
+    "name": "Jaws",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:XQp3uReCgoXS8hCJ",
+    "ancestry": "Centaur",
+    "heritage": "Ironhoof Centaur",
+    "id": "XQp3uReCgoXS8hCJ",
+    "name": "Hoof",
+    "die": 6,
+    "type": "bludgeoning",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:a6F2WjYU8D0suT8T",
+    "ancestry": "Goblin",
+    "heritage": "Razortooth Goblin",
+    "id": "razortooth-jaws",
+    "name": "Jaws",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:bLhIBwqdjTiVJ5qm",
+    "ancestry": "Catfolk",
+    "heritage": "Clawed Catfolk",
+    "id": "catfolk-claw",
+    "name": "Claw",
+    "die": 6,
+    "type": "slashing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:iOREr80Q0SsvPP8B",
+    "ancestry": "Nagaji",
+    "heritage": "Sacred Nagaji",
+    "id": "iOREr80Q0SsvPP8B",
+    "name": "Tail",
+    "die": 6,
+    "type": "bludgeoning",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:qM566kCXljkOpocA",
+    "ancestry": "Tengu",
+    "heritage": "Taloned Tengu",
+    "id": "qM566kCXljkOpocA",
+    "name": "Talon",
+    "die": 4,
+    "type": "slashing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed",
+      "versatile p"
+    ]
+  },
+  {
+    "sourceId": "heritages:x5S4MNQ0aqUmgHcC",
+    "ancestry": "Goloma",
+    "heritage": "Vicious Goloma",
+    "id": "x5S4MNQ0aqUmgHcC",
+    "name": "Claw",
+    "die": 6,
+    "type": "slashing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:xuKHmsjBfSl5dTee",
+    "ancestry": "Gremlin",
+    "heritage": "Fuath Gremlin",
+    "id": "xuKHmsjBfSl5dTee",
+    "name": "Claw",
+    "die": 4,
+    "type": "slashing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "heritages:y6htNyQZSXRN1nqr",
+    "ancestry": "Faun",
+    "heritage": "Horned Faun",
+    "id": "y6htNyQZSXRN1nqr",
+    "name": "Horns",
+    "die": 8,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "ancestry-features:LhgVj9GhPsXGfwAM",
+    "ancestry": "Sarangay",
+    "heritage": null,
+    "id": "LhgVj9GhPsXGfwAM",
+    "name": "Horns",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "shove",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "ancestry-features:NfkxFWUeG6g41e8w",
+    "ancestry": "Lizardfolk",
+    "heritage": null,
+    "id": "NfkxFWUeG6g41e8w",
+    "name": "Claw",
+    "die": 4,
+    "type": "slashing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "ancestry-features:PCLnnWPbiiSzrxEo",
+    "ancestry": "Dragonet",
+    "heritage": null,
+    "id": "PCLnnWPbiiSzrxEo",
+    "name": "Jaws",
+    "die": 4,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "ancestry-features:hUpYTsbLcBg4UcVp",
+    "ancestry": "Minotaur",
+    "heritage": null,
+    "id": "hUpYTsbLcBg4UcVp",
+    "name": "Horns",
+    "die": 8,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "ancestry-features:jS8GamSTl8yMLL4F",
+    "ancestry": "Nagaji",
+    "heritage": null,
+    "id": "jS8GamSTl8yMLL4F",
+    "name": "Fangs",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ],
+    "excludeHeritage": "Sacred Nagaji"
+  },
+  {
+    "sourceId": "ancestry-features:jatezR4bENwhC6GL",
+    "ancestry": "Kholo",
+    "heritage": null,
+    "id": "jatezR4bENwhC6GL",
+    "name": "Jaws",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "ancestry-features:qJD3PJdoSXFrZEwr",
+    "ancestry": "Tengu",
+    "heritage": null,
+    "id": "qJD3PJdoSXFrZEwr",
+    "name": "Beak",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ]
+  },
+  {
+    "sourceId": "ancestry-features:sW4ObB8wyLPPYvGj",
+    "ancestry": "Ratfolk",
+    "heritage": null,
+    "id": "sW4ObB8wyLPPYvGj",
+    "name": "Jaws",
+    "die": 4,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+    ]
+  }
+]

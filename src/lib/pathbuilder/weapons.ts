@@ -156,6 +156,7 @@ export function importWeapons(context: { build: Record<string, unknown>; level: 
         group,
         equipmentSourceId:source?.id,
         weaponCategory: category,
+        ...(typeof rw.itemLevel === 'number' && Number.isSafeInteger(rw.itemLevel) && rw.itemLevel >= 0 ? {sourceItemLevel: rw.itemLevel} : {}),
         attackBonus,
         potency:pot,
         striking:explicitRuneTier(diceCount-1),

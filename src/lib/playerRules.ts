@@ -544,7 +544,8 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  const next={...actor.heldWeaponHands,[w.id]:hands};
  return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
 }
-export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'>>,w:WeaponAttack){
+export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'|'beastkinForm'>>,w:WeaponAttack){
+ if(w.requiresBeastkinHybrid&&actor.beastkinForm!=='hybrid')return false;
  if(!bestialWeaponAvailable(actor,w))return false;
  if(!actor.heldWeaponHands)return true;
  if(!weaponHeld(actor,w))return false;

@@ -1,3 +1,4 @@
+import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -57,7 +58,7 @@ import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRul
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
 import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
-import { fixedHeritageSkills, fixedHeritageFeats, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
+import { fixedHeritageSkills, fixedHeritageFeats, replaceableHeritageSkills, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
 import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan } from '../lib/ancestryFeatSlots';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
@@ -190,7 +191,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const companionKind=druidCompanionKind??draft.companionKind;
   const secondCompanion=order?.companion&&exploration?.order.companion&&order.companion!==exploration.order.companion;
   const bloodline = sorcererBloodline(selectedClass.name, draft.subclassName);
-  const training=useMemo(()=>ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(draft.ancestryName,draft.heritageName),livePreview.feats),[draft,livePreview.feats]);
+  const training=useMemo(()=>ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(draft.ancestryName,draft.heritageName),livePreview.feats,replaceableHeritageSkills(draft.ancestryName,draft.heritageName)),[draft,livePreview.feats]);
   const ancestrySkills=resolveAncestrySkillChoices(draft.ancestryName,draft.heritageName,training.locked,livePreview.feats,draft);
   const maxExtraTrainedSkills = builderFreeSkillBudget(draft,liveMods.int)+training.replacements;
   const lockedSkills=ancestrySkills.locked;
@@ -209,6 +210,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       ancestryName: prev.ancestryName,
       heritageName: prev.heritageName,
       heritageMagic: prev.heritageMagic,
+      versatileChoices: prev.versatileChoices,
       ancestryMagicChoices: prev.ancestryMagicChoices,
       generalTrainingChoice: prev.generalTrainingChoice,
       gnomeObsessionLore: prev.gnomeObsessionLore,
@@ -234,6 +236,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       ancestryName: anc.name,
       heritageName: anc.heritages[0].name,
       heritageMagic: undefined,
+      versatileChoices: undefined,
       ancestryMagicChoices: undefined,
       generalTrainingChoice: undefined,
       gnomeObsessionLore: undefined,
@@ -390,6 +393,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);
+    if(versatile.issues.length){setFeatError(versatile.issues.join(' '));setStep(3);return;}
     if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
     if(!languagePlan.complete){setFeatError('Choose additional starting languages.');setStep(1);return;}
     if(!ancestrySkills.complete){setFeatError('Choose all distinct ancestry-granted skills.');setStep(3);return;}
@@ -522,7 +527,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   >
                     {BUILDER_ANCESTRIES.map((a) => (
                       <option key={a.name} value={a.name}>
-                        {a.name} ({a.hp} HP · {a.speedFt} ft)
+                        {a.name} ({a.hp} HP · {a.speedFt} ft{a.rarity&&a.rarity!=='common'?` · ${a.rarity}`:''})
                       </option>
                     ))}
                   </select>
@@ -531,18 +536,20 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Heritage</label>
                   <select
                     value={draft.heritageName}
-                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageMagic: undefined, heritageSkillChoice: undefined })}
+                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageMagic: undefined, versatileChoices:undefined, heritageSkillChoice: undefined })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     {selectedAncestry.heritages.map((h) => (
                       <option key={h.name} value={h.name}>
-                        {h.name}
+                        {h.name}{h.manualReview?' · Review rules':''}
                       </option>
                     ))}
                   </select>
                   <p className="text-[11px] text-[#9CA3AF] mt-1">
                     {selectedAncestry.heritages.find((h) => h.name === draft.heritageName)?.note}
                   </p>
+                  {!!selectedAncestry.manualReview?.length&&<p className="text-xs text-[#E5B85C] mt-2">Ancestry features require mechanical review: {selectedAncestry.manualReview.join('; ')}. Some may already be partially automated.</p>}
+                  {selectedAncestry.rarity&&selectedAncestry.rarity!=='common'&&<p className="text-xs text-[#E5B85C]">Confirm access with your GM.</p>}
                   {heritageMagic&&!heritageMagic.fixed&&<div className="space-y-2 mt-2">
                     {heritageMagic.traditions.length>1&&<label className="block text-xs text-[#B4BAC6]">Innate tradition
                       <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.heritageMagic?.tradition??''} onChange={e=>{
@@ -1072,6 +1079,31 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{f.n}</option>)}
                   </select>
                 </label>}
+                {hasNativeAncestryFeat(livePreview.feats,'Elf Atavism')&&<label className="block text-xs text-[#B4BAC6]">Elf Atavism — GM-approved inherited heritage
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.elfAtavism??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,elfAtavism:e.target.value}}))}>
+                    <option value="">Choose elf heritage</option>{ELF_ATAVISM_OPTIONS.map(h=><option key={h}>{h}</option>)}<option value="manual">Other elf heritage (manual)</option>
+                  </select>
+                </label>}
+                {draft.heritageName==='Beastkin'&&<label className="block text-xs text-[#B4BAC6]">Inherent animal (GM-approved species)
+                  <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" maxLength={80} value={draft.versatileChoices?.inherentAnimal??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,inherentAnimal:e.target.value}}))} placeholder="e.g. wolf, eagle, spider"/>
+                </label>}
+                {draft.heritageName==='Dragonblood'&&<div className="space-y-2">
+                  <label className="block text-xs text-[#B4BAC6]">Draconic exemplar
+                    <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.exemplar??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,exemplar:e.target.value||undefined,resistance:undefined}}))}>
+                      <option value="">No exemplar selected</option>{allowedExemplars(livePreview.feats).map(x=><option key={x.dragon} value={x.dragon}>{x.dragon} — {x.damageType}, {x.tradition}</option>)}
+                    </select>
+                  </label>
+                  {hasNativeAncestryFeat(livePreview.feats,'Draconic Resistance')&&<label className="block text-xs text-[#B4BAC6]">Resistance damage type
+                    <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.resistance??(draconicResistanceOptions(draft.versatileChoices?.exemplar).length===1?draconicResistanceOptions(draft.versatileChoices?.exemplar)[0]:'')} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,resistance:e.target.value}}))}>
+                      <option value="">Choose resistance</option>{draconicResistanceOptions(draft.versatileChoices?.exemplar).map(x=><option key={x}>{x}</option>)}
+                    </select>
+                  </label>}
+                </div>}
+                {([['Draconic Aspect','draconicAspect'],['Bestial Manifestation','bestialManifestation']] as const).filter(([n])=>hasNativeAncestryFeat(livePreview.feats,n)).map(([name,key])=><label key={name} className="block text-xs text-[#B4BAC6]">{name} — natural attack
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.[key]??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,[key]:e.target.value}}))}>
+                    <option value="">Choose attack</option>{VERSATILE_ATTACKS[name].map(a=><option key={a.name} value={a.name}>{a.name} — 1d{a.die} {a.type}</option>)}
+                  </select>
+                </label>)}
                 {obsessionActive&&<label className="block text-xs text-[#B4BAC6]">Gnome Obsession — new Lore topic
                   <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.gnomeObsessionLore??''}
                     onChange={e=>setDraft(prev=>({...prev,gnomeObsessionLore:e.target.value}))} maxLength={65} placeholder="e.g. Clockwork Lore" />

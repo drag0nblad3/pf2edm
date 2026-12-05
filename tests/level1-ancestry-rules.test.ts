@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, WeaponAttack } from '../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { classifyImportedFeat } from '../src/lib/compendium/characterRules';
-import { resolveAncestryVision } from '../src/lib/ancestryFeatSlots';
+import { resolveAncestryVision, auditAncestryFeatSlots } from '../src/lib/ancestryFeatSlots';
 import {
   stepDamageDie,
   titanSlingerApplies,
@@ -27,6 +27,7 @@ import {
   getEffectiveAC,
   resolveCombatPerceptionCheck,
   resolveCombatSkillCheck,
+  resolveTargetedCombatSkillCheck,
   resolveEffectiveSave,
   resolveRolledEffectSave,
 } from '../src/lib/rules/combat/statistics';
@@ -515,6 +516,15 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   const bombDmg = planStrikeDamage(pyromancer, goblinFoe, alchFire, [pyromancer, goblinFoe], 1, false, false, false, {}, (sides) => sides);
   const nonGoblinBomb = planStrikeDamage({ ...pyromancer, playerAncestry: 'Human', playerHeritage: 'Versatile Human' }, goblinFoe, alchFire, [pyromancer, goblinFoe], 1, false, false, false, {}, (sides) => sides);
   assert.equal(bombDmg.baseDmg - nonGoblinBomb.baseDmg, 1, 'Burn It! adds status bonus to alchemical fire Strike');
+  const greaterBomb={...alchFire,sourceItemLevel:12};
+  const greaterDmg=planStrikeDamage(pyromancer,goblinFoe,greaterBomb,[pyromancer,goblinFoe],1,false,false,false,{},sides=>sides);
+  assert.equal(greaterDmg.baseDmg-nonGoblinBomb.baseDmg,3,'Burn It! uses explicit item level, not character level, in live Strike damage');
+  const invalidBomb={...alchFire,sourceItemLevel:NaN};
+  const invalidDmg=planStrikeDamage(pyromancer,goblinFoe,invalidBomb,[pyromancer,goblinFoe],1,false,false,false,{},sides=>sides);
+  assert.equal(invalidDmg.baseDmg-nonGoblinBomb.baseDmg,1,'Invalid or absent level retains minimum bonus');
+  const ordinaryFire={...greaterBomb,traits:['fire']};
+  const ordinaryDmg=planStrikeDamage(pyromancer,goblinFoe,ordinaryFire,[pyromancer,goblinFoe],1,false,false,false,{},sides=>sides);
+  assert.equal(ordinaryDmg.baseDmg-nonGoblinBomb.baseDmg,0,'Non-alchemical fire Strike does not qualify');
 
   // Very Sneaky + Wildwood Halfling + Rock Runner terrain ignoring
   const sneakyGoblin = makePc('g-sneak', 'Goblin', 'Unbreakable Goblin', ['Very Sneaky'], { speedFt: 25 });
@@ -540,6 +550,13 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   assert.equal(ancestryFeatSaveDegree(dragonKobold, 'failure', ['fear']), 'criticalFailure');
   assert.equal(dragonsPresenceDemoralizeModifier(dragonKobold, { level: 3 })?.value, 1);
   assert.equal(dragonsPresenceDemoralizeModifier(dragonKobold, { level: 4 }), undefined);
+  const baseDemoralize=resolveCombatSkillCheck(dragonKobold,'intimidation',[],'rolled-skill').total;
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'intimidation',{level:3},'demoralize').total,baseDemoralize+1);
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'intimidation',{level:4},'demoralize').total,baseDemoralize);
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'intimidation',{level:3},'coerce').total,baseDemoralize);
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'performance',{level:3},'demoralize').total,resolveCombatSkillCheck(dragonKobold,'performance',[],'rolled-skill').total);
+  const aid=[{source:'Aid',type:'circumstance' as const,value:2}];
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'intimidation',{level:3},'demoralize',aid).total,resolveCombatSkillCheck(dragonKobold,'intimidation',aid,'rolled-skill').total);
 
   const mienElf = makePc('e-mien', 'Elf', 'Seer Elf', ['Unwavering Mien']);
   assert.equal(ancestryFeatSaveDegree(mienElf, 'failure', ['sleep']), 'success');
@@ -576,4 +593,55 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   assert.deepEqual(ancestryMagicSaveReactions(leshySup, ['primal'], true), ['Leshy Superstition']);
 }
 
+// 8. Shared acquisition grants and explicit contextual saves.
+{
+  const base=createRecommendedDraft('Fighter',1);
+  for(const featName of ['Bouncy Goblin','Extra Squishy']){
+    const good={...base,ancestryName:'Goblin',heritageName:'Unbreakable Goblin',selectedFeats:[featName],attachCompanion:false};
+    assert.equal(auditAncestryFeatSlots(good).used,1);
+    assert.equal(auditAncestryFeatSlots({...good,heritageName:'Charhide Goblin'}).used,0);
+    const sheet=buildCharacterSheetFromDraft(good);
+    assert.ok(sheet.skills.acrobatics.profRank>=2);
+    assert.ok(sheet.feats.some(f=>f.name===featName&&f.category==='Ancestry'));
+  }
+  const bouncy=makePc('bounce','Goblin','Unbreakable Goblin',['Bouncy Goblin']);
+  assert.equal(resolveCombatSkillCheck(bouncy,'acrobatics',[],'tumble-through').total,resolveCombatSkillCheck(bouncy,'acrobatics').total+2);
+  const eye=buildCharacterSheetFromDraft({...base,ancestryName:'Dwarf',heritageName:'Rock Dwarf',selectedFeats:['Eye for Treasure'],attachCompanion:false});
+  assert.ok(eye.skills.crafting.profRank>=2);
+  assert.ok(eye.feats.some(f=>f.name==="Crafter's Appraisal"));
+  const slither=buildCharacterSheetFromDraft({...base,ancestryName:'Kobold',heritageName:'Strongjaw Kobold',selectedFeats:['Slither'],attachCompanion:false});
+  assert.ok(slither.feats.some(f=>f.name==='Quick Squeeze'));
+
+  for(const [name,ancestry,heritage] of [['Forlorn','Elf','Cavern Elf'],['Undaunted','Leshy','Leaf Leshy']] as const){
+    const owner=makePc(name,ancestry,heritage,[name]);
+    const ordinary=resolveRolledEffectSave(owner,'will',10,16,['mental']);
+    const emotion=resolveRolledEffectSave(owner,'will',10,16,['emotion','mental']);
+    assert.equal(emotion.total,ordinary.total+1);
+    assert.equal(emotion.rawDegree,'success');
+    assert.equal(emotion.degree,'criticalSuccess');
+    assert.equal(resolveRolledEffectSave({...owner,feats:[]},'will',10,16,['emotion']).total,ordinary.total);
+  }
+  const dragon=makePc('dragon-social','Kobold','Strongjaw Kobold',['Draconic Sycophant']);
+  assert.equal(resolveCombatPerceptionCheck(dragon,{targetTraits:['dragon']}).total,resolveCombatPerceptionCheck(dragon).total+2);
+  const baseline=resolveRolledEffectSave(dragon,'reflex',10,16,['fire']);
+  assert.equal(resolveRolledEffectSave(dragon,'reflex',10,16,['fire'],[],['dragon']).total,baseline.total+2);
+  assert.equal(resolveRolledEffectSave(dragon,'reflex',10,16,['dragon','fire']).total,baseline.total);
+  assert.equal(resolveRolledEffectSave(dragon,'reflex',10,16,['fire'],[{source:'other',type:'circumstance',value:3}],['dragon']).total,baseline.total+3);
+  const illusion=makePc('illusion','Gnome','Umbral Gnome',['Illusion Sense']);
+  assert.equal(resolveCombatPerceptionCheck(illusion,{effectTraits:['illusion']}).total,resolveCombatPerceptionCheck(illusion).total+1);
+  assert.equal(resolveCombatPerceptionCheck(illusion,{targetTraits:['illusion']}).total,resolveCombatPerceptionCheck(illusion).total);
+  assert.equal(resolveRolledEffectSave(illusion,'will',10,16,['illusion']).total,resolveRolledEffectSave(illusion,'will',10,16,['mental']).total+1);
+  assert.equal(resolveRolledEffectSave(illusion,'reflex',10,16,['illusion']).total,resolveRolledEffectSave(illusion,'reflex',10,16,[]).total);
+  const human=makePc('aid-human','Human','Versatile Human',['Cooperative Nature']);
+  assert.equal(resolveCombatSkillCheck(human,'acrobatics',[],'aid').total,resolveCombatSkillCheck(human,'acrobatics').total+4);
+
+  for(const [name,ancestry,heritage,trait] of [['Mountain Strategy','Dwarf','Rock Dwarf','giant'],['Demonbane Warrior','Elf','Cavern Elf','demon']] as const){
+    const owner=makePc(name,ancestry,heritage,[name]);
+    const weapon=makeWeapon({damageDice:2});
+    const target=makeEnemy('foe-'+trait,3,2,{traits:[trait]});
+    const other={...target,traits:['human']};
+    const damage=(foe:Combatant)=>planStrikeDamage(owner,foe,weapon,[owner,foe],1,false,false,false,{},s=>s).baseDmg;
+    assert.equal(damage(target)-damage(other),2);
+  }
+}
 console.log('Level-1 ancestry rules, actions, reactions, and builder grants verified');
