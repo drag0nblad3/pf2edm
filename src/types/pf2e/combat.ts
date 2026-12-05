@@ -85,7 +85,8 @@ export type ConditionName =
   | 'Life Boost'
   | 'Familiar Luck Bonus'
   | 'Familiar Luck Penalty'
-  | 'Familiar Flowing Script';
+  | 'Familiar Flowing Script'
+  | 'Familiar Restored Spirit';
 
 export interface ConditionInstance {
   name: ConditionName;
