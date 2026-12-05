@@ -9,6 +9,17 @@ export const PSYCHIC_MINDS = {
   'The Tangible Dream': { psi: ['Figment', 'Shield', 'Imaginary Weapon'], ranked: ['Dizzying Colors', 'Invisibility'] },
   'The Unbound Step': { psi: ['Phase Bolt', 'Warp Step', 'Distortion Lens'], ranked: ['Thoughtful Gift', 'Enlarge'] },
 } as const;
+export const PSYCHIC_SUBCONSCIOUS = {
+  'Gathered Lore': { ability: 'int', action: 'Recall the Teachings' },
+  'Precise Discipline': { ability: 'int', action: 'Calculate Threats' },
+  'Emotional Acceptance': { ability: 'cha', action: 'Restore the Mind' },
+  'Wandering Reverie': { ability: 'cha', action: 'Fade Into Daydreams' },
+} as const;
+export type PsychicSubconscious = keyof typeof PSYCHIC_SUBCONSCIOUS;
+export function psychicSubconscious(name: string | undefined, ability: string): PsychicSubconscious {
+  return name && Object.hasOwn(PSYCHIC_SUBCONSCIOUS,name) ? name as PsychicSubconscious :
+    ability === 'cha' ? 'Emotional Acceptance' : 'Gathered Lore';
+}
 export function psychicMind(name: string) {
   return Object.hasOwn(PSYCHIC_MINDS, name) ? PSYCHIC_MINDS[name as keyof typeof PSYCHIC_MINDS] : undefined;
 }

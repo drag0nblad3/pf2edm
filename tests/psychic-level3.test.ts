@@ -31,3 +31,18 @@ assert.equal(getClassWeaponRank('Psychic',1,'simple','club'),2);
 assert.equal(getClassWeaponRank('Psychic',1,'martial','sword'),0);
 assert.equal(getStandardSlotsForRankAtLevel(1,1,getClassProgressionProfile('Bard')),2);
 console.log('Psychic level 1–3 native repertoire, mind grants, slots and focus foundation');
+
+import { buildCastOptions } from '../src/lib/spellcasting';
+import { PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../src/data/characterBuilder/classes';
+for(const [name,mind] of Object.entries(PSYCHIC_SUBCONSCIOUS)){
+  const draft=createRecommendedDraft('Psychic',3);
+  const sheet=buildCharacterSheetFromDraft({...draft,psychicSubconscious:name as PsychicSubconscious,psychicSignatures:{1:'Fear',2:'Darkness'},selectedRank1Spells:['Fear','Soothe'],selectedRank2Spells:['Darkness'],selectedFeats:[]});
+  assert.equal(sheet.keyAbility,mind.ability);
+  assert.ok(sheet.specials.includes(name));
+  assert.ok(sheet.specials.includes(mind.action));
+  assert.deepEqual(sheet.spellcasters[0].signatureSpells,['Fear','Darkness']);
+  const options=buildCastOptions(sheet);
+  assert.ok(options.find(o=>o.spell.name==='Fear')?.ranks.some(r=>r.rank===2));
+  for(const psi of PSYCHIC_MINDS['The Distant Grasp'].psi)
+    assert.ok(options.find(o=>o.spell.name.toLowerCase()===psi.toLowerCase())?.spell.manualOnly);
+}
