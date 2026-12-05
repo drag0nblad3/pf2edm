@@ -309,7 +309,7 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(settleRadialForcedMovement([caster,target,occupied],caster.id,target.id,push,grid,empty).status,'blocked');
    const hazard=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'hazard'} as GridTile]]);
    assert.equal(settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,hazard).status,'manual');
-   const ledge=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'normal',elevationFt:5} as GridTile]]);
+   const ledge=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'open',elevationFt:5} as GridTile]]);
    assert.equal(settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,ledge).status,'manual');
    const held={...target,conditions:[{name:'Grabbed' as const}]};
    assert.equal(settleRadialForcedMovement([caster,held],caster.id,target.id,push,grid,empty).status,'manual');

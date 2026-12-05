@@ -3,10 +3,9 @@ import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSour
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
 import { addOrUpdateCondition, cannotAct, hasCondition, removeCondition } from '../combat/conditionState';
-import { creatureDistanceFt } from '../combat/gridGeometry';
-import { computeReachableCells, tileKey, type ReachableCell } from '../combat/reachability';
+import { creatureDistanceFt, getTileElevationFt, tileKey } from '../combat/gridGeometry';
+import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { checkCreatureLine } from '../combat/visibility';
-import { getTileElevationFt } from '../combat/elevation';
 import { resolveCombatSkillCheck, resolveEffectiveSave } from '../combat/statistics';
 import { actionDisruption, sensoryConsequences } from '../effects/conditionChecks';
 import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck } from '../resolution/checks';
@@ -138,7 +137,7 @@ export function createGoblinSongHandler(geometry: StrikeGeometry): EffectHandler
       const roll = dieRollerFromRandom(random);
       const disruption = actionDisruption(projectCombatConditions(actor), { id: GOBLIN_SONG, traits: ['auditory', 'concentrate'] });
       if (disruption && !resolveFlatCheck(disruption.dc, roll).success) {
-        return { status: 'disrupted', changes: [], events: [], trace: [{ phase: 'effect', ruleId: GOBLIN_SONG, outcome: 'skipped', detail: 'Disrupted by Deafened flat check', source: goblinSongSource }] };
+        return { status: 'disrupted', changes: [], events: [], trace: [{ phase: 'effect', ruleId: GOBLIN_SONG, outcome: 'suppressed', detail: 'Disrupted by Deafened flat check', source: goblinSongSource }] };
       }
       const gBonus = guidanceBonus(actor.conditions);
       const check = resolveCombatSkillCheck(actor, 'performance', gBonus ? [{ source: 'guidance', type: 'status', value: gBonus }] : []);
@@ -389,7 +388,7 @@ export function createScamperHandler(
       const res = movement.begin(withScamper, childInv, random);
       if (res.status === 'pending') {
         const saved: SavedScamper = { kind: 'scamper-v1', childId, move, childContinuation: res.continuation };
-        return { ...res, changes: [start, ...res.changes], continuation: json(saved) };
+        return { ...res, changes: [start, ...(res.changes??[])], continuation: json(saved) };
       }
       return { ...res, changes: [start, ...res.changes, endChange(invocation.occurrenceId, parent.actorId)] };
     },
