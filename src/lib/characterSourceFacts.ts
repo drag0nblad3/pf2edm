@@ -23,3 +23,10 @@ export function classSourceFacts(label:string,sourceId?:string){
  return exactSource(raw.classes,label,sourceId,key);
 }
 export const characterSourceRevision=raw.revision;
+
+/** Resolve heritage only within its owning ancestry or the versatile pool. */
+export function heritageSourceFacts(ancestry:string,heritage:string,sourceId?:string){
+ const owner=ancestryIdentity(ancestry);
+ const candidates=raw.heritages.filter(r=>r.ancestry===null||ancestryIdentity(r.ancestry)===owner);
+ return exactSource(candidates,heritage,sourceId,ancestryIdentity);
+}
