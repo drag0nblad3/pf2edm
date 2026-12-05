@@ -432,6 +432,8 @@ export interface Combatant {
   conMod?: number;
   /** Ally this creature has prepared to Aid (Aid reaction fires on that ally's next check). */
   preparedAidForId?: string;
+  /** Explicit fixed-check choice; only fires for the matching supported skill. */
+  preparedAidAssuranceSkill?: SkillKey;
   /** Immune to precision damage (many constructs, oozes, swarms). */
   hasPrecisionImmunity?: boolean;
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
