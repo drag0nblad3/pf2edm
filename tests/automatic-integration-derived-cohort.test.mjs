@@ -6,6 +6,9 @@ import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {readPack} from '../scripts/foundry-subclass-resource-review.mjs';
 import {bindReviewedDerivedRoots} from '../src/lib/rules/core/reviewedDerivedRoots';
 import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
+import {projectOwnedActorPreparation} from '../src/lib/rules/core/ownedActorPreparation';
+import {adjustedSpeed} from '../src/lib/rules/effects/movement';
+import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
 import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey} from '../src/lib/rules/integration/persistedFeatSources';
 import {applyReviewedChoices,collectReviewedChoices} from '../src/lib/rules/integration/reviewedChoiceSelections';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -123,6 +126,46 @@ for(const d of floors)for(const scenario of d.scenarios){
  const inactive={...martial,stamp:{...martial.stamp,acquisition:{...martial.stamp.acquisition,activation:'inactive'}}};
  assert.deepEqual(projectOwnedDerived(base,scope,[inactive]).values,base.values);
 }
+
+
+ // Source-owned BaseSpeed and CreatureSize fixtures. Expected values are
+ // authored independently of projector output; actual native consumers
+ // check the prepared size and land Speed without activating content.
+ {
+  const source={id:'fixture:physical',name:'Fixture',kind:'feat',origin:'fixture'};
+  const revision='fixture',ownerId='physical:owner';
+  const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:physical',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+  const base={ownerId,phase:'beforeDerived',provenance:'fresh-native',speeds:{land:25,fly:null,swim:null,climb:null,burrow:null},size:'Medium',reachFt:5,manipulateReachFt:5,polymorphed:false};
+  const row=(order,payload)=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',priority:20,order,...payload});
+  const speed=(order,selector,value,force=false)=>row(order,{kind:'base-speed',selector,value,force});
+  const size=(order,value,extra={})=>row(order,{kind:'creature-size',value,polymorph:false,resizeEquipment:false,...extra});
+  const project=(rows,b=base,s=scope)=>projectOwnedActorPreparation(b,s,rows);
+  const normal=[speed(0,'land',30),speed(1,'land',40),speed(2,'swim',25),speed(3,'fly',0)];
+  const p=project(normal);assert.deepEqual(p.issues,[]);
+  assert.deepEqual(p.values.speeds,{land:40,swim:25,fly:null,climb:null,burrow:null});
+  assert.deepEqual(project([...normal].reverse()),p);
+  assert.equal(adjustedSpeed(p.values.speeds.land,-10),30);
+  const forced=project([...normal,speed(4,'land',0,true),speed(5,'land',15,true)]);
+  assert.equal(forced.values.speeds.land,15);
+  assert.equal(project([...normal,speed(4,'land',0,true)]).values.speeds.land,0);
+  assert.equal(adjustedSpeed(0,10),0);
+  assert.equal(project([speed(0,'fly',20)]).values.speeds.fly,20);
+  const grown=project([size(0,1),size(1,'Huge')]);assert.deepEqual(grown.issues,[]);
+  assert.equal(grown.values.size,'Huge');assert.equal(grown.values.reachFt,10);assert.equal(footprintWidth({x:0,y:0,size:grown.values.size}),3);
+  const reach=project([size(0,'Large',{reach:{mode:'override',value:15}}),size(1,'Tiny')]);
+  assert.equal(reach.values.size,'Tiny');assert.equal(reach.values.reachFt,0);assert.equal(reach.values.manipulateReachFt,15);
+  assert.equal(project([size(0,1,{maximumSize:'Medium',reach:{mode:'add',value:5}})]).values.reachFt,5);
+  assert.equal(project([size(0,'Huge',{polymorph:true})],{...base,polymorphed:true}).values.size,'Medium');
+  assert.deepEqual(project([]).values,base);
+  const inactive={...normal[0],stamp:{...normal[0].stamp,acquisition:{...normal[0].stamp.acquisition,activation:'inactive'}}};
+  assert.deepEqual(project([inactive]).values,base);
+  for(const invalid of [speed(8,'teleport',50),speed(8,'swim',-5),size(8,'Huge',{resizeEquipment:true}),size(8,2),{...normal[0],predicate:{not:{option:'unknown'}}}]){
+   const result=project([normal[1],invalid]);assert.ok(result.issues.length);assert.deepEqual(result.values,base);assert.deepEqual(result.trace,[]);
+  }
+  assert.ok(project([normal[0],normal[0]]).issues.length);
+  assert.ok(project(normal,{...base,provenance:'baked'}).issues.length);
+  const {swim,...incomplete}=base.speeds;assert.ok(project(normal,{...base,speeds:incomplete}).issues.length);
+ }
 
 assert.ok(cases>0&&realBases>0&&roundTrips>0);
 console.log(JSON.stringify({uniqueRuntimeShadowRoots:roots.size,isolatedDrafts:isolated.length,rankFloorDrafts:floors.length,projectorCases:cases,nativeBuilderFixtureBases:realBases,acquisitionChoiceRoundTrips:roundTrips,negativeChecks:negatives,traceRows,readinessPromotion:false}));
