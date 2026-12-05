@@ -1,0 +1,920 @@
+[
+  {
+    "id": "action.administer-first-aid",
+    "stage": "defined"
+  },
+  {
+    "id": "action.aid",
+    "stage": "defined"
+  },
+  {
+    "id": "action.balance",
+    "stage": "defined"
+  },
+  {
+    "id": "action.delay",
+    "stage": "defined"
+  },
+  {
+    "id": "action.demoralize",
+    "stage": "defined"
+  },
+  {
+    "id": "action.disable-device",
+    "stage": "defined"
+  },
+  {
+    "id": "action.disarm",
+    "stage": "defined"
+  },
+  {
+    "id": "action.equipment",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "equipmentRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.escape",
+    "stage": "defined"
+  },
+  {
+    "id": "action.feint",
+    "stage": "defined"
+  },
+  {
+    "id": "action.grapple",
+    "stage": "defined"
+  },
+  {
+    "id": "action.interact",
+    "stage": "defined"
+  },
+  {
+    "id": "action.midturn-stun",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "applyMidTurnStun"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "action.move",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "moveRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.pick-lock",
+    "stage": "defined"
+  },
+  {
+    "id": "action.raise-shield",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "shieldRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.reaction-window",
+    "stage": "defined"
+  },
+  {
+    "id": "action.ready",
+    "stage": "defined"
+  },
+  {
+    "id": "action.recall-knowledge",
+    "stage": "defined"
+  },
+  {
+    "id": "action.repair",
+    "stage": "defined"
+  },
+  {
+    "id": "action.reposition",
+    "stage": "defined"
+  },
+  {
+    "id": "action.retch",
+    "stage": "defined"
+  },
+  {
+    "id": "action.shove",
+    "stage": "defined"
+  },
+  {
+    "id": "action.spend",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "spendAction"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "action.stand",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "standRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.strike",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatActions.ts",
+      "symbol": "strikeRequest"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "action.subordinate",
+    "stage": "defined"
+  },
+  {
+    "id": "action.transaction",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/actionResolver.ts",
+      "symbol": "ActionResolver"
+    },
+    "testCandidate": "tests/rules-core.test.ts"
+  },
+  {
+    "id": "action.treat-wounds",
+    "stage": "defined"
+  },
+  {
+    "id": "action.trip",
+    "stage": "defined"
+  },
+  {
+    "id": "action.tumble-through",
+    "stage": "defined"
+  },
+  {
+    "id": "action.turn-budget",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "recoverActions"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "affliction.exposure",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/afflictions.ts",
+      "symbol": "exposeAffliction"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "affliction.repeat-poison",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/afflictions.ts",
+      "symbol": "repeatPoisonExposure"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "affliction.stage",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/afflictions.ts",
+      "symbol": "advanceAffliction"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "attack.map",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "multipleAttackPenalty"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.dc",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/modifiers.ts",
+      "symbol": "resolveDC"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.degree",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "evaluateCheckDegree"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.degree-adjustment",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "applyDegreeAdjustments"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.flat",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "resolveFlatCheck"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.fortune-misfortune",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "resolveCheck"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.hero-point",
+    "stage": "defined"
+  },
+  {
+    "id": "check.roll",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/checks.ts",
+      "symbol": "resolveCheck"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.secret",
+    "stage": "defined"
+  },
+  {
+    "id": "condition.apply",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "addCondition"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "condition.confused-recovery",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "resolveConfusionRecovery"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "condition.disruption",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "actionDisruption"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "condition.escape",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/recovery.ts",
+      "symbol": "resolveEscape"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts"
+  },
+  {
+    "id": "condition.fascinated-break",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "breakFascination"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "condition.frightened-decay",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "decayFrightened"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "condition.inheritance",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "effectiveConditions"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "condition.modifiers",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "conditionModifiers"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "condition.restrictions",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "conditionRestrictions"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "condition.retch",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/recovery.ts",
+      "symbol": "resolveRetch"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts"
+  },
+  {
+    "id": "condition.stand",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/recovery.ts",
+      "symbol": "resolveStand"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts"
+  },
+  {
+    "id": "condition.value",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditions.ts",
+      "symbol": "conditionValue"
+    },
+    "testCandidate": "tests/rules-effects.test.ts"
+  },
+  {
+    "id": "damage.basic-save",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "basicSaveMultiplier"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "damage.combat-application",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "applyCombatDamage"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts"
+  },
+  {
+    "id": "damage.critical",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "scaleStrikeComponents"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "damage.iwr",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "mitigateDamage"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "damage.massive",
+    "stage": "defined"
+  },
+  {
+    "id": "damage.nonlethal",
+    "stage": "defined"
+  },
+  {
+    "id": "damage.persistent-apply",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/persistentDamage.ts",
+      "symbol": "applyPersistentDamage"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "damage.persistent-assistance",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/persistentDamage.ts",
+      "symbol": "assistPersistentDamage"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "damage.persistent-recovery",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/persistentDamage.ts",
+      "symbol": "recoverPersistentDamage"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "damage.persistent-tick",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/persistentDamage.ts",
+      "symbol": "rollPersistentDamage"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "damage.shield-block",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "resolveShieldBlock"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "damage.splash",
+    "stage": "defined"
+  },
+  {
+    "id": "damage.temporary-hp",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "absorbTemporaryHP"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "damage.weapon",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/damage.ts",
+      "symbol": "rollWeaponDamage"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "detection.hide",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/stealthDetection.ts",
+      "symbol": "hideOutcome"
+    },
+    "testCandidate": "tests/stealth-detection.test.ts"
+  },
+  {
+    "id": "detection.observer-state",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/stealthDetection.ts",
+      "symbol": "detectionFor"
+    },
+    "testCandidate": "tests/stealth-detection.test.ts"
+  },
+  {
+    "id": "detection.seek",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/stealthDetection.ts",
+      "symbol": "seekOutcome"
+    },
+    "testCandidate": "tests/stealth-detection.test.ts"
+  },
+  {
+    "id": "detection.sneak",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/stealthDetection.ts",
+      "symbol": "sneakOutcome"
+    },
+    "testCandidate": "tests/stealth-detection.test.ts"
+  },
+  {
+    "id": "downtime.crafting",
+    "stage": "defined"
+  },
+  {
+    "id": "downtime.earn-income",
+    "stage": "defined"
+  },
+  {
+    "id": "effect.action-settlement",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectActions.ts",
+      "symbol": "settleEffectAction"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "effect.aura",
+    "stage": "defined"
+  },
+  {
+    "id": "effect.counteract",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/counteract.ts",
+      "symbol": "counteract"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "effect.dismiss",
+    "stage": "defined"
+  },
+  {
+    "id": "effect.duration",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/durations.ts",
+      "symbol": "advanceEffects"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "effect.sustain-clock",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/durations.ts",
+      "symbol": "renewSustainedDuration"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "equipment.armor-penalty",
+    "stage": "defined"
+  },
+  {
+    "id": "equipment.bulk",
+    "stage": "defined"
+  },
+  {
+    "id": "equipment.draw-stow",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "symbol": "planEquipmentAction"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "equipment.hands",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "symbol": "planEquipmentAction"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "equipment.investment",
+    "stage": "defined"
+  },
+  {
+    "id": "equipment.reload",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "symbol": "planEquipmentAction"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "equipment.rune-transfer",
+    "stage": "defined"
+  },
+  {
+    "id": "exploration.activity",
+    "stage": "defined"
+  },
+  {
+    "id": "exploration.transition",
+    "stage": "defined"
+  },
+  {
+    "id": "modifier.proficiency",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/modifiers.ts",
+      "symbol": "proficiencyBonus"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "modifier.typed-stacking",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/modifiers.ts",
+      "symbol": "stackModifiers"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "movement.burrow",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.climb",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.diagonal-distance",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "getPf2eDistanceFt"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.difficult-terrain",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.fall",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.footprint",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "footprintCells"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.forced",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.ground-plan",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/groundMovement.ts",
+      "symbol": "planGroundMovement"
+    },
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+  },
+  {
+    "id": "movement.leap",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/jumping.ts",
+      "symbol": "horizontalLeapDistance"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.long-jump",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/jumping.ts",
+      "symbol": "longJumpDistance"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.occupancy",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "canPlaceFootprint"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "movement.squeeze",
+    "stage": "defined"
+  },
+  {
+    "id": "movement.swim",
+    "stage": "defined"
+  },
+  {
+    "id": "resource.cost",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "spendResources"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "resource.frequency",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "recordUse"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "resource.recovery",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/resolution/resources.ts",
+      "symbol": "recoverResourcePools"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "sense.consequences",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "sensoryConsequences"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "sense.illumination",
+    "stage": "defined"
+  },
+  {
+    "id": "sense.precise-imprecise",
+    "stage": "defined"
+  },
+  {
+    "id": "spell.cast",
+    "stage": "defined"
+  },
+  {
+    "id": "spell.disruption",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellDisruption.ts",
+      "symbol": "spellDisruptionRequirement"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "spell.incapacitation",
+    "stage": "defined"
+  },
+  {
+    "id": "target.area",
+    "stage": "defined"
+  },
+  {
+    "id": "target.cover",
+    "stage": "defined"
+  },
+  {
+    "id": "target.flanking",
+    "stage": "defined"
+  },
+  {
+    "id": "target.flat-check",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/conditionChecks.ts",
+      "symbol": "targetingRequirement"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts"
+  },
+  {
+    "id": "target.line-of-effect",
+    "stage": "defined"
+  },
+  {
+    "id": "target.opposite-sides",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "oppositeSides"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "target.range-increment",
+    "stage": "defined"
+  },
+  {
+    "id": "target.reach",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/gridGeometry.ts",
+      "symbol": "withinCreatureReach"
+    },
+    "testCandidate": "tests/rules-jumping.test.ts"
+  },
+  {
+    "id": "vitality.damage",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "loseHp"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "vitality.doomed",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "setDoomed"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "vitality.drained",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "setDrained"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "vitality.dying-damage",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "dyingAfterDamage"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts"
+  },
+  {
+    "id": "vitality.dying-recovery",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "settleDyingRecovery"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts"
+  },
+  {
+    "id": "vitality.dying-threshold",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "deathThreshold"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts"
+  },
+  {
+    "id": "vitality.healing",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "healHp"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "vitality.recovery",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "resolveRecovery"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "vitality.rest",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/vitality.ts",
+      "symbol": "finishRest"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  }
+]
