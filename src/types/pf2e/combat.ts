@@ -63,6 +63,7 @@ export type ConditionName =
   | 'Frostbite Weakness'
   | 'Chilling Spray'
   | 'Bless Aura'
+  | 'Marshal Aura'
   | 'Sure Strike Immunity'
   | 'Guidance'
   | 'Guidance Immunity'
@@ -358,6 +359,8 @@ export interface Combatant {
   hasCatFall: boolean;
   hasBravery: boolean;
   battleMedicineUsedOn: string[];
+  /** Medic Dedication's immunity override was used in this encounter. */
+  medicOverrideUsedThisEncounter?: boolean;
   sneakAttackDice: number;
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';

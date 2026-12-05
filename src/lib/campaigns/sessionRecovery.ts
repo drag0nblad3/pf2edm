@@ -1,9 +1,10 @@
+import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, resolveNodeRestRules, takeDailyRest, takeShortRest, treatWoundsCooldown, type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
-import { familiarFocusAvailable, refreshDailyResources, regainVials } from '../dailyResources';
+import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
 
@@ -87,7 +88,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       return next;
     });
     const vialers = party.filter((p) => {
-      if (p.id === busyPcId) return false;
+      if (p.id === busyPcId || !isAlchemist(p)) return false;
       const v = partyDaily[p.id]?.vials;
       return v && v.current < v.max;
     });
@@ -131,8 +132,9 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat + mod, tier.dc);
     let heal = 0;
-    if (deg === 'criticalSuccess') heal = rollFormula('4d8').total + tier.bonus;
-    else if (deg === 'success') heal = rollFormula('2d8').total + tier.bonus;
+    const medicBonus = medicHealingBonus(medic, tier.dc);
+    if (deg === 'criticalSuccess') heal = rollFormula('4d8').total + tier.bonus + medicBonus;
+    else if (deg === 'success') heal = rollFormula('2d8').total + tier.bonus + medicBonus;
     else if (deg === 'criticalFailure') heal = -rollFormula('1d8').total;
 
     setPartyHp((prev) => ({
