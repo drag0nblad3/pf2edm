@@ -6,3 +6,17 @@ Scope: native class and Free Archetype feat slots, especially level 2. The exist
 - Archetype skill feats, alternate campaign dedication-lock policies, class-archetype exceptions, repeatable choice payloads, historical imported acquisition and dedication-specific grants (skills, weapon/armor proficiency, spellcasting, companions) require additional implementation. Archetype skill feats are explicitly rejected in native selection rather than silently consuming a class or free slot.
 - The draft still infers ordinary class slot allocation rather than recording actual per-level picks. Historical prerequisite checks use the builder's current native baseline; future skill selections and historical prerequisites need exact acquisition records.
 - Next: review individual level-2 sources and implement explicit choices/grants with provenance and tests, starting with multiclass dedications and common combat archetypes. Preserve imported statistics and do not double-apply providers.
+
+## Grant wave 1 and 2
+
+39 explicitly reviewed level-2 common remaster dedication profiles now project selected native skill, feat, weapon and armor grants (28 core entries and 11 supplementary entries). The source book, exact feat name, level and remaster/common status must match. Native picks requiring unknown prerequisite or rarity review do not receive these projections. These are not compiler-approved imported providers.
+
+- Fixed skill proficiency floors and explicit replacement choices; multiple grants cannot spend the same skill twice. Mandatory future fixed skills are reserved.
+- Dedication-granted feats use the ordinary native feat/action path without consuming a further slot. Existing action bindings remain responsible for executing them.
+- Archer/Mauler familiarity derives an appropriate alternative weapon category rank; Fighter/Monk grant trained martial/unarmed proficiency. Critical specialization still needs a per-weapon provider.
+- Low-level armor training for Sentinel, Champion, Guardian and Rogue. Higher-level armor advancement is not covered. Existing builder's generic armor baseline remains unchanged for non-archetype builds.
+- Later prerequisite checks can see previously verified native skill/feat grants. Skill choices are explicit native draft state and do not consume the ordinary trained-skill budget.
+
+Remaining: per-dedication spellcasting/cantrip pools, focus spells, deity/muse/order/style choices, companion capacity, separate class DCs, combat/skill activity effects, Lore choices, exact historical acquisition, and level-up/save synchronization. Skill projection is native creation only; imported characters keep their imported statistics. A profile is not a claim of full RAW support. The player-facing notes disclose partial mechanics.
+
+Verification: dedicated acquisition workflow runs both acquisition/choice tests and the existing class-feat regression.

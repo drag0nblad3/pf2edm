@@ -43,4 +43,21 @@ assert.equal(dual.feats.find(f=>f.name==='Double Slice')?.slot,'Dual-Weapon Warr
 assert.equal(dual.feats.filter(f=>f.name==='Double Slice').length,1);
 const invalid=buildCharacterSheetFromDraft({...native,trainedSkills:[],freeArchetypeFeats:['Acrobat Dedication']});
 assert.ok(!invalid.feats.some(f=>f.name==='Acrobat Dedication'));
+const bardReserved=projectDedicationGrants([pick('Bard Dedication')],{occultism:2},2);
+assert.ok(!bardReserved.choices[0].options.includes('performance'));
+assert.equal(bardReserved.skills.performance,2);
+const guerrilla=projectDedicationGrants([pick('Guerrilla Dedication')],{deception:2},2);
+assert.deepEqual(guerrilla.choices[0].options,['thievery']);
+const both=projectDedicationGrants([pick('Guerrilla Dedication')],{deception:2,thievery:2},2);
+assert.equal(projectDedicationGrants([pick('Guerrilla Dedication')],{deception:2,thievery:2},2,{[both.choices[0].id]:'deception'}).skills.deception,4);
+assert.equal(projectDedicationGrants([pick('Runesmith Dedication')],{crafting:2},2).choices.length,0);
+assert.equal(projectDedicationGrants([pick('Runesmith Dedication')],{},2).skills.crafting,2);
+assert.ok(projectDedicationGrants([pick('Marine Marauder Dedication')],{},2).feats.some(f=>f.name==='Underwater Marauder'));
 console.log('Dedication grants, choices, training and native projection checks passed.');
+
+import { collectActionGrants } from '../src/lib/rules/imports/actionGrants';
+const actor={id:'native-dedication-test',feats:dual.feats,hasReactiveStrike:false,hasNimbleDodge:false,hasShieldBlock:false};
+assert.ok(collectActionGrants(actor).some(g=>g.actionId==='activity:double-slice'));
+const bastion=buildCharacterSheetFromDraft({...native,freeArchetypeFeats:['Bastion Dedication']});
+assert.ok(collectActionGrants({...actor,feats:bastion.feats}).some(g=>g.actionId==='reaction:reactive-shield'));
+
