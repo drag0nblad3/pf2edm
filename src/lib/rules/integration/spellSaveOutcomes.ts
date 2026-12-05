@@ -43,7 +43,7 @@ export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'
  if(issue)return issue;
  if(casterLevel!==undefined){const rank=effectiveSpellRank(spell,casterLevel);if(!positive(rank)||rank>10)return 'Invalid effective cast rank';}
 }
-interface Context {casterId:string;casterLevel:number;targetId:string}
+interface Context {casterId:string;casterLevel:number;targetId:string;spellDC?:number}
 export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean}
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
  const {valuePerRank,expiresOn,...condition}=def;
@@ -98,7 +98,13 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  const invalid=validateSpellSaveOutcomes(spell,context.casterLevel);
  if(invalid)throw Error(invalid);
  const rank=effectiveSpellRank(spell,context.casterLevel);
- if(spell.saveOutcomes)return resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank});
+ if(spell.saveOutcomes){
+   const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank});
+   if(spell.isFocus&&spell.name.toLowerCase()==='evil eye'&&Number.isSafeInteger(context.spellDC)&&context.spellDC!>0){
+     outcome.conditions=outcome.conditions.map(c=>c.name==='Sickened'?{...c,spellDC:context.spellDC}:c);
+   }
+   return outcome;
+ }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
    conditions:legacyConditions(spell,degree,rank,context),
    persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
