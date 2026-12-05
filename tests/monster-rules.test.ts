@@ -1256,3 +1256,40 @@ assert.equal(keenDetected.conditions.find(c=>c.vsId===keenSeeker.id)?.name,'Hidd
 assert.equal(keenDetected.conditions.find(c=>c.vsId==='other-observer')?.name,'Undetected');
 assert.deepEqual(dispatchCombatAction(keenResult.snapshot,keenReq,0,keenG,{next:()=>0.99}).snapshot,keenResult.snapshot);
 console.log('Street Watcher native sight-based Seek, +2 circumstance threshold, darkness, AI and observer isolation passed.');
+
+import {reviewedMorayPharyngealJaws,pharyngealJawsBonus,pharyngealJawsCheckpointIssue} from '../src/lib/rules/integration/monsterGrab';
+import {morayJawsRequest,chooseMorayJaws,applyMorayJaws} from '../src/lib/rules/integration/morayJaws';
+for(const template of ['none','elite','weak'] as const){
+ const fight={...packEncounter,enemies:[instantiateCreature({compendiumId:giantMorayRootId,id:'moray-jaws',spawnX:1,spawnY:1,template})]};
+ const eel:Combatant={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1};
+ const heldPrey:Combatant={...guardTarget,id:'moray-prey',x:3,y:1,zFt:0,currentHp:100,maxHp:100,conditions:[{name:'Grabbed',sourceId:eel.id,expiresOnId:eel.id,expiresAt:'end',durationRounds:2}],reactionAvailable:false};
+ const g={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:eel.id}};
+ assert.ok(reviewedMorayPharyngealJaws(eel));assert.equal(reviewedMorayPharyngealJaws({...eel,monsterSaveRoot:undefined}),undefined);
+ assert.equal(chooseMorayJaws(eel,[eel,heldPrey],g.strike),heldPrey.id);
+ assert.equal(decideEnemyAction(eel,[eel,heldPrey],fight,packTiles,1,[],[],g).type,'moray-jaws');
+ assert.equal(chooseMorayJaws(eel,[eel,{...heldPrey,conditions:[]}],g.strike),undefined);
+ assert.equal(chooseMorayJaws(eel,[eel,{...heldPrey,conditions:[{...heldPrey.conditions[0],sourceId:'foreign'}]}],g.strike),undefined);
+ const req=morayJawsRequest('moray-jaws-'+template,eel.id,heldPrey.id),initial=initialCombatantSnapshot([eel,heldPrey]);
+ const result=dispatchCombatAction(initial,req,0,g,{next:()=>0});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const actor=result.snapshot.state.find(c=>c.id===eel.id)!,prey=result.snapshot.state.find(c=>c.id===heldPrey.id)!;
+ const delta=template==='elite'?2:template==='weak'?-2:0;
+ assert.equal(prey.currentHp,95-delta);assert.equal(actor.actionsRemaining,1);assert.equal(actor.attacksThisTurn,1);
+ assert.equal(pharyngealJawsBonus(actor,prey),2);assert.equal(pharyngealJawsBonus(actor,{...prey,conditions:[]}),0);
+ assert.equal(pharyngealJawsBonus({...actor,monsterSaveRoot:undefined},prey),0);
+ assert.equal(pharyngealJawsCheckpointIssue(result.snapshot.state),undefined);
+ assert.equal(pharyngealJawsCheckpointIssue(JSON.parse(JSON.stringify(result.snapshot.state))),undefined);
+ assert.ok(pharyngealJawsCheckpointIssue([actor,{...prey,conditions:[{...prey.conditions[0],sourceId:'foreign'}]}]));
+ assert.equal(prey.conditions[0].durationRounds,2);
+ assert.equal(chooseMorayJaws({...actor,actionsRemaining:3},[{...actor,actionsRemaining:3},prey],g.strike),undefined);
+ const damageDelta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type==='moray.pharyngeal-jaws')!;
+ assert.ok(damageDelta);assert.equal(applyMorayJaws(initial.state,JSON.parse(JSON.stringify(damageDelta))).find(c=>c.id===prey.id)?.currentHp,95-delta);
+ assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,g,{next:()=>{throw Error('Duplicate must not roll');}}).snapshot,result.snapshot);
+ const nextTurn=clockworkTick(result.snapshot.state,[actor.id],'end').combatants.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c);
+ const renewed=dispatchCombatAction(initialCombatantSnapshot(nextTurn),monsterGrabRequest('moray-renew-'+template,actor.id,prey.id),0,g,{next:()=>{throw Error('Renewal must not roll');}});
+ assert.ok(renewed.route.route==='resolver'&&renewed.route.result.status==='completed',JSON.stringify(renewed.route));
+ assert.equal(pharyngealJawsBonus(renewed.snapshot.state[0],renewed.snapshot.state.find(c=>c.id===prey.id)!),2);
+ const released=updateLegacyCombatants(renewed.snapshot,state=>state.map(c=>c.id===actor.id?{...c,x:0}:c));
+ assert.equal(pharyngealJawsBonus(released.state[0],released.state.find(c=>c.id===prey.id)!),0);
+}
+console.log('Giant Moray Eel Pharyngeal Jaws: exact source, damage/templates, no MAP, AI, Escape bonus, renewal, release and replay passed.');
