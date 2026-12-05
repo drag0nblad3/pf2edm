@@ -220,7 +220,7 @@ export const SWASHBUCKLER_STYLES = {
  rascal:{skill:'thievery',actions:['dirty-trick'],feat:'Dirty Trick'},
 } as const satisfies Record<string,{skill:SkillKey;actions:readonly string[];feat?:string}>;
 export function swashbucklerStyle(style:string):{skill:SkillKey;actions:readonly string[];feat?:string}|undefined{
- const words=style.toLowerCase().match(/[a-z]+/g)??[];
+ const words:string[]=style.toLowerCase().match(/[a-z]+/g)??[];
  const keys=(Object.keys(SWASHBUCKLER_STYLES) as (keyof typeof SWASHBUCKLER_STYLES)[]).filter(key=>words.includes(key));
  return keys.length===1?SWASHBUCKLER_STYLES[keys[0]]:undefined;
 }
