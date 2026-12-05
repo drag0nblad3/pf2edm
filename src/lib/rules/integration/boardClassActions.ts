@@ -1,3 +1,4 @@
+import { implementHeld, isThaumaturge } from './thaumaturge';
 import { meleeReachFt } from '../combat/sizeEffects';
 import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
@@ -307,16 +308,23 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll,devisedTargetId:target.id,devisedThisTurn:true,devisedRound:round,stratagemMode:activeCombatant.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true } : c)));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Devise a Stratagem (1◆)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
-      if(activeCombatant.exploitRound===round||!canPay(activeCombatant,1)||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked)return;
+      if(!isThaumaturge(activeCombatant)||activeCombatant.exploitRound===round||!canPay(activeCombatant,1)||checkCreatureLine(activeCombatant,target,tileMap).blocked||hasCondition(activeCombatant,'Restrained'))return;
+      if(getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state==='hidden')return;
       const lore=(activeCombatant.lores??[]).find(l=>/esoteric/i.test(l.name));
-      if(!lore){setAdjNote('Exploit Vulnerability requires Esoteric Lore and a held implement. Check the imported character.');setShowAdjudicate(true);return;}
+      if(!lore||!implementHeld(activeCombatant)){setAdjNote('Exploit Vulnerability requires Esoteric Lore and a held implement. Check the imported character and equipment.');setShowAdjudicate(true);return;}
       spendActions(activeCombatant.id,1);
       const mod=lore.modifier-statusPenalty(activeCombatant,'skill-mental');
       const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+mod,getLevelDC(target.level));
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,exploitRound:round,exploitedVulnerability:undefined,conditions:deg==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'start'}):c.conditions}:c));
       const choices=vulnerabilityChoices(activeCombatant.level,deg,target.weaknesses??[]);
+      setVulnerabilityChoice(null);
       if(choices.length)setVulnerabilityChoice({actorId:activeCombatant.id,targetId:target.id,choices});
-      pushLog({actorName:activeCombatant.name,side:'pc',action:'Exploit Vulnerability',detail:degreeLabel(deg)+(choices.length?' — choose vulnerability.':' — Off-Guard until next turn.'),degree:deg});
+      const defenses=deg==='criticalSuccess'?[
+        'Weaknesses: '+(target.weaknesses?.map(w=>w.type+' '+w.value).join(', ')||'none'),
+        'Resistances: '+(target.resistances?.map(w=>w.type+' '+w.value).join(', ')||'none'),
+        'Immunities: '+(target.immunities?.join(', ')||'none')
+      ].join('; '):deg==='success'?'Highest weakness: '+(choices.find(c=>c.mode==='mortal')?.type??'none'):'';
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Exploit Vulnerability',detail:degreeLabel(deg)+(choices.length?' — choose vulnerability.':' — Off-Guard until next turn.')+(defenses?' '+defenses:''),degree:deg});
     } else if (key === 'custom_active' && feat.customRule) {
       const cr = feat.customRule;
       const cost = typeof cr.actions === 'number' ? cr.actions : 0;
