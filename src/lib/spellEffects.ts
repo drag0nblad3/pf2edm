@@ -16,6 +16,19 @@ export function addSorcerousPotency(packets:readonly DamagePacket[],bonus:number
  if(base)base.amount+=bonus;
  return result;
 }
+/** Player Core: Healing Hands and Harming Hands replace the corresponding
+ * spell's d8s with d10s at every rank and action cost. Only an acquired,
+ * level-eligible main-class feat participates; archetype acquisition is a
+ * separate contract. Neither feat changes the two-action flat bonus. */
+export function vitalSpellDice(actor:Pick<Combatant,'side'|'className'|'level'|'feats'>,name:string,rank:number):string{
+ const spell=name.trim().toLowerCase();
+ if(!Number.isSafeInteger(rank)||rank<1||rank>10||!['heal','harm','lay on hands'].includes(spell))throw Error('Invalid vitality spell dice');
+ if(spell==='lay on hands')return rank+'d6';
+ const required=spell==='heal'?'healing hands':'harming hands';
+ const acquired=actor.side==='pc'&&actor.className?.trim().toLowerCase()==='cleric'&&actor.level>=1&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===required&&Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=actor.level);
+ return rank+(acquired?'d10':'d8');
+}
 export function basicDamage(amount:number,degree:DegreeOfSuccess):number {
  return degree==='criticalSuccess'?0:degree==='success'?Math.floor(amount/2):degree==='criticalFailure'?amount*2:amount;
 }

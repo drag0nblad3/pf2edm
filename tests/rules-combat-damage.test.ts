@@ -96,3 +96,23 @@ assert.deepEqual(linkedHealing.state.map(c=>c.currentHp),[8,8]);
 assert.throws(()=>applyCombatHealing(dyingState,dyingTarget.id,-1));
 assert.equal(applyCombatHealing(dyingState,'missing',5).state,dyingState);
 console.log('Shared combat healing: cap, Dying recovery, zero healing, dead targets, shared HP and immutability passed.');
+
+// Cleric vitality feat modifiers are shared by all action-cost variants, and
+// must not leak to a different spell, class, or unacquired future feat.
+import { vitalSpellDice, basicDamage } from '../src/lib/spellEffects';
+import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
+const clericHands={...base,className:'Cleric',level:3,feats:[classifyImportedFeat('Healing Hands','Class',2)]};
+for(const rank of [1,2,10]){
+ assert.equal(vitalSpellDice(clericHands,'Heal',rank),rank+'d10');
+ assert.equal(vitalSpellDice(clericHands,'Harm',rank),rank+'d8');
+ assert.equal(vitalSpellDice(clericHands,'Lay on Hands',rank),rank+'d6');
+ const harmful={...clericHands,feats:[classifyImportedFeat('Harming Hands','Class',2)]};
+ assert.equal(vitalSpellDice(harmful,'Harm',rank),rank+'d10');
+ assert.equal(vitalSpellDice(harmful,'Heal',rank),rank+'d8');
+ assert.equal(basicDamage(rollFormula(vitalSpellDice(harmful,'Harm',rank),s=>s).total,'success'),rank*5);
+}
+assert.equal(vitalSpellDice({...clericHands,level:1},'Heal',1),'1d8');
+assert.equal(vitalSpellDice({...clericHands,className:'Druid'},'Heal',1),'1d8');
+assert.equal(vitalSpellDice({...clericHands,feats:[classifyImportedFeat('Healing Hands','General',1)]},'Heal',1),'1d8');
+assert.equal(vitalSpellDice({...clericHands,feats:[]},'Heal',1),'1d8');
+assert.equal(classifyImportedFeat('Harming Hands','Class',2).ruleStatus,'automated');
