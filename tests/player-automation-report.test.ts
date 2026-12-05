@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {classify,summarize,type Row,type Evidence} from '../scripts/player-automation-summary';
+assert.equal(classify(['import:automated']),'unverified');
+assert.equal(classify(['manual-fallback']),'unverified');
+assert.equal(classify(['structured-dedication']), 'unverified');
+assert.equal(classify(['structured-dedication'],undefined,'partial'),'partial');
+assert.equal(classify([],undefined,'engine'),'unverified');
+const e:Evidence={kind:'feat',name:'Example',source:'Book',status:'engine',path:'code',marker:'handler',note:'review'};
+assert.throws(()=>classify([],e));
+assert.equal(classify([],{...e,test:'tests'}),'engine');
+const base:Row={id:'a',kind:'feat',name:'a',source:'Book',category:'class',groups:['fighter','fighter','ranger'],signals:['manual-fallback','manual-fallback'],status:'unverified',verification:'unverified'};
+const report=summarize([base,{...base,id:'b',kind:'archive',category:'class-features'},{...base,id:'c',status:'partial'}]);
+assert.equal(report.byCategory.find(x=>x.group==='All playable')?.total,2);
+assert.equal(report.archive.find(x=>x.group==='All archive roots')?.total,1);
+assert.equal(report.byGroup.find(x=>x.group==='class/fighter')?.total,2);
+assert.equal(report.signals['manual-fallback'],2);
+for(const row of [...report.byCategory,...report.byGroup,...report.archive])assert.equal(Object.values(row.counts).reduce((a,b)=>a+b,0),row.total);
+console.log('Player automation summary invariants passed');

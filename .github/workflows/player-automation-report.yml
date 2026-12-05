@@ -1,0 +1,83 @@
+name: Player automation report
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'data/pf2e-source/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/player-automation-report.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'data/pf2e-source/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/player-automation-report.yml'
+permissions:
+  contents: read
+concurrency:
+  group: player-automation-report-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Test conservative classification and scoped runtime evidence
+        run: |
+          bun tests/player-automation-report.test.ts
+          bun tests/level4-class-feats.test.ts
+          bun tests/rules-atomic-strike.test.ts
+          bun tests/archetype-dedications.test.ts
+      - name: Generate report twice to check determinism
+        run: |
+          bun scripts/player-automation-report.ts /tmp/player-report > /tmp/player-report-summary.md
+          bun scripts/player-automation-report.ts /tmp/player-report-repeat > /dev/null
+          diff -r /tmp/player-report /tmp/player-report-repeat
+          head -n 100 /tmp/player-report-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: player-automation-report
+          path: /tmp/player-report/
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: player-automation-report
+          path: /tmp/player-report
+      - name: Commit only generated reports
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::Main advanced during audit; refusing to publish stale report."
+            exit 1
+          fi
+          cp /tmp/player-report/PLAYER_AUTOMATION_REPORT.md docs/
+          cp /tmp/player-report/player-automation-report.json docs/
+          git add docs/PLAYER_AUTOMATION_REPORT.md docs/player-automation-report.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: refresh player automation coverage'
+          git push origin HEAD:main

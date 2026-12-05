@@ -1,0 +1,243 @@
+[
+  {
+    "kind": "feat",
+    "name": "Twin Parry",
+    "source": "Pathfinder Player Core",
+    "status": "engine",
+    "path": "src/lib/playerRules.ts",
+    "marker": "twinParryBonus",
+    "note": "Native action and typed AC; expires and invalidates on loss of equipment.",
+    "test": "tests/level4-class-feats.test.ts",
+    "testMarker": "Twin Parry"
+  },
+  {
+    "kind": "feat",
+    "name": "Far Shot",
+    "source": "Pathfinder Player Core",
+    "status": "engine",
+    "path": "src/lib/playerRules.ts",
+    "marker": "strikeRangeIncrement",
+    "note": "Shared range increment affects range penalties and maximum range.",
+    "test": "tests/level4-class-feats.test.ts",
+    "testMarker": "Far Shot"
+  },
+  {
+    "kind": "feat",
+    "name": "Dread Striker",
+    "source": "Pathfinder Player Core",
+    "status": "engine",
+    "path": "src/lib/playerRules.ts",
+    "marker": "dreadStrikerOffGuard",
+    "note": "Shared attacker-specific off-guard against frightened targets.",
+    "test": "tests/level4-class-feats.test.ts",
+    "testMarker": "Dread Striker"
+  },
+  {
+    "kind": "feat",
+    "name": "Cobra Stance",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/integration/classStanceActions.ts",
+    "marker": "classStanceDefinitions",
+    "note": "Native stance, attack, Fortitude bonus and poison resistance; imported attack and venomous trait coverage not established.",
+    "test": "tests/level4-class-feats.test.ts",
+    "testMarker": "Cobra Stance"
+  },
+  {
+    "kind": "feat",
+    "name": "Lunge",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/compendium/characterRules.ts",
+    "marker": "lunge_strike",
+    "note": "Native extended-reach Strike; maneuver alternatives manual.",
+    "test": "tests/rules-atomic-strike.test.ts",
+    "testMarker": "Lunge"
+  },
+  {
+    "kind": "feat",
+    "name": "Brutish Shove",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/compendium/characterRules.ts",
+    "marker": "brutish_shove",
+    "note": "Strike and off-guard implemented; optional forced displacement manual."
+  },
+  {
+    "kind": "feat",
+    "name": "Dragging Strike",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/compendium/characterRules.ts",
+    "marker": "dragging_strike",
+    "note": "Strike and off-guard implemented; optional pull and follow manual."
+  },
+  {
+    "kind": "feat",
+    "name": "Combat Grab",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/compendium/characterRules.ts",
+    "marker": "combat_grab",
+    "note": "Native hold; overlapping holds and broader Escape integration remain partial."
+  },
+  {
+    "kind": "feat",
+    "name": "Assisting Shot",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/compendium/characterRules.ts",
+    "marker": "assisting_shot",
+    "note": "Native Strike follow-up modifier; other attack routes not fully migrated."
+  },
+  {
+    "kind": "feat",
+    "name": "No Escape",
+    "source": "Pathfinder Player Core 2",
+    "status": "unimplemented",
+    "path": "docs/LOW_LEVEL_BARBARIAN_HANDOFF.md",
+    "marker": "No Escape",
+    "note": "Reactive pursuit requires a movement trigger and legal reaction path."
+  },
+  {
+    "kind": "feat",
+    "name": "Bashing Charge",
+    "source": "Pathfinder Player Core 2",
+    "status": "unimplemented",
+    "path": "docs/LOW_LEVEL_BARBARIAN_HANDOFF.md",
+    "marker": "Bashing Charge",
+    "note": "Destructible obstacles and composite movement require new mechanics."
+  },
+  {
+    "kind": "feat",
+    "name": "Acute Scent",
+    "source": "Pathfinder Player Core 2",
+    "status": "unimplemented",
+    "path": "docs/LOW_LEVEL_BARBARIAN_HANDOFF.md",
+    "marker": "Acute Scent",
+    "note": "Imprecise scent detection not implemented in reviewed handoff."
+  },
+  {
+    "kind": "feat",
+    "name": "Adopted Ancestry",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatSlots.ts",
+    "marker": "Physiology limits stay GM-judged",
+    "note": "Feat access implemented; physiological requirements need judgment."
+  },
+  {
+    "kind": "feat",
+    "name": "Medic Dedication",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/integration/dedicationCombatEffects.ts",
+    "marker": "medicHealingBonus",
+    "note": "Healing and immunity override implemented; hourly master cooldown approximated by encounter.",
+    "test": "tests/archetype-dedications.test.ts",
+    "testMarker": "Medic Dedication"
+  },
+  {
+    "kind": "feat",
+    "name": "Barbarian Dedication",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/integration/dedicationCombatEffects.ts",
+    "marker": "dedicationRageAcModifier",
+    "note": "Rage base damage and AC penalty integrated; instinct anathema contextual.",
+    "test": "tests/archetype-dedications.test.ts",
+    "testMarker": "Barbarian Dedication"
+  },
+  {
+    "kind": "feat",
+    "name": "Marshal Dedication",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/integration/dedicationCombatEffects.ts",
+    "marker": "withMarshalAura",
+    "note": "Position-derived fear save aura; whole entry not exhaustively verified."
+  },
+  {
+    "kind": "spell",
+    "name": "Cornucopia",
+    "source": "Pathfinder Player Core",
+    "status": "manual",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "manualOrderCosts",
+    "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
+  },
+  {
+    "kind": "spell",
+    "name": "Untamed Shift",
+    "source": "Pathfinder Player Core",
+    "status": "manual",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "manualOrderCosts",
+    "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
+  },
+  {
+    "kind": "spell",
+    "name": "Untamed Form",
+    "source": "Pathfinder Player Core",
+    "status": "manual",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "manualOrderCosts",
+    "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
+  },
+  {
+    "kind": "spell",
+    "name": "Wildfire",
+    "source": "Pathfinder Player Core",
+    "status": "manual",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "manualOrderCosts",
+    "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
+  },
+  {
+    "kind": "spell",
+    "name": "Crushing Ground",
+    "source": "Pathfinder Player Core",
+    "status": "manual",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "manualOrderCosts",
+    "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
+  },
+  {
+    "kind": "spell",
+    "name": "Rising Surf",
+    "source": "Pathfinder Player Core",
+    "status": "manual",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "manualOrderCosts",
+    "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
+  },
+  {
+    "kind": "spell",
+    "name": "Gravity Weapon",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "gravity weapon",
+    "note": "First weapon Strike ledger and spell effect; full cast routes not established.",
+    "test": "tests/rules-atomic-strike.test.ts",
+    "testMarker": "Gravity Weapon"
+  },
+  {
+    "kind": "spell",
+    "name": "Tempest Surge",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "tempest surge",
+    "note": "Explicit four-degree outcomes; full variant/ownership coverage not established."
+  },
+  {
+    "kind": "spell",
+    "name": "Heal Animal",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/compendium/spellRules.ts",
+    "marker": "heal animal",
+    "note": "One/two-action heal variants; complete targeting/cast paths not established."
+  }
+]
