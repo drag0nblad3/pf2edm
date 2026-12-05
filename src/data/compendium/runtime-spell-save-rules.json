@@ -10736,6 +10736,1143 @@
           }
         }
       }
+    },
+    {
+      "id": "spells:Rn2LkoSq1XhLsODV",
+      "name": "Pummeling Rubble",
+      "file": "spells/spells/rank-1/pummeling-rubble.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 15,
+      "area": {
+        "t": "cone",
+        "v": 15
+      },
+      "focus": false,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "2d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "4d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "4d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "10d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "12d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "14d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "16d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "18d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "20d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:dDiOnjcsBFbAvP6t",
+      "name": "Gale Blast",
+      "file": "spells/spells/cantrip/gale-blast.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "baseRank": 0,
+      "saveType": "fortitude",
+      "rangeFt": 5,
+      "area": {
+        "t": "emanation",
+        "v": 5
+      },
+      "focus": false,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "1d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "1d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "2d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "2d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "3d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "3d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "4d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "5d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "5d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "6d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "7d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "7d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "8d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "9d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "9d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "10d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:myC2EIrsjmB8xosi",
+      "name": "Pushing Gust",
+      "file": "spells/focus/pushing-gust.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 1,
+      "saveType": "fortitude",
+      "rangeFt": 500,
+      "area": null,
+      "focus": true,
+      "ranks": {
+        "1": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "2": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "3": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "4": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "5": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "6": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "7": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "8": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "9": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        },
+        "10": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 5
+              }
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ],
+              "forcedMovement": {
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }
