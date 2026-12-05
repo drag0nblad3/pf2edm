@@ -5,6 +5,7 @@ import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill,
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {resolveSeekPerception} from '../combat/statistics';
+import {recordMastermindIdentification} from '../../playerRules';
 import { playSfx } from '../../sfx';
 
 interface BoardSecretContext {
@@ -51,7 +52,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     );
 
     setCombatants((prev) =>
-      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel)
+      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(c,target.id,res.settledDegree):c)
     );
 
     showResultBanner({

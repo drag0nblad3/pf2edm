@@ -218,6 +218,28 @@ assert.equal(recallArcana({...scholar,skillRanks:{arcana:2}}),2);
 assert.equal(recallArcana({...scholar,skillRanks:undefined}),2);
 assert.equal(recallArcana({...scholar,skills:{arcana:5}}),5);
 console.log('Keen Recollection: native acquisition and scoped untrained Recall Knowledge regressions passed.');
+import {recordMastermindIdentification,mastermindOffGuard} from '../src/lib/playerRules';
+const mind:Combatant={...scholar,className:'Rogue',playerSubclass:'Mastermind',firstRoundActive:false};
+const mindTarget={...subject,id:'mastermind-target',conditions:[],firstRoundActive:false};
+const mark=recordMastermindIdentification(mind,mindTarget.id,'success');
+assert.equal(mastermindOffGuard(mark,mindTarget.id),true);
+assert.equal(isOffGuardAgainst(mindTarget,mark,[mindTarget,mark]).offGuard,true);
+assert.equal(mastermindOffGuard(mark,'another-target'),false);
+assert.equal(mastermindOffGuard({...mark,playerSubclass:'Thief'},mindTarget.id),false);
+assert.equal(recordMastermindIdentification(mind,mindTarget.id,'failure'),mind);
+assert.equal(recordMastermindIdentification(mind,mindTarget.id,'criticalFailure'),mind);
+assert.equal(recordMastermindIdentification(mind,mindTarget.id,undefined),mind);
+assert.equal(mastermindOffGuard(tickConditionDurations([mark],[mind.id],'end').combatants[0],mindTarget.id),true);
+assert.equal(mastermindOffGuard(tickConditionDurations([mark],[mind.id],'start').combatants[0],mindTarget.id),false);
+let critMind=recordMastermindIdentification(mind,mindTarget.id,'criticalSuccess');
+critMind=recordMastermindIdentification(critMind,mindTarget.id,'success');
+critMind=JSON.parse(JSON.stringify(critMind));
+for(let i=0;i<10;i++){
+ assert.equal(mastermindOffGuard(critMind,mindTarget.id),true);
+ critMind=tickConditionDurations([critMind],[mind.id],'start').combatants[0];
+}
+assert.equal(mastermindOffGuard(critMind,mindTarget.id),false);
+console.log('Mastermind identification: scoped off-guard, duration and negative outcomes passed.');
 
  
 // Powerful Fist: correct native and synthesized import dice; explicit

@@ -206,6 +206,8 @@ export interface RecallResolutionResult {
   visiblyFailed: boolean;
   /** Raw secret roll + DC + true outcome, for DM Mode only */
   gmDetail?: string;
+  /** Internal settled degree; undefined when no check was made. Never display in player logs. */
+  settledDegree?: DegreeOfSuccess;
 }
 
 export function resolveOrganizedPlayRecallKnowledge(
@@ -215,9 +217,9 @@ export function resolveOrganizedPlayRecallKnowledge(
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption
 ): RecallResolutionResult {
-  const gm: { detail?: string } = {};
+  const gm: { detail?: string; degree?: DegreeOfSuccess } = {};
   const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm);
-  return { ...res, gmDetail: gm.detail };
+  return { ...res, gmDetail: gm.detail, settledDegree: gm.degree };
 }
 
 function resolveRecallKnowledgeInner(
@@ -226,7 +228,7 @@ function resolveRecallKnowledgeInner(
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  gm: { detail?: string }
+  gm: { detail?: string; degree?: DegreeOfSuccess }
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(currentIntel);
@@ -256,6 +258,7 @@ function resolveRecallKnowledgeInner(
   const effectiveDC = baseDC + esc.adjustment + skillOption.dcAdjustment;
   const secretRoll = rollSecretCheck(skillOption.modifier, effectiveDC);
   const { degree } = secretRoll;
+  gm.degree=degree;
   gm.detail = `${skillOption.label}: ${formatSecretRollText(secretRoll)}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
   }`;
