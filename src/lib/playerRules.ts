@@ -99,7 +99,13 @@ export function playerClassFeatures(className:string):string[]{
  }
 }
 export function investigatorWeapon(w:WeaponAttack):boolean{
- return sneakAttackWeaponEligible(w);
+ const traits=w.traits.map(t=>t.trim().toLowerCase());
+ return traits.includes('agile')||traits.includes('finesse')||(w.isRanged&&!traits.some(t=>/^thrown(?:$|[-\s])/.test(t)));
+}
+/** Player Core 2: only an eligible Strike against the chosen creature can substitute the die. */
+export function devisedForStrike(actor:Pick<Combatant,'devisedTargetId'|'devisedRoll'|'stratagemMode'>,targetId:string,weapon:WeaponAttack):number|undefined{
+ if(actor.stratagemMode==='pending'||actor.stratagemMode==='skill'||!investigatorWeapon(weapon))return undefined;
+ return devisedForTarget(actor,targetId);
 }
 export function strategicDice(level:number){return 1+Math.floor((Math.max(1,level)-1)/4);}
 export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'>,weapon:WeaponAttack):number{
