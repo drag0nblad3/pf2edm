@@ -418,6 +418,8 @@ export interface Combatant {
   maxHp: number;
   currentHp: number;
   tempHp: number;
+  /** Stable identity of the currently selected temporary HP grant. */
+  temporaryHpSource?: string;
   hymnTempHpSourceId?:string;
   ac: number;
   speedFt: number;

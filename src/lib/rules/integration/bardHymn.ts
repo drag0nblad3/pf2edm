@@ -1,10 +1,11 @@
+import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant, ConditionInstance} from '../../../types/pf2e';
 import { applyCombatHealing } from './combatHealing';
 const hymn=(c:ConditionInstance,sourceId?:string)=>c.name==='Hymn of Healing'&&(!sourceId||c.sourceId===sourceId);
 const validTarget=(c:Combatant)=>!c.defeated&&!c.voidHealing&&!c.traits?.some(t=>t.toLowerCase()==='undead');
 /** Keep the greater existing temporary HP pool, or replace on ties. Never stack pools. */
 function grantHymnTemp(target:Combatant,sourceId:string,amount:number):Combatant{
- return amount>=target.tempHp?{...target,tempHp:amount,hymnTempHpSourceId:sourceId,rageTempHp:false}:target;
+ return amount>=target.tempHp?{...grantCombatTemporaryHp(target,amount,'hymn:'+sourceId,true),hymnTempHpSourceId:sourceId}:target;
 }
 export function beginHymn(state:Combatant[],sourceId:string,targetId:string,rank:number):Combatant[]{
  if(!Number.isSafeInteger(rank)||rank<1||rank>10||!state.some(c=>c.id===sourceId&&!c.defeated))return state;
@@ -35,7 +36,7 @@ export function startHymnTurn(state:Combatant[],startingIds:readonly string[]):C
      const left=(k.hymnRoundsRemaining??0)-1;
      return left>0?[{...k,hymnRoundsRemaining:left,hymnSustainedThisTurn:false}]:[];
    });
-   return {...c,conditions,...(expiredTemp?{tempHp:0,hymnTempHpSourceId:undefined}:{})};
+   return {...(expiredTemp?{...expireCombatTemporaryHp(c,'hymn:'+c.hymnTempHpSourceId),hymnTempHpSourceId:undefined}:c),conditions};
  });
  for(const id of ids){
    const recipient=next.find(c=>c.id===id&&validTarget(c));

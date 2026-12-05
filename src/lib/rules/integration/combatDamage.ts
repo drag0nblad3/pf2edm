@@ -1,3 +1,4 @@
+import {settleCombatTemporaryHp} from './combatTemporaryHp';
 import {isMassiveDamage,effectiveMaxHp} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
@@ -155,9 +156,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     }
 
     return {
-      ...c,
-      tempHp: newHp===0&&c.rageTempHp?0:newTemp,
-      rageTempHp:newHp>0&&c.rageTempHp,
+      ...settleCombatTemporaryHp(c,c.id===targetId?(newHp===0&&c.rageTempHp?0:newTemp):c.tempHp),
+      rageTempHp:newHp>0&&c.rageTempHp&&(c.id===targetId?newTemp:c.tempHp)>0,
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
