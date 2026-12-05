@@ -13,7 +13,7 @@ import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSi
 import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
-import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, ownsSureFeet } from '../../ancestryHeritageRules';
+import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, ownsSureFeet, heritageSeekModifiers } from '../../ancestryHeritageRules';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
@@ -129,11 +129,12 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
  return {...result,natural,rollTotal,dc,degree};
 }
 /** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
-export function resolveSeekPerception(c:Combatant,targetId:string){
+export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{distanceFt:number;state:'observed'|'hidden'|'undetected'}){
  const hunting=rangerPreyActive(c,targetId);
  return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},[
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Skill Stratagem',type:'circumstance',value:activeSkillStratagem(c,targetId)?1:0},
+  ...(sought?heritageSeekModifiers(c,sought.distanceFt,sought.state):[]),
  ]);
 }
 /** Passive Perception DC is not a sensory check. Check-only conditions
