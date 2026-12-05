@@ -101,16 +101,20 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
     return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
 }
 
-export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft }: MapContext & {
+export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId }: MapContext & {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
   combatants: Combatant[];
   chargeDraft: ChargePreviewDraft | null;
+  quickJumpAssuranceActorId?: string;
 }) {
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string,ReachableCell>();
     }
-    if(moveMode==='leap'||moveMode==='quick_jump')return jumpCells(activeCombatant,moveMode,encounter,tileMap,combatants);
+    if(moveMode==='leap'||moveMode==='quick_jump'){
+      if(moveMode==='quick_jump'&&quickJumpAssuranceActorId&&quickJumpAssuranceActorId!==activeCombatant.id)return new Map<string,ReachableCell>();
+      return jumpCells(activeCombatant,moveMode,encounter,tileMap,combatants,moveMode==='quick_jump'&&!!quickJumpAssuranceActorId);
+    }
     const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
     if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){
       if(chargeDraft.second)return new Map<string,ReachableCell>();
