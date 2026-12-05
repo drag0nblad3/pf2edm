@@ -290,3 +290,17 @@ assert.equal(declared.hexSustainRemaining,4);
 assert.equal(declared.sourceId,witch.id);
 const malformedSustain={...declaredSustain,saveOutcomes:{...declaredSustain.saveOutcomes,failure:{...declaredSustain.saveOutcomes.failure,conditions:[{...declaredSustain.saveOutcomes.failure.conditions[0],durationRounds:1}]}}};
 assert.ok(validateSpellSaveOutcomes(malformedSustain,3));
+
+const eligibleSustain={...declared,durationRounds:1,hexSustainedThisTurn:false};
+const unrelatedCondition={name:'Clumsy' as const,value:2,sourceId:witch.id,applicationId:'unrelated'};
+const readySustainTarget={...foe,conditions:[eligibleSustain,unrelatedCondition]};
+const readySustainCaster={...witch,actionsRemaining:0,quickenedAction:true,conditions:[{name:'Quickened' as const,extraActions:['sustain']}]};
+assert.equal(sustainHexChoices([readySustainCaster,readySustainTarget],witch.id).length,1);
+const declaredRenewal=planSustainHex([readySustainCaster,readySustainTarget],witch.id,witch.id,foe.id,'Clumsy');
+assert.ok(declaredRenewal);
+assert.equal(declaredRenewal[0].quickenedAction,false);
+assert.equal(declaredRenewal[1].conditions[0].durationRounds,2);
+assert.equal(declaredRenewal[1].conditions[0].hexSustainedThisTurn,true);
+assert.deepEqual(declaredRenewal[1].conditions[1],unrelatedCondition);
+assert.equal(sustainHexChoices([readySustainCaster,{...readySustainTarget,conditions:[eligibleSustain,{...eligibleSustain,applicationId:'ambiguous'}]}],witch.id).length,0);
+assert.equal(planSustainHex([readySustainCaster,{...readySustainTarget,conditions:[{...eligibleSustain,sourceId:'another-caster'}]}],witch.id,witch.id,foe.id,'Clumsy'),null);
