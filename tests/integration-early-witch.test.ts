@@ -359,3 +359,23 @@ assert.equal(sustainHexChoices(genericEnd,witch.id).length,2);
 const genericRenewed=planSustainHex(genericEnd.map(c=>c.id===witch.id?{...c,actionsRemaining:3}:c),witch.id,witch.id,foe.id,'Clumsy','cast-b');
 assert.ok(genericRenewed);
 assert.equal(tickConditionDurations(genericRenewed,[witch.id],'end').combatants[1].conditions.filter(c=>c.name==='Clumsy').length,1);
+
+// One cast can own several effects on several recipients. The UI lists one
+// renewal and paid/free paths renew the full cast without touching another.
+const groupA={...genericEnd[1],conditions:[...genericEnd[1].conditions,{...eligibleSustain,name:'Enfeebled' as const,applicationId:'cast-b'}]};
+const groupB={...genericEnd[1],id:'second-recipient',conditions:[{...eligibleSustain,applicationId:'cast-b'}]};
+const groupState=[{...witch,actionsRemaining:3},groupA,groupB];
+const groupChoices=sustainHexChoices(groupState,witch.id);
+assert.equal(groupChoices.length,2);
+assert.equal(groupChoices.find(c=>c.applicationId==='cast-b')?.targetName,'2 targets');
+const groupPaid=planSustainHex(groupState,witch.id,witch.id,foe.id,'Clumsy','cast-b');
+assert.ok(groupPaid);
+assert.equal(groupPaid[0].actionsRemaining,2);
+assert.equal(groupPaid[1].conditions.find(c=>c.applicationId==='cast-a')?.durationRounds,1);
+assert.equal(groupPaid[1].conditions.filter(c=>c.applicationId==='cast-b').every(c=>c.durationRounds===2),true);
+assert.equal(groupPaid[2].conditions[0].durationRounds,2);
+assert.equal(planSustainHex(groupPaid,witch.id,witch.id,groupB.id,'Clumsy','cast-b'),null);
+const groupFree=planFreeWitchHex([cackler,groupA,groupB],witch.id,witch.id,'cackle',foe.id,'Clumsy',20,'cast-b');
+assert.ok(groupFree&&!groupFree.disrupted);
+assert.equal(groupFree.state[2].conditions[0].durationRounds,2);
+assert.equal(groupFree.state[0].actionsRemaining,cackler.actionsRemaining);
