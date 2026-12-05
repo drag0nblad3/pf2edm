@@ -76,74 +76,17 @@ export function auditAncestryFeatSlots(d:AncestryFeatSelection,paragon=false){
   return {slots,assigned,unmatched,used:assigned.size};
 }
 
-/** Compact reviewed base facts from the pinned offline ancestry and heritage
- * archive (ancestries-001.jsonl, heritages-001.jsonl). These are factual
- * identity/sight defaults, not compiler approvals or a full ancestry import.
- * Only exact unconditional senses and the explicit ancestry-low-light
- * upgrade predicate are projected here. No free-form feature text inference. */
-const baseFacts: Record<string, {vision:VisionType;languages:readonly string[]}> = {
-  "anadi":{vision:"normal",languages:["Anadi","Mwangi"]},
-  "android":{vision:"low-light",languages:["Common","Androffan"]},
-  "athamaru":{vision:"low-light",languages:["Common","Thalassic"]},
-  "automaton":{vision:"low-light",languages:["Common","Utopian"]},
-  "awakened animal":{vision:"normal",languages:["Common"]},
-  "azarketi":{vision:"low-light",languages:["Common","Alghollthu"]},
-  "bugbear":{vision:"darkvision",languages:["Common","Goblin"]},
-  "catfolk":{vision:"low-light",languages:["Common","Amurrun"]},
-  "centaur":{vision:"darkvision",languages:["Common","Fey"]},
-  "conrasu":{vision:"normal",languages:["Mwangi","Rasu"]},
-  "dragonet":{vision:"darkvision",languages:["Common","Draconic"]},
-  "dwarf":{vision:"darkvision",languages:["Common","Dwarven"]},
-  "elf":{vision:"low-light",languages:["Common","Elven"]},
-  "faun":{vision:"low-light",languages:["Common","Fey"]},
-  "fetchling":{vision:"darkvision",languages:["Common","Shadowtongue"]},
-  "fleshwarp":{vision:"low-light",languages:["Common"]},
-  "ghoran":{vision:"low-light",languages:["Common","Fey"]},
-  "gnome":{vision:"low-light",languages:["Common","Fey","Gnomish"]},
-  "goblin":{vision:"darkvision",languages:["Common","Goblin"]},
-  "goloma":{vision:"normal",languages:["Goloma","Mwangi"]},
-  "gremlin":{vision:"darkvision",languages:["Common","Fey"]},
-  "halfling":{vision:"normal",languages:["Common","Halfling"]},
-  "hobgoblin":{vision:"darkvision",languages:["Common","Goblin"]},
-  "human":{vision:"normal",languages:["Common"]},
-  "jotunborn":{vision:"low-light",languages:["Common","Jotun"]},
-  "kashrishi":{vision:"normal",languages:["Common"]},
-  "kholo":{vision:"low-light",languages:["Common","Kholo"]},
-  "kitsune":{vision:"low-light",languages:["Common"]},
-  "kobold":{vision:"darkvision",languages:["Common","Sakvroth"]},
-  "leshy":{vision:"low-light",languages:["Common","Fey"]},
-  "lizardfolk":{vision:"normal",languages:["Common","Iruxi"]},
-  "merfolk":{vision:"low-light",languages:["Common","Thalassic"]},
-  "minotaur":{vision:"darkvision",languages:["Common","Jotun"]},
-  "nagaji":{vision:"low-light",languages:["Common","Nagaji"]},
-  "nymph":{vision:"low-light",languages:["Common","Fey"]},
-  "orc":{vision:"darkvision",languages:["Common","Orcish"]},
-  "poppet":{vision:"darkvision",languages:["Common"]},
-  "ratfolk":{vision:"low-light",languages:["Common","Ysoki"]},
-  "samsaran":{vision:"low-light",languages:["Common","Samsaran"]},
-  "sarangay":{vision:"normal",languages:["Common"]},
-  "shisk":{vision:"darkvision",languages:["Mwangi","Shisk"]},
-  "shoony":{vision:"low-light",languages:["Common","Shoony"]},
-  "skeleton":{vision:"normal",languages:["Common","Necril"]},
-  "sprite":{vision:"low-light",languages:["Common","Fey"]},
-  "strix":{vision:"low-light",languages:["Common","Strix"]},
-  "surki":{vision:"darkvision",languages:["Common","Surki"]},
-  "tanuki":{vision:"normal",languages:["Common","Tanuki"]},
-  "tengu":{vision:"low-light",languages:["Common","Tengu"]},
-  "tripkee":{vision:"low-light",languages:["Common","Tripkee"]},
-  "vanara":{vision:"normal",languages:["Common","Vanara"]},
-  "vishkanya":{vision:"low-light",languages:["Common","Vishkanyan"]},
-  "wayang":{vision:"darkvision",languages:["Common","Shadowtongue","Wayang"]},
-  "yaksha":{vision:"low-light",languages:["Common","Fey","Yaksha"]},
-  "yaoguai":{vision:"normal",languages:["Common"]},
-};
+/** Display labels only; language membership comes from archived IDs. */
+const displayLanguage=(id:string)=>id.charAt(0).toUpperCase()+id.slice(1);
 export function ancestryStartingLanguages(ancestry:string):string[]{
-  return [...(baseFacts[ancestryIdentity(ancestry)]?.languages??['Common'])];
+  const source=ancestrySourceFacts(ancestry);
+  if(!source)return ['Common'];
+  return [...source.languages].sort((a,b)=>Number(b==='common')-Number(a==='common')).map(displayLanguage);
 }
 export function resolveAncestryVision(ancestry:string,heritage:string,features:readonly string[]=[],fallback:VisionType='normal'):VisionType{
   const a=ancestryIdentity(ancestry);
   const source=ancestrySourceFacts(a);
-  const base:VisionType=source?.vision==='darkvision'?'darkvision':source?.vision==='low-light-vision'?'low-light':source?.vision==='normal'?'normal':baseFacts[a]?.vision??fallback;
+  const base:VisionType=source?.vision==='darkvision'?'darkvision':source?.vision==='low-light-vision'?'low-light':source?.vision==='normal'?'normal':fallback;
   if(base==='darkvision')return base;
   const row=heritageSourceFacts(ancestry,heritage);
   const senses=row?.senses.filter(rule=>rule.predicate.length===0||
@@ -159,27 +102,14 @@ export function validAncestryBoosts(picks:readonly AttributeKey[],fixed:readonly
   return [...new Set(picks)].filter(k=>attributes.has(k)&&!fixed.includes(k)).slice(0,count);
 }
 
-/** Reviewed additional-language lists from the ten native builder ancestries
- * in ancestries-001.jsonl. Other languages require independent access. */
-const ancestryExtraLanguages:Record<string,readonly string[]>={
- dwarf:['Gnomish','Goblin','Jotun','Orcish','Petran','Sakvroth'],
- elf:['Draconic','Empyrean','Fey','Gnomish','Goblin','Kholo','Orcish'],
- gnome:['Draconic','Dwarven','Elven','Goblin','Jotun','Orcish'],
- goblin:['Draconic','Dwarven','Gnomish','Halfling','Kholo','Orcish'],
- halfling:['Dwarven','Elven','Gnomish','Goblin'],
- leshy:['Draconic','Elven','Gnomish','Goblin','Halfling','Sakvroth'],
- orc:['Goblin','Jotun','Petran','Sakvroth'],
- catfolk:['Draconic','Elven','Fey','Gnomish','Goblin','Halfling','Iruxi','Jotun'],
- kobold:['Aklo','Diabolic','Draconic','Dwarven','Empyrean','Fey','Gnomish','Petran'],
- human:[],
-};
 // Conservative common-language pool; regional/campaign access is not invented.
 const commonLanguages=['Common','Draconic','Dwarven','Elven','Fey','Gnomish','Goblin','Halfling','Jotun','Orcish','Sakvroth'];
 export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,choices:readonly string[]=[]){
- const identity=ancestryIdentity(ancestry),base=ancestryStartingLanguages(ancestry);
- const extra=identity==='human'?1:0,nomadic=identity==='halfling'&&ancestryIdentity(heritage)==='nomadic halfling'?2:0;
- const maximum=Math.max(0,Math.floor(Number.isFinite(int)?int:0))+extra+nomadic;
- const optionPool=identity==='human'||nomadic?[...commonLanguages,...(ancestryExtraLanguages[identity]??[])]:ancestryExtraLanguages[identity]??[];
+ const source=ancestrySourceFacts(ancestry),heritageSource=heritageSourceFacts(ancestry,heritage),base=ancestryStartingLanguages(ancestry);
+ const extra=source?.additionalLanguageCount??0,heritageExtra=heritageSource?.extraLanguageCount??0;
+ const maximum=Math.max(0,Math.floor(Number.isFinite(int)?int:0))+extra+heritageExtra;
+ const additional=(source?.additionalLanguages??[]).map(displayLanguage);
+ const optionPool=extra>0||heritageExtra>0?[...commonLanguages,...additional]:additional;
  const options=[...new Set(optionPool)].filter(n=>!base.some(b=>key(b)===key(n))).sort();
  const selected:string[]=[];
  for(const choice of choices){
