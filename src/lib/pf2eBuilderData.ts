@@ -28,6 +28,7 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
 import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
+import { dedicationCantripSelections, projectDedicationCantrips, type DedicationCantripChoices } from './dedicationSpellcasting';
 import { projectDedicationGrants, dedicationArmorRanks, earlyArmorRanks, dedicationWeaponRank, type DedicationSkillChoices } from './dedicationGrants';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -71,6 +72,7 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   /** Explicit native dedication replacement/choice skills, separate from base training. */
   dedicationSkillChoices?: DedicationSkillChoices;
+  dedicationCantripChoices?: DedicationCantripChoices;
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
   primaryWeaponId: string;
@@ -193,7 +195,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
   };
   const audit=auditArchetypeSlots(draft,contextAt);
   const grants=projectDedicationGrants(audit.accepted,contextAt(draft.level).skills,draft.level,draft.dedicationSkillChoices);
-  return {...audit,grants};
+  return {...audit,grants,cantripSelections:dedicationCantripSelections(audit.accepted,draft.dedicationCantripChoices)};
 }
 
 export function createRecommendedDraft(className = 'Fighter', level = 2): CharacterBuilderDraft {
@@ -488,6 +490,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       spells,
     });
   }
+
+  spellcasters.push(...projectDedicationCantrips(archetypeAudit.accepted,draft.dedicationCantripChoices??{},lvl,mods,tradition&&cls.castingType?spellProf:2));
 
   if (cls.defaultFocusSpells?.length) {
     for (const fs of cls.defaultFocusSpells) {

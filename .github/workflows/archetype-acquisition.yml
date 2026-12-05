@@ -5,6 +5,12 @@ on:
     paths:
       - 'src/lib/archetypeFeatSlots.ts'
       - 'src/lib/dedicationGrants.ts'
+      - 'src/lib/dedicationSpellcasting.ts'
+      - 'src/types/pf2e/spells.ts'
+      - 'src/lib/rules/spellcasting/**'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/components/DailyPreparationsPanel.tsx'
+      - 'tests/dedication-spellcasting-rules.test.ts'
       - 'tests/dedication-rules.test.ts'
       - 'src/lib/classFeatSlots.ts'
       - 'src/lib/pf2eBuilderData.ts'
@@ -19,6 +25,12 @@ on:
     paths:
       - 'src/lib/archetypeFeatSlots.ts'
       - 'src/lib/dedicationGrants.ts'
+      - 'src/lib/dedicationSpellcasting.ts'
+      - 'src/types/pf2e/spells.ts'
+      - 'src/lib/rules/spellcasting/**'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/components/DailyPreparationsPanel.tsx'
+      - 'tests/dedication-spellcasting-rules.test.ts'
       - 'tests/dedication-rules.test.ts'
       - 'src/lib/classFeatSlots.ts'
       - 'src/lib/pf2eBuilderData.ts'
@@ -39,3 +51,4 @@ jobs:
       - run: bun tests/archetype-rules.test.ts
       - run: bun tests/class-feats.test.ts
       - run: bun tests/dedication-rules.test.ts
+      - run: bun tests/dedication-spellcasting-rules.test.ts

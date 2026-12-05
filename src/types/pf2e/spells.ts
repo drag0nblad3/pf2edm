@@ -155,6 +155,8 @@ export interface SpellcasterProfile {
   preparedSlots?: Record<number, PreparedSlot[]>;
   /** Spontaneous casters only: signature spells, castable from any higher slot (heightened). */
   signatureSpells?: string[];
+  /** Native dedication-only cantrip pool. Not an authorization for ranked slots. */
+  archetypeCantripPool?: {dedication:string;known:number;prepared?:number;fullList:boolean};
   /** Prepared casters only: the cantrips prepared today (5 normally). Undefined = not set up yet. */
   preparedCantrips?: string[];
   /** Cleric Divine Font: extra slots at the highest rank that can hold only this spell. */
