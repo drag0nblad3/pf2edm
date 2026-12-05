@@ -9,6 +9,7 @@ const links=new Map([
  ['AdjustDegreeOfSuccess',['degree-outcome','check.degree-adjustment']],
  ['DamageDice',['damage-assembly','damage.weapon','damage.critical']],
  ['RollTwice',['before-roll','check.fortune-misfortune']],
+ ['SubstituteRoll',['before-roll','check.roll','check.fortune-misfortune']],
  ['MultipleAttackPenalty',['before-roll','attack.map']],
  ['Aura',['turn-expiration','effect.aura','effect.duration']],
  ['TempHP',['after-resolution','damage.temporary-hp']],
@@ -34,8 +35,8 @@ const fields=new Map([
  ['GrantItem','uuid flag allowDuplicate inMemoryOnly onDeleteActions reevaluateOnUpdate nestFeat'],
  ['ChoiceSet','choices flag adjustName allowNoSelection rollOption selection'],
  ['DamageDice','selector diceNumber dieSize damageType category critical override'],
- ['AdjustModifier','selector slug mode value suppress damageType maxApplications relabel'],
- ['AdjustDegreeOfSuccess','selector adjustment'],['Aura','radius effects traits level mergeExisting']
+ ['AdjustModifier','selector selectors slug mode value suppress damageType maxApplications relabel'],
+ ['AdjustDegreeOfSuccess','selector affects adjustment'],['RollTwice','selector keep removeAfterRoll'],['SubstituteRoll','selector value required effectType removeAfterRoll'],['Aura','radius effects traits level mergeExisting']
 ].map(([k,v])=>[k,new Set(v.split(' '))]));
 const presentation=new Map([['FlatModifier','hideIfDisabled'],['Aura','appearance'],['ChoiceSet','prompt']]);
 function disposition(key,path){

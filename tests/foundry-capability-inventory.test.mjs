@@ -37,3 +37,26 @@ test('root blockers deduplicate embedded siblings and distinguish single observe
  assert.throws(()=>buildCapabilityInventory([doc('a','b',[]),doc('b','a',[])],[]),/Cyclic/);
  assert.deepEqual(r,buildCapabilityInventory([...docs].reverse(),[]));
 });
+
+test('combat family review IR preserves alternatives and blocks unsafe combinations',()=>{
+ const rules=[
+  {key:'AdjustModifier',selectors:['attack','skill-check'],slug:'penalty',mode:'add',value:1},
+  {key:'AdjustModifier',selector:'attack',slug:'penalty',mode:'override',suppress:true},
+  {key:'AdjustDegreeOfSuccess',selector:'saving-throw',affects:'target',adjustment:{all:'one-degree-better',failure:'to-success'}},
+  {key:'RollTwice',selector:['saving-throw'],keep:'higher',removeAfterRoll:false},
+  {key:'SubstituteRoll',selector:'check',value:15,effectType:'fortune',required:true}
+ ];
+ const r=compileArchive(fixture(rules));
+ for(const row of r.occurrences){
+  assert.equal(row.reviewOperation.status,'lowered-review',JSON.stringify(row.reviewOperation));
+  assert.deepEqual(row.stages,{translation:'blocked',runtimeBound:false,executable:false,verified:false});
+ }
+ assert.deepEqual(r.occurrences[2].reviewOperation.operation.fields.adjustment,rules[2].adjustment);
+ const blocked=compileArchive(fixture([
+  {...rules[0],selector:'attack'}, {...rules[0],maxApplications:1},
+  {...rules[2],adjustment:{typo:'to-success'}},{...rules[3],removeAfterRoll:true},
+  {...rules[4],value:21},{...rules[4],removeAfterRoll:['test']},
+  {...rules[0],predicate:[{not:{unknown:'option'}}]}
+ ]));
+ assert.ok(blocked.occurrences.every(row=>row.reviewOperation.status==='blocked'));
+});

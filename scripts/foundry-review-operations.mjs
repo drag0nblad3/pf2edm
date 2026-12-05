@@ -20,7 +20,11 @@ const schemas={
  DamageDice:['selector','diceNumber','dieSize','damageType','category','critical'],
  GrantItem:['uuid','flag','allowDuplicate','inMemoryOnly','onDeleteActions','reevaluateOnUpdate','nestFeat'],
  Aura:['radius','effects','traits','level','appearance','mergeExisting'],
- ChoiceSet:['choices','flag','prompt','adjustName','allowNoSelection','rollOption','selection']
+ ChoiceSet:['choices','flag','prompt','adjustName','allowNoSelection','rollOption','selection'],
+ AdjustModifier:['selector','selectors','mode','value','suppress','priority','damageType','maxApplications','relabel'],
+ AdjustDegreeOfSuccess:['selector','affects','adjustment'],
+ RollTwice:['selector','keep','removeAfterRoll'],
+ SubstituteRoll:['selector','value','effectType','required','removeAfterRoll']
 };
 const modes=new Set(['add','subtract','multiply','override','upgrade','downgrade','remove']);
 const requirements={
@@ -31,7 +35,11 @@ const requirements={
  DamageDice:['owner-lifecycle','damage-selector','damage-packet-timing','dice-stacking'],
  GrantItem:['owner-lifecycle','grant-ownership','grant-removal','source-reference'],
  Aura:['owner-lifecycle','spatial-membership','effect-lifecycle','source-reference'],
- ChoiceSet:['owner-lifecycle','choice-ownership','choice-persistence']
+ ChoiceSet:['owner-lifecycle','choice-ownership','choice-persistence'],
+ AdjustModifier:['owner-lifecycle','statistic-selector','modifier-identity','modifier-adjustment-order','base-stat-provenance'],
+ AdjustDegreeOfSuccess:['owner-lifecycle','statistic-selector','opposing-roll-role','degree-adjustment-selection'],
+ RollTwice:['owner-lifecycle','statistic-selector','fortune-selection','post-roll-removal'],
+ SubstituteRoll:['owner-lifecycle','statistic-selector','substitution-selection','fortune-selection','post-roll-removal']
 };
 export function lowerReviewOperation(raw,syntax,refs=[]){
  if(!obj(raw)||!own(schemas,raw.key)||syntax.status==='disabled')return null;
@@ -97,6 +105,43 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    need(refs.length===raw.effects?.length&&refs.every(reviewTarget),'unresolved-aura-references');
    for(const f of ['level','appearance','mergeExisting'])if(own(raw,f))issues.add('aura-context:'+f);
    need(raw.traits===undefined||stringList(raw.traits),'aura-traits');break;
+  // Review-only combat shapes, based on the pinned upstream schemas.
+  // Do not turn selector strings, source slugs, or outcome alternatives into
+  // native selections. Those require A/E's scoped ownership and arbitration.
+  case 'AdjustModifier': {
+   const single=lit(raw.selector),multiple=stringList(raw.selectors);
+   need(single!==multiple&&(!own(raw,'selector')||single)&&(!own(raw,'selectors')||multiple),'unambiguous-literal-adjustment-selectors');
+   need(modes.has(raw.mode)&&raw.mode!=='remove','modifier-adjustment-mode');
+   need(raw.suppress===undefined||typeof raw.suppress==='boolean','modifier-suppression-shape');
+   need(raw.priority===undefined||int(raw.priority),'modifier-adjustment-priority');
+   need(lit(raw.slug),'explicit-modifier-identity');
+   if(raw.suppress===true)need(raw.value===undefined||raw.value===null,'suppression-value-combination');
+   else need(int(raw.value)||typeof raw.value==='string'&&contextual('value'),'integer-or-contextual-adjustment');
+   for(const f of ['damageType','relabel','maxApplications'])if(own(raw,f)&&raw[f]!==null)issues.add('modifier-adjustment-context:'+f);
+   break;
+  }
+  case 'AdjustDegreeOfSuccess': {
+   const outcomes=['all','criticalFailure','failure','success','criticalSuccess'];
+   const shifts=['one-degree-better','one-degree-worse','two-degrees-better','two-degrees-worse','to-critical-failure','to-failure','to-success','to-critical-success'];
+   need(lit(raw.selector),'literal-degree-selector');
+   need(raw.affects===undefined||['self','origin','target'].includes(raw.affects),'degree-roll-role');
+   need(obj(raw.adjustment)&&Object.keys(raw.adjustment).length>0&&Object.entries(raw.adjustment).every(([k,v])=>outcomes.includes(k)&&shifts.includes(v)),'degree-adjustment-record');
+   // Preserve a record of alternatives; never flatten "all" plus a specific
+   // degree into sequential adjustments or choose an opposing actor here.
+   break;
+  }
+  case 'RollTwice':
+   need(!!syntax.selectors,'literal-selector');
+   need(['higher','lower'].includes(raw.keep),'roll-twice-keep');
+   if(raw.removeAfterRoll!==undefined&&raw.removeAfterRoll!==false)issues.add('roll-twice-removal-context');
+   break;
+  case 'SubstituteRoll':
+   need(raw.selector===undefined||lit(raw.selector),'literal-substitution-selector');
+   need(int(raw.value)&&raw.value>=1&&raw.value<=20,'bounded-literal-substitution');
+   need(raw.required===undefined||typeof raw.required==='boolean','substitution-required-shape');
+   need(raw.effectType===undefined||['fortune','misfortune'].includes(raw.effectType),'substitution-effect-type');
+   if(raw.removeAfterRoll!==undefined&&raw.removeAfterRoll!==false)issues.add('substitution-removal-context');
+   break;
   case 'ChoiceSet':
    need(Array.isArray(raw.choices)&&raw.choices.length>0,'explicit-choice-list');
    if(Array.isArray(raw.choices)){

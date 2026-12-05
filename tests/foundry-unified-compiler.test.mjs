@@ -95,11 +95,14 @@ test('full pinned archive coverage and deterministic incremental publication',{s
  assert.equal(report.progressionReview.filter(d=>d.kind==='class').length,[...archive.docs.values()].filter(d=>!d.parentId&&d.type==='class').length);
  assert.ok(report.progressionReview.filter(d=>d.kind==='class').every(d=>d.classBase.status==='structured-base-review'));
  assert.equal(report.summary.occurrences,archive.manifest.totals.ruleElements);
+ assert.equal(report.capabilityInventory.occurrences,report.summary.occurrences);
+ assert.equal(report.capabilityInventory.families.reduce((n,f)=>n+f.occurrences,0),report.summary.occurrences);
+ assert.ok(report.capabilityInventory.families.every(f=>f.combinations.reduce((n,c)=>n+c.occurrences,0)===f.occurrences));
  assert.equal(report.summary.verified,0);
  assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
  assert.equal(report.definitions.some(x=>x.stages.executable),false);
  assert.deepEqual(compilerDelta(report,report).affected,[]);
- console.log(JSON.stringify({summary:report.summary,mutationPriorities:report.mutationReview.families.slice(0,15),capabilityImpact:report.dependencyAnalysis.capabilityImpact,graphCounts:{cycles:report.dependencyAnalysis.potentialDependencyCycles.length,choiceConsumers:report.dependencyAnalysis.localChoiceConsumers.length,optionCycles:report.dependencyAnalysis.localOptionCycles.length},priorities:report.priorities.slice(0,10)},null,2));
+ console.log(JSON.stringify({summary:report.summary,capabilityCensus:report.capabilityInventory.families.map(({key,occurrences,mappingStatus})=>({key,occurrences,mappingStatus})),rootBlockers:report.capabilityInventory.rootBlockers.slice(0,15),mutationPriorities:report.mutationReview.families.slice(0,15),capabilityImpact:report.dependencyAnalysis.capabilityImpact,graphCounts:{cycles:report.dependencyAnalysis.potentialDependencyCycles.length,choiceConsumers:report.dependencyAnalysis.localChoiceConsumers.length,optionCycles:report.dependencyAnalysis.localOptionCycles.length},priorities:report.priorities.slice(0,10)},null,2));
 });
 
 
