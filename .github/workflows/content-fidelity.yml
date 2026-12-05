@@ -14,6 +14,8 @@ on:
       - 'scripts/build-equipment-facts.mjs'
       - 'scripts/build-feat-facts.mjs'
       - 'scripts/build-source-databases.mjs'
+      - 'scripts/build-actor-mechanics.mjs'
+      - 'tests/source-databases.test.mjs'
       - 'scripts/build-compact-source-links.mjs'
       - 'scripts/foundry-compact-spell-projection.mjs'
       - 'scripts/foundry-compact-feat-projection.mjs'
@@ -31,6 +33,8 @@ on:
       - 'scripts/build-equipment-facts.mjs'
       - 'scripts/build-feat-facts.mjs'
       - 'scripts/build-source-databases.mjs'
+      - 'scripts/build-actor-mechanics.mjs'
+      - 'tests/source-databases.test.mjs'
       - 'scripts/build-compact-source-links.mjs'
       - 'scripts/foundry-compact-spell-projection.mjs'
       - 'data/pf2e-source/**'
@@ -54,6 +58,9 @@ jobs:
       - run: node scripts/build-compact-source-links.mjs --check
       - run: node scripts/build-source-databases.mjs
       - run: node scripts/build-source-databases.mjs --check
+      - run: node --test tests/source-databases.test.mjs
+      - run: node scripts/build-actor-mechanics.mjs
+      - run: node scripts/build-actor-mechanics.mjs --check
       - run: node scripts/audit-content-fidelity.mjs content-fidelity.json
       - run: node scripts/build-creature-fidelity-candidate.mjs creatures-candidate.json
       - run: node scripts/build-mechanical-source-index.mjs data/pf2e-source mechanical-source-index.json
@@ -65,3 +72,4 @@ jobs:
             creatures-candidate.json
             mechanical-source-index.json
             src/data/compendium/source-databases/
+            src/data/compendium/actor-mechanics/
