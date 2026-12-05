@@ -76,6 +76,7 @@ export type ConditionName =
   | 'Baned'
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
+  | 'Krooth Pain Frenzy'
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
@@ -102,6 +103,8 @@ export interface ConditionInstance {
   combatGrabHold?: boolean;
   /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
   fighterPressOffGuard?: boolean;
+  /** Exact Giant Moray Eel hold strengthened by Pharyngeal Jaws. */
+  pharyngealJaws?: true;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */

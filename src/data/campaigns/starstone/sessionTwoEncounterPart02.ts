@@ -367,6 +367,7 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 16,
       spawnY: 17,
       spawnElevationFt: 0,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.giantRat,
       tokenColor: '#8A6240',
       conditionalFlag: 's2_cutthroat_caught',
       spawnOnlyIfFlag: false,

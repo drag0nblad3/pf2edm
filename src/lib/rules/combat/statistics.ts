@@ -263,7 +263,7 @@ export function getEffectiveAC(
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
     ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
-    {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target)},
+    {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target,allCombatants)},
   ];
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
