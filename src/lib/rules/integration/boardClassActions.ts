@@ -10,6 +10,7 @@ import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
+import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride } from './dedicationCombatEffects';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
@@ -183,7 +184,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
         return;
       }
-      if (activeCombatant.battleMedicineUsedOn.includes(ally.id)) {
+      const medicOverride = activeCombatant.battleMedicineUsedOn.includes(ally.id) && medicImmunityOverrideAvailable(activeCombatant);
+      if (activeCombatant.battleMedicineUsedOn.includes(ally.id) && !medicOverride) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is already immune to your Battle Medicine today.` });
         return;
       }
@@ -195,8 +197,9 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
+      const medicBonus = medicHealingBonus(activeCombatant, tier.dc);
       const heal =
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0;
+        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus + medicBonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus + medicBonus : 0;
       if (heal > 0) healCombatant(ally.id, heal);
       let hurt = 0;
       if (deg === 'criticalFailure') {
@@ -206,7 +209,9 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === activeCombatant.id
-            ? { ...c, battleMedicineUsedOn: [...c.battleMedicineUsedOn, ally.id] }
+            ? medicOverride
+              ? spendMedicImmunityOverride(c)
+              : { ...c, battleMedicineUsedOn: [...c.battleMedicineUsedOn, ally.id] }
             : c
         )
       );
@@ -214,7 +219,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
+        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}${medicBonus && heal > 0 ? ` (includes +${medicBonus} Medic)` : ''}. ${medicOverride ? 'Medic Dedication ignored their immunity.' : `${ally.name} is immune to this medic's Battle Medicine for a day.`}`,
         degree: deg,
       });
       return;

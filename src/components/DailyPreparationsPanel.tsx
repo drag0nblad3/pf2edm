@@ -18,6 +18,7 @@ import {
   ALL_TACTICS,
   applyFamiliarAbilities,
   ensureDailyResources,
+  setPreparedInWilderness,
   folioSize,
   isCommander,
   ownedStaves,
@@ -183,6 +184,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     staffCharges > 0 ||
     owned.length > 0 ||
     !!daily.vials ||
+    !!daily.archetypeItems?.length ||
     commander;
   const cantripMax = cantripLimit({ companions: draft.companions, ...(draft.spellcasters.length===1?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
 
@@ -674,6 +676,29 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             2 + Intelligence modifier each day. Every 10-minute rest gathers 2 more, up to the maximum. Quick Alchemy in combat
             spends one. Unused vials are gone at your next daily preparations.
           </p>
+        </div>
+      )}
+
+      {/* Archetype daily items */}
+      {!!daily.archetypeItems?.length && (
+        <div className="rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 space-y-1.5">
+          <div className="text-xs font-semibold text-[#E5B85C]">Archetype items made today</div>
+          {daily.archetypeItems.map((i) => (
+            <div key={i.key} className="text-[11px] text-[#D1D5DB]">
+              {i.label}: {mode === 'daily' ? i.max : i.current}/{i.max}{' '}
+              <span className="text-[10px] text-[#9CA3AF]">({i.source}: {i.note})</span>
+            </div>
+          ))}
+          {daily.archetypeItems.some((i) => i.key === 'herbal-items') && (
+            <label className="flex items-center gap-2 text-[11px] text-[#D1D5DB]">
+              <input
+                type="checkbox"
+                checked={daily.preparedInWilderness ?? true}
+                onChange={(e) => updateDaily((d) => setPreparedInWilderness(pc, d, e.target.checked))}
+              />
+              Preparing in the wilderness (Herbalist: 4 herbal items, else 2)
+            </label>
+          )}
         </div>
       )}
 

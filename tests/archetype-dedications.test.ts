@@ -3,6 +3,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DEDICATIONS, findDedication } from '../src/data/archetypes/dedications';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, type CharacterBuilderDraft } from '../src/lib/pf2eBuilderData';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
+import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem, vialMax } from '../src/lib/dailyResources';
+import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, withMarshalAura } from '../src/lib/rules/integration/dedicationCombatEffects';
+import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
+import type { Combatant } from '../src/types/pf2e';
 
 // ---------------------------------------------------------------- Data vs the Foundry archive
 const archive = new Map<string, any>();
@@ -145,6 +149,60 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const plain = build('Wizard', 2, { primaryWeaponId: 'longbow', secondaryWeaponId: '' });
   const archer = build('Wizard', 2, { primaryWeaponId: 'longbow', secondaryWeaponId: '', selectedFeats: ['Archer Dedication'] });
   if (plain.weapons[0]?.id === 'wpn-b-longbow') assert.ok(weapon(archer, 'longbow').attackBonus > weapon(plain, 'longbow').attackBonus);
+}
+
+// Rogue Dedication's bonus skill feat.
+{
+  const pc = build('Fighter', 2, { freeArchetypeFeats: ['Rogue Dedication'], dedicationChoices: { 'Rogue Dedication': { feat: 'Cat Fall' } } });
+  const f = pc.feats.find((x) => x.name === 'Cat Fall');
+  assert.equal(f?.category, 'Skill');
+  assert.equal(f?.slot, 'Granted by Rogue Dedication');
+  const bad = build('Fighter', 2, { freeArchetypeFeats: ['Rogue Dedication'], dedicationChoices: { 'Rogue Dedication': { feat: 'Power Attack' } } });
+  assert.ok(!bad.feats.some((x) => x.name === 'Power Attack'), 'only skill feats');
+}
+
+// Daily items: Alchemist Dedication vials, Herbalist, Poisoner, Talisman Dabbler, Snarecrafter.
+{
+  const alch = build('Fighter', 2, { freeArchetypeFeats: ['Alchemist Dedication'] });
+  assert.equal(vialMax(alch), 4);
+  assert.deepEqual(ensureDailyResources(alch).vials, { current: 4, max: 4 });
+  const items = build('Fighter', 8, { level: 8, trainedSkills: ['crafting', 'nature'],
+    freeArchetypeFeats: ['Herbalist Dedication', 'Medic Dedication', 'Poisoner Dedication', 'Talisman Dabbler Dedication'] });
+  const pc = { ...items, feats: [...items.feats, { ...items.feats[0], name: 'Snarecrafter Dedication' }],
+    skills: { ...items.skills, crafting: { ...items.skills.crafting, profRank: 6 as const } } };
+  const d = ensureDailyResources(pc);
+  const byKey = Object.fromEntries((d.archetypeItems ?? []).map((i) => [i.key, i]));
+  assert.equal(byKey['herbal-items'].max, 4);
+  assert.equal(byKey['poisons'].max, 4);
+  assert.equal(byKey['talismans'].max, 2);
+  assert.equal(byKey['snares'].max, 6, 'master Crafting');
+  const spent = spendArchetypeItem(d, 'poisons')!;
+  assert.equal(spent.archetypeItems!.find((i) => i.key === 'poisons')!.current, 3);
+  assert.equal(refreshDailyResources(pc, spent).archetypeItems!.find((i) => i.key === 'poisons')!.current, 4);
+  const town = setPreparedInWilderness(pc, d, false);
+  assert.equal(town.archetypeItems!.find((i) => i.key === 'herbal-items')!.max, 2);
+}
+
+// Combat: Rage AC, Medic, Marshal's aura.
+{
+  const raging = { conditions: [{ name: 'Raging' as const }], className: 'Fighter', feats: [{ name: 'Barbarian Dedication' }] } as unknown as Combatant;
+  assert.equal(dedicationRageAcModifier(raging).value, -1);
+  assert.equal(dedicationRageAcModifier({ ...raging, className: 'Barbarian' }).value, 0);
+  assert.equal(dedicationRageAcModifier({ ...raging, conditions: [] }).value, 0);
+  const medic = { feats: [{ name: 'Medic Dedication' }], skillRanks: { medicine: 4 }, daily: {} } as unknown as Combatant;
+  assert.deepEqual([15, 20, 30, 40].map((dc) => medicHealingBonus(medic, dc)), [0, 5, 10, 15]);
+  assert.equal(medicImmunityOverrideAvailable(medic), true);
+  const used = spendMedicImmunityOverride(medic);
+  assert.equal(medicImmunityOverrideAvailable(used), false);
+  assert.equal(medicImmunityOverrideAvailable({ ...used, medicOverrideUsedThisEncounter: false, skillRanks: { medicine: 6 } }), true, 'hourly at master');
+  assert.equal(medicImmunityOverrideAvailable({ ...used, medicOverrideUsedThisEncounter: false }), false, 'daily at expert');
+  const marshal = { id: 'm', side: 'pc', defeated: false, conditions: [], feats: [{ name: 'Marshal Dedication' }] } as unknown as Combatant;
+  const ally = { id: 'a', side: 'pc', defeated: false, conditions: [], feats: [] } as unknown as Combatant;
+  const near = withMarshalAura(ally, [marshal, ally], () => true);
+  assert.equal(combatStatusBonus(near, 'save-fear'), 1);
+  assert.equal(combatStatusBonus(near, 'attack'), 0);
+  assert.equal(combatStatusBonus(withMarshalAura(ally, [marshal, ally], () => false), 'save-fear'), 0);
+  assert.equal(combatStatusBonus(withMarshalAura(marshal, [marshal], () => false), 'save-fear'), 1, 'the marshal is in their own aura');
 }
 
 console.log(`Archetype dedication regressions passed (${DEDICATIONS.length} dedications).`);
