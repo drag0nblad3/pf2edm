@@ -11,10 +11,10 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 
 export type SustainedHexName='Clinging Ice'|'Stoke the Heart'|'Evil Eye';
 export function sustainedHexCondition(name:SustainedHexName,value:number,casterId:string):ConditionInstance{
- return {name,value,sourceId:casterId,expiresOnId:casterId,expiresAt:'end',durationRounds:2,hexSustainRemaining:10,hexSustainedThisTurn:true};
+ return {name,value,refreshValue:'replace',sourceId:casterId,expiresOnId:casterId,expiresAt:'end',durationRounds:2,hexSustainRemaining:10,hexSustainedThisTurn:true};
 }
 export function lifeBoostCondition(rank:number,casterId:string):ConditionInstance{
- return {name:'Life Boost',value:2*rank,sourceId:casterId,durationRounds:4,expiresAt:'start'};
+ return {name:'Life Boost',value:2*rank,refreshValue:'replace',sourceId:casterId,durationRounds:4,expiresAt:'start'};
 }
 export function witchConditionValue(actor:Pick<Combatant,'conditions'>,name:ConditionName):number{
  return Math.max(0,...actor.conditions.filter(c=>c.name===name).map(c=>c.value??1));
