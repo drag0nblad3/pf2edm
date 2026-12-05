@@ -408,3 +408,17 @@ for(const b of SORCERER_BLOODLINES) for(const level of [1,2,3]){
  assert.equal(buildCastOptions(sheet).filter(o=>o.kind==='focus').length,1);
 }
 console.log('Sorcerer bloodline acquisition: explicit variants, grants, capacity and focus resources passed.');
+
+// Signature choices are rank-specific, explicit, and tied to actual known spells.
+const signatureDraft = {...createRecommendedDraft('Sorcerer',3),subclassName:'Imperial (Arcane)',selectedFeats:[],
+ selectedRank1Spells:['Fear','Grease','Breathe Fire'],selectedRank2Spells:['Darkness','Acid Grip'],
+ sorcererSignatureChoices:{1:'Force Barrage',2:'Darkness',3:'Fireball'}};
+const signatureSheet = buildCharacterSheetFromDraft(signatureDraft);
+assert.deepEqual(signatureSheet.spellcasters[0].signatureSpells,['Force Barrage','Darkness']);
+const signatureOption = buildCastOptions(signatureSheet).find(o=>o.spell.name==='Force Barrage');
+assert.deepEqual(signatureOption?.ranks.map(r=>r.rank),[1,2]);
+assert.equal(signatureOption?.isSignature,true);
+assert.deepEqual(buildCastOptions(signatureSheet).find(o=>o.spell.name==='Fear')?.ranks.map(r=>r.rank),[1]);
+assert.equal(buildCharacterSheetFromDraft({...signatureDraft,level:2}).spellcasters[0].signatureSpells,undefined);
+assert.deepEqual(buildCharacterSheetFromDraft({...signatureDraft,sorcererSignatureChoices:{1:'Darkness',2:'Fear'}}).spellcasters[0].signatureSpells,[]);
+console.log('Sorcerer signature selection: rank, ownership, level gate, and higher-rank cast options passed.');
