@@ -90,7 +90,7 @@ const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTra
  {feats:['Saber Teeth'],strike:{id:'saber-teeth',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
  {feats:['Seedpod'],strike:{id:'seedpod',name:'Seedpod',die:4,type:'bludgeoning',traits:['manipulate','unarmed'],range:30}},
  {feats:['Hag Claws'],heritageTrait:'changeling',strike:{id:'hag-claws',name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']}},
- {feats:['Slag May'],heritageTrait:'changeling',strike:{id:'slag-may-claw',name:'Claw',die:6,type:'slashing',traits:['grapple','unarmed'],materials:['cold iron']}},
+ {feats:['Slag May'],heritageTrait:'changeling',strike:{id:'slag-may-claw',name:'Claw',die:6,type:'slashing',traits:['grapple','unarmed'],materials:['cold-iron']}},
  {feats:['Fangs'],heritageTrait:'dhampir',strike:{id:'dhampir-fangs',name:'Fangs',die:6,type:'piercing',traits:['grapple','unarmed']}},
  {feats:['Tusks (Half-Orc)'],heritageTrait:'dromaar',strike:{id:'dromaar-tusks',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
  {feats:['Smashing Tail'],heritageTrait:'nephilim',strike:{id:'nephilim-tail',name:'Tail',die:6,type:'bludgeoning',traits:['sweep','unarmed']}},

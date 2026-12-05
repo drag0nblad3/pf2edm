@@ -132,6 +132,7 @@ assert.equal(heritageSaveDegree(actor('Human','Dragonblood'),'success',['fear'])
 assert.equal(heritageSaveDegree(actor('Human','Dragonblood'),'success',['emotion']),'success');
 assert.equal(ancestryFeatWeapons([owned('Hag Claws')],1,mods,2,0,false,'Human','Changeling')[0]?.damageDie,4);
 assert.equal(ancestryFeatWeapons([owned('Hag Claws')],1,mods,2,0,false,'Human','Dhampir').length,0);
+assert.deepEqual(ancestryFeatWeapons([owned('Slag May')],1,mods,2,0,false,'Human','Changeling')[0]?.damageSourceInventory?.materials,['cold-iron']);
 assert.equal(ancestryFeatWeapons([owned('Fangs')],1,mods,2,0,false,'Human','Dhampir')[0]?.damageDie,6);
 assert.equal(ancestryFeatWeapons([owned('Smashing Tail')],1,mods,2,0,false,'Human','Nephilim')[0]?.damageType,'bludgeoning');
 assert.equal(ancestryFeatInnateCasters([owned('Virga May')],'Human','Changeling',undefined,undefined,1,3,2)[0]?.spells[0]?.name,'Electric Arc');
