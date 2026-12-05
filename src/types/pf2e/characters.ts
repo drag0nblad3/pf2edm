@@ -78,6 +78,7 @@ export interface ImportedFeat {
     | 'shield_block'
     | 'nimble_dodge'
     | 'champions_reaction'
+    | 'champion_aura'
     | 'reach_spell'
     | 'custom_active';
   customRule?: {
@@ -113,6 +114,9 @@ export interface ConsumableItem {
   removesConditions?: ConditionName[];
   effectNote?: string;
 }
+
+/** Explicit native Blessing of the Devoted choice. */
+export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:'Ghost Touch'};
 
 export interface ShieldProfile {
   name: string;
@@ -205,6 +209,7 @@ export interface CharacterSheet {
   background: string;
   className: string;
   subclass?: string;
+  championBlessing?: ChampionBlessing;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
   fighterWeaponGroup?: WeaponGroup;
   /** Inert builder selection hints; never sufficient to authorize a compiled rule. */

@@ -1,4 +1,5 @@
 import {pointBlankDamage} from './fighterStances';
+import { championStrikeSpiritDamage } from '../progression/champion';
 import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -140,6 +141,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    const championSpirit=championStrikeSpiritDamage(attacker,target.id);
+    if(championSpirit){extraPackets.push({amount:championSpirit*(isCrit?2:1),type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;

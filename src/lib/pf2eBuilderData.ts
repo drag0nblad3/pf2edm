@@ -2,6 +2,7 @@ import { rogueRacketName } from './rules/integration/sneakAttack';
 import {
   AttributeKey,
   CharacterSheet,
+  ChampionBlessing,
   CompanionKind,
   CompanionProfile,
   ConsumableItem,
@@ -18,6 +19,7 @@ import {
   WeaponGroup,
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
+import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
 import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
@@ -81,6 +83,8 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
+  championBlessingChoice?: 'shield'|'armament'|'swiftness';
+  championArmamentSlot?: 'primary'|'secondary';
   /** Voice of Nature grants one of these feats, outside class feat slots. */
   druidVoiceOfNature?: 'Animal Empathy' | 'Plant Empathy';
   druidExploredOrder?: string;
@@ -290,6 +294,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     }).filter(name => !subclassFeatGrants(cls.name, cls.subclasses[0]).some(g => canonicalFeatName(g) === canonicalFeatName(name)))
       .slice(0, Math.min(2, classFeatSlots({className:cls.name,subclassName:cls.subclasses[0],ancestryName:anc.name,level,selectedFeats:[]}).filter(s => s.restriction !== 'impulse').length)),
     fighterWeaponGroup: cls.name === 'Fighter' ? 'sword' : undefined,
+    championBlessingChoice: cls.name === 'Champion' ? 'shield' : undefined,
+    championArmamentSlot: cls.name === 'Champion' ? 'primary' : undefined,
     primaryWeaponId: cls.defaultWeaponId,
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
@@ -370,6 +376,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       for(const name of ['Fortitude Expertise','Opportune Riposte','Stylish Tricks','Vivacious Speed']) addFeat(name,'Feature',3);
     }
   }
+  if(cls.name==='Champion'&&lvl>=3)addFeat('Blessing of the Devoted','Feature',3);
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) {
@@ -504,7 +511,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Shield
   const shieldDef = SHIELD_CATALOG.find((s) => s.id === draft.shieldId);
-  const shield: ShieldProfile | undefined =
+  let shield: ShieldProfile | undefined =
     shieldDef && shieldDef.acBonus > 0
       ? {
           name: shieldDef.name,
@@ -514,6 +521,18 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
           currentHp: shieldDef.maxHp,
         }
       : undefined;
+
+  let championBlessing:ChampionBlessing|undefined;
+  if(cls.name==='Champion'&&lvl>=3){
+    if(draft.championBlessingChoice==='shield'){
+      championBlessing={kind:'shield'};
+      if(shield)shield=blessedShieldFromNativeBase(shield,lvl);
+      addFeat('Blessed Shield','Feature',3,'Blessing of the Devoted');
+    }else if(draft.championBlessingChoice==='swiftness'){
+      championBlessing={kind:'swiftness'};
+      addFeat('Blessed Swiftness','Feature',3,'Blessing of the Devoted');
+    }
+  }
 
   // Weapons with auto-scaling Potency & Striking Runes for higher levels
   const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
@@ -591,6 +610,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if (weapons.length === 0) {
     weapons.push(makeWeapon('dagger')!);
+  }
+  if(cls.name==='Champion'&&lvl>=3&&draft.championBlessingChoice==='armament'){
+    const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
+    const idx=weapons.findIndex(w=>w.id==='wpn-b-'+chosenId);
+    if(idx>=0){
+      weapons[idx]=blessedArmamentFromNativeBase(weapons[idx]);
+      championBlessing={kind:'armament',weaponId:weapons[idx].id,rune:'Ghost Touch'};
+      addFeat('Blessed Armament','Feature',3,'Blessing of the Devoted');
+    }
   }
 
   // Skills
@@ -804,6 +832,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    championBlessing,
     fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
     generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
     level: lvl,

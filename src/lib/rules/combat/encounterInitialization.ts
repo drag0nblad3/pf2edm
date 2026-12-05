@@ -1,4 +1,5 @@
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
+import { resolveChampionCause } from '../progression/champion';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
@@ -51,14 +52,12 @@ export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 
   if (at5.some((m) => c.includes(m)) && pc.level >= 5) return true;
   if (c.includes('cleric') && /warpriest/i.test(pc.subclass ?? '') && pc.level >= 7) return true;
   if (c.includes('bard') && pc.level >= 11) return true;
+  // Champion armament specialization is per weapon, not a blanket grant.
+  if(c==='champion')return false;
   const names = [...(pc.feats ?? []).map((f) => f.name), ...(pc.specials ?? [])].join('|').toLowerCase();
   return /blessed armament|critical specialization|initiate benefit \(weapon\)/.test(names);
 }
 
-function championCauseFrom(subclass?: string): string | undefined {
-  const s = (subclass ?? '').toLowerCase();
-  return ['justice', 'liberation', 'redemption', 'grandeur', 'obedience', 'desecration', 'iniquity'].find((k) => s.includes(k));
-}
 
 export function initializeEncounterWithExploration(
   party: CharacterSheet[],
@@ -341,7 +340,8 @@ export function initializeEncounterWithExploration(
       className: pc.className,
       playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,nativeClassLandSpeed,quickTemperAvailable,
       languages: pc.languages,
-      championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
+      championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
+      championCause: pc.hasChampionsReaction ? resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) : undefined,
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,

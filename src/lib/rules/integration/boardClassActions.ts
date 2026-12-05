@@ -1,4 +1,5 @@
 import {consumeFeintAttackEffects} from './feintAttackEffects';
+import { combatActionRestrictions } from './combatConditionProjection';
 import { meleeReachFt } from '../combat/sizeEffects';
 import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
@@ -134,6 +135,14 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(key==='champion_aura'){
+      if(activeCombatant.className?.toLowerCase()!=='champion'||!canPay(activeCombatant,1)||combatActionRestrictions(activeCombatant,{id:'champion:aura',traits:['concentrate']}).length)return;
+      const suppressed=!activeCombatant.championAuraSuppressed;
+      spendActions(activeCombatant.id,1);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,championAuraSuppressed:suppressed}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:"Champion's Aura",detail:suppressed?'Aura suppressed.':'Aura resumed (15 feet).'});
+      return;
+    }
     if(key==='devoted_guardian'){
       if(selectedTarget&&selectedTarget.id!==activeCombatant.id&&selectedTarget.side!=='enemy'&&!selectedTarget.defeated&&canPay(activeCombatant,1))
         dispatchBoardTransaction(devotedGuardianRequest('board:devoted-guardian:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id),boardStrikeGeometry());
