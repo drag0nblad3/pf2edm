@@ -103,18 +103,25 @@ export function playerClassFeatures(className:string):string[]{
   case 'barbarian':return ['Rage'];case 'ranger':return ['Hunt Prey'];case 'monk':return ['Flurry of Blows'];case 'magus':return ['Spellstrike'];case 'investigator':return ['Devise a Stratagem'];case 'swashbuckler':return ['Confident Finisher'];case 'thaumaturge':return ['Exploit Vulnerability'];case 'kineticist':return ['Elemental Blast'];default:return [];
  }
 }
-export function investigatorWeapon(w:WeaponAttack):boolean{
+type InvestigatorWeaponActor=Partial<Pick<Combatant,'side'|'className'|'level'|'feats'|'heldWeaponHands'>>;
+/** Player Core 2 Takedown Expert: an acquired feat extends attack stratagems
+ * to club-group weapons actually wielded in one hand. Do not infer grip from
+ * the weapon name or grant the benefit to an opaque imported hand state. */
+export function investigatorWeapon(w:WeaponAttack,actor?:InvestigatorWeaponActor):boolean{
  const traits=w.traits.map(t=>t.trim().toLowerCase());
- return traits.includes('agile')||traits.includes('finesse')||(w.isRanged&&!traits.some(t=>/^thrown(?:$|[-\s])/.test(t)));
+ return traits.includes('agile')||traits.includes('finesse')||(w.isRanged&&!traits.some(t=>/^thrown(?:$|[-\s])/.test(t)))||
+   (actor?.side==='pc'&&actor.className?.trim().toLowerCase()==='investigator'&&typeof actor.level==='number'&&Number.isSafeInteger(actor.level)&&actor.level>=1&&
+    w.group==='club'&&weaponHands(w)===1&&weaponAttackHands(w)===1&&actor.heldWeaponHands?.[w.id]===1&&
+    !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='takedown expert'&&f.level>=1&&f.level<=actor.level!));
 }
 /** Player Core 2: only an eligible Strike against the chosen creature can substitute the die. */
-export function devisedForStrike(actor:Pick<Combatant,'devisedTargetId'|'devisedRoll'|'stratagemMode'>,targetId:string,weapon:WeaponAttack):number|undefined{
- if(actor.stratagemMode==='pending'||actor.stratagemMode==='skill'||!investigatorWeapon(weapon))return undefined;
+export function devisedForStrike(actor:Pick<Combatant,'devisedTargetId'|'devisedRoll'|'stratagemMode'>&InvestigatorWeaponActor,targetId:string,weapon:WeaponAttack):number|undefined{
+ if(actor.stratagemMode==='pending'||actor.stratagemMode==='skill'||!investigatorWeapon(weapon,actor))return undefined;
  return devisedForTarget(actor,targetId);
 }
 export function strategicDice(level:number){return 1+Math.floor((Math.max(1,level)-1)/4);}
-export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'>,weapon:WeaponAttack):number{
- const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon))return 0;
+export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'>&InvestigatorWeaponActor,weapon:WeaponAttack):number{
+ const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon,actor))return 0;
  const base=weapon.attackAttribute??(weapon.isRanged?'dex':weapon.traits.some(t=>t.toLowerCase()==='finesse')&&a.dex>a.str?'dex':'str');return a.int-a[base];
 }
 /** Mastermind racket, class-features:RyOkmu0W9svavuAB. Independent owner/target
