@@ -5,6 +5,8 @@ import type { Combatant, ConditionInstance, ConditionName } from '../../../types
 import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
 import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
+import { reduceCondition,type ConditionEffect } from '../effects/conditions';
+import { recoverActions } from '../resolution/resources';
 import { advanceDuration } from '../effects/durations';
 import { advanceScopedEffects } from '../effects/sourceScopedEffects';
 import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
@@ -173,4 +175,27 @@ export function cannotAct(c: Combatant): boolean {
     hasCondition(c, 'Paralyzed') ||
     hasCondition(c, 'Petrified')
   );
+}
+
+/** Project only the applications relevant to numeric reduction; preserve the
+ * original live records and clocks when applying the shared result. */
+export function reduceLiveCondition(conditions:readonly ConditionInstance[],name:ConditionName,amount:number):ConditionInstance[]{
+ const canonical=name.toLowerCase().replace(/\s+/g,'-');
+ const effects:ConditionEffect[]=conditions.flatMap((c,i)=>c.name===name?[{id:String(i),name:canonical,sourceId:c.sourceId??'unattributed',value:c.value??1,duration:{kind:'until-removed' as const}}]:[]);
+ const values=new Map(reduceCondition(effects,canonical,amount).map(e=>[e.id,e.value]));
+ return conditions.flatMap((c,i)=>c.name!==name?[c]:values.has(String(i))?[{...c,value:values.get(String(i))}]:[]);
+}
+/** One action budget for every combatant. Existing Quickened grants are
+ * restricted to Stride/Strike until their source-specific grants are migrated. */
+export function recoverLiveTurnActions(conditions:readonly ConditionInstance[],helpless=false){
+ const effects:ConditionEffect[]=conditions.flatMap((c,i)=>{
+  if(c.name!=='Slowed'&&c.name!=='Stunned'&&c.name!=='Quickened')return [];
+  return [{id:String(i),name:c.name.toLowerCase(),sourceId:c.sourceId??'unattributed',duration:{kind:'until-removed' as const},...(c.name==='Quickened'?{extraActions:['stride','strike']}:{value:c.value})}];
+ });
+ const recovered=recoverActions(effects);
+ return {regular:helpless?0:recovered.pool.regular,quickened:!helpless&&recovered.pool.quickened===1,lostToStun:recovered.lostToStun,conditions:conditions.flatMap((c,i)=>{
+  if(c.name!=='Stunned')return [c];
+  const remaining=recovered.effects.find(e=>e.id===String(i));
+  return remaining?[{...c,value:remaining.value}]:[];
+ })};
 }
