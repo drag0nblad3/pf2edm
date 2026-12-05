@@ -133,3 +133,9 @@ const linkedAfter=tickConditionDurations([linkedReactor],['master'],'start').com
 assert.equal(recoverLiveReaction(linkedAfter),true);
 assert.equal(recoverLiveReaction({...linkedAfter,conditions:[{name:'Stunned',durationRounds:2}]}),false);
 assert.equal(recoverLiveReaction({...linkedAfter,defeated:true}),false);
+
+import {grantCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const escapeBound=grantCombatTemporaryHp({...escapeActor,tempHp:0},5,'hold-a',true,{name:holdA.name,sourceId:holdA.sourceId});
+assert.equal(settleEscapeConditions(escapeBound,holdA,'failure').tempHp,5);
+assert.equal(settleEscapeConditions(escapeBound,holdA,'success').tempHp,0);
+assert.equal(settleEscapeConditions(escapeBound,holdB,'success').tempHp,5);
