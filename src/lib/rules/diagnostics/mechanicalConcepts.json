@@ -215,6 +215,19 @@
     "stage": "defined"
   },
   {
+    "id": "action.sustain",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "planSustainDebit"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/witchHexEffects.ts: shared debit",
+      "src/lib/rules/integration/boardSpellEntry.ts: fixed aura benefit"
+    ]
+  },
+  {
     "id": "action.transaction",
     "stage": "implemented",
     "implementation": {
@@ -520,14 +533,15 @@
     "id": "condition.sustain-grant",
     "stage": "integrated",
     "implementation": {
-      "path": "src/lib/rules/integration/witchHexEffects.ts",
-      "symbol": "sustainHexChoices"
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "sustainConditionChoices"
     },
     "testCandidate": "tests/integration-early-witch.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/spellSaveOutcomes.ts: validate and materialize declared sustain clock",
       "src/lib/rules/integration/witchHexEffects.ts: same unique source selection and renewal for Sustain and Cackle",
-      "src/components/TacticalCombatBoard.tsx: source-defined Witch sustain choices and canonical action payment"
+      "src/components/TacticalCombatBoard.tsx: source-defined Witch sustain choices and canonical action payment",
+      "src/lib/rules/integration/combatSustain.ts: application-specific renewal and source-bound clock"
     ]
   },
   {
@@ -797,6 +811,19 @@
     "testCandidate": "tests/rules-effects-lifecycle.test.ts"
   },
   {
+    "id": "effect.summon-sustain",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "planSustainSummon"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: summon sustain",
+      "src/lib/rules/integration/boardTurnLifecycle.ts: summon lifetime"
+    ]
+  },
+  {
     "id": "effect.sustain-clock",
     "stage": "implemented",
     "implementation": {
@@ -804,6 +831,30 @@
       "symbol": "renewSustainedDuration"
     },
     "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "effect.sustain-special-benefit",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/boardSpellEntry.ts",
+      "symbol": "createBoardAuraActions"
+    },
+    "testCandidate": "tests/campaign-pack-modularity.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: declared aura expansion"
+    ]
+  },
+  {
+    "id": "effect.sustain-turn-cap",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/durations.ts",
+      "symbol": "advanceTurnSustainClock"
+    },
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatSustain.ts: condition and summoned creature clocks"
+    ]
   },
   {
     "id": "equipment.armor-penalty",
@@ -1221,6 +1272,20 @@
     "testCandidate": "tests/rest-tracking.test.ts",
     "integrationEvidence": [
       "src/lib/campaigns/sessionRecovery.ts: settleNightlyVitality and restClearsWounded"
+    ]
+  },
+  {
+    "id": "vitality.shared-cap",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "sharedEffectiveMaxHp"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatHealing.ts: shared cap",
+      "src/lib/rules/integration/combatDamage.ts: massive damage threshold",
+      "src/lib/rules/integration/combatConditionGrants.ts: linked condition settlement"
     ]
   }
 ]

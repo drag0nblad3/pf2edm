@@ -180,3 +180,14 @@ assert.equal(getConditionValue(eidolonDrain[0],'Dying'),1);
 assert.equal(getConditionValue(eidolonDrain[0],'Drained'),0);
 assert.equal(eidolonDrain[1].defeated,true);
 assert.equal(getConditionValue(eidolonDrain[1],'Drained'),1);
+
+// Shared HP uses the strongest active cap, not the sum of local Drained penalties.
+const peerDrain=settleCombatConditionGrants(grantDrained,eidolon.id,[condition('Drained',1)],{sourceId:'other',applicationId:'peer:1'});
+assert.deepEqual(peerDrain.map(a=>a.currentHp),[10,10]);
+assert.equal(getConditionValue(peerDrain[1],'Drained'),1);
+assert.deepEqual(applyCombatHealing(peerDrain,eidolon.id,20).state.map(a=>a.currentHp),[10,10]);
+const peerStronger=settleCombatConditionGrants(peerDrain,eidolon.id,[condition('Drained',3)],{sourceId:'other',applicationId:'peer:1'});
+assert.deepEqual(peerStronger.map(a=>a.currentHp),[9,9]);
+const noPeerDrain=clearCombatConditions(peerStronger,eidolon.id,['Drained']);
+assert.deepEqual(noPeerDrain.map(a=>a.currentHp),[9,9]);
+assert.deepEqual(applyCombatHealing(noPeerDrain,eidolon.id,20).state.map(a=>a.currentHp),[10,10]);
