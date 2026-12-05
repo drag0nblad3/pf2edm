@@ -171,7 +171,7 @@ export function createGoblinSongHandler(geometry: StrikeGeometry): EffectHandler
         if (auditoryBlocked) continue;
         if (degree === 'criticalSuccess' || degree === 'success') {
           const durationRounds = degree === 'criticalSuccess' ? 10 : 1;
-          const condition: ConditionInstance = { name: 'Goblin Song', value: 1, sourceId: actor.id, durationRounds, expiresOnId: actor.id, expiresAt: 'start' };
+          const condition: ConditionInstance = { name: 'Goblin Song', value: 1, checkModifiers:[{kind:'check',selector:'perception',type:'status',value:-1},{kind:'check',selector:'save',attribute:'wis',type:'status',value:-1}], sourceId: actor.id, durationRounds, expiresOnId: actor.id, expiresAt: 'start' };
           if (!explicitConditionImmunity(target, condition)) {
             changes.push({ id: `${invocation.occurrenceId}:apply:${tid}`, type: 'ancestry.condition', entityId: tid, source: goblinSongSource, data: { condition: json(condition) } });
             events.push({
@@ -246,7 +246,7 @@ export function createCatfolkDanceHandler(geometry: StrikeGeometry): EffectHandl
         changes.push({ id: invocation.occurrenceId + ':guidance', type: 'ancestry.consume-guidance', entityId: actor.id, source: catfolkDanceSource, data: {} });
       }
       if (degree === 'success' || degree === 'criticalSuccess') {
-        const dance: ConditionInstance = { name: 'Catfolk Dance', value: 2, sourceId: actor.id, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start' };
+        const dance: ConditionInstance = { name: 'Catfolk Dance', value: 2, checkModifiers:[{kind:'check',selector:'reflex',type:'circumstance',value:-2}], sourceId: actor.id, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start' };
         if (!explicitConditionImmunity(target, dance)) {
           changes.push({ id: invocation.occurrenceId + ':dance', type: 'ancestry.condition', entityId: target.id, source: catfolkDanceSource, data: { condition: json(dance) } });
           events.push({

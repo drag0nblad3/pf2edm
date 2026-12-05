@@ -562,7 +562,9 @@
       "symbol": "effectCheckModifiers"
     },
     "integrationEvidence": [
-      "src/lib/rules/integration/combatConditionProjection.ts: legacy effect declarations",
+      "src/lib/rules/integration/ancestryActions.ts: Goblin Song / Catfolk Dance application",
+      "src/lib/playerRules.ts: applyDistractingFeint",
+      "src/lib/rules/integration/combatConditionProjection.ts: direct payload projection",
       "src/lib/rules/integration/combatConditionModifiers.ts: combatConditionCandidates"
     ],
     "testCandidate": "tests/rules-effects.test.ts"

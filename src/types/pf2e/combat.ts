@@ -123,6 +123,8 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** Mechanical contributions authored by the applying effect, not inferred from its label. */
+  checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
   value?: number;
   /**
    * How many turns the condition lasts. It counts down on the turn of `expiresOnId`
