@@ -206,7 +206,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
     selectedCantrips: spellPool ? spellPool.cantrips.slice(0, 5) : [],
-    selectedRank1Spells: spellPool ? spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
+    selectedRank1Spells: spellPool ? (cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3)) : [],
     selectedRank2Spells: spellPool && level >= 3 ? spellPool.rank2.slice(0, 2) : [],
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),

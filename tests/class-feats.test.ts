@@ -129,3 +129,8 @@ assert.equal(lingeringCompositionOutcome(20,10,[1,3],1).refund,false);
 const maestro=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',1),subclassName:'Maestro Muse'});
 assert.equal(supportsLingeringComposition(buildCastOptions(maestro).find(o=>o.spell.name==='Courageous Anthem')!.spell),true);
 assert.equal(supportsLingeringComposition(buildCastOptions(maestro).find(o=>o.spell.name==='Lingering Composition')!.spell),false);
+
+for(const level of [1,2,3]){
+  const recommended=buildCharacterSheetFromDraft(createRecommendedDraft('Bard',level));
+  assert.equal(recommended.spellcasters[0].spells.filter(s=>s.rank===1).length,level===1?3:4);
+}

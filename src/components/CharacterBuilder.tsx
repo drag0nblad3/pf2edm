@@ -534,7 +534,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
                         attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
                         selectedCantrips: pool ? pool.cantrips.slice(0, 5) : prev.selectedCantrips,
-                        selectedRank1Spells: pool ? pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
+                        selectedRank1Spells: pool ? (selectedClass.name==='Bard'?bardRepertoireChoices(pool.rank1,prev.level,1,bardMuseSpell(sub)):pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3)) : prev.selectedRank1Spells,
+                        bardSignatureChoices: selectedClass.name==='Bard'?{}:prev.bardSignatureChoices,
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
