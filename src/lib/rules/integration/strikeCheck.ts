@@ -1,3 +1,4 @@
+import { stanceStrikeProblem } from '../../earlyClassFeatures';
 import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedMeleeReady} from './dockhandBottle';
 import { meleeReachFt } from '../combat/sizeEffects';
 import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
@@ -19,6 +20,8 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  if(restrictions.some(r=>r.condition!=='restrained'))return reject('cannot-act');
  if(restrictions.length)return reject('restrained','Restrained! Must Escape (1◆) before making Strikes.');
  if(attacker.side==='pc'&&!weaponReady(attacker,weapon))return reject('weapon-not-ready','Draw this weapon or free the required hands before attacking.');
+ const stanceProblem=stanceStrikeProblem(attacker,weapon);
+ if(stanceProblem)return reject('stance',stanceProblem);
  if((isReviewedThrownWeaponId(weapon.id)&&(reviewedCarriedThrow(attacker)?.id!==weapon.id||reviewedCarriedThrow(attacker)?.loaded!==true))||!carriedMeleeReady(attacker,weapon))return reject('carried-weapon-not-held','Draw a carried weapon first.');
  if(weapon.reload>0&&weapon.loaded===false)return reject('unloaded',weapon.name+' must be Reloaded (1◆) before firing.');
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';

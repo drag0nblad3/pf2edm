@@ -86,7 +86,13 @@ export type ConditionName =
   | 'Wisp Go Dark'
   | 'Reinforced'
   | 'Enlarged'
-  | 'Shrunken';
+  | 'Shrunken'
+  | 'Arcane Cascade'
+  | 'Mountain Stance'
+  | 'Tiger Stance'
+  | 'Crane Stance'
+  | 'Dragon Stance'
+  | 'Wolf Stance';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -402,6 +408,8 @@ export interface Combatant {
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental';
   rageDamageType?: string;
   heavyArmor?: boolean;
+  /** Wearing armor (not unarmored or explorer's clothing); unknown on older snapshots. */
+  wearingArmor?: boolean;
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   quickTemperAvailable?: boolean;

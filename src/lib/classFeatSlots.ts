@@ -1,5 +1,6 @@
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS } from './earlyClassFeatures';
 import { championCauseGrant } from './rules/progression/champion';
 import type { SkillKey } from '../types/pf2e';
 
@@ -21,7 +22,7 @@ export function druidOrder(className:string,subclassName:string):DruidOrder|unde
   return key ? DRUID_ORDERS[key] : undefined;
 }
 
-export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' }
+export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' | 'evolution' }
 export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[]; druidExploredOrder?: string }
 /** Level 2–3 native Order Explorer: an explicit other order and a real slot.
  * Never infer membership from a bare imported feat name or stale draft choice. */
@@ -76,12 +77,19 @@ export function subclassFeatGrants(className: string, subclassName: string): str
     if(sub==='alchemical sciences')return ['Alchemical Sciences Methodology','Alchemical Crafting','Quick Tincture'];
   }
   if (cls === 'cleric' && sub.includes('cloistered')) return ['Domain Initiate'];
+  // The builder's monk "subclass" is the monk's single 1st-level class feat.
+  if (cls === 'monk') return (MONK_FIRST_LEVEL_FEATS as readonly string[]).includes(subclassName) ? [subclassName] : [];
+  if (cls === 'magus') return MAGUS_HYBRID_STUDIES[subclassName]?.grants ?? [];
   return [];
 }
 export function classFeatSlots(d: ClassFeatSelection): ClassFeatSlot[] {
   const cls = d.className.toLowerCase(), sub = d.subclassName.toLowerCase();
   const slots: ClassFeatSlot[] = [];
-  if (FIRST_LEVEL.has(cls)) slots.push({level:1,label:'Class Feat 1'});
+  // A monk's level-1 feat is chosen with the builder's level-1 monk feat selector.
+  const monkFirstFeatChosen = cls === 'monk' && subclassFeatGrants(d.className, d.subclassName).length > 0;
+  if (FIRST_LEVEL.has(cls) && !monkFirstFeatChosen) slots.push({level:1,label:'Class Feat 1'});
+  // Evolution Feat (class-features:IPcdQAwJk0aZe5mg): one evolution feat at 1st level.
+  if (cls === 'summoner') slots.push({level:1,label:'Evolution Feat',restriction:'evolution'});
   for (let level=2;level<=Math.min(20,d.level);level+=2) slots.push({level,label:'Class Feat '+level});
   if (cls==='barbarian' && sub.includes('fury')) slots.push({level:1,label:'Fury Instinct',restriction:'class'});
   if (cls==='wizard' && sub.includes('unified magical theory')) slots.push({level:1,label:'Unified Magical Theory',restriction:'class'});
@@ -112,6 +120,7 @@ export function auditClassFeatSlots(d: ClassFeatSelection) {
     if(choice.feat.l>slot.level) return false;
     if(slot.restriction==='class') return choice.kind==='class';
     if(slot.restriction==='impulse') return choice.kind==='class' && choice.feat.t.includes('impulse');
+    if(slot.restriction==='evolution') return choice.kind==='class' && choice.feat.t.includes('evolution');
     return true;
   };
   const place=(i:number,visited:Set<number>):boolean=>{
