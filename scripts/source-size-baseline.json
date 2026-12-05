@@ -44,7 +44,6 @@
   "src/lib/rules/integration/equipmentActions.ts": 25429,
   "src/lib/rules/integration/thaumaturgeActions.ts": 27650,
   "src/lib/rules/resolution/damage.ts": 24454,
-  "src/types/pf2e/combat.ts": 32193,
   "tests/ancestry-archive-catalog.test.ts": 24815,
   "tests/bestiary-runtime.test.ts": 24101,
   "tests/class-feats.test.ts": 53165,
