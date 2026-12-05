@@ -2,8 +2,7 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {applyCombatHealing} from './combatHealing';
 import {isLiving} from '../../spellEffects';
-import {applyCombatActionDebit} from './combatActionDebit';
-import {planSustainDebit,sustainConditionChoices,refreshSelectedSustain,selectedSustainCondition,canSustainCombatEffect} from './combatSustain';
+import {planSustainCondition,sustainConditionChoices,refreshSelectedSustain,selectedSustainCondition,canSustainCombatEffect,summonSustainReady,renewSummonSustain} from './combatSustain';
 import {cannotAct,hasCondition} from '../../combatEngine';
 import {canOfferReaction} from '../../playerRules';
 import {rollSpellDisruption} from './spellDisruption';
@@ -21,12 +20,7 @@ export function witchConditionValue(actor:Pick<Combatant,'conditions'>,name:Cond
  return Math.max(0,...actor.conditions.filter(c=>c.name===name).map(c=>c.value??1));
 }
 export const sustainHexChoices=sustainConditionChoices;
-export function planSustainHex(state:readonly Combatant[],casterId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId?:string):Combatant[]|null{
- const target=state.find(c=>c.id===targetId);
- const debit=planSustainDebit(state,casterId,turnOwnerId);
- if(!target||target.defeated||!debit||!selectedSustainCondition(target,casterId,name,applicationId))return null;
- return applyCombatActionDebit(state,debit).map(c=>c.id===targetId?refreshSelectedSustain(c,casterId,name,applicationId)??c:c);
-}
+export const planSustainHex=planSustainCondition;
 /** Fast healing is an HP recovery effect, not a new cast. One highest value
  * per creature, before the target's start-of-turn duration tick. */
 export function applyLifeBoostAtTurnStart(state:Combatant[],ids:readonly string[]):Combatant[]{
@@ -54,7 +48,7 @@ function freeHexCaster(state:readonly Combatant[],casterId:string,turnOwnerId:st
   hasCondition(caster,'Raging')&&spell.traits?.includes('concentrate'))return;
  return {caster,spell};
 }
-export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turnOwnerId:string,kind:'puppet'|'cackle',targetId:string,name:ConditionName|undefined,natural:number,applicationId?:string){
+export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turnOwnerId:string,kind:'puppet'|'cackle',targetId:string,name:ConditionName|undefined,natural:number,applicationId?:string|null){
  const found=freeHexCaster(state,casterId,turnOwnerId,kind==='puppet'?'patrons puppet':'cackle');
  if(!found||!Number.isInteger(natural)||natural<1||natural>20)return null;
  const {caster,spell}=found;
@@ -62,13 +56,13 @@ export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turn
  if(!target||target.defeated)return null;
  if(kind==='puppet'){
   if(!caster.witchPuppetWindow||target.masterCombatantId!==casterId||target.companionKind!=='familiar'||target.commandedThisTurn||cannotAct(target))return null;
- }else if(!name||!canSustainCombatEffect(caster,turnOwnerId)||!selectedSustainCondition(target,casterId,name,applicationId))return null;
+ }else if(!canSustainCombatEffect(caster,turnOwnerId)||!(name?selectedSustainCondition(target,casterId,name,applicationId):summonSustainReady(target,casterId)))return null;
  const disrupted=!rollSpellDisruption(caster,spell,()=>natural).success;
  const next=state.map(c=>{
   if(c.id===casterId)c={...c,focusPointsCurrent:(caster.focusPointsCurrent??0)-1,hexCastThisTurn:true,witchPuppetWindow:false};
   if(disrupted||c.id!==targetId)return c;
   if(kind==='puppet')return {...c,actionsRemaining:2,commandedThisTurn:true};
-  return name?refreshSelectedSustain(c,casterId,name,applicationId)??c:c;
+  return name?refreshSelectedSustain(c,casterId,name,applicationId)??c:renewSummonSustain(c,casterId)??c;
  });
  return {state:next,disrupted};
 }

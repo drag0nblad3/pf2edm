@@ -7,6 +7,7 @@ import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../typ
 import {expireChaliceTempHp} from './thaumaturgeActions';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
 import {applyLifeBoostAtTurnStart} from './witchHexEffects';
+import {advanceSummonSustain} from './combatSustain';
 import {expireRestoreMind} from './psychicActions';
 import {closePsychicWindow,reconcilePsychicUnconscious,startPsychicTurn} from './psychicPsyche';
 import type { SizeGeometry } from '../combat/sizeEffects';
@@ -93,19 +94,16 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       pushLog({ actorName: turnOwner.name, side: turnOwner.side, action: 'Curse of Engulfing Flames', detail: `${curseFire} fire damage from the oracular curse (cursebound ${curseFire}).` });
     }
 
-    // Auto-dismiss any Summoned Minion that was NOT Sustained this turn!
-    const unsustainedSummons = combatants.filter(
-      (c) => c.masterCombatantId === turnOwner.id && c.isSummoned && !c.defeated && !c.sustainedThisTurn
-    );
+    // Both a missed renewal and the declared maximum expire the summon.
+    const unsustainedSummons = combatants.filter(c=>!c.defeated&&advanceSummonSustain(c,turnOwner.id).defeated);
     for (const sum of unsustainedSummons) {
       pushLog({
         actorName: sum.name,
         side: 'system',
         action: 'Summon Expired',
-        detail: `${turnOwner.name} did not Sustain ${sum.name} this turn — it vanished back to its home plane.`,
+        detail: `${sum.name}'s sustained duration ended — it vanished back to its home plane.`,
       });
     }
-    const unsustainedIds = new Set(unsustainedSummons.map((s) => s.id));
     const endingUnitIds = new Set(endingUnits.map((u) => u.id));
 
     // Advance to next non-defeated PRIMARY combatant (Minions/Companions/Eidolons never get separate turns!)
@@ -164,10 +162,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         if(c.firstTurnStarted===false&&(c.id===nextActor.id||c.masterCombatantId===nextActor.id))
           updated={...updated,firstTurnStarted:true};
 
-        // Expire unsustained summons
-        if (unsustainedIds.has(c.id)) {
-          updated = { ...updated, currentHp: 0, defeated: true, actionsRemaining: 0 };
-        }
+        updated=advanceSummonSustain(updated,turnOwner.id);
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {

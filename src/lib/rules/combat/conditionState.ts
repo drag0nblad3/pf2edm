@@ -222,7 +222,7 @@ export function liveQuickenedActions(conditions:readonly ConditionInstance[]):re
 /** Refresh the reaction pool from the post-expiration state. Linked units
  * do not inherit a primary actor's three-action budget. */
 export function recoverLiveReaction(actor:Combatant):boolean{
- return !actor.innateSlow&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused');
+ return !actor.innateSlow&&!actor.isSummoned&&!['minion','familiar','animal_companion'].includes(actor.companionKind??'')&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused');
 }
 
 /** Called after end/start expiration, from the actual state being committed. */
