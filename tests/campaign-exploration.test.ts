@@ -78,3 +78,10 @@ assert.equal(explorationSkillModifier({...improviser,skills:{...improviser.skill
 assert.equal(explorationSkillModifier({...improviser,skills:{...improviser.skills,arcana:{modifier:7,profRank:2}}},'arcana'),7);
 assert.equal(improviser.skills.arcana.profRank,0);
 console.log('Exploration Untrained Improvisation check-only proficiency passed.');
+
+const fastGymnast={...assuredGymnast,feats:[...assuredGymnast.feats,{name:'Quick Squeeze'}]} as CharacterSheet;
+assert.deepEqual(resolveSqueeze(fastGymnast,narrow,undefined,10),{ok:true,crossed:true,stuck:false,rounds:2,minutes:1,degree:'criticalSuccess',total:109});
+assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,distanceFt:65,dc:17},undefined,undefined,true),{ok:true,crossed:true,stuck:false,rounds:13,minutes:2,degree:'success',total:17});
+assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:27},undefined,undefined,true),{ok:true,crossed:false,stuck:true,minutes:1,degree:'criticalFailure',total:17});
+assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:17},stuck,undefined,true),{ok:true,crossed:false,stuck:false,minutes:1,degree:'success',total:17});
+console.log('Quick Squeeze: round-rate crossing, conservative session time and unchanged stuck checks passed.');
