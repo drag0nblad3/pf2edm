@@ -28,20 +28,37 @@ assert.deepEqual(priority.dependencies.find(x=>x.id==='action.ready')?.provision
 assert.equal(declared.status,base.status);
 
 
-import {exactPlayerSourceFingerprint,type ArchivedRoot} from '../scripts/player-automation-summary';
-const exact:ArchivedRoot={id:'feats:a',pack:'feats',type:'feat',parentId:null,system:{rules:[{key:'FlatModifier',value:1}]}};
-const compact={sourceId:'feats:a',n:'Example'};
+import {exactPlayerSourceFingerprint,playerLookupEvidence,type ArchivedRoot} from '../scripts/player-automation-summary';
+const exact:ArchivedRoot={id:'feats:a',pack:'feats',type:'feat',parentId:null,name:'Example',publication:{title:'Book',remaster:true},system:{level:{value:1},rules:[{key:'FlatModifier',value:1}]}};
+const compact={sourceId:'feats:a',n:'Example',src:'Book',rm:1,l:1};
 const raw=new Map([[exact.id,exact]]);
 const before=exactPlayerSourceFingerprint(compact,'feats',raw,'rev1');
 const changed=structuredClone(exact) as ArchivedRoot;
-changed.system={rules:[{key:'FlatModifier',value:2}]};
+changed.system={...changed.system,rules:[{key:'FlatModifier',value:2}]};
 const after=exactPlayerSourceFingerprint(compact,'feats',new Map([[exact.id,changed]]),'rev1');
 assert.notEqual(before.sourceDigest,after.sourceDigest,'Raw rule edit must directly invalidate a compact-identical item');
 assert.equal(before.archiveSource?.id,'feats:a');
 assert.notEqual(before.archiveSource?.digest,after.archiveSource?.digest);
 assert.equal(before.sourceDigest,exactPlayerSourceFingerprint(compact,'feats',raw,'rev2').sourceDigest,
  'An unrelated archive revision alone is not a direct source edit');
-assert.equal(exactPlayerSourceFingerprint({n:'Example'} as {sourceId?:string},'feats',raw,'rev1').archiveSource,undefined);
+assert.equal(exactPlayerSourceFingerprint({n:'Example'},'feats',raw,'rev1').archiveSource,undefined);
 assert.throws(()=>exactPlayerSourceFingerprint({sourceId:'feats:missing'},'feats',raw,'rev1'),/Invalid exact player source/);
 assert.throws(()=>exactPlayerSourceFingerprint(compact,'spells',raw,'rev1'),/Invalid exact player source/);
 assert.throws(()=>exactPlayerSourceFingerprint(compact,'feats',new Map([[exact.id,{...exact,parentId:'other'}]]),'rev1'),/Invalid exact player source/);
+
+for(const alteration of [{n:'Wrong'},{src:'Other Book'},{rm:0},{l:2}]){
+ assert.throws(()=>exactPlayerSourceFingerprint({...compact,...alteration},'feats',raw,'rev1'),/Invalid exact player source metadata/);
+}
+const cantrip:ArchivedRoot={...exact,id:'spells:c',pack:'spells',type:'spell',system:{level:{value:1},traits:{value:['cantrip']}}};
+const cantripView={sourceId:cantrip.id,n:'Example',src:'Book',rm:1,r:0};
+const cantripMap=new Map([[cantrip.id,cantrip]]);
+assert.equal(exactPlayerSourceFingerprint(cantripView,'spells',cantripMap,'rev1').archiveSource?.id,cantrip.id);
+assert.throws(()=>exactPlayerSourceFingerprint({...cantripView,r:1},'spells',cantripMap,'rev1'),/Invalid exact player source metadata/);
+const linkedRow:Row={...base,name:'Example',source:'Book',...before};
+assert.deepEqual(playerLookupEvidence(linkedRow,compact),['catalog-exact-archive-identity','catalog-projection-fingerprint']);
+assert.throws(()=>playerLookupEvidence(linkedRow,{...compact,sourceId:'feats:other'}),/Exact catalog identity mismatch/);
+assert.throws(()=>playerLookupEvidence(linkedRow,{...compact,l:2} as typeof compact),/Exact catalog identity mismatch/);
+const unlinked={n:'Example',src:'Book'};
+const unlinkedRow:Row={...base,name:'Example',source:'Book',...exactPlayerSourceFingerprint(unlinked,'feats',raw,'rev1')};
+assert.ok(playerLookupEvidence(unlinkedRow,unlinked).includes('archive-identity-unverified'));
+assert.throws(()=>playerLookupEvidence(unlinkedRow,compact),/Unlinked catalog fingerprint mismatch/);
