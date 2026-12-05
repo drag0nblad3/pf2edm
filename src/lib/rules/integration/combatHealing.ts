@@ -1,5 +1,5 @@
 import {healHp} from '../effects/vitality';
-import {combatVitality} from './dyingState';
+import {combatVitality,sharedHpPartner,sharedEffectiveMaxHp} from './dyingState';
 import type {Combatant} from '../../../types/pf2e';
 import {oracleCurseHealingPenalty} from '../../oracleClass';
 import {addOrUpdateCondition,removeCondition,hasCondition} from '../../combatEngine';
@@ -18,11 +18,14 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
  if(target&&opts.magical)amount=Math.max(0,amount-oracleCurseHealingPenalty(target));
- if(!target||amount===0)return {state,restored:0,recoveredFromDying:false};
- const sharedPartnerId=target.companionKind==='eidolon'?target.masterCombatantId:state.find(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon')?.id;
+ if(!target||target.defeated||amount===0)return {state,restored:0,recoveredFromDying:false};
+ const peer=sharedHpPartner(state,target);
+ const sharedPartnerId=peer?.id;
+ const cap=sharedEffectiveMaxHp(target,peer);
+ const poolHp=peer&&!peer.defeated?Math.min(target.currentHp,peer.currentHp):target.currentHp;
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
-   const before=combatVitality(c);
+   const before={...combatVitality(c),maxHp:cap,hp:poolHp};
    const healed=healHp(before,amount);
    const hp=healed.hp;
    let conditions=c.conditions;

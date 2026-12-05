@@ -83,15 +83,30 @@ export function combatVitality(actor:Combatant):Vitality{
  return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
 }
 
+/** Resolve the unique encounter-local linked HP partner. Defeated/unmanifested
+ * eidolons do not impose a cap on an active summoner. */
+export function sharedHpPartner(state:readonly Combatant[],actor:Combatant):Combatant|undefined{
+ const partners=state.filter(c=>c.id!==actor.id&&(actor.companionKind==='eidolon'?c.id===actor.masterCombatantId:c.companionKind==='eidolon'&&c.masterCombatantId===actor.id));
+ return partners.length===1?partners[0]:undefined;
+}
+export function sharedEffectiveMaxHp(actor:Combatant,peer?:Combatant):number{
+ const own=combatVitality(actor).maxHp;
+ return peer&&!peer.defeated?Math.min(own,combatVitality(peer).maxHp):own;
+}
+
 /** Apply consequences of a condition-list mutation exactly once, after immunity
  * and stacking. Base maximum HP is unchanged; the effective cap is derived. */
-export function settleVitalityConditions(actor:Combatant,conditions:Combatant['conditions']):Combatant{
+export function settleVitalityConditions(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant):Combatant{
  const next={...actor,conditions};
  if(actor.defeated)return next;
  const before=combatVitality(actor);
  const drained=getConditionValue(next,'Drained'),doomed=getConditionValue(next,'Doomed');
  if(drained===before.drained&&doomed===before.doomed)return next;
- const adjusted=setDoomed(setDrained(before,drained,actor.level??1),doomed,dyingMaximum(actor));
+ const oldCap=sharedEffectiveMaxHp(actor,peer),newCap=sharedEffectiveMaxHp(next,peer);
+ const changed=peer&&!peer.defeated
+  ? {...before,drained,maxHp:newCap,hp:Math.min(newCap,Math.max(0,before.hp-Math.max(0,oldCap-newCap)))}
+  : setDrained(before,drained,actor.level??1);
+ const adjusted=setDoomed(changed,doomed,dyingMaximum(actor));
  if(adjusted.dead)return {...next,currentHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
  // Losing HP to Drained is not damage and cannot trigger damage reactions.
  // Zero HP still incapacitates a creature; ordinary dying policy is explicit.
@@ -105,10 +120,11 @@ export function settleVitalityConditions(actor:Combatant,conditions:Combatant['c
  return {...next,currentHp:adjusted.hp};
 }
 /** One recipient application; linked pool mirrors HP loss, not condition values. */
-export function settleLinkedVitality(state:readonly Combatant[],targetId:string,apply:(actor:Combatant)=>Combatant):Combatant[]{
+export function settleLinkedVitality(state:readonly Combatant[],targetId:string,apply:(actor:Combatant,peer?:Combatant)=>Combatant):Combatant[]{
  const target=state.find(a=>a.id===targetId);if(!target)return [...state];
- const settled=apply(target);
- const partner=target.companionKind==='eidolon'?target.masterCombatantId:state.find(a=>a.masterCombatantId===target.id&&a.companionKind==='eidolon')?.id;
+ const peer=sharedHpPartner(state,target);
+ const settled=apply(target,peer);
+ const partner=peer?.id;
  return state.map(a=>{
   if(a.id===targetId)return settled;
   if(a.id!==partner||settled.currentHp===target.currentHp)return a;

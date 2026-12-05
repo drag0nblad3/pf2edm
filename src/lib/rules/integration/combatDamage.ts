@@ -4,7 +4,7 @@ import {settlePersistentRecovery} from './persistentDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import {settleCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
-import {isMassiveDamage,effectiveMaxHp} from '../effects/vitality';
+import {isMassiveDamage} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import { strikeExploit } from './thaumaturge';
@@ -23,7 +23,7 @@ import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
-import {dyingAfterDamage} from './dyingState';
+import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type { Combatant, DamagePacket, DamageComponent, ConditionInstance } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
@@ -53,10 +53,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const target=prev.find(c=>c.id===targetId);
  if(!target)return {state:prev,damage:0,hpDamage:0};
   // Identify Summoner <-> Eidolon Shared HP Pool partner
-  const sharedPartnerId =
-    target.companionKind === 'eidolon'
-      ? target.masterCombatantId
-      : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
+  const peer=sharedHpPartner(prev,target);
+  const sharedPartnerId=peer?.id;
 
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
  // Explicit single-source nonlethal damage; never infer it from damage type.
@@ -105,7 +103,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const massive=isMassiveDamage(dmg,effectiveMaxHp(target.maxHp,getConditionValue(target,'Drained'),target.level??1));
+  const massive=isMassiveDamage(dmg,sharedEffectiveMaxHp(target,peer));
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
   if(extra?.orcFerocity===true&&!pcFerocity&&!massive)throw Error('Orc Ferocity no longer eligible');
