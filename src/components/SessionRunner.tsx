@@ -72,7 +72,7 @@ import {
   treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
 import { battleMedicineEncounterRounds, settleBattleMedicineClock } from '../lib/restTracking';
-import { assuranceResult, canUseRiskySurgery } from '../lib/rules/exploration/medicineFeats';
+import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
@@ -1661,6 +1661,10 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
               const assuranceMedic=[...party].filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
                 .sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
+              const natureMedic=[...party].filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0))
+                .sort((a,b)=>(b.skills?.nature?.modifier??0)-(a.skills?.nature?.modifier??0))[0];
+              const natureAssuranceMedic=[...party].filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0)&&assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)!==undefined)
+                .sort((a,b)=>(assuranceResult(b,'nature',b.level,b.skills?.nature?.profRank??0)??0)-(assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)??0))[0];
               const surgeryMedic=[...party].filter(a=>canUseRiskySurgery(a,a.skills?.medicine?.profRank??0,hp))
                 .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
               const continualMedic = [...party].filter(a=>treatWoundsImmunityMinutes(a)===10)
@@ -1769,6 +1773,20 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                       onClick={()=>handleTreatWounds(assuranceMedic,pc,[],'assurance')}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
                       Assurance ({assuranceMedic.name}, fixed {assuranceResult(assuranceMedic,'medicine',assuranceMedic.level,assuranceMedic.skills?.medicine?.profRank??0)}) · 10 min
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && natureMedic && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(natureMedic,pc,[],'nature')}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#62C38E]/15 text-[#86EFAC] font-medium disabled:opacity-45">
+                      Natural Medicine ({natureMedic.name}, {formatMod(natureMedic.skills?.nature?.modifier??0)}) · 10 min
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && natureAssuranceMedic && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(natureAssuranceMedic,pc,[],'nature-assurance')}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#62C38E]/15 text-[#86EFAC] font-medium disabled:opacity-45">
+                      Natural Medicine Assurance ({natureAssuranceMedic.name}, fixed {assuranceResult(natureAssuranceMedic,'nature',natureAssuranceMedic.level,natureAssuranceMedic.skills?.nature?.profRank??0)})
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && surgeryMedic && (
