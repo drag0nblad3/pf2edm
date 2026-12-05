@@ -31,3 +31,13 @@ The Witch sustain adapter now selects eligible source-owned sustain applications
 This slice is not a general Sustain UI or a migration of all existing duration storage. Remaining non-Witch sustain callers and legacy duration authority require further consolidation.
 
 Current inventory: 140 concepts (45 defined, 52 implemented, 43 integrated). No concept is marked exclusive or verified merely from these source changes.
+
+## General Sustain applications and skipped initiative clocks
+
+New spell save outcomes, Witch hex grants and Hymn use the canonical source-owned `sustainClock`. The duration layer owns validation and projection, so condition ticking no longer imports the integration-level action planner. Plain Sustain uses the generic board action gateway. A source/application ID groups all eligible grants of one cast across recipients; independent casts remain separate. Anonymous source slots remain single-recipient. Cackle uses the same whole-application renewal but only for spell-sourced effects, not arbitrary abilities or activations. Successful ordinary renewal opens a Witch patron window only for declared hex effects. Hymn retains its additional temporary HP adapter, and fixed-duration aura expansion retains its distinct benefit adapter without extending a fixed duration.
+
+Defeated primary initiative slots dispatch start and end duration boundaries without granting resources, recovery checks or actual turns. Summoned creature clocks and ordinary timed effects advance through the skipped slots. Hymn no longer ends merely because a present caster is defeated; its duration continues to use initiative. This follows Player Core, Magic / Durations, and Sustain (p. 419). Source-specific projections remain for existing fixtures/adapters until their callers can be migrated safely. The general elapsed-time clock is not yet bound to encounter/exploration transitions. Sustain disruption, generic extra benefit composition (including Cackle with aura or Hymn), and Ongoing Misery extension of a sustained condition are not complete; the latter is deliberately excluded from automatic selection rather than corrupting the shared clock.
+
+Shared HP damage, healing and condition-cap adjustment use one active-pool baseline. Defeated linked partners no longer receive damage-side HP mirror updates. Both lethal and nonlethal first primary-PC knockouts clear actions, Quickened and reactions and relocate initiative immediately before the current turn. Non-damage HP-loss initiative relocation and the impending-Dying-increase Heroic Recovery prompt remain outstanding.
+
+Inventory: 148 concepts (45 defined, 52 implemented, 51 integrated). No exclusive or verified promotion from source edits alone.
