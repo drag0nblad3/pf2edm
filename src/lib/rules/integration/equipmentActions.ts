@@ -82,7 +82,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
    return duelingParryBonus(updated)===0?{...updated,conditions:removeCondition(updated.conditions,'Dueling Parry')}:updated;
  }));
 }
-function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
+export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
  return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
 }
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -94,12 +94,7 @@ function markManipulateReaction(result:ReactionPhase,alreadyCritical=false){
  return result.status==='window'?{...result,continuation:json({kind:'manipulate-strike-v1',critical,inner:result.continuation})}:
    {...result,disruptsTrigger:critical};
 }
-export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
- const read=(state:readonly Combatant[],invocation:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
-   const context=invocation.action.context,id=context.actionId as EquipmentActionId,f=context.facts;
-   const selection:EquipmentSelection|null=f['equipment.kind']==='implement'?{kind:'implement'}:f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId']}:null;
-   return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
- };
+export function createManipulateReactionDriver(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>){
  const choices=(state:readonly Combatant[],event:RuleEvent)=>{
    const actor=state.find(c=>c.id===event.actorId);
    if(!geometry?.strike||!actor||combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length)return [];
@@ -124,6 +119,15 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    },
    mutate,
  });
+ return driver;
+}
+export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
+ const read=(state:readonly Combatant[],invocation:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
+   const context=invocation.action.context,id=context.actionId as EquipmentActionId,f=context.facts;
+   const selection:EquipmentSelection|null=f['equipment.kind']==='implement'?{kind:'implement'}:f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId']}:null;
+   return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
+ };
+ const driver=createManipulateReactionDriver(geometry,mutate);
  function settle(state:readonly Combatant[],invocation:EffectInvocation,random:RandomSource,resolution:EventResolution,trigger?:RuleEvent):EventResolution{
    const changes=[...resolution.changes??[]],events=[...(trigger?[trigger]:[]),...resolution.events??[]],trace=[...resolution.trace??[]];
    if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'equipment-window-v1',occurrenceId:invocation.occurrenceId,inner:resolution.continuation})};
