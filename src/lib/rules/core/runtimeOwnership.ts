@@ -211,6 +211,18 @@ export interface DeferredContributionCollection {
 const ownerRoles = new Set(['subject','action-actor','opposing']);
 const selectorDomains = new Set(['actor','item','action','roll','event']);
 const lifecyclePhases = new Set<ContributionPhase>(['turn-start','turn-end','round-start','round-end','expiration','removal']);
+const fingerprintValid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+/** Round receipts are tied to native turn boundaries; only F may determine
+ * whether that boundary also advances the round. No independent clock. */
+function lifecycleReceiptMatches(phase:ContributionPhase,receipt:ContributionLifecycleReceipt|undefined):boolean{
+  if(!receipt)return !lifecyclePhases.has(phase);
+  if(receipt.phase!==phase||!nonempty(receipt.event?.id)||!nonempty(receipt.event?.transactionId))return false;
+  if(phase==='turn-start'||phase==='round-start')return receipt.event.type==='turn.start';
+  if(phase==='turn-end'||phase==='round-end')return receipt.event.type==='turn.end';
+  // Expiration/removal may be caused by several native event families.
+  // The owning handler must prove the actual removal/expiration transition.
+  return true;
+}
 const compareId = (a:string,b:string) => a<b?-1:a>b?1:0;
 const validSelectors = (selectors:readonly string[]) =>
   Array.isArray(selectors) && selectors.length>0 && selectors.every(nonempty) && new Set(selectors).size===selectors.length;
@@ -228,8 +240,7 @@ export function collectDeferredContributions(dispatch:RuntimeDispatchContext,row
   };
   if(!contributionPhases.includes(phase)||!nonempty(subjectId)||
     (scope.context.roll&&scope.context.roll.subjectId!==subjectId)||
-    (lifecyclePhases.has(phase)&&(!lifecycle||lifecycle.phase!==phase||!nonempty(lifecycle.event.id)||!nonempty(lifecycle.event.transactionId)))||
-    (lifecycle&&lifecycle.phase!==phase)){
+    !lifecycleReceiptMatches(phase,lifecycle)){
     block(scope.context.actionId,'invalid-dispatch-context','Native phase, subject and lifecycle receipt must agree');
     return {deferred,issues,trace};
   }
@@ -263,7 +274,7 @@ export function collectDeferredContributions(dispatch:RuntimeDispatchContext,row
     if(acquisition.activation!=='active'||row.ownership!=='disjoint'){
       block(id,'unresolved-contribution-ownership','Activation or native ownership unresolved',occurrence.source);continue;
     }
-    if(!nonempty(occurrence.fingerprint)||!Number.isSafeInteger(row.priority)||
+    if(!fingerprintValid(occurrence.fingerprint)||!Number.isSafeInteger(row.priority)||
       (row.predicate!==undefined&&!isPredicate(row.predicate))){
       block(id,'invalid-contribution','Invalid source fingerprint, priority or predicate',occurrence.source);continue;
     }
