@@ -102,13 +102,13 @@ assert.equal(reactors.length,1);
 assert.equal(reactors[0].weapon.id,'long');
 assert.equal(reactiveStrikeCandidates(subject,subject,[foe],'stationary',()=>false).length,0);
 assert.equal(reactiveStrikeCandidates(subject,subject,[{...foe,reactionAvailable:false}],'manipulate',()=>true).length,0);
-assert.deepEqual(playerActionPayment(0,true,true,1,'stride'),{regularCost:0,useQuickened:true,useTandem:false});
+assert.deepEqual(playerActionPayment(0,true,true,1,'stride',['stride','strike']),{regularCost:0,useQuickened:true,useTandem:false});
 assert.deepEqual(playerActionPayment(0,true,true,1,'ordinary'),{regularCost:0,useQuickened:false,useTandem:true});
 assert.equal(playerActionPayment(0,true,true,2,'stride'),null);
 assert.deepEqual(playerTurnActions(1,2,true),{regular:2,quickened:false});
 console.log('Stand, shared resources and reaction eligibility checks passed.');
 
-const mover={...base,x:0,y:0,zFt:0,speedFt:25,conditions:[{name:'Taking Cover' as const}]};
+const mover={...base,x:0,y:0,zFt:0,speedFt:25,conditions:[{name:'Taking Cover' as const},{name:'Quickened' as const,extraActions:['stride','strike']}]};
 const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tileMap:buildTileMap([])};
 const movement=initialCombatantSnapshot([mover]);
 const step=moveRequest('step','hero','step',1,0);

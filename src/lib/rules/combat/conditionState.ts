@@ -205,3 +205,11 @@ export function liveQuickenedActions(conditions:readonly ConditionInstance[]):re
  const grants=conditions.filter(c=>c.name==='Quickened');
  return grants.some(c=>c.extraActions===null)?null:[...new Set(grants.flatMap(c=>c.extraActions??[]))];
 }
+
+/** Called after end/start expiration, from the actual state being committed. */
+export function recoverLiveActorTurn(actor:Combatant):Combatant{
+ const helpless=cannotAct(actor);
+ const result=recoverLiveTurnActions(actor.conditions,helpless);
+ const durationStun=result.conditions.some(c=>c.name==='Stunned'&&c.value===undefined);
+ return {...actor,conditions:result.conditions,actionsRemaining:result.regular,quickenedAction:result.quickened,reactionAvailable:!actor.innateSlow&&!helpless&&!durationStun&&!hasCondition(actor,'Confused')};
+}
