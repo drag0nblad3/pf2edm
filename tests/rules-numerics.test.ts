@@ -57,6 +57,26 @@ assert.equal(resolveCheck({ baseModifier: 10, dc: 20 }, () => 10).degree, 'succe
 assert.equal(resolveCheck({ baseModifier: 10, dc: 20 }, () => 20).degree, 'criticalSuccess');
 assert.equal(resolveCheck({ baseModifier: 0, dc: 20 }, () => 10).degree, 'criticalFailure');
 assert.equal(resolveCheck({ baseModifier: 0, dc: 20, degreeAdjustments: [{ source: 'incapacitation', shift: 1 }] }, () => 10).degree, 'failure');
+// Selected degree operations preserve explicit GM order, including fixed outcomes.
+for(const [from,better,worse] of [
+ ['criticalFailure','success','criticalFailure'],['failure','criticalSuccess','criticalFailure'],
+ ['success','criticalSuccess','criticalFailure'],['criticalSuccess','criticalSuccess','failure'],
+] as const){
+ assert.equal(applyDegreeAdjustments(from,[{source:'better',shift:2}]).degree,better);
+ assert.equal(applyDegreeAdjustments(from,[{source:'worse',shift:-2}]).degree,worse);
+ assert.equal(applyDegreeAdjustments(from,[{source:'fixed',to:'failure'}]).degree,'failure');
+}
+const fixedOutcome=resolveCheck({baseModifier:0,dc:20,degreeAdjustments:[
+ {source:'only-success',from:'success',to:'failure'},
+ {source:'only-crit',from:'criticalSuccess',to:'success'},
+]},()=>20);
+assert.equal(fixedOutcome.initialDegree,'criticalSuccess');
+assert.equal(fixedOutcome.degree,'success');
+assert.equal(fixedOutcome.adjustmentTrace[0].applicable,false);
+assert.equal(fixedOutcome.adjustmentTrace[1].applicable,true);
+let invalidDegreeDraws=0;
+assert.throws(()=>resolveCheck({baseModifier:0,dc:20,degreeAdjustments:[{source:'bad',shift:0 as never}]},()=>{invalidDegreeDraws++;return 10}));
+assert.equal(invalidDegreeDraws,0);
 let rolls = [2, 18];
 assert.equal(resolveCheck({ baseModifier: 4, dc: 20, fortune: 'roll-twice' }, () => rolls.shift()!).natural, 18);
 rolls = [2, 18];
