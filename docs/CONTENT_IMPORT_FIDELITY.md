@@ -23,3 +23,7 @@ Future compact refreshes carry `sourceId` for feats, spells, familiar abilities,
 ## Adopted creature supplements
 
 All 1,205 current creature IDs have a checked-in source-facts entry, joined into the bestiary at load time and exposed on instantiated enemies where appropriate. The original compact file remains unchanged; the separate source defense objects are not applied as unconditional defenses. `node scripts/build-creature-facts.mjs --check` compares every supplement byte-for-byte with the verified archive. The maintainer refresh regenerates the supplement only when the archive and creature snapshot have the same pinned revision. Source shard coverage and hashes were checked during the initial backfill. Raw embedded item systems still live in the archive; the full raw candidate is not used by the installed client.
+
+## Adopted structured spell database
+
+All 2,036 archived spells, including rituals and alternate printings, now have a source-ID-keyed structured record. The sidecar retains every original system field except the top-level description (original enriched text remains in the archive). Damage IDs, variants, heightening, targeting, defenses, costs, duration, rules and ritual data are preserved without translating them to executable behavior. `lookupArchivedSpellMechanics` retrieves only an explicit source ID. The separate legacy candidate table records name/publication matches for review and must not authorize mechanics by itself. `node scripts/build-spell-facts.mjs --check` enforces exact source parity.
