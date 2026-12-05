@@ -35,6 +35,7 @@ import {
   formatGpAmount,
   migrateCampaignState,
   runEarnIncomeCheck,
+  vaultResaleGp,
   incomeSkillData,
   type IncomeSkill,
   settleCompletedSession,
@@ -784,7 +785,7 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
       if (!item) return prev;
-      const saleGp = item.equipmentSourceId ? Math.max(0,Math.floor(item.gpValue*50+1e-8)/100) : Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+      const saleGp = vaultResaleGp(item);
       const entry: DowntimeActivityRecord = {
         id: `dt-sell-${Date.now()}`,
         timestamp: new Date().toISOString(),

@@ -4,7 +4,7 @@ import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles
 import { CampaignState, CampaignVaultItem, CharacterSheet, SkillKey } from '../types/pf2e';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
-import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkills, type IncomeSkill } from '../lib/campaignEngine';
+import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkills, vaultResaleGp, type IncomeSkill } from '../lib/campaignEngine';
 import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
@@ -524,7 +524,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           ) : (
             <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
               {vaultItems.map((item: CampaignVaultItem) => {
-                const sellValue = item.equipmentSourceId ? Math.max(0,Math.floor(item.gpValue*50+1e-8)/100) : Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+                const sellValue = vaultResaleGp(item);
                 return (
                   <div
                     key={item.id}
