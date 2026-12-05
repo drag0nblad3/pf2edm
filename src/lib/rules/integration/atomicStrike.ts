@@ -1,3 +1,4 @@
+import {kroothTailRestricted,reviewedKroothTail,painFrenzyActive} from './krooth';
 import {isSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -65,6 +66,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary');
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&geometry.turnOwnerId!==(a.companionKind==='eidolon'?a.masterCombatantId:a.id))return ['Not the acting turn'];
+ if(mode==='reaction'&&(painFrenzyActive(a)||kroothTailRestricted(a)&&!reviewedKroothTail(a,w)))return ['Krooth reaction unavailable or not its exact Tail'];
  if(mode==='reaction'&&(!reactionPaid&&!canOfferReaction(a)||cannotAct(a)))return ['Reaction unavailable'];
  if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w))||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id))?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
