@@ -26,7 +26,7 @@ export interface StrikeDamageRider {
  id:string; source:RuleSource; count:number;sides:number;type:string;
  category:'precision'|'persistent'|'ordinary';criticalOnly:boolean;
  /** Explicit false is damage present on both success and critical success, not doubled.
-  * Absent/true doubles ordinary damage on a critical unless it is critical-only. */
+  * Omitted doubles ordinary damage on a critical unless it is critical-only. */
  doubleOnCritical?:boolean;
 }
 export interface StrikeRiderContext {
@@ -114,7 +114,7 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
    amount*=multiplier;
    if(r.category==='precision'&&norm(r.type)===norm(baseType))precision+=amount;
    else packets.push({amount,type:r.type,...(r.category==='precision'?{precision:amount}:{})});
-   notes.push(r.source.name+': +'+amount+' '+(r.category==='precision'?r.type+' precision':r.type));
+   notes.push(r.source.name+': +'+amount+' '+(r.category==='precision'?(norm(r.type)===norm(baseType)?'precision':r.type+' precision'):r.type));
  }
  return {precision,packets,persistent,notes};
 }

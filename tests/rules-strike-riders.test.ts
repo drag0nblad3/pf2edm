@@ -57,8 +57,9 @@ assert.equal(plan(sneaky,weapon,false,false).precisionDmg,0);
 // A scoped rider's explicit underlying type and critical-inclusion mode
 // survive the native settlement and packet IWR boundary. Synthetic candidates
 // exercise semantics, not permission to activate new imported rules.
-const original=collectStrikeDamageRiders(pack,target,weapon,[pack,target,ally1,ally2],{critical:true,offGuard:false,tileMap:tiles}).riders[0];
-assert.ok(original);
+const reviewedRider=collectStrikeDamageRiders(pack,target,weapon,[pack,target,ally1,ally2],{critical:true,offGuard:false,tileMap:tiles}).riders[0];
+assert.ok(reviewedRider);
+const original:StrikeDamageRider={...reviewedRider,count:1,sides:4,doubleOnCritical:undefined};
 const mixed:StrikeDamageRider[]=[
  {...original,id:'base-precision',type:'slashing',category:'precision',criticalOnly:false},
  {...original,id:'other-precision',type:'fire',category:'precision',criticalOnly:false,doubleOnCritical:false},
