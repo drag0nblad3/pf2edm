@@ -26,3 +26,19 @@ export function witchHex(spell:{name:string;traits?:string[];isFocus?:boolean}):
     WITCH_PATRONS.some(p=>normalize(p.hex)===normalize(spell.name))||
     ['phase familiar','patrons puppet','cackle','veil of dreams','elemental betrayal','life boost','blood ward','needle of vengeance'].includes(normalize(spell.name))));
 }
+
+export const WITCH_BASIC_LESSONS = [
+ {name:'Lesson of Dreams',hex:'Veil of Dreams',spells:['Sleep']},
+ {name:'Lesson of Elements',hex:'Elemental Betrayal',spells:['Breathe Fire','Gust of Wind','Hydraulic Push','Pummeling Rubble']},
+ {name:'Lesson of Life',hex:'Life Boost',spells:['Spirit Link']},
+ {name:'Lesson of Protection',hex:'Blood Ward',spells:['Mystic Armor']},
+ {name:'Lesson of Vengeance',hex:'Needle of Vengeance',spells:['Phantom Pain']},
+] as const;
+export function witchBasicLesson(name:string|undefined,spell:string|undefined){
+ const lesson=WITCH_BASIC_LESSONS.find(l=>normalize(l.name)===normalize(name??''));
+ if(!lesson)return undefined;
+ return {name:lesson.name,hex:lesson.hex,spell:lesson.spells.find(s=>normalize(s)===normalize(spell??''))??lesson.spells[0]};
+}
+export function witchFocusCapacity(spells:readonly {isCantrip?:boolean;rank:number}[]):number {
+ return Math.min(3,spells.filter(s=>!s.isCantrip&&s.rank>0).length);
+}
