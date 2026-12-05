@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { calculateFallingDamage } from '../src/lib/pf2eRules';
+import { DAILY_PREPARATION_MINUTES, takeDailyRest, type RestClock } from '../src/lib/restTracking';
+
+// Player Core: only falls of more than 5 feet deal damage.
+assert.equal(calculateFallingDamage(5, false), 0);
+assert.equal(calculateFallingDamage(10, false), 5);
+assert.equal(calculateFallingDamage(15, true, 2), 0, 'Cat Fall treats 15 ft as 5 ft');
+assert.equal(calculateFallingDamage(60, true, 4), 17);
+
+// Daily preparations take an hour after the 8-hour rest.
+const clock = { day: 1, totalMinutes: 600, minutesSinceDailyPrep: 600, shortRestsToday: 0, log: [] } as unknown as RestClock;
+const rested = takeDailyRest(clock, 'rest');
+assert.equal(DAILY_PREPARATION_MINUTES, 60);
+assert.equal(rested.totalMinutes, 600 + 9 * 60);
+assert.equal(rested.minutesSinceDailyPrep, 0);
+assert.equal(rested.day, 2);
+console.log('Ported core rules: falling and daily preparation timing passed');

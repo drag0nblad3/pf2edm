@@ -5,7 +5,7 @@ import { CampaignState, CampaignVaultItem, CharacterSheet, SkillKey } from '../t
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
 import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp } from '../lib/campaignEngine';
-import { formatMod } from '../lib/pf2eRules';
+import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
 import { detectVaultFundamentalRunes, formatWeaponNameWithRunes, FUNDAMENTAL_RUNE_SPECS, FundamentalRuneKind, getArmorPotencyTier, getArmorResilientTier, getWeaponPotencyTier, getWeaponStrikingTier, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
@@ -187,8 +187,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
     ? dtSkill
     : (trainedSkills[0]?.key ?? 'crafting');
   const activeSkillMod = selectedDtPc?.skills[activeSkillKey]?.modifier ?? 0;
-  const levelDcs: Record<number, number> = { 0: 14, 1: 15, 2: 16, 3: 18, 4: 19, 5: 20, 6: 22 };
-  const previewDc = levelDcs[dtTaskLevel] ?? 15;
+  const previewDc = getLevelDC(dtTaskLevel);
 
   const handleRunEarnIncome = () => {
     if (!selectedDtPc || alreadyDidDowntime || !remainingDays) return;
@@ -391,9 +390,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               onChange={(e) => setDtTaskLevel(Number(e.target.value))}
               className="w-full px-2.5 py-2 min-h-[38px] rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6] tabular-nums"
             >
-              {Array.from({ length: Math.min(6, (selectedDtPc?.level ?? 1) + 1) }, (_, lvl) => (
+              {Array.from({ length: Math.min(20, selectedDtPc?.level ?? 1) + 1 }, (_, lvl) => (
                 <option key={lvl} value={lvl}>
-                  Level {lvl} Task (DC {levelDcs[lvl] ?? 15})
+                  Level {lvl} Task (DC {getLevelDC(lvl)})
                 </option>
               ))}
             </select>

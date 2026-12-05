@@ -1571,7 +1571,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             creatureDistanceFt(c,target) === 5 &&
             withinCreatureReach(attacker,c,reach) &&
             c.side !== attacker.side &&
-            getEffectiveAC(c, attacker, combatants, tileMap).ac < total
+            getEffectiveAC(c, attacker, combatants, tileMap, { ranged: false }).ac < total
         );
         if (second) {
           applyDamageToCombatant(second.id, diceRolled, weapon.damageType, false, `${weapon.name} (axe)`);

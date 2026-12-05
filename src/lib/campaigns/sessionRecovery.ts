@@ -321,7 +321,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if (party.some((p) => p.focusPointsMax > 0)) summary.push('Focus Points refilled.');
     if (party.some((p) => p.spellcasters.length > 0)) summary.push('All spell slots restored.');
     const nextDay = restClock.day + 1;
-    setRestClock((c) => takeDailyRest(c, `The party rests 8 hours. Day ${nextDay} begins with daily preparations.`));
+    setRestClock((c) => takeDailyRest(c, `The party rests 8 hours and spends 1 hour on daily preparations. Day ${nextDay} begins.`));
     setRecoveryLog((prev) => [`Night's rest: Day ${nextDay} begins.`, ...prev.slice(0, 12)]);
     setConfirmDailyRest(false);
     playSfx('heal');
