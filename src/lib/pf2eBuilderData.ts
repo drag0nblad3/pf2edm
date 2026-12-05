@@ -1,3 +1,4 @@
+import {beastkinJaws} from './rules/integration/beastkinShape';
 import {resolveVersatileChoices,type VersatileChoices} from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveAncestry, archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
@@ -849,6 +850,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
+  if(heritage.name==='Beastkin'&&versatile.choices.inherentAnimal)weapons.push(beastkinJaws(lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
   weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,anc.name,heritage.name,versatile.choices));
 
   if(cls.name==='Witch'&&feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name).replace(/[’']/g,'')==='witchs armaments')){

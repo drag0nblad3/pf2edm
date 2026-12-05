@@ -186,3 +186,16 @@ assert.equal(dragonbloodBreathSpec({...breathActor,versatileChoices:{exemplar:'b
 assert.equal(dragonbloodBreathSpec({...breathActor,versatileChoices:{}}),undefined);
 assert.equal(planDragonbloodBreath(breathState,breathActor.id,'ally',1,{x:4,y:1},encounter,new Map()),undefined);
 console.log('Dragonblood breath geometry, action payment, scaling and recharge passed');
+
+import {beastkinJaws,planBeastkinShape} from '../src/lib/rules/integration/beastkinShape';
+import {weaponReady} from '../src/lib/playerRules';
+const hybrid={...vampire,playerHeritage:'Beastkin',versatileChoices:{inherentAnimal:'wolf'},beastkinForm:'hybrid' as const,voidHealing:false,actionsRemaining:3,conditions:[]};
+const jaws=beastkinJaws(1,mods,2,0,false);
+assert.equal(jaws.damageDie,4);assert.equal(jaws.attackBonus,7);assert.equal(weaponReady(hybrid,jaws),true);
+const humanoid=planBeastkinShape([hybrid],hybrid.id,hybrid.id,'humanoid')?.[0];
+assert.ok(humanoid);assert.equal(humanoid.actionsRemaining,2);assert.equal(weaponReady(humanoid,jaws),false);
+assert.equal(planBeastkinShape([humanoid],humanoid.id,humanoid.id,'humanoid'),undefined);
+assert.equal(planBeastkinShape([humanoid],humanoid.id,'other','hybrid'),undefined);
+assert.equal(planBeastkinShape([humanoid],humanoid.id,humanoid.id,'hybrid')?.[0].beastkinForm,'hybrid');
+assert.ok(resolveVersatileChoices('Beastkin',[],{}).issues.length);
+console.log('Beastkin ordinary Change Shape and hybrid-only jaws passed');
