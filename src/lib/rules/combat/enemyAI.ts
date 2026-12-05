@@ -8,6 +8,7 @@ import {reviewedSedacthyJaws} from '../integration/sedacthy';
 import {chooseClockworkDefense} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {packTargetKnown,packSeekIssue,hasReviewedEnemySeek} from '../integration/packAnimalSeek';
+import {chooseMorayJaws} from '../integration/morayJaws';
 import {chooseMistConstrict,chooseWolfWorry} from '../integration/monsterConstrict';
 import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal} from '../integration/monsterGrab';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
@@ -44,7 +45,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'mist-constrict' | 'wolf-worry' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   moveMode?:'stride'|'crawl';
   targetId?: string;
@@ -133,6 +134,8 @@ export function decideEnemyAction(
       if(nativeGeometry?.strike&&reviewedGrabWeapon(enemy,lastWeapon)&&!monsterGrabIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike))return {type:'monster-grab',targetId:lastTarget.id};
     }else if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
+  const moray=nativeGeometry?.strike&&chooseMorayJaws(enemy,allCombatants,nativeGeometry.strike);
+  if(moray)return {type:'moray-jaws',targetId:moray};
   const worry=nativeGeometry?.strike&&chooseWolfWorry(enemy,allCombatants,nativeGeometry.strike);
   if(worry)return {type:'wolf-worry',targetId:worry};
   const constrict=nativeGeometry?.strike&&chooseMistConstrict(enemy,allCombatants,nativeGeometry.strike);
