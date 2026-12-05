@@ -41,3 +41,37 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const healed=next.find(c=>c.id===targetId)!;
  return {state:next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};
 }
+
+/** A reviewed recurring healing family supplies the exact eligible sources
+ * from the boundary's input snapshot. Multiple copies of that family do
+ * not stack. Different healing families remain separate; no inference from
+ * spell names, arbitrary raw formulas or unreviewed regeneration rules. */
+export interface RecurringHealingGrant {
+ recipientId:string;
+ sourceId:string;
+ familyId:string;
+ amount:number;
+}
+/** Apply one strongest grant per reviewed family and actual linked HP pool.
+ * The enclosing turn transition owns the boundary and replay; this helper
+ * is pure and does not schedule, consume, or advance a duration itself. */
+export function settleRecurringHealing(state:Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[]):Combatant[]{
+ const starting=new Set(startingIds);
+ if(new Set(state.map(c=>c.id)).size!==state.length)throw Error('Duplicate recurring healing actor');
+ const selected=new Map<string,RecurringHealingGrant>();
+ for(const grant of grants){
+  if(!grant.recipientId||!grant.sourceId||!grant.familyId||!Number.isSafeInteger(grant.amount)||grant.amount<=0)throw Error('Invalid recurring healing grant');
+  if(!starting.has(grant.recipientId))continue;
+  const actor=state.find(c=>c.id===grant.recipientId);
+  if(!actor||actor.defeated)continue;
+  const peer=sharedHpPartner(state,actor);
+  const pool=peer&&!peer.defeated?[actor.id,peer.id].sort():[actor.id];
+  const key=JSON.stringify([pool,grant.familyId]),previous=selected.get(key);
+  const tie=JSON.stringify([grant.recipientId,grant.sourceId]);
+  if(!previous||grant.amount>previous.amount||grant.amount===previous.amount&&tie<JSON.stringify([previous.recipientId,previous.sourceId]))selected.set(key,grant);
+ }
+ let next=state;
+ for(const [,grant] of [...selected.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0))
+  next=applyCombatHealing(next,grant.recipientId,grant.amount).state;
+ return next;
+}

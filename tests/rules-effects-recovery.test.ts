@@ -205,3 +205,24 @@ const recipientOnly=dismissState.map(c=>({...c,conditions:c.conditions.map(k=>({
 assert.equal(dismissSustainChoices(recipientOnly,'giver').length,0);
 const ambiguous=dismissState.map(c=>c.id==='recipient'?{...c,conditions:[...c.conditions,{...dismissGrant,sourceId:'sibling',expiresOnId:'sibling',sustainClock:{...dismissGrant.sustainClock,ownerId:'sibling'}}]}:c);
 assert.equal(planNativeEffectLifecycle(ambiguous,'recipient','recipient','recipient','Clumsy','cast-a','dismiss'),null);
+
+ 
+import {settleRecurringHealing} from '../src/lib/rules/integration/combatHealing';
+import {applyLifeBoostAtTurnStart,lifeBoostCondition} from '../src/lib/rules/integration/witchHexEffects';
+import {startHymnTurn,beginHymn} from '../src/lib/rules/integration/bardHymn';
+const healMaster:Combatant={...emptyPool,id:'healer-master',level:2,currentHp:4,maxHp:30,conditions:[]};
+const healEidolon:Combatant={...healMaster,id:'healer-eidolon',masterCombatantId:healMaster.id,companionKind:'eidolon'};
+const recurring=[{recipientId:healMaster.id,sourceId:'a',familyId:'fixture',amount:2},{recipientId:healEidolon.id,sourceId:'b',familyId:'fixture',amount:6}];
+const hpOf=(state:Combatant[])=>state.map(a=>a.currentHp);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[healMaster.id,healEidolon.id],recurring)),[10,10]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[healEidolon.id,healMaster.id,healMaster.id],[...recurring].reverse())),[10,10]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[healMaster.id],recurring)),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[],recurring)),[4,4]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[healMaster.id,healEidolon.id],[...recurring,{...recurring[0],familyId:'independent'}])),[12,12]);
+assert.throws(()=>settleRecurringHealing([healMaster],[healMaster.id],[{...recurring[0],amount:Infinity}]));
+const withLife=[{...healMaster,conditions:[lifeBoostCondition(1,'caster-a')]},{...healEidolon,conditions:[lifeBoostCondition(3,'caster-b')]}];
+assert.deepEqual(hpOf(applyLifeBoostAtTurnStart(withLife,[healMaster.id,healEidolon.id])),[10,10]);
+const hymnCaster:Combatant={...healMaster,id:'hymn-caster'};
+const hymnState=beginHymn(beginHymn([healMaster,healEidolon,hymnCaster],hymnCaster.id,healMaster.id,1),hymnCaster.id,healEidolon.id,3);
+assert.deepEqual(hpOf(startHymnTurn(hymnState,[healMaster.id,healEidolon.id])),[10,10,4]);
+assert.deepEqual(hpOf(startHymnTurn(hymnState.filter(a=>a.id!==hymnCaster.id),[healMaster.id,healEidolon.id])),[4,4]);
