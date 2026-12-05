@@ -41,11 +41,12 @@ export function addOrUpdateCondition(
   // Off-Guard against one creature (Feint) is tracked per creature.
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
-    (c.vsId ?? '') === (incoming.vsId ?? '');
+    (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (!['Clinging Ice','Stoke the Heart','Life Boost'].includes(incoming.name)||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
-  if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
+  if (existing && !['Clinging Ice','Stoke the Heart','Life Boost'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
       value: Math.max(existing.value, effectiveValue),
@@ -76,7 +77,14 @@ export function tickConditionDurations(
   const next = combatants.map((c) => {
     let changed = false;
     const conds: ConditionInstance[] = [];
-    for (const cond of c.conditions) {
+    for (const original of c.conditions) {
+      let cond=original;
+      if(cond.hexSustainRemaining!==undefined&&cond.expiresOnId&&owners.has(cond.expiresOnId)){
+        changed=true;
+        if(phase==='start')cond={...cond,hexSustainedThisTurn:false};
+        else if(cond.hexSustainRemaining<=1){expired.push({combatantId:c.id,name:cond.name});continue;}
+        else cond={...cond,hexSustainRemaining:cond.hexSustainRemaining-1};
+      }
       if (typeof cond.durationRounds !== 'number') {
         conds.push(cond);
         continue;
