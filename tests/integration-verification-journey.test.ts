@@ -60,3 +60,5 @@ console.log('Agent D builder/equipment/bestiary/encounter/checkpoint integration
 await import('./integration-published-prepared-spells');
 
 await import('./integration-published-strikes');
+
+await import('./integration-overlapping-spells');
