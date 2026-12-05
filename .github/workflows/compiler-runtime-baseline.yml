@@ -104,7 +104,8 @@ jobs:
           bash scripts/run-foundry-worker-regressions.sh "$WORKER_BRANCH"
       - name: Record full verification tier
         if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
-        run: echo "Verification tier: full compiler/runtime gate" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Verification tier: full compiler/runtime gate" >> "$GITHUB_STEP_SUMMARY"
       - name: Check CI tier routing policy
         run: node --test tests/foundry-ci-policy.test.mjs
       - name: Exact checked-out compiler/runtime contract
