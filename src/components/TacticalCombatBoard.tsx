@@ -14,6 +14,7 @@ import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHe
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
+import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
@@ -1752,7 +1753,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    executeBoardMovement({ activeCombatant, moveMode, assuranceChoice:moveAssurance, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }, x, y);
+    executeBoardMovement({ activeCombatant, moveMode, assuranceChoice:moveAssurance, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes, stealthShelterFrom }, x, y);
   };
 
   /**
@@ -2784,9 +2785,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler
    */
+  /** Cover and concealment a creature's position gives it against one observer,
+   * ignoring its current Hidden/Undetected state. */
+  const stealthShelterFrom=(actor:Combatant,observer:Combatant):StealthShelter=>{
+    const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
+    return {cover:getEffectiveAC(seen,observer,combatants,tileMap,{ranged:true}).coverBonus,
+      concealed:getTargetVisibilityState(observer,seen,encounter,tileMap,lightSources,darknessZones).state!=='observed'};
+  };
   const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
-    hideShelterFrom:(actor,observer)=>getEffectiveAC(actor,observer,combatants,tileMap,{ranged:true}).coverBonus>=2||
-      getTargetVisibilityState(observer,actor,encounter,tileMap,lightSources,darknessZones).state!=='observed' });
+    stealthShelterFrom });
 
   /**
    * PF2e Remastered Tactical Maneuvers & Skill Actions:
@@ -4386,7 +4393,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump';
+    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump' | 'sneak';
     label: string;
     shortDesc: string;
     rules: string;
@@ -4402,6 +4409,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       label: 'Step',
       shortDesc: '5 ft Safe',
       rules: 'Carefully move 5 feet into an open square without triggering reactions such as Reactive Strike. Cannot Step into difficult terrain.',
+    },
+    {
+      mode: 'sneak',
+      label: 'Sneak',
+      shortDesc: `${Math.max(5, Math.floor((activeCombatant?.speedFt ?? 25) / 10) * 5)} ft · Stealth`,
+      rules: 'Stride up to half your Speed. Against each creature you were hidden from or undetected by, the GM rolls Stealth in secret: with cover or concealment at the end, success keeps you undetected, failure leaves you hidden; otherwise you become observed. Any other move except Step reveals you.',
     },
     {
       mode: 'crawl',

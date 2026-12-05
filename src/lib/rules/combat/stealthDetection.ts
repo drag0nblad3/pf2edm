@@ -38,3 +38,20 @@ export function seekOutcome(previous: DetectionState, degree: DegreeOfSuccess): 
   if (degree === 'success') return previous === 'undetected' ? 'hidden' : 'observed';
   return previous;
 }
+
+/** Sneak (Player Core), for a creature you were hidden from or undetected by
+ * at the start: with no cover or concealment at the end you're observed;
+ * otherwise success keeps you undetected, failure leaves you hidden and a
+ * critical failure makes you observed. */
+export function sneakOutcome(previous: DetectionState, degree: DegreeOfSuccess, sheltered: boolean): DetectionState {
+  if (previous === 'observed' || !sheltered) return 'observed';
+  if (degree === 'success' || degree === 'criticalSuccess') return 'undetected';
+  return degree === 'failure' ? 'hidden' : 'observed';
+}
+
+/** What a creature's position gives it against one observer. */
+export interface StealthShelter { cover: number; concealed: boolean }
+/** Hide and Sneak need standard cover or concealment. */
+export const sheltered = (s: StealthShelter) => s.cover >= 2 || s.concealed;
+/** Hide and Sneak add +2 for standard cover and +4 for greater cover. */
+export const coverStealthBonus = (s: StealthShelter) => s.cover >= 4 ? 4 : s.cover >= 2 ? 2 : 0;
