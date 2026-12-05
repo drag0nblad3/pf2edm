@@ -1291,7 +1291,7 @@ assert.equal(getEffectiveAC(swigExpired[0],null,swigExpired,tileMap).ac,getEffec
 assert.ok(dockhandSwigIssue({...JSON.parse(JSON.stringify(swigExpired[0])),actionsRemaining:3},swigExpired,{encounterId:commandEncounter.id,round:11},tileMap),'expiry does not restore consumed bottle');
 console.log('Dockhand Swig inventory, typed benefits, off-guard, duration and restore passed.');
 
-const orcDefender={...hero,id:'comb-pc-ferocious',sourceCharacterId:'ferocious',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',currentHp:1,feats:[{id:'orc-ferocity',name:'Orc Ferocity',category:'Ancestry' as const,level:1,slot:'Ancestry Feat 1'}]};
+const orcDefender={...hero,id:'comb-pc-ferocious',sourceCharacterId:'ferocious',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',currentHp:1,feats:[{id:'orc-ferocity',name:'Orc Ferocity',category:'Ancestry' as const,level:1,slot:'Ancestry Feat 1',summary:'Orc Ferocity fixture',ruleStatus:'automated' as const}]};
 const orcInit=initialCombatantSnapshot([enemy,orcDefender]);
 const orcRequest=strikeRequest('orc-ferocity-window','enemy',orcDefender.id,'sword');
 const orcPending=dispatchCombatAction(orcInit,orcRequest,0,defensiveGeometry,new SeededRandom(42));
