@@ -228,6 +228,14 @@ export function resolveSpellEntry(
     return { ...base, actions: 1, targetType: 'utility', rangeFt: 500, manualOnly: true,
       ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Make a spell attack with a held trained melee weapon; use its Strike damage with your spellcasting ability instead of Strength.' };
   }
+  // These effects need source-scoped protection, terrain or summon state.
+  // Until the dedicated mechanics are present, do not approximate a save,
+  // condition, terrain effect or attack from the compendium's generic fields.
+  if (['charming push','earthworks','scramble body','fortify summoning'].includes(norm)) {
+    return { ...base, actions: norm==='earthworks'?'variable':norm==='scramble body'?2:1,
+      targetType:'utility', rangeFt:norm==='earthworks'?60:30, manualOnly:true,
+      ruleStatus:'resolved', description:compendiumHit?.d??'Resolve this school spell manually.' };
+  }
   if (norm === 'force bolt') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };
   }
