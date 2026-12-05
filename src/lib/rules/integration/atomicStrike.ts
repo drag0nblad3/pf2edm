@@ -32,6 +32,11 @@ import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebi
 
 export const STRIKE='basic:strike';
 export const EXACTING_STRIKE='feat:exacting-strike';
+export const VICIOUS_SWING='feat:vicious-swing';
+export function viciousSwingAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
+ return actor.side==='pc'&&actor.level>=1&&!actor.flourishUsed&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
+   !!actor.feats?.some(f=>['vicious swing','power attack'].includes(f.name.trim().toLowerCase())&&f.level<=actor.level);
+}
 /** Exacting Strike, feats:8tS5NzytLmgbq5hF. Only a failed attack roll
  * (not a critical failure or failed targeting flat check) skips MAP. */
 export function exactingStrikeAvailable(actor:Combatant):boolean{
@@ -208,6 +213,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const attacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  const exacting=instance.actionId===EXACTING_STRIKE;
  if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
+ const vicious=instance.actionId===VICIOUS_SWING;
+ if(vicious&&(mode!=='ordinary'||!viciousSwingAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Vicious Swing requires an acquired feat, melee Strike and unused Flourish');
  const roll=dieRollerFromRandom(random);
  const changes:StateChange[]=[],events:RuleEvent[]=[];
  let working=[...state];
@@ -216,7 +223,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
    working=applyStrikeChange(working,change);changes.push(change);
  };
  if(mode==='reaction'){if(!options.reactionPaid)append('strike.reaction',attacker.id,{});}
- else if(!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
+ else if(!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
+ if(vicious)append('strike.flourish',attacker.id,{});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(isReviewedThrownWeaponId(weaponId))append(weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0});
@@ -268,7 +276,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
  if(hit){
    const critical=check.degree==='criticalSuccess';
-   const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap},roll);
+   const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:{})},roll);
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll):undefined;
    if(specialization?.save){
