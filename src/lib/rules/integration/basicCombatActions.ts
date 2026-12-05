@@ -382,6 +382,12 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;}
     }
+    // Worry is an attack without an attack roll: the Finisher lock still applies,
+    // but the held-target handler owns its fixed save DC and MAP increment.
+    if(d.id===WOLF_WORRY){
+      const actor=actorFor(state,r.actorId);
+      if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
+    }
     if(d.id===STRIKE||d.id===EXACTING_STRIKE){
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
