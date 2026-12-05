@@ -71,7 +71,7 @@ export function computeReachableCells(
   const baseSpeed = customSpeedFt ?? actor.speedFt;
   const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0,
     customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0)
-    - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray') - Math.max(0,...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0)));
+    - (hasCondition(actor,'Encumbered')?10:0) - Math.max(getConditionValue(actor,'Chilling Spray'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0)));
   if(speed===0&&mode!=='crawl')return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
