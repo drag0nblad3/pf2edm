@@ -19,6 +19,7 @@ import spells from '../src/data/compendium/runtime-spell-save-rules.json';
 import monsterSaves from '../src/data/compendium/runtime-monster-save-rules.json';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
+import {heightenSpell} from '../src/lib/rules/spellcasting/preparation';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
@@ -381,6 +382,7 @@ for(const s of spells.records){
 // payment. Area/focus spells stay at outcome-only scope until their route is
 // independently exercised.
 let castContexts=0,blockedCastRanks=0;
+const multiTargetRanks:{id:string;rank:number}[]=[];
 const blockedScopes:{id:string;scope:string;test:string;sourceFile:string;reason:string;variants:number[]}[]=[];
 // Cantrips are outside the ranked atomic direct-save route by design (reviewedAtomicDirectSaveSource
 // rejects isCantrip); their save tables are covered by tests/rules-published-spell-outcomes.test.ts.
@@ -389,6 +391,15 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus&&s.baseRank>0)){
  assert.equal(spell.manualOnly,false,record.name);
  const testedRanks:number[]=[],rejectedRanks:number[]=[];
  for(let rank=Math.max(1,record.baseRank);rank<=3;rank++){
+  // Heightened ranks that target several creatures (e.g. Fear 3rd: up to 5)
+  // are outside this single-target route, like area spells. Their per-rank
+  // outcome tables are asserted in tests/rules-published-spell-outcomes.test.ts.
+  const heightened=heightenSpell(spell,rank);
+  if(heightened.targetCount||heightened.targetType!=='singleEnemy'){
+   assert.ok(heightened.saveOutcomes,record.name+' rank '+rank+' multi-target outcome table');
+   multiTargetRanks.push({id:record.id,rank});
+   continue;
+  }
   const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',rank*2-1),name:'Source casting fixture'});
   const castStorageIdentity=encounterCheckpointIdentity('agent-d','spell-fixture','none',[sheet],[]);
   const castParty:CharacterSheet[]=[{...sheet,feats:[],spellcasters:[{name:'Source fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},signatureSpells:[spell.name],spells:[spell]}]}];
@@ -466,6 +477,7 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus&&s.baseRank>0)){
  if(testedRanks.length)scopedChecks.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,variants:testedRanks});
  if(rejectedRanks.length)blockedScopes.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,reason:record.baseRank===0?'cantrip-or-multi-target-direct-cast-not-admitted':'published-resolved-marker-rejected-by-atomic-route',variants:rejectedRanks});
 }
+for(const id of new Set(multiTargetRanks.map(x=>x.id))){const r=spells.records.find(x=>x.id===id)!;scopedChecks.push({id,scope:'published-multi-target-save-outcome-only',test:'tests/rules-published-spell-outcomes.test.ts',sourceFile:r.file,variants:multiTargetRanks.filter(x=>x.id===id).map(x=>x.rank)});}
 console.log('Published direct-save spell transaction evidence: '+castContexts+' completed rank/degree cases; '+blockedCastRanks+' rank routes rejected by production guard.');
 
 const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
