@@ -71,7 +71,7 @@ interface BoardClassContext {
   encounter: CombatEncounterData;
   lightSources: MapLightSource[];
   darknessZones: DarknessZone[];
-  applyDamageToCombatant: (id: string, damage: number, type: string, crit?: boolean, source?: string, extra?: {magical?:boolean;attackerId?:string;criticalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];physicalAttack?:boolean}) => number;
+  applyDamageToCombatant: (id: string, damage: number, type: string, crit?: boolean, source?: string, extra?: {magical?:boolean;attackerId?:string;criticalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];physicalAttack?:boolean;strike?:boolean}) => number;
   pushLog: PushLog;
   setRageChoice: (choice: RageChoice | null) => void;
   pendingHeroReroll: PendingHeroReroll | null;
@@ -134,7 +134,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const rageTemp=(actor.rageTempCooldown??0)>0&&!secondWind?0:Math.max(0,actor.level+(actor.conMod??0));
     const healing=superstitionRageHealing(actor,rageTemp);
     if(!free)spendActions(actor.id,1);
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,currentHp:Math.min(c.maxHp,c.currentHp+healing),superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10,expiresAt:'start'})}:c));
+    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,currentHp:Math.min(c.maxHp,c.currentHp+healing),superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,hymnTempHpSourceId:rageTemp>0&&rageTemp>=c.tempHp?undefined:c.hymnTempHpSourceId,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10,expiresAt:'start'})}:c));
     setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'+(healing?' Superstitious Resilience heals '+healing+' HP.':'')});
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
@@ -396,7 +396,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(!first)return false;
       const secondActor={...consumeFeintAttackEffects(activeCombatant,target.id,!weapons[0].isRanged),lastWeaponStrikeRound:countsAsWeaponStrike(weapons[0])?round:activeCombatant.lastWeaponStrikeRound,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:firstRolled?consumeMonsterHunterReward(consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),'Monster Hunter',target.id):removeCondition(activeCombatant.conditions,'Sure Strike'),devisedRoll:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?null:activeCombatant.devisedRoll,devisedTargetId:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?undefined:activeCombatant.devisedTargetId,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
       executeStrike(secondActor,firstRolled?{...target,conditions:consumeMonsterHunterReward(target.conditions,'Monster Warden',activeCombatant.id)}:target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
-      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,criticalAttack:allCrit});}
+      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,strike:true,criticalAttack:allCrit});}
       if(label!=='Double Slice')markFlourish();
       return true;
     };

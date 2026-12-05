@@ -17,6 +17,7 @@ import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
+import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
@@ -228,6 +229,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
+ if(source&&extra?.strike===true&&dmg>0)updatedList=extendMartialPerformance(updatedList,source.id,targetId,dmg);
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
  // Require a definite positive bludgeoning remainder even under the worst

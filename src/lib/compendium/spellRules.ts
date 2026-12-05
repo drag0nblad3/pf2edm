@@ -183,7 +183,10 @@ export function resolveSpellEntry(
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Magic Shield', value:5*Math.max(1,Math.ceil(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Raises a magical ward (+1 circumstance AC until your next turn); permits Shield Block.' };
   }
   if (norm === 'courageous anthem' || norm === 'inspire courage') {
-    return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: allies within 60 ft gain +1 status bonus to attacks and damage.' };
+    return { ...base, traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'], actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: you and allies within 60 ft gain +1 status bonus to attacks, damage and saves against fear for 1 round.' };
+  }
+  if (norm === 'song of strength') {
+    return { ...base, traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'], actions:1, targetType:'emanation', rangeFt:60, conditionApplied:{name:'Song of Strength',durationRounds:1}, description:'Composition cantrip: +1 status bonus to Athletics checks and DCs against Athletics actions for 1 round.' };
   }
   if (norm === 'guidance') {
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, description: compendiumHit?.d ?? 'Grants +1 status bonus to one eligible roll, then temporary immunity.' };
@@ -281,8 +284,20 @@ export function resolveSpellEntry(
   if (norm === 'ki strike') {
     return { ...base, actions: 1, targetType: 'utility', rangeFt: 0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Make a Strike or Flurry of Blows as part of this focus spell; adjudicate its chosen damage type.' };
   }
+  if (norm === 'hymn of healing') {
+    return {...base,traits:['bard','composition','concentrate','focus','healing','vitality','auditory'],actions:2,targetType:'singleAlly',rangeFt:30,description:compendiumHit?.d??'Sustained healing composition; fast healing and temporary HP scale by rank.'};
+  }
+  if (norm === 'uplifting overture') {
+    return {...base,traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'],actions:1,targetType:'singleAlly',rangeFt:60,description:'Prepare Aid for one ally on one selected skill. The reaction may use Performance; failure becomes success.'};
+  }
+  if (norm === 'lingering composition') {
+    return {...base,traits:['bard','concentrate','focus','spellshape'],actions:'free',targetType:'utility',rangeFt:0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Free spellshape: extend the next one-round composition cantrip with a Performance check. Use the combined composition action on a supported cantrip.'};
+  }
+  if (norm === "loremaster's etude" || norm === 'loremaster’s etude') {
+    return {...base,traits:['bard','composition','focus','fortune','manipulate'],actions:'free',targetType:'singleAlly',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Triggered free action when you or an ally attempts Recall Knowledge; roll twice and keep the higher result.'};
+  }
   if (norm === 'counter performance') {
-    return { ...base, actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
+    return { ...base, traits:['bard','composition','concentrate','focus','fortune','manipulate','mental'],actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
   }
   // These school spells require live weapon selection / sustained aura support.
   // Do not let generic compendium heuristics invent an attack or an effect.

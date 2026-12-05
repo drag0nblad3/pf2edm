@@ -14,6 +14,7 @@ import { lowerFrightened, playerTurnActions, applyRageFatigue } from '../../play
 import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
+import { startHymnTurn } from './bardHymn';
 import { settleDyingRecovery } from './dyingState';
 import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
@@ -160,7 +161,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
     setCombatants((prev) => {
       const mapped = prev.map((c, idx) => {
-        let updated = c;
+        let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
         if(c.firstRoundActive===true&&wrapped)updated={...updated,firstRoundActive:false};
         if(c.firstTurnStarted===false&&(c.id===nextActor.id||c.masterCombatantId===nextActor.id))
           updated={...updated,firstTurnStarted:true};
@@ -197,6 +198,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             flourishUsed:false,
+            compositionUsedThisTurn:false,
             finisherUsed:false,
             devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
             lastStrikeHit:undefined,
@@ -236,7 +238,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      return startTick.combatants.map(c=>{
+      return startHymnTurn(startTick.combatants,[nextActor.id,...nextLinkedIds]).map(c=>{
         c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
