@@ -72,6 +72,7 @@ export interface CharacterBuilderDraft {
   fighterWeaponGroup?: WeaponGroup;
   /** A chosen primary deity domain, bound only during approved Font creation. */
   clericDomain?: {deityId:string;domain:string};
+  clericSanctification?: {deityId:string;choice:NonNullable<CharacterSheet['sanctification']>};
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
