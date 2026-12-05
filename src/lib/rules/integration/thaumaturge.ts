@@ -1,0 +1,63 @@
+import type { Combatant, DegreeOfSuccess, WeaponAttack } from '../../../types/pf2e';
+import { canonicalDamageType } from '../../damagePackets';
+
+export const implementNames = ['amulet','bell','chalice','lantern','mirror','regalia','tome','wand','weapon'] as const;
+export type ImplementKind = typeof implementNames[number];
+export const IMPLEMENT_HAND_ID = 'thaumaturge:implement';
+export function isThaumaturge(actor:Pick<Combatant,'side'|'className'|'level'>):boolean {
+ return actor.side==='pc'&&actor.className?.trim().toLowerCase()==='thaumaturge'&&actor.level>=1;
+}
+/** Only a recorded, unambiguous implement selection counts. Do not infer it
+ * from possession of a mundane item or from an unselected class feature. */
+export function selectedImplement(specials:readonly string[]):ImplementKind|undefined {
+ const matches=new Set<ImplementKind>();
+ for(const raw of specials){
+  const s=raw.trim().toLowerCase();
+  for(const kind of implementNames)if(s===kind||s===kind+' implement'||s===kind+' implement (initiate)'||s==='implement: '+kind||s==='first implement: '+kind||s==='implement ('+kind+')'||s==='first implement ('+kind+')')matches.add(kind);
+ }
+ return matches.size===1?[...matches][0]:undefined;
+}
+export function implementHeld(actor:Combatant):boolean {
+ if(!isThaumaturge(actor)||!actor.thaumaturgeImplement||!actor.heldWeaponHands)return false;
+ if(actor.thaumaturgeImplement==='weapon'){
+  const id=actor.thaumaturgeImplementWeaponId;
+  return !!id&&actor.heldWeaponHands[id]===1&&actor.weapons.some(w=>w.id===id&&!w.traits.some(t=>t.toLowerCase()==='unarmed'));
+ }
+ return actor.heldWeaponHands[IMPLEMENT_HAND_ID]===1;
+}
+/** Implements' Empowerment: no other objects can occupy either hand apart
+ * from the qualifying Strike's single one-handed weapon, implement, esoterica.
+ * Esoterica do not require a separate free hand while holding an implement. */
+export function implementsEmpowerment(actor:Combatant,weapon:WeaponAttack):number {
+ if(!implementHeld(actor)||actor.shieldHeld)return 0;
+ const hands=actor.heldWeaponHands!;
+ const unarmed=weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed');
+ if(!unarmed&&hands[weapon.id]!==1)return 0;
+ const implementId=actor.thaumaturgeImplement==='weapon'?actor.thaumaturgeImplementWeaponId:IMPLEMENT_HAND_ID;
+ if(Object.entries(hands).some(([id,n])=>n>0&&(n!==1||id!==implementId&&id!==weapon.id)))return 0;
+ if(!unarmed&&(weapon.attackHands??(weapon.group==='bow'?2:weapon.handsRequired??1))>1)return 0;
+ return Math.max(0,weapon.damageDice)*2;
+}
+export type VulnerabilitySelection={mode:'personal'|'mortal';type:string;amount:number};
+export const personalAntithesisAmount=(level:number)=>2+Math.floor(level/2);
+export function exploitChoices(level:number,degree:DegreeOfSuccess,weaknesses:readonly {type:string;value:number}[]):VulnerabilitySelection[]{
+ if(degree==='criticalFailure')return [];
+ const personal:VulnerabilitySelection={mode:'personal',type:'personal antithesis',amount:personalAntithesisAmount(level)};
+ if(degree==='failure')return [personal];
+ const highest=Math.max(0,...weaknesses.map(w=>w.value));
+ return [personal,...weaknesses.filter(w=>w.value===highest&&highest>0).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
+}
+/** Stat-block identity, not creature name or a shared trait. */
+export function exploitCreatureKey(actor:Combatant):string|undefined {
+ return actor.monsterSaveRoot?.parentId??actor.sourceEnemyId;
+}
+export function strikeExploit(actor:Combatant|undefined,target:Combatant,isStrike:boolean):VulnerabilitySelection|undefined {
+ if(!actor||!isStrike||!isThaumaturge(actor))return;
+ const selected=actor.exploitedVulnerability;
+ if(!selected||selected.amount<=0)return;
+ if(selected.targetId===target.id)return selected;
+ if(selected.mode!=='mortal'||!selected.creatureKey||selected.creatureKey!==exploitCreatureKey(target))return;
+ // Same stat-block but a variant might lack the selected weakness.
+ const weakness=target.weaknesses?.find(w=>canonicalDamageType(w.type)===canonicalDamageType(selected.type)&&w.value>0);
+ return weakness?{mode:'mortal',type:weakness.type,amount:weakness.value}:undefined;
+}
