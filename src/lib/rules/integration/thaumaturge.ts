@@ -1,5 +1,5 @@
 import type { Combatant, DegreeOfSuccess, WeaponAttack } from '../../../types/pf2e';
-import { canonicalDamageType } from '../../damagePackets';
+const canonicalDamageType=(type:string)=>type.trim().toLowerCase().replace(/^positive$/,'vitality').replace(/^negative$/,'void');
 
 export const implementNames = ['amulet','bell','chalice','lantern','mirror','regalia','tome','wand','weapon'] as const;
 export type ImplementKind = typeof implementNames[number];
@@ -34,7 +34,8 @@ export function implementsEmpowerment(actor:Combatant,weapon:WeaponAttack):numbe
  const unarmed=weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed');
  if(!unarmed&&hands[weapon.id]!==1)return 0;
  const implementId=actor.thaumaturgeImplement==='weapon'?actor.thaumaturgeImplementWeaponId:IMPLEMENT_HAND_ID;
- if(Object.entries(hands).some(([id,n])=>n>0&&(n!==1||id!==implementId&&id!==weapon.id)))return 0;
+ if(Object.entries(hands).some(([id,n])=>n>0&&(n!==1||id!==implementId&&!actor.weapons.some(w=>w.id===id&&!w.traits.some(t=>t.toLowerCase()==='unarmed')))))return 0;
+ if(Object.entries(hands).filter(([id,n])=>n>0&&id!==implementId).length>1)return 0;
  if(!unarmed&&(weapon.attackHands??(weapon.group==='bow'?2:weapon.handsRequired??1))>1)return 0;
  return Math.max(0,weapon.damageDice)*2;
 }
@@ -60,4 +61,14 @@ export function strikeExploit(actor:Combatant|undefined,target:Combatant,isStrik
  // Same stat-block but a variant might lack the selected weakness.
  const weakness=target.weaknesses?.find(w=>canonicalDamageType(w.type)===canonicalDamageType(selected.type)&&w.value>0);
  return weakness?{mode:'mortal',type:weakness.type,amount:weakness.value}:undefined;
+}
+
+/** Nonweapon implement equipment interaction; callers use the shared
+ * equipment transaction for action payment and manipulate reactions. */
+export function equipImplement(actor:Combatant,draw:boolean){
+ if(!isThaumaturge(actor)||!actor.thaumaturgeImplement||actor.thaumaturgeImplement==='weapon'||!actor.heldWeaponHands||draw===implementHeld(actor))return null;
+ const hands={...actor.heldWeaponHands};
+ const free=()=>Math.max(0,2-Number(!!actor.shieldHeld)-Object.values(hands).reduce((n,h)=>n+h,0));
+ if(draw){if(free()<1)return null;hands[IMPLEMENT_HAND_ID]=1;}else delete hands[IMPLEMENT_HAND_ID];
+ return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:free()};
 }
