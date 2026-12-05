@@ -34,7 +34,8 @@ import {clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {mistConstrictRequest,wolfWorryRequest} from '../lib/rules/integration/monsterConstrict';
-import {monsterGrabRequest} from '../lib/rules/integration/monsterGrab';
+import {morayJawsRequest} from '../lib/rules/integration/morayJaws';
+import {monsterGrabRequest,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
 import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
 import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
@@ -2655,7 +2656,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             creatureDistanceFt(activeCombatant,b)
         )[0];
       const escapeDc = grappler
-        ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
+        ? 10 + (grappler.skills.athletics ?? grappler.level + 6) + pharyngealJawsBonus(sourceGrappler,activeCombatant)
         : 15 + activeCombatant.level;
 
       const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
@@ -3532,6 +3533,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           detail: `Moved ${movedDistFt} ft to (${decision.destX}, ${decision.destY}) at ${nz >= 0 ? `+${nz}` : nz} ft.`,
         });
         return;
+      }
+      if(decision.type==='moray-jaws'&&decision.targetId){
+        if(!dispatchBoardTransaction(morayJawsRequest('board:moray-jaws:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='wolf-worry'&&decision.targetId){
         if(!dispatchBoardTransaction(wolfWorryRequest('board:wolf-worry:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
