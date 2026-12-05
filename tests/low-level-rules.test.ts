@@ -178,3 +178,13 @@ assert.deepEqual(bestial.map(w=>[w.damageDie,w.damageType,w.attackBonus]),[[10,'
 assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[]},bestial[0]),false);
 assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[{name:'Raging'}]},bestial[0]),true);
 assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[{name:'Raging'}]},{...bestial[0],bestialRageAttack:undefined,traits:[]}),false);
+
+const windActor={...barbarianActor,conditions:[],rageTempCooldown:3,feats:[classifyImportedFeat('Second Wind','Class',2)]};
+assert.equal(barbarianRules.canSecondWind(windActor),true);
+assert.equal(barbarianRules.canSecondWind({...windActor,rageTempCooldown:0}),false);
+assert.equal(barbarianRules.canSecondWind({...windActor,conditions:[{name:'Fatigued'}]}),false);
+const rageFatigue=barbarianRules.applyRageFatigue([]);
+assert.equal(rageFatigue[0].sourceId,barbarianRules.rageFatigueSource);
+assert.deepEqual(barbarianRules.recoverRageFatigue(rageFatigue,false),[]);
+assert.deepEqual(barbarianRules.recoverRageFatigue(rageFatigue,true),[{name:'Fatigued'}]);
+assert.deepEqual(barbarianRules.recoverRageFatigue([{name:'Fatigued'}],false),[{name:'Fatigued'}]);

@@ -1,4 +1,5 @@
 import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
+import {applyRageFatigue,rageFatigueSource} from '../../playerRules';
 import type { RestrictedSpellAuthority } from './restrictedSpellAuthority';
 import { mergeRestrictedSpellSettlement } from './restrictedSpellSession';
 
@@ -67,9 +68,9 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
         if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
-        conditionsByPc[c.sourceCharacterId] = c.conditions
+        conditionsByPc[c.sourceCharacterId] = (c.rageSecondWind&&c.conditions.some(k=>k.name==='Raging')?applyRageFatigue(c.conditions):c.conditions)
           .filter((cond) => LASTING_CONDITIONS.includes(cond.name))
-          .map((cond) => ({ name: cond.name, value: cond.value }));
+          .map((cond) => ({ name: cond.name, value: cond.value,...(cond.name==='Fatigued'&&cond.sourceId===rageFatigueSource?{sourceId:rageFatigueSource}:{}) }));
         battleMedicineImmunity[c.sourceCharacterId] = [];
         if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
       }

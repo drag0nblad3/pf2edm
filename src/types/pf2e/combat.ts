@@ -375,6 +375,7 @@ export interface Combatant {
   kineticAuraActive?: boolean;
   rageTempHp?: boolean;
   rageTempCooldown?: number;
+  rageSecondWind?:boolean;
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental';
   rageDamageType?: string;
   heavyArmor?: boolean;

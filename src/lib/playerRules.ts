@@ -270,6 +270,16 @@ export function titanMaulerWeapon(actor:Pick<Combatant,'side'|'className'|'playe
  return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&
   /giant instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&weapon.titanMaulerOversized===true;
 }
+export const rageFatigueSource='barbarian:rage-fatigue';
+export function applyRageFatigue(conditions:ConditionInstance[]):ConditionInstance[]{
+ return conditions.some(c=>c.name==='Fatigued')?conditions:[...conditions,{name:'Fatigued',sourceId:rageFatigueSource}];
+}
+export function recoverRageFatigue(conditions:ConditionInstance[],awakeFatigue:boolean):ConditionInstance[]{
+ return conditions.flatMap(c=>c.name==='Fatigued'&&c.sourceId===rageFatigueSource?(awakeFatigue?[{name:'Fatigued' as const}]:[]):[c]);
+}
+export function canSecondWind(actor:ClassFeatActor&Pick<Combatant,'rageTempCooldown'|'conditions'>):boolean{
+ return hasBarbarianFeat(actor,'second wind',2)&&(actor.rageTempCooldown??0)>0&&!actor.conditions.some(c=>c.name==='Raging'||c.name==='Fatigued');
+}
 export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
 export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}
 
