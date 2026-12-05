@@ -3,6 +3,7 @@ import {applyCombatHealing} from './combatHealing';
 import {isLiving} from '../../spellEffects';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {cannotAct,hasCondition} from '../../combatEngine';
+import {canOfferReaction} from '../../playerRules';
 import {rollSpellDisruption} from './spellDisruption';
 import {combatActionRestrictions} from './combatConditionProjection';
 
@@ -75,4 +76,22 @@ export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turn
   return {...c,conditions:c.conditions.map(k=>k.name===name&&k.sourceId===casterId?{...k,durationRounds:2,hexSustainedThisTurn:true}:k)};
  });
  return {state:next,disrupted};
+}
+
+/** The reaction belongs to the witch, not the familiar. Its resistance is
+ * applied to the triggering damage only, via the shared damage resolver. */
+export function phaseFamiliarCandidate(state:readonly Combatant[],targetId:string){
+ const familiar=state.find(c=>c.id===targetId);
+ if(!familiar||familiar.defeated||familiar.companionKind!=='familiar')return;
+ const caster=state.find(c=>c.id===familiar.masterCombatantId);
+ if(!caster||!canOfferReaction(caster)||cannotAct(caster)||caster.hexCastThisTurn||(caster.focusPointsCurrent??0)<1)return;
+ const spell=caster.focusSpells?.find(s=>s.name.toLowerCase()==='phase familiar'&&s.isFocus&&!s.isCantrip&&s.actions==='reaction');
+ if(!spell||combatActionRestrictions(caster,{id:'reaction',traits:spell.traits??['manipulate']}).length)return;
+ return {caster,spell,resistance:5+2*(Math.max(1,Math.ceil(caster.level/2))-1)};
+}
+export function planPhaseFamiliar(state:Combatant[],targetId:string,reactorId:string,natural:number){
+ const candidate=phaseFamiliarCandidate(state,targetId);
+ if(!candidate||candidate.caster.id!==reactorId||!Number.isInteger(natural)||natural<1||natural>20)return null;
+ const disrupted=!rollSpellDisruption(candidate.caster,candidate.spell,()=>natural).success;
+ return {state:state.map(c=>c.id===reactorId?{...c,focusPointsCurrent:(c.focusPointsCurrent??0)-1,reactionAvailable:false,hexCastThisTurn:true}:c),resistance:disrupted?0:candidate.resistance,disrupted};
 }
