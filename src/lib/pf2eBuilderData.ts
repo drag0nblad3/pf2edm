@@ -25,7 +25,7 @@ import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './ru
 import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
-import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
+import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
@@ -53,7 +53,7 @@ import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 export { BUILDER_ANCESTRIES };
 import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
 export { BUILDER_BACKGROUNDS };
-import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
+import { BUILDER_CLASSES, psychicMind, psychicSubconscious, PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../data/characterBuilder/classes';
 export { BUILDER_CLASSES };
 import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 export { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG };
@@ -85,6 +85,8 @@ export interface CharacterBuilderDraft {
   investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
   wizardThesis?: WizardThesis;
   wizardExperimentalFeat?: string;
+  psychicSubconscious?: PsychicSubconscious;
+  psychicSignatures?: Record<number,string>;
   keyAbility: AttributeKey;
   freeBoostsLvl1: AttributeKey[];
   freeBoostsLvl5: AttributeKey[];
@@ -343,6 +345,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   const isWitch = cls.name === 'Witch';
   const initialPatron=isWitch?witchPatron(cls.subclasses[0]):undefined;
   const witchBook=initialPatron?recommendedWitchBook(initialPatron.name,level):undefined;
+  const mind = cls.name === 'Psychic' ? psychicMind(cls.subclasses[0]) : undefined;
 
   return {
     name: '',
@@ -358,6 +361,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     className: cls.name,
     subclassName: cls.subclasses[0],
     ...(cls.name==='Wizard'?{wizardThesis:'Spell Substitution' as const}:{}),
+    ...(mind ? {psychicSubconscious: 'Gathered Lore' as const} : {}),
     keyAbility: key,
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
@@ -376,9 +380,9 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
-    selectedCantrips: witchBook?.selectedCantrips??(spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.slice(0, 5) : []),
-    selectedRank1Spells: witchBook?.selectedRank1Spells??(spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : []),
-    selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.slice(0, 2) : []),
+    selectedCantrips: witchBook?.selectedCantrips??(spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.filter(n => !mind?.psi.some(p => p === n)).slice(0, mind ? 3 : 5) : []),
+    selectedRank1Spells: witchBook?.selectedRank1Spells??(spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.filter(n => !mind?.ranked.some(p => p === n)).slice(0, mind ? Math.min(level, 2) : cls.isBoundedCaster ? 2 : 3) : []),
+    selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.filter(n => !mind?.ranked.some(p => p === n)).slice(0, mind && level === 3 ? 1 : 2) : []),
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
@@ -396,6 +400,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
 export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void,
   onDedications?: (result: DedicationResult)=>void): CharacterSheet {
+  const subconscious = draft.className === 'Psychic' ? psychicSubconscious(draft.psychicSubconscious,draft.keyAbility) : undefined;
+  if(subconscious) draft={...draft,keyAbility:PSYCHIC_SUBCONSCIOUS[subconscious].ability};
   const lvl = Math.max(1, Math.min(20, draft.level));
   const prog = getClassProgressionProfile(draft.className);
   // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
@@ -440,6 +446,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     if (lvl >= 3) addFeat('Signature Spells','Feature',3);
   }
+  if(subconscious){addFeat(subconscious,'Feature',1);addFeat(PSYCHIC_SUBCONSCIOUS[subconscious].action,'Feature',1);}
+  if (lvl >= 3 && cls.name === 'Psychic') addFeat('Signature Spells','Feature',3);
   if (cls.name==='Monk') addFeat('Powerful Fist','Feature',1);
   if (lvl>=3&&cls.name==='Monk') {
     addFeat('Incredible Movement','Feature',3);
@@ -802,12 +810,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       const isSorcerer = cls.name === 'Sorcerer';
       for (let r = 1; r <= maxRank; r++) {
         const fresh = r === maxRank && lvl % 2 === 1;
-        slotsMax[r] = isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
+        slotsMax[r] = cls.name === 'Psychic' ? getStandardSlotsForRankAtLevel(lvl,r,prog) : isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
         slotsUsed[r] = 0;
       }
     }
 
-    const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
+    const mind=cls.name === 'Psychic' ? psychicMind(draft.subclassName) : undefined;
+    const cantripMax=(cls.name === 'Psychic' ? 3 : 5)+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
     const wizard = cls.name==='Wizard';
     const lowWizard = wizard && lvl<=3;
     const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
@@ -816,26 +825,54 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
       : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
       : knownCantripNames ? knownCantripNames.slice(0,cantripMax)
-      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
+      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].filter(n=>!mind?.psi.some(p=>p.toLowerCase()===n.trim().toLowerCase())).slice(0,cantripMax);
+    // Psychic: the mind's granted spell is separate from the ordinary repertoire choices.
+    const pickedRank=(names:string[],rank:number)=>{
+      if(cls.name!=='Psychic')return names;
+      const granted=mind?.ranked[rank-1];
+      return [...new Map(names.map(n=>[n.trim().toLowerCase(),n])).values()]
+        .filter(n=>n.trim().toLowerCase()!==granted?.toLowerCase()).slice(0,slotsMax[rank]??0);
+    };
     const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
     const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
       : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length)
       : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell)
       : patron ? [...new Map([...draft.selectedRank1Spells,...(patronSpell?[patronSpell]:[]),...(basicLesson?[basicLesson.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()]
-      : draft.selectedRank1Spells;
+      : pickedRank(draft.selectedRank1Spells,1);
     const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : lowWizard ? wizardRank2
-      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : draft.selectedRank2Spells;
+      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : pickedRank(draft.selectedRank2Spells,2);
     const spells: SpellEntry[] = [
       ...(knownCantripNames??cantripNames).map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
       ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
       ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
-      ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
-      ...(maxRank >= 4 ? (draft.selectedRank4Spells ?? []).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
-      ...(maxRank >= 5 ? (draft.selectedRank5Spells ?? []).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
+      ...(maxRank >= 3 ? pickedRank(draft.selectedRank3Spells,3).map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
+      ...(maxRank >= 4 ? pickedRank(draft.selectedRank4Spells ?? [],4).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
+      ...(maxRank >= 5 ? pickedRank(draft.selectedRank5Spells ?? [],5).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
     ];
 
+    // Fail closed for psi cantrips rather than cast their ordinary versions.
+    if(mind){
+      for(const n of mind.psi) spells.push({...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
+      for(const [i,n] of mind.ranked.entries()){
+        const rank=i+1;if(rank>maxRank)continue;
+        const granted=resolveSpellEntry(n,rank,tradition,lvl);
+        spells.push(draft.subclassName==='The Oscillating Wave'?{...granted,manualOnly:true}:granted);
+      }
+    }
+    const signatureSpells:string[]=[];
+    if(cls.name==='Psychic'&&lvl>=3){
+      for(let rank=1;rank<=maxRank;rank++){
+        const choices=spells.filter(s=>s.rank===rank&&!s.isCantrip&&!signatureSpells.some(n=>n.toLowerCase()===s.name.toLowerCase()));
+        const requested=draft.psychicSignatures?.[rank];
+        const chosen=requested?choices.find(s=>s.name.toLowerCase()===requested.toLowerCase()):undefined;
+        // Default recommendation is displayed in the picker; stale choices
+        // are replaced only by an actually owned spell of the same learned rank.
+        if(chosen??choices[0])signatureSpells.push((chosen??choices[0]).name);
+      }
+    }
     spellcasters.push({
+      ...(signatureSpells.length?{signatureSpells}:{}),
       name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
       tradition,
       castingType: cls.castingType,
@@ -1027,6 +1064,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(exploration?[exploration.orderName]:[]),
     ...(wizardThesis?[wizardThesis]:[]),
     ...(additionalMuse?[additionalMuse]:[]),
+    ...(subconscious?[subconscious,PSYCHIC_SUBCONSCIOUS[subconscious].action]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
@@ -1076,8 +1114,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
-    focusPointsCurrent: patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
+    focusPointsMax: cls.name === 'Psychic' ? 2 : patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
+    focusPointsCurrent: cls.name === 'Psychic' ? 2 : patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
     focusSpells,
     rituals: [],
     feats,

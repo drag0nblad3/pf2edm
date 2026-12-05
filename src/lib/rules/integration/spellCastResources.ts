@@ -41,12 +41,13 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const oldCaster=casters[option.casterIndex],newCaster=next[option.casterIndex];
    if(!oldCaster||!newCaster||oldCaster===newCaster)return {ok:false,reason:'resource-mismatch'};
    resources.spellcasters=next;
- }else if(option.kind==='focus'){
+ }else if(option.kind==='focus'||option.psiAmp){
    const points=actor.focusPointsCurrent??0;
    if(!Number.isSafeInteger(points)||points<=0)return {ok:false,reason:'resource-mismatch'};
    resources.focusPointsCurrent=points-1;
    // Casting a conflux spell recharges Spellstrike (actions:QDW9H8XLIjuW2fE4).
    if(MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase()))resources.spellstrikeSpent=false;
+   if(actor.className?.toLowerCase()==='psychic'&&!option.psiAmp)resources.daily={...actor.daily,psychicNonClassFocusSpent:true};
  }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
    if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};

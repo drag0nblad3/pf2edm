@@ -18,6 +18,7 @@ import {
   PfsFaction,
   SkillKey,
 } from '../types/pf2e';
+import { PSYCHIC_SUBCONSCIOUS, psychicSubconscious, psychicMind, type PsychicSubconscious } from '../data/characterBuilder/classes';
 import { cantripExpansionBonus } from '../lib/spellcasting';
 import { WIZARD_THESES, EXPERIMENTAL_SPELLSHAPE_FEATS, wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
 import type {WizardThesis} from '../types/pf2e';
@@ -650,8 +651,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
                         attachCompanion: selectedClass.name==='Druid' ? Boolean(druidOrder(selectedClass.name,sub)?.companion) : prev.attachCompanion,
                         companionKind: druidOrder(selectedClass.name,sub)?.companion ?? prev.companionKind,
-                        selectedCantrips: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 0, prev.level, pool.cantrips) : pool.cantrips.slice(0, 5) : prev.selectedCantrips,
-                        selectedRank1Spells: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 1, prev.level, pool.rank1) : selectedClass.name==='Bard'?bardRepertoireChoices(pool.rank1,prev.level,1,bardMuseSpell(sub)):pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
+                        selectedCantrips: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 0, prev.level, pool.cantrips) : pool.cantrips.filter(n=>selectedClass.name!=='Psychic'||!psychicMind(sub)?.psi.some(p=>p===n)).slice(0, selectedClass.name==='Psychic'?3:5) : prev.selectedCantrips,
+                        psychicSignatures:undefined,
+                        selectedRank1Spells: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 1, prev.level, pool.rank1) : selectedClass.name==='Bard'?bardRepertoireChoices(pool.rank1,prev.level,1,bardMuseSpell(sub)):pool.rank1.filter(n=>selectedClass.name!=='Psychic'||psychicMind(sub)?.ranked[0]!==n).slice(0, selectedClass.name==='Psychic'?Math.min(prev.level,2):selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
                         ...(pool && nextBloodline ? { selectedRank2Spells: sorcererFreeChoices(nextBloodline, 2, prev.level, pool.rank2), sorcererSignatureChoices: {} } : {}),
                         ...(selectedClass.name==='Wizard'&&prev.level<=3?recommendedWizardBook(prev.level,sub):{}),
                         bardSignatureChoices: selectedClass.name==='Bard'?{}:prev.bardSignatureChoices,
@@ -679,8 +681,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </select><p className="text-xs text-[#9CA3AF]">Grants its 1st-level muse feat and prerequisites, not its bonus repertoire spell.</p>
                 </div>}
                 <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Class Key Attribute (+1)</label>
-                  <select
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">{selectedClass.name==='Psychic'?'Subconscious Mind (sets key attribute)':'Class Key Attribute (+1)'}</label>
+                  {selectedClass.name==='Psychic'?<select value={psychicSubconscious(draft.psychicSubconscious,draft.keyAbility)} onChange={e=>{const mind=e.target.value as PsychicSubconscious;setDraft(prev=>({...prev,psychicSubconscious:mind,keyAbility:PSYCHIC_SUBCONSCIOUS[mind].ability}));}} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">{Object.entries(PSYCHIC_SUBCONSCIOUS).map(([name,m])=><option key={name} value={name}>{name} ({m.ability.toUpperCase()})</option>)}</select>:<select
                     value={draft.keyAbility}
                     onChange={(e) => setDraft({ ...draft, keyAbility: e.target.value as AttributeKey })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] uppercase"
@@ -688,7 +690,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     {(selectedClass.name==='Rogue'?rogueKeyAbilities(draft.subclassName):selectedClass.keyAbilities).map((ka) => (
                       <option key={ka} value={ka}>{ka.toUpperCase()}</option>
                     ))}
-                  </select>
+                  </select>}
                 </div>
               </div>
 
@@ -1377,21 +1379,27 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
                     const giftRank = row.rank <= 2 ? row.rank as 0 | 1 | 2 : undefined;
                     const gift = bloodline && giftRank !== undefined ? bloodline.gifts[giftRank] : undefined;
+                    const psychic=selectedClass.name==='Psychic';
+                    const mind=psychic?psychicMind(draft.subclassName):undefined;
+                    const grants:string[]=row.rank===0?[...(mind?.psi??[])]:mind?.ranked[row.rank-1]?[mind.ranked[row.rank-1]]:[];
+                    const granted=(name:string)=>grants.some(g=>normalizeRulesName(g)===normalizeRulesName(name));
                     const bard=draft.className==='Bard';
                     const museSpell=bard&&row.rank===1?bardMuseSpell(draft.subclassName):undefined;
                     const bardLimited=bard&&row.rank>0&&row.rank<=2;
                     const selected = bloodline && giftRank !== undefined ? sorcererFreeChoices(bloodline, giftRank, draft.level, draft[row.field] ?? [], bonus)
-                      : bardLimited ? bardRepertoireChoices(draft[row.field]??[],draft.level,row.rank,museSpell) : draft[row.field] ?? [];
+                      : bardLimited ? bardRepertoireChoices(draft[row.field]??[],draft.level,row.rank,museSpell) : (draft[row.field] ?? []).filter(n=>!granted(n));
                     const wizard = selectedClass.name==='Wizard';
                     const lowWizard = wizard&&draft.level<=3;
                     const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
-                    const pickMax = patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                    const pickMax = psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
                       wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
                       lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
                       lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):
                       row.rank===0?row.max+bonus:bardLimited?bardRankChoiceLimit(draft.level,row.rank):row.max;
-                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected])).filter(sp => (!gift || normalizeRulesName(sp) !== normalizeRulesName(gift))&&(!museSpell||normalizeRulesName(sp)!==normalizeRulesName(museSpell)));
+                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected])).filter(sp => (!gift || normalizeRulesName(sp) !== normalizeRulesName(gift))&&(!museSpell||normalizeRulesName(sp)!==normalizeRulesName(museSpell))&&!granted(sp));
                     const pick=(name:string)=>setDraft(prev=>({...prev,[row.field]:toggleInList(bardLimited?bardRepertoireChoices(prev[row.field]??[],prev.level,row.rank,museSpell):selected,name,pickMax)}));
+                    const signatureChoices=psychic&&draft.level>=3&&row.rank>0?(livePreview.spellcasters[0]?.spells??[]).filter(s=>s.rank===row.rank):[];
+                    const currentSignature=signatureChoices.find(s=>livePreview.spellcasters[0]?.signatureSpells?.includes(s.name))?.name??'';
                     return (
                       <div key={row.rank} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
@@ -1417,6 +1425,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             </select>
                           </label>
                         )}
+                        {grants.length>0&&<div className="text-xs text-[#86EFAC]">Mind grants: {grants.join(' · ')}</div>}
+                        {signatureChoices.length>0&&<label className="block text-xs text-[#B4BAC6]">Signature spell <select value={currentSignature} onChange={e=>setDraft(prev=>({...prev,psychicSignatures:{...prev.psychicSignatures,[row.rank]:e.target.value}}))} className="ml-2 bg-[#11141B] border border-white/15 rounded p-1">{signatureChoices.map(s=><option key={s.id} value={s.name}>{s.name}</option>)}</select></label>}
                         <div className="flex flex-wrap gap-1.5">
                           {pool.map((sp) => {
                             const on = selected.includes(sp);
@@ -1455,6 +1465,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             onPick={(sp) => {
                               if (gift && normalizeRulesName(sp.n) === normalizeRulesName(gift)) return;
                               if (museSpell && normalizeRulesName(sp.n) === normalizeRulesName(museSpell)) return;
+                              if (granted(sp.n)) return;
                               pick(sp.n);
                             }}
                             onClose={() => setSpellBrowserRank(null)}

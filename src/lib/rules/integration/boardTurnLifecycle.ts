@@ -5,6 +5,8 @@ import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../typ
 import {expireChaliceTempHp} from './thaumaturgeActions';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
 import {applyLifeBoostAtTurnStart} from './witchHexEffects';
+import {expireRestoreMind} from './psychicActions';
+import {closePsychicWindow,reconcilePsychicUnconscious,startPsychicTurn} from './psychicPsyche';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
@@ -245,17 +247,19 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      return startHymnTurn(startTick.combatants,[nextActor.id,...nextLinkedIds]).map(c=>{
+      return expireRestoreMind(startHymnTurn(startTick.combatants,[nextActor.id,...nextLinkedIds]).map(c=>{
         c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
-        if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
+        if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
+        c=reconcilePsychicUnconscious(c);
+        if(c.id===nextActor.id)c=startPsychicTurn(c);
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         // Inexorable Iron: temporary HP at the start of each turn in Arcane Cascade.
         if(c.id===nextActor.id){const iron=inexorableIronTempHp(c);if(iron>c.tempHp)c={...c,tempHp:iron};}
         const spiritEnded=hasCondition(before??c,'Familiar Restored Spirit')&&!hasCondition(c,'Familiar Restored Spirit');
         return {...c,superstitionHealCooldown:endingUnitIds.has(c.id)?Math.max(0,(c.superstitionHealCooldown??0)-1):c.superstitionHealCooldown,conditions:ended&&c.rageSecondWind?applyRageFatigue(c.conditions):c.conditions,rageSecondWind:ended?false:c.rageSecondWind,tempHp:ended&&c.rageTempHp||spiritEnded&&!c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
-      });
+      }));
     });
     setTurnIndex(nextIdx);
 }

@@ -5,6 +5,9 @@ import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
 import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
+import {temporaryPsychicDefenses} from './psychicDefenses';
+import {expireRestoreMind} from './psychicActions';
+import {reconcilePsychicUnconscious} from './psychicPsyche';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
@@ -70,8 +73,10 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   // Destructive Vengeance increases the already-triggered damage; the extra amount is not a second hit.
   const increase=extra?.reactionDamageIncrease;
   const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
-  const triggeredWeaknesses = result.weaknesses;
-  const triggeredResistances = result.resistances;
+  const psychicDefenses=temporaryPsychicDefenses(target.conditions,target);
+  // Temporary sources are not evidence of an inherent monster statistic.
+  const triggeredWeaknesses = result.weaknesses.filter(w=>!psychicDefenses.weaknesses.some(d=>d.type===w.type&&d.value>=w.value));
+  const triggeredResistances = result.resistances.filter(r=>!psychicDefenses.resistances.some(d=>d.type===r.type&&d.value>=r.value));
   const triggeredImmunities = result.immunities;
 
   const absorbed=absorbTemporaryHP(dmg,target.currentHp,target.tempHp);
@@ -255,5 +260,5 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
    }
  }
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?{...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]}:c);
- return {state:releaseDefeatedMonsterHolds(updatedList),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(reconcilePsychicUnconscious))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
 }

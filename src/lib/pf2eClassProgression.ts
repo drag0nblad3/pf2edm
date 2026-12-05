@@ -291,7 +291,7 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
     },
     isFullCaster: true,
     isBoundedCaster: false,
-    extraSlotsPerRank: isThreeSlotCaster ? 1 : 0,
+    extraSlotsPerRank: lower === 'psychic' ? -1 : isThreeSlotCaster ? 1 : 0,
     skillIncreaseEveryLevel: false,
   };
 }
@@ -462,7 +462,7 @@ export function getReviewedEarlyClericRanks(className:string,level:number,subcla
   };
 }
 export type WeaponProficiencyCategory = 'simple' | 'martial' | 'advanced' | 'unarmed';
-const simpleOnly = new Set(['cleric','druid','monk','sorcerer','summoner','witch','wizard','kineticist']);
+const simpleOnly = new Set(['psychic','cleric','druid','monk','sorcerer','summoner','witch','wizard','kineticist']);
 const martialClasses = new Set(['barbarian','bard','champion','investigator','magus','ranger','rogue','swashbuckler','thaumaturge']);
 export const FIGHTER_WEAPON_GROUPS: readonly WeaponGroup[] = ['sword','axe','hammer','flail','knife','bow','spear','polearm','pick','brawling','club','firearm','sling','crossbow','dart','shield','bomb'];
 export function isFighterWeaponGroup(value: unknown): value is WeaponGroup {
