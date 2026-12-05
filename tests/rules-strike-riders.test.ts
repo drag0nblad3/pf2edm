@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat,WeaponAttack,GridTile} from '../src/types/pf2e';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
-import {collectStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
+import {collectStrikeDamageRiders,settleStrikeDamageRiders,type StrikeDamageRider} from '../src/lib/rules/imports/strikeDamageRiders';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {countAlliesWithMeleeReach} from '../src/lib/rules/integration/meleeReach';
@@ -54,6 +54,32 @@ assert.equal(plan({...sneaky,level:8},agile,false,false).precisionDmg,4);
 assert.equal(plan(sneaky,agile,true,false).precisionDmg,16);
 assert.equal(plan(sneaky,agile,false,true).precisionDmg,12); // ordinary Sneak Attack only
 assert.equal(plan(sneaky,weapon,false,false).precisionDmg,0);
+// A scoped rider's explicit underlying type and critical-inclusion mode
+// survive the native settlement and packet IWR boundary. Synthetic candidates
+// exercise semantics, not permission to activate new imported rules.
+const original=collectStrikeDamageRiders(pack,target,weapon,[pack,target,ally1,ally2],{critical:true,offGuard:false,tileMap:tiles}).riders[0];
+assert.ok(original);
+const mixed:StrikeDamageRider[]=[
+ {...original,id:'base-precision',type:'slashing',category:'precision',criticalOnly:false},
+ {...original,id:'other-precision',type:'fire',category:'precision',criticalOnly:false,doubleOnCritical:false},
+ {...original,id:'crit-only',type:'cold',category:'ordinary',criticalOnly:true},
+ {...original,id:'persistent',type:'acid',category:'persistent',criticalOnly:false,doubleOnCritical:false},
+];
+const normalRiders=settleStrikeDamageRiders(mixed,false,die,weapon.damageType);
+assert.equal(normalRiders.precision,4);
+assert.deepEqual(normalRiders.packets,[{amount:4,type:'fire',precision:4}]);
+assert.deepEqual(normalRiders.persistent.map(x=>[x.type,x.formula]),[['acid','1d4']]);
+const criticalRiders=settleStrikeDamageRiders(mixed,true,die,weapon.damageType);
+assert.equal(criticalRiders.precision,8);
+assert.deepEqual(criticalRiders.packets,[{amount:4,type:'fire',precision:4},{amount:4,type:'cold'}]);
+assert.deepEqual(criticalRiders.persistent.map(x=>[x.type,x.formula]),[['acid','1d4']]);
+const packets=[{type:'slashing',amount:14+criticalRiders.precision,precision:criticalRiders.precision},...criticalRiders.packets];
+assert.equal(resolveDamagePackets({...target,hasPrecisionImmunity:true},packets).total,18);
+assert.equal(resolveDamagePackets({...target,resistances:[{type:'fire',value:3}]},packets).total,27);
+let invalidDraws=0;
+assert.throws(()=>settleStrikeDamageRiders([mixed[0],mixed[0]],true,()=>{invalidDraws++;return 4},weapon.damageType));
+assert.equal(invalidDraws,0);
+assert.throws(()=>settleStrikeDamageRiders([mixed[0]],true,()=>5,weapon.damageType));
 const hit=plan(pack,weapon,false,false,[pack,target,ally1,ally2]);
 assert.equal(hit.baseDmg,11);
 assert.equal(resolveDamagePackets({...target,hasPrecisionImmunity:true},[{amount:hit.baseDmg,type:weapon.damageType,precision:hit.precisionDmg}]).total,7);
