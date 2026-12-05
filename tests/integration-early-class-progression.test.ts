@@ -498,3 +498,14 @@ const tiedWeaknesses=[{type:'fire',value:5},{type:'cold',value:5}];
 assert.equal(exploitChoices(1,'success',tiedWeaknesses).length,2);
 assert.equal(exploitChoices(1,'criticalSuccess',tiedWeaknesses).length,3);
 console.log('Wand and Diverse Lore: native activity, recharge, ordinary casts and one free information choice regressions passed.');
+
+import {canReloadWeapon} from '../src/lib/playerRules';
+const reloadWeapon:WeaponAttack={...wandActor.weapons[0],id:'hand-crossbow',name:'Hand Crossbow',isRanged:true,group:'crossbow',handsRequired:1,attackHands:1,reload:1,loaded:false};
+const ammunitionFeat={id:'ammo-thaum',name:'Ammunition Thaumaturgy',category:'Class' as const,level:1,actions:'passive' as const,summary:'fixture',ruleStatus:'custom' as const};
+const reloader:Combatant={...wandActor,weapons:[reloadWeapon],heldWeaponHands:{[reloadWeapon.id]:1,[IMPLEMENT_HAND_ID]:1},freeHands:0,feats:[ammunitionFeat]};
+assert.equal(canReloadWeapon(reloader,reloadWeapon),true);
+assert.equal(canReloadWeapon({...reloader,feats:[]},reloadWeapon),false);
+assert.equal(canReloadWeapon({...reloader,className:'Fighter'},reloadWeapon),false);
+const magicalSource={magical:true,ghostTouch:false,materials:[]};
+assert.equal(resolveDamagePackets(shadow,[{type:'slashing',amount:20}],{mode:'personal',type:'personal antithesis',amount:3},magicalSource).total,18);
+assert.equal(resolveDamagePackets(shadow,[{type:'slashing',amount:20}],undefined,magicalSource).total,15);
