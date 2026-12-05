@@ -1,4 +1,3 @@
-import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
