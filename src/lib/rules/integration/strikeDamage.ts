@@ -1,3 +1,4 @@
+import { implementsEmpowerment } from './thaumaturge';
 import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -64,6 +65,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
+    const empowerment=implementsEmpowerment(attacker,weapon);
+    baseDmg+=empowerment;
     // Rage: +2 on melee Strikes, halved for agile attacks.
     const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&rageAppliesToWeapon(attacker,weapon)?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
@@ -131,6 +134,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${isCrit?' (doubled on critical hit)':''}`);
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;
