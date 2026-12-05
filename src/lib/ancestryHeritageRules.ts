@@ -1,3 +1,4 @@
+import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import { heritagePassive } from '../data/characterBuilder/ancestryArchive';
 import naturalStrikeArchive from '../data/characterBuilder/ancestryNaturalStrikes.json';
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
@@ -130,6 +131,7 @@ export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,tr
  const observed=new Set((traits??[]).map(t=>t.trim().toLowerCase()));
  if(hasActorHeritage(actor,'Tanuki','Even-Tempered Tanuki')&&observed.has('emotion')&&degree==='failure')return 'criticalFailure';
  if(degree!=='success')return degree;
+ if(actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage&&versatileHeritageAllowed(actor.playerAncestry,actor.playerHeritage)&&versatileHeritage(actor.playerHeritage)?.fearSuccess&&observed.has('fear'))return 'criticalSuccess';
  if((hasActorHeritage(actor,'Vanara','Wajaghand Vanara')||hasActorHeritage(actor,'Tanuki','Even-Tempered Tanuki'))&&observed.has('emotion'))return 'criticalSuccess';
  if(hasActorHeritage(actor,'Ratfolk','Sewer Rat')&&(observed.has('poison')||observed.has('disease')))return 'criticalSuccess';
  if(hasActorHeritage(actor,'Halfling','Gutsy Halfling')&&observed.has('emotion'))return 'criticalSuccess';
