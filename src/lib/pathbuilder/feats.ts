@@ -21,6 +21,7 @@ import {
 } from '../pf2eCompendium';
 import { FREE_ARCHETYPE_SLOT_RE } from './support';
 import { lookupCompendiumFeat } from '../pf2eRulesCompendium';
+import { classFeatureAcquisitionLevel } from '../characterSourceFacts';
 
 /** An explicit acquisition slot wins except that a published archetype feat
  * remains an archetype feat even when taken with a class feat slot. */
@@ -99,20 +100,20 @@ export function importFeats(context: { build: Record<string, unknown>; level: nu
   }
 
   const rawSpecials: string[] = Array.isArray(build.specials) ? build.specials.map(String) : [];
+  const className=String(build.class??'');
   const specials = isSlicedDown
-    ? rawSpecials.filter((sp) => {
-        const s = sp.toLowerCase();
-        if (level < 15 && s.includes('greater weapon specialization')) return false;
-        if (level < 7 && s.includes('weapon specialization')) return false;
-        if (level < 13 && (s.includes('mastery') || s.includes('legendary'))) return false;
-        if (level < 5 && s.includes('weapon expertise')) return false;
-        return true;
+    ? rawSpecials.filter(sp=>{
+        const acquired=classFeatureAcquisitionLevel(className,sp);
+        // Unknown or ambiguous special labels remain available for review.
+        // Do not remove legitimate subclass/ancestry choices based on wording.
+        if(acquired===undefined)return true;
+        return acquired<=level;
       })
     : rawSpecials;
 
   for (const sp of specials) {
     if (!featNameStrings.some((fn) => fn.toLowerCase() === sp.toLowerCase())) {
-      const classified = classifyImportedFeat(sp, 'Feature', 1);
+      const classified = classifyImportedFeat(sp, 'Feature', classFeatureAcquisitionLevel(className,sp)??1);
       if (classified.combatActionKey) {
         importedFeats.push(classified);
       }
