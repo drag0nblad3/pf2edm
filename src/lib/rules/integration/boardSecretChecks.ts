@@ -6,6 +6,7 @@ import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {resolveSeekPerception} from '../combat/statistics';
 import {recordMastermindIdentification,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
+import {grantMonsterHunterRewards} from './monsterHunter';
 import { playSfx } from '../../sfx';
 
 interface BoardSecretContext {
@@ -29,7 +30,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
-    skillOption: RecallSkillOption
+    skillOption: RecallSkillOption,
+    toldIds:readonly string[]=[]
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || cannotAct(activeCombatant)||pendingHeroReroll) {
       setRecallModalTargetId(null);
@@ -58,15 +60,13 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     );
 
     setCombatants((prev) =>
-      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(c,target.id,res.settledDegree):c)
+      grantMonsterHunterRewards(updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(c,target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
 
-    // Sharing and once-per-day reward consumption are not yet automated.
-    // A critical identification can expose the feat reward without revealing
-    // the secret die or failures; the GM still decides who heard it.
-    const reward=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)
-      ? " Monster Hunter: if not already granted today for this creature, grant the hunter and told allies +1 circumstance to their next attack roll against it."
-        +(hasRangerMonsterWarden(activeCombatant)?" Monster Warden also grants +2 circumstance to the next AC or save against it, whichever occurs first.":""):'';
+    const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!activeCombatant.monsterHunterGrantedIds?.includes(target.id);
+    const recipients=combatants.filter(c=>!c.defeated&&c.side===activeCombatant.side&&(c.id===activeCombatant.id||toldIds.includes(c.id)));
+    const reward=eligible?' Monster Hunter: '+recipients.map(c=>c.name).join(', ')+' gain +1 to their next attack roll against this prey.'+
+       (hasRangerMonsterWarden(activeCombatant)?' Monster Warden: +2 to their next AC or save against it.':''):'';
     showResultBanner({
       actorName: activeCombatant.name,
       actionName: `Recall Knowledge (${currentSkill.label}${free?' · Hunt Prey':''})`,

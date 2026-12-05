@@ -16,6 +16,7 @@ import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionU
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
 import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare } from '../lib/playerRules';
+import {monsterHunterCandidates,consumeMonsterHunterReward} from '../lib/rules/integration/monsterHunter';
 import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
 import { suddenChargeRequest } from '../lib/rules/integration/basicCombatActions';
@@ -1241,12 +1242,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (c.id === attacker.id) {
           return {
             ...c,
-            conditions: removeCondition(c.conditions, 'Taking Cover'),
+            conditions: consumeMonsterHunterReward(removeCondition(c.conditions, 'Taking Cover'),'Monster Hunter',target.id),
             targetsAttackedThisTurn: Array.from(new Set([...(c.targetsAttackedThisTurn ?? []), target.id])),
           };
         }
-        if (c.id === target.id && !weapon.isRanged) {
-          return { ...c, conditions: c.conditions.filter((k) => !(k.consumeOnAttack && k.vsId === attacker.id)) };
+        if (c.id === target.id) {
+          return { ...c, conditions: consumeMonsterHunterReward(weapon.isRanged?c.conditions:c.conditions.filter((k) => !(k.consumeOnAttack && k.vsId === attacker.id)),'Monster Warden',attacker.id) };
         }
         return c;
       })
@@ -2322,7 +2323,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const spellTarget = primaryTarget;
       const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true });
       const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,attribute:sc?.ability,ignoreCircumstancePenalties:sure,guidance:true});
-      setCombatants(prev=>prev.map(c=>c.id===spellCaster.id?{...c,conditions:consumeGuidance(removeCondition(c.conditions,'Sure Strike'))}:c));
+      setCombatants(prev=>prev.map(c=>c.id===spellCaster.id?{...c,conditions:consumeMonsterHunterReward(consumeGuidance(removeCondition(c.conditions,'Sure Strike')),'Monster Hunter',spellTarget.id)}:c.id===spellTarget.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',spellCaster.id)}:c));
       // Hero Point reroll on a missed spell attack (not with Sure Strike, which is already a fortune effect).
       const finishSpellAttack = (nat: number) => {
       const activeCombatant = spellCaster;
@@ -3693,6 +3694,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:caster.id,casterLevel:caster.level,targetId:pc.id});
                   packets=saveOutcome.packets;
                 }
+                setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',caster.id)}:c.id===caster.id&&spell.isSpellAttack?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Hunter',pc.id)}:c));
                 const damage=packets.reduce((sum,p)=>sum+p.amount,0);
                 const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
                 const isSpellCrit = spell.isSpellAttack ? deg === 'criticalSuccess' : deg === 'criticalFailure';
@@ -3786,9 +3788,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             for (const pc of victims) {
               const saveKey=ab.saveType??'reflex';
               const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
-              const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
+              const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)]);
               aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
               const deg=saveOf(n).degree;
+              setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id)}:c));
               spawnSaveOverlay(pc,deg,saveKey);
               if(ab.frequency&&ab.conditionApplied&&(deg==='failure'||deg==='criticalFailure'))conditionVictimIds.push(pc.id);
               const base = sharedAbilityDamage;
@@ -3874,10 +3877,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const pc = combatants.find((c) => c.id === decision.targetId);
             const applied = ab.conditionApplied;
             if (pc) {
-              const debuffSaveOf=(n:number)=>resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits);
+              const debuffSaveOf=(n:number)=>resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits,monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id));
               const firstNat=rollD20();
               runChecksWithHeroPoints([{pc,label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
               const {total:saveMod,degree:deg}=debuffSaveOf(nat);
+              setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id)}:c));
               const failed = deg === 'failure' || deg === 'criticalFailure';
               spawnSaveOverlay(pc, deg, ab.saveType ?? 'will');
               spawnVfx(
@@ -5948,6 +5952,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             actor={activeCombatant}
             target={rkTarget}
             freeCheck={recallSelection?.hunterId===activeCombatant.id}
+            tellableAllies={activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&c.side===activeCombatant.side&&!c.defeated):[]}
             onCancel={() => setRecallModalTargetId(null)}
             onConfirm={handleConfirmRecallKnowledge}
           />

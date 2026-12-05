@@ -1,4 +1,5 @@
 import {combatLightsForState} from './wispAbilities';
+import {consumeMonsterHunterReward} from './monsterHunter';
 import type {Combatant,SpellEntry,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
@@ -101,7 +102,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      }
      if(change.type==='spell.save-outcome'){
        const tape=[...(change.data.recoveryDice as readonly number[])];
-       const result=settle(state,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
+       const result=settle(state.map(c=>c.id===change.entityId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',selection.actorId)}:c),spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
          const n=tape.shift();
          if(n===undefined||n<1||n>sides||!Number.isInteger(n))throw Error('Invalid recovery die');
          return n;

@@ -12,6 +12,7 @@ import {reviewedBosunPike} from './bosunPike';
 import {getPf2eDistanceFt3D,creatureDistanceFt,withinCreatureReach,footprintsOverlap} from '../combat/gridGeometry';
 import {occupiedSquareKeys} from '../combat/areaGeometry';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {consumeMonsterHunterReward} from './monsterHunter';
 import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from './weaponHistory';
 import { hasActionGrant } from '../imports/actionGrants';
 import { scopedModifierValue } from '../imports/scopedModifiers';
@@ -147,10 +148,10 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
  }
  if(change.type==='strike.check'){
    let next=state.map(c=>{
-     if(c.id===change.entityId)return {...c,conditions:removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),
+     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
-     if(c.id===d.targetId&&d.ranged!==true)return {...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId))};
+     if(c.id===d.targetId)return {...c,conditions:consumeMonsterHunterReward(d.ranged!==true?c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId)):c.conditions,'Monster Warden',change.entityId)};
      return c;
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);

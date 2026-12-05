@@ -1,4 +1,5 @@
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
+import {monsterHunterCandidates} from '../integration/monsterHunter';
 import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst, rangerPreyActive } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
@@ -254,6 +255,7 @@ export function getEffectiveAC(
   const candidates:NumericModifier[]=[
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac'),
+    ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
@@ -323,6 +325,7 @@ export function getEffectiveAttackBonus(
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),
+    ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
     ...(opts?.extraModifiers??[]),
   ];
   if(target&&opts?.weaponHistoryTurnId){

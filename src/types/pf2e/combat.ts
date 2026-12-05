@@ -77,6 +77,8 @@ export type ConditionName =
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
+  | 'Monster Hunter'
+  | 'Monster Warden'
   | 'Gravity Weapon'
   | 'Magic Hide'
   | 'Reinforced'
@@ -364,6 +366,8 @@ export interface Combatant {
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   huntedPreyId?: string;
+  /** Individual creature IDs already assessed for Monster Hunter in this encounter. */
+  monsterHunterGrantedIds?: string[];
   devisedRoll?: number | null;
   devisedTargetId?: string;
   devisedThisTurn?: boolean;

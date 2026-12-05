@@ -1,5 +1,6 @@
 import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {resolveRolledEffectSave} from '../../combatEngine';
+import {monsterHunterCandidates} from './monsterHunter';
 import {guidanceBonus} from '../../playerRules';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import {combatConditionCandidates,combatStatusCandidates} from './combatConditionModifiers';
@@ -25,8 +26,8 @@ export function applySpellIncapacitation(spell:SpellRankSource,casterLevel:numbe
 /** Actual spell save: effect traits, typed candidates and inherited degree
  * effects first, then the existing explicit Incapacitation ordering policy.
  * Preserve the raw roll degree for hidden enemy statistic deduction. */
-export function resolveSpellSave(caster:Pick<Combatant,'level'>,target:Combatant,spell:SpellRankSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,extra);
+export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,target:Combatant,spell:SpellRankSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,...monsterHunterCandidates(target,'Monster Warden',caster.id)]);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted};
 }
@@ -61,8 +62,8 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
  const result=stackModifiers(modifiers);
  return {base,total:base+result.total,mapPenalty,trace:result.trace};
 }
-export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
- const result=resolveSpellAttackModifier(caster,base,context);
+export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
+ const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...(context.extra??[]),...monsterHunterCandidates(caster,'Monster Hunter',target.id)]});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateCheckDegree(natural,rollTotal,ac);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'attack',rawDegree);
