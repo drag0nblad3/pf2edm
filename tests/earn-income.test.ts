@@ -43,3 +43,14 @@ assert.equal(vaultResaleGp({ gpValue: 3 }), 1.5);
 assert.equal(vaultResaleGp({ gpValue: 0.03 }), 0.01);
 console.log('Half-price resale passed');
 Math.random = realRandom;
+
+import {resolveEarnIncomeTask} from '../src/lib/rules/exploration/earnIncome';
+const job={taskLevel:5,proficiency:4 as const,modifier:8,dc:20,requestedDays:8,availableDays:3};
+let dieCalls=0;
+const success=resolveEarnIncomeTask(job,()=>{dieCalls++;return 12;});
+assert.equal(success.daysSpent,3);assert.equal(success.totalGp,3);assert.equal(dieCalls,1);
+const fired=resolveEarnIncomeTask(job,()=>1);
+assert.equal(fired.degree,'criticalFailure');assert.equal(fired.daysSpent,1);assert.equal(fired.jobEnded,true);assert.equal(fired.totalGp,0);
+assert.equal(resolveEarnIncomeTask({...job,fixedTotal:20},()=>{throw Error('Unexpected roll');}).totalGp,3);
+assert.equal(resolveEarnIncomeTask({...job,proficiency:0},()=>{throw Error('Untrained roll');}).daysSpent,0);
+assert.throws(()=>resolveEarnIncomeTask({...job,requestedDays:0},()=>20));

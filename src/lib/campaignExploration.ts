@@ -27,13 +27,13 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       if (lore.profRank > 0 && hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
     }
   }
-  return checks.sort((a,b) => (b.modifier-b.dc)-(a.modifier-a.dc))[0];
+  return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];
 }
 /** Fixed-result choices include eligible alternate Lore. Secret checks
  * select a candidate without consulting hidden DCs, preventing the choice
  * label from leaking which actor would succeed. */
 export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:CharacterSheet[],selectedPcId:string){
- if(hotspot.utilitySpell||hotspot.squeeze)return undefined;
+ if(hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy)return undefined; // special permission path requires explicit reviewed fixed-check support
  const checks:Array<ExplorationCheck&{fixedTotal:number}>=[];
  for(const actor of party){
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0)continue;
