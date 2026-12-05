@@ -16,9 +16,21 @@ import {
 } from 'lucide-react';
 import { DegreeOfSuccess } from '../types/pf2e';
 import { PersistentDamageBadge, StatBadgeItem, modTypeLetter } from '../lib/conditionBadges';
+import {
+  AttackVfxCell,
+  AttackVfxTier,
+  DefenseOverlayItem,
+  VfxDamageType,
+  normalizeDamageType,
+  resolveAttackVfxTier,
+  saveDegreeOverlayMeta,
+} from '../lib/rules/combat/attackVfx';
 import { useInspect } from './InspectOverlay';
 
 export type CombatVfxKind =
+  | 'damage_icons'
+  | 'save_badge'
+  | 'defense_badge'
   | 'slash'
   | 'crit_slash'
   | 'miss_slash'
@@ -46,6 +58,14 @@ export interface CombatVfxEvent {
   secondaryColor?: string;
   radiusFt?: number;
   label?: string;
+  damageType?: string;
+  affectedCells?: AttackVfxCell[];
+  animationMode?: 'fade' | 'shrink';
+  isCrit?: boolean;
+  diceCount?: number;
+  saveDegree?: DegreeOfSuccess;
+  saveType?: 'fortitude' | 'reflex' | 'will';
+  defenseItems?: DefenseOverlayItem[];
 }
 
 export interface CombatResultBanner {
@@ -59,18 +79,226 @@ export interface CombatResultBanner {
   degree?: DegreeOfSuccess;
 }
 
+const DAMAGE_TYPE_PALETTE: Record<VfxDamageType, { primary: string; secondary: string }> = {
+  slashing: { primary: '#F5C563', secondary: '#FEF3C7' },
+  piercing: { primary: '#CBD5E1', secondary: '#F8FAFC' },
+  bludgeoning: { primary: '#E59A3E', secondary: '#FEF3C7' },
+  fire: { primary: '#FB923C', secondary: '#FEF08A' },
+  cold: { primary: '#38BDF8', secondary: '#E0F2FE' },
+  electricity: { primary: '#60A5FA', secondary: '#FEF08A' },
+  acid: { primary: '#84CC16', secondary: '#ECFCCB' },
+  poison: { primary: '#22C55E', secondary: '#BBF7D0' },
+  sonic: { primary: '#2DD4BF', secondary: '#CCFBF1' },
+  force: { primary: '#A78BFA', secondary: '#EDE9FE' },
+  mental: { primary: '#E879F9', secondary: '#FAE8FF' },
+  vitality: { primary: '#FACC15', secondary: '#FEF9C3' },
+  void: { primary: '#A855F7', secondary: '#F3E8FF' },
+  spirit: { primary: '#F5C563', secondary: '#FFFBEB' },
+  bleed: { primary: '#EF4444', secondary: '#FCA5A5' },
+};
+
 export function vfxColorForDamageType(damageType?: string): { primary: string; secondary: string } {
-  const dt = (damageType ?? '').toLowerCase();
-  if (dt.includes('fire')) return { primary: '#FB923C', secondary: '#FDE047' };
-  if (dt.includes('cold') || dt.includes('ice')) return { primary: '#38BDF8', secondary: '#E0F2FE' };
-  if (dt.includes('electr') || dt.includes('lightning')) return { primary: '#60A5FA', secondary: '#FEF08A' };
-  if (dt.includes('acid') || dt.includes('poison')) return { primary: '#84CC16', secondary: '#DCFCE7' };
-  if (dt.includes('force') || dt.includes('arcane')) return { primary: '#A78BFA', secondary: '#EDE9FE' };
-  if (dt.includes('spirit') || dt.includes('vitality') || dt.includes('radiant')) return { primary: '#F5C563', secondary: '#FEF9C3' };
-  if (dt.includes('mental') || dt.includes('void')) return { primary: '#C084FC', secondary: '#F3E8FF' };
-  if (dt.includes('bleed')) return { primary: '#F87171', secondary: '#FCA5A5' };
-  return { primary: '#F5C563', secondary: '#FFFFFF' };
+  return DAMAGE_TYPE_PALETTE[normalizeDamageType(damageType)];
 }
+
+const DamageTypeSvgGlyph: React.FC<{
+  type: VfxDamageType;
+  primary: string;
+  secondary: string;
+}> = ({ type, primary, secondary }) => {
+  switch (type) {
+    case 'slashing':
+      return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M -7 7 C -3 1, 2 -4, 8 -8 C 5 -2, 0 3, -5 8 Z"
+            fill={secondary}
+            stroke={primary}
+            strokeWidth={1.35}
+          />
+          <path d="M -8 2 Q -1 -3 5 -8" fill="none" stroke={primary} strokeWidth={1.5} opacity={0.9} />
+          <path d="M -2 8 Q 3 3 8 -2" fill="none" stroke={primary} strokeWidth={1.35} opacity={0.85} />
+        </g>
+      );
+    case 'piercing':
+      return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <line x1={-7.5} y1={7.5} x2={3.5} y2={-3.5} stroke={primary} strokeWidth={2.2} />
+          <polygon points="8.5,-8.5 1,-5.5 5.5,-1" fill={secondary} stroke={primary} strokeWidth={1.1} />
+          <path d="M -8 4.5 L -4.5 4.5 L -4.5 8" fill="none" stroke={secondary} strokeWidth={1.4} />
+        </g>
+      );
+    case 'bludgeoning':
+      return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <polygon
+            points="0,-9 2.4,-3.2 8.5,-4.5 4.2,0.5 8.2,6.2 1.8,4 -1.5,9 -3.2,3 -8.8,3.8 -4.2,-1.2 -7.8,-6.5 -2,-3.6"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1.15}
+          />
+          <circle cx={0} cy={0} r={2.3} fill={secondary} />
+        </g>
+      );
+    case 'fire':
+      return (
+        <g strokeLinejoin="round">
+          <path
+            d="M 0 -9.5 C 4 -5.2, 7.5 -1.6, 6.8 3.2 C 6.2 7, 3.2 9.2, 0 9.2 C -3.4 9.2, -6.5 6.8, -6.8 2.8 C -7.1 -0.6, -4.6 -3.2, -3.4 -4.8 C -3.4 -2.8, -2.2 -1.8, -1.6 -2.6 C -2.4 -5.4, -1.4 -7.8, 0 -9.5 Z"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1.1}
+          />
+          <path
+            d="M 0 -2.4 C 2.3 0.2, 3.3 2.3, 2.7 4.7 C 2.2 6.5, 1.1 7.4, 0 7.4 C -1.3 7.4, -2.6 6.2, -2.7 4.4 C -2.8 2.2, -1.6 0.2, 0 -2.4 Z"
+            fill={secondary}
+          />
+        </g>
+      );
+    case 'cold':
+      return (
+        <g stroke={secondary} strokeWidth={1.6} strokeLinecap="round">
+          <line x1={0} y1={-8.5} x2={0} y2={8.5} stroke={primary} strokeWidth={2} />
+          <line x1={-7.4} y1={-4.3} x2={7.4} y2={4.3} stroke={primary} strokeWidth={2} />
+          <line x1={-7.4} y1={4.3} x2={7.4} y2={-4.3} stroke={primary} strokeWidth={2} />
+          <path d="M -2.2 -6.2 L 0 -4.2 L 2.2 -6.2 M -2.2 6.2 L 0 4.2 L 2.2 6.2" fill="none" />
+          <path d="M -6.2 -1.5 L -3.8 -2.2 L -4.4 -4.6 M 6.2 1.5 L 3.8 2.2 L 4.4 4.6" fill="none" />
+          <path d="M 4.4 -4.6 L 3.8 -2.2 L 6.2 -1.5 M -4.4 4.6 L -3.8 2.2 L -6.2 1.5" fill="none" />
+          <circle cx={0} cy={0} r={2} fill={secondary} stroke="none" />
+        </g>
+      );
+    case 'electricity':
+      return (
+        <polygon
+          points="1.8,-9.5 -6.5,0.8 -0.6,0.8 -2.8,9.5 6.8,-1.2 0.8,-1.2"
+          fill={secondary}
+          stroke={primary}
+          strokeWidth={1.35}
+          strokeLinejoin="round"
+        />
+      );
+    case 'acid':
+      return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M 0 -9 C 3.8 -3.6, 6.6 0.4, 6.6 3.5 C 6.6 7, 3.7 9.2, 0 9.2 C -3.7 9.2, -6.6 7, -6.6 3.5 C -6.6 0.4, -3.8 -3.6, 0 -9 Z"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1.2}
+          />
+          <circle cx={-2.2} cy={3.4} r={1.6} fill={secondary} />
+          <circle cx={2.3} cy={5.1} r={1.1} fill={secondary} />
+          <circle cx={1.4} cy={1.4} r={0.9} fill={secondary} />
+        </g>
+      );
+    case 'poison':
+      return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M 0 -8.5 C 4.8 -8.5, 7.6 -5, 7.6 -1 C 7.6 1.8, 6.1 4, 4.4 5 L 4.4 8 L -4.4 8 L -4.4 5 C -6.1 4, -7.6 1.8, -7.6 -1 C -7.6 -5, -4.8 -8.5, 0 -8.5 Z"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1.15}
+          />
+          <circle cx={-2.8} cy={-1} r={1.7} fill="#0B0F19" />
+          <circle cx={2.8} cy={-1} r={1.7} fill="#0B0F19" />
+          <line x1={-1.6} y1={5.2} x2={-1.6} y2={7.5} stroke="#0B0F19" strokeWidth={1.2} />
+          <line x1={1.6} y1={5.2} x2={1.6} y2={7.5} stroke="#0B0F19" strokeWidth={1.2} />
+        </g>
+      );
+    case 'sonic':
+      return (
+        <g fill="none" strokeLinecap="round">
+          <circle cx={-6.5} cy={0} r={2.2} fill={secondary} stroke={primary} strokeWidth={1.1} />
+          <path d="M -2.2 -3.6 A 4.8 4.8 0 0 1 -2.2 3.6" stroke={secondary} strokeWidth={1.9} />
+          <path d="M 1.4 -6.1 A 8.4 8.4 0 0 1 1.4 6.1" stroke={primary} strokeWidth={2} />
+          <path d="M 5.1 -8.4 A 11.8 11.8 0 0 1 5.1 8.4" stroke={secondary} strokeWidth={1.7} />
+        </g>
+      );
+    case 'force':
+      return (
+        <g strokeLinejoin="round">
+          <polygon
+            points="0,-9.5 2.7,-2.7 9.5,0 2.7,2.7 0,9.5 -2.7,2.7 -9.5,0 -2.7,-2.7"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1.25}
+          />
+          <polygon points="0,-4.2 1.5,-1.5 4.2,0 1.5,1.5 0,4.2 -1.5,1.5 -4.2,0 -1.5,-1.5" fill={secondary} />
+        </g>
+      );
+    case 'mental':
+      return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M -9 0 Q 0 -7.2 9 0 Q 0 7.2 -9 0 Z"
+            fill={primary}
+            fillOpacity={0.35}
+            stroke={secondary}
+            strokeWidth={1.7}
+          />
+          <circle cx={0} cy={0} r={3.1} fill={primary} stroke={secondary} strokeWidth={1.2} />
+          <circle cx={0} cy={0} r={1.2} fill="#0B0F19" />
+          <path d="M -5.5 -6.8 Q 0 -9.5 5.5 -6.8" fill="none" stroke={primary} strokeWidth={1.5} />
+        </g>
+      );
+    case 'vitality':
+      return (
+        <g strokeLinecap="round">
+          <circle cx={0} cy={0} r={4} fill={secondary} stroke={primary} strokeWidth={1.4} />
+          <line x1={0} y1={-9.2} x2={0} y2={-5.8} stroke={secondary} strokeWidth={1.9} />
+          <line x1={0} y1={5.8} x2={0} y2={9.2} stroke={secondary} strokeWidth={1.9} />
+          <line x1={-9.2} y1={0} x2={-5.8} y2={0} stroke={secondary} strokeWidth={1.9} />
+          <line x1={5.8} y1={0} x2={9.2} y2={0} stroke={secondary} strokeWidth={1.9} />
+          <line x1={-6.4} y1={-6.4} x2={-4.3} y2={-4.3} stroke={primary} strokeWidth={1.6} />
+          <line x1={6.4} y1={6.4} x2={4.3} y2={4.3} stroke={primary} strokeWidth={1.6} />
+          <line x1={6.4} y1={-6.4} x2={4.3} y2={-4.3} stroke={primary} strokeWidth={1.6} />
+          <line x1={-6.4} y1={6.4} x2={-4.3} y2={4.3} stroke={primary} strokeWidth={1.6} />
+        </g>
+      );
+    case 'void':
+      return (
+        <g strokeLinejoin="round">
+          <path
+            d="M 4.5 -7.8 A 8.4 8.4 0 1 0 4.5 7.8 A 6.2 6.2 0 1 1 4.5 -7.8 Z"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1.25}
+          />
+          <circle cx={3.6} cy={0} r={1.8} fill={secondary} />
+        </g>
+      );
+    case 'spirit':
+      return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <ellipse cx={0} cy={-5.6} rx={5.6} ry={2.1} fill="none" stroke={secondary} strokeWidth={1.6} />
+          <polygon
+            points="0,-2.6 2.2,1.2 7.2,2.2 2.2,4.2 0,9.2 -2.2,4.2 -7.2,2.2 -2.2,1.2"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1.15}
+          />
+        </g>
+      );
+    case 'bleed':
+      return (
+        <g strokeLinejoin="round">
+          <path
+            d="M -2.2 -8.8 C 1.2 -3.6, 3.4 0.2, 3.4 3.2 C 3.4 6.5, 0.9 8.8, -2.2 8.8 C -5.3 8.8, -7.8 6.5, -7.8 3.2 C -7.8 0.2, -5.6 -3.6, -2.2 -8.8 Z"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1.15}
+          />
+          <path
+            d="M 5.4 -2.4 C 7.2 0.4, 8.4 2.4, 8.4 4.1 C 8.4 5.9, 7.1 7.2, 5.4 7.2 C 3.7 7.2, 2.4 5.9, 2.4 4.1 C 2.4 2.4, 3.6 0.4, 5.4 -2.4 Z"
+            fill={primary}
+            stroke={secondary}
+            strokeWidth={1}
+          />
+        </g>
+      );
+  }
+};
 
 interface CombatVfxLayerProps {
   effects: CombatVfxEvent[];
@@ -78,6 +306,18 @@ interface CombatVfxLayerProps {
   gridWidth: number;
   gridHeight: number;
 }
+
+const DAMAGE_ICON_KINDS = new Set<CombatVfxKind>([
+  'damage_icons',
+  'slash',
+  'crit_slash',
+  'arrow',
+  'spell_bolt',
+  'spell_burst',
+  'spell_cone',
+  'spell_line',
+  'persistent_tick',
+]);
 
 export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
   effects,
@@ -106,7 +346,13 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
         </filter>
       </defs>
 
-      {effects.map((fx) => {
+      {[...effects]
+        .sort((a, b) => {
+          const aOverlay = a.kind === 'save_badge' || a.kind === 'defense_badge' ? 1 : 0;
+          const bOverlay = b.kind === 'save_badge' || b.kind === 'defense_badge' ? 1 : 0;
+          return aOverlay - bOverlay;
+        })
+        .map((fx) => {
         const x1 = (fx.fromX + 0.5) * tilePx;
         const y1 = (fx.fromY + 0.5) * tilePx;
         const x2 = (fx.toX + 0.5) * tilePx;
@@ -114,6 +360,335 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
         const angleDeg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
         const distPx = Math.hypot(x2 - x1, y2 - y1);
         const rBase = Math.max(tilePx * 0.55, 16);
+
+        if (fx.kind === 'save_badge' && fx.saveDegree) {
+          const meta = saveDegreeOverlayMeta(fx.saveDegree);
+          const savePrefix =
+            fx.saveType === 'fortitude'
+              ? 'FORT '
+              : fx.saveType === 'reflex'
+              ? 'REF '
+              : fx.saveType === 'will'
+              ? 'WILL '
+              : '';
+          const textLabel = `${savePrefix}${meta.shortLabel}`;
+          const badgeScale = Math.max(0.78, Math.min(1.38, tilePx / 46));
+          const pillW = Math.max(54, textLabel.length * 5.6 + 18);
+          const pillH = 16;
+          const anchorY = y2 - tilePx * 0.44;
+          const delayMs = fx.affectedCells?.[0]?.delayMs ?? 0;
+          const delayStyle =
+            delayMs > 0 ? ({ animationDelay: `${delayMs}ms` } as React.CSSProperties) : undefined;
+          return (
+            <g key={fx.id} transform={`translate(${x2}, ${anchorY})`}>
+              <g className="vfx-overlay-pop" style={delayStyle}>
+                <g transform={`scale(${badgeScale})`}>
+                  <rect
+                    x={-pillW / 2}
+                    y={-pillH / 2}
+                    width={pillW}
+                    height={pillH}
+                    rx={4}
+                    fill={meta.bg}
+                    stroke={meta.color}
+                    strokeWidth={1.5}
+                  />
+                  {/* Save degree glyph on left edge */}
+                  <g transform={`translate(${-pillW / 2 + 8}, 0)`}>
+                    {fx.saveDegree === 'criticalSuccess' && (
+                      <path
+                        d="M -3.5 0.3 L -1.2 2.7 L 3.8 -2.6 M -1.2 0.3 L 1.1 2.7 L 5.6 -2.2"
+                        fill="none"
+                        stroke={meta.color}
+                        strokeWidth={1.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
+                    {fx.saveDegree === 'success' && (
+                      <path
+                        d="M -3 0.2 L -0.7 2.6 L 3.5 -2.5"
+                        fill="none"
+                        stroke={meta.color}
+                        strokeWidth={1.65}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
+                    {fx.saveDegree === 'failure' && (
+                      <path
+                        d="M -2.6 -2.6 L 2.6 2.6 M 2.6 -2.6 L -2.6 2.6"
+                        fill="none"
+                        stroke={meta.color}
+                        strokeWidth={1.65}
+                        strokeLinecap="round"
+                      />
+                    )}
+                    {fx.saveDegree === 'criticalFailure' && (
+                      <g fill={meta.color}>
+                        <rect x={-2.3} y={-4.2} width={1.6} height={5.2} rx={0.7} />
+                        <circle cx={-1.5} cy={3} r={1} />
+                        <rect x={0.9} y={-4.2} width={1.6} height={5.2} rx={0.7} />
+                        <circle cx={1.7} cy={3} r={1} />
+                      </g>
+                    )}
+                  </g>
+                  <text
+                    x={5}
+                    y={0.8}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill={meta.text}
+                    fontSize={8.2}
+                    fontWeight={800}
+                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                    letterSpacing="0.04em"
+                  >
+                    {textLabel}
+                  </text>
+                </g>
+              </g>
+            </g>
+          );
+        }
+
+        if (fx.kind === 'defense_badge' && fx.defenseItems && fx.defenseItems.length > 0) {
+          const badgeScale = Math.max(0.78, Math.min(1.38, tilePx / 46));
+          const anchorY = y2 + tilePx * 0.44;
+          return (
+            <g key={fx.id} transform={`translate(${x2}, ${anchorY})`}>
+              <g className="vfx-overlay-pop">
+                <g transform={`scale(${badgeScale})`}>
+                  {fx.defenseItems.map((item, idx) => {
+                    const rowY = idx * 18;
+                    const style =
+                      item.kind === 'weakness'
+                        ? { stroke: '#FB923C', bg: 'rgba(54, 16, 10, 0.94)', text: '#FFEDD5' }
+                        : item.kind === 'resistance'
+                        ? { stroke: '#60A5FA', bg: 'rgba(10, 25, 48, 0.94)', text: '#DBEAFE' }
+                        : { stroke: '#C084FC', bg: 'rgba(30, 16, 48, 0.94)', text: '#F3E8FF' };
+                    const pillW = Math.max(54, item.label.length * 5.8 + 18);
+                    const pillH = 16;
+                    return (
+                      <g key={`${fx.id}-def-${item.kind}-${idx}`} transform={`translate(0, ${rowY})`}>
+                        <rect
+                          x={-pillW / 2}
+                          y={-pillH / 2}
+                          width={pillW}
+                          height={pillH}
+                          rx={4}
+                          fill={style.bg}
+                          stroke={style.stroke}
+                          strokeWidth={1.5}
+                        />
+                        <g transform={`translate(${-pillW / 2 + 8}, 0)`}>
+                          {item.kind === 'weakness' && (
+                            <path
+                              d="M -3 2.2 L 0 -1.2 L 3 2.2 M -3 -0.8 L 0 -4.2 L 3 -0.8"
+                              fill="none"
+                              stroke={style.stroke}
+                              strokeWidth={1.55}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          )}
+                          {item.kind === 'resistance' && (
+                            <path
+                              d="M 0 -4.2 L 3.4 -2.4 L 3.4 0.8 C 3.4 2.7 1.8 4 0 4.6 C -1.8 4 -3.4 2.7 -3.4 0.8 L -3.4 -2.4 Z"
+                              fill={style.stroke}
+                              fillOpacity={0.28}
+                              stroke={style.stroke}
+                              strokeWidth={1.35}
+                              strokeLinejoin="round"
+                            />
+                          )}
+                          {item.kind === 'immunity' && (
+                            <g stroke={style.stroke} strokeWidth={1.45} fill="none">
+                              <circle cx={0} cy={0} r={3.6} />
+                              <line x1={-2.5} y1={-2.5} x2={2.5} y2={2.5} />
+                            </g>
+                          )}
+                        </g>
+                        <text
+                          x={5}
+                          y={0.8}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill={style.text}
+                          fontSize={8.2}
+                          fontWeight={800}
+                          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                          letterSpacing="0.04em"
+                        >
+                          {item.label}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </g>
+              </g>
+            </g>
+          );
+        }
+
+        const useDamageIcons =
+          fx.kind === 'damage_icons' ||
+          fx.kind === 'persistent_tick' ||
+          (DAMAGE_ICON_KINDS.has(fx.kind) && (Boolean(fx.damageType) || Boolean(fx.affectedCells?.length)));
+
+        if (useDamageIcons) {
+          const normType = normalizeDamageType(fx.damageType);
+          const palette = vfxColorForDamageType(normType);
+          const primary = fx.damageType ? palette.primary : fx.color || palette.primary;
+          const secondary = fx.damageType ? palette.secondary : fx.secondaryColor || palette.secondary;
+          const mode: 'fade' | 'shrink' =
+            fx.animationMode ?? (fx.kind === 'persistent_tick' ? 'shrink' : 'fade');
+          const isCrit = fx.isCrit ?? fx.kind === 'crit_slash';
+          const tier: AttackVfxTier = resolveAttackVfxTier(
+            fx.diceCount ?? (isCrit ? 2 : 1)
+          );
+          const cells: AttackVfxCell[] =
+            fx.affectedCells && fx.affectedCells.length > 0
+              ? fx.affectedCells
+              : [{ x: fx.toX, y: fx.toY, delayMs: 0 }];
+
+          // 5-tier scale & flair progression:
+          // T1 (1 die): compact | T2 (2-3): solid | T3 (4-6): large + flash + shock ring
+          // T4 (7-11): full-square + flash + tight shake | T5 (12+): oversized + starburst + double rings + heavy shake
+          const medallionFactor: Record<AttackVfxTier, number> = {
+            1: 0.25,
+            2: 0.34,
+            3: 0.41,
+            4: 0.47,
+            5: 0.54,
+          };
+          const glyphFactor: Record<AttackVfxTier, number> = {
+            1: 0.24,
+            2: 0.33,
+            3: 0.4,
+            4: 0.46,
+            5: 0.53,
+          };
+          const iconScale = Math.max(0.55, Math.min(2.6, (tilePx * glyphFactor[tier]) / 10));
+          const medallionR = tilePx * medallionFactor[tier];
+          const tilePad = tier >= 5 ? -tilePx * 0.03 : tier >= 4 ? tilePx * 0.01 : tilePx * 0.06;
+          const animClass =
+            mode === 'shrink'
+              ? 'vfx-icon-pop-shrink'
+              : tier >= 5
+              ? 'vfx-icon-pop-fade-massive'
+              : isCrit || tier >= 4
+              ? 'vfx-icon-pop-fade-crit'
+              : 'vfx-icon-pop-fade';
+          const shakeClass =
+            tier >= 5 ? 'vfx-icon-shake-heavy' : tier >= 4 ? 'vfx-icon-shake' : undefined;
+          const borderStrokeWidth = tier >= 5 ? 3 : tier >= 4 ? 2.5 : isCrit ? 2.3 : tier >= 3 ? 2 : 1.5;
+
+          return (
+            <g key={fx.id} filter="url(#vfx-glow)">
+              {cells.map((cell, idx) => {
+                const cx = (cell.x + 0.5) * tilePx;
+                const cy = (cell.y + 0.5) * tilePx;
+                const spanPx = (cell.spanSquares ?? 1) * tilePx;
+                const tileSize = Math.max(8, spanPx - tilePad * 2);
+                const delayStyle =
+                  cell.delayMs > 0 ? ({ animationDelay: `${cell.delayMs}ms` } as React.CSSProperties) : undefined;
+                return (
+                  <g key={`${fx.id}-${cell.x}-${cell.y}-${idx}`} transform={`translate(${cx}, ${cy})`}>
+                    {mode === 'fade' && (
+                      <rect
+                        x={-tileSize / 2}
+                        y={-tileSize / 2}
+                        width={tileSize}
+                        height={tileSize}
+                        rx={Math.max(4, tilePx * (tier >= 4 ? 0.08 : 0.12))}
+                        fill={primary}
+                        stroke={tier >= 5 ? '#FFFFFF' : secondary}
+                        strokeWidth={tier >= 5 ? 2.6 : isCrit || tier >= 4 ? 2 : 1.15}
+                        className="vfx-tile-flash"
+                        style={delayStyle}
+                      />
+                    )}
+                    {tier >= 3 && (
+                      <g className="vfx-impact-ring" style={delayStyle}>
+                        <circle
+                          cx={0}
+                          cy={0}
+                          r={medallionR * 1.05}
+                          fill="none"
+                          stroke={secondary}
+                          strokeWidth={tier >= 5 ? 3 : tier >= 4 ? 2.4 : 2}
+                        />
+                      </g>
+                    )}
+                    {tier >= 5 && (
+                      <g className="vfx-impact-ring-outer" style={delayStyle}>
+                        <circle
+                          cx={0}
+                          cy={0}
+                          r={medallionR * 1.14}
+                          fill="none"
+                          stroke="#F5C563"
+                          strokeWidth={2.6}
+                          strokeDasharray="6 3"
+                        />
+                      </g>
+                    )}
+                    <g className={shakeClass} style={shakeClass ? delayStyle : undefined}>
+                      <g className={animClass} style={delayStyle}>
+                        {tier >= 5 && (
+                          <polygon
+                            points={`0,${-medallionR * 1.48} ${medallionR * 0.24},${-medallionR * 0.36} ${medallionR * 1.48},0 ${medallionR * 0.24},${medallionR * 0.36} 0,${medallionR * 1.48} ${-medallionR * 0.24},${medallionR * 0.36} ${-medallionR * 1.48},0 ${-medallionR * 0.24},${-medallionR * 0.36}`}
+                            fill="#FFFBEB"
+                            fillOpacity={0.92}
+                            stroke={primary}
+                            strokeWidth={1.4}
+                            className="vfx-impact-flash"
+                            style={delayStyle}
+                          />
+                        )}
+                        {isCrit && mode === 'fade' && (
+                          <circle
+                            cx={0}
+                            cy={0}
+                            r={medallionR * 1.2}
+                            fill="none"
+                            stroke="#F5C563"
+                            strokeWidth={2.3}
+                            strokeDasharray="4 2.5"
+                            opacity={0.95}
+                          />
+                        )}
+                        <circle
+                          cx={0}
+                          cy={0}
+                          r={medallionR}
+                          fill={tier >= 4 ? 'rgba(11, 15, 25, 0.86)' : 'rgba(11, 15, 25, 0.78)'}
+                          stroke={isCrit || tier >= 5 ? '#F5C563' : primary}
+                          strokeWidth={borderStrokeWidth}
+                        />
+                        <g transform={`scale(${iconScale})`}>
+                          <DamageTypeSvgGlyph type={normType} primary={primary} secondary={secondary} />
+                        </g>
+                        {tier >= 3 && (
+                          <circle
+                            cx={0}
+                            cy={0}
+                            r={medallionR * (tier >= 5 ? 1.06 : 0.96)}
+                            fill={tier >= 5 ? '#FFFFFF' : secondary}
+                            fillOpacity={tier >= 5 ? 0.82 : tier >= 4 ? 0.65 : 0.5}
+                            className="vfx-impact-flash"
+                            style={delayStyle}
+                          />
+                        )}
+                      </g>
+                    </g>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        }
 
         if (fx.kind === 'move_trail') {
           return (
@@ -327,7 +902,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
           );
         }
 
-        // debuff_pulse / persistent_tick
+        // debuff_pulse
         return (
           <g key={fx.id} transform={`translate(${x2}, ${y2})`} filter="url(#vfx-glow)">
             <circle cx={0} cy={0} r={rBase * 0.9} fill={fx.color} fillOpacity={0.25} className="vfx-ring-expand" />

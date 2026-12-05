@@ -30,3 +30,7 @@ The reconciled campaign abilities also use footprint-aware range for bosun comma
 ## Reach closeout
 
 A separate melee reach predicate handles the 10-foot two-diagonal exception without changing movement, range increments, or ordinary distances. Strike preflight and its line-of-effect cap, flanking, Reposition, legacy reactive Strike, pike reposition settlement, and principal enemy melee target selection use the predicate. The dedicated regression checks the exception against a Large footprint and keeps ranged line checks unchanged. The closeout also covers ally melee support, pike AI/placement, guard threats, AI movement scoring, paired strikes, Spellstrike, board maneuvers and follow-up attacks. Other specialized abilities may still have bespoke reach rules; no new 3D reach behavior is claimed.
+
+## Starstone size variants
+
+Four authored encounter variants intentionally differ in size from their previous stats: Cairn Clockwork Warden (Session 1) and Drowned Cellar-Shadow (Session 2) are Large; Old Saltjaw (Session 6) and Aroden’s Arch Clockwork Golem (Session 7) are Huge. A creature reference may specify a size override without modifying its published compendium record. Levels, templates, weapons/reach, abilities, HP and encounter XP remain unchanged. The existing placement audit now requires all four specific sizes, widths and unrelocated anchors, and counts Huge placements separately. These larger spaces can affect actual encounter tactics; no balance change beyond size is intended.

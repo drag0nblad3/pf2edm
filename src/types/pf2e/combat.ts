@@ -73,6 +73,7 @@ export type ConditionName =
   | 'Baned'
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
+  | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
   | 'Reinforced'
@@ -572,6 +573,7 @@ export interface PendingReaction {
   attackTotal?: number;
   targetAC?: number;
   isCrit?: boolean;
+  diceCount?: number;
   degree?: DegreeOfSuccess;
   attackSummary?: string;
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
