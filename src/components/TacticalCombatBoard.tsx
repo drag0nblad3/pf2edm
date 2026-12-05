@@ -202,6 +202,7 @@ import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeCondi
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
+import { isBardComposition, clearBardComposition, applyBardCompositionCondition } from '../lib/rules/integration/bardComposition';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
@@ -1670,6 +1671,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellDC = resolveSpellDC(activeCombatant,sc?.spellDC ?? 10 + activeCombatant.level + 6,sc?.ability).total;
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    const composition=isBardComposition(spell);
+    if(composition&&activeCombatant.compositionUsedThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one composition can be cast per turn.'});return;}
     const potency=sorcerousPotency(activeCombatant,castPlan?.ok?castPlan.option.kind:undefined,spell.rank);
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
     if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&creatureDistanceFt(activeCombatant,c)<=spell.rangeFt&&!checkCreatureLine(activeCombatant,c,tileMap).blocked))return;
@@ -1820,6 +1823,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     castChoiceRef.current = null;
 
     spendActions(activeCombatant.id, cost,0,'ordinary',true);
+    if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true}:c));
     setReachSpellActive(false);
 
     // Casting a spell reveals a hidden or undetected caster.
@@ -1837,6 +1841,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    if(composition)setCombatants(prev=>clearBardComposition(prev,activeCombatant.id));
     if(sizePlan?.ok){
       const plan=sizePlan;
       setCombatants(prev=>applySizeSpellPlan(prev,plan));
@@ -2146,16 +2151,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           spell.targetType === 'emanation'
             ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size,activeCombatant.spaceSquares)
             : null;
-        const targets = linkedEidolon
+        const candidateTargets = linkedEidolon
           ? [linkedEidolon]
           : emanationCells
           ? combatants.filter((c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some(k=>emanationCells.has(k)))
           : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
+        const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(activeCombatant,c)<=effectiveRange&&!checkCreatureLine(activeCombatant,c,tileMap).blocked&&!spellEffectImmunity(c,spell).length):candidateTargets;
         const targetIds = new Set(targets.map((t) => t.id));
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,...(isEidolonSpell?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
+              ? { ...c, conditions: composition?applyBardCompositionCondition(c.conditions,activeCombatant.id,spell.conditionApplied!):addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,...(isEidolonSpell?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
               : c
           )
         );

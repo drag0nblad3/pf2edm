@@ -448,6 +448,8 @@ export interface Combatant {
   /** Spellstrike is expended until Recharge Spellstrike. */
   spellstrikeSpent?: boolean;
   flourishUsed?: boolean;
+  /** Cast a composition during this actor's current turn. */
+  compositionUsedThisTurn?: boolean;
   finisherUsed?: boolean;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
