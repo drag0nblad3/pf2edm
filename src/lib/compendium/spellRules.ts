@@ -94,6 +94,11 @@ export function resolveSpellEntry(
   }
 
   // Remastered Cantrips
+  // These published cantrips have explicit, source-gated save profiles.
+  if (compendiumHit && rank === 0 && ['daze','frostbite','electric arc'].includes(norm)) {
+    const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+    if (reviewed.saveOutcomes) return reviewed;
+  }
   if (norm === 'electric arc') {
     return { ...base, actions: 2, targetType: 'multiEnemy', rangeFt: 30, saveType: 'reflex', damageFormula: `${effRank + 1}d4`, damageType: 'electricity', description: `Arc lightning hits up to 2 foes within 30 ft (${effRank + 1}d4 electricity, basic Reflex).` };
   }
