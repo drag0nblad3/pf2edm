@@ -57,7 +57,7 @@ export function advanceScopedEffects(effects:readonly SourceScopedEffect[],event
 export interface ScopedOptionBinding {
  sourceId:string;
  option:string;
- sourceActive:boolean;
+ sourceActive:boolean|'unknown';
 }
 export function projectScopedOptions(effects:readonly SourceScopedEffect[],ownerId:string,targetId:string|undefined,bindings:readonly ScopedOptionBinding[],clock?:DurationClockContext){
  const options=new Map<string,string>(),activeOptions=new Set<string>(),unknownOptions=new Set<string>();
@@ -66,7 +66,8 @@ export function projectScopedOptions(effects:readonly SourceScopedEffect[],owner
   // Without a target there is no complete target-scoped predicate domain.
   if(!nonempty(ownerId)||!nonempty(targetId))continue;
   options.set(binding.option,binding.option);
-  if(binding.sourceActive!==true)continue;
+  if(binding.sourceActive==='unknown'){unknownOptions.add(binding.option);continue;}
+  if(binding.sourceActive!==true){if(binding.sourceActive!==false)unknownOptions.add(binding.option);continue;}
   const active=scopedEffectActivity(effects,{ownerId,targetId,sourceId:binding.sourceId,option:binding.option},clock);
   if(active===true)activeOptions.add(binding.option);
   else if(active===undefined)unknownOptions.add(binding.option);
