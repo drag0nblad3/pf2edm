@@ -1,3 +1,4 @@
+import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
@@ -5323,6 +5324,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   : 'No weapons equipped on this unit.'}
                               </p>
                             )}
+                            {lightningSwapAcquired(activeCombatant)&&activeCombatant.heldWeaponHands&&<div className="rounded-lg border border-[#D4A24C]/40 p-2 space-y-1">
+                              <p className="text-xs font-semibold text-[#E5B85C]">Lightning Swap (1◆ · Flourish)</p>
+                              <p className="text-[10px] text-[#9CA3AF]">Choose your final held equipment.</p>
+                              <div className="flex flex-wrap gap-1">{lightningSwapChoices(activeCombatant).map(({selection,label})=><button key={JSON.stringify(selection)} type="button" className="text-xs rounded border border-white/20 px-2 py-2 disabled:opacity-40"
+                                disabled={!canPay(activeCombatant,1)||activeCombatant.flourishUsed||planLightningSwap(storedCombatants,activeCombatant.id,selection,boardStrikeGeometry()).route!=='resolver'}
+                                onClick={()=>dispatchBoardTransaction(lightningSwapRequest('board:lightning-swap:'+(++pilotSequence.current),activeCombatant.id,selection),boardStrikeGeometry())}>{label}</button>)}</div>
+                            </div>}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
                             {activeCombatant.weapons.map((w) => {
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round)});

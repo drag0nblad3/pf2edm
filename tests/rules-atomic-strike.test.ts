@@ -1564,3 +1564,24 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
    assert.ok(repeat.route==='resolver'&&!repeat.result.allowed);
  }
  console.log('Combat Assessment: one Strike, success/critical free check, encounter immunity.');
+
+ // Lightning Swap: player-selected equipment loadout, one paid Flourish, no
+ // MAP, reserved grapple hands and unsupported loadouts rejected.
+ import {lightningSwapRequest,lightningSwapChoices} from '../src/lib/rules/integration/equipmentActions';
+ const swapHero={...hero,level:2,freeHands:0,heldWeaponHands:{sword:2},feats:[{...exactFeat,id:'swap',name:'Lightning Swap',level:2}],weapons:[sword,{...sword,id:'knife',name:'Knife'},{...sword,id:'axe',name:'Axe'}]};
+ const swapInit=initialCombatantSnapshot([swapHero,exactEnemy]);
+ const swapChoice={kind:'swap' as const,weaponIds:['knife','axe'],shield:false};
+ assert.ok(lightningSwapChoices(swapHero).some(c=>c.selection.weaponIds.join(',')==='knife,axe'));
+ const swapped=dispatchCombatAction(swapInit,lightningSwapRequest('swap','hero',swapChoice),0,geometry,{next:()=>0.5});
+ assert.ok(swapped.route.route==='resolver'&&swapped.route.result.status==='completed',JSON.stringify(swapped.route));
+ assert.deepEqual(swapped.snapshot.state[0].heldWeaponHands,{knife:1,axe:1});
+ assert.equal(swapped.snapshot.state[0].actionsRemaining,2);
+ assert.equal(swapped.snapshot.state[0].attacksThisTurn,0);
+ assert.equal(swapped.snapshot.state[0].flourishUsed,true);
+ const swapRepeat=previewBasicAction(swapped.snapshot,lightningSwapRequest('swap-repeat','hero',{kind:'swap',weaponIds:['sword'],shield:false}),geometry);
+ assert.ok(swapRepeat.route==='resolver'&&!swapRepeat.result.allowed);
+ for(const bad of [{kind:'swap' as const,weaponIds:['knife','knife'],shield:false},{kind:'swap' as const,weaponIds:['missing'],shield:false},{kind:'swap' as const,weaponIds:['sword','knife'],shield:false}]){
+   const preview=previewBasicAction(swapInit,lightningSwapRequest('swap-invalid','hero',bad),geometry);
+   assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+ }
+ console.log('Lightning Swap: selected legal loadout, single action, Flourish and validation.');
