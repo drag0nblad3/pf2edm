@@ -80,3 +80,23 @@ assert.equal(youngPet?.isMature, false, 'no feat, no maturity at level 4');
 assert.equal(maturePet?.isMature, true);
 
 console.log('Level-4 class feat regressions passed.');
+
+// ---- Companion maturity everywhere comes only from a feat (Tyler, 2026-12-05).
+import { createAnimalCompanion, hasMatureCompanionFeat, rescaleCompanionToLevel } from '../src/lib/pf2eCompanions';
+import { createStarterRoster } from '../src/lib/pathbuilderParser';
+import { applyPf2eLevelUp } from '../src/lib/campaignEngine';
+assert.equal(createAnimalCompanion('Wolf', 8).isMature, false, 'level alone never matures');
+assert.equal(hasMatureCompanionFeat([{ name: 'Mature Animal Companion (Ranger)', level: 6 }], 5), false);
+assert.equal(hasMatureCompanionFeat([{ name: 'Mature Beastmaster Companion', level: 4 }], 4), true);
+assert.equal(rescaleCompanionToLevel(createAnimalCompanion('Wolf', 3), 4, 50, 20).isMature, false);
+// Iconic auto level-up: Lini's plan picks Mature Animal Companion (Druid) at 4, so Droogami matures then.
+let lini = createStarterRoster().find(pc => pc.name.toLowerCase().startsWith('lini'))!;
+while (lini.level < 4) {
+  const prev = lini;
+  lini = applyPf2eLevelUp({ ...lini, pendingLevelUp: true });
+  if (lini.level < 4) assert.equal(lini.companions?.[0].isMature, false, "not mature before the feat");
+  assert.ok(lini.level > prev.level);
+}
+const liniFeat = hasMatureCompanionFeat(lini.feats, 4);
+assert.equal(liniFeat, true, 'Lini plan takes Mature Animal Companion (Druid) at 4');
+assert.equal(lini.companions?.[0].isMature, liniFeat, 'maturity follows the Mature Animal Companion feat');

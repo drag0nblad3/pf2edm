@@ -24,7 +24,7 @@ import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
 import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
-import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
+import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
 import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
@@ -1043,7 +1043,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const companions: CompanionProfile[] = [];
   // Companions become mature only through a Mature ... Companion feat (druid 4, ranger 6,
   // Mature Beastmaster Companion 4, ...), not automatically at a level.
-  const matureCompanion = feats.some((f) => /^mature\b.*\bcompanion\b/i.test(f.name) && f.level <= lvl);
+  const matureCompanion = hasMatureCompanionFeat(feats, lvl);
   // The initial order grants a companion even when the generic optional toggle is off.
   // Do not turn an order grant into a different creature via stale draft fields.
   const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
@@ -1055,7 +1055,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }else if(rangerCompanion){
     companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
       name:draft.companionName,
-      isMature:lvl>=6&&feats.some(f=>f.category==='Class'&&/^mature animal companion(?: \(ranger\))?$/i.test(f.name.trim()))
+      isMature:matureCompanion
     }));
   }else if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
     companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
