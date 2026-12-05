@@ -79,6 +79,7 @@ export function projectReviewedSuppression(ownerId:string,acquired:readonly Stam
  const instances=new Set<string>(),documents=new Set<string>(),active=new Map<string,StampedRuntimeSource>();
  for(const s of actors){
   const a=s.acquisition;
+  if(!text(a.documentId)){fail('invalid-suppression-source',ownerId,'Exact source document required');continue;}
   const kindOk=grants?(a.kind==='intrinsic'&&(featureId(a.documentId)||fixedId(a.documentId))||
     a.kind==='grant'&&(featureId(a.documentId)||actionId(a.documentId))):a.kind==='intrinsic'&&a.documentId.startsWith('feats:');
   if(!text(a.instanceId)||instances.has(a.instanceId)||a.ownerId!==ownerId||!kindOk||
@@ -112,7 +113,7 @@ export function projectReviewedSuppression(ownerId:string,acquired:readonly Stam
   }
   for(const edge of root.relationships){
    const t=edge.target,targetRoot=reviewed.get(t.documentId);
-   if(!text(edge.relationshipId)||!suppressionRelationshipId(edge.relationshipId,id)||edge.relationshipId!==t.referenceId||
+   if(!text(t.documentId)||!text(edge.relationshipId)||!suppressionRelationshipId(edge.relationshipId,id)||edge.relationshipId!==t.referenceId||
     !(grants?featureId(t.documentId):t.documentId.startsWith('feats:'))||!hash(t.fingerprint)||!['exact-id','reviewed-name','upstream-compiled-name'].includes(t.identity)||
     !targetRoot||!text(targetRoot.reviewId)||targetRoot.fingerprint!==t.fingerprint||targetRoot.revision!==root.revision){
     fail('invalid-suppression-target',edge.relationshipId,'Exact independently reviewed suppressed feature reference required');continue;
@@ -180,6 +181,7 @@ export function projectReviewedSuppression(ownerId:string,acquired:readonly Stam
  const causes=[...suppressed].map(([id,by])=>({instanceId:active.get(id)!.acquisition.instanceId,by:sorted(by)})).sort((a,b)=>a.instanceId.localeCompare(b.instanceId));
  const rootSelections=grants?.rootSelections?.filter(r=>enabled.has(r.stamp.acquisition.documentId))??[];
  const inventory=grants?{grants:[...retained.values()].sort((a,b)=>stampKey(a).localeCompare(stampKey(b))),
-  ...(rootSelections.length?{rootSelections}:{}),suppressedSources:sources.filter(s=>s.acquisition.activation==='inactive'&&active.has(stampKey(s))),issues}:undefined;
+  ...(rootSelections.length?{rootSelections}:{}),rootSources:sources.filter(s=>s.acquisition.kind==='intrinsic').sort((a,b)=>a.acquisition.instanceId.localeCompare(b.acquisition.instanceId)),
+  suppressedSources:sources.filter(s=>s.acquisition.activation==='inactive'&&active.has(stampKey(s))).sort((a,b)=>a.acquisition.instanceId.localeCompare(b.acquisition.instanceId)),issues}:undefined;
  return {issues,sources,suppressed:causes,...(inventory?{inventory}:{})};
 }
