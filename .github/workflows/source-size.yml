@@ -1,9 +1,15 @@
 name: Source module size
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths: ['src/**', 'tests/**', 'scripts/**', '.github/workflows/source-size.yml']
 permissions:
   contents: read
+# Superseded PR runs only; push, schedule and manual runs retain their identity.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   source-size:
     runs-on: ubuntu-latest

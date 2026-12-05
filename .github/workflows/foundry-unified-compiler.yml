@@ -4,6 +4,7 @@ on:
     branches:
       - integration/agent-b-automatic-compiler
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'scripts/foundry-*.mjs'
       - 'src/lib/rules/imports/foundryTranslation.mjs'
@@ -12,8 +13,14 @@ on:
       - '.github/workflows/foundry-unified-compiler.yml'
 permissions:
   contents: read
+# Superseded PR runs only; push, schedule and manual runs retain their identity.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   compiler:
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
