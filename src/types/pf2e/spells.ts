@@ -189,6 +189,14 @@ export interface DailyResources {
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */
   vials?: { current: number; max: number };
+  /** Advanced Alchemy: today's infused items (formula families and how many of each remain). */
+  advancedAlchemy?: { formula: string; count: number }[];
+  /** Advanced Alchemy: the batch chosen at daily preparations (made again each day). */
+  advancedAlchemyPlan?: { formula: string; count: number }[];
+  /** Improvise Admixture (once per day) was used. */
+  improviseAdmixtureUsed?: boolean;
+  /** Oracle: use Oracular Warning automatically when rolling initiative. */
+  oracularWarning?: boolean;
   /** Commander: tactics in the folio. */
   folio?: string[];
   /** Commander: tactics prepared today. */
