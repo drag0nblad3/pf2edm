@@ -63,6 +63,20 @@ for(const [tradition,skill] of Object.entries({arcane:'arcana',divine:'religion'
  assert.equal(projectDedicationGrants([pick('Witch Dedication',false)],{},2,{},traditions).skills[skill],undefined);
 }
 assert.deepEqual(projectDedicationGrants([pick('Witch Dedication')],{},2).skills,{});
+const magus=projectDedicationGrants([pick('Magus Dedication')],{},2);
+assert.equal(magus.skills.arcana,2);
+assert.equal(projectDedicationGrants([pick('Magus Dedication',false)],{},2).skills.arcana,undefined);
+const magusReplacement=projectDedicationGrants([pick('Magus Dedication')],{arcana:2},2);
+assert.equal(magusReplacement.choices.length,1);
+assert.equal(projectDedicationGrants([pick('Magus Dedication')],{arcana:2},2,{[magusReplacement.choices[0].id]:'medicine'}).skills.medicine,2);
+const familiarDraft={...native,attachCompanion:false,freeArchetypeFeats:['Familiar Master Dedication']};
+const familiarPc=buildCharacterSheetFromDraft(familiarDraft);
+assert.equal(familiarPc.companions?.filter(c=>c.kind==='familiar').length,1);
+assert.ok(!familiarPc.feats.some(f=>f.name==='Enhanced Familiar'));
+const existingFamiliarPc=buildCharacterSheetFromDraft({...familiarDraft,attachCompanion:true,companionKind:'familiar'});
+assert.equal(existingFamiliarPc.companions?.filter(c=>c.kind==='familiar').length,1);
+assert.equal(existingFamiliarPc.feats.filter(f=>f.name==='Enhanced Familiar').length,1);
+assert.equal(existingFamiliarPc.feats.find(f=>f.name==='Enhanced Familiar')?.slot,'Familiar Master Dedication grant');
 console.log('Dedication grants, choices, training and native projection checks passed.');
 
 import { collectActionGrants } from '../src/lib/rules/imports/actionGrants';

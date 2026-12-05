@@ -63,4 +63,9 @@ assert.equal(witchPc.spellcasters[0]?.archetypeCantripPool?.dedication,'Witch De
 assert.equal(witchPc.companions?.filter(c=>c.kind==='familiar').length,1);
 assert.equal(witchPc.skills.arcana.profRank,2);
 assert.equal(buildCharacterSheetFromDraft({...witchDraft,attachCompanion:true,companionKind:'familiar'}).companions?.filter(c=>c.kind==='familiar').length,1);
+const magus=dedicationCantripSelections([pick('Magus Dedication')])[0];
+const magusPc=buildCharacterSheetFromDraft({...witchDraft,freeArchetypeFeats:['Magus Dedication'],dedicationCantripChoices:{[magus.key]:magus.options.slice(0,4)}});
+assert.equal(magusPc.spellcasters[0]?.archetypeCantripPool?.dedication,'Magus Dedication');
+assert.equal(magusPc.skills.arcana.profRank,2);
+assert.equal(magusPc.spellcasters[0]?.preparedCantrips?.length,2);
 console.log('Dedication cantrip pools, preparation, casting and advancement passed.');

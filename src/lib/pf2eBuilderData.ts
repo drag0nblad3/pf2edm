@@ -188,6 +188,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
     const armor=level<=3?earlyArmorRanks(cls.name,draft.subclassName):undefined;
     const weaponRanks:CharacterFilterContext['weaponRanks']=Object.fromEntries((['simple','martial','advanced','unarmed'] as const).map(category=>[category,getClassWeaponRank(cls.name,level,category,'sword',undefined,draft.subclassName)]));
     if(grants.profiles.some(p=>p.profile.weapon==='martial'))weaponRanks.martial=Math.max(weaponRanks.martial??0,2) as ProficiencyRank;
+    if(grants.profiles.some(p=>p.profile.weapon==='unarmed'))weaponRanks.unarmed=Math.max(weaponRanks.unarmed??0,2) as ProficiencyRank;
     return {level,className:cls.name,ancestry:anc.name,heritage:heritage.name,owned,skills:grants.skills,
       armorRanks:armor?dedicationArmorRanks(armor,grants):undefined,weaponRanks,
       lores:[{name:bg.loreName,rank:2}],attributes:computeDraftAttributes({...draft,level}),
@@ -523,6 +524,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Witch archetype grants a normal familiar, not the full class's enhanced familiar.
   if(spellcasters.some(sc=>sc.archetypeCantripPool?.dedication==='Witch Dedication')&&!companions.some(c=>c.kind==='familiar')){
     companions.push(createFamiliar(lvl,ac,'Familiar'));
+  }
+
+  // The dedication provides a familiar, or Enhanced Familiar when one is already owned.
+  const familiarMaster=dedicationGrants.profiles.find(p=>p.name==='Familiar Master Dedication');
+  if(familiarMaster){
+    if(companions.some(c=>c.kind==='familiar')){
+      const acquisition=archetypeAudit.accepted.find(p=>p.verified&&lookupCompendiumFeat(p.name)?.n===familiarMaster.name);
+      if(acquisition)addFeat('Enhanced Familiar','Feature',acquisition.level,familiarMaster.name+' grant');
+    }else companions.push(createFamiliar(lvl,ac,'Familiar'));
   }
 
   const consumables: ConsumableItem[] = [

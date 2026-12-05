@@ -10,7 +10,7 @@ type SkillRanks = Partial<Record<SkillKey, ProficiencyRank>>;
 type ArmorCategory = ArmorCatalogItem['category'];
 type ArmorRanks = Record<ArmorCategory, ProficiencyRank>;
 type SkillGrant = { kind:'expert'|'trainOrExpert'|'train'|'trainFixed'|'chooseTrain'|'chooseImprove'|'chooseTrainOrExpert'; skills:SkillKey[] };
-type DedicationProfile = {book:1|2|string; skills?:SkillGrant[]; feats?:string[]; armor?:'light'|'lightMedium'; weapon?:'martial'|'unarmed'|'archer'|'mauler'; notes?:string};
+type DedicationProfile = {book:1|2|string; edition?:0|1; skills?:SkillGrant[]; feats?:string[]; armor?:'light'|'lightMedium'; weapon?:'martial'|'unarmed'|'archer'|'mauler'; notes?:string};
 const expert=(...skills:SkillKey[]):SkillGrant=>({kind:'expert',skills});
 const train=(...skills:SkillKey[]):SkillGrant=>({kind:'train',skills});
 const improve=(...skills:SkillKey[]):SkillGrant=>({kind:'trainOrExpert',skills});
@@ -33,6 +33,8 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Druid Dedication':{book:1,skills:[train('nature')],notes:'Order skill and Wildsong pending; cantrip pool modeled separately.'},
   'Dual-Weapon Warrior Dedication':{book:2,feats:['Double Slice']},
   'Duelist Dedication':{book:2,feats:['Quick Draw'],notes:'Granted feat is classified independently; action execution not certified here.'},
+  'Familiar Master Dedication':{book:2,notes:'Normal familiar acquisition or Enhanced Familiar grant modeled; familiar ability selection remains manual.'},
+  'Magus Dedication':{book:'Pathfinder Secrets of Magic',edition:0,skills:[train('arcana')],notes:'Legacy printed dedication; cantrip pool modeled separately.'},
   'Fighter Dedication':{book:1,skills:[choose('acrobatics','athletics')],weapon:'martial',notes:'Separate fighter class DC pending.'},
   'Herbalist Dedication':{book:2,skills:[expert('nature')],notes:'Advanced alchemy and Nature crafting substitution pending.'},
   'Investigator Dedication':{book:2,skills:[train('society'),choose()],notes:'On the Case and class DC pending.'},
@@ -63,7 +65,7 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
 };
 export function dedicationProfile(name:string):DedicationProfile|undefined {
   const hit=lookupCompendiumFeat(name), profile=hit&&DEDICATION_GRANTS[hit.n];
-  if(!hit||!profile||hit.n!==name||hit.l!==2||!hit.rm||hit.ra||
+  if(!hit||!profile||hit.n!==name||hit.l!==2||hit.rm!==(profile.edition??1)||hit.ra||
     hit.src!==(profile.book===1?'Pathfinder Player Core':profile.book===2?'Pathfinder Player Core 2':profile.book)||!hit.t.includes('archetype'))return;
   return profile;
 }
