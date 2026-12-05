@@ -44,8 +44,8 @@ export function effectiveSpellRank(spell:SpellRankSource,casterLevel:number):num
  return spell.rank;
 }
 function spellIncapacitationContext(spell:SpellRankSource,casterLevel:number,targetLevel:number,kind:'save'|'attack'):IncapacitationContext{
- return {traits:spell.traits,source:{kind:'spell',rank:effectiveSpellRank(spell,casterLevel)},
-   recipientLevel:targetLevel,rollRole:kind==='save'?'recipient':'origin'};
+ return {traits:spell.traits,source:{kind:'spell',effectiveRank:effectiveSpellRank(spell,casterLevel)},
+   targetLevel,checkRole:kind==='save'?'target-resisting':'source-incapacitating'};
 }
 export function spellIncapacitationApplies(spell:SpellRankSource,casterLevel:number,targetLevel:number):boolean{
  return incapacitationEligibility(spellIncapacitationContext(spell,casterLevel,targetLevel,'save'))==='applies';

@@ -78,22 +78,25 @@ assert.equal(spellCastingIssue({...reactor,finisherUsed:true},{...testCast,isSpe
 import {applyIncapacitation,incapacitationEligibility,type IncapacitationContext} from '../src/lib/rules/resolution/checks';
 import {applySpellIncapacitation} from '../src/lib/rules/integration/spellChecks';
 // Recipient and origin are opposite roll roles, regardless of the statistic.
-const incap:IncapacitationContext={traits:[' INCAPACITATION '],source:{kind:'non-spell',originLevel:2},recipientLevel:3,rollRole:'recipient'};
+const incap:IncapacitationContext={traits:[' INCAPACITATION '],source:{kind:'non-spell',generatingLevel:2},targetLevel:3,checkRole:'target-resisting'};
 for(const [initial,defender,origin] of [
  ['criticalFailure','failure','criticalFailure'],['failure','success','criticalFailure'],
  ['success','criticalSuccess','failure'],['criticalSuccess','criticalSuccess','success'],
 ] as const){
  assert.equal(applyIncapacitation(incap,initial).degree,defender);
- assert.equal(applyIncapacitation({...incap,rollRole:'origin'},initial).degree,origin);
- assert.equal(applyIncapacitation({...incap,recipientLevel:2},initial).degree,initial);
+ assert.equal(applyIncapacitation({...incap,checkRole:'source-incapacitating'},initial).degree,origin);
+ assert.equal(applyIncapacitation({...incap,targetLevel:2},initial).degree,initial);
  assert.equal(applySpellIncapacitation({rank:1,traits:['incapacitation']},5,3,'save',initial).degree,defender);
  assert.equal(applySpellIncapacitation({rank:1,traits:['incapacitation']},5,3,'attack',initial).degree,origin);
 }
 assert.equal(incapacitationEligibility({...incap,traits:undefined}),'unknown');
-assert.equal(incapacitationEligibility({...incap,recipientLevel:NaN}),'unknown');
-assert.equal(incapacitationEligibility({...incap,source:{kind:'spell',rank:1.5}}),'unknown');
-assert.equal(incapacitationEligibility({...incap,traits:['not-incapacitation']}),'not-applicable');
-assert.equal(incapacitationEligibility({...incap,source:{kind:'non-spell',originLevel:-1},recipientLevel:0}),'applies');
+assert.equal(incapacitationEligibility({...incap,targetLevel:NaN}),'unknown');
+assert.equal(incapacitationEligibility({...incap,source:{kind:'spell',effectiveRank:1.5}}),'unknown');
+assert.equal(incapacitationEligibility({...incap,traits:['not-incapacitation']}),'unknown');
+assert.equal(incapacitationEligibility({...incap,traits:[]}),'not-applicable');
+assert.equal(incapacitationEligibility({...incap,traits:['incapacitation','unrecognized-sibling']}),'unknown');
+assert.equal(incapacitationEligibility({...incap,checkRole:'unrelated'}),'not-applicable');
+assert.equal(incapacitationEligibility({...incap,source:{kind:'non-spell',generatingLevel:-1},targetLevel:0}),'applies');
 assert.equal(applySpellIncapacitation({rank:0,isCantrip:true,traits:['incapacitation']},5,6,'save','failure').degree,'failure');
 assert.equal(applySpellIncapacitation({rank:0,isCantrip:true,traits:['incapacitation']},5,7,'save','failure').degree,'success');
 
