@@ -5,7 +5,7 @@ import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
-import { playerActionPayment, weaponReady, devisedForTarget, strikeRangeIncrement } from '../../playerRules';
+import { playerActionPayment, weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
 import { checkedDie, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
@@ -31,8 +31,8 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
 }
 /** Explicit RNG. A previously devised natural result consumes no additional
  * die; Sure Strike rolls two only when no devised result is supplied. */
-export function rollStrikeCheck(attacker:Combatant,targetId:string,bonus:number,ac:number,roll:DieRoller){
- const devised=devisedForTarget(attacker,targetId);
+export function rollStrikeCheck(attacker:Combatant,targetId:string,weapon:WeaponAttack,bonus:number,ac:number,roll:DieRoller){
+ const devised=devisedForStrike(attacker,targetId,weapon);
  let nat:number,rollNote:string;
  if(devised!==undefined){nat=checkedDie(()=>devised,20);rollNote='Devised='+nat;}
  else{
