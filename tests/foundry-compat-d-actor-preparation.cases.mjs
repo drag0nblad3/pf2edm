@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
-import {projectOwnedActorPreparation,projectedOrdinaryVision,projectedDexterityContribution} from '../src/lib/rules/core/ownedActorPreparation';
+import {projectOwnedActorPreparation,projectedOrdinaryVision,projectedDexterityContribution,projectedCreatureTraitOptions} from '../src/lib/rules/core/ownedActorPreparation';
 import {projectOwnedMartialProficiency,observeProjectedWeaponAttackBonus} from '../src/lib/rules/core/ownedMartialProficiency';
 import {adjustedSpeed} from '../src/lib/rules/effects/movement';
 import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
@@ -12,6 +12,31 @@ import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
 /** Synthetic source rows exercise actual native consumers without authorizing
  * any published content or persisting a projected actor. */
 export function runFoundryActorPreparationCases(sheets){
+ // ActorTraits: exact native membership, ordered add/remove, and restoration.
+ {
+  const source={id:'fixture:traits',name:'Fixture',kind:'feat',origin:'fixture'},revision='fixture',ownerId='fixture:trait-owner';
+  const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:traits',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+  const base={ownerId,phase:'beforeDerived',provenance:'fresh-native',speeds:{land:25,fly:null,swim:null,climb:null,burrow:null},size:'Medium',reachFt:5,manipulateReachFt:5,polymorphed:false,creatureTraits:['human','humanoid']};
+  const row=(order,add,remove)=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',priority:51,order,kind:'actor-traits',add,remove});
+  const a=row(0,['undead','human'],['humanoid']),b=row(1,['construct'],['undead']);
+  const project=(rows,fresh=base)=>projectOwnedActorPreparation(fresh,scope,rows);
+  const both=project([b,a]);assert.deepEqual(both.issues,[]);assert.deepEqual(both.values.creatureTraits,['human','construct']);
+  assert.deepEqual(both,project([a,b]));
+  assert.deepEqual(projectedCreatureTraitOptions(both,['undead','construct']),{knownOptions:['self:trait:construct','self:trait:undead'],options:['self:trait:construct']});
+  assert.deepEqual(project([a]).values.creatureTraits,['human','undead']);
+  assert.deepEqual(project([]).values,base);
+  assert.deepEqual(project([row(2,['undead'],['undead'])]).values.creatureTraits,base.creatureTraits);
+  const inactive={...a,stamp:{...a.stamp,acquisition:{...a.stamp.acquisition,activation:'inactive'}}};
+  assert.deepEqual(project([inactive]).values,base);
+  for(const bad of [row(2,['not-a-trait'],[]),row(2,['agile'],[]),row(2,[],['not-a-trait']),{...b,order:0},{...b,predicate:{option:'self:trait:undead'}}]){
+   const result=project([a,bad]);assert.ok(result.issues.length);assert.deepEqual(result.values,base);assert.deepEqual(result.trace,[]);
+   assert.equal(projectedCreatureTraitOptions(result,['human']),undefined);
+  }
+  assert.ok(project([a],{...base,creatureTraits:undefined}).issues.length);
+  assert.equal(projectedCreatureTraitOptions(both,['not-a-trait']),undefined);
+  assert.deepEqual(base.creatureTraits,['human','humanoid']);
+ }
+
 // Exact bounded category and phase contracts; no named-content activation.
 {
  const source={id:'fixture:rank-categories',name:'Fixture',kind:'feat',origin:'fixture'};
