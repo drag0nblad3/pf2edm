@@ -11,3 +11,5 @@ Next slices: condition effect source ownership and legacy projection; Retch/Esca
 ## Dependency prioritization
 
 `assessMechanicalDependencies` groups explicit source declarations by canonical concept, separates complete source reviews from provisional declarations, reports stale source keys, and ranks known low-level dependencies first. It does not infer mechanics from traits or confer verified status. Sources with no declared requirements remain visible as review gaps. This is a planning view alongside, not a replacement for, the player automation report.
+
+The scheduled player automation report now embeds this independent dependency view in its Markdown and JSON outputs. Requirements are explicitly declared in each existing evidence record's `mechanicalRequirements.rules` array; the separate `reviewed` boolean means the *whole mechanical definition* was reviewed. The initial 68 declarations are provisional mappings of documented slices, not complete source certifications. Undeclared sources remain review gaps. The verification queue and player automation statuses remain unchanged.

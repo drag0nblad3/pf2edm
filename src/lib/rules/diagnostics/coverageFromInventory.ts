@@ -52,8 +52,8 @@ export function coverageFromMechanicalInventory(rows: readonly InventoryRow[], t
 /** Reverse dependency index for declared source requirements. A source can
  * declare a known subset before its complete review; keep those counts separate.
  * Unknown concept IDs remain visible and missing declarations are never guessed. */
-export function assessMechanicalDependencies(rows: readonly InventoryRow[],
-  evidence: ReadonlyMap<string,SourceEvidence> = new Map()) {
+export function assessMechanicalDependencies(rows: readonly Pick<InventoryRow,'key'|'kind'|'level'>[],
+  evidence: ReadonlyMap<string,Pick<SourceEvidence,'requiredRules'|'reviewed'>> = new Map()) {
   const knownKeys = new Set(rows.map(row => row.key));
   if (knownKeys.size !== rows.length) throw Error('Duplicate inventory source key');
   const staleEvidenceKeys = [...evidence.keys()].filter(key => !knownKeys.has(key)).sort();
