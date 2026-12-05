@@ -57,15 +57,15 @@ export function reconcileReviewedMonsterHolds(before:readonly Combatant[],after:
  const next=after.map(t=>{
   const oldTarget=before.find(c=>c.id===t.id);
   if(!oldTarget)return t;
-  const conditions=t.conditions.filter(c=>{
+  const conditions=t.conditions?.filter(c=>{
    if((c.name!=='Grabbed'&&c.name!=='Restrained')||!c.sourceId||c.expiresOnId!==c.sourceId||c.expiresAt!=='end'||![1,2].includes(c.durationRounds??0))return true;
    const holder=sources.get(c.sourceId);
-   if(!holder||!oldTarget.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===c.sourceId&&k.expiresOnId===c.sourceId&&k.expiresAt==='end'&&[1,2].includes(k.durationRounds??0)))return true;
+   if(!holder||!oldTarget.conditions?.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===c.sourceId&&k.expiresOnId===c.sourceId&&k.expiresAt==='end'&&[1,2].includes(k.durationRounds??0)))return true;
    const {old,now,weapon}=holder;
    if(now.defeated||now.currentHp<=0||now.conditions.some(k=>k.name==='Unconscious'||k.name==='Dying')||moved(old,now))return false;
    return !moved(oldTarget,t)||withinCreatureReach(now,t,meleeReachFt(now,weapon));
   });
-  if(conditions.length===t.conditions.length)return t;
+  if(!conditions||conditions.length===t.conditions.length)return t;
   changed=true;return {...t,conditions};
  });
  return changed?next:after;
@@ -79,7 +79,7 @@ function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:St
  // effects do not. Do not inherit the Attack restriction for an existing grip.
  if(combatActionRestrictions(a,existing?{id:MONSTER_GRAB,traits:[]}:{id:'grapple',traits:['attack']}).length||(!existing&&!Number.isFinite(a.skills.athletics)))return;
  if(held(t).length>(existing?1:0)||state.some(c=>c.id!==t.id&&ownHold(a,c)))return;
- const w=existing?a.weapons.find(v=>reviewedGrabWeapon(a,v)):a.weapons.find(v=>v.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit?.targetId===t.id&&reviewedGrabWeapon(a,v));
+ const w=existing?a.weapons?.find(v=>reviewedGrabWeapon(a,v)):a.weapons?.find(v=>v.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit?.targetId===t.id&&reviewedGrabWeapon(a,v));
  if(!w||!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;
  // A renewal is valid only for our own unexpired, exact duration record.
  if(existing&&(![1,2].includes(existing.durationRounds??0)||existing.expiresOnId!==a.id||existing.expiresAt!=='end'))return;
@@ -100,7 +100,7 @@ export function chooseGrabRenewal(a:Combatant,state:readonly Combatant[],g:Strik
 export const monsterGrabDefinition:ActionDefinition={id:MONSTER_GRAB,source,automation:'automated',traits:{action:[]},costs:[{id:MONSTER_GRAB+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:MONSTER_GRAB+':effect',type:MONSTER_GRAB,data:{}}]};
 export function monsterGrabRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:MONSTER_GRAB,targetIds:[targetId]};}
 export function applyMonsterGrab(state:readonly Combatant[],change:StateChange):Combatant[]{
- const d=change.data,a=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId),w=a?.weapons.find(v=>v.id===d.weaponId);
+ const d=change.data,a=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId),w=a?.weapons?.find(v=>v.id===d.weaponId);
  if(change.type!=='monster.grab'||change.source.id!==MONSTER_GRAB||!a||!t||!w||!reviewedGrabWeapon(a,w)||typeof d.renew!=='boolean'||!['success','criticalSuccess','failure','criticalFailure','flatFailure'].includes(String(d.degree)))throw Error('Invalid Grab delta');
  const old=ownHold(a,t);
  if(d.renew?(!old||d.degree!=='success'):!!old||a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit?.weaponId!==w.id)throw Error('Stale Grab occurrence');
