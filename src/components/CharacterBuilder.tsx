@@ -51,6 +51,8 @@ import {
 import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
+import { ORACLE_MYSTERIES, oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
+import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBookBudget, formulaFamily } from '../lib/alchemistClass';
 import type { DedicationResult } from '../lib/archetypeDedications';
 import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { elementalEvolutionOptions } from '../lib/playerRules';
@@ -688,6 +690,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         bardSignatureChoices: selectedClass.name==='Bard'?{}:prev.bardSignatureChoices,
                         bardAdditionalMuse:undefined,
                         ...(witchBook??{}),
+                        // Oracle: fill the repertoire around the new mystery's granted spells.
+                        ...(pool&&oracleMysteryName(sub)?(()=>{const m=oracleMysteryName(sub)!;const free=(rank:number,list:string[])=>oracleRepertoireChoices(m,rank,prev.level,list.filter(n=>oracleGrantedSpells(m,20).every(g=>normalizeRulesName(g.name)!==normalizeRulesName(n))));
+                          return {selectedCantrips:free(0,pool.cantrips),selectedRank1Spells:free(1,pool.rank1),selectedRank2Spells:free(2,pool.rank2),oracleSignatureChoices:{}};})():{}),
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -709,6 +714,25 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     <option value="">Choose a different muse</option>{selectedClass.subclasses.filter(s=>s!==draft.subclassName).map(s=><option key={s} value={s}>{s}</option>)}
                   </select><p className="text-xs text-[#9CA3AF]">Grants its 1st-level muse feat and prerequisites, not its bonus repertoire spell.</p>
                 </div>}
+                {selectedClass.name==='Oracle'&&(()=>{const m=oracleMysteryName(draft.subclassName);const info=m?ORACLE_MYSTERIES[m]:undefined;return info&&<div className="space-y-1 text-xs text-[#9CA3AF]" data-testid="oracle-mystery">
+                  <p>Trained in {info.skill}{m==='Lore'?' and a Lore of your choice':''}. Revelation spell: {info.revelation}. Mystery feat: {info.feat}. Curse: {info.curse.name}.</p>
+                  {m==='Lore'&&<label className="block">Mystery Lore
+                    <input value={draft.oracleLore??''} placeholder="Academia Lore" onChange={e=>setDraft(prev=>({...prev,oracleLore:e.target.value}))} className="w-full mt-1 px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"/>
+                  </label>}
+                </div>;})()}
+                {selectedClass.name==='Alchemist'&&(()=>{const field=alchemistResearchField(draft.subclassName);if(!field)return null;
+                  const defaults=defaultFormulaBook(field,draft.level);const budget=formulaBookBudget(draft.level).chosen;
+                  const chosen=[...new Set((draft.alchemistFormulas??defaults.chosen).map(formulaFamily).filter(f=>!defaults.field.includes(f)))].slice(0,budget);
+                  const options=[...new Set(commonFormulas('any',draft.level).map(r=>formulaFamily(r.n)))].filter(f=>!defaults.field.includes(f)&&!chosen.includes(f));
+                  const set=(list:string[])=>setDraft(prev=>({...prev,alchemistFormulas:list}));
+                  return <div className="space-y-1.5 text-xs" data-testid="alchemist-formulas">
+                    <div className="text-[#B4BAC6] font-medium">Formula book ({chosen.length}/{budget} chosen)</div>
+                    <p className="text-[#9CA3AF]">Research field formulas: {defaults.field.join(', ')}. One formula covers every type of that item.</p>
+                    <div className="flex flex-wrap gap-1">{chosen.map(f=><button key={f} type="button" onClick={()=>set(chosen.filter(x=>x!==f))} className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E]">{f} ×</button>)}</div>
+                    {chosen.length<budget&&<select aria-label="Add formula" value="" onChange={e=>e.target.value&&set([...chosen,e.target.value])} className="w-full px-2 py-2 rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                      <option value="">Add a common formula…</option>{options.map(f=><option key={f} value={f}>{f}</option>)}
+                    </select>}
+                  </div>;})()}
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">{selectedClass.name==='Psychic'?'Subconscious Mind (sets key attribute)':'Class Key Attribute (+1)'}</label>
                   {selectedClass.name==='Psychic'?<select value={psychicSubconscious(draft.psychicSubconscious,draft.keyAbility)} onChange={e=>{const mind=e.target.value as PsychicSubconscious;setDraft(prev=>({...prev,psychicSubconscious:mind,keyAbility:PSYCHIC_SUBCONSCIOUS[mind].ability}));}} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">{Object.entries(PSYCHIC_SUBCONSCIOUS).map(([name,m])=><option key={name} value={name}>{name} ({m.ability.toUpperCase()})</option>)}</select>:<select
@@ -1453,17 +1477,19 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     const gift = bloodline && giftRank !== undefined ? bloodline.gifts[giftRank] : undefined;
                     const psychic=selectedClass.name==='Psychic';
                     const mind=psychic?psychicMind(draft.subclassName):undefined;
-                    const grants:string[]=row.rank===0?[...(mind?.psi??[])]:mind?.ranked[row.rank-1]?[mind.ranked[row.rank-1]]:[];
+                    const mystery=selectedClass.name==='Oracle'?oracleMysteryName(draft.subclassName):undefined;
+                    const grants:string[]=mystery?oracleGrantedSpells(mystery,draft.level).filter(g=>g.rank===row.rank).map(g=>g.name):row.rank===0?[...(mind?.psi??[])]:mind?.ranked[row.rank-1]?[mind.ranked[row.rank-1]]:[];
                     const granted=(name:string)=>grants.some(g=>normalizeRulesName(g)===normalizeRulesName(name));
                     const bard=draft.className==='Bard';
                     const museSpell=bard&&row.rank===1?bardMuseSpell(draft.subclassName):undefined;
                     const bardLimited=bard&&row.rank>0&&row.rank<=2;
-                    const selected = bloodline && giftRank !== undefined ? sorcererFreeChoices(bloodline, giftRank, draft.level, draft[row.field] ?? [], bonus)
+                    const selected = mystery ? oracleRepertoireChoices(mystery, row.rank, draft.level, draft[row.field] ?? [], bonus)
+                      : bloodline && giftRank !== undefined ? sorcererFreeChoices(bloodline, giftRank, draft.level, draft[row.field] ?? [], bonus)
                       : bardLimited ? bardRepertoireChoices(draft[row.field]??[],draft.level,row.rank,museSpell) : (draft[row.field] ?? []).filter(n=>!granted(n));
                     const wizard = selectedClass.name==='Wizard';
                     const lowWizard = wizard&&draft.level<=3;
                     const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
-                    const pickMax = psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                    const pickMax = mystery?oracleFreeChoiceLimit(draft.level,row.rank,bonus):psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
                       wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
                       lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
                       lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):
@@ -1497,7 +1523,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             </select>
                           </label>
                         )}
-                        {grants.length>0&&<div className="text-xs text-[#86EFAC]">Mind grants: {grants.join(' · ')}</div>}
+                        {grants.length>0&&<div className="text-xs text-[#86EFAC]">{mystery?'Mystery grants':'Mind grants'}: {grants.join(' · ')}</div>}
+                        {mystery && draft.level >= 3 && row.rank > 0 && (
+                          <label className="block text-xs text-[#9CA3AF]">Signature spell
+                            <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={[...selected,...grants].includes(draft.oracleSignatureChoices?.[row.rank]??'')?draft.oracleSignatureChoices?.[row.rank]:''}
+                              onChange={e => setDraft(prev => ({ ...prev, oracleSignatureChoices: { ...prev.oracleSignatureChoices, [row.rank]: e.target.value } }))}>
+                              <option value="">Automatic</option>
+                              {[...selected, ...grants].map(n => <option key={n} value={n}>{n}</option>)}
+                            </select>
+                          </label>
+                        )}
                         {signatureChoices.length>0&&<label className="block text-xs text-[#B4BAC6]">Signature spell <select value={currentSignature} onChange={e=>setDraft(prev=>({...prev,psychicSignatures:{...prev.psychicSignatures,[row.rank]:e.target.value}}))} className="ml-2 bg-[#11141B] border border-white/15 rounded p-1">{signatureChoices.map(s=><option key={s.id} value={s.name}>{s.name}</option>)}</select></label>}
                         <div className="flex flex-wrap gap-1.5">
                           {pool.map((sp) => {

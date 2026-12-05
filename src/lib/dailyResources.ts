@@ -15,6 +15,7 @@ import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond'
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
+import { advancedAlchemyPicks, defaultAdvancedAlchemy } from './alchemistClass';
 
 // ---------------------------------------------------------------------------
 // Familiar abilities
@@ -249,6 +250,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   const vmax = vialMax(pc);
   if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
   else delete d.vials;
+  if (isAlchemist(pc) && !d.advancedAlchemy) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   if (isCommander(pc)) {
     if (!d.folio) d.folio = tacticsOnSheet(pc).slice(0, folioSize(pc.level));
     if (!d.preparedTactics) d.preparedTactics = d.folio.slice(0, preparedTacticLimit(pc.level));
@@ -266,6 +268,9 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
 export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources | undefined): DailyResources {
   const d = ensureDailyResources({ ...pc, daily });
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
+  // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
+  if (isAlchemist(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
+  delete d.improviseAdmixtureUsed;
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
   d.innateUsed={};
   delete d.medicOverrideUsed;

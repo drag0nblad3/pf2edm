@@ -1,3 +1,4 @@
+import {oracleCurseConditions} from '../../oracleClass';
 import {painFrenzyActive} from './krooth';
 import type { Combatant } from '../../../types/pf2e';
 import { conditionRestrictions, effectiveConditions, type ConditionAction, type ConditionEffect, type ConditionRestriction } from '../effects/conditions';
@@ -25,6 +26,8 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
  // even outside Rage; stowing it removes the projection, not other Clumsy sources.
  if(actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&/giant instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&actor.weapons?.some(w=>w.titanMaulerOversized===true&&(actor.heldWeaponHands?.[w.id]??0)>0))
    projected.push({id:'titan-mauler:clumsy',sourceId:'titan-mauler',name:'clumsy',value:1,duration:{kind:'until-removed'}});
+ // Oracular curse: Clumsy/Enfeebled/Stupefied equal to cursebound, projected so other sources stay separate.
+ for(const k of oracleCurseConditions(actor as Combatant))projected.push({id:'oracle-curse:'+k.name,sourceId:'oracle-curse',name:k.name,value:k.value,duration:{kind:'until-removed'}});
  return projected;
 }
 

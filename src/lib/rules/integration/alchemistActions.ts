@@ -1,0 +1,243 @@
+/**
+ * Alchemist combat actions as pure state transitions (same pattern as
+ * psychicActions.ts): the plan owns action cost, vial spending and the item it
+ * makes; the board only dispatches and animates.
+ *
+ * - Quick Alchemy (actions:yzNJgwzV9XqEhKc6): Quick Vial (no vial spent, potent
+ *   until the end of your turn) or Create Consumable (1 vial, an item of your
+ *   level or lower from your formula book, potent until the start of your next
+ *   turn; Enduring Alchemy keeps tools and elixirs until the end of your next turn).
+ * - Bomb Strikes: alchemical bomb proficiency, item bonus, 20-ft range increments
+ *   (Far Lobber 30), MAP, splash to the target and every creature within 5 feet
+ *   (Bomber may splash only the primary target), crits double dice and persistent.
+ * - Quick Bomber (feats:xbg1scOIT7RI9Fij): Quick Vial or Quick Alchemy bomb + Strike for 1 action.
+ * - Chirurgeon field vials: heal a living creature for the vial's damage dice
+ *   (drink, or Interact to throw at a willing creature within 20 feet).
+ * - Improvise Admixture (feats:H6SL2F11nlMfqCQC): once a day, Crafting vs your level's DC.
+ */
+import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
+import type { RandomSource } from '../core/contracts';
+import { dieRollerFromRandom, type DieRoller } from '../resolution/checks';
+import { cannotAct } from '../combat/conditionState';
+import { creatureDistanceFt } from '../combat/gridGeometry';
+import { getEffectiveAttackBonus, getEffectiveAC } from '../combat/statistics';
+import { combatActionRestrictions } from './combatConditionProjection';
+import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
+import { applyCombatHealing } from './combatHealing';
+import { availableHands } from '../../playerRules';
+import { evaluateDegreeOfSuccess, rollFormula } from '../../pf2eRules';
+import { levelDc } from '../../campaigns/generatedEncounter';
+import { consumeWhispersOfWeakness } from '../../oracleClass';
+import {
+  ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bombRangeIncrementFt,
+  formulaFamily, versatileVialItem, versatileVialTier, type ResearchFieldName,
+} from '../../alchemistClass';
+
+const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
+const featNames = (a: Pick<Combatant, 'feats'>) => (a.feats ?? []).map(f => f.name);
+const hasFeat = (a: Pick<Combatant, 'feats'>, name: string) => featNames(a).some(n => norm(n) === norm(name));
+
+export function combatResearchField(a: Pick<Combatant, 'className' | 'playerSubclass' | 'playerSpecials'>): ResearchFieldName | undefined {
+  return norm(a.className) === 'alchemist' ? alchemistResearchField(a.playerSubclass, ...(a.playerSpecials ?? [])) : undefined;
+}
+/** Quick Alchemy comes from the alchemist class or Alchemist Dedication. */
+export function hasQuickAlchemy(a: Pick<Combatant, 'className' | 'feats'>): boolean {
+  return norm(a.className) === 'alchemist' || hasFeat(a, 'Alchemist Dedication') || hasFeat(a, 'Quick Alchemy');
+}
+
+export type AlchemyResult<T = object> = ({ ok: false; reason: string }) | ({ ok: true; state: Combatant[]; detail: string } & T);
+let seq = 0;
+const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
+
+function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: string): string | undefined {
+  if (!a || a.id !== turnOwnerId) return 'Not your turn';
+  if (!hasQuickAlchemy(a)) return 'Quick Alchemy unavailable';
+  if (cannotAct(a) || combatActionRestrictions(a, { id: 'quick-alchemy', traits: ['manipulate', 'alchemist'] }).length) return "You can't use manipulate actions now";
+  if (availableHands(a) < 1) return 'Quick Alchemy needs a free hand';
+  return undefined;
+}
+
+export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string } | { mode: 'consumable'; formula: string };
+
+/** The item Quick Alchemy would make, or why it can't. */
+export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round: number): { item: ConsumableItem; spendsVial: boolean } | { reason: string } {
+  const field = combatResearchField(a);
+  if (choice.mode === 'quick-vial') {
+    const vial = versatileVialItem(a.level, field, choice.damageType, true);
+    return { item: { ...vial, id: newId('quick-vial'), quantity: 1, usedThisSession: 0, quickAlchemyExpiry: 'end-turn', quickAlchemyRound: round }, spendsVial: false };
+  }
+  const book = (a.formulaBook ?? []).map(f => norm(formulaFamily(f)));
+  if (!book.includes(norm(formulaFamily(choice.formula)))) return { reason: `${choice.formula} isn't in your formula book` };
+  if ((a.daily?.vials?.current ?? 0) < 1) return { reason: 'No versatile vials left' };
+  const made = bestItemForFormula(choice.formula, a.level);
+  if (!made) return { reason: `${choice.formula} isn't automated yet` };
+  const lasting = hasFeat(a, 'Enduring Alchemy') && made.category !== 'bomb';
+  return { item: { ...made, id: newId('quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, quickAlchemyExpiry: lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
+}
+
+function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {
+  return state.map(c => c.id !== actorId ? c : {
+    ...c, consumables: [...(c.consumables ?? []), item],
+    ...(spendsVial && c.daily?.vials ? { daily: { ...c.daily, vials: { ...c.daily.vials, current: c.daily.vials.current - 1 } } } : {}),
+  });
+}
+
+/** Quick Alchemy (1 action, manipulate). */
+export function planQuickAlchemy(state: Combatant[], actorId: string, turnOwnerId: string, choice: QuickAlchemyChoice, round: number): AlchemyResult<{ item: ConsumableItem }> {
+  const a = state.find(c => c.id === actorId);
+  const problem = quickAlchemyProblem(a, turnOwnerId);
+  if (problem) return { ok: false, reason: problem };
+  const made = quickAlchemyItem(a!, choice, round);
+  if ('reason' in made) return { ok: false, reason: made.reason };
+  const debit = planCombatActionDebit(state, actorId, 1);
+  if (!debit) return { ok: false, reason: 'Insufficient actions' };
+  const next = addItem(applyCombatActionDebit(state, debit), actorId, made.item, made.spendsVial);
+  return { ok: true, state: next, item: made.item, detail: `Made ${made.item.name}${made.spendsVial ? ' (1 versatile vial spent)' : ''}.` };
+}
+
+/** Quick Alchemy items lose potency on schedule. Call at the end of `actorId`'s turn
+ * (phase 'end') and at the start of its next turn (phase 'start'). */
+export function expireQuickAlchemy(c: Combatant, phase: 'start' | 'end', round: number): Combatant {
+  const keep = (i: ConsumableItem) => {
+    if (!i.quickAlchemyExpiry) return true;
+    if (i.quickAlchemyExpiry === 'end-turn') return phase !== 'end';
+    if (i.quickAlchemyExpiry === 'start-next-turn') return phase !== 'start';
+    return !(phase === 'end' && round > (i.quickAlchemyRound ?? round));
+  };
+  const consumables = c.consumables?.filter(keep);
+  return consumables && consumables.length !== c.consumables!.length ? { ...c, consumables } : c;
+}
+
+// ---------------------------------------------------------------- Bomb Strikes
+
+export interface BombDamage { targetId: string; amount: number; type: string; isCrit: boolean; splash: boolean; persistent?: { formula: string; type: string } }
+export interface BombStrikePlan {
+  natural: number; total: number; ac: number; degree: DegreeOfSuccess; targetName: string;
+  damage: BombDamage[]; condition?: { targetId: string; condition: ConditionInstance };
+}
+
+const doubleFormula = (f: string) => /^\d+$/.test(f) ? String(Number(f) * 2) : f.replace(/^(\d+)d/, (_, n) => `${Number(n) * 2}d`);
+
+/** Bomb attack profile: alchemical bomb proficiency when the thrower has it,
+ * otherwise the legacy board estimate. */
+export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAttack {
+  const legacy = Math.max(a.weapons.reduce((m, w) => Math.max(m, w.attackBonus), 5), a.level + 5);
+  return {
+    id: `bomb-${item.id}`, name: item.name, group: 'bomb' as WeaponAttack['group'],
+    attackBonus: alchemicalBombAttackBonus(a, item.attackItemBonus ?? 0) ?? legacy,
+    damageDice: 1, damageDie: 6, damageBonus: 0, damageType: item.damageType ?? 'acid', propertyRunes: [],
+    traits: ['Alchemical', 'Bomb', 'Splash', 'Thrown'], isRanged: true,
+    rangeIncrementFt: item.versatileVial || item.rangeIncrementFt ? bombRangeIncrementFt(featNames(a)) : 20, reachFt: 5, reload: 0,
+  } as WeaponAttack;
+}
+
+/** Throw a bomb you're holding: 1 action Strike (attack trait, MAP). Splash hits the
+ * target and creatures within 5 feet on a hit or a failure; selective splash (Bomber)
+ * keeps it to the target. Pass `skipCost` only for Quick Bomber's combined action. */
+export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource,
+  tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; skipCost?: boolean; extraDamageBonus?: number } = {}): AlchemyResult<{ plan: BombStrikePlan }> {
+  const a = state.find(c => c.id === actorId), t = state.find(c => c.id === targetId);
+  if (!a || a.id !== turnOwnerId || cannotAct(a)) return { ok: false, reason: 'Not your turn' };
+  if (!t || t.defeated) return { ok: false, reason: 'Choose a target' };
+  const item = a.consumables?.find(i => i.id === itemId && i.quantity > i.usedThisSession);
+  if (!item?.damageFormula || item.category !== 'bomb') return { ok: false, reason: 'No bomb in hand' };
+  if (combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
+  const weapon = bombWeaponProfile(a, item);
+  const dist = creatureDistanceFt(a, t);
+  if (dist > 6 * (weapon.rangeIncrementFt ?? 20)) return { ok: false, reason: `Out of range (${6 * (weapon.rangeIncrementFt ?? 20)} ft max)` };
+  let next = state;
+  if (!opts.skipCost) {
+    const debit = planCombatActionDebit(state, actorId, 1, 1);
+    if (!debit) return { ok: false, reason: 'Insufficient actions' };
+    next = applyCombatActionDebit(state, debit);
+  } else next = state.map(c => c.id === actorId ? { ...c, attacksThisTurn: c.attacksThisTurn + 1 } : c);
+  const roll: DieRoller = dieRollerFromRandom(random);
+  const attacker = state.find(c => c.id === actorId)!;
+  const atk = getEffectiveAttackBonus(attacker, weapon, t);
+  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true }).ac;
+  const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
+  // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
+  const field = combatResearchField(a);
+  let type = item.damageType ?? 'acid';
+  if (item.versatileVial && opts.damageType && field && ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes.includes(opts.damageType)) type = opts.damageType;
+  const typeFor = (c: Combatant) => type === 'poison' && field === 'Toxicologist' && item.versatileVial && c.immunities?.some(i => norm(i) === 'poison') ? 'acid' : type;
+  const selective = opts.selectiveSplash ?? field === 'Bomber';
+  const hit = degree === 'success' || degree === 'criticalSuccess', crit = degree === 'criticalSuccess';
+  const splash = item.splashDamage ?? 0;
+  const damage: BombDamage[] = [];
+  if (hit) {
+    const base = rollFormula(item.damageFormula, roll).total + (opts.extraDamageBonus ?? 0);
+    damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
+      ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
+  } else if (degree === 'failure' && splash > 0) damage.push({ targetId, amount: splash, type: typeFor(t), isCrit: false, splash: true });
+  if (degree !== 'criticalFailure' && splash > 0 && !selective)
+    for (const c of state) if (c.id !== targetId && c.id !== actorId && !c.defeated && creatureDistanceFt(c, t) <= 5) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
+  next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
+  const harmed = !item.riderVitalityOnly || Boolean(t.voidHealing || t.traits?.some(x => norm(x) === 'undead'));
+  const rider = item.appliesConditionToTarget;
+  const condition = hit && rider && harmed ? { targetId, condition: {
+    ...rider,
+    ...(crit && item.criticalConditionValue ? { value: item.criticalConditionValue } : {}),
+    ...(item.riderUntilThrowerTurn || rider?.name === 'Off-Guard' ? { expiresAt: 'start' as const, expiresOnId: actorId } : {}),
+  } as ConditionInstance } : undefined;
+  return { ok: true, state: next, plan: { natural, total, ac, degree, targetName: t.name, damage, condition },
+    detail: `${item.name} vs ${t.name}: ${natural}+${atk.bonus}=${total} vs AC ${ac} (${degree}).` };
+}
+
+/** Quick Bomber: Quick Vial (or a bomb from Quick Alchemy) and Strike with it, 1 action total. */
+export function planQuickBomber(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, choice: QuickAlchemyChoice, round: number,
+  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
+  const a = state.find(c => c.id === actorId);
+  if (!a || !hasFeat(a, 'Quick Bomber')) return { ok: false, reason: 'Quick Bomber unavailable' };
+  const problem = quickAlchemyProblem(a, turnOwnerId);
+  if (problem) return { ok: false, reason: problem };
+  const made = quickAlchemyItem(a, choice, round);
+  if ('reason' in made) return { ok: false, reason: made.reason };
+  if (made.item.category !== 'bomb') return { ok: false, reason: 'Quick Bomber needs a bomb' };
+  const debit = planCombatActionDebit(state, actorId, 1, 1);
+  if (!debit) return { ok: false, reason: 'Insufficient actions' };
+  const paid = applyCombatActionDebit(state, debit).map(c => c.id === actorId ? { ...c, attacksThisTurn: c.attacksThisTurn - 1 } : c);
+  const withItem = addItem(paid, actorId, made.item, made.spendsVial);
+  const strike = planBombStrike(withItem, actorId, turnOwnerId, targetId, made.item.id, random, tiles, { ...opts, skipCost: true });
+  if (!strike.ok) return strike;
+  return { ...strike, item: made.item, detail: `Quick Bomber: ${strike.detail}` };
+}
+
+// ---------------------------------------------------------------- Chirurgeon field vials
+
+/** Heal with a versatile vial: drink it (target = you) or Interact to throw it at a
+ * willing creature within 20 feet. Heals the vial's damage dice; living creatures only. */
+export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource): AlchemyResult<{ restored: number }> {
+  const a = state.find(c => c.id === actorId), t = state.find(c => c.id === targetId);
+  if (!a || a.id !== turnOwnerId || cannotAct(a)) return { ok: false, reason: 'Not your turn' };
+  if (combatResearchField(a) !== 'Chirurgeon') return { ok: false, reason: 'Only chirurgeon field vials heal' };
+  const item = a.consumables?.find(i => i.id === itemId && i.versatileVial && i.quantity > i.usedThisSession);
+  if (!item) return { ok: false, reason: 'No versatile vial in hand' };
+  if (!t || t.defeated || t.side !== a.side || (t.id !== a.id && creatureDistanceFt(a, t) > 20)) return { ok: false, reason: 'Choose a willing creature within 20 feet' };
+  if (t.voidHealing || t.traits?.some(x => ['undead', 'construct'].includes(norm(x)))) return { ok: false, reason: 'Vials heal only living creatures' };
+  const debit = planCombatActionDebit(state, actorId, 1);
+  if (!debit) return { ok: false, reason: 'Insufficient actions' };
+  const dice = versatileVialTier(item.itemLevel ?? a.level).dice;
+  const amount = rollFormula(`${dice}d6`, dieRollerFromRandom(random)).total;
+  const spent = applyCombatActionDebit(state, debit).map(c => c.id !== actorId ? c : { ...c, consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
+  const healed = applyCombatHealing(spent, targetId, amount);
+  return { ok: true, state: healed.state, restored: healed.restored, detail: `${t.name} regains ${healed.restored} HP from a healing vial.` };
+}
+
+// ---------------------------------------------------------------- Improvise Admixture
+
+export function planImproviseAdmixture(state: Combatant[], actorId: string, turnOwnerId: string, random: RandomSource): AlchemyResult<{ regained: number; degree: DegreeOfSuccess }> {
+  const a = state.find(c => c.id === actorId);
+  if (!a || a.id !== turnOwnerId || cannotAct(a)) return { ok: false, reason: 'Not your turn' };
+  if (!hasFeat(a, 'Improvise Admixture')) return { ok: false, reason: 'Improvise Admixture unavailable' };
+  const vials = a.daily?.vials;
+  if (!vials || vials.current >= vials.max) return { ok: false, reason: 'You need fewer than your maximum vials' };
+  if (a.daily?.improviseAdmixtureUsed) return { ok: false, reason: 'Already used today' };
+  const debit = planCombatActionDebit(state, actorId, 1);
+  if (!debit) return { ok: false, reason: 'Insufficient actions' };
+  const natural = dieRollerFromRandom(random)(20), total = natural + (a.skills.crafting ?? 0), dc = levelDc(a.level);
+  const degree = evaluateDegreeOfSuccess(natural, total, dc);
+  const regained = Math.min(vials.max - vials.current, { criticalSuccess: 3, success: 2, failure: 1, criticalFailure: 0 }[degree]);
+  const next = applyCombatActionDebit(state, debit).map(c => c.id !== actorId ? c : { ...c, daily: { ...c.daily!, improviseAdmixtureUsed: true, vials: { ...vials, current: vials.current + regained } } });
+  return { ok: true, state: next, regained, degree, detail: `Crafting ${natural}+${a.skills.crafting ?? 0}=${total} vs DC ${dc} (${degree}): regained ${regained} vial${regained === 1 ? '' : 's'}.` };
+}

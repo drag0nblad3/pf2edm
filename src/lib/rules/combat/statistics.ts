@@ -7,6 +7,7 @@ import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, twinParryBonus, dreadStrikerOffGuard, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
+import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -90,6 +91,8 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
  const base=(selector==='perception'?c.perception:c.skills[selector]??0)-(worn?.included??0);
  const candidates=[
    ...conditions,...(worn?.candidates??[]),
+   // Curse of Torrential Knowledge: status penalty to Perception equal to cursebound.
+   ...(selector==='perception'?oracleCursePerceptionModifiers(c):[]),
    ...extra.map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
      ? {...m,applicable:false,exclusionReason:'Unknown base contribution provenance'}
      : m),
@@ -378,6 +381,7 @@ export function getEffectiveAttackBonus(
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),
     ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
+    ...oracleCurseAttackModifiers(attacker,weapon.isRanged),
     ...(opts?.extraModifiers??[]),
   ];
   if(target&&opts?.weaponHistoryTurnId){
@@ -390,6 +394,8 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Disarmed',type:'circumstance',value:-2});
   if(opts?.includeGuidance&&attacker.side==='pc'&&hasCondition(attacker,'Guidance')&&hasCondition(attacker,'Guidance Armed'))
     candidates.push({source:'Guidance',type:'status',value:1});
+  // Whispers of Weakness: +2 status to your next attack roll against that foe this turn.
+  if(target&&attacker.conditions.some(k=>k.name==='Whispers of Weakness'&&k.vsId===target.id))candidates.push({source:'Whispers of Weakness',type:'status',value:2});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
@@ -437,6 +443,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    {source:'Cobra Stance',type:'circumstance',value:save==='fortitude'?stanceFortitudeBonus(c):0},
+   ...oracleCurseSaveModifiers(c,save),
    ...extra,
  ]);
  return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,wornIssues:worn.issues};

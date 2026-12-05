@@ -1,6 +1,7 @@
 import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {applyRageFatigue,rageFatigueSource} from '../../playerRules';
 import {settleMonsterHunterDaily} from './monsterHunter';
+import {settleAdvancedAlchemy} from '../../alchemistClass';
 import type { RestrictedSpellAuthority } from './restrictedSpellAuthority';
 import { mergeRestrictedSpellSettlement } from './restrictedSpellSession';
 
@@ -60,7 +61,8 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     const battleMedicineImmunity: Record<string, string[]> = {};
     const battleMedicineTimedExpiryRounds: Record<string, Record<string, number>> = {};
     const shieldHpByPc: Record<string, number> = {};
-    const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued'];
+    // Cursebound lasts until the oracle Refocuses (Oracular Curse, class-features:ibX2EhKkyUtbOHLj).
+    const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued', 'Cursebound'];
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
         survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
@@ -70,7 +72,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
           spellcastersByPc[c.sourceCharacterId]=c.spellcasters.map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
         }
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
-        const daily=settleMonsterHunterDaily(c,combatants);
+        const daily=settleAdvancedAlchemy(settleMonsterHunterDaily(c,combatants),c.consumables);
         if(daily)dailyByPc[c.sourceCharacterId]=daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
         conditionsByPc[c.sourceCharacterId] = (c.rageSecondWind&&c.conditions.some(k=>k.name==='Raging')?applyRageFatigue(c.conditions):c.conditions)
