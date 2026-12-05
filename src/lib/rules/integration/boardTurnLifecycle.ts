@@ -1,4 +1,4 @@
-import {recoverLiveTurnActions,reduceLiveCondition} from '../combat/conditionState';
+import {recoverLiveActorTurn,reduceLiveCondition} from '../combat/conditionState';
 import {heldImplementBonus} from './thaumaturge';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
@@ -12,7 +12,7 @@ import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
-import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdateCondition, tickConditionDurations } from '../../combatEngine';
+import { getConditionValue, hasCondition, cannotAct, removeCondition, tickConditionDurations } from '../../combatEngine';
 import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
 import { lowerFrightened, applyRageFatigue } from '../../playerRules';
 import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
@@ -132,8 +132,6 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     const nextActor = applyLifeBoostAtTurnStart(combatants,startIds)[nextIdx];
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
     const helpless = cannotAct(nextActor);
-    const playerPool=recoverLiveTurnActions(nextActor.conditions,helpless);
-    const baseActions=playerPool.regular;
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
 
     if (!helpless) {
@@ -186,13 +184,12 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         // Start of nextActor's turn
         if (idx === nextIdx) {
-          let conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
-          conds=recoverLiveTurnActions(conds,helpless).conditions;
+          const conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
           return {
             ...updated,
-            actionsRemaining: baseActions,
-            quickenedAction:playerPool.quickened,
-            reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
+            actionsRemaining: 0,
+            quickenedAction:false,
+            reactionAvailable:false,
             attacksThisTurn: 0,
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
@@ -242,7 +239,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      return expireRestoreMind(startHymnTurn(startTick.combatants,[nextActor.id,...nextLinkedIds]).map(c=>{
+      const recoveredState=startTick.combatants.map(c=>c.id!==nextActor.id?c:recoverLiveActorTurn(c));
+      return expireRestoreMind(startHymnTurn(recoveredState,[nextActor.id,...nextLinkedIds]).map(c=>{
         c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});

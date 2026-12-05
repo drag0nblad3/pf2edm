@@ -80,3 +80,9 @@ assert.equal(playerActionPayment(0,true,false,1,'strike',liveQuickenedActions([{
 assert.equal(playerActionPayment(0,true,false,1,'basic:draw',null)?.useQuickened,true);
 assert.equal(playerActionPayment(0,true,false,2,'strike',null),null);
 assert.equal(recoverLiveTurnActions([hasteGrant,climbGrant]).quickened,true);
+
+import {recoverLiveActorTurn,tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+const turnActor={id:'turn',conditions:[{name:'Slowed',value:2,expiresOnId:'turn',expiresAt:'start',durationRounds:1},{name:'Quickened',extraActions:['step'],expiresOnId:'turn',expiresAt:'start',durationRounds:1}],weapons:[],side:'pc',defeated:false} as Combatant;
+const afterBoundary=tickConditionDurations([turnActor],['turn'],'start').combatants[0];
+assert.equal(recoverLiveActorTurn(afterBoundary).actionsRemaining,3);
+assert.equal(recoverLiveActorTurn(afterBoundary).quickenedAction,false);
