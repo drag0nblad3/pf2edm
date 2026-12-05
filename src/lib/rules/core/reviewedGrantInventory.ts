@@ -102,6 +102,19 @@ const validTarget=(t:ReviewedGrantTarget)=>isRecord(t)&&text(t.documentId)&&hash
  ['exact-id','reviewed-name','upstream-compiled-name'].includes(t.identity);
 const validEdgeTarget=(target:ReviewedGrantEdge['target'])=>isRecord(target)&&
  ('choiceOccurrenceId'in target?Object.keys(target).length===1&&text(target.choiceOccurrenceId):validTarget(target));
+function validAlternatives(value:unknown):value is readonly ReviewedChoiceAlternative[]{
+ if(!Array.isArray(value)||!value.length||value.length>4096)return false;
+ const seen=new Set<string>();
+ for(const v of value as unknown[]){
+  if(!isRecord(v)||Object.keys(v).some(k=>!['value','target','predicate'].includes(k))||!scalar(v.value)||
+    (v.target!==undefined&&(!isRecord(v.target)||!validTarget(v.target as unknown as ReviewedGrantTarget)))||
+    (v.predicate!==undefined&&!isPredicate(v.predicate)))return false;
+  const key=JSON.stringify(v.value);
+  if(seen.has(key))return false;
+  seen.add(key);
+ }
+ return true;
+}
 /** Recompute the narrow, reviewed grant projection through the existing native
  * grant graph. Each root is expanded independently so per-acquisition choices
  * cannot leak across duplicate roots. Shared derived targets retain identity
@@ -198,10 +211,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
      if(result.issues.length){issues.push(...result.issues);continue;}
      alternatives=result.alternatives;
     }
-    if(!Array.isArray(alternatives)||!alternatives.length||
-      Array.from(alternatives).some((v:ReviewedChoiceAlternative)=>!v||!scalar(v.value)||
-        v.target!==undefined&&!validTarget(v.target)||v.predicate!==undefined&&!isPredicate(v.predicate))||
-      new Set(alternatives.map((v:ReviewedChoiceAlternative)=>JSON.stringify(v.value))).size!==alternatives.length){
+    if(!validAlternatives(alternatives)){
      fail('invalid-grant-choice',choice.occurrenceId,'Exact reviewed choice definition and decision required');continue;
     }
     const value=selected?.value??preselected?.value;
