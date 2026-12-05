@@ -457,3 +457,31 @@ console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous 
  assert.equal(buildCharacterSheetFromDraft({...rogueDraft,keyAbility:'str',subclassName:'Thief Racket'}).keyAbility,'dex');
  assert.equal(builderFreeSkillBudget(rogueDraft,0)-builderFreeSkillBudget(rogueDraft,-1),1);
  console.log('Native Rogue key ability, racket skill training and explicit skill increases passed.');
+
+import {applyDistractingFeint} from '../src/lib/playerRules';
+import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
+{
+ const feat={id:'distracting-feint',name:'Distracting Feint',level:2,category:'Class' as const,summary:'',ruleStatus:'resolved' as const};
+ const owner:Combatant={...mind,level:2,playerSubclass:'Scoundrel',feats:[feat]};
+ const target:Combatant={...mindTarget,conditions:[]};
+ const affected=applyDistractingFeint(owner,target,'success');
+ const perception=(c:Combatant)=>resolveCombatPerceptionCheck(c,{}).total;
+ const reflex=(c:Combatant)=>resolveEffectiveSave(c,'reflex').total;
+ assert.equal(perception(affected),perception(target)-2);
+ assert.equal(reflex(affected),reflex(target)-2);
+ assert.equal(resolveCombatPerceptionDC(affected).dc,resolveCombatPerceptionDC(target).dc);
+ assert.equal(resolveEffectiveSave(affected,'will').total,resolveEffectiveSave(target,'will').total);
+ assert.equal(resolveEffectiveSave(affected,'reflex',[{source:'test',type:'circumstance',value:-3}]).total,reflex(target)-3);
+ assert.equal(applyDistractingFeint(owner,target,'failure'),target);
+ assert.equal(applyDistractingFeint({...owner,level:1},target,'success'),target);
+ assert.equal(applyDistractingFeint({...owner,feats:[]},target,'success'),target);
+ assert.equal(applyDistractingFeint({...owner,playerSubclass:'Thief'},target,'success'),target);
+ const other={...owner,id:'second-scoundrel'};
+ let overlap=applyDistractingFeint(other,affected,'criticalSuccess');
+ assert.equal(reflex(overlap),reflex(target)-2);
+ for(let i=0;i<2;i++)overlap=tickConditionDurations([overlap],[owner.id],'end').combatants[0];
+ assert.equal(reflex(overlap),reflex(target)-2);
+ for(let i=0;i<2;i++)overlap=tickConditionDurations([overlap],[other.id],'end').combatants[0];
+ assert.equal(reflex(overlap),reflex(target));
+ console.log('Distracting Feint: typed penalties, ownership, expiry, overlap and unaffected DCs passed.');
+}

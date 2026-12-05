@@ -98,6 +98,7 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
     if (value > 0) out.push({ source, type, value: -value });
   };
   const v = (name: string) => conditionValue(effects, name, check.againstActorId);
+  if (names.has('distracting-feint') && check.kind==='check' && (check.selector==='perception'||check.selector==='reflex')) add('distracting-feint',2,'circumstance');
   if (check.kind !== 'damage') {
     add('frightened', v('frightened')); add('sickened', v('sickened'));
     if (check.attribute === 'dex' || check.selector === 'ac' || check.selector === 'reflex') {

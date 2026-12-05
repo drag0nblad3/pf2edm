@@ -8,6 +8,7 @@ import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, Suppor
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Distracting Feint'
   | 'Off-Guard'
   | 'Frightened'
   | 'Prone'
