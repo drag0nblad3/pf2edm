@@ -1,7 +1,7 @@
 import type { Combatant, ConditionInstance, SpellEntry, SkillKey, DegreeOfSuccess } from '../../../types/pf2e';
 import { evaluateDegreeOfSuccess, getLevelDC } from '../../pf2eRules';
 import { ownsBardFeat } from './bardFeatures';
-import {expireCombatTemporaryHp} from './combatTemporaryHp';
+import {expireCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 
 /** Composition source identity is the caster, never the recipient or spell name.
  * Keep separate instances from two bards so expiration of one cannot erase the
@@ -15,7 +15,7 @@ const managed=(c:ConditionInstance,sourceId:string)=>(anthem(c)||c.name==='Uplif
 export function clearBardComposition(units:Combatant[],sourceId:string):Combatant[]{
   return units.map(c=>{
     const ownsTemp=c.hymnTempHpSourceId===sourceId;
-    return c.conditions.some(k=>managed(k,sourceId))||ownsTemp?{...(ownsTemp?expireCombatTemporaryHp(c,'hymn:'+sourceId):c),conditions:c.conditions.filter(k=>!managed(k,sourceId))}:c;
+    return c.conditions.some(k=>managed(k,sourceId))||ownsTemp?reconcileCombatTemporaryHp({...(ownsTemp?expireCombatTemporaryHp(c,'hymn:'+sourceId):c),conditions:c.conditions.filter(k=>!managed(k,sourceId))}):c;
   });
 }
 export function applyBardCompositionCondition(conditions:ConditionInstance[],sourceId:string,effect:ConditionInstance):ConditionInstance[]{
