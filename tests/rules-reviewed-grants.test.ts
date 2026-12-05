@@ -223,3 +223,5 @@ import './foundry-compat-progression.test';
 import './foundry-compat-grant-deletions.test';
 
 import './foundry-compat-grant-manifest.test';
+
+import './foundry-compat-suppression.test';

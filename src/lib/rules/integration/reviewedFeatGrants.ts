@@ -8,6 +8,7 @@ import type { StampedRuntimeSource } from '../core/reviewedRollProjection';
 import { applyReviewedIntrinsicChoices, collectReviewedIntrinsicChoices, collectReviewedIntrinsicGrantSources, type ReviewedIntrinsicChoiceDecision, type ReviewedIntrinsicAcquisition, type IntrinsicGrantOwner } from './reviewedIntrinsicGrants';
 import { resolveReviewedFeatCatalogChoice } from './reviewedCatalogChoices';
 import { resolveReviewedOwnedWeaponChoice } from './reviewedOwnedWeaponChoices';
+import { projectReviewedSuppression, type ReviewedSuppressionRoot } from '../core/reviewedSuppression';
 
 /** One read-only acquisition adapter for the actual completed sheet or
  * combatant feat snapshot. A missing or stale choice blocks all dependent
@@ -15,19 +16,23 @@ import { resolveReviewedOwnedWeaponChoice } from './reviewedOwnedWeaponChoices';
 type GrantOwner=IntrinsicGrantOwner&{feats?:readonly ImportedFeat[];weapons?:readonly WeaponAttack[]};
 function collectWithIntrinsic(owner:GrantOwner,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
- catalog:readonly ReviewedGrantDocument[],scope:RuntimeContext|undefined,intrinsic:readonly StampedRuntimeSource[],intrinsicChoices:readonly AcquiredChoice[]=[]):ReviewedGrantInventory{
+ catalog:readonly ReviewedGrantDocument[],scope:RuntimeContext|undefined,intrinsic:readonly StampedRuntimeSource[],intrinsicChoices:readonly AcquiredChoice[]=[],suppressionCatalog?:readonly ReviewedSuppressionRoot[]):ReviewedGrantInventory{
  const stamped=collectStampedFeatSources(owner,approved);
  if(stamped.issues.length)return {grants:[],issues:stamped.issues};
  const selected=collectReviewedChoices(owner,approved,decisions);
  if(selected.issues.length)return {grants:[],issues:selected.issues};
- return projectReviewedGrantInventory(owner.id,owner.level,[...stamped.sources,...intrinsic],[...selected.choices,...intrinsicChoices],catalog,scope,(filter,level,revision,id)=>filter?.kind==='owned-weapon-cohort'?
+ const roots=[...stamped.sources,...intrinsic];
+ const inventory=projectReviewedGrantInventory(owner.id,owner.level,roots,[...selected.choices,...intrinsicChoices],catalog,scope,(filter,level,revision,id)=>filter?.kind==='owned-weapon-cohort'?
   resolveReviewedOwnedWeaponChoice(owner,filter,revision,id):resolveReviewedFeatCatalogChoice(filter,level,revision,id));
+ if(suppressionCatalog===undefined||inventory.issues.length)return inventory;
+ const suppressed=projectReviewedSuppression(owner.id,roots,suppressionCatalog,inventory);
+ return suppressed.inventory??{grants:[],issues:suppressed.issues};
 }
 
 export function collectReviewedFeatGrants(owner:GrantOwner,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
- catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext):ReviewedGrantInventory{
- return collectWithIntrinsic(owner,approved,decisions,catalog,scope,[]);
+ catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext,suppressionCatalog?:readonly ReviewedSuppressionRoot[]):ReviewedGrantInventory{
+ return collectWithIntrinsic(owner,approved,decisions,catalog,scope,[],[],suppressionCatalog);
 }
 /** Combine trusted fixed intrinsic roots with exact persisted feat roots
  * through the same graph and shared-target inventory. This is still a
@@ -36,12 +41,12 @@ export function collectReviewedFeatGrants(owner:GrantOwner,
 export function collectReviewedCharacterGrants(sheet:CharacterSheet,owner:GrantOwner,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
  intrinsicApprovals:readonly ReviewedIntrinsicAcquisition[],catalog:readonly ReviewedGrantDocument[],
- scope?:RuntimeContext,intrinsicDecisions:readonly ReviewedIntrinsicChoiceDecision[]=[]):ReviewedGrantInventory{
+ scope?:RuntimeContext,intrinsicDecisions:readonly ReviewedIntrinsicChoiceDecision[]=[],suppressionCatalog?:readonly ReviewedSuppressionRoot[]):ReviewedGrantInventory{
  const intrinsic=collectReviewedIntrinsicGrantSources(sheet,owner,intrinsicApprovals);
  if(intrinsic.issues.length)return {grants:[],issues:intrinsic.issues};
  const selected=collectReviewedIntrinsicChoices(sheet,owner,intrinsicApprovals,intrinsicDecisions);
  if(selected.issues.length)return {grants:[],issues:selected.issues};
- return collectWithIntrinsic(owner,approved,decisions,catalog,scope,intrinsic.sources,selected.choices);
+ return collectWithIntrinsic(owner,approved,decisions,catalog,scope,intrinsic.sources,selected.choices,suppressionCatalog);
 }
 
 export type ReviewedFeatGrantTransaction =
@@ -61,13 +66,13 @@ export type ReviewedFeatGrantTransaction =
  */
 export function applyReviewedFeatGrantAcquisitions(sheet:CharacterSheet,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
- catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext):ReviewedFeatGrantTransaction{
+ catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext,suppressionCatalog?:readonly ReviewedSuppressionRoot[]):ReviewedFeatGrantTransaction{
  const acquired=applyReviewedFeatAcquisitions(sheet,approved);
  if(!acquired.ok)return {ok:false,issues:acquired.issues};
  const selected=applyReviewedChoices(acquired.sheet,approved,decisions);
  if(!selected.ok)return {ok:false,issues:selected.issues};
  const candidate={...acquired.sheet,feats:selected.feats};
- const inventory=collectReviewedFeatGrants(candidate,approved,decisions,catalog,scope);
+ const inventory=collectReviewedFeatGrants(candidate,approved,decisions,catalog,scope,suppressionCatalog);
  return inventory.issues.length?{ok:false,issues:inventory.issues}:{ok:true,sheet:candidate,inventory};
 }
 
@@ -77,13 +82,13 @@ export function applyReviewedFeatGrantAcquisitions(sheet:CharacterSheet,
 export function applyReviewedCharacterGrantAcquisitions(sheet:CharacterSheet,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
  intrinsicApprovals:readonly ReviewedIntrinsicAcquisition[],intrinsicDecisions:readonly ReviewedIntrinsicChoiceDecision[],
- catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext):ReviewedFeatGrantTransaction{
+ catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext,suppressionCatalog?:readonly ReviewedSuppressionRoot[]):ReviewedFeatGrantTransaction{
  const acquired=applyReviewedFeatAcquisitions(sheet,approved);
  if(!acquired.ok)return {ok:false,issues:acquired.issues};
  const selected=applyReviewedChoices(acquired.sheet,approved,decisions);
  if(!selected.ok)return {ok:false,issues:selected.issues};
  const fixed=applyReviewedIntrinsicChoices({...acquired.sheet,feats:selected.feats},intrinsicApprovals,intrinsicDecisions);
  if(!fixed.ok)return {ok:false,issues:fixed.issues};
- const inventory=collectReviewedCharacterGrants(fixed.sheet,fixed.sheet,approved,decisions,intrinsicApprovals,catalog,scope,intrinsicDecisions);
+ const inventory=collectReviewedCharacterGrants(fixed.sheet,fixed.sheet,approved,decisions,intrinsicApprovals,catalog,scope,intrinsicDecisions,suppressionCatalog);
  return inventory.issues.length?{ok:false,issues:inventory.issues}:{ok:true,sheet:fixed.sheet,inventory};
 }
