@@ -124,3 +124,20 @@ export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:strin
  });
  return {...sheet,skills,weapons,feats,sanctification,specials:[...sheet.specials,'Deity: '+deity.name,'Favored Weapon: '+item.name]};
 }
+
+/** Exact catalog weapons in native level 1–3 Cleric builds. A favored weapon
+ * is trained from the beginning, and never gains the same training twice. */
+export function earlyClericWeaponProficiencyDelta(sheet:CharacterSheet,weaponId:string,toLevel:number):number|undefined{
+ if(sheet.source!=='builder'||sheet.className!=='Cleric'||!['Warpriest','Cloistered Cleric'].includes(sheet.subclass??'')||
+  sheet.level<1||toLevel!==sheet.level+1||toLevel>3)return;
+ const item=WEAPON_CATALOG.find(w=>'wpn-b-'+w.id===weaponId);
+ if(!item)return;
+ const acquisition=sheet.spellcasters.find(s=>s.fontAcquisition?.ownerId===sheet.id)?.fontAcquisition;
+ const favored=acquisition&&clericDeityBenefits(acquisition.deityId)?.weaponId===item.id;
+ const subtotal=(level:number)=>{
+  const baseline=getClassWeaponRank(sheet.className,level,item.category,item.group,undefined,sheet.subclass);
+  const rank=favored?Math.max(2,baseline):baseline;
+  return rank>0?level+rank:0;
+ };
+ return subtotal(toLevel)-subtotal(sheet.level);
+}

@@ -102,3 +102,20 @@ assert.ok(asmodeusMember.character.feats.some(f=>f.name==='Deadly Simplicity'&&f
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cleric,clericSanctification:{deityId:asmodeus.deityId,choice:'None'}},asmodeus,a=>a).ok,false);
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cleric,clericSanctification:{deityId:sarenrae.deityId,choice:'Holy'}},asmodeus,a=>a).ok,false);
 assert.ok(nethysMember.character.skills.arcana.profRank>=2);
+
+import {applyPf2eLevelUp} from '../src/lib/campaignEngine';
+const war2={...createRecommendedDraft('Cleric',2),selectedFeats:[],primaryWeaponId:'scimitar',secondaryWeaponId:'longsword'};
+const war2Pick=restrictedSpellSelectionOptions(war2).find(o=>o.label==='Sarenrae — Heal')!.selection;
+const war2Member=createRestrictedSpellRosterMember(campaign,war2,war2Pick,a=>a);
+assert.ok(war2Member.ok);
+const war2Sheet=war2Member.character,war3Sheet=applyPf2eLevelUp(war2Sheet);
+assert.equal(war3Sheet.weapons[0].attackBonus-war2Sheet.weapons[0].attackBonus,1);
+assert.equal(war3Sheet.weapons[1].attackBonus-war2Sheet.weapons[1].attackBonus,5);
+assert.equal(war3Sheet.saves.fortitude-war2Sheet.saves.fortitude,1);
+const cloister2={...war2,subclassName:'Cloistered Cleric'};
+const cloister2Member=createRestrictedSpellRosterMember(campaign,cloister2,war2Pick,a=>a);
+assert.ok(cloister2Member.ok);
+const cloister2Sheet=cloister2Member.character,cloister3Sheet=applyPf2eLevelUp(cloister2Sheet);
+assert.equal(cloister3Sheet.saves.fortitude-cloister2Sheet.saves.fortitude,3);
+assert.equal(cloister3Sheet.weapons[0].attackBonus-cloister2Sheet.weapons[0].attackBonus,1);
+assert.equal(cloister3Sheet.weapons[1].attackBonus-cloister2Sheet.weapons[1].attackBonus,0);
