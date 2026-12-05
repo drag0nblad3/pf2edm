@@ -55,7 +55,7 @@ interface Context {casterId:string;casterLevel:number;targetId:string;spellDC?:n
 export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean;forcedMovement?:SpellForcedMovement}
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
  const {valuePerRank,expiresOn,sustainRounds,...condition}=def;
- return {...condition,...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds)}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
+ return {...condition,...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds),sustainSourceKind:'ability'}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
 function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcome['damageMultiplier']):DamagePacket[]{
@@ -113,7 +113,7 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  const rank=effectiveSpellRank(spell,context.casterLevel);
  if(spell.saveOutcomes){
    const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank},true);
-   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC).map(c=>c.sustainClock&&spell.traits?.some(t=>t.toLowerCase()==='hex')?{...c,sustainPatronTrigger:true}:c);
+   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC).map(c=>c.sustainClock?{...c,sustainSourceKind:'spell',...(spell.traits?.some(t=>t.toLowerCase()==='hex')?{sustainPatronTrigger:true}:{})}:c);
    return outcome;
  }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
