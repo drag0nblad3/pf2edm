@@ -45,6 +45,6 @@ export function classCriticalRules(className:string,level:number):ClassCriticalR
  const source=classSourceFacts(className);
  if(!source||!Number.isSafeInteger(level)||level<1)return [];
  const classOption='class:'+key(source.name).replace(/ /g,'-');
- return source.grants.filter(g=>g.level<=level).flatMap(g=>g.critical)
+ return source.grants.filter(g=>g.level<=level).flatMap(g=>g.critical as ClassCriticalRule[])
   .filter(r=>!r.predicate.some(p=>typeof p==='string'&&p.startsWith('class:')&&p!==classOption));
 }
