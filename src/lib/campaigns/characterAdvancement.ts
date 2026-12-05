@@ -16,7 +16,9 @@ import {
   SkillKey,
   SpellEntry,
 } from '../../types/pf2e';
-import { resolveSpellEntry } from '../pf2eCompendium';
+import { classifyImportedFeat, resolveSpellEntry } from '../pf2eCompendium';
+import { normalizeRulesName } from '../pf2eRulesCompendium';
+import { sorcererBloodline } from '../rules/spellcasting/sorcererAcquisition';
 import { rescaleCompanionToLevel } from '../pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from '../pf2eClassProgression';
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
@@ -304,6 +306,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   // 8. Spellcasters: Spell Attack/DC, Auto-Heightened Cantrips, New Spell Ranks & Slots!
   const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
   let unlockedSpellRankNote: string | null = null;
+  const nativeBloodline = (pc.source === 'builder' || pc.source === 'iconic') && toLevel <= 3
+    ? sorcererBloodline(pc.className, pc.subclass ?? '') : undefined;
+  const nativeSorcererPools = nativeBloodline ? pc.spellcasters.filter(sc => sc.castingType === 'spontaneous' && sc.tradition === nativeBloodline.tradition && sc.ability === 'cha') : [];
+  const nativeSorcererPool = nativeSorcererPools.length === 1 ? nativeSorcererPools[0] : undefined;
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
@@ -353,8 +359,28 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
         : sp
     );
 
+    // At levels 2/3, a native sorcerer learns a compulsory gift on a new
+    // rank, then gains ordinary repertoire choices up to the slot entitlement.
+    // The existing campaign auto-level policy may choose for iconics; player
+    // builds retain their known spells and leave elective choices explicit.
+    if (nativeBloodline && sc === nativeSorcererPool) {
+      const rank = highestUnlockedRank as 1 | 2;
+      const gift = nativeBloodline.gifts[rank];
+      if (gift && !heightenedSpells.some(s => s.rank === rank && normalizeRulesName(s.name) === normalizeRulesName(gift))) {
+        heightenedSpells.push(resolveSpellEntry(gift, rank, nativeBloodline.tradition, toLevel));
+        highlights.push(`Bloodline gift: ${gift}`);
+      }
+      const missing = Math.max(0, (nextSlotsMax[rank] ?? 0) - heightenedSpells.filter(s => s.rank === rank && !s.isFocus && !s.isInnate).length);
+      if (missing && iconicPlan) {
+        const added = iconicRankSpells(pc, sc.tradition, rank, toLevel, missing, heightenedSpells);
+        heightenedSpells.push(...added);
+        if (added.length) highlights.push(`New spells: ${added.map(s => s.name).join(', ')}`);
+      } else if (missing) {
+        highlights.push(`Choose ${missing} rank ${rank} repertoire spell(s)`);
+      }
+      if (toLevel === 3) highlights.push('Choose one signature spell per known spell rank');
     // Add curated signature spells when unlocking a new spell rank on odd levels
-    if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
+    } else if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
       const rank = highestUnlockedRank;
       const normalSlots = nextSlotsMax[rank] ?? 0;
       const knownAtRank = heightenedSpells.filter(sp => sp.rank === rank).length;
@@ -437,6 +463,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     sneakAttackDice: nextSneakAttackDice,
     sneakAttackDie: nextSneakAttackDie,
     spellcasters: updatedSpellcasters,
+    ...(nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
     focusPointsCurrent: pc.focusPointsMax,
     companions: updatedCompanions,
