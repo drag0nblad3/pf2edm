@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'src/lib/archetypeFeatSlots.ts'
+      - 'src/lib/dedicationGrants.ts'
+      - 'tests/dedication-rules.test.ts'
       - 'src/lib/classFeatSlots.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/compendium/featFiltering.ts'
@@ -16,6 +18,8 @@ on:
     branches: [main]
     paths:
       - 'src/lib/archetypeFeatSlots.ts'
+      - 'src/lib/dedicationGrants.ts'
+      - 'tests/dedication-rules.test.ts'
       - 'src/lib/classFeatSlots.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/compendium/featFiltering.ts'
@@ -34,3 +38,4 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/archetype-rules.test.ts
       - run: bun tests/class-feats.test.ts
+      - run: bun tests/dedication-rules.test.ts

@@ -290,6 +290,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const handleFinish = () => {
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
+    const missingDedicationSkills=archetypeAudit.grants.choices.filter(c=>!c.selected&&c.options.length);
+    if(missingDedicationSkills.length){setFeatError('Choose the required dedication skill(s): '+missingDedicationSkills.map(c=>c.name+' — '+c.label).join('; '));setStep(3);return;}
     if(archetypeAudit.blocked.length){setFeatError(archetypeAudit.blocked.map(p=>p.name+': '+p.reasons.join('; ')).join(' / '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
@@ -818,6 +820,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
                 {archetypeAudit.blocked.map(p=><p key={p.route+p.index} role="alert" className="text-xs text-[#E26A66]">{p.name}: {p.reasons.join('; ')}</p>)}
                 {archetypeAudit.review.map(p=><p key={p.route+p.index} className="text-xs text-[#E5B85C]">{p.name}: {p.reasons.join('; ')} (manual verification)</p>)}
+                {archetypeAudit.grants.profiles.map(({name,profile})=>profile.notes&&<p key={name} className="text-[11px] text-[#E5B85C]">{name} — partial: {profile.notes}</p>)}
+                {archetypeAudit.grants.choices.map(choice=><label key={choice.id} className="block text-xs text-[#D1D5DB]">
+                  {choice.name} — {choice.label}
+                  <select value={choice.selected??''} onChange={e=>{const skill=e.target.value as SkillKey;setDraft(prev=>({...prev,dedicationSkillChoices:{...prev.dedicationSkillChoices,[choice.id]:skill}}));}} className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                    <option value="">Choose skill</option>
+                    {choice.options.map(sk=><option key={sk} value={sk}>{sk.charAt(0).toUpperCase()+sk.slice(1)}</option>)}
+                  </select>
+                </label>)}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
                 {/* Selected feats that aren't in the quick-pick list */}
                 {draft.selectedFeats.filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f)).length > 0 && (

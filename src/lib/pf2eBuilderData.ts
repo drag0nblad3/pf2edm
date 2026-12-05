@@ -27,7 +27,8 @@ import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from 
 import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
-import { auditArchetypeSlots } from './archetypeFeatSlots';
+import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
+import { projectDedicationGrants, dedicationArmorRanks, earlyArmorRanks, dedicationWeaponRank, type DedicationSkillChoices } from './dedicationGrants';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -68,6 +69,8 @@ export interface CharacterBuilderDraft {
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
+  /** Explicit native dedication replacement/choice skills, separate from base training. */
+  dedicationSkillChoices?: DedicationSkillChoices;
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
   primaryWeaponId: string;
@@ -164,7 +167,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
   const anc = BUILDER_ANCESTRIES.find(a=>a.name===draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
   const heritage = anc.heritages.find(h=>h.name===draft.heritageName) ?? anc.heritages[0];
   const slots = auditClassFeatSlots(draft);
-  const contextAt = (level:number): CharacterFilterContext => {
+  const contextAt = (level:number, accepted:readonly ArchetypePick[]=[]): CharacterFilterContext => {
     const owned = new Set([bg.bonusFeat,draft.subclassName,...subclassFeatGrants(cls.name,draft.subclassName),
       ...cls.autoFeats.filter(n=>n!=='Shield Block'&&(n!=='Bravery'||level>=3))].map(canonicalFeatName));
     if(classGrantsShieldBlock(cls.name,level)||reviewedDoctrineShieldGrant(draft.className,draft.subclassName,level)) owned.add('shield block');
@@ -177,12 +180,20 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
     const trained = new Set([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]);
     const skills: CharacterFilterContext['skills']={};
     for(const sk of trained)skills[sk]=level>=3&&cls.autoSkills.includes(sk)?4:2;
-    return {level,className:cls.name,ancestry:anc.name,heritage:heritage.name,owned,skills,
+    const grants=projectDedicationGrants(accepted,skills,level,draft.dedicationSkillChoices);
+    for(const grant of grants.feats)owned.add(canonicalFeatName(grant.name));
+    const armor=level<=3?earlyArmorRanks(cls.name,draft.subclassName):undefined;
+    const weaponRanks:CharacterFilterContext['weaponRanks']=Object.fromEntries((['simple','martial','advanced','unarmed'] as const).map(category=>[category,getClassWeaponRank(cls.name,level,category,'sword',undefined,draft.subclassName)]));
+    if(grants.profiles.some(p=>p.profile.weapon==='martial'))weaponRanks.martial=Math.max(weaponRanks.martial??0,2) as ProficiencyRank;
+    return {level,className:cls.name,ancestry:anc.name,heritage:heritage.name,owned,skills:grants.skills,
+      armorRanks:armor?dedicationArmorRanks(armor,grants):undefined,weaponRanks,
       lores:[{name:bg.loreName,rank:2}],attributes:computeDraftAttributes({...draft,level}),
       vision:heritage.visionOverride??anc.vision,hasFocusPool:!!cls.defaultFocusSpells?.length,
       hasSpellSlots:!!cls.castingType};
   };
-  return auditArchetypeSlots(draft,contextAt);
+  const audit=auditArchetypeSlots(draft,contextAt);
+  const grants=projectDedicationGrants(audit.accepted,contextAt(draft.level).skills,draft.level,draft.dedicationSkillChoices);
+  return {...audit,grants};
 }
 
 export function createRecommendedDraft(className = 'Fighter', level = 2): CharacterBuilderDraft {
@@ -309,6 +320,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const feat=classifyImportedFeat(name,'Archetype',pick.level);
     feats.push({...feat,id:feat.id+'-fa'+pick.level,slot:pick.label,isFreeArchetype:true});
   }
+  const dedicationGrants=archetypeAudit.grants;
+  for(const grant of dedicationGrants.feats)addFeat(grant.name,'Feature',grant.level,grant.dedication+' grant');
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
   const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 
@@ -332,7 +345,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
-  const armorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  const armorBaseline=lvl<=3&&dedicationGrants.profiles.some(p=>p.profile.armor)?earlyArmorRanks(cls.name,draft.subclassName):undefined;
+  const armorProf = armorBaseline?dedicationArmorRanks(armorBaseline,dedicationGrants)[armor.category]:doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
@@ -357,7 +371,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
-    const weaponProf = getClassWeaponRank(cls.name, lvl, item.category, item.group, fighterWeaponGroup, draft.subclassName);
+    const rankFor=(category:WeaponProficiencyCategory)=>getClassWeaponRank(cls.name,lvl,category,item.group,fighterWeaponGroup,draft.subclassName);
+    const weaponProf=dedicationWeaponRank(item,rankFor(item.category),rankFor,dedicationGrants);
     const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
@@ -416,7 +431,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
-    const prof: ProficiencyRank = isTrained ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+    const baseline:ProficiencyRank=isTrained?(lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
+    const prof=Math.max(baseline,dedicationGrants.skills[sk.key]??0) as ProficiencyRank;
     skills[sk.key] = {
       profRank: prof,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
