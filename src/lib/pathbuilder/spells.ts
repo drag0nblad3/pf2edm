@@ -1,3 +1,4 @@
+import {legacyPreparationAccess} from '../rules/spellcasting/preparationAccess';
 import { divineFontCount } from '../spellcasting';
 import { lookupCompendiumSpell } from '../pf2eRulesCompendium';
 import {
@@ -214,6 +215,7 @@ export function importSpellcasters(context: { build: Record<string, unknown>; le
           name: String(rsc.name ?? `${className} Spellcasting`),
           tradition,
           castingType,
+          ...(castingType==='prepared'?{preparationAccess:legacyPreparationAccess({name:String(rsc.name??''),tradition,castingType},className)}:{}),
           ability,
           attackBonus,
           spellDC,

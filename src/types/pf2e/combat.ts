@@ -217,6 +217,8 @@ export interface EnemyAbility {
   /** The same user cannot target this creature with this ability again this encounter. */
   oncePerTargetPerEncounter?: boolean;
   name: string;
+  /** Published or explicitly authored ability rule identity, independent of display name. */
+  ruleSlug?: string;
   /** Exact archived passive save-rule source, only on verified compendium abilities. */
   publishedSaveSourceId?: string;
   /** Traits of this ability, not the creature or its damage. Undefined means unknown. */
@@ -266,6 +268,8 @@ export interface EnemyStatblock {
   hasReactiveStrike?: boolean;
   recallKnowledgeDC: number;
   recallKnowledgeSkills: SkillKey[];
+  /** Authored/reviewed Lore subjects; never inferred from the creature's display name. */
+  recallLoreSubjects?: {specific?: string[]; unspecific?: string[]};
   falseRecallFact?: string; // Plausible RAW misinformation on secret Crit Failure!
   tactics: 'melee_flanker' | 'ranged_skirmisher' | 'brute' | 'caster_support';
   /** Published Intelligence modifier; drives enemy cognition (src/lib/rules/combat/enemyCognition.ts). */
@@ -445,6 +449,7 @@ export interface Combatant {
   immunities?: string[];
   recallKnowledgeDC?: number;
   recallKnowledgeSkills?: SkillKey[];
+  recallLoreSubjects?: {specific?: string[]; unspecific?: string[]};
   falseRecallFact?: string;
   recalledIntel?: string[]; // Legacy fallback list
   intel?: EnemyKnowledge; // Deduced + Organized Play Recall Knowledge dossier
@@ -559,6 +564,9 @@ export interface Combatant {
   attackProfRank?: ProficiencyRank;
   /** Critical specialization effects apply only to creatures that have the feature. */
   hasCritSpecialization?: boolean;
+  /** New encounters resolve acquired source rules; legacy snapshots retain their old flag. */
+  criticalSpecializationFromClass?: true;
+  playerFighterWeaponGroup?: import('./core').WeaponGroup;
   /** Class DC (for crit specialization saves). */
   classDC?: number;
   /** Constitution modifier (Rage temporary HP). */

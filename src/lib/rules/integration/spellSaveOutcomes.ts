@@ -1,15 +1,15 @@
-import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {addOrUpdateCondition} from '../../combatEngine';
 import {scaleBasicPackets} from '../../spellEffects';
 import {scaleDamage} from '../resolution/damage';
-import {effectiveSpellRank} from './spellChecks';
+import {effectiveSpellRank,validateSpellSaveModifiers} from './spellChecks';
 
 const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure','criticalFailure'];
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const supportedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
 const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
@@ -24,8 +24,9 @@ function validCondition(value:unknown):value is SpellSaveOutcomeCondition{
  if(value.expiresAt!==undefined&&!['start','end'].includes(String(value.expiresAt)))return false;
  return value.durationRounds!==undefined||value.expiresOn===undefined&&value.expiresAt===undefined;
 }
-function validOutcome(value:unknown):value is SpellSaveOutcome{
- return record(value)&&keys(value,['damageMultiplier','conditions','persistent'])&&
+function validOutcome(value:unknown,allowForcedMovement:boolean):value is SpellSaveOutcome{
+ return record(value)&&keys(value,['damageMultiplier','conditions','persistent',...(allowForcedMovement?['forcedMovement']:[])])&&
+   (value.forcedMovement===undefined||allowForcedMovement&&record(value.forcedMovement)&&keys(value.forcedMovement,['direction','feet'])&&['away','toward'].includes(String(value.forcedMovement.direction))&&positive(value.forcedMovement.feet)&&value.forcedMovement.feet<=60&&value.forcedMovement.feet%5===0)&&
    typeof value.damageMultiplier==='number'&&[0,0.5,1,2].includes(value.damageMultiplier)&&
    Array.isArray(value.conditions)&&value.conditions.every(validCondition)&&
    new Set(value.conditions.map(c=>c.name)).size===value.conditions.length&&
@@ -35,16 +36,19 @@ function validOutcome(value:unknown):value is SpellSaveOutcome{
 }
 /** Explicit incomplete or malformed tables fail closed, not back to legacy
  * guessed outcomes. Legacy entries without tables remain valid. */
-export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'saveType'|'isSpellAttack'|'rank'|'isCantrip'|'isFocus'|'traits'>,casterLevel?:number):string|undefined{
+export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'saveModifiers'|'saveType'|'isSpellAttack'|'rank'|'isCantrip'|'isFocus'|'traits'>,casterLevel?:number):string|undefined{
+ const modifierIssue=validateSpellSaveModifiers(spell);
+ if(modifierIssue)return modifierIssue;
  const table:unknown=spell.saveOutcomes;
+ if(spell.saveModifiers!==undefined&&(table===undefined||!spell.saveType||spell.isSpellAttack))return 'Conditional modifiers require explicit spell save outcomes';
  if(table===undefined)return;
  if(!['fortitude','reflex','will'].includes(spell.saveType??'')||spell.isSpellAttack)return 'Outcome table requires a saving-throw spell';
- const issue=validateExplicitSaveOutcomes(table,1);
+ const issue=validateExplicitSaveOutcomes(table,1,true);
  if(issue)return issue;
  if(casterLevel!==undefined){const rank=effectiveSpellRank(spell,casterLevel);if(!positive(rank)||rank>10)return 'Invalid effective cast rank';}
 }
 interface Context {casterId:string;casterLevel:number;targetId:string;spellDC?:number}
-export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean}
+export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean;forcedMovement?:SpellForcedMovement}
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
  const {valuePerRank,expiresOn,...condition}=def;
  return {...condition,...((condition.name==='Clinging Ice'||condition.name==='Evil Eye')?{sourceId:context.casterId,hexSustainRemaining:10,hexSustainedThisTurn:true}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
@@ -57,21 +61,21 @@ function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcom
 /** Shared bounded table contract. A missing scale rank is allowed for
  * non-spell activities only when no branch uses rank-dependent values.
  * Validate every branch before payment, not merely the rolled degree. */
-export function validateExplicitSaveOutcomes(table:unknown,rank?:number):string|undefined{
- if(!record(table)||!keys(table,degrees)||!degrees.every(d=>validOutcome(table[d])))return 'Invalid or incomplete four-degree spell outcome table';
+export function validateExplicitSaveOutcomes(table:unknown,rank?:number,allowForcedMovement=false):string|undefined{
+ if(!record(table)||!keys(table,degrees)||!degrees.every(d=>validOutcome(table[d],allowForcedMovement)))return 'Invalid or incomplete four-degree spell outcome table';
  if(rank!==undefined&&(!positive(rank)||rank>10))return 'Invalid effective cast rank';
  if(rank===undefined&&degrees.some(d=>(table[d] as SpellSaveOutcome).conditions.some(c=>c.valuePerRank!==undefined)))return 'Explicit scale rank required';
 }
 /** Same defender-oriented outcome grammar for spells and reviewed monster
  * or class abilities. Caller owns targeting, check, payment and immunity. */
-export function resolveExplicitSaveOutcome(table:unknown,degree:DegreeOfSuccess,basePackets:readonly DamagePacket[],context:{originId:string;targetId:string;rank?:number}):OutcomeResult{
- const issue=validateExplicitSaveOutcomes(table,context.rank);
+export function resolveExplicitSaveOutcome(table:unknown,degree:DegreeOfSuccess,basePackets:readonly DamagePacket[],context:{originId:string;targetId:string;rank?:number},allowForcedMovement=false):OutcomeResult{
+ const issue=validateExplicitSaveOutcomes(table,context.rank,allowForcedMovement);
  if(issue)throw Error(issue);
  if(!degrees.includes(degree)||!context.originId||!context.targetId)throw Error('Invalid outcome context');
  const outcome=(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[degree];
  return {explicit:true,packets:scalePackets(basePackets,outcome.damageMultiplier),
    conditions:outcome.conditions.map(c=>materializeCondition(c,context.rank??1,{casterId:context.originId,targetId:context.targetId})),
-   persistent:(outcome.persistent??[]).map(p=>({...p}))};
+   persistent:(outcome.persistent??[]).map(p=>({...p})),...(outcome.forcedMovement?{forcedMovement:{...outcome.forcedMovement}}:{})};
 }
 /** Compatibility adapter for already-audited legacy fields. Keep legacy
  * special-name handling here only; new content uses explicit tables. */
@@ -92,6 +96,11 @@ function legacyConditions(spell:SpellEntry,degree:DegreeOfSuccess,rank:number,co
    expiresOnId:name==='void warp'?context.casterId:undefined});
  return conditions;
 }
+/** Carry the originating save DC to conditions whose core recovery uses it.
+ * Missing DCs remain manual; never substitute a level-based DC. */
+function withRecoveryDC(conditions:ConditionInstance[],dc:number|undefined):ConditionInstance[]{
+ return positive(dc)?conditions.map(c=>c.name==='Sickened'?{...c,spellDC:dc}:c):conditions;
+}
 /** Resolve one creature's already-adjusted save degree. No dice, mutation,
  * action debit, or HP settlement. Damage packets may be shared across targets. */
 export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,basePackets:readonly DamagePacket[],context:Context):OutcomeResult{
@@ -99,14 +108,12 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  if(invalid)throw Error(invalid);
  const rank=effectiveSpellRank(spell,context.casterLevel);
  if(spell.saveOutcomes){
-   const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank});
-   if(spell.isFocus&&spell.name.toLowerCase()==='evil eye'&&Number.isSafeInteger(context.spellDC)&&context.spellDC!>0){
-     outcome.conditions=outcome.conditions.map(c=>c.name==='Sickened'?{...c,spellDC:context.spellDC}:c);
-   }
+   const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank},true);
+   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC);
    return outcome;
  }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
-   conditions:legacyConditions(spell,degree,rank,context),
+   conditions:withRecoveryDC(legacyConditions(spell,degree,rank,context),context.spellDC),
    persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
 }
 /** Apply the same existing condition settlement policy, including Bravery,

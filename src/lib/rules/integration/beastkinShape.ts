@@ -16,7 +16,7 @@ export function beastkinOwner(a:Partial<Combatant>):boolean{
 }
 export function planBeastkinShape(state:readonly Combatant[],actorId:string,ownerId:string,form:'hybrid'|'humanoid'){
  const a=state.find(x=>x.id===actorId);
- if(!a||a.id!==ownerId||!beastkinOwner(a)||!a.beastkinForm||a.beastkinForm===form||!['hybrid','humanoid'].includes(form)||cannotAct(a)||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||!canConcentrateWhileRaging(a)||combatActionRestrictions(a,{id:'beastkin:change-shape',traits:['concentrate','polymorph','primal']}).length)return;
+ if(!a||a.id!==ownerId||!beastkinOwner(a)||!a.beastkinForm||a.beastkinForm===form||!['hybrid','humanoid'].includes(form)||cannotAct(a)||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||!canConcentrateWhileRaging(a,['concentrate','polymorph','primal'],'beastkin:change-shape')||combatActionRestrictions(a,{id:'beastkin:change-shape',traits:['concentrate','polymorph','primal']}).length)return;
  // Ordinary changes never displace another active polymorph effect.
  if(a.conditions.some(c=>['Enlarged','Pest Form','Animal Form','Battle Form'].includes(c.name)))return;
  const debit=planCombatActionDebit(state,a.id,1);if(!debit)return;

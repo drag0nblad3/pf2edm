@@ -34,7 +34,7 @@ import {
   getStandardSlotsForRankAtLevel,
   getWeaponSpecializationBonus,
 } from '../pf2eClassProgression';
-import { searchEquipment } from '../equipmentCompendium';
+import { resolveEquipmentReference, equipmentWeaponTraits, equipmentWeaponRange, equipmentWeaponReload, equipmentUnitPrice, type EquipmentRecord } from '../equipmentCompendium';
 
 export const reviewedWeaponClasses = new Set(['fighter','cleric','rogue','wizard','ranger','barbarian','bard','champion','druid','monk','sorcerer','summoner','magus','swashbuckler','investigator','thaumaturge','witch','kineticist']);
 export function weaponCategory(value: unknown): WeaponProficiencyCategory | undefined {
@@ -42,15 +42,12 @@ export function weaponCategory(value: unknown): WeaponProficiencyCategory | unde
 }
 // Exact base name, with agreement across all matching records. A heuristic
 // display group may still be shown, but never authorizes selected mastery.
+export function importedWeaponSource(raw:Record<string,unknown>, label?:string):EquipmentRecord|undefined {
+  return resolveEquipmentReference(raw.equipmentSourceId,[raw.name,label?.replace(/^\+[1-3]\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,'')],'weapon');
+}
 export function importedWeaponGroup(raw: Record<string, unknown>, category: WeaponProficiencyCategory): WeaponGroup | undefined {
-  const name = typeof raw.name === 'string' ? raw.name.trim().toLowerCase() : '';
-  if (category === 'unarmed' && (name === 'fist' || name === 'unarmed strike')) return 'brawling';
-  if (!name) return undefined;
-  const matches = searchEquipment({query:name,type:'weapon',maxLevel:0}).filter(x=>x.n.trim().toLowerCase()===name && x.category===category);
-  const groups = new Set(matches.map(x=>x.group));
-  if (groups.size !== 1) return undefined;
-  const group = [...groups][0];
-  return isFighterWeaponGroup(group) ? group : undefined;
+  const source=importedWeaponSource(raw);
+  return source?.category===category&&isFighterWeaponGroup(source.group)?source.group:undefined;
 }
 export const FREE_ARCHETYPE_SLOT_RE = /free\s*archetype/i;
 
@@ -229,91 +226,36 @@ export function parsePropertyRunes(rawRunes: unknown): WeaponAttack['propertyRun
   });
 }
 
-export function inferWeaponTraits(name: string, rawTraits?: unknown): string[] {
-  if (Array.isArray(rawTraits) && rawTraits.length > 0) {
-    return rawTraits.map(String);
-  }
-  const n = name.toLowerCase();
-  const traits: string[] = [];
-  if (n.includes('dagger') || n.includes('shortsword') || n.includes('kukri') || n.includes('starknife') || n.includes('claw') || n.includes('fist')) {
-    traits.push('Agile', 'Finesse');
-  } else if (n.includes('rapier')) {
-    traits.push('Deadly d8', 'Disarm', 'Finesse');
-  } else if (n.includes('scimitar')) {
-    traits.push('Forceful', 'Sweep');
-  } else if (n.includes('longsword') || n.includes('greatsword')) {
-    traits.push('Versatile P');
-  } else if (n.includes('glaive') || n.includes('guisarme') || n.includes('halberd') || n.includes('whip') || n.includes('spear')) {
-    traits.push('Reach');
-  } else if (n.includes('shortbow') || n.includes('longbow')) {
-    traits.push('Deadly d10');
-  } else if (n.includes('pick') || n.includes('pistol') || n.includes('musket') || n.includes('arquebus')) {
-    traits.push('Fatal d10');
-  }
-  return traits;
+export function inferWeaponTraits(name: string, rawTraits?: unknown, source?:EquipmentRecord): string[] {
+  if (Array.isArray(rawTraits)) return rawTraits.map(String);
+  return equipmentWeaponTraits(source??resolveEquipmentReference(undefined,[name],'weapon'));
 }
-
 export function inferReload(name: string, rawWeapon: Record<string, unknown>): number {
-  if (typeof rawWeapon.reload === 'number') return rawWeapon.reload;
-  const n = name.toLowerCase();
-  if (n.includes('heavy crossbow')) return 2;
-  if (n.includes('crossbow') || n.includes('pistol') || n.includes('musket') || n.includes('arquebus') || n.includes('sling')) return 1;
-  return 0;
+  if (typeof rawWeapon.reload === 'number' && Number.isInteger(rawWeapon.reload) && rawWeapon.reload>=0) return rawWeapon.reload;
+  return equipmentWeaponReload(importedWeaponSource(rawWeapon,name))??0;
 }
-
 export function isWeaponRanged(name: string, rawWeapon: Record<string, unknown>): boolean {
   if (typeof rawWeapon.isRanged === 'boolean') return rawWeapon.isRanged;
-  const n = name.toLowerCase();
-  return (
-    n.includes('bow') || n.includes('sling') || n.includes('crossbow') ||
-    n.includes('pistol') || n.includes('musket') || n.includes('arquebus') ||
-    n.includes('dart') || n.includes('javelin') || n.includes('bomb')
-  );
+  if(typeof rawWeapon.range==='number'&&rawWeapon.range>0)return true;
+  return equipmentWeaponRange(importedWeaponSource(rawWeapon,name))!==undefined;
 }
-
 export function extractConsumables(rawEquipment: unknown): ConsumableItem[] {
-  const items: ConsumableItem[] = [];
-  if (!Array.isArray(rawEquipment)) return items;
-  rawEquipment.forEach((entry, idx) => {
-    const name = Array.isArray(entry) ? String(entry[0] ?? '') : String(entry ?? '');
-    const qty = Array.isArray(entry) && typeof entry[1] === 'number' ? entry[1] : 1;
-    const n = name.toLowerCase();
-    if (
-      n.includes('potion') ||
-      n.includes('elixir') ||
-      n.includes('scroll') ||
-      n.includes('bomb') ||
-      n.includes('alchemist') ||
-      n.includes('talisman') ||
-      n.includes('oil') ||
-      n.includes('vial')
-    ) {
-      const isHeal = n.includes('healing') || n.includes('elixir of life');
-      const healFormula = isHeal
-        ? n.includes('moderate')
-          ? '3d8+10'
-          : n.includes('lesser')
-          ? '2d8+5'
-          : '1d8'
-        : undefined;
-      items.push({
-        id: `cons-${idx}-${n.replace(/[^a-z0-9]/g, '_')}`,
-        name,
-        quantity: Math.max(1, qty),
-        usedThisSession: 0,
-        category: n.includes('potion')
-          ? 'potion'
-          : n.includes('elixir') || n.includes('vial')
-          ? 'elixir'
-          : n.includes('scroll')
-          ? 'scroll'
-          : n.includes('bomb')
-          ? 'bomb'
-          : 'talisman',
-        healFormula,
-        effectNote: isHeal ? `Restores ${healFormula} HP (1◆ Interact).` : 'Consumable item tracked for session changes.',
-      });
-    }
+  if (!Array.isArray(rawEquipment)) return [];
+  return rawEquipment.flatMap((entry,idx):ConsumableItem[]=>{
+    const record=entry&&typeof entry==='object'&&!Array.isArray(entry)?entry as Record<string,unknown>:undefined;
+    const name=Array.isArray(entry)?String(entry[0]??''):String(record?.name??entry??'');
+    const qty=Array.isArray(entry)?entry[1]:record?.quantity;
+    const source=resolveEquipmentReference(record?.equipmentSourceId,[name]);
+    if(source?.type!=='consumable')return [];
+    const category=source.category;
+    const damage=source.stats.damage as {formula?:unknown;kind?:unknown}|undefined;
+    const healFormula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:undefined;
+    return [{
+      id:'cons-'+idx+'-'+source.id,name,quantity:typeof qty==='number'&&Number.isFinite(qty)?Math.max(1,Math.floor(qty)):1,
+      usedThisSession:0,equipmentSourceId:source.id,
+      category:category==='potion'||category==='elixir'||category==='scroll'||category==='bomb'||category==='talisman'?category:'other',
+      priceGp:equipmentUnitPrice(source),healFormula,
+      effectNote:source.d,
+    }];
   });
-  return items;
 }
