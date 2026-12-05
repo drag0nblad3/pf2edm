@@ -150,3 +150,23 @@ const vampire=initializeEncounterWithExploration([dhampir],encounter,[]).combata
 assert.equal(vampire.voidHealing,true);assert.ok(vampire.traits?.includes('dhampir'));assert.ok(!vampire.traits?.includes('undead'));
 assert.equal(vitalSpellMode('heal',vampire,true),'damage');assert.equal(vitalSpellMode('harm',vampire,true),'heal');
 console.log('Versatile heritage acquisition, traits, scoped effects, and void healing routing passed');
+
+import {resolveVersatileChoices,draconicResistance,allowedExemplars} from '../src/lib/versatileHeritageChoices';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+const dragonFeats=[owned('Draconic Resistance')];
+assert.ok(resolveVersatileChoices('Dragonblood',dragonFeats,{}).issues.length);
+assert.equal(draconicResistance('Dragonblood',dragonFeats,{exemplar:'cinder'},5)?.value,2);
+assert.deepEqual(draconicResistance('Dragonblood',dragonFeats,{exemplar:'cinder'},5,['dragon']),{type:'fire',value:4});
+assert.equal(draconicResistance('Dragonblood',dragonFeats,{exemplar:'adamantine'},5),undefined);
+assert.equal(draconicResistance('Dragonblood',dragonFeats,{exemplar:'adamantine',resistance:'cold'},5)?.type,'cold');
+assert.ok(allowedExemplars([owned('Arcane Dragonblood')]).every(e=>e.tradition==='arcane'));
+assert.equal(draconicResistance('Nephilim',dragonFeats,{exemplar:'cinder'},5),undefined);
+assert.equal(ancestryFeatWeapons([owned('Draconic Aspect')],1,mods,2,0,false,'Human','Dragonblood',{draconicAspect:'Tail'})[0]?.damageDie,6);
+assert.equal(ancestryFeatWeapons([owned('Bestial Manifestation')],1,mods,2,0,false,'Human','Nephilim',{bestialManifestation:'Hoof'})[0]?.damageType,'bludgeoning');
+assert.equal(ancestryFeatWeapons([owned('Draconic Aspect')],1,mods,2,0,false,'Human','Dragonblood',{}).length,0);
+const ghostActor={...actor('Human','Duskwalker'),conditions:[],level:1,feats:[owned('Ghost Hunter')]};
+const claw=ancestryFeatWeapons([owned('Hag Claws')],1,mods,2,0,false,'Human','Changeling')[0];
+assert.equal(strikeDamageSource(ghostActor,claw,{targetTraits:['incorporeal'],magicalLight:false})?.magical,true);
+assert.equal(strikeDamageSource(ghostActor,{...claw,potency:1},{targetTraits:['incorporeal']})?.ghostTouch,true);
+assert.equal(strikeDamageSource(ghostActor,claw,{targetTraits:['humanoid'],magicalLight:false})?.magical,false);
+console.log('Versatile choice acquisition and target-aware damage source passed');

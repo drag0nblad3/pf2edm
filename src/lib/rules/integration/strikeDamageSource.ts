@@ -1,3 +1,4 @@
+import {ownsAncestryFeat} from '../../ancestryFeatEffects';
 import { exploitMakesStrikeMagical } from './thaumaturge';
 import type {Combatant,WeaponAttack,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import {tileKey,getPf2eDistanceFt} from '../combat/gridGeometry';
@@ -25,7 +26,7 @@ export function mysticStrikeIsMagical(attacker:Partial<Pick<Combatant,'side'|'cl
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean;targetId?:string}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  if(options.mixed)return;
  if(weapon.isRanged)return exploitMakesStrikeMagical(attacker,options.targetId)?{magical:true}:undefined;
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
@@ -41,6 +42,8 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;
  const knownMaterials=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&materials.has(m))?[...new Set(closed)]:undefined;
+ const hunter=options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter');
+ if(hunter)return {magical:true,...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
  if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined)return;
  return {...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
 }
