@@ -146,3 +146,21 @@ const invalidLevel1=buildCharacterSheetFromDraft({...createRecommendedDraft('Wiz
 assert.equal(invalidLevel1.feats.some(f=>f.name==='Familiar'),false);
 assert.equal(invalidLevel1.companions?.length??0,0);
 console.log('Wizard thesis selections, grants, familiar ability budget and invalid feat gating.');
+
+import {applyWidenSpell} from '../src/lib/rules/spellcasting/wizardSpellshape';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+const breatheFire=resolveSpellEntry('Breathe Fire',1,'arcane',1);
+assert.equal(applyWidenSpell(breatheFire).areaRadiusFt,20);
+assert.equal(breatheFire.areaRadiusFt,15);
+const fireball=resolveSpellEntry('Fireball',3,'arcane',5);
+assert.equal(applyWidenSpell(fireball).areaRadiusFt,25);
+const lightning=resolveSpellEntry('Lightning Bolt',3,'arcane',5);
+assert.equal(applyWidenSpell(lightning).rangeFt,lightning.rangeFt+10);
+for(const name of ['Caustic Blast','Darkness','Force Barrage']){
+ const sp=resolveSpellEntry(name,name==='Caustic Blast'?0:name==='Darkness'?2:1,'arcane',3);
+ assert.equal(applyWidenSpell(sp),sp);
+}
+assert.equal(applyWidenSpell({...breatheFire,ruleStatus:'custom'}).areaRadiusFt,15);
+const wider=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Widen Spell'});
+assert.equal(wider.feats.find(f=>f.name==='Widen Spell')?.combatActionKey,'widen_spell');
+console.log('Widen Spell source-backed instantaneous geometry and bonus feat wiring.');

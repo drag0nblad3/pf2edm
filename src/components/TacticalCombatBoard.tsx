@@ -212,6 +212,7 @@ import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifie
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
+import {applyWidenSpell} from '../lib/rules/spellcasting/wizardSpellshape';
 import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
 import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
 import { spendVial } from '../lib/dailyResources';
@@ -328,7 +329,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
-  const [reachSpellActive, setReachSpellActive] = useState(false);
+  const [spellshapeActive,setSpellshapeActive]=useState<'reach'|'widen'|null>(null);
+  const reachSpellActive=spellshapeActive==='reach',widenSpellActive=spellshapeActive==='widen';
+  const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
+  const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);
   const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);
   const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null}|null>(null);
   const [vulnerabilityChoice,setVulnerabilityChoice]=useState<{actorId:string;targetId:string;choices:ReturnType<typeof vulnerabilityChoices>}|null>(null);
@@ -454,6 +458,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || !canRaiseShield) return;
     const request = shieldRequest('board:shield:' + (++pilotSequence.current), activeCombatant.id);
     const expectedRevision = combatantSnapshot.revision;
+    setSpellshapeActive(null);
     setCombatantSnapshot(previous => executeBasicAction(previous, request, expectedRevision));
   };
   const previewStand = useMemo(() => activeCombatant && hasCondition(activeCombatant,'Prone') && !pendingReaction && !pendingHeroReroll && battleOutcome==='active'
@@ -464,6 +469,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(!activeCombatant||!canStand)return;
     const request=standRequest('board:stand:'+(++pilotSequence.current),activeCombatant.id);
     const expectedRevision=combatantSnapshot.revision;
+    setSpellshapeActive(null);
     setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision));
   };
   // Ownership is classified before dispatch, never after a failed execution.
@@ -485,6 +491,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     pilotBusyRef.current=true;
     pilotOwnerRef.current=turnOwner?.id;
     setPilotError('');
+    setSpellshapeActive(null);
     setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
     return true;
   };
@@ -886,7 +893,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
 
   // Spell Target Selection helper info (valid tokens & live AoE/Cone/Line/Emanation preview cells with LoE!)
-  const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile]);
+  const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
 
   // Check victory / defeat (only primary PCs count toward party defeat, not minions/companions)
   useEffect(() => {
@@ -1648,6 +1655,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spell=castPlan.spell;
     }
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
+    if(widenSpellActive)spell=applyWidenSpell(spell);
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
     if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
@@ -1761,7 +1769,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(spell.compiledEffect!==undefined){
       const geometry=boardStrikeGeometry().strike;
       const recipient=spell.targetType==='self'?activeCombatant:chosenTarget;
-      if(!castChoice||!castPlan?.ok||!recipient||!geometry||reachSpellActive||selection?.weaponId||selection?.targetIds){
+      if(!castChoice||!castPlan?.ok||!recipient||!geometry||spellshapeActive||selection?.weaponId||selection?.targetIds){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Reviewed effect cast requires a supported target and casting selection.'});return;
       }
       const request=compiledEffectSpellRequest('board:spell-effect:'+(++pilotSequence.current),{...castChoice,actionCost:cost},recipient.id);
@@ -1779,7 +1787,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Classify ownership before any costs, rolls or UI effects. Unsupported
     // spells retain the existing legacy route; a dispatched transaction
     // that rejects never falls back to a second execution.
-    if(castChoice&&castPlan?.ok&&chosenTarget&&!reachSpellActive&&!selection?.weaponId&&!selection?.targetIds){
+    if(castChoice&&castPlan?.ok&&chosenTarget&&!spellshapeActive&&!selection?.weaponId&&!selection?.targetIds){
       const geometry=boardStrikeGeometry().strike;
       const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id);
       if(geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
@@ -2532,7 +2540,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
-  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, setVulnerabilityChoice, spawnVfx });
+  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, setVulnerabilityChoice, spawnVfx });
 
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler
