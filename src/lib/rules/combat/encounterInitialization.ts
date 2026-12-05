@@ -1,3 +1,4 @@
+import { IMPLEMENT_HAND_ID, selectedImplement } from '../integration/thaumaturge';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
@@ -274,7 +275,16 @@ export function initializeEncounterWithExploration(
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
+    const thaumaturgeImplement=pc.className.trim().toLowerCase()==='thaumaturge'?selectedImplement([pc.subclass??'',...(pc.specials??[])]):undefined;
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
+    // Nonweapon implements are readied at encounter start, with one hand
+    // reserved. A weapon implement requires an explicit equipment selection.
+    if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){
+      held.shieldHeld=false;
+      const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
+      held.heldWeaponHands=first?{[first.id]:1,[IMPLEMENT_HAND_ID]:1}:{[IMPLEMENT_HAND_ID]:1};
+      held.freeHands=first?0:1;
+    }
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
@@ -304,6 +314,7 @@ export function initializeEncounterWithExploration(
       lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
       weapons: playerWeapons,
       ...held,
+      thaumaturgeImplement,
       shield: pc.shield ? { ...pc.shield } : undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
