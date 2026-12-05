@@ -1,4 +1,4 @@
-import {witchPatron} from '../lib/rules/integration/witchPatrons';
+import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -140,6 +140,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
   );
   const patron=selectedClass.name==='Witch'?witchPatron(draft.subclassName):undefined;
+  const basicLesson=witchBasicLesson(draft.witchLesson,draft.witchLessonSpell);
   const lockedSkills = useMemo(
     () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill,...(patron?[patron.skill]:[])]),
     [selectedClass, selectedBackground,patron]
@@ -1047,6 +1048,25 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         <option>Patron’s Puppet</option><option>Phase Familiar</option>
                       </select>
                     </label>
+                    {patron.name==='Wilding Steward'&&<label className="block">Patron's granted spell
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchWildingSpell??'Summon Animal'} onChange={e=>setDraft(prev=>({...prev,witchWildingSpell:e.target.value as 'Summon Animal'|'Summon Plant or Fungus'}))}>
+                        <option>Summon Animal</option><option>Summon Plant or Fungus</option>
+                      </select>
+                    </label>}
+                    {draft.selectedFeats.some(f=>f.toLowerCase()==='basic lesson')&&<div className="space-y-2">
+                      <label className="block">Basic Lesson
+                        <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchLesson??''} onChange={e=>setDraft(prev=>({...prev,witchLesson:e.target.value,witchLessonSpell:undefined}))}>
+                          <option value="">Choose a lesson</option>
+                          {WITCH_BASIC_LESSONS.map(l=><option key={l.name}>{l.name}</option>)}
+                        </select>
+                      </label>
+                      {basicLesson&&<p>Grants {basicLesson.hex} and {basicLesson.spell}.</p>}
+                      {basicLesson?.name==='Lesson of Elements'&&<label>Granted spell
+                        <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={basicLesson.spell} onChange={e=>setDraft(prev=>({...prev,witchLessonSpell:e.target.value}))}>
+                          {WITCH_BASIC_LESSONS[1].spells.map(s=><option key={s}>{s}</option>)}
+                        </select>
+                      </label>}
+                    </div>}
                   </div>}
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const selected = draft[row.field] ?? [];
