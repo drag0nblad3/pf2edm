@@ -19,7 +19,7 @@ const schemas={
  ActiveEffectLike:['mode','path','value','priority','phase','testDomains','merge'],
  ItemAlteration:['mode','property','itemType','value','priority'],
  DamageDice:['selector','diceNumber','dieSize','damageType','category','critical'],
- GrantItem:['uuid','flag','allowDuplicate','inMemoryOnly','onDeleteActions','reevaluateOnUpdate','nestFeat'],
+ GrantItem:['uuid','flag','allowDuplicate','inMemoryOnly','onDeleteActions','reevaluateOnUpdate','nestFeat','preselectChoices'],
  Aura:['radius','effects','traits','level','appearance','mergeExisting'],
  ChoiceSet:['choices','flag','prompt','adjustName','allowNoSelection','rollOption','selection'],
  AdjustModifier:['selector','selectors','mode','value','suppress','priority','damageType','maxApplications','relabel'],
@@ -126,6 +126,7 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    need(refs.length===1&&reviewTarget(refs[0]),'unresolved-grant-reference');
    for(const f of ['allowDuplicate','inMemoryOnly','reevaluateOnUpdate','nestFeat'])need(raw[f]===undefined||typeof raw[f]==='boolean','grant-flag:'+f);
    if(own(raw,'flag'))need(lit(raw.flag),'literal-grant-flag');
+   if(own(raw,'preselectChoices'))need(obj(raw.preselectChoices)&&Object.keys(raw.preselectChoices).length<=128&&Object.entries(raw.preselectChoices).every(([flag,v])=>/^[A-Za-z0-9_-]+$/.test(flag)&&!['__proto__','prototype','constructor'].includes(flag)&&scalar(v)&&v!==null&&!(typeof v==='string'&&v.startsWith('Compendium.'))),'literal-grant-preselection');
    if(own(raw,'onDeleteActions'))need(obj(raw.onDeleteActions)&&Object.keys(raw.onDeleteActions).length>0&&Object.entries(raw.onDeleteActions).every(([k,v])=>['granter','grantee'].includes(k)&&['cascade','detach','restrict'].includes(v)),'grant-deletion-policy-shape');
    break;
   case 'Aura':
@@ -207,6 +208,6 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'selection'))issues.add('choice-preselection-review');
    break;
  }
- const capabilityNeeds=sort([...requirements[key],...(key==='FlatModifier'&&(own(raw,'min')||own(raw,'max'))?['modifier-clamping']:[]),...(key==='FlatModifier'&&own(raw,'fromEquipment')?['equipment-stat-provenance']:[]),...(key==='RollOption'&&own(raw,'suboptions')?['literal-option-output-inventory','explicit-suboption-selection']:[]),...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
+ const capabilityNeeds=sort([...requirements[key],...(key==='FlatModifier'&&(own(raw,'min')||own(raw,'max'))?['modifier-clamping']:[]),...(key==='FlatModifier'&&own(raw,'fromEquipment')?['equipment-stat-provenance']:[]),...(key==='RollOption'&&own(raw,'suboptions')?['literal-option-output-inventory','explicit-suboption-selection']:[]),...(key==='GrantItem'&&own(raw,'preselectChoices')?['exact-grantee-choice-inventory','literal-grant-preselection']:[]),...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
  return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
 }
