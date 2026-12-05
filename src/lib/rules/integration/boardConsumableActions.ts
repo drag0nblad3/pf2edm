@@ -137,7 +137,7 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
           reload: 0,
         };
         const atkInfo = getEffectiveAttackBonus(activeCombatant, bombProfile, target);
-        const effAcInfo = getEffectiveAC(target, activeCombatant, combatants, tileMap);
+        const effAcInfo = getEffectiveAC(target, activeCombatant, combatants, tileMap, { ranged: true });
         const total = nat + atkInfo.bonus;
         const deg = evaluateDegreeOfSuccess(nat, total, effAcInfo.ac);
         const bombAcNote = recordEnemyAcDeduction(target, nat, total, deg, effAcInfo.ac);

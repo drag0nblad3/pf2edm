@@ -258,7 +258,8 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   // they provide to a higher-level ally. Explicit Off-Guard remains separate.
   const denies=!!attacker&&target.side==='pc'&&target.className?.trim().toLowerCase()==='rogue'&&
     Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
-  const flanked = attacker ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
+  // Player Core: a flanked creature is off-guard only to melee attacks from its flankers.
+  const flanked = attacker&&meleeAttack ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
