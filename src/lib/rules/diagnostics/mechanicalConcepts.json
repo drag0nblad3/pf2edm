@@ -843,7 +843,16 @@
   },
   {
     "id": "movement.forced",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/legacyBoardMovement.ts",
+      "symbol": "settleRadialForcedMovement"
+    },
+    "testCandidate": "tests/rules-published-spell-outcomes.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: weapon critical specialization, spell push/pull and Shove use common radial planner",
+      "src/lib/rules/combat/legacyBoardMovement.ts: common placement and source reach reconciliation"
+    ]
   },
   {
     "id": "movement.ground-plan",
