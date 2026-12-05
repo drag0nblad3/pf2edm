@@ -199,3 +199,16 @@ assert.equal(planBeastkinShape([humanoid],humanoid.id,'other','hybrid'),undefine
 assert.equal(planBeastkinShape([humanoid],humanoid.id,humanoid.id,'hybrid')?.[0].beastkinForm,'hybrid');
 assert.ok(resolveVersatileChoices('Beastkin',[],{}).issues.length);
 console.log('Beastkin ordinary Change Shape and hybrid-only jaws passed');
+
+import {elfAtavismHeritage} from '../src/lib/versatileHeritageChoices';
+import {heritageMagicSkillModifiers} from '../src/lib/ancestryHeritageRules';
+const elfFeat=[owned('Elf Atavism')];
+assert.equal(elfAtavismHeritage('Aiuvarin (Half-Elf)',elfFeat,{elfAtavism:'Cavern Elf'}),'Cavern Elf');
+assert.equal(elfAtavismHeritage('Human',elfFeat,{elfAtavism:'Cavern Elf'}),undefined);
+assert.equal(elfAtavismHeritage('Aiuvarin',[],{elfAtavism:'Cavern Elf'}),undefined);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Human',heritage:'Aiuvarin',level:5,feats:elfFeat,versatileChoices:{elfAtavism:'Arctic Elf'}}),[{type:'cold',value:2}]);
+assert.equal(heritageMagicSkillModifiers({...actor('Human','Aiuvarin'),feats:elfFeat,versatileChoices:{elfAtavism:'Seer Elf'}},'identify-magic')[0]?.value,1);
+assert.equal(ancestryFallingDamage({...actor('Human','Nephilim'),feats:[owned('Plumekith')]},60),Math.floor(ancestryFallingDamage(actor('Human','Nephilim'),60)/2));
+assert.equal(projectHeritageDiehard({id:'neph',ancestry:'Human',heritage:'Nephilim',level:1,feats:[owned('Grimspawn')]})?.featId,owned('Grimspawn').id);
+assert.equal(projectHeritageDiehard({id:'neph',ancestry:'Human',heritage:'Nephilim',level:1,feats:[]}),undefined);
+console.log('Elf Atavism supported benefits and Grimspawn acquisition passed');

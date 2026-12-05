@@ -1,5 +1,5 @@
 import {beastkinJaws} from './rules/integration/beastkinShape';
-import {resolveVersatileChoices,type VersatileChoices} from './versatileHeritageChoices';
+import {resolveVersatileChoices,elfAtavismHeritage,type VersatileChoices} from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveAncestry, archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -981,6 +981,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const innate=heritageInnateCaster(anc.name,heritage.name,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2);
   if(innate)spellcasters.push(innate);
+  const atavism=elfAtavismHeritage(heritage.name,feats,versatile.choices);
+  if(atavism){const inherited=heritageInnateCaster('Elf',atavism,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
 
   // School selection, not a generic wizard default, grants the initial focus spell.
@@ -1177,7 +1179,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ancestry: anc.name,
     versatileChoices: versatile.choices,
     ancestryTraits: versatileActorTraits(anc.name,heritage.name,archiveAncestry(anc.name)?.traits??[]),
-    ancestryManualReview: [...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
+    ancestryManualReview: [...(versatile.choices.elfAtavism==='manual'?['Elf Atavism: GM-adjudicated heritage']:[]),...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
     size: archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name),
     heritage: heritage.name,
     background: bg.name,
@@ -1191,7 +1193,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     level: lvl,
     xp: 0,
     faction: draft.faction,
-    vision: resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),
+    vision: atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),
     keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,

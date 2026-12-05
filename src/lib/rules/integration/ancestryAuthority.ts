@@ -8,10 +8,12 @@ const diehardGrants=[
  {ancestry:'catfolk',heritage:'nine lives catfolk',sourceId:'heritages:hOPOyyt7qZXYYCOU'},
  {ancestry:'skeleton',heritage:'sturdy skeleton',sourceId:'heritages:P8Rl3dUsq8AzXLHC'},
 ] as const;
-export type HeritageDiehardAcquisition={characterId:string;sourceId:string;kind:'heritage-diehard'};
+export type HeritageDiehardAcquisition={characterId:string;sourceId:string;kind:'heritage-diehard';featId?:string};
 type AuthorityActor=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'|'feats'|'daily'>;
-export function projectHeritageDiehard(sheet:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>):HeritageDiehardAcquisition|undefined{
+export function projectHeritageDiehard(sheet:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'>>):HeritageDiehardAcquisition|undefined{
  if(!sheet.id||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20)return undefined;
+ const grim=ancestryIdentity(sheet.heritage)==='nephilim'?sheet.feats?.find(f=>f.category==='Ancestry'&&!!f.slot&&f.name==='Grimspawn'&&f.level<=sheet.level):undefined;
+ if(grim)return {characterId:sheet.id,sourceId:'ancestry-feat:grimspawn',kind:'heritage-diehard',featId:grim.id};
  const grant=diehardGrants.find(r=>r.ancestry===ancestryIdentity(sheet.ancestry)&&r.heritage===ancestryIdentity(sheet.heritage));
  return grant?{characterId:sheet.id,sourceId:grant.sourceId,kind:'heritage-diehard'}:undefined;
 }
@@ -19,6 +21,7 @@ export function ownsHeritageDiehard(actor:Partial<AuthorityActor>):boolean{
  const claim=actor.heritageDiehard;
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||actor.id!=='comb-pc-'+actor.sourceCharacterId||
    !actor.playerAncestry||!actor.playerHeritage||!claim||claim.characterId!==actor.sourceCharacterId||claim.kind!=='heritage-diehard')return false;
+ if(claim.sourceId==='ancestry-feat:grimspawn')return ancestryIdentity(actor.playerHeritage)==='nephilim'&&!!claim.featId&&!!actor.feats?.some(f=>f.id===claim.featId&&f.name==='Grimspawn'&&f.category==='Ancestry'&&!!f.slot);
  return diehardGrants.some(r=>r.sourceId===claim.sourceId&&r.ancestry===ancestryIdentity(actor.playerAncestry!)&&r.heritage===ancestryIdentity(actor.playerHeritage!));
 }
 export type AncestryAuthority=ReadonlyMap<string,{characterId:string;ancestry:string;heritage:string;diehard?:HeritageDiehardAcquisition;ancestryFeatKeys:readonly string[]}>;
@@ -40,5 +43,5 @@ export function ancestryAuthorityIssue(actor:AuthorityActor,authority?:AncestryA
  const tracked=new Set(['Halfling Luck',"Cat's Luck",'Orc Ferocity']);
  if(actor.daily?.ancestryUses&&(!Array.isArray(actor.daily.ancestryUses)||new Set(actor.daily.ancestryUses).size!==actor.daily.ancestryUses.length||actor.daily.ancestryUses.some(n=>!tracked.has(n))))return 'Invalid ancestry daily usage';
  if(actor.feats?.some(f=>tracked.has(f.name)&&f.category==='Ancestry'&&!!f.slot&&!expected.ancestryFeatKeys.includes(JSON.stringify([f.name,f.slot,f.level]))))return 'Foreign ancestry ability acquisition';
- if(expected.diehard&&(!ownsHeritageDiehard(actor)||actor.heritageDiehard?.sourceId!==expected.diehard.sourceId))return 'Invalid heritage Diehard acquisition';
+ if(expected.diehard&&(!ownsHeritageDiehard(actor)||actor.heritageDiehard?.sourceId!==expected.diehard.sourceId||actor.heritageDiehard?.featId!==expected.diehard.featId))return 'Invalid heritage Diehard acquisition';
 }
