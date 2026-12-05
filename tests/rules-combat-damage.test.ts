@@ -200,3 +200,23 @@ assert.equal(reachExpired.temporaryHpSource,undefined);
 assert.equal(reachExpired.conditions.length,1);
 assert.equal(reachExpired.conditions[0].applicationId,'independent');
 assert.equal(reconcileReachBoundConditions([grantCombatTemporaryHp(reachPool,9,'other-grant')])[0].tempHp,9);
+
+// Both lethal and nonlethal first knockouts settle resources and initiative.
+const nonlethalHit=applyCombatDamage(initial,{...input,rawDamage:15,extra:{nonlethal:true}},'owner',noRoll);
+assert.equal(nonlethalHit.state[0].id,'hero');
+assert.equal(nonlethalHit.initiativeShift?.actorId,'hero');
+assert.equal(nonlethalHit.state[0].currentHp,0);
+assert.equal(nonlethalHit.state[0].defeated,false);
+assert.equal(nonlethalHit.state[0].reactionAvailable,false);
+assert.equal(nonlethalHit.state[0].conditions.some(c=>c.name==='Dying'),false);
+assert.ok(nonlethalHit.state[0].conditions.some(c=>c.name==='Unconscious'));
+assert.equal(crit.state[0].reactionAvailable,false);
+const healedKnockout=applyCombatHealing(nonlethalHit.state,'hero',1);
+assert.equal(healedKnockout.state[0].currentHp,1);
+assert.equal(healedKnockout.state[0].conditions.some(c=>c.name==='Wounded'),false);
+const inactivePeer={...linked[1],currentHp:0,defeated:true};
+const inactiveHit=applyCombatDamage([base,inactivePeer],input,'hero',noRoll);
+assert.equal(inactiveHit.state[0].currentHp,10);
+assert.equal(inactiveHit.state[1],inactivePeer);
+const unevenHit=applyCombatDamage([base,{...linked[1],currentHp:8}],input,'hero',noRoll);
+assert.deepEqual(unevenHit.state.map(c=>c.currentHp),[6,6]);
