@@ -49,7 +49,10 @@ const statKeys=new Set(['damage','acBonus','dexCap','checkPenalty','speedPenalty
 function fieldAudit(name,source,record){
  const out={};
  const mapping={...paths[name]};
- if(name==='creatures.json')for(const k of ['str','dex','con','int','wis','cha'])if(k!=='int')mapping['abilities.'+k+'.mod']='attributes.'+k;
+ if(name==='creatures.json'){
+   for(const k of ['str','dex','con','int','wis','cha'])mapping['abilities.'+k+'.mod']='attributes.'+k;
+   for(const k of ['weaknesses','resistances','immunities'])mapping['attributes.'+k]='sourceDefenses.'+k;
+ }
  if(name==='equipment.json')for(const k of statKeys)mapping[k]='stats.'+k;
  function walk(value,p){
    if(Object.hasOwn(mapping,p)){
@@ -144,7 +147,18 @@ export function runAudit(root,compact){
    if(hash(bytes)!==meta.sha256)throw Error('Snapshot integrity '+name);
    const data=JSON.parse(bytes);
    if((Array.isArray(data)?data.length:Object.keys(data).length)!==meta.count)throw Error('Snapshot count '+name);
-   reports[name]=auditDataset(name,data,sources,manifest.revision,meta.upstreamRevision);
+   let effective=data;
+   if(name==='creatures.json'){
+     const joined=new Map();
+     for(const pack of creaturePacks){
+       const shard=JSON.parse(fs.readFileSync(path.join(compact,'creature-facts',pack+'.json'),'utf8'));
+       if(shard.revision!==manifest.revision)throw Error('Creature facts revision mismatch');
+       for(const [id,facts] of Object.entries(shard.records)){if(joined.has(id))throw Error('Duplicate creature facts '+id);joined.set(id,facts);}
+     }
+     if(joined.size!==data.length||data.some(r=>!joined.has(r.id)))throw Error('Creature facts coverage mismatch');
+     effective=data.map(r=>({...r,...joined.get(r.id)}));
+   }
+   reports[name]=auditDataset(name,effective,sources,manifest.revision,meta.upstreamRevision);
  }
  return {schemaVersion:1,sourceRevision:manifest.revision,archiveTotals:manifest.totals,datasets:reports,
   otherPacks:manifest.packs.filter(p=>!Object.values(datasets).some(d=>d.packs.includes(p.pack))).map(p=>({pack:p.pack,roots:p.rootDocuments,documents:p.documents,ruleElements:p.ruleElements})),

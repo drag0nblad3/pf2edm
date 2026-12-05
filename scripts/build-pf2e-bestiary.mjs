@@ -21,7 +21,8 @@ export function creatureMechanicalFacts(d){
   return {
     attributes:Object.fromEntries(Object.entries(s.abilities??{}).filter(([,v])=>finite(v?.mod)).map(([k,v])=>[k,v.mod])),
     alternateSpeeds:structuredClone(list(a.speed?.otherSpeeds)),
-    languages:structuredClone(list((s.details?.languages??s.languages)?.value))
+    languages:structuredClone(list((s.details?.languages??s.languages)?.value)),
+    sourceDefenses:{weaknesses:structuredClone(list(a.weaknesses)),resistances:structuredClone(list(a.resistances)),immunities:structuredClone(list(a.immunities))}
   };
 }
 export function convert(d,pack){
