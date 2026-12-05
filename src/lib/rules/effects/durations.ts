@@ -50,6 +50,16 @@ export function advanceDuration(duration: EffectDuration, event: DurationEvent):
   }
 }
 
+/** The current absolute clock is a trusted runtime fact, not saved effect data.
+ * Unknown means the consumer cannot establish either presence or absence. */
+export interface DurationClockContext {nowSeconds?:number;encounterId?:string}
+export function durationActivity(duration:EffectDuration,clock?:DurationClockContext):boolean|undefined{
+ if(!isValidEffectDuration(duration))return undefined;
+ if(duration.kind==='elapsed'||duration.kind==='sustained')
+   return validTime(clock?.nowSeconds)?clock!.nowSeconds!<duration.expiresAtSeconds:undefined;
+ if(duration.kind==='encounter')return validId(clock?.encounterId)?clock!.encounterId===duration.encounterId:undefined;
+ return true;
+}
 export interface TimedEffect { id: string; duration: EffectDuration }
 export function advanceEffects<T extends TimedEffect>(effects: readonly T[], event: DurationEvent): { active: T[]; expired: T[] } {
   const active: T[] = [], expired: T[] = [];
