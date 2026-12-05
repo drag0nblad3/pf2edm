@@ -6,7 +6,7 @@ import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {readPack} from '../scripts/foundry-subclass-resource-review.mjs';
 import {bindReviewedDerivedRoots} from '../src/lib/rules/core/reviewedDerivedRoots';
 import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
-import {projectOwnedActorPreparation} from '../src/lib/rules/core/ownedActorPreparation';
+import {projectOwnedActorPreparation,projectedOrdinaryVision,projectedDexterityContribution} from '../src/lib/rules/core/ownedActorPreparation';
 import {projectOwnedMartialProficiency,observeProjectedWeaponAttackBonus} from '../src/lib/rules/core/ownedMartialProficiency';
 import {adjustedSpeed} from '../src/lib/rules/effects/movement';
 import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
@@ -167,6 +167,26 @@ for(const d of floors)for(const scenario of d.scenarios){
   assert.ok(project(normal,{...base,provenance:'baked'}).issues.length);
   assert.ok(project([speed(0,'fly',{fact:'speed:land'})],base,{...scope,context:{...scope.context,facts:{'speed:land':25}}}).issues.length);
   const {swim,...incomplete}=base.speeds;assert.ok(project(normal,{...base,speeds:incomplete}).issues.length);
+  const sensory={...base,senses:[{type:'scent',acuity:'imprecise',rangeFt:30}],hasStandardVision:true,dexCap:3};
+  const sense=(order,selector,acuity,range,force=false)=>row(order,{kind:'sense',selector,acuity,range,force});
+  const cap=(order,value)=>row(order,{kind:'dex-cap',value});
+  const vision=sense(0,'darkvision',undefined,15),longer=sense(1,'scent','vague',60),acute=sense(2,'scent','precise',10);
+  const prepared=project([vision,longer,acute,cap(3,1),cap(4,2)],sensory);
+  assert.deepEqual(prepared.issues,[]);assert.equal(projectedOrdinaryVision(prepared),'darkvision');
+  assert.deepEqual(prepared.values.senses,[{type:'scent',acuity:'precise',rangeFt:10},{type:'darkvision',acuity:'precise',rangeFt:null}]);
+  assert.equal(projectedDexterityContribution(prepared,4),1);assert.equal(projectedDexterityContribution(prepared,-2),-2);
+  assert.equal(project([longer],sensory).values.senses[0].acuity,'vague');
+  const forcedSense=project([sense(0,'scent','vague',5,true)],sensory);assert.equal(forcedSense.values.senses[0].rangeFt,5);
+  assert.equal(project([sense(0,'scent','precise',0,true)],sensory).values.senses[0].rangeFt,30);
+  assert.equal(projectedOrdinaryVision(project([sense(0,'low-light-vision')],sensory)),'low-light');
+  assert.equal(projectedOrdinaryVision(project([],{...sensory,hasStandardVision:false})),undefined);
+  assert.equal(projectedDexterityContribution(project([cap(0,-1)],sensory),3),-1);
+  assert.equal(projectedDexterityContribution(project([],{...sensory,dexCap:null}),4),4);
+  assert.deepEqual(project([],sensory).values,sensory);
+  for(const invalid of [sense(7,'unknown','precise',10),sense(7,'scent',undefined,20),sense(7,'scent','precise',-5),cap(7,1.5)]){
+   const result=project([vision,invalid],sensory);assert.ok(result.issues.length);assert.deepEqual(result.values,sensory);assert.deepEqual(result.trace,[]);
+  }
+  assert.ok(project([vision]).issues.length);assert.ok(project([cap(0,1)]).issues.length);
  }
 
 

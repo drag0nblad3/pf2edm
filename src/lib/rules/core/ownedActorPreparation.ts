@@ -5,11 +5,15 @@ import type {StampedRuntimeSource} from './reviewedRollProjection';
 import {applyNumericAlteration} from './numericAlterations';
 import {normalizeCreatureSize,creatureSizeRank,type CreatureSize} from '../combat/gridGeometry';
 import type {MovementMode} from '../effects/movement';
+import type {VisionType} from '../../../types/pf2e';
 
 /** Bounded preparation properties, not a generic actor mutation interface.
  * Semantics independently implemented from Foundry PF2e's pinned
  * BaseSpeed, CreatureSize and CreaturePF2e speed preparation
  * (7d3884d3ef447afbb4434ec4d0802cceaa615ac7). */
+export type SenseType='bloodsense'|'darkvision'|'echolocation'|'electromagnetic-sense'|'greater-darkvision'|'infrared-vision'|'lifesense'|'low-light-vision'|'magicsense'|'motion-sense'|'scent'|'see-invisibility'|'spiritsense'|'thoughtsense'|'tremorsense'|'truesight'|'wavesense';
+export type SenseAcuity='precise'|'imprecise'|'vague';
+export interface PreparedSense {readonly type:SenseType;readonly acuity:SenseAcuity;readonly rangeFt:number|null}
 export interface FreshActorPreparation {
  readonly ownerId:string;
  readonly phase:'beforeDerived';
@@ -22,6 +26,11 @@ export interface FreshActorPreparation {
  readonly manipulateReachFt:number;
  /** Native authority must explicitly prove this even when false. */
  readonly polymorphed:boolean;
+ /** Optional closed native inventory; undefined is unknown, not no senses. */
+ readonly senses?:readonly PreparedSense[];
+ readonly hasStandardVision?:boolean;
+ /** Lowest already-native armor/actor Dexterity cap; null means unlimited. */
+ readonly dexCap?:number|null;
 }
 interface OwnedPreparationSource {
  readonly occurrence:SourceOccurrence;
@@ -48,13 +57,19 @@ export type OwnedCreatureSize=OwnedPreparationSource&{
  readonly polymorph:boolean;
  readonly reach?:{readonly mode:'add'|'upgrade'|'override';readonly value:number|ContextualNumber};
 };
-export type OwnedActorPreparation=OwnedBaseSpeed|OwnedCreatureSize;
+export type OwnedSense=OwnedPreparationSource&{
+ readonly kind:'sense';readonly selector:SenseType;readonly acuity?:SenseAcuity;
+ /** Absent or null denotes the pinned unlimited-range representation. */
+ readonly range?:number|ContextualNumber|null;readonly force:boolean;
+};
+export type OwnedDexterityCap=OwnedPreparationSource&{readonly kind:'dex-cap';readonly value:number|ContextualNumber};
+export type OwnedActorPreparation=OwnedBaseSpeed|OwnedCreatureSize|OwnedSense|OwnedDexterityCap;
 export interface PreparationTrace {
  readonly occurrenceId:string;
- readonly property:MovementMode|'size';
+ readonly property:MovementMode|'size'|'dex-cap'|`sense:${SenseType}`;
  readonly status:'applied'|'suppressed';
- readonly before:number|null|CreatureSize;
- readonly after:number|null|CreatureSize;
+ readonly before:number|null|CreatureSize|PreparedSense;
+ readonly after:number|null|CreatureSize|PreparedSense;
  readonly reachBefore?:number;
  readonly reachAfter?:number;
 }
@@ -65,6 +80,10 @@ export interface ActorPreparationProjection {
  readonly issues:readonly RuleIssue[];
 }
 const modes:readonly MovementMode[]=['land','fly','swim','climb','burrow'];
+const senseTypes:readonly SenseType[]=['bloodsense','darkvision','echolocation','electromagnetic-sense','greater-darkvision','infrared-vision','lifesense','low-light-vision','magicsense','motion-sense','scent','see-invisibility','spiritsense','thoughtsense','tremorsense','truesight','wavesense'];
+const preciseSenses:readonly SenseType[]=['darkvision','echolocation','greater-darkvision','infrared-vision','low-light-vision','see-invisibility','truesight'];
+const unlimitedSenses:readonly SenseType[]=['darkvision','greater-darkvision','low-light-vision','see-invisibility'];
+const acuityValue:Readonly<Record<SenseAcuity,number>>={precise:2,imprecise:1,vague:0};
 const sizes:readonly CreatureSize[]=['Tiny','Small','Medium','Large','Huge','Gargantuan'];
 // Pinned lower-end reach defaults for size changes. Existing higher reach
 // is preserved on growth; reductions cap it. Individual weapon reach remains
@@ -72,6 +91,10 @@ const sizes:readonly CreatureSize[]=['Tiny','Small','Medium','Large','Huge','Gar
 const sizeReach:Readonly<Record<CreatureSize,number>>={Tiny:0,Small:5,Medium:5,Large:5,Huge:10,Gargantuan:15};
 const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const distance=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0&&v<=10000;
+const validCap=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=-100&&v<=100;
+const legalSense=(s:PreparedSense)=>!!s&&senseTypes.includes(s.type)&&Object.hasOwn(acuityValue,s.acuity)&&
+ (!preciseSenses.includes(s.type)||s.acuity==='precise')&&
+ (unlimitedSenses.includes(s.type)?s.rangeFt===null:s.rangeFt===null||distance(s.rangeFt)&&s.rangeFt>0);
 const canonicalSize=(v:unknown):v is CreatureSize=>typeof v==='string'&&normalizeCreatureSize(v)===v;
 const numeric=(v:number|ContextualNumber,scope:RuntimeContext)=>typeof v==='number'?{ok:true as const,value:v}:resolveContextualNumber(v,scope);
 const orderBy=(a:{row:OwnedActorPreparation},b:{row:OwnedActorPreparation})=>a.row.priority-b.row.priority||a.row.order-b.row.order;
@@ -92,10 +115,13 @@ export function projectOwnedActorPreparation(base:FreshActorPreparation,scope:Ru
     Object.keys(base.speeds).length!==modes.length||
     !modes.every(m=>Object.hasOwn(base.speeds,m)&&(base.speeds[m]===null||distance(base.speeds[m])))||
     base.speeds.land===null||!canonicalSize(base.size)||!distance(base.reachFt)||
-    !distance(base.manipulateReachFt)||base.manipulateReachFt<base.reachFt||typeof base.polymorphed!=='boolean'){
+    !distance(base.manipulateReachFt)||base.manipulateReachFt<base.reachFt||typeof base.polymorphed!=='boolean'||
+    (base.senses!==undefined&&(!Array.isArray(base.senses)||base.senses.length>senseTypes.length||!base.senses.every(legalSense)||new Set(base.senses.map(s=>s.type)).size!==base.senses.length))||
+    (base.hasStandardVision!==undefined&&typeof base.hasStandardVision!=='boolean')||
+    (base.dexCap!==undefined&&base.dexCap!==null&&!validCap(base.dexCap))){
   fail('invalid-preparation-base',base.ownerId,'Fresh complete actor preparation base and non-roll context required');return reject();
  }
- type Pending={id:string;row:OwnedActorPreparation;operand?:number};
+ type Pending={id:string;row:OwnedActorPreparation;operand?:number;sense?:PreparedSense};
  const pending:Pending[]=[],seen=new Set<string>(),ties=new Set<string>();
  for(const row of rows){
   const a=row.stamp.acquisition;
@@ -116,7 +142,7 @@ export function projectOwnedActorPreparation(base:FreshActorPreparation,scope:Ru
   const applicable=evaluateRuntimePredicate(row.predicate,bound);
   if(applicable===undefined){fail('unknown-preparation-predicate',id,'Predicate facts incomplete');continue;}
   if(!applicable)continue;
-  let operand:number|undefined;
+  let operand:number|undefined,sense:PreparedSense|undefined;
   if(row.kind==='base-speed'){
    if(!modes.includes(row.selector)||typeof row.force!=='boolean'){
     fail('unsupported-preparation-binding',id,'Exact movement selector and force flag required');continue;
@@ -148,11 +174,30 @@ export function projectOwnedActorPreparation(base:FreshActorPreparation,scope:Ru
     }
     operand=Math.trunc(r.value);
    }
+  }else if(row.kind==='sense'){
+   if(base.senses===undefined||!senseTypes.includes(row.selector)||typeof row.force!=='boolean'||
+     (!preciseSenses.includes(row.selector)&&(row.acuity===undefined||!Object.hasOwn(acuityValue,row.acuity)))){
+    fail('unsupported-preparation-binding',id,'Complete native senses and explicit supported acuity required');continue;
+   }
+   let rangeFt:number|null=null;
+   if(!unlimitedSenses.includes(row.selector)&&row.range!==undefined&&row.range!==null){
+    const result=numeric(row.range,bound);
+    if(!result.ok||!Number.isFinite(result.value)||result.value<0||!distance(Math.floor(result.value))){
+     fail('invalid-preparation-operand',id,'Invalid sense range');continue;
+    }
+    rangeFt=Math.floor(result.value);
+   }
+   sense={type:row.selector,acuity:preciseSenses.includes(row.selector)?'precise':row.acuity!,rangeFt};
+  }else if(row.kind==='dex-cap'){
+   if(base.dexCap===undefined){fail('unsupported-preparation-binding',id,'Complete native Dexterity cap required');continue;}
+   const result=numeric(row.value,bound);
+   if(!result.ok||!validCap(result.value)){fail('invalid-preparation-operand',id,'Invalid Dexterity cap');continue;}
+   operand=result.value;
   }else{fail('unsupported-preparation-binding',id,'Unsupported actor preparation kind');continue;}
-  const property=row.kind==='base-speed'?row.selector:'size';
+  const property=row.kind==='base-speed'?row.selector:row.kind==='creature-size'?'size':row.kind==='sense'?'sense:'+row.selector:'dex-cap';
   const key=JSON.stringify([property,row.priority,row.order]);
   if(ties.has(key)){fail('ambiguous-preparation-order',id,'Distinct stable order per property required');continue;}
-  ties.add(key);pending.push({id,row,operand});
+  ties.add(key);pending.push({id,row,operand,sense});
  }
  if(issues.length)return reject();
  pending.sort(orderBy);
@@ -191,5 +236,39 @@ export function projectOwnedActorPreparation(base:FreshActorPreparation,scope:Ru
   manipulateReachFt=Math.max(manipulateReachFt,reachFt);
   trace.push({occurrenceId:p.id,property:'size',status:'applied',before,after:size,reachBefore,reachAfter:reachFt});
  }
- return {values:{...base,speeds,size,reachFt,manipulateReachFt},trace,nativeOwnedOccurrenceIds:nativeOwnedOccurrenceIds.sort(),issues};
+ // Pinned perception preparation replaces a sense if forced, more acute,
+ // OR longer range. Do not splice together the best acuity and best range
+ // from two independent sources. Unlimited range is JSON-safe null.
+ const senses=base.senses===undefined?undefined:new Map(base.senses.map(s=>[s.type,s]));
+ let dexCap=base.dexCap;
+ for(const p of pending){
+  if(p.row.kind==='sense'){
+   const next=p.sense!,before=senses!.get(next.type)??null;
+   const applied=next.rangeFt!==0&&(!before||p.row.force||acuityValue[next.acuity]>acuityValue[before.acuity]||
+    (next.rangeFt??Infinity)>(before.rangeFt??Infinity));
+   if(applied)senses!.set(next.type,next);
+   trace.push({occurrenceId:p.id,property:'sense:'+next.type,status:applied?'applied':'suppressed',before,after:applied?next:before});
+  }else if(p.row.kind==='dex-cap'){
+   const before=dexCap!,next=p.operand!;
+   const applied=before===null||next<before;
+   if(applied)dexCap=next;
+   trace.push({occurrenceId:p.id,property:'dex-cap',status:applied?'applied':'suppressed',before,after:dexCap!});
+  }
+ }
+ return {values:{...base,speeds,size,reachFt,manipulateReachFt,...(senses?{senses:[...senses.values()]}:{}),
+  ...(dexCap!==undefined?{dexCap}:{})},trace,nativeOwnedOccurrenceIds:nativeOwnedOccurrenceIds.sort(),issues};
+}
+
+/** Native ordinary-lighting adapter only. Other senses and greater-darkvision
+ * magical darkness semantics are retained in the projection but not enabled. */
+export function projectedOrdinaryVision(p:ActorPreparationProjection):VisionType|undefined{
+ if(p.issues.length||p.values.hasStandardVision!==true||p.values.senses===undefined)return;
+ return p.values.senses.some(s=>s.type==='darkvision'||s.type==='greater-darkvision')?'darkvision':
+  p.values.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal';
+}
+/** Only the Dexterity component of native armor calculation; caller retains
+ * proficiency, armor/item bonuses and any alternate attribute choice. */
+export function projectedDexterityContribution(p:ActorPreparationProjection,modifier:number):number|undefined{
+ if(p.issues.length||p.values.dexCap===undefined||!Number.isSafeInteger(modifier))return;
+ return p.values.dexCap===null?modifier:Math.min(modifier,p.values.dexCap);
 }

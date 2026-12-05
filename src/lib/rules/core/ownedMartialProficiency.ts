@@ -102,7 +102,7 @@ export function projectOwnedMartialProficiency(base:FreshMartialRankBase,actorSc
   if(row.ownership==='native-owned'){nativeOwnedOccurrenceIds.push(id);nativeSlugs.add(row.slug);continue;}
   if(row.ownership!=='disjoint'||!Number.isSafeInteger(row.priority)||!Number.isSafeInteger(row.order)||row.order<0||
     !row.definition||(row.sameAs!==undefined&&!categories(row.kind).includes(row.sameAs))||
-    (row.maxRank!==undefined&&(!row.sameAs||!legalRank(row.maxRank)||row.maxRank===0))){
+    (row.maxRank!==undefined&&(!row.sameAs||!legalRank(row.maxRank)||Number(row.maxRank)<2))){
    fail('unsupported-martial-binding',id,'Disjoint reviewed definition, category link and order required');continue;
   }
   const scope={...actorScope,context:{...actorScope.context,source:row.occurrence.source}};
@@ -122,7 +122,7 @@ export function projectOwnedMartialProficiency(base:FreshMartialRankBase,actorSc
  if(pending.some(p=>nativeSlugs.has(p.row.slug))){
   fail('unresolved-martial-overlap',base.itemId,'Synthetic slug collides with native-owned proficiency');return reject();
  }
- pending.sort((a,b)=>a.row.priority-b.row.priority||a.row.order-b.row.order||a.row.slug.localeCompare(b.row.slug,'en'));
+ pending.sort((a,b)=>a.row.priority-b.row.priority||a.row.order-b.row.order||(a.row.slug<b.row.slug?-1:a.row.slug>b.row.slug?1:0));
  const winners=new Map<string,Pending>();
  for(const p of pending)winners.set(p.row.slug,p);
  let rank=nativeRank;
