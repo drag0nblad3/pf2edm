@@ -1527,5 +1527,3175 @@
       },
       "spellcasting": 0
     }
+  ],
+  "heritages": [
+    {
+      "id": "heritages:0Anj61DzUimJ1uMS",
+      "name": "Elytron Surki",
+      "ancestry": "surki",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:0B0M6CUnVDkeznRv",
+      "name": "Dog Kholo",
+      "ancestry": "kholo",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:0Iv6LfT3UEt8taj5",
+      "name": "Warden Human (BB)",
+      "ancestry": "human",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:0TFf82gcfxXG9A54",
+      "name": "Spellkeeper Shisk",
+      "ancestry": "shisk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:0vaeOoECfVD5EGbq",
+      "name": "Warrenbred Hobgoblin",
+      "ancestry": "hobgoblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:13vilUcBjqMV2gxP",
+      "name": "Climbing Animal",
+      "ancestry": "awakened-animal",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:1dYDucCIaZpCJqBc",
+      "name": "Arctic Elf",
+      "ancestry": "elf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:1FmcZqnmDm8H0DRB",
+      "name": "Budding Speaker Centaur",
+      "ancestry": "centaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:1lv7RMp7t5iqeUFT",
+      "name": "Hunting Catfolk",
+      "ancestry": "catfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:1oLMOmLpurfWTTff",
+      "name": "Nephilim",
+      "ancestry": null,
+      "traits": [
+        "nephilim"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heritages:1w4npGmPzgdZw3Na",
+      "name": "Kaleidoscopic Athamaru",
+      "ancestry": "athamaru",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:1wVDYY9Wue0G5R9Q",
+      "name": "Whisper Elf",
+      "ancestry": "elf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:23MEmXuyw75jiGKq",
+      "name": "Littlehorn Minotaur",
+      "ancestry": "minotaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:2cii5ZkBsJ4DYdd2",
+      "name": "Cactus Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:2GmWdSNbH4yx9pzY",
+      "name": "Ponygait Centaur",
+      "ancestry": "centaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:2hLDilS6qbjHxgVS",
+      "name": "Dogtooth Tengu",
+      "ancestry": "tengu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:2jsWmnKtidCTpaQV",
+      "name": "Venomshield Nagaji",
+      "ancestry": "nagaji",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:2kMltxs2rmxRSxfV",
+      "name": "Hunter Automaton",
+      "ancestry": "automaton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:2kSzKDtwbcILZTIe",
+      "name": "Snaptongue Tripkee",
+      "ancestry": "tripkee",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:2QLKvmCimT9ai0Bi",
+      "name": "Thickskin Tripkee",
+      "ancestry": "tripkee",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:32oX6hHUY6K8N70Q",
+      "name": "Charhide Goblin",
+      "ancestry": "goblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:35k2aujXYvqUCSS1",
+      "name": "Cavernstalker Kobold",
+      "ancestry": "kobold",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:3aKeX3q9hRdxgP1J",
+      "name": "Mottle-Coat Centaur",
+      "ancestry": "centaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:3F5ffk7cmnrBhPcT",
+      "name": "Liminal Catfolk",
+      "ancestry": "catfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:4BczMv4EnLcgrEJE",
+      "name": "Coral Athamaru",
+      "ancestry": "athamaru",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:4BiGekRGfBRC7DoI",
+      "name": "Sailfish Merfolk",
+      "ancestry": "merfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:4PlxFnLXnjoGyHfa",
+      "name": "Veredram Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:5A1wMPdzN1OWE4cY",
+      "name": "Caveclimber Kobold",
+      "ancestry": "kobold",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:5apoJtHGL0lIz1cz",
+      "name": "Shadow of the Sailor",
+      "ancestry": "wayang",
+      "traits": [
+        "wayang"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:5CqsBKCZuGON53Hk",
+      "name": "Forge Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:5GdtQsVHy3cvK6fC",
+      "name": "Camouflage Tripkee",
+      "ancestry": "tripkee",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:5gqcEsJ4gkE6W5jj",
+      "name": "Steadfast Tanuki",
+      "ancestry": "tanuki",
+      "traits": [
+        "tanuki"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:5pP2ldUGGixVBkCZ",
+      "name": "Aquatic Elf",
+      "ancestry": "elf",
+      "traits": [
+        "amphibious"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:5WkhF3JYISElgMLL",
+      "name": "Kanchil",
+      "ancestry": "sprite",
+      "traits": [
+        "sprite"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:6dMd4JG0ndrObEUj",
+      "name": "Winter Catfolk",
+      "ancestry": "catfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:6egx1zhQx2s6BEa1",
+      "name": "Abyssal Merfolk",
+      "ancestry": "merfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:6gK4A6dtN4LCpCXS",
+      "name": "Full Moon Sarangay",
+      "ancestry": "sarangay",
+      "traits": [
+        "sarangay"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:6JKdAZGa8odFzleS",
+      "name": "Farsight Goloma",
+      "ancestry": "goloma",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:6KhxY5ArGFhLF7r1",
+      "name": "Thorned Rose",
+      "ancestry": "ghoran",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:6rIIsZg3tOyIU3g3",
+      "name": "Frilled Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:6xxXtgj3fcCi53lt",
+      "name": "Sandstrider Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:7gGcpQMqnZhBDZLI",
+      "name": "Adaptive Anadi",
+      "ancestry": "anadi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:7kHg780SAsu2FNfP",
+      "name": "Stuffed Poppet",
+      "ancestry": "poppet",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:7lFPhRMAFXQsXUP2",
+      "name": "Snow Rat",
+      "ancestry": "ratfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:7p9HtLzWBHc18JDW",
+      "name": "Deep Rat",
+      "ancestry": "ratfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:7vHLPleFpSqKAjWG",
+      "name": "Stormtossed Tengu",
+      "ancestry": "tengu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:7wdeVadvchdM0aPK",
+      "name": "Mistbreath Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:7ZDCShtRg5QZggrU",
+      "name": "Inured Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:85tRKGZUTFa6pKpG",
+      "name": "Oathkeeper Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:87Eej7uEvTxXeli7",
+      "name": "Riverside Tripkee",
+      "ancestry": "tripkee",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:87h0jepQuzIbN7jN",
+      "name": "Fungus Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:8Gsa8KFsHizEwSHU",
+      "name": "Badlands Orc",
+      "ancestry": "orc",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:8oqAuez98yqAgteo",
+      "name": "House Drake",
+      "ancestry": "dragonet",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:8Uw1E3L2Mgo6PxwB",
+      "name": "Kijimuna Gnome",
+      "ancestry": "gnome",
+      "traits": [
+        "gnome"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:8wGUh9RsMUamOKjh",
+      "name": "Tailed Goblin",
+      "ancestry": "goblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:9FlpW1nSczH8f85v",
+      "name": "Hungerseed",
+      "ancestry": null,
+      "traits": [
+        "oni"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:9Iu1gFEuvVz9zaYU",
+      "name": "Spined Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:9mS8EGLlGUOzSAzP",
+      "name": "Nightglider Strix",
+      "ancestry": "strix",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:a6F2WjYU8D0suT8T",
+      "name": "Razortooth Goblin",
+      "ancestry": "goblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:aPqNdvtKHv4amLcO",
+      "name": "Respite of Cloudless Paths",
+      "ancestry": "yaksha",
+      "traits": [
+        "yaksha"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:AVZJI5wP2X5o0LL3",
+      "name": "Trogloshi",
+      "ancestry": "kashrishi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:AWLcCe69nzxZzWQc",
+      "name": "Deny the Firstborn Pursuit",
+      "ancestry": "yaksha",
+      "traits": [
+        "yaksha"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:AWvUlEidhb4B7Elb",
+      "name": "Dreaming Faun",
+      "ancestry": "faun",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:b3dubt1Hx0ak6GPZ",
+      "name": "Murd Bugbear",
+      "ancestry": "bugbear",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:B3eATjjSusACHqBR",
+      "name": "Newly Minted Automaton",
+      "ancestry": "automaton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:B89BCo6LtI3SJq54",
+      "name": "Sweetbreath Kholo",
+      "ancestry": "kholo",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:BDBzVaZx3GfZXs5b",
+      "name": "Breaker Surki",
+      "ancestry": "surki",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:bfFkFjQFqAgTTb8x",
+      "name": "Unbridled Faun",
+      "ancestry": "faun",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:BFOsMnWfXL1oaWkY",
+      "name": "Steelskin Hobgoblin",
+      "ancestry": "hobgoblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:BhbwjTFw2V67XF35",
+      "name": "Keen-Venom Vishkanya",
+      "ancestry": "vishkanya",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:bHgGh3vtXL7fkhIy",
+      "name": "Ghost Bull Minotaur",
+      "ancestry": "minotaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:BHiOV3ETYSv6k7kF",
+      "name": "Waxing Moon Sarangay",
+      "ancestry": "sarangay",
+      "traits": [
+        "sarangay"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:BjuZKA7lzFSjKbif",
+      "name": "Polyglot Android",
+      "ancestry": "android",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:bKr34Uvxc2XClr9q",
+      "name": "Strong Oak",
+      "ancestry": "ghoran",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:bLhIBwqdjTiVJ5qm",
+      "name": "Clawed Catfolk",
+      "ancestry": "catfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:bmA9JK06rnOKpNLr",
+      "name": "Poisonhide Tripkee",
+      "ancestry": "tripkee",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:bPasaOY4Sx8Yr25Q",
+      "name": "Oceanid Nymph",
+      "ancestry": "nymph",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:bsXA1l5mxNnmBh5M",
+      "name": "Running Animal",
+      "ancestry": "awakened-animal",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:buGlGWcCrdNxfCr4",
+      "name": "Born of Animal",
+      "ancestry": "yaoguai",
+      "traits": [
+        "yaoguai"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:By1y7HCfVPgX2GmI",
+      "name": "Ragdyan Vanara",
+      "ancestry": "vanara",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:cbbXIV4QBred4lM5",
+      "name": "Dragonblood",
+      "ancestry": null,
+      "traits": [
+        "dragonblood"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:CCwTBSNTw0caN1jd",
+      "name": "Mutated Fleshwarp",
+      "ancestry": "fleshwarp",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:cCy8vsZENlwiAyZ6",
+      "name": "Twilight Halfling",
+      "ancestry": "halfling",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:cDElVLonQvUK3vVk",
+      "name": "Whipfang Nagaji",
+      "ancestry": "nagaji",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:cKgxEWnRVazFPi3M",
+      "name": "Tsukumogami Poppet",
+      "ancestry": "poppet",
+      "traits": [
+        "poppet"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:CkrTRdLfDDDUOCqP",
+      "name": "Quilled Athamaru",
+      "ancestry": "athamaru",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ClshvrjvBTMm3INX",
+      "name": "Bandaagee Vanara",
+      "ancestry": "vanara",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:CMf0qluB0LXWReew",
+      "name": "Ancient Ash",
+      "ancestry": "ghoran",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Cmj0pI0GPHl7kBUB",
+      "name": "Shimmertongue Nagaji",
+      "ancestry": "nagaji",
+      "traits": [
+        "nagaji"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:cnbwtbDmlD0KoLqY",
+      "name": "Insightful Goloma",
+      "ancestry": "goloma",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:CnCFZfuKzAYqy61e",
+      "name": "Athamasi",
+      "ancestry": "kashrishi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:CpjsxaXYjlkCI5nc",
+      "name": "Chrysanthemum Leshy",
+      "ancestry": "leshy",
+      "traits": [
+        "leshy"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Csezts78L4FMaskB",
+      "name": "Lethoci",
+      "ancestry": "kashrishi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Cv7BOjuziOQ0PO9r",
+      "name": "Windup Poppet",
+      "ancestry": "poppet",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:cwOUw7kofcAiY01I",
+      "name": "Snaring Anadi",
+      "ancestry": "anadi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:CzOHITB2ihLGqMuJ",
+      "name": "Runtboss Hobgoblin",
+      "ancestry": "hobgoblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:CZx9HMmoOwcpkLY8",
+      "name": "Root Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:d0bNxgGqvaCkFlhN",
+      "name": "Umbral Gnome",
+      "ancestry": "gnome",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:D3hTAqgwSank8OyO",
+      "name": "Fey-Touched Gnome",
+      "ancestry": "gnome",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:d7NC4C19AgkspQQg",
+      "name": "Battle-Trained Human (BB)",
+      "ancestry": "human",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:daaXga11ov9YQVNq",
+      "name": "Polychromatic Anadi",
+      "ancestry": "anadi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:dbj1cbkYeAAdkDSM",
+      "name": "Elementheart Kobold",
+      "ancestry": "kobold",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:dIou0yyQtW95xWzP",
+      "name": "Wikkawak Bugbear",
+      "ancestry": "bugbear",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:dJeiekfqGQ8dkwsO",
+      "name": "Wetlander Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:DNynADD4xhwTAiE5",
+      "name": "Carcharodon Merfolk",
+      "ancestry": "merfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:dQqurQys37aJYb26",
+      "name": "Leaf Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:DR6okTFLHi3MYbzK",
+      "name": "Oracular Samsaran",
+      "ancestry": "samsaran",
+      "traits": [
+        "samsaran"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:dwKCwwtWetvPmJks",
+      "name": "Rainfall Orc",
+      "ancestry": "orc",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:e4FaENGKRD3fxZeJ",
+      "name": "Wilderness Samsaran",
+      "ancestry": "samsaran",
+      "traits": [
+        "samsaran"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:e6ykfotynKPzR2PT",
+      "name": "Makari Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [
+        "lizardfolk"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:EEvA4uj8h3zDiAfP",
+      "name": "Treedweller Goblin",
+      "ancestry": "goblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:eFsD7W6hnK33jlDQ",
+      "name": "Sewer Rat",
+      "ancestry": "ratfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:EG0zqAipDIMGBAKz",
+      "name": "Homing Drake",
+      "ancestry": "dragonet",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:EHDYVhJcZ9uPUjfZ",
+      "name": "Toy Poppet",
+      "ancestry": "poppet",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:EKY9v7SF1hVsUdbH",
+      "name": "Changeling",
+      "ancestry": null,
+      "traits": [
+        "changeling"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heritages:EnpHV6C7agguyTRO",
+      "name": "Pugwampi Gremlin",
+      "ancestry": "gremlin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:EoWwvDdoMqN5x0c9",
+      "name": "Rite of Light",
+      "ancestry": "conrasu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Eq42wZ5OTweJLnLU",
+      "name": "Gutsy Halfling",
+      "ancestry": "halfling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:erU5B1hw1O8wvLI1",
+      "name": "Kaztili Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:erZPj5701KiVAqoi",
+      "name": "Forge-Blessed Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:etkuQkjkNLPLnjkA",
+      "name": "Wellspring Gnome",
+      "ancestry": "gnome",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:evXJISqyhl3fHE9u",
+      "name": "Vine Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:F0CqYaBipvUUy4DR",
+      "name": "Kardan Bugbear",
+      "ancestry": "bugbear",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:faLb2rczsrxAuOTt",
+      "name": "Rite of Knowing",
+      "ancestry": "conrasu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:fB2nOKXft64MoVFF",
+      "name": "Jinkin Gremlin",
+      "ancestry": "gremlin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:fCaFb3kv6Vob5ByX",
+      "name": "Cecaelia Merfolk",
+      "ancestry": "merfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:fcsYmaIfMR9iXv06",
+      "name": "Shadow of the Wanderer",
+      "ancestry": "wayang",
+      "traits": [
+        "wayang"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Fgysc0A1pFQE8PMA",
+      "name": "Lorekeeper Shisk",
+      "ancestry": "shisk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:FLWUYM2XxYwnIDQf",
+      "name": "Xyloshi",
+      "ancestry": "kashrishi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:fROPRHGyUn4PgcER",
+      "name": "Longsnout Rat",
+      "ancestry": "ratfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:fWT7Mo2vFC10H4Wq",
+      "name": "Songbird Strix",
+      "ancestry": "strix",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:g4FRxyuHndZu4KTo",
+      "name": "Jinxed Tengu",
+      "ancestry": "tengu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:G5U7zxwxDmERm3EY",
+      "name": "Peachchild Leshy",
+      "ancestry": "leshy",
+      "traits": [
+        "leshy"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:G61eBHmsQaPM4Xge",
+      "name": "Heavenscribe Kobold",
+      "ancestry": "kobold",
+      "traits": [
+        "kobold"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:G8jfMayPv4vZvAVr",
+      "name": "Sylph",
+      "ancestry": null,
+      "traits": [
+        "sylph"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heritages:G9Gwfi8ZIva52uGp",
+      "name": "Jinxed Halfling",
+      "ancestry": "halfling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Ga7UEU186pjq7LBD",
+      "name": "Talos",
+      "ancestry": null,
+      "traits": [
+        "talos"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:GAn2cdhBE9Bqa85s",
+      "name": "Beastkin",
+      "ancestry": null,
+      "traits": [
+        "beastkin"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:gf2CfXocpIQgRsCY",
+      "name": "Dokkaebi Goblin",
+      "ancestry": "goblin",
+      "traits": [
+        "goblin"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:gfXSF1TafBAmZo2u",
+      "name": "Kirakor Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:gi4ErFEX4vpyyCfb",
+      "name": "Towering Bugbear",
+      "ancestry": "bugbear",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:gKLTlzAVapXTQ86V",
+      "name": "Reflection",
+      "ancestry": null,
+      "traits": [
+        "reflection"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:GlejQr3rBh3sn8sL",
+      "name": "River Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Gmk7oNITvMVBy78Z",
+      "name": "Undine",
+      "ancestry": null,
+      "traits": [
+        "amphibious",
+        "undine"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:GpnHIonrLN8TFZci",
+      "name": "Rite of Invocation",
+      "ancestry": "conrasu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:gQyPU441J3rGt8mD",
+      "name": "Snow Goblin",
+      "ancestry": "goblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:GvtOzLp4kIuYfx1R",
+      "name": "Shadow of the Courtier",
+      "ancestry": "wayang",
+      "traits": [
+        "wayang"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:gyoN45SVfRZwHMkk",
+      "name": "Irongut Goblin",
+      "ancestry": "goblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:H16ph8CHJG0fpyqA",
+      "name": "Koblak Bugbear",
+      "ancestry": "bugbear",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:H2mbY3aypl6ikaSR",
+      "name": "New Moon Sarangay",
+      "ancestry": "sarangay",
+      "traits": [
+        "sarangay"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:h2VKMYAlUIFAAXVG",
+      "name": "Nyktera Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:HAo0S8ysFipf6S2B",
+      "name": "Roaming Minotaur",
+      "ancestry": "minotaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:hFBwsVcSnNCJoimo",
+      "name": "Versatile Human",
+      "ancestry": "human",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:HFHSh2RWuxa4GhhQ",
+      "name": "Benthic Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:hOPOyyt7qZXYYCOU",
+      "name": "Nine Lives Catfolk",
+      "ancestry": "catfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:HpqQ5VQ0w4HqYgVC",
+      "name": "Jungle Catfolk",
+      "ancestry": "catfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:hqh4zKHYBtDE26g8",
+      "name": "Courageous Tanuki",
+      "ancestry": "tanuki",
+      "traits": [
+        "tanuki"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:hTl3uc6y1kTuo9ac",
+      "name": "Seaweed Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:hwRWx3hWx8ahBdz0",
+      "name": "Winter Kholo",
+      "ancestry": "kholo",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:hzW7VoRDYsKJB8ku",
+      "name": "Surgewise Fleshwarp",
+      "ancestry": "fleshwarp",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Iaq8C3bbC9EzZhBJ",
+      "name": "Born of Celestial",
+      "ancestry": "yaoguai",
+      "traits": [
+        "yaoguai"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:idGDjqi1q3Ft8bAZ",
+      "name": "Nomadic Halfling",
+      "ancestry": "halfling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:idJ2lSKEmmwqG5eT",
+      "name": "Shifting Skeleton",
+      "ancestry": "skeleton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ievKYUc53q0mroGp",
+      "name": "Lotus Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:IFg2tqmAFFnU8UNU",
+      "name": "Celestial Envoy Kitsune",
+      "ancestry": "kitsune",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ikNJZRxUjcRLisO6",
+      "name": "Elfbane Hobgoblin",
+      "ancestry": "hobgoblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ImdAt4Ma9GfaNuZW",
+      "name": "Half Moon Sarangay",
+      "ancestry": "sarangay",
+      "traits": [
+        "sarangay"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:iOREr80Q0SsvPP8B",
+      "name": "Sacred Nagaji",
+      "ancestry": "nagaji",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:isJhIPhT4MsjJvoq",
+      "name": "Fishseeker Shoony",
+      "ancestry": "shoony",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ITgkqfnAOJCbcIys",
+      "name": "Oread",
+      "ancestry": null,
+      "traits": [
+        "oread"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heritages:iY2CCqoMc2bRdoas",
+      "name": "Created Fleshwarp",
+      "ancestry": "fleshwarp",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:IZqIVO1IOK3fAp30",
+      "name": "Mountaineer Samsaran",
+      "ancestry": "samsaran",
+      "traits": [
+        "samsaran"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:J0eAmntxXywr9sGt",
+      "name": "Mage Automaton",
+      "ancestry": "automaton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:j0R1SyJP8k4G2Hkn",
+      "name": "Scavenger Strix",
+      "ancestry": "strix",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:j1nzBc9Pui7vsJ9o",
+      "name": "Sharpshooter Automaton",
+      "ancestry": "automaton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:jAX7yavR4lNKwDK8",
+      "name": "Ardande",
+      "ancestry": null,
+      "traits": [
+        "ardande"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heritages:Je15UGsLWYaaGJSW",
+      "name": "Ghost Poppet",
+      "ancestry": "poppet",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:jEtVesbqYcWGbBYk",
+      "name": "Seer Elf",
+      "ancestry": "elf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:jP9ORt0jgY5VHyD3",
+      "name": "Glacier Cavern Minotaur",
+      "ancestry": "minotaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:JtrZ2TcPXP1uIcmd",
+      "name": "Virtuous Tanuki",
+      "ancestry": "tanuki",
+      "traits": [
+        "tanuki"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:JW45oQRHaqthjmIx",
+      "name": "Cave Kholo",
+      "ancestry": "kholo",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:K0NerdkFnce9KeHw",
+      "name": "Weaver Jotunborn",
+      "ancestry": "jotunborn",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:K124fCpU03SJvmeP",
+      "name": "Warmarch Hobgoblin",
+      "ancestry": "hobgoblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:k4AU5tjtngDOIqrB",
+      "name": "Deep Fetchling",
+      "ancestry": "fetchling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:KaokXdiE3ewXprdL",
+      "name": "Pine Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:KbG2BZ3Sbr3xU1sW",
+      "name": "Pixie Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:KcozzlkFAqShDEzo",
+      "name": "Stronggut Shisk",
+      "ancestry": "shisk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:KDs97OkCmEYTLUp9",
+      "name": "Plane-Hopper Jotunborn",
+      "ancestry": "jotunborn",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:kHHcvJBJNiPJTuna",
+      "name": "Wisp Fetchling",
+      "ancestry": "fetchling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:kHT9dFJt5yTjeYoB",
+      "name": "Frozen Wind Kitsune",
+      "ancestry": "kitsune",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:kHvlHDq5hs2JDG0Y",
+      "name": "Born of Item",
+      "ancestry": "yaoguai",
+      "traits": [
+        "yaoguai"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:kiKxnKd7Dfegk9dM",
+      "name": "Desert Elf",
+      "ancestry": "elf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:KJ2dSDXP9d5hJHzd",
+      "name": "Frightful Goloma",
+      "ancestry": "goloma",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:KO33MNyY9VqNQmbZ",
+      "name": "Wintertouched Human",
+      "ancestry": "human",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Kq3k1Z6IWGVsLrmg",
+      "name": "Lahkgyan Vanara",
+      "ancestry": "vanara",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:kRDsVbhdBVeSlpBa",
+      "name": "Anvil Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:kTlJqhC7ZSE8P8lu",
+      "name": "Venomous Anadi",
+      "ancestry": "anadi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:kwfp0qcjMoUvGFS5",
+      "name": "Naiad Nymph",
+      "ancestry": "nymph",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:kXp8qRh5AgtD4Izi",
+      "name": "Witch Kholo",
+      "ancestry": "kholo",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:L6FwEsrOK3Xno7qM",
+      "name": "Ascetic Tanuki",
+      "ancestry": "tanuki",
+      "traits": [
+        "tanuki"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:L6zfGzLMDLHbZ7VV",
+      "name": "Fruit Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:lBSO9RuEUv2P4rnp",
+      "name": "Gandharva",
+      "ancestry": "sprite",
+      "traits": [
+        "sprite"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:lDT5h3f5GXRj42Ir",
+      "name": "Stonestep Shisk",
+      "ancestry": "shisk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:lG8KfmsRFrJgdzRp",
+      "name": "Lampad Nymph",
+      "ancestry": "nymph",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:LlUEmCDOLSZaGOyI",
+      "name": "Titan Nagaji",
+      "ancestry": "nagaji",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Lp7ywxabmm88Gei6",
+      "name": "Observant Halfling",
+      "ancestry": "halfling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:LU4i3qXtyzeTGWZQ",
+      "name": "Firefly Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:LYSIqsB8HctgfQ51",
+      "name": "Murxie Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:m4kFMTu2sOSWgnAU",
+      "name": "Keeper Jotunborn",
+      "ancestry": "jotunborn",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:m9rrlchS10xHFA2G",
+      "name": "Venomtail Kobold",
+      "ancestry": "kobold",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:mBH1L01kYmB8EL56",
+      "name": "Empty Sky Kitsune",
+      "ancestry": "kitsune",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:MeMAAtUlZmFgKSMF",
+      "name": "Elemental Heart Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:MhXHEh7utEfxBwmc",
+      "name": "Thickcoat Shoony",
+      "ancestry": "shoony",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Mj7uHxxVkRUlOFwJ",
+      "name": "Hillock Halfling",
+      "ancestry": "halfling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Mmezbef0c1fbJaVV",
+      "name": "Impersonator Android",
+      "ancestry": "android",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:MNeg7vI854rB6fmz",
+      "name": "Waning Moon Sarangay",
+      "ancestry": "sarangay",
+      "traits": [
+        "sarangay"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:mnhpCk9dIwMuFegM",
+      "name": "Paddler Shoony",
+      "ancestry": "shoony",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:MoeWxhJEtteD3v9z",
+      "name": "Sanctuary Samsaran",
+      "ancestry": "samsaran",
+      "traits": [
+        "samsaran"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:mPVEc7hFZQhv0gqJ",
+      "name": "Slabsoul Minotaur",
+      "ancestry": "minotaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:MQx7miBXUmOHycqJ",
+      "name": "Laborer Android",
+      "ancestry": "android",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:MtH5bq0MhaMQbJEL",
+      "name": "Murkeyed Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:MTTU2t7x6TjvUDnE",
+      "name": "Hold-Scarred Orc",
+      "ancestry": "orc",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:MUujYQYWg6PNVaaN",
+      "name": "Predator Strix",
+      "ancestry": "strix",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:mZqaKQkvadBbNubM",
+      "name": "Compact Skeleton",
+      "ancestry": "skeleton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:n2DKA0OQQcfvZRly",
+      "name": "Technological Fleshwarp",
+      "ancestry": "fleshwarp",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:n2eJEjA8pnOMiuCm",
+      "name": "Smokeworker Hobgoblin",
+      "ancestry": "hobgoblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:N36ZR4lh9eCazDaN",
+      "name": "Aiuvarin",
+      "ancestry": null,
+      "traits": [
+        "aiuvarin"
+      ],
+      "countsAs": [
+        "elf",
+        "aiuvarin"
+      ],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:Nd9hdX8rdYyRozw8",
+      "name": "Ancient Elf",
+      "ancestry": "elf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:NfIAGatB1KIzt8G7",
+      "name": "Cavern Elf",
+      "ancestry": "elf",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:nHnFp1dYWh2braWB",
+      "name": "Hesperid Nymph",
+      "ancestry": "nymph",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:NK88lPzi3SDAT8w5",
+      "name": "Healer Samsaran",
+      "ancestry": "samsaran",
+      "traits": [
+        "samsaran"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:nlhVoQDfLKYM3j1l",
+      "name": "Swimming Animal",
+      "ancestry": "awakened-animal",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:nUCRd8tmz3C6LM0T",
+      "name": "Wajaghand Vanara",
+      "ancestry": "vanara",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:NUUWs7jFwsIPmx3p",
+      "name": "Sage Jotunborn",
+      "ancestry": "jotunborn",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:nW1gi13E62Feto2w",
+      "name": "Woodland Elf",
+      "ancestry": "elf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:NWbdAN5gDse0ad7C",
+      "name": "Dark Fields Kitsune",
+      "ancestry": "kitsune",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:NWsZ0cIeghyzk9bU",
+      "name": "Sharp-Eared Catfolk",
+      "ancestry": "catfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:nXQxlmjH24Eb8h2Q",
+      "name": "Battle-Ready Orc",
+      "ancestry": "orc",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:OBxrlZKg0IC5n238",
+      "name": "Venom-Resistant Vishkanya",
+      "ancestry": "vishkanya",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ohOJHeFenX97sBHf",
+      "name": "Scalekeeper Vishkanya",
+      "ancestry": "vishkanya",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:OIW3UYrdaWLwUZCh",
+      "name": "Bakuwa Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [
+        "lizardfolk"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:OOkgTzDU4mBvV98Z",
+      "name": "Pelagic Merfolk",
+      "ancestry": "merfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:OoUqJJB77VfWbWRM",
+      "name": "Cliffscale Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:OtqOC3ElpF444qMe",
+      "name": "Discarded Fleshwarp",
+      "ancestry": "fleshwarp",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ow5YNtdQIzErexl6",
+      "name": "Haniver Gremlin",
+      "ancestry": "gremlin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:P8BP1un5BTrwXoBy",
+      "name": "Dragonscaled Kobold",
+      "ancestry": "kobold",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:P8Rl3dUsq8AzXLHC",
+      "name": "Sturdy Skeleton",
+      "ancestry": "skeleton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:PbXqlzRdQbKLQx1R",
+      "name": "Old-Blood Vishkanya",
+      "ancestry": "vishkanya",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:pJ395g22dKNoufIK",
+      "name": "Nascent",
+      "ancestry": "kashrishi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:PQuJEYI0UFl8W7fH",
+      "name": "Cataphract Fleshwarp",
+      "ancestry": "fleshwarp",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:pst4AuNz54K9f6mJ",
+      "name": "Fadrim",
+      "ancestry": null,
+      "traits": [
+        "fadrim"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heritages:ptpK6H1rM4Bu3ry4",
+      "name": "Mountainkeeper Tengu",
+      "ancestry": "tengu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:PwxbD5VSJ0Yroqvp",
+      "name": "Liminal Fetchling",
+      "ancestry": "fetchling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:pZ1u2ScWrBXSaAqQ",
+      "name": "Winter Orc",
+      "ancestry": "orc",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:q2omqJ9t0skGTYki",
+      "name": "Rite of Reinforcement",
+      "ancestry": "conrasu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Q5NrFWKDMCoVn9qR",
+      "name": "Reef Merfolk",
+      "ancestry": "merfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:q7b4yu3Nty0jZLOi",
+      "name": "Respite of a Thousand Roofs",
+      "ancestry": "yaksha",
+      "traits": [
+        "yaksha"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:qbWaybAX1LK7kUyY",
+      "name": "Thalassic Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:qeFCDRSgFRR2ElWK",
+      "name": "Deny Lady Nanbyo's Charity",
+      "ancestry": "yaksha",
+      "traits": [
+        "yaksha"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:qiYOFL32pzWFJcDG",
+      "name": "Ambitious Human",
+      "ancestry": "human",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:qKn9k3TQt0gsOLn7",
+      "name": "Hardshell Surki",
+      "ancestry": "surki",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:qM566kCXljkOpocA",
+      "name": "Taloned Tengu",
+      "ancestry": "tengu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:QN9yQT3sZMneG979",
+      "name": "Echoing Faun",
+      "ancestry": "faun",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:QOm3CGFgvUyEi9Bs",
+      "name": "Defensive Automaton",
+      "ancestry": "automaton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Qr1foFh24dkTqe1s",
+      "name": "Tidepool Dragonet",
+      "ancestry": "dragonet",
+      "traits": [
+        "amphibious"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:QZv2taQQAdeR8Vmg",
+      "name": "Flying Animal",
+      "ancestry": "awakened-animal",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:raDHBXYpc2MvWWgh",
+      "name": "Stoutheart Centaur",
+      "ancestry": "centaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:rFdVYKtHsZzRCsSd",
+      "name": "Stickytoe Tripkee",
+      "ancestry": "tripkee",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:rhBw1AlQXCxMow2V",
+      "name": "Slate-Stalker Bugbear",
+      "ancestry": "bugbear",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:rKV11HWREwjjMIum",
+      "name": "Skyborn Tengu",
+      "ancestry": "tengu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:RKz7Z5pefXKiv9JE",
+      "name": "Suli",
+      "ancestry": null,
+      "traits": [
+        "geniekin",
+        "suli"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heritages:rQJBtQ9uKUzK9ktK",
+      "name": "Shortshanks Hobgoblin",
+      "ancestry": "hobgoblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:RuQSx0QsirIKxwKY",
+      "name": "Warrior Android",
+      "ancestry": "android",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:RXn2y7QVHVB0XHr8",
+      "name": "Born of Elements",
+      "ancestry": "yaoguai",
+      "traits": [
+        "yaoguai"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:RxNBBMFZwPA3Vlg3",
+      "name": "Shoreline Strix",
+      "ancestry": "strix",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Rz0hZM6CFvX5LnXg",
+      "name": "Pearl Dragonet",
+      "ancestry": "dragonet",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:RZHr0olieS6YdYE9",
+      "name": "Fodder Skeleton",
+      "ancestry": "skeleton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:S1062No0sYH35AhN",
+      "name": "Tactile Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:sEnMG5zbnXdJvVPz",
+      "name": "Cloudleaper Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:sGzhnQpgWErX1bmx",
+      "name": "Vigilant Goloma",
+      "ancestry": "goloma",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:SienSObWb4deLQig",
+      "name": "Palace Echoes Kitsune",
+      "ancestry": "kitsune",
+      "traits": [
+        "kitsune"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:skc2OqEYWJhi0crH",
+      "name": "Mitflit Gremlin",
+      "ancestry": "gremlin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:sLYYvpSWzCWDfAHq",
+      "name": "Benthic Athamaru",
+      "ancestry": "athamaru",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:SPcTcZgUMy5J4kzs",
+      "name": "Mightyfall Kobold",
+      "ancestry": "kobold",
+      "traits": [
+        "kobold"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:SqEcb1c3yeoJMxm0",
+      "name": "Great Kholo",
+      "ancestry": "kholo",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Svk2CHwvurK1QQhD",
+      "name": "Naari",
+      "ancestry": null,
+      "traits": [
+        "naari"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:t9HOJelfwDo3RBii",
+      "name": "Warrior Jotunborn",
+      "ancestry": "jotunborn",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:tarfuEXmi0E0Enfy",
+      "name": "Shadow Rat",
+      "ancestry": "ratfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:TDc9MXLXkgEFoKdD",
+      "name": "Flexible Catfolk",
+      "ancestry": "catfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:tf3edMCyS15GhFPx",
+      "name": "Hooded Nagaji",
+      "ancestry": "nagaji",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:tLd8Qg82AwEbbmgX",
+      "name": "Dromaar",
+      "ancestry": null,
+      "traits": [
+        "dromaar"
+      ],
+      "countsAs": [
+        "dromaar",
+        "orc"
+      ],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:TQFE10VFvh9wb8zb",
+      "name": "Woodstalker Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:twayjFuXbsvyHUwy",
+      "name": "Desert Rat",
+      "ancestry": "ratfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:TXBsQbzDg1AjJnop",
+      "name": "Dijiang",
+      "ancestry": "sprite",
+      "traits": [
+        "sprite"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:tXC5Gwn9D5x0ouJh",
+      "name": "Sensate Gnome",
+      "ancestry": "gnome",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:tYrb9KOv1etjE5wK",
+      "name": "Stalker Minotaur",
+      "ancestry": "minotaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:TYvzNoL5ldmB5F76",
+      "name": "Melixie Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:U882U2NUUGL6u3rL",
+      "name": "Tunnel Rat",
+      "ancestry": "ratfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:UaD5VDoFlILEmbyz",
+      "name": "Dhampir",
+      "ancestry": null,
+      "traits": [
+        "dhampir"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heritages:uAo0wK1JL9kePcZb",
+      "name": "Even-Tempered Tanuki",
+      "ancestry": "tanuki",
+      "traits": [
+        "tanuki"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:udMXXjFirjARYr4p",
+      "name": "Ant Kholo",
+      "ancestry": "kholo",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ULj56ZoW7dWdnBvu",
+      "name": "Unbreakable Goblin",
+      "ancestry": "goblin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:UV2sABrTC5teOXTE",
+      "name": "Strong-Blooded Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:uxtcKTkD62SmrUoh",
+      "name": "Shapewrought Fleshwarp",
+      "ancestry": "fleshwarp",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VAo6NnrCEAAOUSkc",
+      "name": "Resolute Fetchling",
+      "ancestry": "fetchling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:vDEfNzjLpGJU54cz",
+      "name": "Quillcoat Shisk",
+      "ancestry": "shisk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:vdNrl768E1XuOmxa",
+      "name": "Grimple Gremlin",
+      "ancestry": "gremlin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VgL18yU7pysdoZZG",
+      "name": "Artisan Android",
+      "ancestry": "android",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VHln8G1GNaSzNNHq",
+      "name": "Shadow of the Smith",
+      "ancestry": "wayang",
+      "traits": [
+        "wayang"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ViKRoVgog172r163",
+      "name": "Vivacious Gnome",
+      "ancestry": "gnome",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VqgrYMaAwnNjT9Mn",
+      "name": "Enchanting Lily",
+      "ancestry": "ghoran",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:vrU3lmDO7FYzmuQc",
+      "name": "Prismatic Vishkanya",
+      "ancestry": "vishkanya",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VRyX00OuPGsJSurM",
+      "name": "Spellhorn Kobold",
+      "ancestry": "kobold",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VSyOvtgJ1ZNpIVgC",
+      "name": "Rock Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VTtXwBxrfRUXSL38",
+      "name": "Death Warden Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VvEAFoxuddYNBmNc",
+      "name": "Grave Orc",
+      "ancestry": "orc",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:VYfpTUuXJM3iBOz0",
+      "name": "Unseen Lizardfolk",
+      "ancestry": "lizardfolk",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:w5801ArZQCU8IXnU",
+      "name": "Wishborn Poppet",
+      "ancestry": "poppet",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:WaCn0mcivFv1omNK",
+      "name": "Strongjaw Kobold",
+      "ancestry": "kobold",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:wB8xiQB4RDbzOOvR",
+      "name": "Monstrous Skeleton",
+      "ancestry": "skeleton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:WczVM4KQq7xybsPZ",
+      "name": "Respite of Loam and Leaf",
+      "ancestry": "yaksha",
+      "traits": [
+        "plant",
+        "yaksha"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:WEzgrxBRFBGdj8Hx",
+      "name": "Wavediver Tengu",
+      "ancestry": "tengu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:wHO5luJMODbDLXNi",
+      "name": "Bright Fetchling",
+      "ancestry": "fetchling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Wk4HyaZtC1j221i1",
+      "name": "Earthly Wilds Kitsune",
+      "ancestry": "kitsune",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:wn4EbYk1QN3tyFhh",
+      "name": "Deep Orc",
+      "ancestry": "orc",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:wNnsjird4OQe0s6p",
+      "name": "Gourd Leshy",
+      "ancestry": "leshy",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:WxcbLvufI6JBpLt0",
+      "name": "Spindly Anadi",
+      "ancestry": "anadi",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:wxQwFQGsg6yDiMmN",
+      "name": "Leungli",
+      "ancestry": "sprite",
+      "traits": [
+        "sprite"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Wyw1tkO0e199Wm8o",
+      "name": "Lantern Surki",
+      "ancestry": "surki",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:x5S4MNQ0aqUmgHcC",
+      "name": "Vicious Goloma",
+      "ancestry": "goloma",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:xaTTN5anLEBzWCzv",
+      "name": "Windweb Tripkee",
+      "ancestry": "tripkee",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:XeXWsvcWU3Zaj5WC",
+      "name": "Chameleon Gnome",
+      "ancestry": "gnome",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:XQp3uReCgoXS8hCJ",
+      "name": "Ironhoof Centaur",
+      "ancestry": "centaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:xtRIYizCjLg9qe1Z",
+      "name": "Wildwood Halfling",
+      "ancestry": "halfling",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:xuKHmsjBfSl5dTee",
+      "name": "Fuath Gremlin",
+      "ancestry": "gremlin",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Y1cG8cw4qoHR145y",
+      "name": "Fey Dragonet",
+      "ancestry": "dragonet",
+      "traits": [
+        "fey"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:y24ykEUfpIu5Gp6D",
+      "name": "Warrior Automaton",
+      "ancestry": "automaton",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:y6htNyQZSXRN1nqr",
+      "name": "Horned Faun",
+      "ancestry": "faun",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:y87jU1yU8Plz4Yhq",
+      "name": "Born of Vegetation",
+      "ancestry": "yaoguai",
+      "traits": [
+        "yaoguai"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:yEQSw61sNRvgPy4T",
+      "name": "Hopeful Athamaru",
+      "ancestry": "athamaru",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:yL6944LrPo2HNdEJ",
+      "name": "Ancient-Blooded Dwarf",
+      "ancestry": "dwarf",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:YnOjIpJ5PE6E9Kut",
+      "name": "Prancing Faun",
+      "ancestry": "faun",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:YoDvQ5fvpbgcoG3V",
+      "name": "Deny the Traitor's Rebirth",
+      "ancestry": "yaksha",
+      "traits": [
+        "yaksha"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:Yphe2BjIrucZcRFq",
+      "name": "Asterid Nymph",
+      "ancestry": "nymph",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:yVtcyAbLmWCIHHZi",
+      "name": "Rite of Passage",
+      "ancestry": "conrasu",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ywNXVLZtwrAStyh1",
+      "name": "Elusive Vishkanya",
+      "ancestry": "vishkanya",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:YxhwFO8hrPeci5JO",
+      "name": "Handcrafting Faun",
+      "ancestry": "faun",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:yxZtNE87im9yZFXk",
+      "name": "Shadow of the Hermit",
+      "ancestry": "wayang",
+      "traits": [
+        "wayang"
+      ],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:z16zRyLCeTXan0Ae",
+      "name": "Fleetwind Centaur",
+      "ancestry": "centaur",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:Z4CePgqCp9iQTlL9",
+      "name": "Dryad Nymph",
+      "ancestry": "nymph",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:z4cvqtpkkAYoFpHa",
+      "name": "Bloodhound Shoony",
+      "ancestry": "shoony",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:zcO93E8gAW1tDYKk",
+      "name": "Draxie Sprite",
+      "ancestry": "sprite",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:zPhArF36ZVgLeVUU",
+      "name": "Ancient Scale Azarketi",
+      "ancestry": "azarketi",
+      "traits": [],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "darkvision",
+          "predicate": []
+        }
+      ]
+    },
+    {
+      "id": "heritages:ZpnaQ27qdUgd2A9w",
+      "name": "Gazing Faun",
+      "ancestry": "faun",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:zVf0Hlp5xG0Q7kmc",
+      "name": "Skilled Human",
+      "ancestry": "human",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ZW8GX14n3ZGievK1",
+      "name": "Tunnelflood Kobold",
+      "ancestry": "kobold",
+      "traits": [],
+      "countsAs": [],
+      "senses": []
+    },
+    {
+      "id": "heritages:ZZKZkeSP5TuT62IA",
+      "name": "Duskwalker",
+      "ancestry": null,
+      "traits": [
+        "duskwalker"
+      ],
+      "countsAs": [],
+      "senses": [
+        {
+          "selector": "low-light-vision",
+          "predicate": []
+        },
+        {
+          "selector": "darkvision",
+          "predicate": [
+            "self:low-light-vision:from-ancestry"
+          ]
+        }
+      ]
+    }
   ]
 }
