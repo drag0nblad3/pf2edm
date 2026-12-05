@@ -141,6 +141,8 @@ export interface SpellcasterProfile {
   name: string;
   tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'innate';
   castingType: 'prepared' | 'spontaneous' | 'innate';
+  /** Acquisition-authorized prepared spell source. Absent only on legacy entries. */
+  preparationAccess?: 'tradition' | 'known';
   ability: AttributeKey;
   attackBonus: number;
   spellDC: number;

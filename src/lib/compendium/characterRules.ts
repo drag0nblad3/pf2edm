@@ -1,28 +1,25 @@
 import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
+import { lookupEquipment, searchEquipment } from '../equipmentCompendium';
+import { isFighterWeaponGroup } from '../pf2eClassProgression';
 
 export { resolveAncestryVision as inferAncestryVision } from '../ancestryFeatSlots';
 
-export function inferWeaponGroup(name: string): WeaponGroup {
-  const n = name.toLowerCase();
-  if (n.includes('bow') && !n.includes('crossbow')) return 'bow';
-  if (n.includes('crossbow')) return 'crossbow';
-  if (n.includes('pistol') || n.includes('musket') || n.includes('arquebus') || n.includes('blunderbuss') || n.includes('jezail')) return 'firearm';
-  if (n.includes('sling')) return 'sling';
-  if (n.includes('dart') || n.includes('shuriken')) return 'dart';
-  if (n.includes('shield') && (n.includes('bash') || n.includes('boss') || n.includes('spikes'))) return 'shield';
-  if (n.includes('dagger') || n.includes('kukri') || n.includes('starknife') || n.includes('knife') || n.includes('kris')) return 'knife';
-  if (n.includes('sword') || n.includes('rapier') || n.includes('scimitar') || n.includes('katana') || n.includes('falchion') || n.includes('wakizashi') || n.includes('aldori')) return 'sword';
-  if (n.includes('axe') || n.includes('hatchet')) return 'axe';
-  if (n.includes('hammer') || n.includes('maul')) return 'hammer';
-  if (n.includes('flail') || n.includes('whip') || n.includes('morningstar')) return 'flail';
-  if (n.includes('glaive') || n.includes('guisarme') || n.includes('halberd') || n.includes('fauchard') || n.includes('ranseur')) return 'polearm';
-  if (n.includes('spear') || n.includes('trident') || n.includes('lance') || n.includes('javelin')) return 'spear';
-  if (n.includes('pick')) return 'pick';
-  if (n.includes('staff') || n.includes('mace') || n.includes('club')) return 'club';
-  if (n.includes('fist') || n.includes('claw') || n.includes('jaws') || n.includes('unarmed') || n.includes('knuckle')) return 'brawling';
-  return 'other';
+/** Legacy import boundary: resolve exact published identity, never substrings.
+ * An unknown or ambiguous record cannot grant a weapon-group mechanic. */
+export function inferWeaponGroup(name:string, equipmentSourceId?:string):WeaponGroup {
+  const normalize=(v:string)=>v.trim().toLowerCase().replace(/[’‘]/g,"'");
+  if(equipmentSourceId){
+    const item=lookupEquipment(equipmentSourceId);
+    return item?.type==='weapon'&&isFighterWeaponGroup(item.group)?item.group:'other';
+  }
+  const label=normalize(name.replace(/^\+[1-3]\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,''));
+  if(!label)return 'other';
+  const matches=searchEquipment({type:'weapon',query:label}).filter(e=>normalize(e.n)===label);
+  const groups=new Set(matches.map(e=>e.group));
+  const group=[...groups][0];
+  return groups.size===1&&isFighterWeaponGroup(group)?group:'other';
 }
 
 /**

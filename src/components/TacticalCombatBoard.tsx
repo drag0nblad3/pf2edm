@@ -1506,7 +1506,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Critical specialization (only for creatures with the feature)
     let critSpecText = '';
-    const critSpecActive = criticalSpecializationActive(attacker,weapon);
+    const critSpecActive = criticalSpecializationActive(attacker,weapon,target,isOffGuard);
     if (isCrit && critSpecActive) {
       const spec = getCritSpecDescription(weapon.group);
       if (spec.label) critSpecText = ` ${spec.label}`;

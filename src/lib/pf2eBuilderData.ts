@@ -1,3 +1,4 @@
+import {mainClassPreparationAccess} from './rules/spellcasting/preparationAccess';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import {
@@ -958,6 +959,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
       tradition,
       castingType: cls.castingType,
+      ...(cls.castingType==='prepared'?{preparationAccess:mainClassPreparationAccess(cls.name,tradition)}:{}),
       ability: spellAbility,
       attackBonus: spellMod + lvl + spellProf,
       spellDC: 10 + spellMod + lvl + spellProf,
@@ -1011,6 +1013,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       name: `${sc.className} Dedication (${sc.tradition[0].toUpperCase()}${sc.tradition.slice(1)})`,
       tradition: sc.tradition,
       castingType: sc.castingType,
+      ...(sc.castingType==='prepared'?{preparationAccess:'known' as const}:{}),
       ability: sc.ability,
       attackBonus: mod + lvl + 2,
       spellDC: 10 + mod + lvl + 2,

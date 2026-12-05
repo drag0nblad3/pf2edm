@@ -114,7 +114,7 @@ export function parsePathbuilderJson(
   const classHp = typeof rawAttrs.classhp === 'number' ? rawAttrs.classhp : 8;
   const rawBonusHp = typeof rawAttrs.bonushp === 'number' ? rawAttrs.bonushp : 0;
   const rawBonusHpPerLevel = typeof rawAttrs.bonushpPerLevel === 'number' ? rawAttrs.bonushpPerLevel : 0;
-  const hasToughness = allFeatureLower.some((t) => t.includes('toughness'));
+  const hasToughness = allFeatureLower.includes('toughness');
   const bonusHpPerLevel = isSlicedDown
     ? Math.min(rawBonusHpPerLevel, hasToughness ? 1 : 0)
     : rawBonusHpPerLevel;
@@ -124,7 +124,7 @@ export function parsePathbuilderJson(
   const baseSpeed = typeof rawAttrs.speed === 'number' ? rawAttrs.speed : 25;
   const speedBonus = typeof rawAttrs.speedBonus === 'number' ? rawAttrs.speedBonus : 0;
   const effectiveSpeedBonus = isSlicedDown
-    ? Math.min(speedBonus, allFeatureLower.some((t) => t.includes('fleet')) ? 5 : 0)
+    ? Math.min(speedBonus, allFeatureLower.includes('fleet') ? 5 : 0)
     : speedBonus;
   const speedFt = Math.max(15, baseSpeed + effectiveSpeedBonus);
 
@@ -273,19 +273,19 @@ export function parsePathbuilderJson(
 
   const hasReactiveStrike =
     classLower === 'fighter' ||
-    allFeatureLower.some((t) => t.includes('reactive strike') || t.includes('attack of opportunity'));
+    allFeatureLower.some(t=>t==='reactive strike'||t==='attack of opportunity');
   const hasShieldBlock =
     classGrantsShieldBlock(className,level) ||
     Boolean(confirmedDoctrine && reviewedDoctrineShieldGrant(className,confirmedDoctrine,level)) ||
-    allFeatureLower.some((t) => t.includes('shield block'));
-  const hasNimbleDodge = allFeatureLower.some((t) => t.includes('nimble dodge'));
+    allFeatureLower.includes('shield block');
+  const hasNimbleDodge = allFeatureLower.includes('nimble dodge');
   const championCause = resolveChampionCause(undefined, [...specials, ...featNameStrings]);
   const hasChampionsReaction = classLower === 'champion' ||
     Boolean(championCause && allFeatureLower.includes(CHAMPION_REACTIONS[championCause].toLowerCase()));
-  const hasBattleMedicine = allFeatureLower.some((t) => t.includes('battle medicine'));
-  const hasGangUp = allFeatureLower.some((t) => t.includes('gang up'));
-  const hasCatFall = allFeatureLower.some((t) => t.includes('cat fall'));
-  const hasBravery = (classLower === 'fighter'&&level>=3) || allFeatureLower.some((t) => t.includes('bravery'));
+  const hasBattleMedicine = allFeatureLower.includes('battle medicine');
+  const hasGangUp = allFeatureLower.includes('gang up');
+  const hasCatFall = allFeatureLower.includes('cat fall');
+  const hasBravery = (classLower === 'fighter'&&level>=3) || allFeatureLower.includes('bravery');
 
   const sneak = computeSneakAttack(className, [...featNameStrings, ...specials], level);
   const sneakAttackDice = sneak.dice;
