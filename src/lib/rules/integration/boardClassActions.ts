@@ -11,7 +11,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -127,6 +127,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(key==='point_blank_stance'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(pointBlankStanceRequest('board:point-blank:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
     if(key==='dueling_parry'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(duelingParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;

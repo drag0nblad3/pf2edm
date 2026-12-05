@@ -1,3 +1,4 @@
+import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
@@ -344,7 +345,7 @@ export function getEffectiveAttackBonus(
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
-    if(volley&&dist<=Number(volley[1]))candidates.push({source:'Volley',type:'untyped',value:-2});
+    if(volley&&dist<=Number(volley[1])&&!pointBlankActive(attacker,weapon))candidates.push({source:'Volley',type:'untyped',value:-2});
   }
   const resolved=stackModifiers(candidates.map(m=>opts?.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0?
     {...m,applicable:false,exclusionReason:'Circumstance penalties ignored'}:m));

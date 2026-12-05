@@ -1,3 +1,4 @@
+import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
 import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
@@ -70,8 +71,9 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;
  const next=state.map(c=>{
    const conditions=c.conditions.filter(k=>conditionWithinSourceReach(c,k,state));
-   if(conditions.length===c.conditions.length)return c;
-   changed=true;return {...c,conditions};
+   const nextActor=reconcileFighterStance(conditions.length===c.conditions.length?c:{...c,conditions});
+   if(nextActor===c)return c;
+   changed=true;return nextActor;
  });
  return changed?next:state;
 }
@@ -119,7 +121,8 @@ export function tickConditionDurations(
       changed=true;
     }
     const updated=changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
-    return tickLiveCompiledEffects(updated,turnOwnerIds,phase);
+    const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
+    return tickLiveCompiledEffects(nextActor,turnOwnerIds,phase);
   });
   const restored=[...next];
   for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);

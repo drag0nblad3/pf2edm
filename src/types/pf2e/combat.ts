@@ -296,6 +296,9 @@ export interface MonsterSaveRoot {
 }
 export interface Combatant {
   id: string;
+  /** Encounter-only shared stance state, with actor-local turn sequence. */
+  stanceState?: import('../../lib/rules/effects/stances').StanceState;
+  stanceTurnSequence?: number;
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
   sourceScopedEffects?: SourceScopedEffect[];
   /** Recipient-owned, exact compiled effect occurrences in encounter state. */
