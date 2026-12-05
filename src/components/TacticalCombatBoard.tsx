@@ -148,6 +148,7 @@ import {
   getEffectiveAC,
   getEffectiveAttackBonus,
   getEffectiveSave,
+  resolveAthleticsDefenseDC,
   getEmanationCells,
   getLineCells,
   getPf2eDistanceFt3D,
@@ -1548,7 +1549,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(attacker.id,0,1);
       const tripNat = rollD20();
       const tripTotal = tripNat + ath;
-      const refDC = 10 + getEffectiveSave(target, 'reflex');
+      const refDC = resolveAthleticsDefenseDC(target,'reflex');
       const tripDeg = evaluateDegreeOfSuccess(tripNat, tripTotal, refDC);
       if (target.side === 'enemy') {
         recordEnemySaveOrPercDeduction(target, 'reflex', tripNat, tripTotal, tripDeg, refDC);
@@ -2883,11 +2884,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const skillMap = {
       demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
-      trip: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
-      shove: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
-      reposition:{dc:10+getEffectiveSave(target,'fortitude'),stat:'fortitude' as const,label:'Reposition'},
-      grapple: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
-      disarm: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
+      trip: { dc: resolveAthleticsDefenseDC(target,'reflex'), stat: 'reflex' as const, label: 'Trip' },
+      shove: { dc: resolveAthleticsDefenseDC(target,'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
+      reposition:{dc:resolveAthleticsDefenseDC(target,'fortitude'),stat:'fortitude' as const,label:'Reposition'},
+      grapple: { dc: resolveAthleticsDefenseDC(target,'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
+      disarm: { dc: resolveAthleticsDefenseDC(target,'reflex'), stat: 'reflex' as const, label: 'Disarm' },
       feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
@@ -3573,7 +3574,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if(!dispatchBoardTransaction(wolfKnockdownRequest('board:wolf-knockdown:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry()))handleEndTurn();return;
           }
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
-          const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
+          const dc=resolveAthleticsDefenseDC(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);
           spendActions(activeCombatant.id,1); // monster Grab/Knockdown checks neither apply nor increase MAP
           setCombatants(prev=>prev.map(c=>{
