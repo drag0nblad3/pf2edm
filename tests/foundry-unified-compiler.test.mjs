@@ -1,3 +1,4 @@
+import './foundry-compat-mutation-acquisition.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

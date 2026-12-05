@@ -2,6 +2,8 @@
 // shapes. This never sets inventoryComplete, reviewId, or acquisition authority.
 // Source/target stamps are compiler-document fingerprints, not raw archive hashes.
 import {createHash} from 'node:crypto';
+import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
+import {predicateShape} from './foundry-predicate-shape.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const sorted=x=>[...new Set(x)].sort(cmp);
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -13,6 +15,11 @@ const rawDigest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const scalar=x=>lit(x)||typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x);
 const rootKind=d=>d&&!d.parentId&&['feat','class'].includes(d.type);
 const unconditional=r=>r.predicate===undefined||Array.isArray(r.predicate)&&r.predicate.length===0;
+const validPredicate=r=>unconditional(r)||predicateShape(r.predicate).status==='syntax-only';
+const predicateEvidence=r=>unconditional(r)?{}:{predicateSource:r.predicate};
+const compatibleLifecycle=r=>validPredicate(r)&&
+ (unconditional(r)?r.reevaluateOnUpdate===undefined||r.reevaluateOnUpdate===false:r.reevaluateOnUpdate===true)&&
+ ['allowDuplicate','inMemoryOnly','nestFeat'].every(k=>r[k]===undefined||r[k]===false);
 const grantKeys=new Set(['key','uuid','flag','label','ignored','predicate','allowDuplicate','inMemoryOnly','reevaluateOnUpdate','nestFeat']);
 const choiceKeys=new Set(['key','flag','choices','label','prompt','ignored','predicate','allowNoSelection','adjustName']);
 const identityKinds=new Set(['exact-id','reviewed-name','upstream-compiled-name']);
@@ -33,31 +40,32 @@ export function targetShape(e,doc,docs){
  return {documentId:target.id,fingerprint:target.sourceFingerprint,referenceId:e.id,identity};
 }
 const checkRow=(row,doc)=>row?.sourceId===doc.id&&row.id===doc.id+'/rule:'+row.index&&
- Number.isSafeInteger(row.index)&&row.index>=0&&hash(row.rawFingerprint)&&digest(row.raw)===row.rawFingerprint;
+ Number.isSafeInteger(row.index)&&row.index>=0&&doc.occurrenceIds.includes(row.id)&&hash(row.rawFingerprint)&&digest(row.raw)===row.rawFingerprint;
 const choicesOf=(doc,rows,byEdge,docs)=>{
  const choices=[],issues=[];
  for(const row of rows.filter(x=>x.key==='ChoiceSet'&&x.stages.translation!=='disabled')){
   const r=row.raw,fail=code=>issues.push({occurrenceId:row.id,code});
-  if(!checkRow(row,doc)||!obj(r)||!Object.keys(r).every(k=>choiceKeys.has(k))||!unconditional(r)||
-     !lit(r.flag)||!/^[A-Za-z0-9_-]+$/.test(r.flag)||r.allowNoSelection!==undefined&&r.allowNoSelection!==false||
+  if(!checkRow(row,doc)||!obj(r)||!Object.keys(r).every(k=>choiceKeys.has(k))||!validPredicate(r)||
+     !lit(r.flag)||!/^[A-Za-z0-9_-]+$/.test(r.flag)||r.allowNoSelection!==undefined&&typeof r.allowNoSelection!=='boolean'||
      r.adjustName!==undefined&&r.adjustName!==false||!Array.isArray(r.choices)||!r.choices.length||
      row.reviewOperation?.status!=='lowered-review'){fail('unsupported-choice-shape');continue;}
   const alternatives=[],seen=new Set(),consumed=new Set();
   let valid=true;
   for(const [i,c] of r.choices.entries()){
    const value=obj(c)?c.value:c;
-   if(!scalar(value)||seen.has(JSON.stringify(value))){valid=false;break;}
+   if(!scalar(value)||seen.has(JSON.stringify(value))||obj(c)&&!validPredicate(c)){valid=false;break;}
+   const predicate=obj(c)?predicateEvidence(c):{};
    seen.add(JSON.stringify(value));
    if(typeof value==='string'&&value.startsWith('Compendium.')){
     const path=obj(c)?['choices',i,'value']:['choices',i];
     const e=byEdge.get(row.id+'/ref:'+JSON.stringify(path));
     const target=e?.sourceId===doc.id&&e.kind==='choice'&&e.reference===value?targetShape(e,doc,docs):null;
     if(!target){valid=false;break;}
-    consumed.add(e.id);alternatives.push({value,target});
-   }else alternatives.push({value});
+    consumed.add(e.id);alternatives.push({value,target,...predicate});
+   }else alternatives.push({value,...predicate});
   }
   if(!valid||row.dependencyIds.some(id=>!consumed.has(id))){fail('unresolved-choice-alternative');continue;}
-  choices.push({occurrenceId:row.id,rawFingerprint:row.rawFingerprint,flag:r.flag,alternatives});
+  choices.push({occurrenceId:row.id,rawFingerprint:row.rawFingerprint,flag:r.flag,alternatives,...predicateEvidence(r),...(r.allowNoSelection===true?{allowNoSelection:true}:{})});
  }
  const flags=new Set();
  for(const c of choices){if(flags.has(c.flag))issues.push({occurrenceId:c.occurrenceId,code:'duplicate-choice-flag'});flags.add(c.flag);}
@@ -75,8 +83,7 @@ export function buildGrantReviewIndex(documents,occurrences,dependencies){
   const {choices,issues:choiceIssues}=choicesOf(doc,active,byEdge,docs);issues.push(...choiceIssues);
   for(const row of active.filter(r=>r.key==='GrantItem')){
    const r=row.raw,fail=code=>issues.push({occurrenceId:row.id,code});
-   if(!checkRow(row,doc)||!obj(r)||!Object.keys(r).every(k=>grantKeys.has(k))||!unconditional(r)||
-      ['allowDuplicate','inMemoryOnly','reevaluateOnUpdate','nestFeat'].some(k=>r[k]!==undefined&&r[k]!==false)||
+   if(!checkRow(row,doc)||!obj(r)||!Object.keys(r).every(k=>grantKeys.has(k))||!compatibleLifecycle(r)||
       r.flag!==undefined&&!lit(r.flag)){fail('unsupported-grant-lifecycle-or-fields');continue;}
    let target;
    if(lit(r.uuid)&&r.uuid.startsWith('Compendium.')){
@@ -89,7 +96,7 @@ export function buildGrantReviewIndex(documents,occurrences,dependencies){
     if(providers.length!==1||!providers[0].alternatives.every(a=>a.target)){fail('unsupported-or-unresolved-choice-grant');continue;}
     target={choiceOccurrenceId:providers[0].occurrenceId};
    }
-   edges.push({occurrenceId:row.id,rawFingerprint:row.rawFingerprint,target});
+   edges.push({occurrenceId:row.id,rawFingerprint:row.rawFingerprint,target,...predicateEvidence(r)});
   }
   // Two independent edge occurrences targeting the same document can both
   // be active at some level/selection. A rejects duplicate same-parent grants;
@@ -132,16 +139,36 @@ export function buildGrantHandoff(document,entry,binding){
     !hash(document.sourceFingerprint)||entry.status!=='grant-shape-review'||entry.issues.length||
     !lit(document.file)||!lit(document.name))return reject('stale-or-blocked-grant-document');
  if(!(binding.edgePolicies instanceof Map)||binding.edgePolicies.size!==entry.edges.length)return reject('explicit-grant-policy-required');
+ // Source predicates are syntax evidence only. Never pass identity mappings
+ // to the runtime or decide a predicate in the compiler.
+ const bindPredicate=(row)=>{
+  const {predicateSource,...rest}=row;
+  if(predicateSource===undefined)return {row:rest};
+  if(!(binding.options instanceof Map)||binding.numericFacts!==undefined&&!(binding.numericFacts instanceof Map))return {code:'explicit-acquisition-predicate-mapping-required'};
+  const p=translatePredicate(predicateSource,binding.options,binding.numericFacts??new Map());
+  return p.status==='candidate'?{row:{...rest,predicate:p.predicate}}:{code:p.code};
+ };
+ const choices=[];
+ for(const choice of entry.choices){
+  const bound=bindPredicate(choice);if(bound.code)return reject(bound.code);
+  const alternatives=[];
+  for(const a of choice.alternatives){
+   const v=bindPredicate(a);if(v.code)return reject(v.code);
+   alternatives.push(v.row);
+  }
+  choices.push({...bound.row,alternatives});
+ }
  const edges=[];
  for(const e of entry.edges){
   const p=binding.edgePolicies.get(e.occurrenceId);
   if(!p||p.rawFingerprint!==e.rawFingerprint||p.lifecycle!=='derived-cascade-no-duplicates'||
      !Number.isSafeInteger(p.minLevel)||p.minLevel<0||p.minLevel>20)return reject('unsupported-or-stale-grant-policy');
-  edges.push({...e,minLevel:p.minLevel,lifecycle:p.lifecycle});
+  const bound=bindPredicate(e);if(bound.code)return reject(bound.code);
+  edges.push({...bound.row,minLevel:p.minLevel,lifecycle:p.lifecycle});
  }
  const source={id:document.id,kind:document.type,name:document.name,origin:'foundryvtt/pf2e@'+document.revision+':'+document.file,
   ...(typeof document.publication?.remaster==='boolean'?{edition:document.publication.remaster?'remaster':'legacy'}:{})};
- return {status:'native-grant-shape-review',draft:{source,revision:document.revision,fingerprint:document.sourceFingerprint,choices:entry.choices,edges},
+ return {status:'native-grant-shape-review',draft:{source,revision:document.revision,fingerprint:document.sourceFingerprint,choices,edges},
   inventoryComplete:false,reviewRequired:['complete-root-inventory','grant-lifecycle-and-level','source-prose','choice-decision','ownership','native-overlap','dependency-root-review'],
   siblingIds:entry.siblingIds,otherDependencyIds:entry.otherDependencyIds};
 }
