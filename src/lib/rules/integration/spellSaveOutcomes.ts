@@ -15,11 +15,13 @@ const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeeb
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 function validCondition(value:unknown):value is SpellSaveOutcomeCondition{
- if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt'])||
+ if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
  if(value.value!==undefined&&value.valuePerRank!==undefined)return false;
  if(valuedConditions.has(value.name)!==(value.value!==undefined||value.valuePerRank!==undefined))return false;
+ if(value.refreshValue!==undefined&&value.refreshValue!=='replace'&&value.refreshValue!=='maximum')return false;
+ if(value.sustainRounds!==undefined&&(!positive(value.sustainRounds)||value.sustainRounds<2||value.durationRounds!==2||value.expiresOn!=='caster'||value.expiresAt!=='end'))return false;
  if(value.durationRounds!==undefined&&!positive(value.durationRounds))return false;
  if(value.expiresOn!==undefined&&!['caster','target'].includes(String(value.expiresOn)))return false;
  if(value.expiresAt!==undefined&&!['start','end'].includes(String(value.expiresAt)))return false;
@@ -51,8 +53,8 @@ export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'
 interface Context {casterId:string;casterLevel:number;targetId:string;spellDC?:number}
 export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean;forcedMovement?:SpellForcedMovement}
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
- const {valuePerRank,expiresOn,...condition}=def;
- return {...condition,...((condition.name==='Clinging Ice'||condition.name==='Evil Eye')?{sourceId:context.casterId,hexSustainRemaining:10,hexSustainedThisTurn:true}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
+ const {valuePerRank,expiresOn,sustainRounds,...condition}=def;
+ return {...condition,...(sustainRounds!==undefined?{sourceId:context.casterId,hexSustainRemaining:sustainRounds,hexSustainedThisTurn:true}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
 function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcome['damageMultiplier']):DamagePacket[]{
