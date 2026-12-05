@@ -1,4 +1,5 @@
-import type { Json, Predicate, RuleContext, RuleIssue, RuleModifier, RuleSource, TraitDomain } from './contracts';
+import type { ContributionPhase, ContributionScope, ContributionSelectorDomain, ContributionLifecycleReceipt, RuleTrace, Json, Predicate, RuleContext, RuleIssue, RuleModifier, RuleSource, TraitDomain } from './contracts';
+import { contributionPhases } from './contracts';
 import { isPredicate, matchesPredicate, isJson, numericComparisonComplete } from './predicates';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { resolveContextualNumber, type ContextualNumber } from './contextualNumbers';
@@ -153,4 +154,118 @@ export function reconcileOwnedStatistic(baseline: StatisticBaseline, currentNati
   const total = unmodified + stacked.total;
   if (![unmodified, total].every(Number.isSafeInteger)) return { ok: false, reason: 'invalid-total' };
   return { ok: true, total, unmodified, stacked };
+}
+
+/** Published Worker A contract. The payload map is extended by the owning
+ * native subsystem only after its typed handler and semantics are agreed.
+ * A compiler candidate is NOT an authorized RuntimeContribution. */
+export interface RuntimeContributionPayloads {
+  readonly modifier: { readonly type: RuleModifier['type']; readonly value: number|ContextualNumber };
+  readonly 'roll-option': { readonly option: string; readonly toggle: 'constant'|'explicit' };
+}
+export type RuntimeContributionKind = keyof RuntimeContributionPayloads;
+export type RuntimeContribution = {
+  [K in RuntimeContributionKind]: {
+    readonly kind: K;
+    readonly occurrence: SourceOccurrence & { readonly fingerprint: string };
+    readonly acquisition: RuntimeSource;
+    readonly ownership: OwnedModifier['ownership'];
+    readonly scope: ContributionScope;
+    readonly phase: ContributionPhase;
+    readonly priority: number;
+    readonly predicate?: Predicate;
+    readonly payload: RuntimeContributionPayloads[K];
+  }
+}[RuntimeContributionKind];
+/** Domains are populated by a native caller, never a compiler or ActionRequest.
+ * Subject follows the actual roll where present, otherwise the explicit
+ * native subject (e.g. the actor whose preparation is being performed). */
+export interface RuntimeDispatchContext {
+  readonly phase: ContributionPhase;
+  readonly scope: RuntimeContext;
+  readonly subjectId: string;
+  readonly domains: Readonly<Partial<Record<ContributionSelectorDomain, readonly string[]>>>;
+  readonly lifecycle?: ContributionLifecycleReceipt;
+}
+export interface DeferredContribution {
+  readonly id: string;
+  readonly row: RuntimeContribution;
+}
+export interface DeferredContributionCollection {
+  readonly deferred: readonly DeferredContribution[];
+  readonly issues: readonly RuleIssue[];
+  readonly trace: readonly RuleTrace[];
+}
+const ownerRoles = new Set(['subject','action-actor','opposing']);
+const selectorDomains = new Set(['actor','item','action','roll','event']);
+const lifecyclePhases = new Set<ContributionPhase>(['turn-start','turn-end','round-start','round-end','expiration','removal']);
+const compareId = (a:string,b:string) => a<b?-1:a>b?1:0;
+const validSelectors = (selectors:readonly string[]) =>
+  Array.isArray(selectors) && selectors.length>0 && selectors.every(nonempty) && new Set(selectors).size===selectors.length;
+/** Collect deferred contributions for exactly one native phase. This is a
+ * preflight, not a second predicate evaluator or a mutation dispatcher.
+ * Predicates are evaluated by the owning projector after its dependencies
+ * settle (notably RollOption). A multi-selector occurrence is collected once.
+ * Runtime activation and ownership must be furnished by the native adapter. */
+export function collectDeferredContributions(dispatch:RuntimeDispatchContext,rows:readonly RuntimeContribution[]):DeferredContributionCollection {
+  const issues:RuleIssue[]=[], trace:RuleTrace[]=[], deferred:DeferredContribution[]=[];
+  const {scope,phase,subjectId,domains,lifecycle}=dispatch;
+  const block=(ruleId:string,code:string,message:string,source?:RuleSource)=>{
+    issues.push({ruleId,code,message,source});
+    trace.push({phase,ruleId,outcome:'rejected',detail:message,source});
+  };
+  if(!contributionPhases.includes(phase)||!nonempty(subjectId)||
+    (scope.context.roll&&scope.context.roll.subjectId!==subjectId)||
+    (lifecyclePhases.has(phase)&&(!lifecycle||lifecycle.phase!==phase||!nonempty(lifecycle.event.id)||!nonempty(lifecycle.event.transactionId)))||
+    (lifecycle&&lifecycle.phase!==phase)){
+    block(scope.context.actionId,'invalid-dispatch-context','Native phase, subject and lifecycle receipt must agree');
+    return {deferred,issues,trace};
+  }
+  const seen=new Set<string>();
+  for(const row of rows){
+    if(row.phase!==phase)continue;
+    const {occurrence,acquisition}=row;
+    const owner=row.scope.ownerRole==='subject'?subjectId:row.scope.ownerRole==='action-actor'?scope.context.actorId:scope.context.roll?.opposingId;
+    if(!ownerRoles.has(row.scope.ownerRole)||!selectorDomains.has(row.scope.domain)||!validSelectors(row.scope.selectors)){
+      block(occurrence.path,'invalid-contribution-scope','Unsupported role, domain or selector inventory',occurrence.source);continue;
+    }
+    if(!owner){
+      block(occurrence.path,'unbound-contribution-owner','Required role is not bound',occurrence.source);continue;
+    }
+    if(acquisition.ownerId!==owner)continue;
+    const selectors=row.scope.domain==='roll'?scope.selectors:domains[row.scope.domain];
+    if(!selectors||!validSelectors(selectors)||(row.scope.domain==='roll'&&!scope.context.roll)){
+      block(occurrence.path,'unknown-selector-domain','Selector domain is not authoritative for this phase',occurrence.source);continue;
+    }
+    if(!row.scope.selectors.some(s=>selectors.includes(s)))continue;
+    let id:string;
+    try{id=sourceOccurrenceId(occurrence,acquisition);}catch{
+      block(occurrence.path,'invalid-source','Invalid occurrence provenance',occurrence.source);continue;
+    }
+    if(seen.has(id)){
+      block(id,'duplicate-occurrence','Multiple records for one matching occurrence',occurrence.source);continue;
+    }
+    seen.add(id);
+    const observe=(detail:string)=>trace.push({phase,ruleId:id,outcome:'suppressed',detail,source:occurrence.source});
+    if(acquisition.activation==='inactive'){observe('Inactive source');continue;}
+    if(acquisition.activation!=='active'||row.ownership!=='disjoint'){
+      block(id,'unresolved-contribution-ownership','Activation or native ownership unresolved',occurrence.source);continue;
+    }
+    if(!nonempty(occurrence.fingerprint)||!Number.isSafeInteger(row.priority)||
+      (row.predicate!==undefined&&!isPredicate(row.predicate))){
+      block(id,'invalid-contribution','Invalid source fingerprint, priority or predicate',occurrence.source);continue;
+    }
+    if(row.scope.itemScope!==undefined){
+      if(row.scope.itemScope!=='source-item'||!nonempty(acquisition.itemInstanceId)||!nonempty(scope.itemInstanceId)){
+        block(id,'unbound-item','Source and selected item identities required',occurrence.source);continue;
+      }
+      if(acquisition.itemInstanceId!==scope.itemInstanceId){observe('Different selected item');continue;}
+    }
+    deferred.push({id,row});
+    trace.push({phase,ruleId:id,outcome:'observed',detail:'Deferred to native handler; not applied',source:occurrence.source});
+  }
+  deferred.sort((a,b)=>a.row.priority-b.row.priority||compareId(a.id,b.id));
+  issues.sort((a,b)=>compareId(a.ruleId,b.ruleId)||compareId(a.code,b.code));
+  trace.sort((a,b)=>compareId(a.ruleId,b.ruleId)||compareId(a.outcome,b.outcome)||compareId(a.detail,b.detail));
+  return {deferred:issues.length?[]:deferred,issues,trace};
 }
