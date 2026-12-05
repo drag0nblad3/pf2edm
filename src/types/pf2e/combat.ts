@@ -99,6 +99,8 @@ export interface ConditionInstance {
   endsOutsideSourceHandReach?: boolean;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
   combatGrabHold?: boolean;
+  /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
+  fighterPressOffGuard?: boolean;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */

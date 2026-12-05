@@ -46,7 +46,8 @@ export function addOrUpdateCondition(
     c.name === incoming.name &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
     (!!c.endsOutsideSourceHandReach===!!incoming.endsOutsideSourceHandReach) &&
-    (!(incoming.endsOutsideSourceHandReach||incoming.name==='Assisting Shot')||c.sourceId===incoming.sourceId);
+    (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard) &&
+    (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||incoming.name==='Assisting Shot')||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
