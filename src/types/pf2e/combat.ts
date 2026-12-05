@@ -177,6 +177,8 @@ export interface ConditionInstance {
   sustainClock?: import('../../lib/rules/effects/durations').TurnSustainClock;
   /** Source declaration: successful renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
+  /** Optional additional effect resolved by a source adapter, not a plain renewal. */
+  sustainBenefit?: 'refresh-temporary-hp';
   /** Existing source-specific projection for witch hexes. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;
