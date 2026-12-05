@@ -57,11 +57,11 @@ export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intellig
 }
 
 /** Lore-specific Assurance never applies to a different Lore or a normal skill. */
-export function loreAssuranceResult(owner:Pick<CharacterSheet,'level'|'lores'|'feats'>,name:string):number|undefined{
+export function loreAssuranceResult(owner:{level:number;lores?:readonly {name:string;profRank?:number}[];feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]},name:string):number|undefined{
  const key=loreIdentity(name);
  if(!key||!Number.isSafeInteger(owner.level)||owner.level<1||owner.level>20)return;
  const matches=owner.lores?.filter(l=>loreIdentity(l.name)===key)??[];
- if(matches.length!==1||![2,4,6,8].includes(matches[0].profRank))return;
+ if(matches.length!==1||![2,4,6,8].includes(matches[0].profRank??0))return;
  if(!owner.feats?.some(f=>loreAssuranceChoice(f.name,f.extra)===key))return;
- return 10+owner.level+matches[0].profRank;
+ return 10+owner.level+matches[0].profRank!;
 }

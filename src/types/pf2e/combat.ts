@@ -324,7 +324,7 @@ export interface Combatant {
   wornSkillState?: WornSkillState;
   eidolonWeaponLink?: EidolonWeaponLink;
   skills: Partial<Record<SkillKey, number>>;
-  lores?: Array<{ name: string; modifier: number }>;
+  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
   spellcasters?: SpellcasterProfile[];

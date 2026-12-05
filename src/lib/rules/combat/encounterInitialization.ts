@@ -291,7 +291,7 @@ export function initializeEncounterWithExploration(
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
-      lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
+      lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier, profRank:l.profRank })),
       weapons: playerWeapons,
       ...held,
       shield: pc.shield ? { ...pc.shield } : undefined,
