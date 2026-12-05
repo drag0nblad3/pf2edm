@@ -38,3 +38,22 @@ assert.equal(renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={createRe
 const campaign={id:'selection-fixture',roster:[] as import('../src/types/pf2e').CharacterSheet[]};
 assert.equal(createRestrictedSpellRosterMember(campaign,wizard,pick,()=>undefined).ok,false);
 assert.ok(createRestrictedSpellRosterMember(campaign,wizard,pick,a=>a).ok);
+
+import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {clericDomainOptions} from '../src/lib/rules/integration/clericDomains';
+const cloistered={...cleric,subclassName:'Cloistered Cleric',selectedFeats:[]};
+assert.equal(buildCharacterSheetFromDraft(cleric).focusSpells.length,0);
+assert.equal(buildCharacterSheetFromDraft(cloistered).focusSpells.length,0);
+const sarenrae=restrictedSpellSelectionOptions(cloistered).find(o=>o.label==='Sarenrae — Heal')!.selection;
+assert.ok(sarenrae.kind==='font');
+if(sarenrae.kind!=='font')throw Error('Expected Font');
+const domain={deityId:sarenrae.deityId,domain:'fire'};
+assert.deepEqual(clericDomainOptions(sarenrae.deityId).map(o=>o.domain),['fire','healing','sun','truth']);
+const chosenDomain=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:domain},sarenrae,a=>a);
+assert.ok(chosenDomain.ok);
+assert.equal(chosenDomain.character.focusSpells[0].name,'Fire Ray');
+assert.equal(chosenDomain.character.focusPointsMax,1);
+assert.equal(chosenDomain.character.focusPointsCurrent,1);
+assert.equal(createRestrictedSpellRosterMember(campaign,{...cleric,selectedFeats:[],clericDomain:domain},sarenrae,a=>a).ok,false);
+assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{...domain,domain:'magic'}},sarenrae,a=>a).ok,false);
+assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{...domain,deityId:'forged'}},sarenrae,a=>a).ok,false);
