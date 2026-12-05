@@ -65,8 +65,9 @@ export function advanceMinutes(clock: RestClock, minutes: number, note?: string)
 }
 
 /** A 10-minute rest (Refocus, Repair, Treat Wounds, catching breath). */
-export function takeShortRest(clock: RestClock, text: string): RestClock {
-  const next = advanceMinutes(clock, 10);
+export function takeShortRest(clock: RestClock, text: string, minutes:1|10=10): RestClock {
+  if(minutes!==1&&minutes!==10)throw new RangeError('Unsupported recovery duration');
+  const next = advanceMinutes(clock, minutes);
   return withLog({ ...next, shortRestsToday: next.shortRestsToday + 1 }, 'short', text);
 }
 
