@@ -474,6 +474,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               </div>
 
               {/* Story Identity Fields (woven into campaign dialogues & recaps) */}
+              {draft.className==='Ranger' && draft.level>=3 && <label className="block text-xs text-[#B4BAC6]">Level 3 skill increase
+                <select value={draft.rangerLevelThreeSkill??'survival'} onChange={e=>setDraft(prev=>({...prev,rangerLevelThreeSkill:e.target.value as SkillKey}))} className="block w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                  {ALL_SKILLS.map(sk=><option key={sk.key} value={sk.key}>{sk.label} — {lockedSkills.has(sk.key)||draft.trainedSkills.includes(sk.key)?'Expert':'Trained'}</option>)}
+                </select>
+              </label>}
               <div className="pt-2 border-t border-white/10 space-y-2.5">
                 <div className="text-xs font-semibold text-[#E5B85C]">
                   Appearance &amp; Story Identity (Woven into Chronicle Scenes)

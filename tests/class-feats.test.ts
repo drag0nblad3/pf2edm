@@ -95,3 +95,12 @@ const firstWarden=buildCharacterSheetFromDraft({...ranger,level:1,selectedFeats:
 assert.equal(firstWarden.focusPointsMax,1);
 assert.equal(firstWarden.feats.filter(f=>f.name==='Initiate Warden').length,1);
 console.log('Ranger warden focus acquisition regressions passed.');
+
+const rangerSkills=buildCharacterSheetFromDraft({...ranger,rangerLevelThreeSkill:'nature'});
+assert.equal(rangerSkills.skills.nature.profRank,4);
+assert.equal(rangerSkills.skills.survival.profRank,2);
+const trainedNew=buildCharacterSheetFromDraft({...ranger,trainedSkills:[],rangerLevelThreeSkill:'arcana'});
+assert.equal(trainedNew.skills.arcana.profRank,2);
+assert.equal(trainedNew.skills.nature.profRank,2);
+const levelOneSkills=buildCharacterSheetFromDraft({...ranger,level:1,rangerLevelThreeSkill:'nature'});
+assert.equal(levelOneSkills.skills.nature.profRank,2);
