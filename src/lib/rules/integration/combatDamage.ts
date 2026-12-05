@@ -23,7 +23,7 @@ import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
-import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp} from './dyingState';
+import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type { Combatant, DamagePacket, DamageComponent, ConditionInstance } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
@@ -54,7 +54,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  if(!target)return {state:prev,damage:0,hpDamage:0};
   // Identify Summoner <-> Eidolon Shared HP Pool partner
   const peer=sharedHpPartner(prev,target);
-  const sharedPartnerId=peer?.id;
+  const sharedPartnerId=peer&&!peer.defeated?peer.id:undefined;
 
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
  // Explicit single-source nonlethal damage; never infer it from damage type.
@@ -99,7 +99,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const triggeredResistances = result.resistances.filter(r=>!psychicDefenses.resistances.some(d=>d.type===r.type&&d.value>=r.value));
   const triggeredImmunities = result.immunities;
 
-  const absorbed=absorbTemporaryHP(dmg,target.currentHp,target.tempHp);
+  const absorbed=absorbTemporaryHP(dmg,sharedCurrentHp(target,peer),target.tempHp);
   const remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
@@ -110,9 +110,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const anyFerocity=ferocity||pcFerocity;
   const newHp=massive?0:anyFerocity?1:wouldDrop;
 
-  // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
-  let newlyDyingPcId: string | null = null;
-  let newlyDyingPcName = '';
+  // Both lethal and nonlethal first knockouts change initiative.
+  let newlyKnockedOutPcId: string | null = null;
 
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
@@ -163,13 +162,14 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         nextActions = 0;
         if (dying.dead) {
           defeated = true;
-        } else if (!dying.wasDying && !c.masterCombatantId) {
-          newlyDyingPcId = c.id;
-          newlyDyingPcName = c.name;
         }
       }
     }
 
+    if(newHp===0){
+      nextActions=0;
+      if(!defeated&&c.side==='pc'&&!c.masterCombatantId&&c.currentHp>0)newlyKnockedOutPcId=c.id;
+    }
     return {
       ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
@@ -177,7 +177,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
       championAuraSuppressed:c.hasChampionsReaction&&nextConditions.some(x=>x.name==='Unconscious')?true:c.championAuraSuppressed,
       currentHp: newHp,
-      reactionAvailable: massive||anyFerocity&&c.id===targetId?false:c.reactionAvailable,
+      reactionAvailable: newHp===0||anyFerocity&&c.id===targetId?false:c.reactionAvailable,
       quickenedAction:massive||newHp===0?false:c.quickenedAction,
       ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
       ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(c.daily,'Orc Ferocity')}:{}),
@@ -187,25 +187,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     };
   });
 
-  // PF2e Remastered RAW: Move newly Dying PC's initiative slot directly BEFORE the turn owner!
-  let initiativeShift: DamageTransition['initiativeShift'];
-  if (newlyDyingPcId) {
-    const curIdx = prev.findIndex(c=>c.id===turnOwnerId);
-    const currentOwner = updatedList[curIdx];
-    if (currentOwner && currentOwner.id !== newlyDyingPcId) {
-      const dyingPcObj = updatedList.find((x) => x.id === newlyDyingPcId);
-      if (dyingPcObj) {
-        const withoutDying = updatedList.filter((x) => x.id !== newlyDyingPcId);
-        const ownerNewIdx = withoutDying.findIndex((x) => x.id === currentOwner.id);
-        if (ownerNewIdx >= 0) {
-          const shiftedDying = { ...dyingPcObj, initiative: currentOwner.initiative };
-          withoutDying.splice(ownerNewIdx, 0, shiftedDying);
-          updatedList = withoutDying;
-          initiativeShift={ownerIndex:ownerNewIdx+1,actorId:dyingPcObj.id,actorName:newlyDyingPcName,detail:`${newlyDyingPcName} fell Dying and moves in Initiative directly before ${currentOwner.name} (PF2e RAW).`};
-        }
-      }
-    }
-  }
+  const shifted=newlyKnockedOutPcId?shiftKnockedOutInitiative(updatedList,newlyKnockedOutPcId,turnOwnerId):{state:updatedList};
+  updatedList=shifted.state;
+  let initiativeShift:DamageTransition['initiativeShift']='shift' in shifted?shifted.shift:undefined;
 
   // Record observed damage taken, Max HP bounds, and triggered weaknesses/resistances/immunities on enemies!
   if (target.side === 'enemy') {
