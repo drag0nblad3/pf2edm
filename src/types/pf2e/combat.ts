@@ -180,6 +180,8 @@ export interface GridTile {
   terrain: TerrainType;
   /** Explicitly authored nonmagical natural terrain classification. */
   naturalTerrain?: RangerTerrain;
+  /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
+  ancestryTerrainCause?: 'stone' | 'foliage';
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
