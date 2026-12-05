@@ -43,9 +43,12 @@ export function releaseDefeatedMonsterHolds(state:Combatant[]):Combatant[]{
 }
 function readGrab(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
- if(!a||!t||a.id!==g.turnOwnerId||a.side!=='enemy'||t.side==='enemy'||cannotAct(a)||t.defeated||t.currentHp<=0||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(a,{id:'grapple',traits:['attack']}).length||!Number.isFinite(a.skills.athletics))return;
+ if(!a||!t||a.id!==g.turnOwnerId||a.side!=='enemy'||t.side==='enemy'||cannotAct(a)||t.defeated||t.currentHp<=0||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return;
  if(a.zFt!==t.zFt||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon')||creatureSizeRank(t.size)>creatureSizeRank(a.size)+1)return;
  const existing=ownHold(a,t);
+ // Initial Grab attempts a subordinate Grapple; renewal and subsequent held-target
+ // effects do not. Do not inherit the Attack restriction for an existing grip.
+ if(combatActionRestrictions(a,existing?{id:MONSTER_GRAB,traits:[]}:{id:'grapple',traits:['attack']}).length||(!existing&&!Number.isFinite(a.skills.athletics)))return;
  if(held(t).length>(existing?1:0)||state.some(c=>c.id!==t.id&&ownHold(a,c)))return;
  const w=existing?a.weapons.find(v=>reviewedGrabWeapon(a,v)):a.weapons.find(v=>v.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit?.targetId===t.id&&reviewedGrabWeapon(a,v));
  if(!w||creatureDistanceFt(a,t)>meleeReachFt(a,w)||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w)).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;
