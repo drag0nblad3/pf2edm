@@ -442,6 +442,8 @@ export interface Combatant {
   /** Stable identity of the currently selected temporary HP grant. */
   temporaryHpSource?: string;
   /** When present, the selected pool expires with this exact live condition application. */
+  /** Source turn boundary of the currently selected temporary HP pool. */
+  temporaryHpExpiresAtStartOf?: string;
   temporaryHpExpiresWith?: {name:ConditionName;sourceId?:string;applicationId?:string};
   hymnTempHpSourceId?:string;
   ac: number;
