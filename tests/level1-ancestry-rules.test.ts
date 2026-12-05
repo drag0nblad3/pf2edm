@@ -27,6 +27,7 @@ import {
   getEffectiveAC,
   resolveCombatPerceptionCheck,
   resolveCombatSkillCheck,
+  resolveTargetedCombatSkillCheck,
   resolveEffectiveSave,
   resolveRolledEffectSave,
 } from '../src/lib/rules/combat/statistics';
@@ -545,6 +546,13 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   assert.equal(ancestryFeatSaveDegree(dragonKobold, 'failure', ['fear']), 'criticalFailure');
   assert.equal(dragonsPresenceDemoralizeModifier(dragonKobold, { level: 3 })?.value, 1);
   assert.equal(dragonsPresenceDemoralizeModifier(dragonKobold, { level: 4 }), undefined);
+  const baseDemoralize=resolveCombatSkillCheck(dragonKobold,'intimidation',[],'rolled-skill').total;
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'intimidation',{level:3},'demoralize').total,baseDemoralize+1);
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'intimidation',{level:4},'demoralize').total,baseDemoralize);
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'intimidation',{level:3},'coerce').total,baseDemoralize);
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'performance',{level:3},'demoralize').total,resolveCombatSkillCheck(dragonKobold,'performance',[],'rolled-skill').total);
+  const aid=[{source:'Aid',type:'circumstance' as const,value:2}];
+  assert.equal(resolveTargetedCombatSkillCheck(dragonKobold,'intimidation',{level:3},'demoralize',aid).total,resolveCombatSkillCheck(dragonKobold,'intimidation',aid,'rolled-skill').total);
 
   const mienElf = makePc('e-mien', 'Elf', 'Seer Elf', ['Unwavering Mien']);
   assert.equal(ancestryFeatSaveDegree(mienElf, 'failure', ['sleep']), 'success');
