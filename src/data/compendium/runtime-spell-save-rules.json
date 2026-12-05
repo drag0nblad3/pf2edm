@@ -3067,6 +3067,4332 @@
           }
         }
       }
+    },
+    {
+      "id": "spells:8TQiFzGf4feoHeH0",
+      "name": "Chilling Spray",
+      "file": "spells/spells/rank-1/chilling-spray.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 15,
+      "area": {
+        "t": "cone",
+        "v": 15
+      },
+      "focus": false,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "2d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "4d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "4d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "10d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "12d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "14d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "16d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "18d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "20d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:4gBIw4IDrSfFHik4",
+      "name": "Daze",
+      "file": "spells/spells/cantrip/daze.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 0,
+      "saveType": "will",
+      "rangeFt": 60,
+      "area": null,
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "1d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "1d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "1d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "1d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "2d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "2d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "2d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "2d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "3d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "3d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "3d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "3d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "4d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "4d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "5d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "5d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "5d6",
+              "type": "mental"
+            }
+          ],
+          "damageFormula": "5d6",
+          "damageType": "mental",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:IxhGEKl63R4QBvkj",
+      "name": "Frostbite",
+      "file": "spells/spells/cantrip/frostbite.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 0,
+      "saveType": "fortitude",
+      "rangeFt": 60,
+      "area": null,
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "2d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "3d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "3d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "4d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "4d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 3,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "5d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "5d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 4,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 5,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "7d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "7d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 6,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 7,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "9d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "9d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 8,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "10d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 9,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "11d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "11d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frostbite Weakness",
+                  "value": 10,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:9I8mp7RkjeXbkYfx",
+      "name": "Timber",
+      "file": "spells/spells/cantrip/timber.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": true,
+        "title": "Pathfinder Rage of Elements"
+      },
+      "baseRank": 0,
+      "saveType": "reflex",
+      "rangeFt": 15,
+      "area": {
+        "t": "line",
+        "v": 15
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "2d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "3d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "3d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "4d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "4d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "5d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "5d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "7d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "7d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "9d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "9d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "10d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "11d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "11d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "target",
+                  "expiresAt": "end"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:b5BQbwmuBhgPXTyi",
+      "name": "Haunting Hymn",
+      "file": "spells/spells/cantrip/haunting-hymn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "baseRank": 0,
+      "saveType": "fortitude",
+      "rangeFt": 15,
+      "area": {
+        "t": "cone",
+        "v": 15
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "1d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "1d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "1d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "1d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "2d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "2d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "3d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "3d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "4d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "4d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "5d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "5d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "5d8",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "5d8",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:QozxgBbcmktLKdBs",
+      "name": "Updraft",
+      "file": "spells/focus/updraft.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": true,
+        "title": "Pathfinder Rage of Elements"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 60,
+      "area": null,
+      "focus": true,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "2d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "4d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "6d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "8d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "10d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "12d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "14d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "16d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "18d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "20d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:ho1jSoYKrHUNnM90",
+      "name": "Tempest Surge",
+      "file": "spells/focus/tempest-surge.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 30,
+      "area": null,
+      "focus": true,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "1d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "1d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "2d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "2d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "3d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "3d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "4d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "4d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "5d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "5d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "6d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "6d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "7d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "7d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "8d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "8d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "9d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "9d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "10d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "10d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Clumsy",
+                  "value": 2,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:Aap7nGpC7neTWm78",
+      "name": "Animal Allies",
+      "file": "spells/spells/rank-1/animal-allies.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Impossible Magic"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 5,
+      "area": {
+        "t": "emanation",
+        "v": 5
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "3d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "3d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "9d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "9d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "12d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "12d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "15d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "15d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "18d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "18d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "21d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "21d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "24d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "24d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "27d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "27d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "30d4",
+              "type": "piercing"
+            }
+          ],
+          "damageFormula": "30d4",
+          "damageType": "piercing",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:kBhaPuzLUSwS6vVf",
+      "name": "Electric Arc",
+      "file": "spells/spells/cantrip/electric-arc.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 0,
+      "saveType": "reflex",
+      "rangeFt": 30,
+      "area": null,
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "2d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "3d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "3d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "4d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "4d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "5d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "5d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "7d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "7d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "9d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "9d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "10d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "11d4",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "11d4",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:rnNGALRtsjspFTws",
+      "name": "Acidic Burst",
+      "file": "spells/spells/rank-1/acidic-burst.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Lost Omens Divine Mysteries"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 5,
+      "area": {
+        "t": "emanation",
+        "v": 5
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "2d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "4d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "6d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "8d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "10d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "12d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "14d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "16d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "18d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d6",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "20d6",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:thAHF1zxNplLCJPO",
+      "name": "Caustic Blast",
+      "file": "spells/spells/cantrip/caustic-blast.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 0,
+      "saveType": "reflex",
+      "rangeFt": 30,
+      "area": {
+        "t": "burst",
+        "v": 5
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "1d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "1d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "1d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "1d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "2d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "2d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "3d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "3",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "3d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "3",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "4d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "4",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "4d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "4",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "5d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "5d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "5",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "5d8",
+              "type": "acid"
+            }
+          ],
+          "damageFormula": "5d8",
+          "damageType": "acid",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "5",
+                  "type": "acid"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:y6rAdMK6EFlV6U0t",
+      "name": "Breathe Fire",
+      "file": "spells/spells/rank-1/breathe-fire.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 15,
+      "area": {
+        "t": "cone",
+        "v": 15
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "2d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "4d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "6d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "8d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "10d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "12d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "14d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "16d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "18d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "20d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
     }
   ]
 }
