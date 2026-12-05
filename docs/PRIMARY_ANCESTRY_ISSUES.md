@@ -32,3 +32,7 @@ Scope: native and imported low-level characters (levels 1–5 initially), origin
 ## Completion protocol
 
 For every row, record exact source IDs, supported occurrence(s), negative cases, actual runtime call site and passing CI workflow. Mark a row complete only when every listed acceptance gate passes. Do not mark full entries verified for partial feature slices. Reassess any change to shared compiler/runtime/condition paths with the existing player verification schedule.
+
+## Second tranche
+
+A04: GM-approved Deception initiative is now selectable in the exploration activity UI, uses the actual Deception statistic, feeds Harmlessly Cute into typed circumstance stacking, and scopes Callow May off-guard to unacted foes in round one. No automatic choice. Reviewed-compiled initiative replacement retains its narrower Perception/Stealth approval and falls back to the native provider for Deception. V01/V02/A07: added checkpoint comparison against the owning sheet's versatile choices, form eligibility and breath cooldown ownership; future work still needs round-bounded cooldown and pending-action replay tests. No whole-entry closure pending CI.
