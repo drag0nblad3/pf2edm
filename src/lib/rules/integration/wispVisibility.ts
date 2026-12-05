@@ -24,7 +24,7 @@ export function wispVisibilityIssue(actor:Combatant,ids:ReadonlySet<string>):str
 }
 export function wispUnseenFor(actor:Combatant,observer:Combatant):'hidden'|'undetected'|undefined{
  const dark=wispDarkState(actor);
- if(!dark)return;
+ if(!dark||actor.conditions.some(c=>c.name==='Champion Revealing Light'))return;
  return dark.value===2||dark.affectedIds!.includes(observer.id)?'hidden':'undetected';
 }
 export function clearWispDark(conditions:ConditionInstance[]):ConditionInstance[]{

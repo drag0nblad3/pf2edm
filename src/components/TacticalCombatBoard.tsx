@@ -208,7 +208,7 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
 import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
-import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
+import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, grandeurReveal, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
@@ -3279,6 +3279,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             detail='Glimpse of Redemption: '+foe.name+' refuses; resistance '+res+' and Enfeebled 2 until the end of its next turn.';
           } else if(cause==='desecration'){
             detail='Selfish Shield: resistance '+res+' against triggering damage; extra spirit damage on Strikes against '+foe.name+' until the end of your next turn.';
+          } else if(cause==='grandeur'){
+            detail='Flash of Grandeur: resistance '+res+'; revealing light surrounds '+foe.name+' through the end of your next turn.';
           } else if(cause==='liberation'){
             detail='Liberating Step: resistance '+res+'. The ally may attempt a free Escape or new save, then Step for free (manual).';
           } else {
@@ -3290,6 +3292,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           prev.map((c) =>
             c.id === reactor.id
               ? { ...recordChampionSelfReaction(c,foe.id,turnOwner?.id===c.id), reactionAvailable: false }
+              : c.id === pr.triggerActorId && cause==='grandeur'
+              ? grandeurReveal(c,reactor,turnOwner?.id===reactor.id)
               : c.id === pr.triggerActorId && kneelFoe
               ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}
               : c.id === pr.triggerActorId && enfeebleFoe
