@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {resolveEffectSave} from '../src/lib/rules/combat/statistics';
+import {planPersistentDamageTicks} from '../src/lib/rules/integration/persistentDamage';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
 import { resolveCastVariant, availableCastCosts } from '../src/lib/rules/integration/spellCastVariants';
 import { resolveSpellSaveOutcome, validateSpellSaveOutcomes } from '../src/lib/rules/integration/spellSaveOutcomes';
@@ -472,4 +475,31 @@ for(const [initial,other,granted,focus,kind] of [
  const pc=buildCharacterSheetFromDraft({...d,subclassName:'Storm Order',selectedFeats:['Order Explorer'],druidExploredOrder:'Animal Order'});
  assert.ok(!pc.feats.some(f=>f.name==='Order Explorer'||f.name==='Animal Companion'));
  assert.equal(pc.companions?.length??0,0);
+}
+
+// Poison Resistance: level-scaled resistance competes rather than stacks,
+// and its status save bonus requires an explicit poison effect trait.
+for(const level of [2,3]){
+ const d=createRecommendedDraft('Druid',level);
+ const pc=buildCharacterSheetFromDraft({...d,subclassName:'Storm Order',selectedFeats:['Poison Resistance']});
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ assert.ok(actor.feats?.some(f=>f.name==='Poison Resistance'));
+ assert.equal(resolveDamagePackets(actor,[{type:'poison',amount:7}]).total,6);
+ assert.equal(resolveDamagePackets({...actor,resistances:[{type:'poison',value:3}]},[{type:'poison',amount:7}]).total,4);
+ assert.equal(resolveDamagePackets(actor,[{type:'fire',amount:7}]).total,7);
+ assert.equal(resolveEffectSave(actor,'fortitude',['poison']).total,resolveEffectSave(actor,'fortitude',[]).total+1);
+ assert.equal(resolveEffectSave(actor,'fortitude',['poison'],[{source:'other',type:'status',value:2}]).total,resolveEffectSave(actor,'fortitude',[]).total+2);
+ assert.equal(resolveDamagePackets({...actor,feats:[]},[{type:'poison',amount:7}]).total,7);
+}
+// Flame Order: only persistent fire uses the reduced DC, including a
+// properly acquired secondary-order feat; generic recovery is unchanged.
+for(const [subclassName,selectedFeats,druidExploredOrder,expected] of [
+ ['Flame Order',[],undefined,10],['Storm Order',['Order Explorer'],'Flame Order',10],['Storm Order',[],undefined,15],
+] as const){
+ const d=createRecommendedDraft('Druid',2);
+ const pc=buildCharacterSheetFromDraft({...d,subclassName,selectedFeats:[...selectedFeats],druidExploredOrder});
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ const ticks=planPersistentDamageTicks([{name:'Persistent Damage',damageFormula:'1',damageType:'fire'},{name:'Persistent Damage',damageFormula:'1',damageType:'bleed'}],()=>12,actor);
+ assert.equal(ticks[0].recovery.dc,expected);assert.equal(ticks[0].recovery.success,expected===10);
+ assert.equal(ticks[1].recovery.dc,15);assert.equal(ticks[1].recovery.success,false);
 }

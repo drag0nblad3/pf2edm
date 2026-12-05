@@ -1,4 +1,5 @@
-import type {ConditionInstance} from '../../../types/pf2e';
+import type {ConditionInstance,Combatant} from '../../../types/pf2e';
+import {druidPersistentRecoveryDC} from '../../playerRules';
 import {canonicalDamageType} from '../../damagePackets';
 import {rollFormula} from '../../pf2eRules';
 import {nominalDamageMean} from '../resolution/damageFormula';
@@ -35,11 +36,11 @@ export function mergePersistentCondition(conditions:readonly ConditionInstance[]
 
 /** Snapshot one end-of-turn tick per type. Damage and recovery each use
  * the supplied die stream; ordinary flat checks have no degree adjustment. */
-export function planPersistentDamageTicks(conditions:readonly ConditionInstance[],roll:DieRoller){
+export function planPersistentDamageTicks(conditions:readonly ConditionInstance[],roll:DieRoller,actor?:Combatant){
  return strongestPersistentConditions(conditions).map(condition=>{
   const type=persistentDamageType(condition);
   const rawDamage=rollFormula(condition.damageFormula!,sides=>checkedDie(roll,sides)).total;
-  const recovery=resolveFlatCheck(15,roll);
+  const recovery=resolveFlatCheck(druidPersistentRecoveryDC(actor,type),roll);
   return {type,rawDamage,recovery,formula:condition.damageFormula!};
  });
 }
