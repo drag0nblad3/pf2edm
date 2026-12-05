@@ -5,6 +5,7 @@ import { combatConditionOptions } from './combatConditionProjection';
 import { creatureDistanceFt } from '../../combatEngine';
 import { normalizeTraits } from '../traits/traitRegistry';
 import { toCoreTraitRefs } from '../traits/coreProjection';
+import { weaponTurnId } from './weaponHistory';
 
 /** A narrow adapter for a trusted transaction, never ActionRequest. Choices,
  * arbitrary user options, action aliases and source-specific facts are not
@@ -15,6 +16,8 @@ export type CombatContextInput = {
   readonly actionTraits?: readonly TraitRef[];
   readonly effectTraits?: readonly TraitRef[];
   readonly weaponId?: string;
+  /** Exact initiative snapshot supplied by the native transaction owner. */
+  readonly turn?: {readonly ownerId:string;readonly round:number};
 };
 const saves = ['fortitude','reflex','will'];
 const skills = ['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
@@ -41,6 +44,10 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     action.targetIds.some(id=>!actors.has(id))||new Set(action.targetIds).size!==action.targetIds.length||
     (roll.opposingId!==undefined&&(!actors.has(roll.opposingId)||roll.opposingId===roll.subjectId))||
     !roll.id?.trim()||!action.actionId?.trim()) return fail('Invalid combat context identities');
+  if(action.instance&&(action.instance.actorId!==action.actorId||action.instance.actionId!==action.actionId||
+    !action.instance.id?.trim()||!action.instance.rootId?.trim()))return fail('Invalid action instance binding');
+  if(input.turn&&(!actors.has(input.turn.ownerId)||!Number.isSafeInteger(input.turn.round)||input.turn.round<1))
+    return fail('Invalid initiative snapshot');
   const selectors=selectorsFor(roll);
   if(!selectors)return fail('Unsupported roll selector binding');
   const subject=actors.get(roll.subjectId)!;
@@ -61,6 +68,23 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     // No prefix-wide option completeness: trait predicates use completeTraits.
     for(const t of entries)setOption(domain+':trait:'+t.id,true);
   };
+  facts['action:id']=action.actionId;
+  facts['roll:id']=roll.id;
+  facts['roll:kind']=roll.kind;
+  facts['roll:selector']=roll.selector;
+  if(action.instance){
+    facts['action:instance-id']=action.instance.id;
+    facts['action:root-id']=action.instance.rootId;
+    facts['action:mode']=action.instance.mode;
+  }
+  if(input.turn){
+    facts['turn:owner-id']=input.turn.ownerId;
+    facts['turn:round']=input.turn.round;
+    setOption('self:turn-owner',subject.id===input.turn.ownerId);
+    const actingTurn=weaponTurnId(subject,input.turn.ownerId,input.turn.round);
+    setOption('self:acting-turn',actingTurn!==undefined);
+    if(actingTurn!==undefined)facts['self:acting-turn-id']=actingTurn;
+  }
   setTraits('action',input.actionTraits);
   setTraits('effect',input.effectTraits);
   // Imported creature trait lists may be partial. Positive facts are observed,
@@ -89,10 +113,13 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
   actorFacts('origin',origin);
   if(opposing)actorFacts('target',opposing);
   if(actionTarget)actorFacts('action-target',actionTarget);
-  if(opposing&&[subject.x,subject.y,subject.zFt,opposing.x,opposing.y,opposing.zFt].every(Number.isFinite)){
-    const distance=creatureDistanceFt(subject,opposing);
-    if(Number.isFinite(distance)&&distance>=0)facts['target:distance']=distance;
-  }
+  const distanceFact=(key:string,from:Combatant,to:Combatant)=>{
+    if(![from.x,from.y,from.zFt,to.x,to.y,to.zFt].every(Number.isFinite))return;
+    const distance=creatureDistanceFt(from,to);
+    if(Number.isFinite(distance)&&distance>=0)facts[key]=distance;
+  };
+  if(opposing)distanceFact('target:distance',subject,opposing);
+  if(actionTarget)distanceFact('action-target:distance',origin,actionTarget);
   // Conditions must be viewed from the correct opposite creature. Do not
   // turn an unknown observer into a globally false condition. Preserve the
   // existing bounded canonical option vocabulary; off-guard also depends on
@@ -113,6 +140,10 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     // Native attack fields, not guessed from trait strings or inventory names.
     if(typeof weapon.isRanged==='boolean'){setOption('item:melee',!weapon.isRanged);setOption('item:ranged',weapon.isRanged);}
     facts['item:instance-id']=weapon.id;
+    if(typeof weapon.equipmentSourceId==='string'&&weapon.equipmentSourceId.trim())facts['item:document-id']=weapon.equipmentSourceId;
+    if(Number.isSafeInteger(weapon.sourceItemLevel)&&weapon.sourceItemLevel!>=0)facts['item:level']=weapon.sourceItemLevel!;
+    if(typeof weapon.group==='string'&&weapon.group.trim())facts['item:weapon-group']=weapon.group;
+    if(weapon.weaponCategory!==undefined&&['simple','martial','advanced','unarmed'].includes(weapon.weaponCategory))facts['item:weapon-category']=weapon.weaponCategory;
     if(Array.isArray(weapon.traits)&&weapon.traits.every(t=>typeof t==='string')){
       // Reuse the native trait vocabulary, including parameterized traits.
       // An unresolved input must never authorize an absent trait predicate.

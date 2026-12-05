@@ -79,7 +79,7 @@ export function bindRuntimeSourceContext(scope:RuntimeContext,occurrence:SourceO
   sourceOccurrenceId(occurrence,source);
   const facts:Record<string,Json>=Object.create(null);
   for(const [key,value] of Object.entries(scope.context.facts)){
-    if(!key.startsWith('source:')&&!key.startsWith('source-origin:'))facts[key]=value;
+    if(key!=='source:owner-id'&&key!=='source:instance-id'&&!key.startsWith('source-origin:'))facts[key]=value;
   }
   if(source.activation==='active'){
     facts['source:owner-id']=source.ownerId;
