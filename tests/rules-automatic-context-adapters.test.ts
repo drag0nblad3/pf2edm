@@ -116,6 +116,30 @@ assert.equal(projectOwnedRollOptions(attack,[{...first,acquisition:{...first.acq
 assert.equal(projectOwnedRollOptions(attack,[{...first,acquisition:{...first.acquisition,activation:'inactive'}}],['fixture:first'],[]).issues.length,0);
 assert.equal(projectOwnedRollOptions(attack,[first,first],['fixture:first'],[]).issues[0].code,'duplicate-option-source');
 assert.equal(projectOwnedRollOptions(attack,[first],[],[]).issues[0].code,'invalid-option-producer');
+const choice:OwnedRollOption={...producer('fixture:choice','rule:choice'),toggle:'explicit',
+ suboptions:[{value:'fire',predicate:{option:'item:trait:agile'}},{value:'cold',predicate:{not:{option:'item:trait:agile'}}}]};
+const choiceId=sourceOccurrenceId(choice.occurrence,choice.acquisition);
+const choiceOutputs=['fixture:choice','fixture:choice:fire','fixture:choice:cold'];
+const choiceToggle={ownerId:'hero',occurrenceId:choiceId,value:true,selection:'fire'};
+const chosen=projectOwnedRollOptions(attack,[choice],choiceOutputs,[choiceToggle]);
+assert.deepEqual(chosen.issues,[]);
+assert.equal(evaluateRuntimePredicate({option:'fixture:choice'},chosen.scope),true);
+assert.equal(evaluateRuntimePredicate({option:'fixture:choice:fire'},chosen.scope),true);
+assert.equal(evaluateRuntimePredicate({option:'fixture:choice:cold'},chosen.scope),false);
+assert.equal(projectOwnedRollOptions(attack,[choice],choiceOutputs.slice(0,2),[choiceToggle]).issues[0].code,'invalid-option-producer');
+assert.equal(projectOwnedRollOptions(attack,[choice],choiceOutputs,[{...choiceToggle,selection:'cold'}]).issues[0].code,'unavailable-option-selection');
+assert.equal(projectOwnedRollOptions(attack,[choice],choiceOutputs,[{...choiceToggle,selection:undefined}]).issues[0].code,'unconfirmed-option-selection');
+const choiceOff=projectOwnedRollOptions(attack,[choice],choiceOutputs,[{...choiceToggle,value:false}]);
+assert.equal(evaluateRuntimePredicate({not:{option:'fixture:choice:fire'}},choiceOff.scope),true);
+const dependent=producer('fixture:chosen','rule:chosen',{option:'fixture:choice:fire'});
+const choiceWithDep=projectOwnedRollOptions(attack,[dependent,choice],[...choiceOutputs,'fixture:chosen'],[choiceToggle]);
+assert.equal(evaluateRuntimePredicate({option:'fixture:chosen'},choiceWithDep.scope),true);
+const cyclicChoice={...choice,suboptions:[{value:'fire',predicate:{not:{option:'fixture:chosen'}}},{value:'cold'}]};
+assert.equal(projectOwnedRollOptions(attack,[cyclicChoice,dependent],[...choiceOutputs,'fixture:chosen'],[choiceToggle]).issues[0].code,'option-cycle');
+const scopedChoice:OwnedRollOption={...choice,itemScope:'source-item',acquisition:{...choice.acquisition,itemInstanceId:'other-sword'}};
+assert.equal(evaluateRuntimePredicate({option:'fixture:choice'},projectOwnedRollOptions(attack,[scopedChoice],choiceOutputs,[]).scope),false);
+assert.equal(projectOwnedRollOptions({...attack,itemInstanceId:undefined},[scopedChoice],choiceOutputs,[]).issues[0].code,'unbound-option-item');
+
 console.log('Automatic context: native combat snapshots, reviewed acquisitions, class grants, worn state, conditional and toggled roll options passed.');
 
 import { wornSkillBaseline, wornSaveBaseline } from '../src/lib/rules/integration/nativeStatisticBaseline';

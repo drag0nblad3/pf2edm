@@ -1,5 +1,6 @@
 import type { ContributionPhase, ContributionScope, ContributionSelectorDomain, ContributionLifecycleReceipt, RuleTrace, Json, Predicate, RuleContext, RuleIssue, RuleModifier, RuleSource, TraitDomain } from './contracts';
 import { contributionPhases } from './contracts';
+import type { RollOptionPayload } from './runtimeRollOptions';
 import { equalJson, isPredicate, matchesPredicate, isJson, numericComparisonComplete } from './predicates';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { resolveContextualNumber, type ContextualNumber } from './contextualNumbers';
@@ -172,7 +173,7 @@ export function reconcileOwnedStatistic(baseline: StatisticBaseline, currentNati
  * A compiler candidate is NOT an authorized RuntimeContribution. */
 export interface RuntimeContributionPayloads {
   readonly modifier: { readonly type: RuleModifier['type']; readonly value: number|ContextualNumber };
-  readonly 'roll-option': { readonly option: string; readonly toggle: 'constant'|'explicit' };
+  readonly 'roll-option': RollOptionPayload;
 }
 export type RuntimeContributionKind = keyof RuntimeContributionPayloads;
 export type RuntimeContribution = {
