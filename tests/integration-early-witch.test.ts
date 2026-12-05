@@ -379,3 +379,14 @@ const groupFree=planFreeWitchHex([cackler,groupA,groupB],witch.id,witch.id,'cack
 assert.ok(groupFree&&!groupFree.disrupted);
 assert.equal(groupFree.state[2].conditions[0].durationRounds,2);
 assert.equal(groupFree.state[0].actionsRemaining,cackler.actionsRemaining);
+
+// Defeated sources keep their spell duration until their skipped initiative
+// slot, then expiry occurs even though the board does not give them a turn.
+import {advanceInactiveTurnDurations} from '../src/lib/rules/integration/combatTurnSettlement';
+const fallenCaster={...witch,defeated:true,currentHp:0,actionsRemaining:0};
+const lingeringAfterCast={...foe,conditions:[eligibleSustain,{name:'Slowed' as const,value:1,durationRounds:1,expiresOnId:witch.id,expiresAt:'start' as const}]};
+const inactiveSlot=advanceInactiveTurnDurations([fallenCaster,lingeringAfterCast,summonReady],witch.id);
+assert.equal(inactiveSlot[1].conditions.length,0);
+assert.equal(inactiveSlot[2].defeated,true);
+assert.equal(inactiveSlot[0].actionsRemaining,0);
+assert.equal(advanceInactiveTurnDurations(groupState,witch.id),groupState);
