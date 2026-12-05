@@ -26,6 +26,8 @@ export interface ClassOption {
   hpPerLevel: number;
   keyAbilities: AttributeKey[];
   subclasses: string[];
+  /** Builder label for the subclass choice (Hybrid study, Kinetic gate, ...). */
+  subclassLabel?: string;
   perceptionRank: ProficiencyRank;
   saves: Record<SaveKey, ProficiencyRank>;
   weaponProfLvl1: ProficiencyRank;
@@ -35,6 +37,8 @@ export interface ClassOption {
   tradition?: 'arcane' | 'divine' | 'occult' | 'primal';
   castingType?: 'prepared' | 'spontaneous';
   isBoundedCaster?: boolean;
+  /** Spellcasting attribute when it differs from the key attribute (Magus: Int). */
+  spellcastingAbility?: AttributeKey;
   defaultFocusSpells?: string[];
   autoFeats: string[];
   recommendedFeats: string[];

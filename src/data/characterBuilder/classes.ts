@@ -1,4 +1,5 @@
 import type { ClassOption } from './types';
+import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
 import { SORCERER_BLOODLINES } from '../../lib/rules/spellcasting/sorcererAcquisition';
 
 export const BUILDER_CLASSES: ClassOption[] = [
@@ -192,7 +193,9 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Monk',
     hpPerLevel: 10,
     keyAbilities: ['dex', 'str'],
-    subclasses: ['Mountain Stance', 'Tiger Stance', 'Crane Stance', 'Dragon Stance'],
+    // Monks have no subclass; this is their one 1st-level monk feat (Player Core 2).
+    subclasses: [...MONK_FIRST_LEVEL_FEATS],
+    subclassLabel: 'Level 1 monk feat',
     perceptionRank: 2,
     saves: { fortitude: 4, reflex: 4, will: 4 },
     weaponProfLvl1: 2,
@@ -233,6 +236,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     hpPerLevel: 10,
     keyAbilities: ['cha'],
     subclasses: ['Dragon Eidolon', 'Beast Eidolon', 'Angel Eidolon', 'Devotion Phantom', 'Construct Eidolon'],
+    subclassLabel: 'Eidolon',
     perceptionRank: 2,
     saves: { fortitude: 4, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -242,7 +246,8 @@ export const BUILDER_CLASSES: ClassOption[] = [
     tradition: 'arcane',
     castingType: 'spontaneous',
     isBoundedCaster: true,
-    defaultFocusSpells: ['Boost Eidolon', 'Reinforce Eidolon'],
+    // Link Spells: Evolution Surge; Boost Eidolon is a link cantrip (no Focus Point).
+    defaultFocusSpells: [SUMMONER_LINK_FOCUS_SPELL],
     autoFeats: ['Act Together'],
     recommendedFeats: ['Reach Spell', 'Battle Medicine', 'Toughness'],
     defaultWeaponId: 'dagger',
@@ -256,7 +261,8 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Magus',
     hpPerLevel: 8,
     keyAbilities: ['str', 'dex'],
-    subclasses: ['Inexorable Iron', 'Sparkling Targe', 'Laughing Shadow', 'Starlit Span'],
+    subclasses: Object.keys(MAGUS_HYBRID_STUDIES),
+    subclassLabel: 'Hybrid study',
     perceptionRank: 2,
     saves: { fortitude: 4, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -266,7 +272,8 @@ export const BUILDER_CLASSES: ClassOption[] = [
     tradition: 'arcane',
     castingType: 'prepared',
     isBoundedCaster: true,
-    autoFeats: ['Spellstrike'],
+    spellcastingAbility: 'int',
+    autoFeats: ['Spellstrike', 'Arcane Cascade'],
     recommendedFeats: ['Sudden Charge', 'Shield Block', 'Reach Spell', 'Toughness'],
     defaultWeaponId: 'longsword',
     defaultArmorId: 'breastplate',
@@ -358,7 +365,8 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Kineticist',
     hpPerLevel: 8,
     keyAbilities: ['con'],
-    subclasses: ['Fire Gate', 'Earth Gate', 'Air Gate', 'Water Gate', 'Wood Gate', 'Metal Gate'],
+    subclasses: [...KINETIC_GATES],
+    subclassLabel: 'Kinetic gate',
     perceptionRank: 2,
     saves: { fortitude: 4, reflex: 4, will: 2 },
     weaponProfLvl1: 2,
