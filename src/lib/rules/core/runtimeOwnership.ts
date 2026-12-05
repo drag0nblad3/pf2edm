@@ -1,6 +1,6 @@
 import type { ContributionPhase, ContributionScope, ContributionSelectorDomain, ContributionLifecycleReceipt, RuleTrace, Json, Predicate, RuleContext, RuleIssue, RuleModifier, RuleSource, TraitDomain } from './contracts';
 import { contributionPhases } from './contracts';
-import { isPredicate, matchesPredicate, isJson, numericComparisonComplete } from './predicates';
+import { equalJson, isPredicate, matchesPredicate, isJson, numericComparisonComplete } from './predicates';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { resolveContextualNumber, type ContextualNumber } from './contextualNumbers';
 
@@ -77,7 +77,8 @@ export interface ModifierProjection { readonly candidates: readonly NumericModif
  * No grants are created, no equipment state or duration is inferred. */
 export function projectOwnedModifiers(scope: RuntimeContext, rows: readonly OwnedModifier[]): ModifierProjection {
   const candidates: NumericModifier[] = [], issues: RuleIssue[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string,{row:OwnedModifier;selectors:Set<string>}>();
+  const sameValue=(a:unknown,b:unknown)=>a===b||(isJson(a)&&isJson(b)&&equalJson(a,b));
   const subject = scope.context.roll?.subjectId;
   if (!nonempty(subject) || !nonempty(scope.context.roll?.id) ||
       !scope.selectors.includes(scope.context.roll!.selector)) {
@@ -90,14 +91,24 @@ export function projectOwnedModifiers(scope: RuntimeContext, rows: readonly Owne
     try { id = sourceOccurrenceId(occurrence, acquisition); }
     catch { issues.push({ code: 'invalid-source', ruleId: modifier.id, source: modifier.source, message: 'Invalid occurrence provenance' }); continue; }
     const issue = (code: string, message: string) => issues.push({ code, ruleId: id, source: occurrence.source, message });
-    // A compiler may expand a selector alias into several rows for one
-    // occurrence. Identical contributions are deduplicated, conflicting ones
-    // are rejected rather than relying on insertion order.
-    if (seen.has(id)) {
-      issue('duplicate-occurrence', 'Compiler must emit only one matching row per occurrence per roll');
+    // One occurrence may have distinct matching selector aliases. Coalesce
+    // identical semantics, but reject duplicate identical selectors or
+    // conflicting payload/ownership metadata instead of choosing first.
+    const previous=seen.get(id);
+    if(previous){
+      const p=previous.row;
+      if(previous.selectors.has(modifier.selector)||p.modifier.id!==modifier.id||
+        p.modifier.source.id!==modifier.source.id||p.modifier.source.origin!==modifier.source.origin||
+        p.modifier.type!==modifier.type||!sameValue(p.modifier.value,modifier.value)||
+        !sameValue(p.modifier.predicate,modifier.predicate)||p.ownership!==row.ownership||
+        p.itemScope!==row.itemScope||p.acquisition.kind!==acquisition.kind||
+        p.acquisition.activation!==acquisition.activation||p.acquisition.itemInstanceId!==acquisition.itemInstanceId){
+        issue('duplicate-occurrence','Conflicting or repeated occurrence selector');
+      }
+      previous.selectors.add(modifier.selector);
       continue;
     }
-    seen.add(id);
+    seen.set(id,{row,selectors:new Set([modifier.selector])});
     if (modifier.source.id !== occurrence.source.id || modifier.source.origin !== occurrence.source.origin ||
       (typeof modifier.value==='number'&&!Number.isSafeInteger(modifier.value)) || !['status','item','circumstance','untyped','proficiency'].includes(modifier.type)) {
       issue('invalid-modifier', 'Native modifier and provenance must agree'); continue;
