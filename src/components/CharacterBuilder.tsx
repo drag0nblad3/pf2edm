@@ -17,6 +17,9 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { cantripExpansionBonus } from '../lib/spellcasting';
+import { WIZARD_THESES, EXPERIMENTAL_SPELLSHAPE_FEATS, wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
+import type {WizardThesis} from '../types/pf2e';
+import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
 import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
@@ -365,6 +368,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     const validBoosts=validAncestryBoosts(draft.ancestryFreeBoosts,draft.useAlternateAncestryBoosts?[]:selectedAncestry.fixedBoosts,requiredAncestryFree);
     if(validBoosts.length!==requiredAncestryFree||validBoosts.length!==draft.ancestryFreeBoosts.length){setFeatError('Choose distinct eligible ancestry boosts.');setStep(2);return;}
     if(ancestryAudit.unmatched.length){setFeatError('No eligible ancestry feat slot for: '+ancestryAudit.unmatched.join(', '));setStep(3);return;}
+    if(draft.className==='Wizard'&&(!draft.wizardThesis||draft.wizardThesis==='Experimental Spellshaping'&&!wizardThesisFeatGrant('Wizard',draft.wizardThesis,draft.wizardExperimentalFeat))){setFeatError('Choose an arcane thesis and its required feat.');setStep(2);return;}
+    if(draft.className==='Wizard'&&slotAudit.unmatched.length){setFeatError('No eligible wizard class feat slot for: '+slotAudit.unmatched.join(', '));setStep(3);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
@@ -629,6 +634,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         selectedCantrips: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 0, prev.level, pool.cantrips) : pool.cantrips.slice(0, 5) : prev.selectedCantrips,
                         selectedRank1Spells: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 1, prev.level, pool.rank1) : pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
                         ...(pool && nextBloodline ? { selectedRank2Spells: sorcererFreeChoices(nextBloodline, 2, prev.level, pool.rank2), sorcererSignatureChoices: {} } : {}),
+                        ...(selectedClass.name==='Wizard'&&prev.level<=3?recommendedWizardBook(prev.level,sub):{}),
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -669,6 +675,34 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 </select>
                 <p className="text-xs text-[#B4BAC6]">Order grants {order.feat}, trained {order.skill}, and {order.spells.join(', ')}.</p>
               </div>}
+              {selectedClass.name==='Wizard'&&(
+                <div className="space-y-2 border-t border-white/10 pt-2">
+                  <label className="block text-xs font-medium text-[#B4BAC6]">Arcane thesis
+                    <select value={draft.wizardThesis??''} onChange={e=>{
+                      const wizardThesis=(e.target.value||undefined) as WizardThesis|undefined;
+                      const wizardExperimentalFeat=wizardThesis==='Experimental Spellshaping'?'Reach Spell':undefined;
+                      const grant=wizardThesisFeatGrant('Wizard',wizardThesis,wizardExperimentalFeat);
+                      setDraft(prev=>({...prev,wizardThesis,wizardExperimentalFeat,
+                        selectedFeats:prev.selectedFeats.filter(n=>n!==grant),
+                        ...(wizardThesis==='Improved Familiar Attunement'?{attachCompanion:true,companionKind:'familiar' as const}:{})}));
+                    }} className="block w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-sm">
+                      <option value="">Choose a thesis</option>
+                      {WIZARD_THESES.map(n=><option key={n}>{n}</option>)}
+                    </select>
+                  </label>
+                  {draft.wizardThesis==='Experimental Spellshaping'&&(
+                    <label className="block text-xs text-[#B4BAC6]">Bonus 1st-level spellshape feat
+                      <select value={draft.wizardExperimentalFeat??''} onChange={e=>setDraft(prev=>({...prev,wizardExperimentalFeat:e.target.value,selectedFeats:prev.selectedFeats.filter(n=>n!==e.target.value)}))}
+                        className="block w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-sm">
+                        {EXPERIMENTAL_SPELLSHAPE_FEATS.map(n=><option key={n}>{n}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {draft.wizardThesis==='Improved Familiar Attunement'&&<p className="text-[11px] text-[#9CA3AF]">Grants Familiar without a class feat slot and one additional familiar ability. Drain Familiar replaces Drain Bonded Item.</p>}
+                  {draft.wizardThesis==='Spell Substitution'&&<p className="text-[11px] text-[#9CA3AF]">During a recovery window, spend 10 minutes to replace an uncast prepared spell with another eligible spell from your book.</p>}
+                  {['Spell Blending','Staff Nexus'].includes(draft.wizardThesis??'')&&<p className="text-[11px] text-[#9CA3AF]">Thesis is recorded; unsupported preparation or staff effects require manual adjudication.</p>}
+                </div>
+              )}
 
               {/* Remastered Attribute Boost Matrix */}
               <div className="space-y-3 pt-2 border-t border-white/10">
@@ -1256,19 +1290,27 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span className="capitalize">{tradition} Spells ({selectedClass.castingType})</span>
+                      <span className="capitalize">{tradition} {selectedClass.name==='Wizard'?'Spellbook':`Spells (${selectedClass.castingType})`}</span>
                     </span>
                     <span className="text-[11px] text-[#9CA3AF] tabular-nums">
                       Spell DC {livePreview.spellcasters[0]?.spellDC} · Atk {formatMod(livePreview.spellcasters[0]?.attackBonus ?? 0)}
                     </span>
                   </div>
 
+                  {selectedClass.name==='Wizard'&&<p className="text-[11px] text-[#9CA3AF]">Select spells known in your spellbook. Daily preparations choose which {5+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)})} ordinary cantrips are available to cast. Approved curriculum resources are separate.</p>}
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
                     const giftRank = row.rank <= 2 ? row.rank as 0 | 1 | 2 : undefined;
                     const gift = bloodline && giftRank !== undefined ? bloodline.gifts[giftRank] : undefined;
                     const selected = bloodline && giftRank !== undefined ? sorcererFreeChoices(bloodline, giftRank, draft.level, draft[row.field] ?? [], bonus) : draft[row.field] ?? [];
-                    const pickMax = gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) : row.rank===0?row.max+bonus:row.max;
+                    const wizard = selectedClass.name==='Wizard';
+                    const lowWizard = wizard&&draft.level<=3;
+                    const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
+                    const pickMax = gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                      wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
+                      lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
+                      lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):
+                      row.rank===0?row.max+bonus:row.max;
                     const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected])).filter(sp => !gift || normalizeRulesName(sp) !== normalizeRulesName(gift));
                     return (
                       <div key={row.rank} className="space-y-1.5">

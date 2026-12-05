@@ -80,6 +80,8 @@ interface BoardClassContext {
   setMoveMode: (mode: BoardMoveMode) => void;
   reachSpellActive: boolean;
   setReachSpellActive: (active: boolean) => void;
+  widenSpellActive:boolean;
+  setWidenSpellActive:(active:boolean)=>void;
   medicineChoice: MedicineChoice | null;
   setMedicineChoice: (choice: MedicineChoice | null) => void;
   healCombatant: (id: string, amount: number) => void;
@@ -95,7 +97,7 @@ interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, spawnVfx }: BoardClassContext) {
   const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2)=>{
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
@@ -269,10 +271,18 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       return;
     }
     if (key === 'reach_spell') {
-      if (activeActionsRemaining < 1||reachSpellActive) return;
+      if (activeActionsRemaining < 1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)) return;
       spendActions(activeCombatant.id, 1,0,'ordinary',true);
       setReachSpellActive(true);
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Reach Spell (1◆)', detail: 'Next spell this turn gains +30 ft range.' });
+      return;
+    }
+    if(key==='widen_spell'){
+      if(activeActionsRemaining<1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)||
+        !activeCombatant.feats?.some(f=>f.name==='Widen Spell'&&f.level<=activeCombatant.level))return;
+      spendActions(activeCombatant.id,1,0,'ordinary',true);
+      setWidenSpellActive(true);
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Widen Spell (1◆)',detail:'Your next instantaneous burst, cone or line has an enlarged area.'});
       return;
     }
     if (key === 'battle_medicine') {

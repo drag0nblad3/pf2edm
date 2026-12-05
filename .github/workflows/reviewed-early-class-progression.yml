@@ -6,6 +6,10 @@ on:
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pathbuilderParser.ts'
       - 'tests/integration-early-class-progression.test.ts'
+      - 'tests/integration-early-wizard.test.ts'
+      - 'src/lib/rules/spellcasting/wizardSpellbook.ts'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/lib/compendium/spellRules.ts'
       - 'tests/integration-class-statistics.test.ts'
       - 'tests/champion-level3.test.ts'
       - 'src/lib/rules/progression/champion.ts'
@@ -17,6 +21,10 @@ on:
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pathbuilderParser.ts'
       - 'tests/integration-early-class-progression.test.ts'
+      - 'tests/integration-early-wizard.test.ts'
+      - 'src/lib/rules/spellcasting/wizardSpellbook.ts'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/lib/compendium/spellRules.ts'
       - 'tests/integration-class-statistics.test.ts'
       - 'tests/champion-level3.test.ts'
       - 'src/lib/rules/progression/champion.ts'
@@ -33,6 +41,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/integration-early-class-progression.test.ts
       - run: bun tests/champion-level3.test.ts
+      - run: bun tests/integration-early-wizard.test.ts
       - name: Independent source-backed low-level rank census
         run: |
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"

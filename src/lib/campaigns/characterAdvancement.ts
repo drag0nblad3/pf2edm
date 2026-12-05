@@ -27,6 +27,7 @@ import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDoma
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
 import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
+import { recommendedWizardLevelSpells, addReviewedWizardCurriculumBook } from '../rules/spellcasting/wizardSpellbook';
 import { applyFamiliarAbilities } from '../dailyResources';
 
 export interface LevelUpPreview {
@@ -349,14 +350,21 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       nextSlotsMax[sc.batterySlotRank] = Math.max(0, (nextSlotsMax[sc.batterySlotRank] ?? 0) - 1);
     }
 
+    // A native ordinary wizard pool excludes the school's restricted slot.
+    // Do not silently give an unrestricted slot on rank unlock; existing
+    // imported aggregate pools and iconic plans retain their own progression.
+    const ordinaryNativeWizard = pc.source === 'builder' && pc.className === 'Wizard' &&
+      sc.name === 'Wizard (Arcane)' && sc.tradition === 'arcane' && sc.castingType === 'prepared' &&
+      !sc.curriculum && !iconicPlan;
+    const extraSlots = ordinaryNativeWizard ? 0 : profile.extraSlotsPerRank;
     if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
       nextSlotsMax[10] = 1;
       if (toLevel === 19) { nextSlotsUsed[10] = 0; unlockedSpellRankNote = 'Rank 10 Spell Unlocked'; }
     } else if (profile.isFullCaster) {
-      const cap = 3 + profile.extraSlotsPerRank;
+      const cap = 3 + extraSlots;
       if (toLevel % 2 === 1 && highestUnlockedRank >= 2) {
         // Odd level: unlock new spell rank with 2 (or 3) slots
-        nextSlotsMax[highestUnlockedRank] = Math.max(nextSlotsMax[highestUnlockedRank] ?? 0, 2 + profile.extraSlotsPerRank);
+        nextSlotsMax[highestUnlockedRank] = Math.max(nextSlotsMax[highestUnlockedRank] ?? 0, 2 + extraSlots);
         nextSlotsUsed[highestUnlockedRank] = 0;
         unlockedSpellRankNote = `Rank ${highestUnlockedRank} Spells Unlocked`;
       } else if (toLevel % 2 === 0) {
@@ -415,6 +423,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
         heightenedSpells.push(...added);
         if (added.length) highlights.push(`New spells: ${added.map(sp => sp.name).join(', ')}`);
       }
+    } else if (!iconicPlan && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' &&
+      sc.castingType==='prepared' && sc.tradition==='arcane' && toLevel<=3) {
+      const added=recommendedWizardLevelSpells(heightenedSpells,toLevel);
+      heightenedSpells.push(...added);
+      if(added.length)highlights.push(`New spellbook spells: ${added.map(s=>s.name).join(', ')}`);
     } else if (!iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
       const existingNames = new Set(heightenedSpells.map((s) => `${s.rank}:${s.name.toLowerCase()}`));
       const newlyUnlocked = getUnlockedSpellsForRank(sc.tradition, highestUnlockedRank, toLevel);
@@ -440,8 +453,13 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     if(sc.curriculum){
       // Unsupported or malformed candidate pools retain their prior resource
       // state; the level-aware casting gate rejects stale capacity.
-      return (pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined)
-        ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
+      const advanced=pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined;
+      if(advanced&&pc.source==='builder'&&toLevel===3&&advanced.curriculum){
+        const additions=addReviewedWizardCurriculumBook(advanced.spells,advanced.curriculum.schoolId,2,1,toLevel);
+        if(additions.length)highlights.push(`New curriculum spell: ${additions[0].name}`);
+        return {...advanced,spells:[...advanced.spells,...additions]};
+      }
+      return advanced ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
     }
     return pc.className.toLowerCase() === 'cleric' ? advanceKnownDivineFont(sc, ordinary, fromLevel, toLevel) : ordinary;
   });

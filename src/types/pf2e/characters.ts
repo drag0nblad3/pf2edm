@@ -80,6 +80,7 @@ export interface ImportedFeat {
     | 'champions_reaction'
     | 'champion_aura'
     | 'reach_spell'
+    | 'widen_spell'
     | 'custom_active';
   customRule?: {
     actions: 1 | 2 | 3 | 'reaction' | 'free';
@@ -194,6 +195,8 @@ export interface ExternalRuleRequest {
   tradition?: SpellEntry['tradition'];
   requestedAt: string;
 }
+export type WizardThesis = 'Experimental Spellshaping' | 'Improved Familiar Attunement' | 'Spell Blending' | 'Spell Substitution' | 'Staff Nexus';
+
 export interface CharacterSheet {
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
@@ -212,6 +215,7 @@ export interface CharacterSheet {
   /** Exact weapon selected as the first Thaumaturge implement. */
   thaumaturgeImplementWeaponId?: string;
   championBlessing?: ChampionBlessing;
+  wizardThesis?: WizardThesis;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
   fighterWeaponGroup?: WeaponGroup;
   /** Inert builder selection hints; never sufficient to authorize a compiled rule. */

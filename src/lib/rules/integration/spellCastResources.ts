@@ -1,6 +1,7 @@
 import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
+import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
 import {resolveCastVariant} from './spellCastVariants';
 
 export interface CastSelection {actorId:string;optionKey:string;rank:number}
@@ -27,7 +28,12 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
  }else if(rank!==(option.defaultRank??option.spell.rank))return {ok:false,reason:'invalid-rank'};
  const spell=slotted&&rank!==option.spell.rank?heightenSpell(option.spell,rank):option.spell;
  const resources:Resources={};
- if(slotted){
+ if(option.bondedRecall){
+   const caster=actor.spellcasters?.[option.casterIndex];
+   const daily=caster&&spendArcaneBond(actor,caster,rank);
+   if(!daily)return {ok:false,reason:'resource-mismatch'};
+   resources.daily=daily;
+ }else if(slotted){
    const casters=actor.spellcasters??[];
    const next=expendSlot(casters,option,rank);
    const oldCaster=casters[option.casterIndex],newCaster=next[option.casterIndex];

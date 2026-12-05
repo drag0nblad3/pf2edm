@@ -79,6 +79,7 @@ import { commitHotspotResult, explorationLock, resolveExplorationCheck } from '.
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
+import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
 import {
   applySubtierTemplate,
   templateForCreature,
@@ -1028,7 +1029,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     }
   };
 
-  const { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep } = createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter });
+  const { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution } = createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter });
 
   // ---------- Exploration Node Handlers ----------
   const handleInspectHotspot = (scene: ExplorationScene, hsId: string) => {
@@ -1716,6 +1717,10 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                       </div>
                     );
                   })}
+                  {pc.className==='Wizard'&&pc.wizardThesis==='Spell Substitution'&&
+                    <WizardSubstitutionPanel pc={pc} spellcasters={partyCasters[pc.id]??pc.spellcasters}
+                      allowed={shortRestCheck.allowed&&hp>0&&!dailyPrep}
+                      onComplete={selection=>handleWizardSubstitution(pc.id,selection)} />}
                   {lasting.length > 0 && (
                     <div className="text-[10px] text-[#E5B85C]">
                       {lasting.map((c) => `${c.name}${c.value ? ` ${c.value}` : ''}`).join(', ')}
