@@ -170,6 +170,7 @@ export function resolveAncestryVision(ancestry:string,heritage:string,features:r
   if(base==='darkvision')return base;
   const row=heritageSight.find(r=>r.name===h&&(r.ancestry===null||r.ancestry===a));
   const names=new Set(features.map(key));
+  if((h==='dromaar'||a==='dromaar')&&names.has('orc sight')&&(base==='low-light'||row?.vision==='low-light'))return 'darkvision';
   if(row?.vision==='darkvision'||(row?.vision==='upgrade'&&base==='low-light')||names.has('darkvision')||names.has('greater darkvision'))return 'darkvision';
   if(base==='low-light'||row?.vision==='low-light'||row?.vision==='upgrade'||names.has('low light vision'))return 'low-light';
   return base;
