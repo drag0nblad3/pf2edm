@@ -8,6 +8,22 @@ export const packs=['pathfinder-monster-core','pathfinder-monster-core-2','pathf
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const list=x=>Array.isArray(x)?x:[];
 const clean=x=>String(x??'').replace(/@UUID\[[^\]]*\]\{([^}]+)\}/g,'$1').replace(/@Localize\[([^\]]+)\]/g,(_,k)=>'[Reference: '+k.split('.').at(-1)+']').replace(/<\/(?:p|li|tr)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').trim();
+// Retain mechanical source data without copying actor lore or art. This is
+// source evidence, not a second executable rules implementation.
+export function creatureRawRules(d){
+  const system=structuredClone(d.system??{});
+  if(system.details)for(const k of ['publicNotes','privateNotes','blurb','description','biography'])delete system.details[k];
+  const itemRecord=v=>({id:v._id,name:v.name,type:v.type,system:structuredClone(v.system??{}),...(Array.isArray(v.items)?{items:v.items.map(itemRecord)}:{})});
+  return {system,items:list(d.items).map(itemRecord)};
+}
+export function creatureMechanicalFacts(d){
+  const s=d.system??{},a=s.attributes??{};
+  return {
+    attributes:Object.fromEntries(Object.entries(s.abilities??{}).filter(([,v])=>finite(v?.mod)).map(([k,v])=>[k,v.mod])),
+    alternateSpeeds:structuredClone(list(a.speed?.otherSpeeds)),
+    languages:structuredClone(list((s.details?.languages??s.languages)?.value))
+  };
+}
 export function convert(d,pack){
   const s=d.system??{},a=s.attributes??{},p=s.details?.publication??{};
   if(d.type!=='npc'||p.license!=='ORC'||!d._id||!d.name)return null;
@@ -47,7 +63,7 @@ export function convert(d,pack){
     else if(item.type==='spellcastingEntry')notes.push('Manual spellcasting: '+item.name+' (DC '+(x.spelldc?.dc??'?')+', attack '+(x.spelldc?.value??'?')+').');
   }
   if(abilities.some(x=>!['reactive-strike','attack-of-opportunity'].includes(x.slug)))notes.push('Special abilities are reference-only; manual adjudication required.');
-  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,intelligenceMod:finite(s.abilities?.int?.mod)?s.abilities.int.mod:undefined,hp,ac,speed,perception,saves,skills,senses,weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
+  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,intelligenceMod:finite(s.abilities?.int?.mod)?s.abilities.int.mod:undefined,hp,ac,speed,perception,saves,skills,senses,...creatureMechanicalFacts(d),rawRules:creatureRawRules(d),weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?walk(p):e.name.endsWith('.json')&&!e.name.startsWith('_')?[p]:[];});}
 export function build(dir){
