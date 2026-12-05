@@ -45,7 +45,7 @@ import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wiza
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
 import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, versatileFeatLanguages, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -1217,7 +1217,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...(order?['Wildsong']:[]),...dedications.languages])],
+    languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages])],
     equipment,
     consumables,
     companions,

@@ -10,18 +10,24 @@ const diehardGrants=[
 ] as const;
 export type HeritageDiehardAcquisition={characterId:string;sourceId:string;kind:'heritage-diehard';featId?:string};
 type AuthorityActor=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'|'feats'|'daily'>;
-export function projectHeritageDiehard(sheet:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'>>):HeritageDiehardAcquisition|undefined{
+const GRIMSPAWN_SOURCE='feats:nyhQ9xB0rkoAoNbf';
+function grimspawnGrant(heritage:string,feats?:CharacterSheet['feats']):boolean{
+ return ancestryIdentity(heritage)==='nephilim'&&!!feats?.some(f=>f.name.trim().toLowerCase()==='grimspawn'&&f.category==='Ancestry'&&f.slot==='Ancestry Feat 1'&&f.level===1);
+}
+export function projectHeritageDiehard(sheet:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'>>&Partial<Pick<CharacterSheet,'feats'>>):HeritageDiehardAcquisition|undefined{
  if(!sheet.id||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20)return undefined;
  const grim=ancestryIdentity(sheet.heritage)==='nephilim'?sheet.feats?.find(f=>f.category==='Ancestry'&&!!f.slot&&f.name==='Grimspawn'&&f.level<=sheet.level):undefined;
  if(grim)return {characterId:sheet.id,sourceId:'ancestry-feat:grimspawn',kind:'heritage-diehard',featId:grim.id};
  const grant=diehardGrants.find(r=>r.ancestry===ancestryIdentity(sheet.ancestry)&&r.heritage===ancestryIdentity(sheet.heritage));
- return grant?{characterId:sheet.id,sourceId:grant.sourceId,kind:'heritage-diehard'}:undefined;
+ const sourceId=grant?.sourceId??(grimspawnGrant(sheet.heritage,sheet.feats)?GRIMSPAWN_SOURCE:undefined);
+ return sourceId?{characterId:sheet.id,sourceId,kind:'heritage-diehard'}:undefined;
 }
 export function ownsHeritageDiehard(actor:Partial<AuthorityActor>):boolean{
  const claim=actor.heritageDiehard;
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||actor.id!=='comb-pc-'+actor.sourceCharacterId||
    !actor.playerAncestry||!actor.playerHeritage||!claim||claim.characterId!==actor.sourceCharacterId||claim.kind!=='heritage-diehard')return false;
  if(claim.sourceId==='ancestry-feat:grimspawn')return ancestryIdentity(actor.playerHeritage)==='nephilim'&&!!claim.featId&&!!actor.feats?.some(f=>f.id===claim.featId&&f.name==='Grimspawn'&&f.category==='Ancestry'&&!!f.slot);
+ if(claim.sourceId===GRIMSPAWN_SOURCE)return grimspawnGrant(actor.playerHeritage,actor.feats);
  return diehardGrants.some(r=>r.sourceId===claim.sourceId&&r.ancestry===ancestryIdentity(actor.playerAncestry!)&&r.heritage===ancestryIdentity(actor.playerHeritage!));
 }
 export type AncestryAuthority=ReadonlyMap<string,{characterId:string;ancestry:string;heritage:string;diehard?:HeritageDiehardAcquisition;ancestryFeatKeys:readonly string[]}>;

@@ -7,6 +7,7 @@ import { resolveSpellEntry } from './pf2eCompendium';
 import { calculateFallingDamage } from './pf2eRules';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity } from './ancestryFeatSlots';
+import {ownsAncestryFeat} from './ancestryFeatEffects';
 import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
 /** Exact identity pairing for reviewed native heritage mechanics. A versatile
@@ -76,6 +77,7 @@ const magicRows:readonly MagicRow[]=[
   {ancestry:'Goblin',heritage:'Dokkaebi Goblin',traditions:['occult'],fixed:'Figment'},
   {ancestry:'Kholo',heritage:'Witch Kholo',traditions:['occult'],fixed:'Figment'},
   {ancestry:'Goloma',heritage:'Vigilant Goloma',traditions:['arcane'],fixed:'Detect Magic'},
+  {ancestry:null,heritage:'Talos',traditions:['arcane'],fixed:'Detect Metal'},
   {ancestry:null,heritage:'Talos',traditions:['arcane'],fixed:'Detect Metal'},
 ];
 export function heritageMagicSpec(ancestry:string,heritage:string){return magicRows.find(r=>heritageMatches(ancestry,heritage,r));}
@@ -155,7 +157,7 @@ export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughne
 
 /** Exact heritage fall effects. Cat Fall and distance reduction both apply
  * before damage; zero damage means no fall-induced prone condition. */
-export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCatFall'|'skillRanks'>,dropFt:number):number{
+export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCatFall'|'skillRanks'>&Partial<Pick<Combatant,'feats'|'level'>>,dropFt:number):number{
  if(hasActorHeritage(actor,'Leshy','Leaf Leshy')||hasActorHeritage(actor,'Surki','Elytron Surki')||hasActorHeritage(actor,'Poppet','Stuffed Poppet')||hasActorHeritage(actor,'Awakened Animal','Flying Animal')||hasActorHeritage(actor,'Tengu','Skyborn Tengu'))return 0;
  const distance=hasActorHeritage(actor,'Goblin','Unbreakable Goblin')?dropFt/2:dropFt;
  const plumekith=actor.playerHeritage&&ancestryIdentity(actor.playerHeritage)==='nephilim'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name==='Plumekith');
@@ -184,6 +186,7 @@ export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combata
  if(degree!=='success')return degree;
  if(action==='climb'&&(hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold')||hasActorHeritage(actor,'Lizardfolk','Cliffscale Lizardfolk')||ownsSureFeet(actor)))return 'criticalSuccess';
  if(action==='balance'&&ownsSureFeet(actor))return 'criticalSuccess';
+ if(action==='swim'&&ownsAncestryFeat(actor,'changeling','Brine May'))return 'criticalSuccess';
  if(action==='balance'&&opts?.stoneTerrain&&actor.side==='pc'&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
    ancestryIdentity(actor.playerAncestry)==='dwarf'&&!!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name.trim().toLowerCase()==='rock runner'&&(actor.level===undefined||f.level<=actor.level)))
    return 'criticalSuccess';

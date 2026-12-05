@@ -78,6 +78,7 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
 }
 export function mergeAncestryLores(base:readonly {name:string;modifier:number;profRank:ProficiencyRank}[],feats:readonly ImportedFeat[],level:number,int:number){
  const out=base.map(l=>({...l}));
+ if(hasNativeAncestryFeat(feats,'Hellspawn')&&!out.some(l=>normalizeRulesName(l.name)==='legal lore'))out.push({name:'Legal Lore',profRank:2,modifier:int+level+2});
  for(const grant of ancestryLoreGrants(feats,level,int)){
    const previous=out.find(l=>normalizeRulesName(l.name)===normalizeRulesName(grant.name));
    if(previous){if(previous.profRank<grant.profRank){previous.profRank=grant.profRank;previous.modifier=grant.modifier;}}
@@ -268,6 +269,8 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Combat Climber',category:'Skill',sourceFeat:'Summiting Dragonblood'},
  {name:'Intimidating Glare',category:'Skill',sourceFeat:"Nosoi's Mask"},
  {name:'Fast Recovery',category:'General',sourceFeat:'Shackleborn'},
+ {name:'Diehard',category:'General',sourceFeat:'Grimspawn'},
+ {name:'Multilingual',category:'Skill',sourceFeat:'Angelkin'},
  {name:'Steady Balance',category:'Skill',sourceFeat:'Vestigial Wings'},
  {name:'Cat Fall',category:'Skill',sourceFeat:'Vestigial Wings'},
  {name:'Diehard',category:'General',sourceFeat:'Grimspawn'},
@@ -359,6 +362,12 @@ export function harmlesslyCuteInitiativeModifier(actor:AncestryActor,skill:strin
 
 /** Scoped versatile feat save candidates; caller provides actual save/effect traits. */
 export function versatileFeatSaveModifiers(actor:AncestryActor,save:'fortitude'|'reflex'|'will',traits?:readonly string[]):NumericModifier[]{
- const rows=[{trait:'changeling',name:'Dream May',value:2,traits:['sleep']},{trait:'dhampir',name:'Cel Rau',value:1,traits:['darkness','light','shadow']},{trait:'dhampir',name:'Adhyabhau',value:1,traits:['emotion'],save:'will'},{trait:'nephilim',name:'Emberkin',value:1,traits:['fire']},{trait:'nephilim',name:'Lawbringer',value:1,traits:['emotion']},{trait:'nephilim',name:'Plumekith',value:2,traits:['air']}];
+ const rows=[{trait:'changeling',name:'Dream May',value:2,traits:['sleep','dream']},{trait:'dhampir',name:'Cel Rau',value:1,traits:['darkness','light','shadow']},{trait:'dhampir',name:'Adhyabhau',value:1,traits:['emotion'],save:'will'},{trait:'nephilim',name:'Emberkin',value:1,traits:['fire']},{trait:'nephilim',name:'Lawbringer',value:1,traits:['emotion']},{trait:'nephilim',name:'Plumekith',value:2,traits:['air']}];
  return rows.filter(r=>(!r.save||r.save===save)&&r.traits.some(t=>hasTrait(traits,t))&&ownsAncestryFeat(actor,r.trait,r.name)).map(r=>({source:r.name,type:'circumstance',value:r.value}));
+}
+
+/** Fixed lineage language grants, not elective Multilingual choices. */
+export function versatileFeatLanguages(feats:readonly ImportedFeat[],heritage:string):string[]{
+ if(ancestryIdentity(heritage)!=='nephilim')return [];
+ return [...(hasNativeAncestryFeat(feats,'Angelkin')?['Empyrean']:[]),...(hasNativeAncestryFeat(feats,'Idyllkin')?['Fey']:[])];
 }

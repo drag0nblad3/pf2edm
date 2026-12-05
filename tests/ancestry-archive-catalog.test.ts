@@ -212,3 +212,28 @@ assert.equal(ancestryFallingDamage({...actor('Human','Nephilim'),feats:[owned('P
 assert.equal(projectHeritageDiehard({id:'neph',ancestry:'Human',heritage:'Nephilim',level:1,feats:[owned('Grimspawn')]})?.featId,owned('Grimspawn').id);
 assert.equal(projectHeritageDiehard({id:'neph',ancestry:'Human',heritage:'Nephilim',level:1,feats:[]}),undefined);
 console.log('Elf Atavism supported benefits and Grimspawn acquisition passed');
+
+import {nightlyRestHp,nightlyConditionReduction} from '../src/lib/restTracking';
+import {dyingMaximum} from '../src/lib/rules/integration/dyingState';
+import {mergeAncestryLores,versatileFeatLanguages} from '../src/lib/ancestryFeatEffects';
+const grimSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),heritageName:'Nephilim',selectedFeats:['Grimspawn']});
+assert.ok(grimSheet.feats.some(f=>f.name==='Diehard'&&f.slot==='Grimspawn grant'));
+const grimActor=initializeEncounterWithExploration([grimSheet],encounter,[]).combatants[0];
+assert.equal(grimActor.heritageDiehard?.sourceId,'feats:nyhQ9xB0rkoAoNbf');
+assert.equal(dyingMaximum(grimActor),5);
+assert.equal(dyingMaximum({...grimActor,feats:[]}),4);
+assert.equal(dyingMaximum({...grimActor,playerHeritage:'Changeling'}),4);
+const dream={...dhampir,heritage:'Changeling',level:3,attributes:{...dhampir.attributes,con:2},feats:[owned('Dream May')]};
+assert.equal(nightlyRestHp(dream),12);assert.equal(nightlyConditionReduction(dream),2);
+assert.equal(nightlyRestHp({...dream,heritage:'Dhampir'}),6);
+assert.equal(nightlyConditionReduction({...dream,feats:[]}),1);
+assert.equal(heritageAthleticsDegree({...actor('Human','Changeling'),level:1,feats:[owned('Brine May')]},'swim','success'),'criticalSuccess');
+assert.equal(ancestryFallingDamage({...actor('Human','Nephilim'),level:1,feats:[owned('Plumekith')]},60),Math.floor(ancestryFallingDamage(actor('Human','Nephilim'),60)/2));
+assert.deepEqual(versatileFeatLanguages([owned('Angelkin')],'Nephilim'),['Empyrean']);
+assert.deepEqual(versatileFeatLanguages([owned('Idyllkin')],'Nephilim'),['Fey']);
+assert.deepEqual(versatileFeatLanguages([owned('Angelkin')],'Human'),[]);
+assert.equal(mergeAncestryLores([], [owned('Hellspawn')],5,2)[0]?.profRank,2);
+assert.equal(strikeDamageSource(ghostActor,{...claw,isRanged:true},{targetTraits:['incorporeal']})?.magical,true);
+assert.equal(strikeDamageSource(ghostActor,{...claw,isRanged:true,potency:1},{targetTraits:['incorporeal']})?.ghostTouch,true);
+assert.equal(strikeDamageSource(ghostActor,{...claw,isRanged:true},{targetTraits:['humanoid']}),undefined);
+console.log('Primary ancestry recovery, lineage, dying threshold and ranged source slices passed');
