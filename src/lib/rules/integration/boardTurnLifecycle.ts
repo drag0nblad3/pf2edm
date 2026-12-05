@@ -192,6 +192,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             flourishUsed:false,
             finisherUsed:false,
             hexCastThisTurn:false,
+            witchPuppetWindow:!!updated.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet'),
             devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
             lastStrikeHit:undefined,
             targetsAttackedThisTurn: [],
