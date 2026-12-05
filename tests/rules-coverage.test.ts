@@ -105,3 +105,18 @@ assert.equal(coverageFromMechanicalInventory([inventoryRow],registry.traits,norm
 coreReview.set(inventoryRow.key,{requiredRules:['check.flat'],requiredPaths:['player'],verifiedPaths:['player'],reviewed:true});
 assert.equal(coverageFromMechanicalInventory([inventoryRow],registry.traits,normalize,coreReview).summary.partial,1);
 assert.equal(coverageFromMechanicalInventory([inventoryRow],registry.traits,normalize).summary.unverified,1);
+
+import {assessMechanicalDependencies} from '../src/lib/rules/diagnostics/coverageFromInventory';
+const secondRow:InventoryRow={...inventoryRow,key:'snapshot:spell:second',id:'second',level:4};
+const deps=assessMechanicalDependencies([inventoryRow,secondRow],new Map([
+  [inventoryRow.key,{requiredRules:['check.flat','check.flat','unknown.rule'],requiredPaths:['player'],verifiedPaths:[],reviewed:true}],
+  [secondRow.key,{requiredRules:['check.flat'],requiredPaths:[],verifiedPaths:[],reviewed:false}],
+  ['obsolete',{requiredRules:['action.ready'],requiredPaths:[],verifiedPaths:[],reviewed:true}]
+]));
+assert.equal(deps.declaredSourceCount,2);
+assert.deepEqual(deps.dependencies[0],{id:'check.flat',stage:'implemented',reviewedSources:[inventoryRow.key],provisionalSources:[secondRow.key],lowLevelSources:[inventoryRow.key],affectedCount:2});
+assert.equal(deps.dependencies[1].stage,'unknown');
+assert.deepEqual(deps.unreviewed,[secondRow.key]);
+assert.deepEqual(deps.staleEvidenceKeys,['obsolete']);
+assert.equal(deps.unresolved.length,2);
+assert.throws(()=>assessMechanicalDependencies([inventoryRow,inventoryRow]));
