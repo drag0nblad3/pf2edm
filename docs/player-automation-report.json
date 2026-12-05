@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "18fbc0a6dd6abc0cacf86eca61ead87afb9f4cd0",
+  "sourceCommit": "255194b3223c54ea9bcc1e415fada36ab41cedc9",
   "scope": "Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.",
   "summary": {
     "byCategory": [
@@ -10,10 +10,10 @@
         "counts": {
           "engine": 3,
           "legacy": 0,
-          "partial": 124,
+          "partial": 127,
           "manual": 3,
           "unimplemented": 3,
-          "unverified": 3478
+          "unverified": 3475
         }
       },
       {
@@ -130,10 +130,10 @@
         "counts": {
           "engine": 0,
           "legacy": 0,
-          "partial": 17,
+          "partial": 20,
           "manual": 0,
           "unimplemented": 0,
-          "unverified": 589
+          "unverified": 586
         }
       }
     ],
@@ -1404,10 +1404,10 @@
         "counts": {
           "engine": 0,
           "legacy": 0,
-          "partial": 15,
+          "partial": 17,
           "manual": 0,
           "unimplemented": 0,
-          "unverified": 409
+          "unverified": 407
         }
       },
       {
@@ -1416,10 +1416,10 @@
         "counts": {
           "engine": 0,
           "legacy": 0,
-          "partial": 5,
+          "partial": 6,
           "manual": 0,
           "unimplemented": 0,
-          "unverified": 223
+          "unverified": 222
         }
       },
       {
@@ -1428,10 +1428,10 @@
         "counts": {
           "engine": 0,
           "legacy": 0,
-          "partial": 10,
+          "partial": 13,
           "manual": 0,
           "unimplemented": 0,
-          "unverified": 343
+          "unverified": 340
         }
       },
       {
@@ -1512,7 +1512,7 @@
     "signals": {
       "import:resolved": 2462,
       "action:custom_active": 641,
-      "manual-fallback": 1446,
+      "manual-fallback": 1443,
       "structured-dedication": 60,
       "action:agile_shield_grip": 1,
       "dedication-reminder": 23,
@@ -1555,18 +1555,18 @@
       "action:vicious_swing": 1,
       "action:widen_spell": 1,
       "rank-1:resolved": 474,
-      "rank-1:manual-fallback": 392,
+      "rank-1:manual-fallback": 389,
       "rank-2:resolved": 716,
-      "rank-2:manual-fallback": 601,
+      "rank-2:manual-fallback": 598,
       "rank-3:resolved": 968,
-      "rank-3:manual-fallback": 805,
+      "rank-3:manual-fallback": 802,
       "rank-1:automated": 42,
       "rank-2:automated": 46,
       "rank-3:automated": 50,
-      "rank-1:save-outcomes": 20,
-      "rank-2:save-outcomes": 26,
-      "rank-3:save-outcomes": 31,
-      "scoped-spell-evidence": 31,
+      "rank-1:save-outcomes": 23,
+      "rank-2:save-outcomes": 29,
+      "rank-3:save-outcomes": 34,
+      "scoped-spell-evidence": 34,
       "rank-3:reviewed-atomic-direct-save": 3,
       "rank-1:reviewed-atomic-direct-save": 1,
       "rank-2:reviewed-atomic-direct-save": 2
@@ -66256,14 +66256,14 @@
       ],
       "signals": [
         "rank-1:resolved",
-        "rank-1:manual-fallback",
+        "rank-1:save-outcomes",
         "rank-2:resolved",
-        "rank-2:manual-fallback",
+        "rank-2:save-outcomes",
         "rank-3:resolved",
-        "rank-3:manual-fallback",
-        "manual-fallback"
+        "rank-3:save-outcomes",
+        "scoped-spell-evidence"
       ],
-      "status": "unverified",
+      "status": "partial",
       "verification": "unverified"
     },
     {
@@ -71376,14 +71376,14 @@
       ],
       "signals": [
         "rank-1:resolved",
-        "rank-1:manual-fallback",
+        "rank-1:save-outcomes",
         "rank-2:resolved",
-        "rank-2:manual-fallback",
+        "rank-2:save-outcomes",
         "rank-3:resolved",
-        "rank-3:manual-fallback",
-        "manual-fallback"
+        "rank-3:save-outcomes",
+        "scoped-spell-evidence"
       ],
-      "status": "unverified",
+      "status": "partial",
       "verification": "unverified"
     },
     {
@@ -73607,14 +73607,14 @@
       ],
       "signals": [
         "rank-1:resolved",
-        "rank-1:manual-fallback",
+        "rank-1:save-outcomes",
         "rank-2:resolved",
-        "rank-2:manual-fallback",
+        "rank-2:save-outcomes",
         "rank-3:resolved",
-        "rank-3:manual-fallback",
-        "manual-fallback"
+        "rank-3:save-outcomes",
+        "scoped-spell-evidence"
       ],
-      "status": "unverified",
+      "status": "partial",
       "verification": "unverified"
     },
     {
