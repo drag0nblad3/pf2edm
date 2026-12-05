@@ -33,9 +33,19 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     (roll.opposingId!==undefined&&(!actors.has(roll.opposingId)||roll.opposingId===roll.subjectId))||
     !roll.id?.trim()||!action.actionId?.trim()) return fail('Invalid combat context identities');
   if(action.instance&&(action.instance.actorId!==action.actorId||action.instance.actionId!==action.actionId||
-    !action.instance.id?.trim()||!action.instance.rootId?.trim()))return fail('Invalid action instance binding');
+    !action.instance.id?.trim()||!action.instance.rootId?.trim()||
+    !['ordinary','subordinate','reaction'].includes(action.instance.mode)||
+    (action.instance.mode==='ordinary'?action.instance.parentId!==undefined||action.instance.id!==action.instance.rootId:
+      !action.instance.parentId?.trim()||action.instance.id===action.instance.parentId||action.instance.id===action.instance.rootId)))
+    return fail('Invalid action instance binding');
   if(input.turn&&(!actors.has(input.turn.ownerId)||!Number.isSafeInteger(input.turn.round)||input.turn.round<1))
     return fail('Invalid initiative snapshot');
+  // Require the roll participants to be the action actor or declared targets.
+  // A reaction involving another creature must supply its own authorized
+  // action/target scope; a roster member alone is not a bound participant.
+  const participants=new Set([action.actorId,...action.targetIds]);
+  if(!participants.has(roll.subjectId)||(roll.opposingId!==undefined&&!participants.has(roll.opposingId)))
+    return fail('Roll participant outside declared action scope');
   const selectors=nativeRollSelectors(roll);
   if(!selectors)return fail('Unsupported roll selector binding');
   const subject=actors.get(roll.subjectId)!;

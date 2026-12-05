@@ -71,12 +71,19 @@ export function collectNativeEventContributions(scope:RuntimeContext,binding:Nat
   return fail('Event, transaction and native phase must agree');
  const instance=scope.context.instance;
  if(instance&&(instance.rootId!==transactionId||event.instance?.id!==instance.id||
-  event.instance?.actorId!==instance.actorId||event.actionId!==instance.actionId||
+  event.instance?.rootId!==instance.rootId||event.instance?.actionId!==instance.actionId||
+  event.instance?.actorId!==instance.actorId||event.instance?.mode!==instance.mode||
+  event.instance?.parentId!==instance.parentId||event.actionId!==instance.actionId||
   event.actorId!==instance.actorId))
   return fail('Event does not belong to the current action instance');
  if(scope.context.roll&&scope.context.roll.subjectId!==subjectId)
   return fail('Event subject differs from the current roll');
  const isTurn=phase.startsWith('turn-')||phase.startsWith('round-');
+ if(!isTurn&&(event.actorId!==scope.context.actorId||event.actionId!==scope.context.actionId||
+  !Array.isArray(event.targetIds)||event.targetIds.some(id=>!scope.context.targetIds.includes(id))||
+  new Set(event.targetIds).size!==event.targetIds.length||
+  (Object.hasOwn(event.data,'subjectId')&&event.data.subjectId!==subjectId)))
+  return fail('Event actor, action, targets or explicit roll subject differ from current context');
  if(isTurn&&(!boundaryActorId||boundaryActorId!==event.actorId||scope.context.roll))
   return fail('Turn boundary must identify the actual initiative actor without stale roll context');
  // Round-start/end still depend on F's explicit verified advance decision.
