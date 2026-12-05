@@ -51,3 +51,18 @@ export function projectCompactSpell(d){
     rm: s.publication?.remaster ? 1 : 0,
   };
 }
+
+/** Previous snapshot used raw Foundry IDs in a positional damage map. */
+export function legacySpellHeightening(d){
+ const hi=d.system.heightening;
+ if(hi?.type==='interval'){const r={i:hi.interval??1,dmg:hi.damage??{}};if(hi.area)r.area=hi.area;return r;}
+ if(hi?.type==='fixed'){
+   const levels={};
+   for(const [level,v] of Object.entries(hi.levels??{})){
+     const damage=Object.fromEntries(Object.entries(v?.damage??{}).filter(([,x])=>x?.formula).map(([k,x])=>[k,x.formula]));
+     if(Object.keys(damage).length)levels[level]=damage;
+   }
+   if(Object.keys(levels).length)return {fixed:levels};
+ }
+ return undefined;
+}

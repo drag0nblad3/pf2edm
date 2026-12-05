@@ -39,3 +39,7 @@ All 6,486 archived feats now have structured mechanics keyed by source ID, inclu
 ## Exact source adoption
 
 Unique complete display projection matches now link existing spell/feat entries to pinned source IDs. This adopts a canonical current source, not proof of historical import provenance or rule execution. Any ambiguous or changed projection is left unlinked and recorded for review; no display values are overwritten. The runtime compendium lookup exposes the source IDs, and the source mechanics accessors remain explicit. `node scripts/build-compact-source-links.mjs --check` enforces parity.
+
+## Legacy spell heightening correction
+
+The earlier compact spell generator used raw damage component IDs in heightening maps, but the runtime indexes damage components by position. The corrected loader accepts a migration only if every other display field and the complete reconstructed legacy heightening map equal the pinned source projection. 257 corrections were proved. The raw archive/structured spell facts still retain fixed-rank new components, overrides and other mechanics that the compact positional model cannot represent; those require native execution support, not guessed substitutions.

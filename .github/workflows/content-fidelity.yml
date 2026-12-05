@@ -6,6 +6,7 @@ on:
       - 'scripts/build-mechanical-source-index.mjs'
       - 'tests/mechanical-source-index.test.mjs'
       - 'tests/compact-source-identity.test.mjs'
+      - 'tests/compact-spell-heightening.test.mjs'
       - 'scripts/build-creature-fidelity-candidate.mjs'
       - 'scripts/build-pf2e-*.mjs'
       - 'scripts/build-creature-facts.mjs'
@@ -43,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/content-fidelity.test.mjs tests/bestiary-generator.test.mjs tests/mechanical-source-index.test.mjs tests/compact-source-identity.test.mjs
+      - run: node --test tests/content-fidelity.test.mjs tests/bestiary-generator.test.mjs tests/mechanical-source-index.test.mjs tests/compact-source-identity.test.mjs tests/compact-spell-heightening.test.mjs
       - run: node scripts/build-creature-facts.mjs --check
       - run: node scripts/build-spell-facts.mjs --check
       - run: node scripts/build-equipment-facts.mjs --check

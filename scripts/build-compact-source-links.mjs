@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
 import {projectCompactFeat} from './foundry-compact-feat-projection.mjs';
-import {projectCompactSpell} from './foundry-compact-spell-projection.mjs';
+import {projectCompactSpell,legacySpellHeightening} from './foundry-compact-spell-projection.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),archive=path.join(root,'data/pf2e-source'),compact=path.join(root,'src/data/compendium');
 const manifest=JSON.parse(fs.readFileSync(path.join(archive,'manifest.json'),'utf8'));
 const snapshots=JSON.parse(fs.readFileSync(path.join(compact,'snapshots.json'),'utf8'));
@@ -20,15 +20,22 @@ for(const [pack,project] of [['feats',projectCompactFeat],['spells',projectCompa
  for(const r of readSourcePacks(archive,manifest,[pack])){
   const k=r.name.trim().toLowerCase(),a=byName.get(k)??[];a.push(r);byName.set(k,a);
  }
- const matches={},mismatches={};
+ const matches={},mismatches={},corrections={};
  for(const [key,c] of Object.entries(display)){
   const {sourceId,...fields}=c;
   const candidates=(byName.get(c.n.trim().toLowerCase())??[]).filter(r=>r.type===(pack==='feats'?'feat':'spell')&&r.publication.title===c.src&&!!r.publication.remaster===!!c.rm&&(sourceId===undefined||sourceId===r.id));
   const exact=candidates.filter(r=>equal(project(r),fields));
   if(exact.length===1)matches[key]=exact[0].id;
-  else mismatches[key]={candidateIds:candidates.map(r=>r.id).sort(),exactIds:exact.map(r=>r.id).sort()};
+  else if(pack==='spells'&&exact.length===0&&candidates.length===1){
+   const source=candidates[0],expected=project(source),legacy=legacySpellHeightening(source),{hi,...rest}=expected;
+   const reconstructed=legacy===undefined?rest:{...rest,hi:legacy};
+   if(equal(reconstructed,fields)){
+     matches[key]=source.id;
+     corrections[key]={sourceId:source.id,hi:hi??null};
+   }else mismatches[key]={candidateIds:candidates.map(r=>r.id).sort(),exactIds:[]};
+  }else mismatches[key]={candidateIds:candidates.map(r=>r.id).sort(),exactIds:exact.map(r=>r.id).sort()};
  }
- const dest=path.join(compact,pack+'-source-links.json'),value=JSON.stringify({revision:manifest.revision,evidence:'unique-exact-compact-projection',matches,mismatches});
+ const dest=path.join(compact,pack+'-source-links.json'),value=JSON.stringify({revision:manifest.revision,evidence:'unique-exact-compact-projection',matches,mismatches,...(pack==='spells'?{corrections}:{})});
  if(process.argv.includes('--check')){if(fs.readFileSync(dest,'utf8')!==value)throw Error('Stale source links '+pack);}else fs.writeFileSync(dest,value);
- console.log(pack+': '+Object.keys(matches).length+' exact projection links; '+Object.keys(mismatches).length+' require review.');
+ console.log(pack+': '+Object.keys(matches).length+' source links; '+Object.keys(corrections).length+' proven heightening corrections; '+Object.keys(mismatches).length+' require review.');
 }
