@@ -3,7 +3,7 @@ import type { SourceScopedEffect } from '../../lib/rules/effects/sourceScopedEff
 import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, DegreeOfSuccess, VisionType, LightLevel, ExplorationActivity } from './core';
 import type { DamageComponent, DamagePacket, TurnWeaponAttempt, WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
-import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, SupportEffectKey } from './characters';
+import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, SupportEffectKey, ChampionBlessing } from './characters';
 
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
@@ -461,6 +461,7 @@ export interface Combatant {
   targetsAttackedThisTurn?: string[];
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
   championCause?: string;
+  championBlessing?: ChampionBlessing;
   championAuraSuppressed?: boolean;
   /** Languages spoken (Demoralize takes -4 without a shared language). Unknown when unset. */
   languages?: string[];

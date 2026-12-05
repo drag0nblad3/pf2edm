@@ -98,6 +98,9 @@ export interface ConsumableItem {
   effectNote?: string;
 }
 
+/** Explicit native Blessing of the Devoted choice. */
+export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:'Ghost Touch'};
+
 export interface ShieldProfile {
   name: string;
   acBonus: number;
@@ -189,6 +192,7 @@ export interface CharacterSheet {
   background: string;
   className: string;
   subclass?: string;
+  championBlessing?: ChampionBlessing;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
   fighterWeaponGroup?: WeaponGroup;
   /** Inert builder selection hints; never sufficient to authorize a compiled rule. */
