@@ -217,3 +217,31 @@ test('movement Assurance fixed totals respect selected skill and rank',()=>{
  assert.deepEqual(resolveSkillAssurance(climber,'acrobatics',18),{total:17,degree:'failure'});
  assert.equal(resolveSkillAssurance({...climber,feats:[{name:'Assurance (Athletics)'}]},'acrobatics',18),undefined);
 });
+
+import {canUseNaturalMedicine,medicineHealingBonus,shortBattleMedicineImmunity} from '../src/lib/rules/exploration/medicineFeats';
+test('Natural Medicine substitutes trained Nature only for single-target Treat Wounds',()=>{
+ const natural={skills:{nature:{profRank:4},medicine:{profRank:0}},feats:[{name:'Natural Medicine'},{name:'Assurance (Nature)'}]} as unknown as Parameters<typeof canTreatWoundsTargets>[1];
+ const clock=newRestClock();
+ assert.equal(canTreatWoundsTargets(clock,natural,['a'],'nature'),true);
+ assert.equal(canTreatWoundsTargets(clock,natural,['a'],'medicine'),false);
+ assert.equal(canTreatWoundsTargets(clock,natural,['a','b'],'nature'),false);
+ assert.equal(canTreatWoundsTargets(logTreatWounds(clock,'a','treated'),natural,['a'],'nature'),false);
+ assert.equal(canUseNaturalMedicine(natural,0),false);
+ assert.equal(canUseNaturalMedicine({feats:[]},4),false);
+ const fixed=assuranceResult(natural,'nature',3,4);
+ assert.deepEqual(treatWoundsDegree('nature-assurance',99,15,undefined,fixed),{total:17,degree:'success'});
+ assert.equal(treatWoundsDegree('nature',5,15,10).degree,'success');
+});
+test('Robust Health grants patient-level circumstance healing and shared one-hour immunity',()=>{
+ const robust={id:'robust',level:3,feats:[{name:'Robust Health'}]};
+ assert.equal(medicineHealingBonus(robust,'success'),3);
+ assert.equal(medicineHealingBonus(robust,'criticalSuccess',5),5);
+ assert.equal(medicineHealingBonus(robust,'failure'),0);
+ assert.equal(medicineHealingBonus({...robust,level:2},'success'),0);
+ assert.equal(medicineHealingBonus({...robust,level:10},'success'),10);
+ assert.equal(medicineHealingBonus({...robust,feats:[...robust.feats,{name:'Godless Healing'}]},'success'),8);
+ assert.equal(shortBattleMedicineImmunity(robust),true);
+ const recorded=recordBattleMedicineImmunity({},robust,3);
+ assert.equal(recorded.battleMedicineUntilRound.robust,603);
+ assert.equal(battleMedicineImmune(recorded,robust.id,603),false);
+});
