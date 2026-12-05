@@ -158,7 +158,7 @@ import {
   removeCondition,
   tileKey,
   occupiedSquareKeys,
-  creatureDistanceFt, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
 } from '../lib/combatEngine';
 import {
   dcBoundToModBound,
@@ -1445,7 +1445,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id !== attacker.id &&
             !c.defeated &&
             creatureDistanceFt(c,target) === 5 &&
-            creatureDistanceFt(attacker,c) <= reach &&
+            withinCreatureReach(attacker,c,reach) &&
             c.side !== attacker.side &&
             getEffectiveAC(c, attacker, combatants, tileMap).ac < total
         );
@@ -2788,7 +2788,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const distFt = creatureDistanceFt(activeCombatant,target);
     const maneuverReachFt = meleeReachFt(activeCombatant,traitWeapon);
     const maxSkillDistFt = kind === 'demoralize' ? 30 : maneuverReachFt;
-    if (distFt > maxSkillDistFt) {
+    if (kind === 'demoralize' ? distFt > maxSkillDistFt : !withinCreatureReach(activeCombatant,target,maxSkillDistFt)) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -3300,7 +3300,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         // Retributive Strike: Strike the foe if it's within reach.
         if ((cause.includes('justice') || cause === '') && foe && !foe.defeated) {
           const melee = reactor.weapons.find((w) => !w.isRanged&&weaponReady(reactor,w));
-          if (melee && creatureDistanceFt(reactor,foe) <= meleeReachFt(reactor,melee)) {
+          if (melee && withinCreatureReach(reactor,foe,meleeReachFt(reactor,melee))) {
             window.setTimeout(() => {
               executeStrike(reactor, foe, melee, { actionCost: 0, mapIncrement: 0, mapOverride: 0, labelOverride: 'Retributive Strike' });
             }, 0);
@@ -3537,7 +3537,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(target){
           const kind=decision.followup;
           const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
-          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||creatureDistanceFt(activeCombatant,target)>meleeReachFt(activeCombatant,weapon)||checkCreatureLine(activeCombatant,target,tileMap).blocked){handleEndTurn();return;}
+          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,weapon))||checkCreatureLine(activeCombatant,target,tileMap,meleeReachFt(activeCombatant,weapon),true).blocked){handleEndTurn();return;}
           if(kind==='knockdown'&&reviewedWolfJaws(activeCombatant,weapon)){
             if(!dispatchBoardTransaction(wolfKnockdownRequest('board:wolf-knockdown:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry()))handleEndTurn();return;
           }
