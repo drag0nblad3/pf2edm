@@ -319,4 +319,10 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
  assert.equal(second[0].conditions[0].durationRounds,2);
  assert.equal(second[0].conditions[0].sustainClock?.maximumStartsRemaining,5);
  assert.equal(planAuraSustain(second,caster.id,caster.id,'Bless Aura',2),null);
+ const nextTurn=second.map(c=>({...c,actionsRemaining:3,conditions:c.conditions.map(k=>({...k,durationRounds:1,sustainClock:{...k.sustainClock!,remainingEnds:1 as const,maximumStartsRemaining:4}}))}));
+ const atCap=planAuraSustain(nextTurn,caster.id,caster.id,'Bless Aura',3);
+ assert.ok(atCap);
+ assert.equal(atCap[0].conditions[0].auraRadiusFt,20);
+ assert.equal(atCap[0].conditions[0].durationRounds,2);
+ assert.equal(atCap[0].conditions[0].sustainClock?.maximumStartsRemaining,4);
 }
