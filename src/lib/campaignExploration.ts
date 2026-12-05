@@ -2,10 +2,23 @@ import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
 export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number };
+/** The Ranger feat permits Diplomacy with animals, not arbitrary animal
+ * control, hostile-combat pacification, or advanced conversation. */
+export function hasRangerAnimalEmpathy(actor:CharacterSheet):boolean{
+ return actor.className?.trim().toLowerCase()==='ranger'&&actor.level>=2&&
+  actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&/^animal empathy(?: \(ranger\))?$/i.test(f.name.trim()))===true;
+}
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
   const checks: ExplorationCheck[] = [];
   for (const actor of actors) {
+    if(hotspot.animalEmpathy){
+      const context=hotspot.animalEmpathy;
+      if(hasRangerAnimalEmpathy(actor)&&hotspot.skill==='diplomacy'&&Number.isFinite(hotspot.dc)&&hotspot.dc!>0&&
+        Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
+        checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:actor.skills?.diplomacy?.modifier??0,dc:hotspot.dc!});
+      continue; // Lore and unqualified Diplomacy cannot bypass the permission.
+    }
     if (hotspot.skill && hotspot.dc !== undefined) checks.push({ actor, label: hotspot.skill, modifier: actor.skills?.[hotspot.skill]?.modifier ?? 0, dc: hotspot.dc });
     if (hotspot.alternateLore) for (const lore of actor.lores ?? []) {
       if (lore.profRank > 0 && hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
