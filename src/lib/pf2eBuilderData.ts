@@ -184,7 +184,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
     const skills: CharacterFilterContext['skills']={};
     for(const sk of trained)skills[sk]=level>=3&&cls.autoSkills.includes(sk)?4:2;
     const grants=projectDedicationGrants(accepted,skills,level,draft.dedicationSkillChoices,draft.dedicationTraditionChoices);
-    for(const grant of grants.feats)owned.add(canonicalFeatName(grant.name));
+    for(const grant of [...grants.feats,...grants.actions])owned.add(canonicalFeatName(grant.name));
     const armor=level<=3?earlyArmorRanks(cls.name,draft.subclassName):undefined;
     const weaponRanks:CharacterFilterContext['weaponRanks']=Object.fromEntries((['simple','martial','advanced','unarmed'] as const).map(category=>[category,getClassWeaponRank(cls.name,level,category,'sword',undefined,draft.subclassName)]));
     if(grants.profiles.some(p=>p.profile.weapon==='martial'))weaponRanks.martial=Math.max(weaponRanks.martial??0,2) as ProficiencyRank;
@@ -326,6 +326,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   const dedicationGrants=archetypeAudit.grants;
   for(const grant of dedicationGrants.feats)addFeat(grant.name,'Feature',grant.level,grant.dedication+' grant');
+  for(const grant of dedicationGrants.actions){
+    const key=canonicalFeatName(grant.name);if(seen.has(key))continue;
+    seen.add(key);
+    feats.push({...classifyImportedFeat(grant.name,'Feature',grant.level),slot:grant.dedication+' grant',
+      actions:1,combatActionKey:'hunt_prey',ruleStatus:'automated',summary:'Designate an enemy as your hunted prey. No Hunter’s Edge granted by this dedication.'});
+  }
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
   const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 
