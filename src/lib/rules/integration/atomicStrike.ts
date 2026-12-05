@@ -19,7 +19,7 @@ import { criticalSpecializationSupported, planCriticalSpecialization } from './c
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
-import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
+import { availableHands,canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
 import {planBoneArmor,type BoneArmorPlan} from './ruggedTravel';
@@ -37,6 +37,14 @@ export const EXACTING_STRIKE='feat:exacting-strike';
 export const VICIOUS_SWING='feat:vicious-swing';
 export const INTIMIDATING_STRIKE='feat:intimidating-strike';
 export const SNAGGING_STRIKE='feat:snagging-strike';
+export const COMBAT_GRAB='feat:combat-grab';
+export function combatGrabAvailable(actor:Combatant,target:Combatant|undefined,weapon:WeaponAttack|undefined):boolean{
+ return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
+   (actor.heldWeaponHands!==undefined||actor.freeHands!==undefined)&&availableHands(actor)>=1&&!!target&&
+   withinCreatureReach(actor,target,meleeReachFt(actor))&&
+   !target.conditions.some(c=>c.name==='Grabbed'||c.name==='Restrained')&&
+   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='combat grab'&&f.level<=actor.level);
+}
 export const ASSISTING_SHOT='feat:assisting-shot';
 export function assistingShotAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
  return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon?.isRanged&&
@@ -94,6 +102,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
  if(isSedacthyJaws(w.id)&&!reviewedSedacthyJaws(a,w))return ['Exact Sedacthy Jaws source unavailable'];
  if(actionId===LUNGE_STRIKE&&(mode!=='ordinary'||!lungeStrikeAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Lunge requires an acquired feat and a wielded melee weapon on own turn'];
+ if(actionId===COMBAT_GRAB&&(mode!=='ordinary'||!combatGrabAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Grab requires acquired Press feat, prior attack, melee weapon, free hand, target in hand reach and no existing hold'];
  if(actionId===ASSISTING_SHOT&&(mode!=='ordinary'||!assistingShotAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Assisting Shot requires an acquired Press feat, prior attack and ranged weapon on own turn'];
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,actionId===LUNGE_STRIKE?5:0);
  if(!legality.allowed)return [legality.reason];
@@ -337,7 +346,15 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,delta);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});
    }
-   if(instance.actionId===ASSISTING_SHOT){
+   if(instance.actionId===COMBAT_GRAB){
+      const condition:ConditionInstance={name:'Grabbed',sourceId:attacker.id,combatGrabHold:true,endsOutsideSourceHandReach:true,durationRounds:2,expiresOnId:attacker.id,expiresAt:'end'};
+      if(!explicitConditionImmunity(target,condition)){
+        const rider:StateChange={id:instance.id+':combat-grab',type:'strike.condition',entityId:targetId,source:{id:COMBAT_GRAB,kind:'feat',name:'Combat Grab'},data:{condition:json(condition)}};
+        working=applyStrikeChange(working,rider);changes.push(rider);
+        events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:COMBAT_GRAB});
+      }
+    }
+    if(instance.actionId===ASSISTING_SHOT){
       const condition:ConditionInstance={name:'Assisting Shot',value:critical?2:1,sourceId:attacker.id,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'};
       const rider:StateChange={id:instance.id+':assisting-shot',type:'strike.condition',entityId:targetId,source:{id:ASSISTING_SHOT,kind:'feat',name:'Assisting Shot'},data:{condition:json(condition)}};
       working=applyStrikeChange(working,rider);changes.push(rider);

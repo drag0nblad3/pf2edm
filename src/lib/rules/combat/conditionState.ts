@@ -1,3 +1,4 @@
+import {availableHands} from '../../playerRules';
 import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
 import { wispUnseenFor } from '../integration/wispVisibility';
@@ -65,7 +66,7 @@ export function addOrUpdateCondition(
 export function conditionWithinSourceReach(owner:Combatant,condition:ConditionInstance,state:readonly Combatant[]):boolean{
  if(!condition.endsOutsideSourceHandReach)return true;
  const source=state.find(c=>c.id===condition.sourceId);
- return !!source&&!source.defeated&&withinCreatureReach(source,owner,meleeReachFt(source));
+ return !!source&&!source.defeated&&(!condition.combatGrabHold||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,meleeReachFt(source));
 }
 export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;
@@ -75,7 +76,19 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
    if(nextActor===c)return c;
    changed=true;return nextActor;
  });
- return changed?next:state;
+ // Count surviving holds after reconciliation so expiration, Escape, forced
+ // separation and defeat return the hand exactly once.
+ const holds=new Map<string,number>();
+ for(const target of next)for(const condition of target.conditions)
+   if(condition.combatGrabHold&&condition.sourceId)holds.set(condition.sourceId,(holds.get(condition.sourceId)??0)+1);
+ const hands=next.map(actor=>{
+   const count=holds.get(actor.id)??0,previous=actor.combatGrabHands??0;
+   if(count===previous)return actor;
+   changed=true;
+   const updated={...actor,combatGrabHands:count};
+   return {...updated,freeHands:actor.heldWeaponHands?availableHands(updated):Math.max(0,Math.min(2,(actor.freeHands??2)+previous-count))};
+ });
+ return changed?hands:state;
 }
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
   return conditions.filter((c) => c.name !== name);

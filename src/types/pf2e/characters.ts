@@ -42,6 +42,7 @@ export interface ImportedFeat {
     | 'sudden_charge'
     | 'exacting_strike'
     | 'assisting_shot'
+    | 'combat_grab'
     | 'snagging_strike'
     | 'lunge_strike'
     | 'point_blank_stance'

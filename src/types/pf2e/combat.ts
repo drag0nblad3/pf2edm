@@ -97,6 +97,8 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
   endsOutsideSourceHandReach?: boolean;
+  /** Native Combat Grab occupies one of the source's hands while this record exists. */
+  combatGrabHold?: boolean;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
@@ -446,6 +448,8 @@ export interface Combatant {
   hasPrecisionImmunity?: boolean;
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
   freeHands?: number;
+  /** Cached count derived from live Combat Grab condition records. */
+  combatGrabHands?: number;
   heldWeaponHands?:Record<string,number>;
   shieldHeld?:boolean;
   className?: string;
