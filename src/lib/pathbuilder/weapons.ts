@@ -182,7 +182,7 @@ export function importWeapons(context: { build: Record<string, unknown>; level: 
       attackBonus: Math.max(attributes.str, attributes.dex) + profBonus(level, unarmedRank),
       damageDice: 1,
       damageDie: getClassFistDie(className),
-      damageBonus: (isThiefRacket ? attributes.dex : attributes.str) + getWeaponSpecializationBonus(className, level, unarmedRank),
+      damageBonus: (isThiefRacket ? Math.max(attributes.dex,attributes.str) : attributes.str) + getWeaponSpecializationBonus(className, level, unarmedRank),
       damageType: 'bludgeoning',
       propertyRunes: [],
       isRanged: false,

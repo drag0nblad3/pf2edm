@@ -380,3 +380,30 @@ for(const cls of ['Wizard','Sorcerer']){
  assert.equal(cantripExpansionBonus({...sheet,level:1}),0);
 }
 console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous cast option regressions passed.');
+
+ // Scoundrel Feint is source and target scoped, only for melee attacks, and
+ // expires at the owner's next end turn (not the target's or an ally's).
+ import {recordScoundrelFeint} from '../src/lib/playerRules';
+ const scoundrel:Combatant={...mind,id:'scoundrel',playerSubclass:'Scoundrel',sourceScopedEffects:[]};
+ const feintTarget:Combatant={...mindTarget,x:7,y:7};
+ const feintAlly:Combatant={...scoundrel,id:'feint-ally',playerSubclass:'Thief'};
+ const feintSuccess=recordScoundrelFeint(scoundrel,feintTarget.id,'success');
+ const feintAC=(owner:Combatant,attacker:Combatant,ranged:boolean,t:Combatant=feintTarget)=>getEffectiveAC(t,attacker,[t,owner,feintAlly],speedTiles,{ranged}).isOffGuard;
+ assert.equal(feintAC(feintSuccess,feintSuccess,false),true);
+ assert.equal(feintAC(feintSuccess,feintSuccess,true),false);
+ assert.equal(feintAC(feintSuccess,feintAlly,false),false);
+ assert.equal(feintAC(feintSuccess,feintSuccess,false,{...feintTarget,id:'different'}),false);
+ assert.equal(recordScoundrelFeint(scoundrel,feintTarget.id,'failure'),scoundrel);
+ assert.equal(recordScoundrelFeint(feintAlly,feintTarget.id,'success'),feintAlly);
+ let feintCrit=recordScoundrelFeint(scoundrel,feintTarget.id,'criticalSuccess');
+ feintCrit=recordScoundrelFeint(feintCrit,feintTarget.id,'success');
+ feintCrit=JSON.parse(JSON.stringify(feintCrit));
+ assert.equal(feintAC(feintCrit,feintAlly,false),true);
+ assert.equal(feintAC(feintCrit,feintAlly,true),false);
+ feintCrit=tickConditionDurations([feintCrit],[feintAlly.id],'end').combatants[0];
+ assert.equal(feintAC(feintCrit,feintAlly,false),true);
+ feintCrit=tickConditionDurations([feintCrit],[scoundrel.id],'end').combatants[0];
+ assert.equal(feintAC(feintCrit,feintAlly,false),true);
+ feintCrit=tickConditionDurations([feintCrit],[scoundrel.id],'end').combatants[0];
+ assert.equal(feintAC(feintCrit,feintAlly,false),false);
+ console.log('Scoundrel Feint: melee-only, independent source/target clocks and critical ally coverage passed.');
