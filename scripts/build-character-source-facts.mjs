@@ -6,9 +6,15 @@ const byId=(a,b)=>a.id.localeCompare(b.id);
 const revision=JSON.parse(read('data/pf2e-source/manifest.json')).revision;
 const ancestries=rows('ancestries').map(r=>({id:r.id,name:r.name,size:r.system.size,hp:r.system.hp,speed:r.system.speed,reach:r.system.reach,vision:r.system.vision,traits:r.system.traits?.value??[]})).sort(byId);
 const classes=rows('classes').map(r=>({id:r.id,name:r.name,hp:r.system.hp,attacks:r.system.attacks,defenses:r.system.defenses,perception:r.system.perception,savingThrows:r.system.savingThrows,spellcasting:r.system.spellcasting})).sort(byId);
-const output=JSON.stringify({revision,ancestries,classes},null,2)+'\n';
+const heritages=rows('heritages').map(r=>({
+ id:r.id,name:r.name,ancestry:r.system.ancestry?.slug??null,
+ traits:r.system.traits?.value??[],
+ countsAs:(r.system.rules??[]).filter(x=>x.key==='ActiveEffectLike'&&x.path==='system.details.ancestry.countsAs'&&x.mode==='add'&&typeof x.value==='string'&&!(x.predicate?.length)).map(x=>x.value),
+ senses:(r.system.rules??[]).filter(x=>x.key==='Sense'&&['darkvision','low-light-vision'].includes(x.selector)).map(x=>({selector:x.selector,predicate:x.predicate??[]}))
+})).sort(byId);
+const output=JSON.stringify({revision,ancestries,classes,heritages},null,2)+'\n';
 const path='src/data/compendium/character-source-facts.json';
 if(process.argv.includes('--check')){
  if(read(path)!==output)throw Error('Character source facts are stale; regenerate with node scripts/build-character-source-facts.mjs');
 }else writeFileSync(new URL(path,root),output);
-console.log('Character source facts: '+ancestries.length+' ancestries, '+classes.length+' classes.');
+console.log('Character source facts: '+ancestries.length+' ancestries, '+classes.length+' classes, '+heritages.length+' heritages.');
