@@ -1,3 +1,4 @@
+import { bestialWeaponAvailable } from './rules/integration/bestialRage';
 import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
@@ -313,7 +314,8 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  const next={...actor.heldWeaponHands,[w.id]:hands};
  return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:next,shieldHeld:actor.shieldHeld})};
 }
-export function weaponReady(actor:HandState,w:WeaponAttack){
+export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'>>,w:WeaponAttack){
+ if(!bestialWeaponAvailable(actor,w))return false;
  if(!actor.heldWeaponHands)return true;
  if(!weaponHeld(actor,w))return false;
  const held=actor.heldWeaponHands[w.id]??0;
