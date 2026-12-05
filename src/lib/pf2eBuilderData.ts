@@ -1,3 +1,4 @@
+import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import {
   AttributeKey,
   CharacterSheet,
@@ -260,6 +261,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
   if (lvl>=3&&cls.name==='Investigator') addFeat('Keen Recollection','Feature',3);
+  if (lvl>=3&&cls.name==='Thaumaturge') addFeat('Lightning Reflexes','Feature',3);
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
@@ -400,7 +402,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
-    const prof: ProficiencyRank = isTrained ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+    const prof: ProficiencyRank = isTrained ? (lvl >= 3 && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
     skills[sk.key] = {
       profRank: prof,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
@@ -548,6 +550,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    thaumaturgeImplementWeaponId:cls.name==='Thaumaturge'&&draft.subclassName==='Weapon Implement'&&w1&&eligibleImplementWeapon(w1)?w1.id:undefined,
     fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
     generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
     level: lvl,
@@ -566,7 +569,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     classDC,
     saves,
     skills,
-    lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 }],
+    lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 },...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],
     weapons,
     shield,
     spellcasters,
