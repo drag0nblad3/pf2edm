@@ -166,3 +166,17 @@ assert.equal(reconcileCombatTemporaryHp({...boundPool,conditions:[{...boundCondi
 const newerPool=grantCombatTemporaryHp(boundPool,7,'grant:newer');
 assert.equal(reconcileCombatTemporaryHp({...newerPool,conditions:[]}).tempHp,7);
 assert.equal(newerPool.temporaryHpExpiresWith,undefined);
+
+import {planPersistentDamageBatch,settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
+const multiPersistent=[p('fire','2'),p('bleed','3')];
+const ticking={...base,currentHp:0,tempHp:0,conditions:[{name:'Dying' as const,value:1},{name:'Unconscious' as const},...multiPersistent]};
+const batch=planPersistentDamageBatch(ticking.conditions,noRoll);
+assert.deepEqual(batch.map(t=>[t.type,t.rawDamage]),[['fire',2],['bleed',3]]);
+const recoveryRolls=[15,14];
+const ticked=applyCombatDamage([ticking],{targetId:base.id,rawDamage:5,damageType:'fire',extra:{packets:batch.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:batch.map(t=>t.condition)}},base.id,sides=>{assert.equal(sides,20);return recoveryRolls.shift()!;});
+assert.equal(ticked.state[0].conditions.find(c=>c.name==='Dying')?.value,2);
+assert.deepEqual(ticked.state[0].conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageType),['bleed']);
+assert.deepEqual(ticked.persistentRecovery?.map(r=>[r.type,r.recovery.success]),[['fire',true],['bleed',false]]);
+assert.equal(recoveryRolls.length,0);
+const replacement={...base,conditions:[{...multiPersistent[0],sourceId:'new',damageFormula:'4'}]};
+assert.equal(settlePersistentRecovery(replacement,[multiPersistent[0]],noRoll).actor.conditions.length,1);

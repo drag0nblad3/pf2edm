@@ -767,6 +767,8 @@ export interface PendingReaction {
   incomingDamage?: number;
   damagePackets?: DamagePacket[];
   persistentOnHit?: DamageComponent[];
+  /** Exact persistent damage applications awaiting post-damage recovery. */
+  persistentRecovery?: readonly ConditionInstance[];
   damageType?: string;
   attackTotal?: number;
   targetAC?: number;

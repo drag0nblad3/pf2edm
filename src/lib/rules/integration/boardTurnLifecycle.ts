@@ -18,7 +18,8 @@ import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
 import { lowerFrightened, applyRageFatigue } from '../../playerRules';
 import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
-import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
+import { planPersistentDamageBatch } from './persistentDamage';
+import type {CombatDamageInput} from './combatDamage';
 import { startHymnTurn } from './bardHymn';
 import { expireQuickAlchemy } from './alchemistActions';
 import { oracleCurseFireDamage } from '../../oracleClass';
@@ -41,7 +42,7 @@ interface BoardTurnContext {
   setRound: (update: (prev: number) => number) => void;
   setCombatants: CombatantUpdater;
   setTurnIndex: (index: number) => void;
-  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string) => number;
+  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string,extra?:Pick<NonNullable<CombatDamageInput['extra']>,'packets'|'persistentRecovery'>) => number;
   spawnVfx: SpawnVfx;
   spawnFloat: SpawnFloat;
   showResultBanner: ShowResultBanner;
@@ -53,7 +54,9 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie,unit)) {
+      const ticks=planPersistentDamageBatch(unit.conditions,rollDie);
+      if(!ticks.length)continue;
+      for (const tick of ticks) {
         const pdmg = tick.rawDamage;
         const pType = tick.type;
         const pCol = vfxColorForDamageType(pType);
@@ -73,32 +76,13 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
           },
           860
         );
-        applyDamageToCombatant(unit.id, pdmg, pType, false, 'Persistent Damage');
-        const flat = tick.recovery.natural;
-        const recovered = tick.recovery.success;
-        if (recovered) {
-          setCombatants((prev) =>
-            prev.map((c) =>
-              c.id === unit.id ? { ...c, conditions: removePersistentDamageType(c.conditions,pType) } : c
-            )
-          );
-          spawnFloat(unit.x, unit.y, 'RECOVERED!', 'heal');
-        }
-        showResultBanner({
-          actorName: unit.name,
-          actionName: `Persistent ${pType}`,
-          headline: recovered ? `${unit.name} Shook Off Persistent ${pType}!` : `Persistent ${pType} Burned ${unit.name}`,
-          highlightValue: `${pdmg} ${pType}`,
-          detail: `Rolled ${pdmg} raw ${pType} damage · Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
-          tone: 'hit',
-        });
-        pushLog({
-          actorName: unit.name,
-          side: unit.side,
-          action: 'Persistent Damage',
-          detail: `Rolled ${pdmg} raw ${pType} damage. Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
-        });
+        pushLog({actorName:unit.name,side:unit.side,action:'Persistent Damage',detail:`Rolled ${pdmg} raw ${pType} damage.`});
       }
+      // All persistent types are one damage event; IWR still resolves by type.
+      applyDamageToCombatant(unit.id,ticks.reduce((sum,t)=>sum+t.rawDamage,0),ticks[0].type,false,'Persistent Damage',{
+        packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),
+        persistentRecovery:ticks.map(t=>t.condition)
+      });
     }
 
     // Curse of Engulfing Flames: fire damage equal to cursebound at the end of the oracle's turn.
