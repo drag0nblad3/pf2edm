@@ -1,4 +1,4 @@
-import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon } from '../src/lib/playerRules';
+import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon, activeSkillStratagem, consumeSkillStratagem } from '../src/lib/playerRules';
 import { weaponTurnId, recordWeaponAttempt } from '../src/lib/rules/integration/weaponHistory';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
@@ -201,3 +201,13 @@ assert.equal(bruteDamage(actor),7);
 const burningWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashing'},{formula:'1d4+2',type:'fire',category:'persistent'}]};
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,false,false,false,undefined,die).persistentOnHit,[{formula:'1d4+2',type:'fire',category:'persistent'}]);
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,true,false,false,undefined,die).persistentOnHit,[{formula:'2d4+4',type:'fire',category:'persistent'}]);
+
+const skillPlanner={...actor,className:'Investigator',stratagemMode:'skill' as const,devisedRoll:4,devisedTargetId:target.id,perception:6};
+assert.equal(resolveSeekPerception(skillPlanner,target.id).total,7);
+assert.equal(resolveSeekPerception(skillPlanner,'other').total,6);
+assert.equal(consumeSkillStratagem(skillPlanner,'other'),skillPlanner);
+const spentPlan=consumeSkillStratagem(skillPlanner,target.id);
+assert.equal(activeSkillStratagem(spentPlan,target.id),false);
+assert.equal(spentPlan.devisedTargetId,target.id);
+assert.equal(validateStrike(spentPlan,target,finesse,[spentPlan,target],tiles,1,true).allowed,false);
+assert.equal(resolveSeekPerception(spentPlan,target.id).total,6);
