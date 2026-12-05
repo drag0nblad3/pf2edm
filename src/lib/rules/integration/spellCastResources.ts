@@ -1,4 +1,5 @@
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
+import {witchHex} from './witchPatrons';
 import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
@@ -7,7 +8,7 @@ import {resolveCastVariant} from './spellCastVariants';
 
 export interface CastSelection {actorId:string;optionKey:string;rank:number}
 type Actor=CasterLike&{id:string};
-type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'>&{spellstrikeSpent?:boolean};
+type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=
  | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
@@ -28,7 +29,7 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    if(!option.ranks.some(r=>r.rank===rank&&r.free>0))return {ok:false,reason:'unavailable'};
  }else if(rank!==(option.defaultRank??option.spell.rank))return {ok:false,reason:'invalid-rank'};
  const spell=slotted&&rank!==option.spell.rank?heightenSpell(option.spell,rank):option.spell;
- const resources:Resources={};
+ const resources:Resources=witchHex(spell)?{hexCastThisTurn:true}:{};
  if(option.bondedRecall){
    const caster=actor.spellcasters?.[option.casterIndex];
    const daily=caster&&spendArcaneBond(actor,caster,rank);

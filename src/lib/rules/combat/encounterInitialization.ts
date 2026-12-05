@@ -492,7 +492,7 @@ export function initializeEncounterWithExploration(
   });
 
   const first= combatants.find(c=>!c.defeated&&!c.masterCombatantId);
-  combatants=combatants.map(c=>({...c,firstRoundActive:true,firstTurnStarted:!!first&&(c.id===first.id||c.masterCombatantId===first.id)}));
+  combatants=combatants.map(c=>({...c,firstRoundActive:true,firstTurnStarted:!!first&&(c.id===first.id||c.masterCombatantId===first.id),witchPuppetWindow:c.id===first?.id&&!!c.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet')}));
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

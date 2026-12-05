@@ -1,3 +1,5 @@
+import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
+import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -188,6 +190,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const ancestrySkills=resolveAncestrySkillChoices(draft.ancestryName,draft.heritageName,training.locked,livePreview.feats,draft);
   const maxExtraTrainedSkills = builderFreeSkillBudget(draft,liveMods.int)+training.replacements;
   const lockedSkills=ancestrySkills.locked;
+  const patron=selectedClass.name==='Witch'?witchPatron(draft.subclassName):undefined;
+  const basicLesson=witchBasicLesson(draft.witchLesson,draft.witchLessonSpell);
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
 
@@ -637,6 +641,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       const nextTrad = resolveClassTradition(selectedClass, sub);
                       const pool = nextTrad ? SPELL_POOL_BY_TRADITION[nextTrad] : null;
                       const nextBloodline = sorcererBloodline(selectedClass.name, sub);
+                      const witchBook=selectedClass.name==='Witch'?recommendedWitchBook(sub,draft.level):undefined;
                       setDraft((prev) => ({
                         ...prev,
                         subclassName: sub,
@@ -651,6 +656,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         ...(selectedClass.name==='Wizard'&&prev.level<=3?recommendedWizardBook(prev.level,sub):{}),
                         bardSignatureChoices: selectedClass.name==='Bard'?{}:prev.bardSignatureChoices,
                         bardAdditionalMuse:undefined,
+                        ...(witchBook??{}),
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -1334,6 +1340,38 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     </span>
                   </div>
 
+                  {patron && <div className="space-y-2 rounded border border-white/15 p-2 text-xs">
+                    <p>Patron grants {patron.hex}, {patron.spell}, and {patron.familiarAbility}. Choose the familiar's known spells below; the first prepared cantrips are selected from that library.</p>
+                    <label className="block">Initial focus hex
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchInitialHex??'Patron’s Puppet'} onChange={e=>setDraft(prev=>({...prev,witchInitialHex:e.target.value as 'Phase Familiar'|'Patron’s Puppet'}))}>
+                        <option>Patron’s Puppet</option><option>Phase Familiar</option>
+                      </select>
+                    </label>
+                    {draft.selectedFeats.some(f=>f.toLowerCase().replace(/[’']/g,'')==='witchs armaments')&&<label className="block">Witch's Armaments
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchArmament??'Eldritch Nails'} onChange={e=>setDraft(prev=>({...prev,witchArmament:e.target.value as WitchArmament}))}>
+                        {WITCH_ARMAMENTS.map(a=><option key={a}>{a}</option>)}
+                      </select>
+                    </label>}
+                    {patron.name==='Wilding Steward'&&<label className="block">Patron's granted spell
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchWildingSpell??'Summon Animal'} onChange={e=>setDraft(prev=>({...prev,witchWildingSpell:e.target.value as 'Summon Animal'|'Summon Plant or Fungus'}))}>
+                        <option>Summon Animal</option><option>Summon Plant or Fungus</option>
+                      </select>
+                    </label>}
+                    {draft.selectedFeats.some(f=>f.toLowerCase()==='basic lesson')&&<div className="space-y-2">
+                      <label className="block">Basic Lesson
+                        <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchLesson??''} onChange={e=>setDraft(prev=>({...prev,witchLesson:e.target.value,witchLessonSpell:undefined}))}>
+                          <option value="">Choose a lesson</option>
+                          {WITCH_BASIC_LESSONS.map(l=><option key={l.name}>{l.name}</option>)}
+                        </select>
+                      </label>
+                      {basicLesson&&<p>Grants {basicLesson.hex} and {basicLesson.spell}.</p>}
+                      {basicLesson?.name==='Lesson of Elements'&&<label>Granted spell
+                        <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={basicLesson.spell} onChange={e=>setDraft(prev=>({...prev,witchLessonSpell:e.target.value}))}>
+                          {WITCH_BASIC_LESSONS[1].spells.map(s=><option key={s}>{s}</option>)}
+                        </select>
+                      </label>}
+                    </div>}
+                  </div>}
                   {selectedClass.name==='Wizard'&&<p className="text-[11px] text-[#9CA3AF]">Select spells known in your spellbook. Daily preparations choose which {5+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)})} ordinary cantrips are available to cast. Approved curriculum resources are separate.</p>}
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
@@ -1347,7 +1385,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     const wizard = selectedClass.name==='Wizard';
                     const lowWizard = wizard&&draft.level<=3;
                     const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
-                    const pickMax = gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                    const pickMax = patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
                       wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
                       lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
                       lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):
@@ -1437,18 +1475,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)}
-                    disabled={rangerAnimalCompanionGranted(draft)||Boolean(order&&draft.level<=3)}
+                    checked={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)}
+                    disabled={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||Boolean(order&&draft.level<=3)}
                     onChange={(e) => setDraft({ ...draft, attachCompanion: e.target.checked })}
                   />
                   <span>Include Animal Companion, Summoner Eidolon, or Familiar</span>
                 </label>
 
-                {(rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)) && (
+                {(selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     <select
-                      value={rangerAnimalCompanionGranted(draft)?'animal_companion':companionKind}
-                      disabled={rangerAnimalCompanionGranted(draft)||Boolean(druidCompanionKind)}
+                      value={selectedClass.name==='Witch'?'familiar':rangerAnimalCompanionGranted(draft)?'animal_companion':companionKind}
+                      disabled={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||Boolean(druidCompanionKind)}
                       onChange={(e) => {
                         const k = e.target.value as CompanionKind;
                         setDraft((prev) => ({

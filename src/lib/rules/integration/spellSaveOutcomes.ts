@@ -9,8 +9,8 @@ const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure',
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Immobilized','Frostbite Weakness','Chilling Spray']);
-const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Chilling Spray']);
+const supportedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Immobilized','Frostbite Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 function validCondition(value:unknown):value is SpellSaveOutcomeCondition{
@@ -43,11 +43,11 @@ export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'
  if(issue)return issue;
  if(casterLevel!==undefined){const rank=effectiveSpellRank(spell,casterLevel);if(!positive(rank)||rank>10)return 'Invalid effective cast rank';}
 }
-interface Context {casterId:string;casterLevel:number;targetId:string}
+interface Context {casterId:string;casterLevel:number;targetId:string;spellDC?:number}
 export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean}
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
  const {valuePerRank,expiresOn,...condition}=def;
- return {...condition,...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
+ return {...condition,...((condition.name==='Clinging Ice'||condition.name==='Evil Eye')?{sourceId:context.casterId,hexSustainRemaining:10,hexSustainedThisTurn:true}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
 function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcome['damageMultiplier']):DamagePacket[]{
@@ -98,7 +98,13 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  const invalid=validateSpellSaveOutcomes(spell,context.casterLevel);
  if(invalid)throw Error(invalid);
  const rank=effectiveSpellRank(spell,context.casterLevel);
- if(spell.saveOutcomes)return resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank});
+ if(spell.saveOutcomes){
+   const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank});
+   if(spell.isFocus&&spell.name.toLowerCase()==='evil eye'&&Number.isSafeInteger(context.spellDC)&&context.spellDC!>0){
+     outcome.conditions=outcome.conditions.map(c=>c.name==='Sickened'?{...c,spellDC:context.spellDC}:c);
+   }
+   return outcome;
+ }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
    conditions:legacyConditions(spell,degree,rank,context),
    persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
@@ -107,5 +113,5 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  * once to the target. Source-grouped condition lifetimes remain future work. */
 export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[]):Combatant{
  if(!conditions.length)return target;
- return {...target,conditions:conditions.reduce((active,condition)=>explicitConditionImmunity(target,condition)?active:addOrUpdateCondition(active,condition,target.hasBravery),target.conditions)};
+ return {...target,conditions:conditions.reduce((active,condition)=>explicitConditionImmunity(target,condition)||(condition.name==='Evil Eye'&&explicitConditionImmunity(target,{name:'Sickened',value:1}))?active:addOrUpdateCondition(active,condition,target.hasBravery),target.conditions)};
 }

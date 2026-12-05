@@ -13,6 +13,10 @@ on:
       - 'src/lib/rules/spellcasting/wizardSpellbook.ts'
       - 'src/lib/campaigns/characterAdvancement.ts'
       - 'src/lib/compendium/spellRules.ts'
+      - 'tests/integration-early-witch.test.ts'
+      - 'src/lib/rules/integration/witchPatrons.ts'
+      - 'src/lib/rules/integration/spellCastResources.ts'
+      - 'src/lib/rules/spellcasting/castOptions.ts'
       - 'tests/integration-class-statistics.test.ts'
       - 'tests/champion-level3.test.ts'
       - 'src/lib/rules/progression/champion.ts'
@@ -31,6 +35,10 @@ on:
       - 'src/lib/rules/spellcasting/wizardSpellbook.ts'
       - 'src/lib/campaigns/characterAdvancement.ts'
       - 'src/lib/compendium/spellRules.ts'
+      - 'tests/integration-early-witch.test.ts'
+      - 'src/lib/rules/integration/witchPatrons.ts'
+      - 'src/lib/rules/integration/spellCastResources.ts'
+      - 'src/lib/rules/spellcasting/castOptions.ts'
       - 'tests/integration-class-statistics.test.ts'
       - 'tests/champion-level3.test.ts'
       - 'src/lib/rules/progression/champion.ts'
@@ -49,6 +57,7 @@ jobs:
       - run: bun tests/champion-level3.test.ts
       - run: bun tests/integration-early-wizard.test.ts
       - run: bun tests/class-feats.test.ts
+      - run: bun tests/integration-early-witch.test.ts
       - name: Independent source-backed low-level rank census
         run: |
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
