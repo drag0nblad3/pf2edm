@@ -1,4 +1,5 @@
 import type { ClassOption } from './types';
+import { SORCERER_BLOODLINES } from '../../lib/rules/spellcasting/sorcererAcquisition';
 
 export const BUILDER_CLASSES: ClassOption[] = [
   {
@@ -211,13 +212,13 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Sorcerer',
     hpPerLevel: 6,
     keyAbilities: ['cha'],
-    subclasses: ['Draconic (Arcane)', 'Angelic (Divine)', 'Elemental (Primal)', 'Aberrant (Occult)'],
+    subclasses: SORCERER_BLOODLINES.map(b => b.label),
     perceptionRank: 2,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
     armorProfLvl1: 2,
     baseTrainedSkills: 2,
-    autoSkills: ['intimidation'],
+    autoSkills: [], // Training is granted by the selected bloodline.
     tradition: 'arcane',
     castingType: 'spontaneous',
     autoFeats: [],

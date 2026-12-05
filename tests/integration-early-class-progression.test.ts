@@ -380,3 +380,31 @@ for(const cls of ['Wizard','Sorcerer']){
  assert.equal(cantripExpansionBonus({...sheet,level:1}),0);
 }
 console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous cast option regressions passed.');
+
+// Bloodline grants occupy a real repertoire entry, not an additional slot.
+import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftChoiceLimit } from '../src/lib/rules/spellcasting/sorcererAcquisition';
+assert.equal(sorcererBloodline('Wizard','Imperial Bloodline'),undefined);
+assert.equal(sorcererBloodline('Sorcerer','Elemental (Primal)'),undefined);
+assert.equal(sorcererBloodline('Sorcerer','Imperial Bloodline')?.gifts[1],'Force Barrage');
+for(const b of SORCERER_BLOODLINES) for(const level of [1,2,3]){
+ const draft=createRecommendedDraft('Sorcerer',level);
+ const pool=SPELL_POOL_BY_TRADITION[b.tradition];
+ const sheet=buildCharacterSheetFromDraft({...draft,subclassName:b.label,selectedFeats:[],trainedSkills:[],
+  selectedCantrips:[b.gifts[0],...pool.cantrips],selectedRank1Spells:[b.gifts[1],...pool.rank1],selectedRank2Spells:[b.gifts[2],...pool.rank2]});
+ const sc=sheet.spellcasters[0];
+ assert.equal(sc.tradition,b.tradition);
+ assert.deepEqual(sc.slotsMax,level===1?{1:3}:level===2?{1:4}:{1:4,2:3});
+ for(const skill of b.skills) assert.equal(sheet.skills[skill].profRank,2);
+ for(const rank of [0,1,2]){
+  const entries=sc.spells.filter(sp=>sp.rank===rank);
+  if(rank>Math.ceil(level/2)){assert.equal(entries.length,0);continue;}
+  assert.equal(entries.length,sorcererGiftChoiceLimit(level,rank)+1);
+  assert.equal(entries.filter(sp=>sp.name.toLowerCase()===b.gifts[rank].toLowerCase()).length,1);
+ }
+ assert.equal(sheet.focusPointsMax,1);
+ assert.equal(sheet.focusPointsCurrent,1);
+ assert.equal(sheet.focusSpells.length,1);
+ assert.equal(sheet.focusSpells[0].name.toLowerCase(),b.focus.toLowerCase());
+ assert.equal(buildCastOptions(sheet).filter(o=>o.kind==='focus').length,1);
+}
+console.log('Sorcerer bloodline acquisition: explicit variants, grants, capacity and focus resources passed.');

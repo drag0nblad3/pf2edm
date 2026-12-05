@@ -26,6 +26,7 @@ import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
+import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -95,6 +96,8 @@ export function resolveClassTradition(
   cls: ClassOption,
   subclassName: string
 ): 'arcane' | 'divine' | 'occult' | 'primal' | undefined {
+  const bloodline = sorcererBloodline(cls.name, subclassName);
+  if (bloodline) return bloodline.tradition;
   const sub = subclassName.toLowerCase();
   if (sub.includes('divine')) return 'divine';
   if (sub.includes('primal')) return 'primal';
@@ -173,6 +176,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
 
   const trad = resolveClassTradition(cls, cls.subclasses[0]);
   const spellPool = trad ? SPELL_POOL_BY_TRADITION[trad] : null;
+  const bloodline = sorcererBloodline(cls.name, cls.subclasses[0]);
   const isSummoner = cls.name === 'Summoner';
   const isWitch = cls.name === 'Witch';
 
@@ -203,9 +207,9 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
-    selectedCantrips: spellPool ? spellPool.cantrips.slice(0, 5) : [],
-    selectedRank1Spells: spellPool ? spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
-    selectedRank2Spells: spellPool && level >= 3 ? spellPool.rank2.slice(0, 2) : [],
+    selectedCantrips: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.slice(0, 5) : [],
+    selectedRank1Spells: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
+    selectedRank2Spells: spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.slice(0, 2) : [],
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
@@ -231,6 +235,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
+  const bloodline = sorcererBloodline(cls.name, draft.subclassName);
 
   const vision: VisionType = heritage.visionOverride ?? anc.vision;
 
@@ -251,7 +256,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
-  if (cls.name==='Sorcerer') addFeat('Sorcerous Potency','Feature',1);
+  if (cls.name==='Sorcerer') {
+    addFeat('Sorcerous Potency','Feature',1);
+    if (bloodline) {
+      addFeat('Bloodline','Feature',1);
+      addFeat('Bloodline Spells','Feature',1);
+    }
+    if (lvl >= 3) addFeat('Signature Spells','Feature',3);
+  }
   if (cls.name==='Monk') addFeat('Powerful Fist','Feature',1);
   if (lvl>=3&&cls.name==='Monk') {
     addFeat('Incredible Movement','Feature',3);
@@ -396,7 +408,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const trainedSet = new Set<SkillKey>([...cls.autoSkills, ...(bloodline?.skills ?? []), bg.trainedSkill, ...draft.trainedSkills]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
@@ -441,11 +453,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
 
     const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
-    const cantripNames=[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
+    const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
+      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
+    const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells) : draft.selectedRank1Spells;
+    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : draft.selectedRank2Spells;
     const spells: SpellEntry[] = [
       ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
-      ...draft.selectedRank1Spells.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
-      ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
+      ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
+      ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
       ...(maxRank >= 4 ? (draft.selectedRank4Spells ?? []).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
       ...(maxRank >= 5 ? (draft.selectedRank5Spells ?? []).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
@@ -464,6 +479,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames}:{}),
     });
   }
+
+  if (bloodline) focusSpells.push(resolveSpellEntry(bloodline.focus, Math.ceil(lvl / 2), bloodline.tradition, lvl, true));
 
   if (cls.defaultFocusSpells?.length) {
     for (const fs of cls.defaultFocusSpells) {
