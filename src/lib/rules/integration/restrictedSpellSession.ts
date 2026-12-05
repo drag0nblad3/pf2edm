@@ -1,5 +1,6 @@
 import type {CharacterSheet,Combatant,SpellcasterProfile} from '../../../types/pf2e';
-import {refreshSlots} from '../../spellcasting';
+import {refreshSlots,cantripLimit} from '../../spellcasting';
+import {approvedClericPreparation} from './clericDomains';
 import {equalJson} from '../core/predicates';
 import {validateRestrictedSpellCampaign,type RestrictedSpellCampaignState} from './restrictedSpellJournal';
 import {hasRestrictedSpellCandidate,restrictedSpellCheckpointIssue,sameRestrictedSpellBaseline,validateRestrictedSpellProfile,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
@@ -34,15 +35,18 @@ export function restrictedSpellSessionAuthority(campaign:RestrictedSpellCampaign
     if(!initial&&!hasRestrictedSpellCandidate(current))continue;
     if(!initial||!current||!validateRestrictedSpellProfile(current,live.level,live.id)||
      !sameRestrictedSpellBaseline(current,initial))return fail('stale-or-unapproved-session-caster');
-    // Ordinary daily preparation may change, but cannot insert an unknown
-    // spell or an extra pool. Font/curriculum choices are validated above.
+    // Full-list clerics and spellbook casters have different ordinary access.
+    // Keep the immutable roster baseline and restricted slots unchanged.
+    const allowed=(name:string,rank:number)=>initial.fontAcquisition?
+      approvedClericPreparation(initial,name,rank):
+      initial.spells.some(sp=>sp.name===name&&!sp.isFocus&&!sp.isInnate&&(rank===0?sp.rank===0:sp.rank>0&&sp.rank<=rank));
     for(const [rank,list] of Object.entries(current.preparedSlots??{})){
      if(list.some(s=>typeof s.expended!=='boolean'||(!s.font&&!s.curriculum&&s.spellName!==null&&
-      !initial.spells.some(sp=>sp.name===s.spellName&&sp.rank>0&&sp.rank<=Number(rank)&&!sp.isFocus&&!sp.isInnate))))return fail('invalid-session-preparation');
+      !allowed(s.spellName,Number(rank)))))return fail('invalid-session-preparation');
     }
     if(current.preparedCantrips!==undefined&&(!Array.isArray(current.preparedCantrips)||
-     current.preparedCantrips.length>5||new Set(current.preparedCantrips).size!==current.preparedCantrips.length||
-     current.preparedCantrips.some(n=>!initial.spells.some(sp=>sp.name===n&&sp.rank===0&&!sp.isFocus&&!sp.isInnate))))return fail('invalid-session-cantrips');
+     current.preparedCantrips.length>(initial.fontAcquisition?cantripLimit(roster):5)||new Set(current.preparedCantrips).size!==current.preparedCantrips.length||
+     current.preparedCantrips.some(n=>!allowed(n,0))))return fail('invalid-session-cantrips');
     bound.set(i,copy(current));
    }
    if(bound.size)result.set(id,bound);
