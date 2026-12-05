@@ -8,10 +8,11 @@ import {canOfferReaction} from '../../playerRules';
 import {rollSpellDisruption} from './spellDisruption';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {creatureDistanceFt} from '../combat/gridGeometry';
+import {startTurnSustainClock} from '../effects/durations';
 
 export type SustainedHexName='Clinging Ice'|'Stoke the Heart'|'Evil Eye';
 export function sustainedHexCondition(name:SustainedHexName,value:number,casterId:string):ConditionInstance{
- return {name,value,refreshValue:'replace',sourceId:casterId,expiresOnId:casterId,expiresAt:'end',durationRounds:2,hexSustainRemaining:10,hexSustainedThisTurn:true};
+ return {name,value,refreshValue:'replace',sourceId:casterId,expiresOnId:casterId,expiresAt:'end',durationRounds:2,sustainClock:startTurnSustainClock(casterId,10),sustainPatronTrigger:true};
 }
 export function lifeBoostCondition(rank:number,casterId:string):ConditionInstance{
  return {name:'Life Boost',value:2*rank,refreshValue:'replace',sourceId:casterId,durationRounds:4,expiresAt:'start'};
