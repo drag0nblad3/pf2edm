@@ -1,0 +1,239 @@
+/**
+ * Low-level (1st–5th) class features for Monk, Magus, Summoner and Kineticist.
+ *
+ * Source: pinned Foundry PF2e archive (data/pf2e-source), Player Core 2 (Monk),
+ * Pathfinder Impossible Magic (Magus, Summoner) and Rage of Elements
+ * (Kineticist). Each table cites the archive record it was read from; the
+ * test suite cross-checks names, dice and traits against the archive.
+ *
+ * Builder data (choices, grants, focus spells) and the pure combat helpers
+ * for the stances these classes enter live together so the rules for one
+ * feature are read in one place. The board only dispatches to these helpers.
+ */
+import type { Combatant, ConditionName, WeaponAttack } from '../types/pf2e';
+
+// ---------------------------------------------------------------- Monk
+
+/** Player Core 2 1st-level monk feats offered as the monk's level-1 class feat
+ * choice in the builder (the class grants exactly one monk feat at 1st level). */
+export const MONK_FIRST_LEVEL_FEATS = [
+  'Mountain Stance', 'Tiger Stance', 'Crane Stance', 'Dragon Stance', 'Wolf Stance',
+  'Stumbling Stance', 'Monastic Archer Stance', 'Monastic Weaponry', 'Qi Spells',
+] as const;
+
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance';
+export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
+
+export interface MonkStanceDefinition {
+  /** feats:<id> in the pinned archive. */
+  sourceId: string;
+  attack: { name: string; die: 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing'; traits: string[] };
+  /** "The only Strikes you can make are ..." */
+  exclusiveAttack?: boolean;
+  /** Mountain Stance: +4 item bonus to AC with a Dex cap of +0. */
+  acItemBonus?: number;
+  dexCap?: number;
+  /** Crane Stance: +1 circumstance bonus to AC. */
+  acCircumstance?: number;
+  speedPenaltyFt?: number;
+  /** Tiger Stance: 1d4 persistent bleed on a damaging critical hit. */
+  critPersistentBleed?: string;
+}
+
+export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
+  'Mountain Stance': {
+    sourceId: 'feats:ZL5UU9quCTvcWzfY',
+    attack: { name: 'Falling Stone', die: 8, damageType: 'bludgeoning', traits: ['Forceful', 'Nonlethal', 'Unarmed'] },
+    exclusiveAttack: true, acItemBonus: 4, dexCap: 0, speedPenaltyFt: 5,
+  },
+  'Tiger Stance': {
+    sourceId: 'feats:VCjAlOvjNvFJOsG5',
+    attack: { name: 'Tiger Claw', die: 8, damageType: 'slashing', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'] },
+    critPersistentBleed: '1d4',
+  },
+  'Crane Stance': {
+    sourceId: 'feats:bf7NCeKqDClaqhTR',
+    attack: { name: 'Crane Wing', die: 6, damageType: 'bludgeoning', traits: ['Agile', 'Finesse', 'Nonlethal', 'Unarmed'] },
+    exclusiveAttack: true, acCircumstance: 1,
+  },
+  'Dragon Stance': {
+    sourceId: 'feats:8sy3sHwOHS4ImwvJ',
+    attack: { name: 'Dragon Tail', die: 10, damageType: 'bludgeoning', traits: ['Backswing', 'Nonlethal', 'Unarmed'] },
+  },
+  'Wolf Stance': {
+    sourceId: 'feats:AN9jY1JVcU20Qdw6',
+    attack: { name: 'Wolf Jaw', die: 8, damageType: 'piercing', traits: ['Agile', 'Backstabber', 'Finesse', 'Nonlethal', 'Unarmed'] },
+  },
+};
+
+export const CLASS_STANCES: readonly ClassStanceName[] = [...Object.keys(MONK_STANCES) as MonkStanceName[], 'Arcane Cascade'];
+
+export function isMonkStance(name: string): name is MonkStanceName {
+  return Object.prototype.hasOwnProperty.call(MONK_STANCES, name);
+}
+export function isClassStance(name: string): name is ClassStanceName {
+  return (CLASS_STANCES as readonly string[]).includes(name);
+}
+
+/** Build a stance's unarmed attack from the character's ordinary unarmed
+ * attack (same proficiency, attribute, potency and striking). Powerful Fist
+ * removes the lethal-attack penalty, so monks strike lethally by default. */
+export function monkStanceAttack(stance: MonkStanceName, unarmed: WeaponAttack, mods: { str: number; dex: number }): WeaponAttack {
+  const def = MONK_STANCES[stance];
+  const finesse = def.attack.traits.includes('Finesse');
+  const unarmedFinesse = unarmed.traits.some(t => t.toLowerCase() === 'finesse');
+  const usedAttr = unarmedFinesse ? Math.max(mods.str, mods.dex) : mods.str;
+  const stanceAttr = finesse ? Math.max(mods.str, mods.dex) : mods.str;
+  return {
+    ...unarmed,
+    id: `stance-${stance.toLowerCase().replace(/[^a-z]+/g, '-')}`,
+    name: unarmed.name.replace(/Unarmed Strike|Fist/i, def.attack.name),
+    attackBonus: unarmed.attackBonus - usedAttr + stanceAttr,
+    attackAttribute: finesse && mods.dex > mods.str ? 'dex' : 'str',
+    damageDie: def.attack.die,
+    damageType: def.attack.damageType,
+    group: 'brawling',
+    traits: def.attack.traits.filter(t => t !== 'Nonlethal'),
+    requiresStance: stance,
+    ...(def.critPersistentBleed ? { critPersistentDamage: { formula: def.critPersistentBleed, type: 'bleed' } } : {}),
+  };
+}
+
+// ---------------------------------------------------------------- Magus
+
+export interface HybridStudy {
+  sourceId: string;
+  conflux: string;
+  grants?: string[];
+}
+/** Impossible Magic hybrid studies (class-features ChoiceSet magus-hybrid-study). */
+export const MAGUS_HYBRID_STUDIES: Record<string, HybridStudy> = {
+  'Inexorable Iron': { sourceId: 'class-features:ZslXrvYRxHBXc1Ds', conflux: 'Thunderous Strike' },
+  'Laughing Shadow': { sourceId: 'class-features:3gVDqDPSz4fB5T9G', conflux: 'Dimensional Assault' },
+  'Sparkling Targe': { sourceId: 'class-features:maGzhKLmgubAdUlN', conflux: 'Shielding Strike', grants: ['Shield Block'] },
+  'Starlit Span': { sourceId: 'class-features:Pew7duAozEeAemif', conflux: 'Shooting Star' },
+  'Twisting Tree': { sourceId: 'class-features:6YJ8KFl7THkVy6Gm', conflux: 'Spinning Staff' },
+  'Twofold Tine': { sourceId: 'class-features:h6WJ9Se8ahvOG3XB', conflux: 'Force Fling' },
+  'Volatile Spark': { sourceId: 'class-features:aRDNtB0mh6MMRSKf', conflux: 'Booming Blast' },
+};
+export const MAGUS_CONFLUX_SPELLS = new Set(Object.values(MAGUS_HYBRID_STUDIES).map(s => s.conflux.toLowerCase()));
+
+/** Arcane Cascade (actions:HbejhIywqIufrmVM): 1 extra force damage and resistance 1
+ * to spells; 2 with weapon specialization (7th), 3 with greater (15th). */
+export function arcaneCascadeAmount(level: number): number {
+  return level >= 15 ? 3 : level >= 7 ? 2 : 1;
+}
+/** Laughing Shadow raises the extra damage against off-guard targets with a free hand. */
+export function laughingShadowAmount(level: number): number {
+  return level >= 15 ? 7 : level >= 7 ? 5 : 3;
+}
+
+// ---------------------------------------------------------------- Summoner
+
+/** Link Spells (class-features:wguqw300DB5XdD8W): Evolution Surge (focus) and
+ * the Boost Eidolon link cantrip, which costs no Focus Points. */
+export const SUMMONER_LINK_FOCUS_SPELL = 'Evolution Surge';
+export const SUMMONER_LINK_CANTRIP = 'Boost Eidolon';
+
+// ---------------------------------------------------------------- Kineticist
+
+export const KINETIC_ELEMENTS = ['Air', 'Earth', 'Fire', 'Metal', 'Water', 'Wood'] as const;
+/** Kinetic Gate (class-features:IDBB44egwiQ4qZNh): a single gate or a dual gate. */
+export const KINETIC_GATES: readonly string[] = [
+  ...KINETIC_ELEMENTS.map(e => `${e} Gate`),
+  ...KINETIC_ELEMENTS.flatMap((a, i) => KINETIC_ELEMENTS.slice(i + 1).map(b => `Dual Gate (${a}, ${b})`)),
+];
+export function kineticGateElements(subclass: string): string[] {
+  return KINETIC_ELEMENTS.filter(e => new RegExp(`\\b${e}\\b`, 'i').test(subclass));
+}
+
+// ---------------------------------------------------------------- Combat helpers
+
+type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'shieldHeld' | 'freeHands'>>;
+
+export function activeClassStance(actor: Pick<Combatant, 'conditions'>): ClassStanceName | undefined {
+  return actor.conditions.find(c => isClassStance(c.name))?.name as ClassStanceName | undefined;
+}
+
+/** A character may enter a stance only if it has the stance and is not already
+ * in it; unarmored requirement is checked against the encounter armor flag. */
+export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, stance: ClassStanceName): string | undefined {
+  if (activeClassStance(actor) === stance) return `Already in ${stance}.`;
+  if (isMonkStance(stance) && actor.armored) return `${stance} requires you to be unarmored.`;
+  return undefined;
+}
+
+/** Stances are mutually exclusive: entering one ends any other. */
+export function withStance(conditions: Combatant['conditions'], stance: ClassStanceName): Combatant['conditions'] {
+  return [...conditions.filter(c => !isClassStance(c.name)), { name: stance as ConditionName }];
+}
+
+/** Strikes allowed while in a stance; returns a reason when the Strike is barred. */
+export function stanceStrikeProblem(actor: Pick<Combatant, 'conditions'> & Partial<Pick<Combatant, 'weapons'>>, weapon: WeaponAttack): string | undefined {
+  const stance = activeClassStance(actor);
+  if (weapon.requiresStance && weapon.requiresStance !== stance) return `${weapon.name} requires ${weapon.requiresStance}.`;
+  // Imported characters without a recorded stance attack keep their own attacks.
+  const hasStanceAttack = !!actor.weapons?.some(w => w.requiresStance === stance);
+  if (stance && hasStanceAttack && isMonkStance(stance) && MONK_STANCES[stance].exclusiveAttack && weapon.requiresStance !== stance)
+    return `In ${stance} the only Strikes you can make are ${MONK_STANCES[stance].attack.name.toLowerCase()} attacks.`;
+  return undefined;
+}
+
+/** AC adjustment from a stance, relative to the combatant's recorded AC.
+ * Mountain Stance replaces the Dex contribution with a +4 item bonus (it stacks
+ * with explorer's clothing potency, which the recorded AC already includes). */
+export function stanceAcModifiers(actor: Pick<Combatant, 'conditions'> & Partial<Pick<Combatant, 'playerAttributes'>>): { item: number; circumstance: number } {
+  const stance = activeClassStance(actor);
+  if (!stance || !isMonkStance(stance)) return { item: 0, circumstance: 0 };
+  const def = MONK_STANCES[stance];
+  const dex = actor.playerAttributes?.dex ?? 0;
+  const dexLoss = def.dexCap !== undefined ? Math.max(0, dex - def.dexCap) : 0;
+  return { item: (def.acItemBonus ?? 0) - dexLoss, circumstance: def.acCircumstance ?? 0 };
+}
+
+/** Speed change from the active stance (Mountain −5 ft; Laughing Shadow +5/+10 status). */
+export function stanceSpeedModifierFt(actor: StanceActor & { armored?: boolean }): number {
+  const stance = activeClassStance(actor);
+  if (!stance) return 0;
+  if (isMonkStance(stance)) return -(MONK_STANCES[stance].speedPenaltyFt ?? 0);
+  if (stance === 'Arcane Cascade' && /laughing shadow/i.test(actor.playerSubclass ?? '')) return actor.armored ? 5 : 10;
+  return 0;
+}
+
+/** Arcane Cascade extra damage for one melee Strike, or undefined if not in stance. */
+export function arcaneCascadeStrikeDamage(actor: StanceActor, weapon: WeaponAttack, targetOffGuard: boolean): { amount: number; type: string } | undefined {
+  if (actor.side !== 'pc' || activeClassStance(actor) !== 'Arcane Cascade' || weapon.isRanged) return undefined;
+  let amount = arcaneCascadeAmount(actor.level);
+  if (/laughing shadow/i.test(actor.playerSubclass ?? '') && targetOffGuard && hasCompletelyFreeHand(actor, weapon)) amount = laughingShadowAmount(actor.level);
+  const typed = actor.conditions.find(c => c.name === 'Arcane Cascade')?.damageType;
+  return { amount, type: typed ?? 'force' };
+}
+function hasCompletelyFreeHand(actor: StanceActor, weapon: WeaponAttack): boolean {
+  if (!actor.heldWeaponHands) return false;
+  const used = Object.values(actor.heldWeaponHands).reduce((sum, h) => sum + h, 0) + (actor.shieldHeld ? 1 : 0);
+  return used <= 1 && (actor.heldWeaponHands[weapon.id] ?? 0) <= 1;
+}
+
+/** Arcane Cascade resistance to damage from spells. */
+export function arcaneCascadeSpellResistance(actor: Pick<Combatant, 'conditions' | 'level'>): number {
+  return activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0;
+}
+
+/** Inexorable Iron: temp HP equal to half level (min 1) on entering Arcane Cascade and
+ * at the start of each turn in it, while wielding a melee weapon in two hands. */
+export function inexorableIronTempHp(actor: StanceActor & Pick<Combatant, 'weapons'>): number {
+  if (activeClassStance(actor) !== 'Arcane Cascade' || !/inexorable iron/i.test(actor.playerSubclass ?? '')) return 0;
+  const twoHanded = actor.weapons.some(w => !w.isRanged && (actor.heldWeaponHands?.[w.id] ?? 0) >= 2);
+  return twoHanded ? Math.max(1, Math.floor(actor.level / 2)) : 0;
+}
+
+/** Apply a resistance to damage from spells to each damage type in a packet list. */
+export function withSpellResistance<P extends { amount: number; type: string }>(packets: P[], resistance: number): P[] {
+  if (resistance <= 0) return packets;
+  const seen = new Set<string>();
+  return packets.map(p => {
+    if (seen.has(p.type)) return p;
+    seen.add(p.type);
+    return { ...p, amount: Math.max(0, p.amount - resistance) };
+  });
+}

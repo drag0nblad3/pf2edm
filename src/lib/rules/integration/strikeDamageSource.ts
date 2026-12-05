@@ -30,7 +30,9 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const ghostTouch=runes.includes('ghost-touch')?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
- const magical=ghostTouch===true||runic||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
+ // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
+ const cascade=attacker.side==='pc'&&attacker.conditions.some(c=>c.name==='Arcane Cascade');
+ const magical=ghostTouch===true||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;

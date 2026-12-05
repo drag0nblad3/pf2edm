@@ -1,3 +1,4 @@
+import { stanceAcModifiers } from '../../earlyClassFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
@@ -262,6 +263,9 @@ export function getEffectiveAC(
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
     {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target,allCombatants)},
+    // Mountain Stance (+4 item, Dex cap +0) and Crane Stance (+1 circumstance).
+    {source:'Stance (item AC, Dex cap)',type:'untyped',value:target.side==='pc'?stanceAcModifiers(target).item:0},
+    {source:'Stance',type:'circumstance',value:target.side==='pc'?stanceAcModifiers(target).circumstance:0},
   ];
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))

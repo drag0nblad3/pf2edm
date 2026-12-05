@@ -211,6 +211,7 @@ import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
+import {MAGUS_CONFLUX_SPELLS,activeClassStance,stanceStrikeProblem,arcaneCascadeSpellResistance,withSpellResistance} from '../lib/earlyClassFeatures';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
 import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
@@ -1831,6 +1832,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Commit the current resource plan. Legacy direct spell entry points
     // retain their compatibility behavior until all callers use option IDs.
+    // Casting a conflux spell (at least 1 action) recharges Spellstrike.
+    if(spell.isFocus&&MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase())&&activeCombatant.spellstrikeSpent)
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:false}:c));
     if(castPlan?.ok){
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...castPlan.resources}:c));
     }else if(spell.isFocus&&!spell.isCantrip){
@@ -3717,6 +3721,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:caster.id,casterLevel:caster.level,targetId:pc.id});
                   packets=saveOutcome.packets;
                 }
+                // Arcane Cascade: resistance to damage from spells, applied to each damage type.
+                packets=withSpellResistance(packets,arcaneCascadeSpellResistance(pc));
                 const damage=packets.reduce((sum,p)=>sum+p.amount,0);
                 const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
                 const isSpellCrit = spell.isSpellAttack ? deg === 'criticalSuccess' : deg === 'criticalFailure';
@@ -5354,7 +5360,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               </p>
                             )}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
-                            {activeCombatant.weapons.map((w) => {
+                            {activeCombatant.weapons.filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round)});
                               const needsReload = w.reload > 0 && w.loaded === false;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
@@ -5368,7 +5374,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   <button
                                     type="button"
                                     {...wLp}
-                                    disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||!ready}
+                                    disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||!ready||!!stanceStrikeProblem(activeCombatant,w)}
                                     onClick={() => selectedTarget && executeStrike(activeCombatant, selectedTarget, w)}
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >

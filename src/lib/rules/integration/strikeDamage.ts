@@ -1,3 +1,4 @@
+import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -124,6 +125,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const extraPackets: DamagePacket[] = [];
     const persistentOnHit: DamageComponent[] = [];
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
+    const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
+    if(cascade)extraPackets.push({amount:cascade.amount*(isCrit?2:1),type:cascade.type});
+    if(isCrit&&weapon.critPersistentDamage)persistentOnHit.push({...weapon.critPersistentDamage,category:'persistent'});
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
     const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll);
     baseDmg+=riders.precision;
@@ -131,6 +135,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    if(cascade)runeNotes.push(`+${cascade.amount*(isCrit?2:1)} ${cascade.type} (Arcane Cascade)`);
+    if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;

@@ -62,6 +62,7 @@ export interface ImportedFeat {
     | 'nimble_dodge'
     | 'champions_reaction'
     | 'reach_spell'
+    | 'class_stance'
     | 'custom_active';
   customRule?: {
     actions: 1 | 2 | 3 | 'reaction' | 'free';

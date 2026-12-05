@@ -1,0 +1,163 @@
+/** Monk, Magus, Summoner and Kineticist levels 1–5: builder grants, stances and
+ * Arcane Cascade combat hooks, cross-checked against the pinned Foundry archive. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import type { Combatant, WeaponAttack } from '../src/types/pf2e';
+import { buildCharacterSheetFromDraft, createRecommendedDraft, BUILDER_CLASSES } from '../src/lib/pf2eBuilderData';
+import { classFeatSlots, subclassFeatGrants } from '../src/lib/classFeatSlots';
+import { knownKineticElements } from '../src/lib/playerRules';
+import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
+import {
+  MONK_STANCES, MAGUS_HYBRID_STUDIES, KINETIC_GATES, MONK_FIRST_LEVEL_FEATS, withStance, stanceStrikeProblem, stanceAcModifiers,
+  stanceSpeedModifierFt, arcaneCascadeStrikeDamage, arcaneCascadeSpellResistance, inexorableIronTempHp, withSpellResistance,
+  arcaneCascadeAmount, kineticGateElements,
+} from '../src/lib/earlyClassFeatures';
+import { validateStrike } from '../src/lib/rules/integration/strikeCheck';
+import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
+import { getEffectiveAC } from '../src/lib/combatEngine';
+
+// ---- Archive cross-checks (data/pf2e-source)
+const records = (pack: string) => {
+  const out = new Map<string, any>();
+  for (const file of ['001', '002', '003', '004', '005', '006']) {
+    let text: string;
+    try { text = readFileSync(`data/pf2e-source/${pack}-${file}.jsonl`, 'utf8'); } catch { continue; }
+    for (const line of text.split('\n')) if (line) { const r = JSON.parse(line); out.set(r.id, r); }
+  }
+  return out;
+};
+const feats = records('feats'), features = records('class-features'), spells = records('spells');
+const byName = (m: Map<string, any>, name: string) => [...m.values()].find(r => r.name === name);
+for (const [name, def] of Object.entries(MONK_STANCES)) {
+  const rec = feats.get(def.sourceId);
+  assert.equal(rec?.name, name, `${name} archive id`);
+  assert.ok(rec.system.traits.value.includes('stance'));
+  const text: string = rec.system.description.value;
+  assert.match(text, new RegExp(`1d${def.attack.die}`), `${name} damage die`);
+  assert.match(text.toLowerCase(), new RegExp(def.attack.damageType), `${name} damage type`);
+  for (const trait of def.attack.traits) assert.match(text.toLowerCase(), new RegExp(trait.toLowerCase()), `${name} ${trait}`);
+}
+for (const name of MONK_FIRST_LEVEL_FEATS) {
+  const rec = byName(feats, name);
+  assert.equal(rec?.system.level.value, 1, name);
+  assert.ok(rec.system.traits.value.includes('monk'), name);
+}
+for (const [name, study] of Object.entries(MAGUS_HYBRID_STUDIES)) {
+  const rec = features.get(study.sourceId);
+  assert.equal(rec?.name, name);
+  assert.equal(rec.publication.title, 'Pathfinder Impossible Magic');
+  assert.match(rec.system.description.value, new RegExp(`Item\\.${study.conflux}\\]`), `${name} conflux spell`);
+  assert.ok(byName(spells, study.conflux)?.system.traits.value.includes('focus'), study.conflux);
+}
+assert.match(byName(features, 'Sparkling Targe').system.description.value, /Shield Block/);
+assert.ok(byName(spells, 'Boost Eidolon').system.traits.value.includes('cantrip'));
+assert.ok(byName(spells, 'Evolution Surge').system.traits.value.includes('focus'));
+assert.match(byName(features, 'Link Spells').system.description.value, /Evolution Surge/);
+assert.match(byName(features, 'Magus Spellcasting').system.description.value, /Intelligence modifier/);
+assert.equal(arcaneCascadeAmount(1), 1); assert.equal(arcaneCascadeAmount(7), 2); assert.equal(arcaneCascadeAmount(15), 3);
+assert.equal(KINETIC_GATES.length, 6 + 15);
+for (const gate of KINETIC_GATES) assert.deepEqual(knownKineticElements([gate]).sort(), kineticGateElements(gate).map(e => e.toLowerCase()).sort(), gate);
+
+// ---- Builder
+const build = (cls: string, level: number, patch: Record<string, unknown> = {}) =>
+  buildCharacterSheetFromDraft({ ...createRecommendedDraft(cls, level), ...patch });
+
+const magus = build('Magus', 1);
+const caster = magus.spellcasters[0];
+assert.equal(caster.ability, 'int');
+assert.equal(caster.spellDC, 10 + magus.attributes.int + 1 + 2);
+assert.ok(magus.attributes.int >= 1, 'recommended magus boosts Intelligence');
+assert.deepEqual(magus.focusSpells.map(s => s.name), ['Thunderous Strike']);
+assert.equal(magus.focusPointsMax, 1);
+assert.ok(magus.feats.some(f => f.name === 'Arcane Cascade' && f.combatActionKey === 'class_stance'));
+const targe = build('Magus', 1, { subclassName: 'Sparkling Targe' });
+assert.ok(targe.hasShieldBlock);
+assert.deepEqual(targe.focusSpells.map(s => s.name), ['Shielding Strike']);
+
+const monk = build('Monk', 1, { subclassName: 'Tiger Stance' });
+assert.deepEqual(subclassFeatGrants('Monk', 'Tiger Stance'), ['Tiger Stance']);
+assert.equal(classFeatSlots({ className: 'Monk', subclassName: 'Tiger Stance', ancestryName: 'Human', level: 1, selectedFeats: [] }).length, 0,
+  'the stance is the monk\'s one 1st-level class feat');
+const claw = monk.weapons.find(w => w.requiresStance === 'Tiger Stance')!;
+const fist = monk.weapons.find(w => /unarmed|fist/i.test(w.name) && !w.requiresStance)!;
+assert.equal(claw.damageDie, 8); assert.equal(claw.damageType, 'slashing'); assert.equal(claw.attackBonus, fist.attackBonus);
+assert.deepEqual(claw.critPersistentDamage, { formula: '1d4', type: 'bleed' });
+assert.ok(!claw.traits.includes('Nonlethal'), 'Powerful Fist: lethal without penalty');
+assert.ok(monk.feats.some(f => f.name === 'Tiger Stance' && f.combatActionKey === 'class_stance'));
+const mountainMonk = build('Monk', 5, { subclassName: 'Mountain Stance' });
+const stone = mountainMonk.weapons.find(w => w.requiresStance === 'Mountain Stance')!;
+assert.equal(stone.damageDice, 2); assert.equal(stone.attackAttribute, 'str');
+assert.ok(mountainMonk.feats.some(f => f.name === 'Expert Strikes'));
+assert.equal(build('Monk', 1, { subclassName: 'Monastic Weaponry' }).weapons.filter(w => w.requiresStance).length, 0);
+
+const summoner = build('Summoner', 3);
+assert.deepEqual(summoner.focusSpells.map(s => [s.name, s.isCantrip]), [['Evolution Surge', false], ['Boost Eidolon', true]]);
+assert.ok(classFeatSlots({ className: 'Summoner', subclassName: 'Dragon Eidolon', ancestryName: 'Human', level: 1, selectedFeats: [] })
+  .some(s => s.restriction === 'evolution'));
+assert.equal(BUILDER_CLASSES.find(c => c.name === 'Summoner')?.subclassLabel, 'Eidolon');
+
+const kin = build('Kineticist', 3, { subclassName: 'Dual Gate (Fire, Water)' });
+assert.deepEqual(knownKineticElements([kin.subclass ?? '']).sort(), ['fire', 'water']);
+assert.ok(kin.feats.some(f => f.name === 'Extract Element'));
+assert.ok(classifyImportedFeat('Elemental Blast', 'Feature', 1).combatActionKey === 'elemental_blast');
+
+// ---- Combat
+const weapon = { id: 'sword', name: 'Longsword', attackBonus: 9, damageDice: 1, damageDie: 8, damageBonus: 3, damageType: 'slashing',
+  isRanged: false, reachFt: 5, reload: 0, traits: [], propertyRunes: [] } as unknown as WeaponAttack;
+const base = { id: 'hero', name: 'Hero', side: 'pc', x: 0, y: 0, zFt: 0, level: 1, actionsRemaining: 3, currentHp: 20, maxHp: 20, tempHp: 0,
+  ac: 18, conditions: [], weapons: [weapon], attacksThisTurn: 0, sneakAttackDice: 0, reactionAvailable: true, defeated: false } as unknown as Combatant;
+const target = { ...base, id: 'enemy', name: 'Enemy', side: 'enemy' as const, x: 1 };
+const tiles = new Map();
+
+// Stances are exclusive and replace each other.
+const both = withStance(withStance([], 'Tiger Stance'), 'Mountain Stance');
+assert.deepEqual(both.map(c => c.name), ['Mountain Stance']);
+
+// Mountain Stance: only falling stone Strikes; AC swaps Dex for +4 item; −5 ft Speed.
+const stoneW: WeaponAttack = { ...weapon, id: 'stone', requiresStance: 'Mountain Stance', traits: ['Forceful', 'Unarmed'] };
+const fistW: WeaponAttack = { ...weapon, id: 'fist', traits: ['Agile', 'Finesse', 'Unarmed'] };
+const monkC = { ...base, className: 'Monk', weapons: [fistW, stoneW], playerAttributes: { str: 2, dex: 3, con: 1, int: 0, wis: 1, cha: 0 } } as Combatant;
+assert.equal(validateStrike(monkC, target, stoneW, [monkC, target], tiles, 1, true).allowed, false, 'stance attack needs the stance');
+assert.equal(validateStrike(monkC, target, fistW, [monkC, target], tiles, 1, true).allowed, true);
+const mountain = { ...monkC, conditions: withStance([], 'Mountain Stance') };
+assert.equal(validateStrike(mountain, target, fistW, [mountain, target], tiles, 1, true).allowed, false);
+assert.equal(validateStrike(mountain, target, stoneW, [mountain, target], tiles, 1, true).allowed, true);
+assert.deepEqual(stanceAcModifiers(mountain), { item: 1, circumstance: 0 });
+assert.equal(getEffectiveAC(mountain, target, [mountain, target], tiles).ac, 19);
+assert.equal(stanceSpeedModifierFt(mountain), -5);
+// An imported monk without a recorded stance attack keeps their own Strikes.
+const imported = { ...mountain, weapons: [fistW] };
+assert.equal(stanceStrikeProblem(imported, fistW), undefined);
+// Crane Stance +1 circumstance AC.
+const crane = { ...monkC, conditions: withStance([], 'Crane Stance') };
+assert.equal(getEffectiveAC(crane, target, [crane, target], tiles).ac, 19);
+// Tiger claw crit: 1d4 persistent bleed.
+const clawW: WeaponAttack = { ...fistW, id: 'claw', requiresStance: 'Tiger Stance', critPersistentDamage: { formula: '1d4', type: 'bleed' } };
+const tiger = { ...monkC, weapons: [clawW], conditions: withStance([], 'Tiger Stance') };
+assert.deepEqual(planStrikeDamage(tiger, target, clawW, [tiger, target], 1, true, false, false, undefined, () => 4).persistentOnHit,
+  [{ formula: '1d4', type: 'bleed', category: 'persistent' }]);
+assert.equal(planStrikeDamage(tiger, target, clawW, [tiger, target], 1, false, false, false, undefined, () => 4).persistentOnHit.length, 0);
+
+// Arcane Cascade: +1 force on melee Strikes (doubled on a crit), resistance 1 to spells.
+const magusC = { ...base, className: 'Magus', playerSubclass: 'Inexorable Iron', conditions: withStance([], 'Arcane Cascade') } as Combatant;
+const hit = planStrikeDamage(magusC, target, weapon, [magusC, target], 1, false, false, false, undefined, () => 4);
+assert.deepEqual(hit.extraPackets, [{ amount: 1, type: 'force' }]);
+assert.deepEqual(planStrikeDamage(magusC, target, weapon, [magusC, target], 1, true, false, false, undefined, () => 4).extraPackets, [{ amount: 2, type: 'force' }]);
+assert.equal(planStrikeDamage({ ...magusC, conditions: [] }, target, weapon, [magusC, target], 1, false, false, false, undefined, () => 4).extraPackets.length, 0);
+assert.equal(arcaneCascadeStrikeDamage(magusC, { ...weapon, isRanged: true }, false), undefined);
+assert.equal(arcaneCascadeSpellResistance(magusC), 1);
+assert.deepEqual(withSpellResistance([{ amount: 6, type: 'fire' }, { amount: 1, type: 'fire' }, { amount: 3, type: 'cold' }], 1),
+  [{ amount: 5, type: 'fire' }, { amount: 1, type: 'fire' }, { amount: 2, type: 'cold' }]);
+// Inexorable Iron: half level (min 1) temp HP with a two-handed melee grip.
+assert.equal(inexorableIronTempHp({ ...magusC, level: 5, heldWeaponHands: { sword: 2 } }), 2);
+assert.equal(inexorableIronTempHp({ ...magusC, heldWeaponHands: { sword: 2 } }), 1);
+assert.equal(inexorableIronTempHp({ ...magusC, heldWeaponHands: { sword: 1 } }), 0);
+// Laughing Shadow: Speed bonus and 3 extra damage vs off-guard with a free hand.
+const shadow = { ...magusC, playerSubclass: 'Laughing Shadow', heldWeaponHands: { sword: 1 } };
+assert.equal(stanceSpeedModifierFt(shadow), 10);
+assert.equal(stanceSpeedModifierFt({ ...shadow, armored: true }), 5);
+assert.equal(arcaneCascadeStrikeDamage(shadow, weapon, true)?.amount, 3);
+assert.equal(arcaneCascadeStrikeDamage(shadow, weapon, false)?.amount, 1);
+assert.equal(arcaneCascadeStrikeDamage({ ...shadow, shieldHeld: true }, weapon, true)?.amount, 1);
+
+console.log('Monk, Magus, Summoner and Kineticist level 1–5 regressions passed.');
