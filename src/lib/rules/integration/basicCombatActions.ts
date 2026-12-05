@@ -391,6 +391,7 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;}
     }
     if(d.id===STRIKE||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM){
+      if(d.id===HUNTERS_AIM){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
       facts['trait.affectedByMAP']=d.id!==EXACTING_STRIKE||!!(actorFor(state,r.actorId)?.attacksThisTurn);
