@@ -52,4 +52,15 @@ The regular maintainer refresh regenerates spell, feat and equipment supplements
 
 ## Dedicated remaining source databases
 
-`node scripts/build-source-databases.mjs` materializes 24 additional source-pack databases into `src/data/compendium/source-databases`, keyed by exact archive IDs and accompanied by a revision/count index. Every archived field and embedded item is retained, including original UUID references, descriptions, rules, and publication metadata. Source hashes and counts are checked by `readSourcePacks`. CI generates the files, checks deterministic parity, and uploads them as a fidelity artifact. The rules maintainer refresh also generates them. These outputs are not yet checked in or loaded by character creation or combat; do not treat their generation as executable automation. Commander tactics belong to actions; staff source data belongs to equipment, so neither needs another independent full archive copy.
+`node scripts/build-source-databases.mjs` materializes the 24 committed source-pack databases into `src/data/compendium/source-databases`, keyed by exact archive IDs with a revision/count index. Every retained archived field and embedded item is copied, including original UUID references, descriptions, rules, and publication metadata. Source hashes/counts are checked by `readSourcePacks`. Use `--check` to compare the actual committed scope with the pinned archive without generating files first. Normal rules/equipment refresh targets this same scope. These databases are source evidence, not proof of character creation or combat execution.
+
+The full dedicated raw scope additionally contains feats, spells, and equipment. Those three packs duplicate substantial structured supplements and are not generated into the client tree. For offline review only:
+
+```sh
+node scripts/build-source-databases.mjs --full --out /tmp/pf2e-full-review
+node scripts/build-source-databases.mjs --full --out /tmp/pf2e-full-review --check
+node scripts/build-actor-mechanics.mjs --out /tmp/pf2e-actor-review
+node scripts/build-actor-mechanics.mjs --out /tmp/pf2e-actor-review --check
+```
+
+Use separate dedicated directories outside the client/source data paths. The full actor review export preserves actor roots, exact nested owners, embedded item records and glossaries without loading them in the normal app. It is not part of routine creature refresh. Existing source supplements and exact identity links remain in place; commander tactics belong to actions and staff source data belongs to equipment, so neither needs another independent full archive copy. The unified compiler joins committed records and available supplements to the verified pinned archive by exact identities and fingerprints. Director/G coordinate CI generation and independent parity; old commands assuming default full/raw actor output require migration.
