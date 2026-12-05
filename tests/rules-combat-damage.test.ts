@@ -129,3 +129,7 @@ assert.deepEqual(panicTheDeadConditions(panicCaster,{traits:[],immunities:[]},'H
 assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Harm','failure'),[]);
 assert.deepEqual(panicTheDeadConditions({...panicCaster,level:1},mindlessUndead,'Heal','failure'),[]);
 assert.deepEqual(panicTheDeadConditions({...panicCaster,feats:[]},mindlessUndead,'Heal','failure'),[]);
+
+// Defeated sparse combatants in the generic damage adapter are not reviewed holders.
+const sparseEnemy={...base,side:'enemy' as const,id:'sparse-enemy'};
+assert.ok(applyCombatDamage([sparseEnemy],{targetId:sparseEnemy.id,rawDamage:100,damageType:'force'},'owner',noRoll).state[0].defeated);
