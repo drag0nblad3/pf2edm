@@ -15,7 +15,7 @@ import { isBoardWallTile, planLegacyForcedMove, applyLegacyMovementPlacement } f
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
-import { weaponGripTraits } from '../lib/playerRules';
+import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare } from '../lib/playerRules';
 import { recordWeaponAttempt, weaponTurnId } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
 import { suddenChargeRequest } from '../lib/rules/integration/basicCombatActions';
@@ -67,6 +67,7 @@ import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
+import { outwitSkillBonus } from '../lib/playerRules';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
@@ -195,7 +196,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
+import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets,addSorcerousPotency,sorcerousPotency } from '../lib/spellEffects';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
@@ -1127,9 +1128,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       options?.onWeaponAttempt?.(entry);
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
-    // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
-    const attackedFromHidden = unseenStateFor(attacker, target) !== null;
-
     // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
     setCombatants((prev) =>
@@ -1227,8 +1225,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
     const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
-    const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
-    const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
+    const isOffGuard = baseAcRes.isOffGuard;
+    const ac = baseAcRes.ac;
 
     const devised=devisedForTarget(attacker,target.id);
     const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,bonus,ac,rollDie);
@@ -1672,6 +1670,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellDC = resolveSpellDC(activeCombatant,sc?.spellDC ?? 10 + activeCombatant.level + 6,sc?.ability).total;
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    const potency=sorcerousPotency(activeCombatant,castPlan?.ok?castPlan.option.kind:undefined,spell.rank);
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
     if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&creatureDistanceFt(activeCombatant,c)<=spell.rangeFt&&!checkCreatureLine(activeCombatant,c,tileMap).blocked))return;
     if(lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
@@ -2005,7 +2004,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const rank=Math.max(1,spell.rank),lay=lowerSpellName==='lay on hands',harm=lowerSpellName==='harm';
       const area=!lay&&cost===3;
       const die=!harm&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='healing hands')?'d10':'d8';
-      const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`).total;
+      const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`).total+potency;
       const targets=area?combatants.filter(c=>!c.defeated&&creatureDistanceFt(activeCombatant,c)<=30&&!checkCreatureLine(activeCombatant,c,tileMap).blocked):chosenTarget?[chosenTarget]:[];
       const notes:string[]=[];
       const vitalDmgType = harm ? 'void' : 'vitality';
@@ -2045,7 +2044,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const notes:string[]=[];
       const allocations=rollAllocatedProjectiles(projectileRule,projectileAllocations.allocations,f=>rollFormula(f).total);
       focusActionAndReturn([activeCombatant,...allocations.map(a=>a.target)],900);
-      for(const {target,count,packet} of allocations){
+      for(const {target,count,packet:rawPacket} of allocations){
+        const packet=addSorcerousPotency([rawPacket],potency)[0];
         const immunity=spellEffectImmunity(target,spell);
         if(immunity.length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
         const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
@@ -2070,6 +2070,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return;}
       let total = 0;
       for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
+      total+=potency;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       const forceCols = vfxColorForDamageType('force');
       spawnVfx(
@@ -2109,7 +2110,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Healing spells (Soothe, Lay on Hands)
     if (spell.healFormula) {
       const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
-      const amt = rollFormula(lowerSpellName==='heal animal'&&cost===1?`${effectiveSpellRank(spell,activeCombatant.level)}d8`:spell.healFormula).total;
+      const amt = rollFormula(lowerSpellName==='heal animal'&&cost===1?`${effectiveSpellRank(spell,activeCombatant.level)}d8`:spell.healFormula).total+potency;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       healCombatant(target.id, amt);
       if(lowerSpellName==='soothe')setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Soothe',value:2,durationRounds:10})}:c));
@@ -2323,7 +2324,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const {total:atkMod,rollTotal:total,degree:deg,rawDegree,mapPenalty:spellMap}=attackOf(nat);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, rawDegree, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
-        const packets=scaleSpellAttackPackets(rollSpellDamagePackets(spell,f=>rollFormula(f).total),deg);
+        const packets=scaleSpellAttackPackets(addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f).total),potency),deg);
         const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
         const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
         const mainSpellType = resolveMainDamageType(spell.damageType ?? 'force', packets);
@@ -2436,7 +2437,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
+    const spellPackets=addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f).total),potency);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
       if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){spawnImmunityOverlay(foe);spawnFloat(foe.x,foe.y,'IMMUNE','miss');summaryParts.push(foe.name+': temporarily immune');continue;}
@@ -2756,6 +2757,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const target = selectedTarget && (selectedTarget.side==='enemy'||kind==='reposition'&&selectedTarget.id!==activeCombatant.id) && !selectedTarget.defeated ? selectedTarget : null;
     if (!target) return;
 
+    if(kind==='demoralize'&&!canDemoralizeWhileRaging(activeCombatant)){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Demoralize',detail:'Rage prevents this concentrate action without Raging Intimidation.'});
+      return;
+    }
+
     // PF2e RAW: Demoralize 10-minute per-target temporary immunity!
     if (kind === 'demoralize' && activeCombatant.demoralizedTargetIds?.includes(target.id)) {
       spawnImmunityOverlay(target);
@@ -2828,7 +2834,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const aidCircBonus = aidRes.value;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
     const noSharedLanguage =
-      !activeCombatant.feats?.some(f=>f.name.toLowerCase()==='intimidating glare')&&kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
+      !demoralizeHasIntimidatingGlare(activeCombatant)&&kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
       !target.languages.some((l) => (activeCombatant.languages ?? ['Common']).map((x) => x.toLowerCase()).includes(l.toLowerCase()));
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
@@ -2870,6 +2876,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
       {source:'aid',type:'circumstance',value:aidCircBonus},
       {source:'stylish',type:'circumstance',value:bravado?stylishBonus(activeCombatant.level):0},
+      {source:'Outwit',type:'circumstance',value:outwitSkillBonus(activeCombatant,target.id,maneuverSkill)},
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},

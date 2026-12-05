@@ -18,7 +18,7 @@ import { scopedModifierValue } from '../imports/scopedModifiers';
 import { criticalSpecializationSupported, planCriticalSpecialization } from './criticalSpecialization';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
-import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
+import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
 import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
@@ -31,6 +31,14 @@ import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree } from '../res
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
 
 export const STRIKE='basic:strike';
+export const EXACTING_STRIKE='feat:exacting-strike';
+/** Exacting Strike, feats:8tS5NzytLmgbq5hF. Only a failed attack roll
+ * (not a critical failure or failed targeting flat check) skips MAP. */
+export function exactingStrikeAvailable(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.level>=1&&actor.attacksThisTurn>0&&!actor.finisherUsed&&
+   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='exacting strike'&&f.level<=actor.level);
+}
+
 export const strikeSource:RuleSource={id:STRIKE,kind:'basic',name:'Strike'};
 export interface StrikeGeometry {
  encounter:Parameters<typeof getTargetVisibilityState>[2];
@@ -59,7 +67,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(mode==='reaction'&&(!reactionPaid&&!canOfferReaction(a)||cannotAct(a)))return ['Reaction unavailable'];
  if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w))||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id))?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&w.traits.some(v=>! /^(agile|finesse|unarmed|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile[- ][bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&w.traits.some(v=>! /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile[- ][bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
@@ -198,6 +206,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid);
  if(issues.length)throw Error(issues.join('; '));
  const attacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
+ const exacting=instance.actionId===EXACTING_STRIKE;
+ if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
  const roll=dieRollerFromRandom(random);
  const changes:StateChange[]=[],events:RuleEvent[]=[];
  let working=[...state];
@@ -206,7 +216,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
    working=applyStrikeChange(working,change);changes.push(change);
  };
  if(mode==='reaction'){if(!options.reactionPaid)append('strike.reaction',attacker.id,{});}
- else if(!options.deferMap)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
+ else if(!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(isReviewedThrownWeaponId(weaponId))append(weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0});
@@ -216,6 +226,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(vis.flatCheckDC>0&&!sure){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
+     if(exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
      if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:'failure'});
      events.push(event(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
      return {status:'continue' as const,changes,events,trace:[],state:working};
@@ -226,11 +237,10 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  let bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{attackAttributeOverride:'int' as const}:{}),extraModifiers:[{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0}]}).bonus;
  if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
  const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{ranged:weapon.isRanged,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0});
- const hidden=unseenStateFor(attacker,target)!==null;
- const ac=acInfo.ac-(hidden&&!acInfo.isOffGuard?2:0);
+ const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac}));
  const check=rollStrikeCheck(attacker,targetId,bonus,ac,roll);
- const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard||hidden,dodge:!!options.dodge,fortune:sure||devisedForTarget(attacker,targetId)!==undefined,heroPoints:attacker.heroPoints};
+ const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard,dodge:!!options.dodge,fortune:sure||devisedForTarget(attacker,targetId)!==undefined,heroPoints:attacker.heroPoints};
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
  const finished=finishStrikeCheck(working,instance,plan,geometry,random,!!options.deferDamage);
  return {...finished,changes:[...changes,...finished.changes],events:[...events,...finished.events]};
@@ -251,6 +261,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const check={nat:plan.natural,total:plan.natural+plan.bonus,degree:evaluateCheckDegree(plan.natural,plan.natural+plan.bonus,ac)};
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
+ if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction'});

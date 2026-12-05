@@ -1291,6 +1291,29 @@ assert.equal(getEffectiveAC(swigExpired[0],null,swigExpired,tileMap).ac,getEffec
 assert.ok(dockhandSwigIssue({...JSON.parse(JSON.stringify(swigExpired[0])),actionsRemaining:3},swigExpired,{encounterId:commandEncounter.id,round:11},tileMap),'expiry does not restore consumed bottle');
 console.log('Dockhand Swig inventory, typed benefits, off-guard, duration and restore passed.');
 
+// Exacting Strike: real Press transaction, final degree controls MAP. A
+// prior attack is required and Haste's extra basic Strike cannot pay the cost.
+import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+const exactFeat={id:'exact',name:'Exacting Strike',category:'Class' as const,level:1,actions:1 as const,summary:'fixture',ruleStatus:'automated' as const};
+const exactHero={...hero,className:'Fighter',attacksThisTurn:1,feats:[exactFeat],weapons:[{...sword,attackBonus:10}]};
+const exactEnemy={...enemy,ac:15,currentHp:100,maxHp:100};
+for(const [natural,expectedDegree,expectedMap] of [[5,'failure',1],[1,'criticalFailure',2],[10,'success',2],[20,'criticalSuccess',2]] as const){
+ const fixture=initialCombatantSnapshot([exactHero,exactEnemy]);
+ const req=exactingStrikeRequest('exact-'+natural,'hero','enemy','sword');
+ let rolls=0;
+ const result=dispatchCombatAction(fixture,req,0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,expectedMap);
+ assert.ok(result.snapshot.receipts[0].changes.some(c=>c.type==='strike.check'&&c.data.degree===expectedDegree));
+}
+for(const patch of [{attacksThisTurn:0},{feats:[]},{actionsRemaining:0,quickenedAction:true}]){
+ const fixture=initialCombatantSnapshot([{...exactHero,...patch},exactEnemy]);
+ const p=previewBasicAction(fixture,exactingStrikeRequest('exact-illegal','hero','enemy','sword'),geometry);
+ assert.ok(p.route==='resolver'&&!p.result.allowed);
+}
+console.log('Exacting Strike: transactional Press, all four degrees and MAP regressions passed.');
+
 // Actual native direct-save action: exact published Bone Armor must trigger
 // within the same spell receipt, not a later side-effect transaction.
 const armorPublished=instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'spell-armor',spawnX:1,spawnY:0});
