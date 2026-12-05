@@ -8,7 +8,7 @@ const dispatch:RuntimeDispatchContext={phase:'before-roll',subjectId:'defender',
  roll:{id:'save:1',kind:'save',selector:'will',subjectId:'defender',opposingId:'attacker'}},
  selectors:['will','saving-throw'],knownOptions:[],completeTraits:[],itemInstanceId:'selected'}};
 const row:RuntimeContribution={kind:'modifier',phase:'before-roll',priority:10,
- occurrence:{source,revision:'pinned',path:'rule:0',fingerprint:'fixture-sha'},
+ occurrence:{source,revision:'pinned',path:'rule:0',fingerprint:'a'.repeat(64)},
  acquisition:{ownerId:'defender',instanceId:'acquisition:1',documentId:source.id,kind:'grant',activation:'active'},
  ownership:'disjoint',scope:{domain:'roll',selectors:['will','saving-throw'],ownerRole:'subject'},
  payload:{type:'status',value:1}};
@@ -26,6 +26,12 @@ assert.equal(collectDeferredContributions(dispatch,[row,row]).issues[0].code,'du
 assert.equal(collectDeferredContributions(dispatch,[{...row,occurrence:{...row.occurrence,fingerprint:''}}]).issues[0].code,'invalid-contribution');
 assert.equal(collectDeferredContributions({...dispatch,subjectId:'other'},[row]).issues[0].code,'invalid-dispatch-context');
 assert.equal(collectDeferredContributions({...dispatch,phase:'turn-start'},[]).issues[0].code,'invalid-dispatch-context');
+const event={id:'event:1',type:'turn.start' as const,transactionId:'tx:1',actorId:'defender',actionId:'turn',targetIds:[],data:{}};
+const lifecycleDispatch:RuntimeDispatchContext={...dispatch,phase:'turn-start',lifecycle:{phase:'turn-start',event},
+ scope:{...dispatch.scope,context:{...dispatch.scope.context,roll:undefined}},domains:{event:['turn.start']}};
+const lifecycleRow:RuntimeContribution={...row,phase:'turn-start',scope:{domain:'event',selectors:['turn.start'],ownerRole:'subject'}};
+assert.equal(collectDeferredContributions(lifecycleDispatch,[lifecycleRow]).deferred.length,1);
+assert.equal(collectDeferredContributions({...lifecycleDispatch,lifecycle:{phase:'turn-start',event:{...event,type:'turn.end'}}},[lifecycleRow]).issues[0].code,'invalid-dispatch-context');
 assert.equal(collectDeferredContributions(dispatch,[{...row,scope:{...row.scope,domain:'item'}}]).issues[0].code,'unknown-selector-domain');
 assert.equal(ids([{...row,scope:{...row.scope,itemScope:'source-item'},acquisition:{...row.acquisition,itemInstanceId:'other'}}]).length,0);
 assert.equal(ids([{...row,scope:{...row.scope,itemScope:'source-item'},acquisition:{...row.acquisition,itemInstanceId:'selected'}}]).length,1);
