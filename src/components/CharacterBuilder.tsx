@@ -537,7 +537,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
                         selectedCantrips: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 0, prev.level, pool.cantrips) : pool.cantrips.slice(0, 5) : prev.selectedCantrips,
                         selectedRank1Spells: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 1, prev.level, pool.rank1) : pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
-                        ...(pool && nextBloodline ? { selectedRank2Spells: sorcererFreeChoices(nextBloodline, 2, prev.level, pool.rank2) } : {}),
+                        ...(pool && nextBloodline ? { selectedRank2Spells: sorcererFreeChoices(nextBloodline, 2, prev.level, pool.rank2), sorcererSignatureChoices: {} } : {}),
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -1061,6 +1061,15 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                           </button>
                         </div>
                         {gift && <p className="text-xs text-[#E5B85C]">Bloodline gift (always known): {gift}</p>}
+                        {bloodline && draft.level >= 3 && row.rank > 0 && (
+                          <label className="block text-xs text-[#9CA3AF]">Signature spell
+                            <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={[...selected, ...(gift ? [gift] : [])].includes(draft.sorcererSignatureChoices?.[row.rank] ?? '') ? draft.sorcererSignatureChoices?.[row.rank] : ''}
+                              onChange={e => setDraft(prev => ({ ...prev, sorcererSignatureChoices: { ...prev.sorcererSignatureChoices, [row.rank]: e.target.value } }))}>
+                              <option value="">Choose one</option>
+                              {[...selected, ...(gift ? [gift] : [])].map(n => <option key={n} value={n}>{n}</option>)}
+                            </select>
+                          </label>
+                        )}
                         <div className="flex flex-wrap gap-1.5">
                           {pool.map((sp) => {
                             const on = selected.includes(sp);

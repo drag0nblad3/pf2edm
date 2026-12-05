@@ -1,4 +1,4 @@
-import type { SkillKey } from '../../../types/pf2e';
+import type { SkillKey, SpellEntry } from '../../../types/pf2e';
 
 type Tradition = 'arcane' | 'divine' | 'occult' | 'primal';
 export interface SorcererBloodline {
@@ -45,6 +45,12 @@ export const SORCERER_BLOODLINES: readonly SorcererBloodline[] = [
     ['Figment', 'Charm', 'Laughing Fit'], 'Faerie Dust'),
   fixed('Demonic (Divine)', 'divine', ['intimidation', 'religion'],
     ['Caustic Blast', 'Fear', 'Enlarge'], "Glutton's Jaws"),
+  fixed('Diabolic (Divine)', 'divine', ['deception', 'religion'],
+    ['Ignition', 'Charm', 'Floating Flame'], 'Diabolic Edict'),
+  fixed('Hag (Occult)', 'occult', ['deception', 'occultism'],
+    ['Daze', 'Illusory Disguise', 'Stupefy'], 'Jealous Hex'),
+  fixed('Undead (Divine)', 'divine', ['intimidation', 'religion'],
+    ['Void Warp', 'Harm', 'See the Unseen'], "Undeath's Blessing"),
   ...elements.map(([element, cantrip, first]) => fixed(
     `Elemental — ${element} (Primal)`, 'primal', ['intimidation', 'nature'],
     [cantrip, first, 'Resist Energy'], 'Elemental Toss')),
@@ -87,4 +93,19 @@ export function sorcererGiftRepertoire(
 ): string[] {
   if (rank > Math.ceil(level / 2)) return [];
   return [bloodline.gifts[rank], ...sorcererFreeChoices(bloodline, rank, level, selected, extraCantrips)];
+}
+
+/** Explicit signature selection from the acquired repertoire, never arbitrary spells. */
+export function sorcererSignatureSpells(spells: readonly SpellEntry[], level: number,
+  choices?: Record<number, string>): string[] {
+  if (level < 3 || !choices) return [];
+  const selected = new Map<string, string>();
+  for (let rank = 1; rank <= Math.ceil(level / 2); rank++) {
+    const name = choices[rank];
+    if (!name) continue;
+    const match = spells.find(s => s.rank === rank && !s.isCantrip && !s.isFocus &&
+      !s.isInnate && key(s.name) === key(name));
+    if (match) selected.set(key(match.name), match.name);
+  }
+  return [...selected.values()];
 }

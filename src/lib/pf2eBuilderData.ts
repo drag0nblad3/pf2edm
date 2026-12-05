@@ -26,7 +26,7 @@ import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
-import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire } from './rules/spellcasting/sorcererAcquisition';
+import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -78,6 +78,7 @@ export interface CharacterBuilderDraft {
   selectedCantrips: string[];
   selectedRank1Spells: string[];
   selectedRank2Spells: string[];
+  sorcererSignatureChoices?: Record<number, string>;
   selectedRank3Spells: string[];
   selectedRank4Spells?: string[];
   selectedRank5Spells?: string[];
@@ -476,6 +477,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slotsMax,
       slotsUsed,
       spells,
+      ...(bloodline && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.sorcererSignatureChoices) } : {}),
       ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames}:{}),
     });
   }
