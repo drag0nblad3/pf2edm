@@ -76,6 +76,8 @@ const grantRows=[
   {ancestry:'Orc',heritage:'Hold-Scarred Orc',feat:'Diehard'},
   {ancestry:'Catfolk',heritage:'Nine Lives Catfolk',feat:'Diehard'},
   {ancestry:'Orc',heritage:'Battle-Ready Orc',feat:'Intimidating Glare'},
+  // Pinned heritage 5A1wMPdzN1OWE4cY grants this even without prerequisites.
+  {ancestry:'Kobold',heritage:'Caveclimber Kobold',feat:'Combat Climber'},
 ];
 export function fixedHeritageFeats(ancestry:string,heritage:string):string[]{
   return grantRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>r.feat);
@@ -194,4 +196,12 @@ export function heritageForcedMovementDistance(actor:HeritageActor,distanceFt:nu
 }
 export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):NumericModifier[]{
  return (action==='climb'||action==='swim')&&hasActorHeritage(actor,'Orc','Rainfall Orc')?[{source:'heritage:Rainfall Orc',type:'circumstance',value:2}]:[];
+}
+
+/** Pinned Vine Leshy (evXJISqyhl3fHE9u) and Caveclimber Kobold
+ * (5A1wMPdzN1OWE4cY): only a successful Athletics check to Climb
+ * improves. Other Athletics actions and all other degrees are unchanged. */
+export function heritageAthleticsDegree(actor:HeritageActor,action:string,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return action==='climb'&&degree==='success'&&
+  (hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold'))?'criticalSuccess':degree;
 }

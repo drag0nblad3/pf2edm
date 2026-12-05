@@ -107,7 +107,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
       { name: 'Leaf Leshy', note: 'Take zero falling damage as you glide softly down.' },
       { name: 'Root Leshy', hpBonus: 2, note: '10 ancestry HP; conditional forced movement defenses are manual.' },
       { name: 'Fungus Leshy', visionOverride: 'darkvision', note: 'Darkvision adapted to subterranean vaults.' },
-      { name: 'Vine Leshy', note: 'Climb without needing free hands.' },
+      { name: 'Vine Leshy', note: 'Successful Climb checks become critical successes; free-hand exception requires adjudication.' },
       { name: 'Cactus Leshy', note: '1d6 Finesse Spine unarmed attack.' },
     ],
   },
@@ -154,7 +154,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     heritages: [
       { name: 'Dragonscaled Kobold', hpBonus: 4, note: '10 ancestry HP; +1 circumstance against sleep; dragon breath and paralysis predicates remain manual.' },
       { name: 'Spellhorn Kobold', note: 'Choose a common arcane innate cantrip.' },
-      { name: 'Caveclimber Kobold', note: '+1 to Athletics checks to Climb.' },
+      { name: 'Caveclimber Kobold', note: 'Grants Combat Climber; successful Climb checks become critical successes. Free-hand exception requires adjudication.' },
       { name: 'Strongjaw Kobold', note: '1d6 Finesse Jaws unarmed Strike.' },
     ],
   },
