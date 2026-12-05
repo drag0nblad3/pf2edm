@@ -1,6 +1,6 @@
 import {grantSustainedTemporaryHp,expireCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant, ConditionInstance} from '../../../types/pf2e';
-import { applyCombatHealing } from './combatHealing';
+import { settleRecurringHealing } from './combatHealing';
 import {planSustainCondition,sustainConditionChoices,refreshSustainApplication} from './combatSustain';
 import {startTurnSustainClock} from '../effects/durations';
 const hymn=(c:ConditionInstance,sourceId?:string)=>c.name==='Hymn of Healing'&&(!sourceId||c.sourceId===sourceId);
@@ -44,13 +44,9 @@ export function expireHymnTurnGrants(state:Combatant[],startingIds:readonly stri
 }
 /** After normal duration ticks, apply the largest fast healing value. */
 export function startHymnTurn(state:Combatant[],startingIds:readonly string[]):Combatant[]{
- const ids=new Set(startingIds);
- let next=expireHymnTurnGrants(state,startingIds);
- for(const id of ids){
-   const recipient=next.find(c=>c.id===id&&validTarget(c));
-   if(!recipient)continue;
-   const amount=Math.max(0,...recipient.conditions.filter(k=>hymn(k)).map(k=>k.value??0));
-   if(amount>0)next=applyCombatHealing(next,id,amount).state;
- }
- return next;
+ const next=expireHymnTurnGrants(state,startingIds);
+ const grants=next.filter(validTarget).flatMap(c=>c.conditions.filter(k=>hymn(k)&&Number.isSafeInteger(k.value)&&k.value!>0).map(k=>({
+   recipientId:c.id,sourceId:k.sourceId!,familyId:'hymn-of-healing',amount:k.value!,
+ })));
+ return settleRecurringHealing(next,startingIds,grants);
 }
