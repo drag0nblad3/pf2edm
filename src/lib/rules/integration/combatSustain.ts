@@ -95,23 +95,29 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
   return refreshed.length?refreshed.reduce(grantSustainedTemporaryHp,{...c,conditions}):c;
  });
 }
-/** Collect the exact owned native application. No name-wide removals.
- * Dismiss is restricted to a source-declared whole-application policy. */
-function endingMembers(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss'){
+const sourceMayDismiss=(c:ConditionInstance)=>c.dismissibleBy==='source'||c.dismissibleBy==='source-or-recipient';
+const recipientMayDismiss=(c:ConditionInstance)=>c.dismissibleBy==='recipient'||c.dismissibleBy==='source-or-recipient';
+/** Collect the exact owned native application. Source-authorized Dismiss
+ * ends the whole application; explicit recipient Dismiss removes only
+ * that recipient's members. Ambiguous same-name occurrences fail closed. */
+function endingMembers(state:readonly Combatant[],actorId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss'){
  const target=state.find(c=>c.id===targetId);
  if(!target||target.defeated)return null;
- const eligible=(c:ConditionInstance)=>c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||(c.applicationId??null)===applicationId)&&!!conditionSustainClock(c)&&
-   (kind==='sustain'?!!renewConditionSustain(c,sourceId):c.dismissibleBy==='source');
+ const eligible=(c:ConditionInstance)=>c.name===name&&(applicationId===undefined||(c.applicationId??null)===applicationId)&&!!conditionSustainClock(c)&&
+   (kind==='sustain'?c.sourceId===actorId&&!!renewConditionSustain(c,actorId):
+     c.sourceId===actorId&&sourceMayDismiss(c)||targetId===actorId&&recipientMayDismiss(c));
  const matches=target.conditions.filter(eligible);
  if(matches.length!==1)return null;
- const selected=matches[0],group=groupedApplication(selected);
- const members=state.flatMap(c=>c.conditions.filter(k=>group?sameSustainApplication(k,sourceId,group):c.id===targetId&&k===selected).map(k=>({actorId:c.id,condition:k})));
- if(!members.length||members.some(m=>!conditionSustainClock(m.condition)||kind==='dismiss'&&m.condition.dismissibleBy!=='source'))return null;
+ const selected=matches[0],group=groupedApplication(selected),sourceId=selected.sourceId!;
+ const wholeApplication=kind==='sustain'||sourceId===actorId&&sourceMayDismiss(selected);
+ const members=state.flatMap(c=>!wholeApplication&&c.id!==targetId?[]:
+   c.conditions.filter(k=>group?sameSustainApplication(k,sourceId,group):c.id===targetId&&k===selected).map(k=>({actorId:c.id,condition:k})));
+ if(!members.length||members.some(m=>!conditionSustainClock(m.condition)||kind==='dismiss'&&!(wholeApplication?sourceMayDismiss(m.condition):recipientMayDismiss(m.condition))))return null;
  // The shared lifecycle authority verifies every owned clock before removal.
  for(const m of members){
   const clock=conditionSustainClock(m.condition)!;
   const effect={id:'member',duration:{...clock,kind:'sustained-turn' as const}};
-  const settled=settleEffectAction([effect],{effectId:effect.id,actorId:sourceId,action:kind,outcome:kind==='dismiss'?'completed':'disrupted',duringOwnerTurn:true},{effectId:effect.id,ownerId:sourceId,dismissActors:kind==='dismiss'?[sourceId]:undefined});
+  const settled=settleEffectAction([effect],{effectId:effect.id,actorId,action:kind,outcome:kind==='dismiss'?'completed':'disrupted',duringOwnerTurn:actorId===sourceId},{effectId:effect.id,ownerId:sourceId,dismissActors:kind==='dismiss'?[actorId]:undefined});
   if(!settled.ok||settled.removed.length!==1)return null;
  }
  return members;
@@ -127,8 +133,9 @@ export function endSustainApplication(state:readonly Combatant[],sourceId:string
 export function dismissSustainChoices(state:readonly Combatant[],sourceId:string):SustainConditionChoice[]{
  const seen=new Set<string>();
  return state.flatMap(target=>target.defeated?[]:target.conditions.flatMap(c=>{
-  if(c.sourceId!==sourceId||c.dismissibleBy!=='source'||!endingMembers(state,sourceId,target.id,c.name,c.applicationId??null,'dismiss'))return [];
-  const group=groupedApplication(c),key=group?JSON.stringify(['dismiss',sourceId,group]):selectionKey(target.id,c.name,c.applicationId);
+  if(!(c.sourceId===sourceId&&sourceMayDismiss(c)||target.id===sourceId&&recipientMayDismiss(c))||!endingMembers(state,sourceId,target.id,c.name,c.applicationId??null,'dismiss'))return [];
+  const group=groupedApplication(c),whole=c.sourceId===sourceId&&sourceMayDismiss(c);
+  const key=group?(whole?JSON.stringify(['dismiss',sourceId,group]):JSON.stringify(['dismiss-recipient',target.id,c.sourceId,group])):selectionKey(target.id,c.name,c.applicationId);
   if(seen.has(key))return [];
   seen.add(key);
   return [{targetId:target.id,targetName:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:false,spell:isSustainedSpellCondition(c)}];
