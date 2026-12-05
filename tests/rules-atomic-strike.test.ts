@@ -1433,3 +1433,25 @@ for(const state of [[{...lungeHero,feats:[]},lungeEnemy],[lungeHero,{...lungeEne
  assert.ok(preview.route==='resolver'&&!preview.result.allowed);
 }
 console.log('Lunge Strike: temporary weapon reach, one action, feat and target validation passed.');
+
+// Point Blank Stance: actual held inventory, action cost, lock, two mutually exclusive benefits, and irreversible stance loss.
+import {pointBlankStanceRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {pointBlankActive,pointBlankDamage} from '../src/lib/rules/integration/fighterStances';
+const pointBow={...sword,id:'bow',name:'Bow',group:'bow' as const,isRanged:true,rangeIncrementFt:30,traits:['Volley 30']};
+const pointPlain={...pointBow,id:'plain',traits:[]};
+const pointHero={...viciousHero,feats:[{...exactFeat,id:'point',name:'Point Blank Stance'}],weapons:[pointBow,pointPlain],heldWeaponHands:{bow:1,plain:1}};
+const pointFixture=initialCombatantSnapshot([pointHero,exactEnemy]);
+const point=dispatchCombatAction(pointFixture,pointBlankStanceRequest('point-enter','hero'),0,geometry,{next:()=>0.5});
+assert.ok(point.route.route==='resolver'&&point.route.result.status==='completed',JSON.stringify(point.route));
+const pointActor=point.snapshot.state[0];
+assert.equal(pointActor.actionsRemaining,2);
+assert.equal(pointBlankActive(pointActor,pointBow),true);
+assert.equal(pointBlankDamage(pointActor,exactEnemy,pointBow),0);
+assert.equal(pointBlankDamage(pointActor,exactEnemy,pointPlain),2);
+const pointRepeat=previewBasicAction(point.snapshot,pointBlankStanceRequest('point-repeat','hero'),geometry);
+assert.ok(pointRepeat.route==='resolver'&&!pointRepeat.result.allowed);
+const pointDropped=updateSnaggingFixture(point.snapshot,s=>s.map(c=>c.id==='hero'?{...c,heldWeaponHands:{}}:c));
+assert.equal(pointDropped.state[0].stanceState?.active,undefined);
+const pointReheld=updateSnaggingFixture(pointDropped,s=>s.map(c=>c.id==='hero'?{...c,heldWeaponHands:{bow:1}}:c));
+assert.equal(pointBlankActive(pointReheld.state[0],pointBow),false);
+console.log('Point Blank Stance: action, shared lock, ranged benefits and loss of requirements passed.');

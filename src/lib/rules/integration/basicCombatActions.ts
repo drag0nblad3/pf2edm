@@ -1,3 +1,4 @@
+import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan } from './fighterStances';
 import { duelingParryWeapon } from '../../playerRules';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { SUDDEN_CHARGE, suddenChargeDefinition, createSuddenChargeHandler, type ChargeSelection } from './suddenCharge';
@@ -63,6 +64,9 @@ const definition: ActionDefinition = {
 };
 const registry = new RuleRegistry();
 registry.registerAction(definition);
+registry.registerAction({id:POINT_BLANK_STANCE,source:pointBlankSource,automation:'automated',traits:{action:[{id:'stance'}]},
+ costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:'stance.point-blank',data:{}}]});
+export function pointBlankStanceRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:POINT_BLANK_STANCE,targetIds:[]};}
 export const DUELING_PARRY='feat:dueling-parry';
 const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
 registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},
@@ -216,6 +220,11 @@ function mutateUnchecked(state: Readonly<Combatant[]>, change: StateChange): Com
       }
       case 'action.spent': return { ...c, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB?{lastStrikeHit:undefined}:{}) };
       case 'condition.stand': return {...c,conditions:removeCondition(removeCondition(c.conditions,'Prone'),'Taking Cover')};
+      case 'stance.point-blank': {
+        const planned=pointBlankPlan(c,true);
+        if(!planned.ok)throw Error(planned.reason);
+        return {...c,stanceState:planned.state};
+      }
       case 'parry.activate': {
         const weapon=duelingParryWeapon(c);
         if(!weapon||weapon.id!==change.data.weaponId)throw Error('Parry weapon unavailable');
@@ -259,6 +268,11 @@ effects.register({
 });
 function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
+ localEffects.register({type:'stance.point-blank',validate:(state,invocation)=>{
+   const a=actorFor(state,invocation.action.context.actorId);
+   const plan=a?pointBlankPlan(a,geometry?.strike?.turnOwnerId===a.id):undefined;
+   return plan?.ok?[]:[{code:'stance-unavailable',ruleId:POINT_BLANK_STANCE,source:pointBlankSource,message:plan&&!plan.ok?plan.reason:'Actor unavailable'}];
+ },begin:(_state,invocation)=>({status:'continue',changes:[{id:invocation.occurrenceId,entityId:invocation.action.context.actorId,type:'stance.point-blank',source:pointBlankSource,data:{}}],events:[],trace:[]})});
 localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
@@ -365,10 +379,11 @@ localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE||action.definition.id===SNAGGING_STRIKE||action.definition.id===LUNGE_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>action.definition.id===POINT_BLANK_STANCE||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE||action.definition.id===SNAGGING_STRIKE||action.definition.id===LUNGE_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(d.id===POINT_BLANK_STANCE){const a=actorFor(state,r.actorId);facts['trait.inEncounter']=!!geometry?.strike;facts['trait.stanceAvailable']=!!a&&pointBlankPlan(a,geometry?.strike?.turnOwnerId===a.id).ok;}
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
@@ -461,7 +476,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[LUNGE_STRIKE,'resolver' as const],[SNAGGING_STRIKE,'resolver' as const],[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[POINT_BLANK_STANCE,'resolver' as const],[LUNGE_STRIKE,'resolver' as const],[SNAGGING_STRIKE,'resolver' as const],[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };

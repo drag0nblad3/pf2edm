@@ -43,6 +43,7 @@ export interface ImportedFeat {
     | 'exacting_strike'
     | 'snagging_strike'
     | 'lunge_strike'
+    | 'point_blank_stance'
     | 'dueling_parry'
     | 'vicious_swing'
     | 'double_slice'
