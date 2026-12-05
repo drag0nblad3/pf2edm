@@ -12,7 +12,7 @@ import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant,SpellSaveOutc
 import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
 import checkFeats from '../src/data/compendium/runtime-check-feat-rules.json';
 import contextualFeats from '../src/data/compendium/runtime-contextual-feat-rules.json';
-import {inheritedEffectSaveDegree,inheritedActionCheckDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
+import {inheritedEffectSaveDegree,inheritedActionCheckDegree,reviewedDegreeIds} from '../src/lib/rules/imports/inheritedCheckEffects';
 import {resolveContextualFeatCheck} from '../src/lib/rules/imports/runtimeModifiers';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import spells from '../src/data/compendium/runtime-spell-save-rules.json';
@@ -315,7 +315,8 @@ for(const record of [...checkFeats.records,...contextualFeats.records]){
      const result=resolveRolledEffectSave(actor,save,natural,dc,traits);
      assert.equal(result.total,baseSave+bonus,record.id+' '+save+' '+traits);
      assert.equal(result.rawDegree,degree,record.id);
-     const upgrades=matching.filter(({rule})=>rule.key==='AdjustDegreeOfSuccess'&&rule.adjustment?.[degree]==='one-degree-better');
+     // Only reviewed degree rules execute; unreviewed ones (e.g. Sacred Body, inflicts:*) stay manual.
+     const upgrades=matching.filter(({rule,index})=>rule.key==='AdjustDegreeOfSuccess'&&rule.adjustment?.[degree]==='one-degree-better'&&reviewedDegreeIds.has(record.id+'/rule:'+index));
      const expected=degreeOrder[Math.min(3,i+(upgrades.length?1:0))];
      assert.equal(result.degree,expected,record.id+' '+degree);
      const adjustment=inheritedEffectSaveDegree(actor,save,degree,traits);

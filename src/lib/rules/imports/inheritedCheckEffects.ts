@@ -24,7 +24,7 @@ const saveModifierIds=new Set([
  'feats:gJDTS7eeIxZws5Lr/rule:0','feats:ojykhaQkT8IU7ouc/rule:0',
  'feats:aJUXbe9HJVvv0Mxa/rule:0',
 ]);
-const reviewedDegreeIds=new Set([
+export const reviewedDegreeIds:ReadonlySet<string>=new Set([
  'feats:GNMy7NYfF3AQwHpN/rule:1','feats:WYEjiUZQJP3uMk4Z/rule:0','feats:uuD8Z9jUG61GmenX/rule:1','feats:uuD8Z9jUG61GmenX/rule:2',
  'feats:vD3l0Xn4hb7xnQic/rule:0','feats:vD3l0Xn4hb7xnQic/rule:1','feats:w1UrOqEYVuJDgRZZ/rule:1','feats:zs2FFGI88zB7EaBT/rule:0',
  'feats:1RygexXEjCKuR3Ps/rule:2','feats:AogIo1gHLdz7DyHx/rule:2',
