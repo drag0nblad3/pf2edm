@@ -17,6 +17,7 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { cantripExpansionBonus } from '../lib/spellcasting';
+import { bardMuseSpell, bardRepertoireChoices, bardRankChoiceLimit } from '../lib/rules/spellcasting/bardAcquisition';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
 import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
@@ -1036,9 +1037,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </div>
 
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
-                    const selected = draft[row.field] ?? [];
-                    const pickMax=row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):row.max;
-                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected]));
+                    const bard=draft.className==='Bard';
+                    const museSpell=bard&&row.rank===1?bardMuseSpell(draft.subclassName):undefined;
+                    const bardLimited=bard&&row.rank>0&&row.rank<=2;
+                    const selected=bardLimited?bardRepertoireChoices(draft[row.field]??[],draft.level,row.rank,museSpell):draft[row.field]??[];
+                    const pickMax=row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):bardLimited?bardRankChoiceLimit(draft.level,row.rank):row.max;
+                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected])).filter(n=>!museSpell||normalizeRulesName(n)!==normalizeRulesName(museSpell));
+                    const pick=(name:string)=>setDraft(prev=>({...prev,[row.field]:toggleInList(bardLimited?bardRepertoireChoices(prev[row.field]??[],prev.level,row.rank,museSpell):prev[row.field]??[],name,pickMax)}));
                     return (
                       <div key={row.rank} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
@@ -1053,6 +1058,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             {spellBrowserRank === row.rank ? 'Close browser' : `Browse all ${tradition} ${row.rank === 0 ? 'cantrips' : `rank ${row.rank}`}`}
                           </button>
                         </div>
+                        {museSpell&&<div className="text-xs text-[#E5B85C]">Muse grant: {museSpell} (additional known spell, no extra slot)</div>}
+                        {bard&&draft.level>=3&&row.rank>0&&row.rank<=2&&(
+                          <label className="block text-xs text-[#9CA3AF]">Signature spell
+                            <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={[...selected,...(museSpell?[museSpell]:[])].includes(draft.bardSignatureChoices?.[row.rank]??'')?draft.bardSignatureChoices?.[row.rank]:''}
+                              onChange={e=>setDraft(prev=>({...prev,bardSignatureChoices:{...prev.bardSignatureChoices,[row.rank]:e.target.value}}))}>
+                              <option value="">Choose one</option>
+                              {[...selected,...(museSpell?[museSpell]:[])].map(n=><option key={n} value={n}>{n}</option>)}
+                            </select>
+                          </label>
+                        )}
                         <div className="flex flex-wrap gap-1.5">
                           {pool.map((sp) => {
                             const on = selected.includes(sp);
@@ -1061,7 +1076,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                                 key={sp}
                                 type="button"
                                 onClick={() =>
-                                  setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp, pickMax) }))
+                                  pick(sp)
                                 }
                                 className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
                                   on
@@ -1089,7 +1104,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             ownedNames={selected}
                             pickLabel={selected.length >= pickMax ? 'Swap in' : 'Add'}
                             onPick={(sp) =>
-                              setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp.n, pickMax) }))
+                              (!museSpell||normalizeRulesName(sp.n)!==normalizeRulesName(museSpell))&&pick(sp.n)
                             }
                             onClose={() => setSpellBrowserRank(null)}
                           />
