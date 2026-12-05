@@ -20,17 +20,19 @@ const packet:ProgressionReviewPacket={id:source.id,revision,fingerprint,kind:'cl
   return {referenceId,sourcePath:['system','items',g.key],rawFingerprint,raw:{uuid:g.uuid,level:g.level,name:g.name},level:g.level,target,status:'progression-shape-review',issues:[]};
  })};
 const approval:ReviewedProgressionApproval={documentId:source.id,revision,fingerprint,reviewId:'independent-fixture',
- rows:packet.progression.map(({referenceId,rawFingerprint,target,level})=>({referenceId,rawFingerprint,target,level}))};
+ rows:packet.progression.map(({referenceId,rawFingerprint,target,level,raw})=>({referenceId,rawFingerprint,target,level,raw:{...raw}}))};
 const root:ReviewedGrantDocument={source,revision,fingerprint,reviewId:'complete-fixture',inventoryComplete:true,choices:[],edges:[]};
 const bind=bindReviewedProgressionEdges(source,packet,approval);
 assert.deepEqual(bind.issues,[]);assert.equal(bind.edges.length,native.grants.length);
 assert.equal(bind.edges.find(e=>e.occurrenceId.endsWith(':lakjk'))?.minLevel,3);
 assert.ok(bindReviewedProgressionEdges(source,{...packet,progression:packet.progression.slice(1)},{...approval,rows:approval.rows.slice(1)}).issues.length);
 const wrongLevel={...packet,progression:packet.progression.map(r=>r.referenceId.endsWith(':lakjk')?{...r,level:1,raw:{...r.raw,level:1}}:r)};
-const wrongApproval={...approval,rows:wrongLevel.progression.map(({referenceId,rawFingerprint,target,level})=>({referenceId,rawFingerprint,target,level}))};
+const wrongApproval={...approval,rows:wrongLevel.progression.map(({referenceId,rawFingerprint,target,level,raw})=>({referenceId,rawFingerprint,target,level,raw:{...raw}}))};
 assert.equal(bindReviewedProgressionEdges(source,wrongLevel,wrongApproval).issues[0].code,'stale-native-progression');
 assert.ok(bindReviewedProgressionEdges(source,packet,{...approval,rows:approval.rows.map((r,i)=>i===0?{...r,rawFingerprint:'c'.repeat(64)}:r)}).issues.length);
 assert.ok(bindReviewedProgressionEdges(source,packet,{...approval,rows:[]}).issues.length);
+const changedRaw={...packet,progression:packet.progression.map((r,i)=>i===0?{...r,raw:{...r.raw,name:'Changed name'}}:r)};
+assert.equal(bindReviewedProgressionEdges(source,changedRaw,approval).issues[0].code,'stale-progression-review');
 const doc=attachReviewedProgression(root,packet,approval);assert.ok(doc.document);
 assert.ok(attachReviewedProgression(doc.document,packet,approval).issues.length);
 const catalog=[doc.document,...packet.progression.map(r=>({...root,source:{id:r.target.documentId,kind:'feat' as const,name:r.raw.name??r.target.documentId,origin:'fixture'}}))];

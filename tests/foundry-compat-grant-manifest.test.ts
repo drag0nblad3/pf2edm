@@ -23,6 +23,12 @@ assert.ok(assembleReviewedGrantManifest(handoffs,[{...approvals[0],reviewedSibli
 assert.ok(assembleReviewedGrantManifest(handoffs,[{...approvals[0],satisfiedRequirements:requirements.slice(1)},approvals[1]]).issues.length);
 assert.ok(assembleReviewedGrantManifest([{...handoffs[0],draft:{...handoffs[0].draft,edges:handoffs[0].draft.edges.map(e=>({...e,minLevel:1}))}},handoffs[1]],approvals).issues.length);
 assert.ok(assembleReviewedGrantManifest([{...handoffs[0],draft:{...handoffs[0].draft,reviewId:'self-approved'} as GrantDraft},handoffs[1]],approvals).issues.length);
+const wrongPath:CompilerGrantHandoff={...handoffs[0],draft:{...handoffs[0].draft,edges:handoffs[0].draft.edges.map(e=>({...e,target:{...target,referenceId:root+'/rule:0/ref:["uuid"]'}}))}};
+assert.ok(assembleReviewedGrantManifest([wrongPath,handoffs[1]],[review(wrongPath),approvals[1]]).issues.some(i=>i.code==='invalid-grant-handoff-target'));
+const mutable=JSON.parse(JSON.stringify(handoffs)) as CompilerGrantHandoff[];
+const isolated=assembleReviewedGrantManifest(mutable,mutable.map(review));
+(mutable[0].draft.edges[0] as {minLevel:number}).minLevel=1;
+assert.equal(isolated.catalog.find(d=>d.source.id===root)?.edges[0].minLevel,2);
 const roots=[{acquisition:{ownerId:owner,instanceId:'root-instance',documentId:root,kind:'intrinsic' as const,activation:'active' as const},revision,fingerprint}];
 assert.deepEqual(projectReviewedGrantInventory(owner,1,roots,[],bound.catalog).grants,[]);
 const eligible=projectReviewedGrantInventory(owner,2,roots,[],bound.catalog);
