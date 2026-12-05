@@ -11,8 +11,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,7);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,7);
+assert.equal(catalog.records.length,19);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,19);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -21,12 +21,13 @@ for(const source of catalog.records){
  assert.equal(archived.file,source.file);
  assert.equal(archived.name,source.name);
  assert.deepEqual(archived.publication,source.publication);
- assert.equal(archived.system.level.value,source.baseRank);
+ assert.equal(archived.system.level.value,Math.max(1,source.baseRank));
  assert.equal(archived.system.defense.save.statistic,source.saveType);
- for(let rank=source.baseRank;rank<=10;rank++){
+ assert.equal(Boolean(archived.system.defense.save.basic),Boolean('basic' in source && source.basic));
+ for(let rank=Math.max(1,source.baseRank);rank<=10;rank++){
   const sp=resolveSpellEntry(source.name,source.baseRank,'arcane',rank*2,source.focus);
-  const cast=source.focus?sp:heightenSpell(sp,rank);
-  assert.equal(cast.rank,rank,source.name);
+  const cast=source.focus||source.baseRank===0?sp:heightenSpell(sp,rank);
+  assert.equal(cast.rank,source.baseRank===0?0:rank,source.name);
   assert.equal(cast.manualOnly,false,source.name);
   assert.equal(cast.sourceBook,source.publication.title);
   assert.equal(cast.saveType,source.saveType);
@@ -111,3 +112,65 @@ const legacySound=resolveSpellEntry('Sound Burst',2,'arcane',3);
 assert.equal(legacySound.saveOutcomes,undefined);
 assert.equal(legacySound.ruleStatus,'automated');
 console.log('Player Core spell migration: condition-only spells, no damage roll, audited Noise Blast scaling, legacy alias preserved.');
+
+ // Low-rank wave 01: exact Chilling Spray scaling and caster-owned duration.
+ for (let rank=1;rank<=10;rank++) {
+   const spell=heightenSpell(resolveSpellEntry('Chilling Spray',1,'arcane',1),rank);
+   assert.equal(spell.damageFormula,`${2*rank}d4`);
+   assert.equal(spell.targetType,'aoeCone');
+   assert.equal(spell.areaRadiusFt,15);
+   assert.equal(spell.rangeFt,15);
+   assert.equal(spell.manualOnly,false);
+   for (const [degree,value] of [['criticalSuccess',0],['success',0],['failure',5],['criticalFailure',10]] as const) {
+     const outcome=resolveSpellSaveOutcome(spell,degree,[],context);
+     assert.equal(outcome.explicit,true);
+     assert.deepEqual(outcome.conditions,value?[{name:'Chilling Spray',value,durationRounds:2,expiresOnId:'caster',expiresAt:'start'}]:[]);
+   }
+ }
+ const chillingHit=lookupCompendiumSpell('Chilling Spray')!;
+ const chillingBase:Pick<SpellEntry,'id'|'name'|'rank'|'tradition'|'isFocus'|'isCantrip'|'isInnate'>={id:'chilling',name:'Chilling Spray',rank:1,tradition:'arcane'};
+ assert.equal(spellFromCompendium({...chillingHit,src:'Different source'},chillingBase,1).saveOutcomes,undefined);
+ assert.equal(spellFromCompendium({...chillingHit,ar:{t:'cone',v:30}},chillingBase,1).saveOutcomes,undefined);
+
+ // Basic saves now use the same explicit resolver, including cantrip auto-heightening.
+ const simpleContext={casterId:'caster',targetId:'target',casterLevel:3};
+ const resolve=(name:string,baseRank:number,focus=false)=>resolveSpellEntry(name,baseRank,'arcane',3,focus);
+ const riders=(name:string,baseRank:number,degree:typeof degrees[number],focus=false)=>
+   resolveSpellSaveOutcome(resolve(name,baseRank,focus),degree,[],simpleContext).conditions;
+ assert.deepEqual(riders('Daze',0,'criticalFailure'),[{name:'Stunned',value:1}]);
+ assert.deepEqual(riders('Frostbite',0,'criticalFailure'),[{name:'Frostbite Weakness',value:2,durationRounds:1,expiresOnId:'caster',expiresAt:'start'}]);
+ assert.deepEqual(riders('Timber',0,'criticalFailure'),[{name:'Dazzled',durationRounds:1,expiresOnId:'target',expiresAt:'end'}]);
+ assert.deepEqual(riders('Haunting Hymn',0,'criticalFailure'),[{name:'Deafened',durationRounds:10,expiresOnId:'caster',expiresAt:'start'}]);
+ for(const d of ['failure','criticalFailure'] as const){
+   assert.deepEqual(riders('Updraft',1,d,true),[{name:'Prone'}]);
+   assert.deepEqual(riders('Tempest Surge',1,d,true),[{name:'Clumsy',value:2,durationRounds:1,expiresOnId:'caster',expiresAt:'start'}]);
+ }
+ assert.equal(resolve('Animal Allies',1).targetType,'emanation');
+ assert.equal(resolve('Animal Allies',1).areaRadiusFt,5);
+ assert.equal(resolve('Electric Arc',0).targetType,'multiEnemy');
+ assert.equal(resolve('Electric Arc',0).damageFormula,'3d4');
+ assert.equal(resolve('Timber',0).targetType,'aoeLine');
+ assert.equal(resolve('Haunting Hymn',0).targetType,'aoeCone');
+ assert.equal(resolve('Updraft',1,true).damageFormula,'4d6');
+ assert.equal(resolve('Tempest Surge',1,true).damageFormula,'2d12');
+ const timber=lookupCompendiumSpell('Timber')!;
+ const timberBase:Pick<SpellEntry,'id'|'name'|'rank'|'tradition'|'isFocus'|'isCantrip'|'isInnate'>={id:'timber',name:'Timber',rank:0,tradition:'primal',isCantrip:true};
+ assert.equal(spellFromCompendium({...timber,b:0},timberBase,2).saveOutcomes,undefined);
+ assert.equal(spellFromCompendium(timber,{...timberBase,isCantrip:false},2).saveOutcomes,undefined);
+
+ // Wave 03: shared basic saves for three area spells and exact persistent acid.
+ for(let rank=1;rank<=10;rank++){
+   const acid=heightenSpell(resolveSpellEntry('Acidic Burst',1,'arcane',1),rank);
+   const fire=heightenSpell(resolveSpellEntry('Breathe Fire',1,'arcane',1),rank);
+   const caustic=resolveSpellEntry('Caustic Blast',0,'arcane',rank*2);
+   assert.equal(acid.damageFormula,`${2*rank}d6`);
+   assert.equal(acid.targetType,'emanation');
+   assert.equal(acid.areaRadiusFt,5);
+   assert.equal(fire.damageFormula,`${2*rank}d6`);
+   assert.equal(fire.targetType,'aoeCone');
+   assert.equal(fire.areaRadiusFt,15);
+   assert.equal(caustic.damageFormula,`${Math.ceil(rank/2)}d8`);
+   assert.equal(caustic.targetType,'aoeBurst');
+   assert.equal(caustic.areaRadiusFt,5);
+   for(const degree of degrees)assert.deepEqual(resolveSpellSaveOutcome(caustic,degree,[],{...context,casterLevel:rank*2}).persistent,degree==='criticalFailure'?[{formula:String(Math.ceil(rank/2)),type:'acid'}]:[]);
+ }

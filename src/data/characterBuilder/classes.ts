@@ -1,6 +1,31 @@
+import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
 import type { ClassOption } from './types';
 import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
 import { SORCERER_BLOODLINES } from '../../lib/rules/spellcasting/sorcererAcquisition';
+
+// Dark Archive Remastered: classes:Inq4gH3P5PYjSQbD. Psi execution is manual until native amp/passive rules are bound.
+export const PSYCHIC_MINDS = {
+  'The Distant Grasp': { psi: ['Telekinetic Hand', 'Telekinetic Projectile', 'Telekinetic Rend'], ranked: ['Kinetic Ram', 'Telekinetic Maneuver'] },
+  'The Infinite Eye': { psi: ['Detect Magic', 'Guidance', 'Glimpse Weakness'], ranked: ['Sure Strike', 'Augury'] },
+  'The Oscillating Wave': { psi: ['Frostbite', 'Ignition', 'Thermal Stasis'], ranked: ['Breathe Fire', 'Blazing Bolt'] },
+  'The Silent Whisper': { psi: ['Daze', 'Message', 'Forbidden Thought'], ranked: ['Mindlink', 'Stupefy'] },
+  'The Tangible Dream': { psi: ['Figment', 'Shield', 'Imaginary Weapon'], ranked: ['Dizzying Colors', 'Invisibility'] },
+  'The Unbound Step': { psi: ['Phase Bolt', 'Warp Step', 'Distortion Lens'], ranked: ['Thoughtful Gift', 'Enlarge'] },
+} as const;
+export const PSYCHIC_SUBCONSCIOUS = {
+  'Gathered Lore': { ability: 'int', action: 'Recall the Teachings' },
+  'Precise Discipline': { ability: 'int', action: 'Calculate Threats' },
+  'Emotional Acceptance': { ability: 'cha', action: 'Restore the Mind' },
+  'Wandering Reverie': { ability: 'cha', action: 'Fade Into Daydreams' },
+} as const;
+export type PsychicSubconscious = keyof typeof PSYCHIC_SUBCONSCIOUS;
+export function psychicSubconscious(name: string | undefined, ability: string): PsychicSubconscious {
+  return name && Object.hasOwn(PSYCHIC_SUBCONSCIOUS,name) ? name as PsychicSubconscious :
+    ability === 'cha' ? 'Emotional Acceptance' : 'Gathered Lore';
+}
+export function psychicMind(name: string) {
+  return Object.hasOwn(PSYCHIC_MINDS, name) ? PSYCHIC_MINDS[name as keyof typeof PSYCHIC_MINDS] : undefined;
+}
 
 export const BUILDER_CLASSES: ClassOption[] = [
   {
@@ -68,7 +93,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Wizard',
     hpPerLevel: 6,
     keyAbilities: ['int'],
-    subclasses: ['School of Battle Magic', 'School of Ars Grammatica', 'School of Unified Magical Theory'],
+    subclasses: ['School of Battle Magic', 'School of Ars Grammatica', 'School of Civic Wizardry', 'School of Mentalism', 'School of Protean Form', 'School of the Boundary', 'School of Unified Magical Theory'],
     perceptionRank: 2,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -77,7 +102,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     autoSkills: ['arcana'],
     tradition: 'arcane',
     castingType: 'prepared',
-    defaultFocusSpells: ['Force Bolt'],
+    // Initial wizard focus spell is granted by the selected arcane school.
     autoFeats: [],
     recommendedFeats: ['Reach Spell', 'Familiar', 'Toughness', 'Battle Medicine'],
     defaultWeaponId: 'staff',
@@ -324,15 +349,15 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Thaumaturge',
     hpPerLevel: 8,
     keyAbilities: ['cha'],
-    subclasses: ['Weapon Implement', 'Amulet Implement', 'Lantern Implement', 'Tome Implement'],
+    subclasses: ['Weapon Implement', 'Amulet Implement', 'Bell Implement', 'Chalice Implement', 'Lantern Implement', 'Mirror Implement', 'Regalia Implement', 'Tome Implement', 'Wand Implement (Cold)', 'Wand Implement (Electricity)', 'Wand Implement (Fire)'],
     perceptionRank: 4,
     saves: { fortitude: 4, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
     armorProfLvl1: 2,
     baseTrainedSkills: 3,
     autoSkills: ['arcana', 'occultism', 'religion', 'nature'],
-    autoFeats: ['Exploit Vulnerability'],
-    recommendedFeats: ['Toughness', 'Shield Block', 'Intimidating Glare', 'Battle Medicine'],
+    autoFeats: ['Exploit Vulnerability', 'Esoteric Lore', 'Implement’s Empowerment', 'First Implement and Esoterica', 'Dubious Knowledge'],
+    recommendedFeats: ['Diverse Lore', 'Ammunition Thaumaturgy', 'Scroll Thaumaturgy', 'Esoteric Warden', 'Toughness'],
     defaultWeaponId: 'longsword',
     defaultArmorId: 'breastplate',
     defaultShieldId: 'none',
@@ -343,16 +368,16 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Witch',
     hpPerLevel: 6,
     keyAbilities: ['int'],
-    subclasses: ['Silence in Snow (Primal)', 'Spinner of Threads (Occult)', 'Faith’s Flamekeeper (Divine)', 'Starless Shadow (Occult)'],
+    subclasses: WITCH_PATRON_OPTIONS,
     perceptionRank: 2,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
     armorProfLvl1: 2,
     baseTrainedSkills: 3,
-    autoSkills: ['occultism'],
+    autoSkills: [],
     tradition: 'occult',
     castingType: 'prepared',
-    autoFeats: ['Familiar'],
+    autoFeats: ['Familiar', 'Witch Spellcasting', 'Hex Spells', 'Patron'],
     recommendedFeats: ['Reach Spell', 'Battle Medicine', 'Toughness'],
     defaultWeaponId: 'staff',
     defaultArmorId: 'explorers_clothing',
@@ -360,6 +385,27 @@ export const BUILDER_CLASSES: ClassOption[] = [
     defaultCompanionKind: 'familiar',
     portraitColor: '#786BA8',
     roleSummary: 'Patron-bound prepared caster accompanied by a magical Familiar minion.',
+  },
+  {
+    name: 'Psychic',
+    hpPerLevel: 6,
+    keyAbilities: ['int', 'cha'],
+    subclasses: Object.keys(PSYCHIC_MINDS),
+    perceptionRank: 2,
+    saves: { fortitude: 2, reflex: 2, will: 4 },
+    weaponProfLvl1: 2,
+    armorProfLvl1: 2,
+    baseTrainedSkills: 3,
+    autoSkills: ['occultism'],
+    tradition: 'occult',
+    castingType: 'spontaneous',
+    autoFeats: ['Psychic Spellcasting', 'Spell Repertoire', 'Psi Cantrips and Amps', 'Unleash Psyche', 'Subconscious Mind', 'Conscious Mind'],
+    recommendedFeats: ['Cantrip Expansion', 'Psi Burst', 'Mental Buffer', 'Psychic Rapport', 'Mental Balm', 'Warp Space', 'Ancestral Mind', 'Counter Thought', 'Toughness'],
+    defaultWeaponId: 'staff',
+    defaultArmorId: 'explorers_clothing',
+    defaultShieldId: 'none',
+    portraitColor: '#9974C0',
+    roleSummary: 'Occult spontaneous caster with two Focus Points for psi amps. Psychic-specific effects currently require manual adjudication.',
   },
   {
     name: 'Kineticist',

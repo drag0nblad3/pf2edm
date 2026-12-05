@@ -126,6 +126,16 @@ const saveSheet={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter
 const saveActor=initializeCombatants([saveSheet],{id:'save-baseline',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData,[]).find(c=>c.side==='pc')!;
 assert.deepEqual(wornSaveBaseline(saveActor,'will'),{kind:'baked',total:6,candidates:[{source:'armor:resilient',type:'item',value:1}]});
 assert.equal(wornSaveBaseline({...saveActor,wornSaveState:{resilient:1,sourceIds:['unknown']}},'will').kind,'unknown');
+// Reconcile the shadow inventory with the merged native worn-save proof.
+import {setWornItemRule} from '../src/lib/rules/imports/wornItemModifiers';
+const sashId='equipment:3cV1kzaP1ofw3xtU';
+const equippedSaveSheet=setWornItemRule({...saveSheet,equipment:['Fearless Sash']},sashId,true);
+const equippedSaveActor=initializeCombatants([equippedSaveSheet],{id:'owned-save-baseline',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData,[]).find(c=>c.side==='pc')!;
+assert.equal(collectWornRuleSources(equippedSaveActor,'save',[sashId]).sources[0].activation,'active');
+assert.equal(collectWornRuleSources({...equippedSaveActor,wornSaveAcquisition:undefined},'save',[sashId]).sources[0].activation,'unknown');
+assert.equal(collectWornRuleSources({...saveActor,wornSaveState:equippedSaveActor.wornSaveState},'save',[sashId]).issues[0].code,'invalid-worn-acquisition');
+assert.equal(wornSaveBaseline({...equippedSaveActor,wornSaveAcquisition:undefined},'will').kind,'unknown');
+assert.equal(wornSaveBaseline({...saveActor,wornSaveAcquisition:undefined,wornSaveState:{sourceIds:[],resilient:0}},'will').kind,'unknown');
 const effectSource:RuleSource={id:'spell-effects:fixture',kind:'spell',name:'Fixture effect',origin:'archive@pinned:fixture'};
 const definition:CompiledEffectDefinition={source:effectSource,duration:{kind:'origin-start-or-elapsed',seconds:6,rounds:1},
  members:[{id:effectSource.id+'/rule:0',kind:'modifier',selectors:['will'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};

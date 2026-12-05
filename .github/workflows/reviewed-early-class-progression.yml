@@ -5,7 +5,21 @@ on:
       - 'src/lib/pf2eClassProgression.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pathbuilderParser.ts'
+      - 'src/lib/rules/spellcasting/bardAcquisition.ts'
+      - 'src/lib/rules/integration/bardComposition.ts'
+      - 'tests/class-feats.test.ts'
+      - 'tests/psychic-level3.test.ts'
+      - 'src/lib/rules/spellcasting/psychicCantrips.ts'
+      - 'src/lib/rules/integration/psychicPsyche.ts'
       - 'tests/integration-early-class-progression.test.ts'
+      - 'tests/integration-early-wizard.test.ts'
+      - 'src/lib/rules/spellcasting/wizardSpellbook.ts'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/lib/compendium/spellRules.ts'
+      - 'tests/integration-early-witch.test.ts'
+      - 'src/lib/rules/integration/witchPatrons.ts'
+      - 'src/lib/rules/integration/spellCastResources.ts'
+      - 'src/lib/rules/spellcasting/castOptions.ts'
       - 'tests/integration-class-statistics.test.ts'
       - 'tests/champion-level3.test.ts'
       - 'src/lib/rules/progression/champion.ts'
@@ -16,7 +30,21 @@ on:
       - 'src/lib/pf2eClassProgression.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pathbuilderParser.ts'
+      - 'src/lib/rules/spellcasting/bardAcquisition.ts'
+      - 'src/lib/rules/integration/bardComposition.ts'
+      - 'tests/class-feats.test.ts'
+      - 'tests/psychic-level3.test.ts'
+      - 'src/lib/rules/spellcasting/psychicCantrips.ts'
+      - 'src/lib/rules/integration/psychicPsyche.ts'
       - 'tests/integration-early-class-progression.test.ts'
+      - 'tests/integration-early-wizard.test.ts'
+      - 'src/lib/rules/spellcasting/wizardSpellbook.ts'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/lib/compendium/spellRules.ts'
+      - 'tests/integration-early-witch.test.ts'
+      - 'src/lib/rules/integration/witchPatrons.ts'
+      - 'src/lib/rules/integration/spellCastResources.ts'
+      - 'src/lib/rules/spellcasting/castOptions.ts'
       - 'tests/integration-class-statistics.test.ts'
       - 'tests/champion-level3.test.ts'
       - 'src/lib/rules/progression/champion.ts'
@@ -33,10 +61,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/integration-early-class-progression.test.ts
       - run: bun tests/champion-level3.test.ts
+      - run: bun tests/integration-early-wizard.test.ts
+      - run: bun tests/class-feats.test.ts
+      - run: bun tests/integration-early-witch.test.ts
+      - run: bun tests/psychic-level3.test.ts
       - name: Independent source-backed low-level rank census
         run: |
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
-          node -e 'const r=require(process.argv[1]); if(r.summary.builds!==90||r.summary.underRank!==0) throw Error("Low-level rank deficits remain"); console.log("All 90 controlled builder probes meet reviewed rank minima");' "$RUNNER_TEMP/class-statistics.json"
+          node -e 'const r=require(process.argv[1]); if(r.summary.builds!==95||r.summary.underRank!==0) throw Error("Low-level rank deficits remain"); console.log("All 95 controlled builder probes meet reviewed rank minima");' "$RUNNER_TEMP/class-statistics.json"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

@@ -4,6 +4,39 @@
   "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "records": [
     {
+      "id": "feats:0lieFKdwgNVXep7u",
+      "name": "Poison Resistance",
+      "type": "feat",
+      "file": "feats/class/shared-class-feats/level-2/poison-resistance.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "poison"
+            ],
+            "selector": "saving-throw",
+            "type": "status",
+            "value": 1
+          },
+          {
+            "key": "Resistance",
+            "type": "poison",
+            "value": "floor(@actor.level/2)"
+          }
+        ]
+      }
+    },
+    {
       "id": "feats:1RygexXEjCKuR3Ps",
       "name": "Undaunted",
       "type": "feat",
@@ -21,6 +54,133 @@
         "rules": [
           {
             "key": "FlatModifier",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Note",
+            "outcome": [
+              "success"
+            ],
+            "predicate": [
+              "item:trait:emotion"
+            ],
+            "selector": "saving-throw",
+            "text": "PF2E.SpecificRule.Emotion.Note",
+            "title": "{item|name}"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:AjdmoGFoSIyx1mxd",
+      "name": "Intuitive Cooperation",
+      "type": "feat",
+      "file": "feats/ancestry/halfling/level-1/intuitive-cooperation.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Character Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": [
+              "attack",
+              "skill-check"
+            ],
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:aJUXbe9HJVvv0Mxa",
+      "name": "Breath Control",
+      "type": "feat",
+      "file": "feats/general/level-1/breath-control.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "item:trait:inhaled"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "item:trait:inhaled"
+            ],
+            "selector": "saving-throw"
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "flags.system.remainingAir.rounds",
+            "value": "25 * (5 + @actor.abilities.con.mod)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:AogIo1gHLdz7DyHx",
+      "name": "Forlorn",
+      "type": "feat",
+      "file": "feats/ancestry/elf/level-1/forlorn.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "label": "Against emotion effects",
             "predicate": [
               "emotion"
             ],
@@ -81,182 +241,6 @@
             ],
             "type": "circumstance",
             "value": 2
-          }
-        ]
-      }
-    },
-    {
-      "id": "feats:AjdmoGFoSIyx1mxd",
-      "name": "Intuitive Cooperation",
-      "type": "feat",
-      "file": "feats/ancestry/halfling/level-1/intuitive-cooperation.json",
-      "parentId": null,
-      "publication": {
-        "license": "OGL",
-        "remaster": false,
-        "title": "Pathfinder Lost Omens Character Guide"
-      },
-      "system": {
-        "actionType": {
-          "value": "passive"
-        },
-        "rules": [
-          {
-            "key": "FlatModifier",
-            "predicate": [
-              "action:aid"
-            ],
-            "selector": [
-              "attack",
-              "skill-check"
-            ],
-            "type": "circumstance",
-            "value": 2
-          }
-        ]
-      }
-    },
-    {
-      "id": "feats:AogIo1gHLdz7DyHx",
-      "name": "Forlorn",
-      "type": "feat",
-      "file": "feats/ancestry/elf/level-1/forlorn.json",
-      "parentId": null,
-      "publication": {
-        "license": "ORC",
-        "remaster": true,
-        "title": "Pathfinder Player Core"
-      },
-      "system": {
-        "actionType": {
-          "value": "passive"
-        },
-        "rules": [
-          {
-            "key": "FlatModifier",
-            "label": "Against emotion effects",
-            "predicate": [
-              "emotion"
-            ],
-            "selector": "saving-throw",
-            "type": "circumstance",
-            "value": 1
-          },
-          {
-            "key": "Note",
-            "outcome": [
-              "success"
-            ],
-            "predicate": [
-              "item:trait:emotion"
-            ],
-            "selector": "saving-throw",
-            "text": "PF2E.SpecificRule.Emotion.Note",
-            "title": "{item|name}"
-          },
-          {
-            "adjustment": {
-              "success": "one-degree-better"
-            },
-            "key": "AdjustDegreeOfSuccess",
-            "predicate": [
-              "emotion"
-            ],
-            "selector": "saving-throw",
-            "type": "save"
-          }
-        ]
-      }
-    },
-    {
-      "id": "feats:CWt2iIVRra0K3vT7",
-      "name": "Grove-Harbored",
-      "type": "feat",
-      "file": "feats/ancestry/versatile-heritages/ardande/grove-harbored.json",
-      "parentId": null,
-      "publication": {
-        "license": "OGL",
-        "remaster": true,
-        "title": "Pathfinder Rage of Elements"
-      },
-      "system": {
-        "actionType": {
-          "value": "passive"
-        },
-        "rules": [
-          {
-            "key": "FlatModifier",
-            "predicate": [
-              {
-                "or": [
-                  "plant",
-                  "poison",
-                  "wood"
-                ]
-              }
-            ],
-            "selector": [
-              "fortitude",
-              "reflex",
-              "will"
-            ],
-            "type": "circumstance",
-            "value": 1
-          },
-          {
-            "adjustment": {
-              "success": "one-degree-better"
-            },
-            "key": "AdjustDegreeOfSuccess",
-            "predicate": [
-              "poison"
-            ],
-            "selector": "saving-throw",
-            "type": "save"
-          }
-        ]
-      }
-    },
-    {
-      "id": "feats:aJUXbe9HJVvv0Mxa",
-      "name": "Breath Control",
-      "type": "feat",
-      "file": "feats/general/level-1/breath-control.json",
-      "parentId": null,
-      "publication": {
-        "license": "ORC",
-        "remaster": true,
-        "title": "Pathfinder Player Core"
-      },
-      "system": {
-        "actionType": {
-          "value": "passive"
-        },
-        "rules": [
-          {
-            "key": "FlatModifier",
-            "predicate": [
-              "item:trait:inhaled"
-            ],
-            "selector": "saving-throw",
-            "type": "circumstance",
-            "value": 1
-          },
-          {
-            "adjustment": {
-              "success": "one-degree-better"
-            },
-            "key": "AdjustDegreeOfSuccess",
-            "predicate": [
-              "item:trait:inhaled"
-            ],
-            "selector": "saving-throw"
-          },
-          {
-            "key": "ActiveEffectLike",
-            "mode": "upgrade",
-            "path": "flags.system.remainingAir.rounds",
-            "value": "25 * (5 + @actor.abilities.con.mod)"
           }
         ]
       }
@@ -364,6 +348,55 @@
               "action:aid"
             ],
             "selector": "skill-check"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:CWt2iIVRra0K3vT7",
+      "name": "Grove-Harbored",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/ardande/grove-harbored.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": true,
+        "title": "Pathfinder Rage of Elements"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              {
+                "or": [
+                  "plant",
+                  "poison",
+                  "wood"
+                ]
+              }
+            ],
+            "selector": [
+              "fortitude",
+              "reflex",
+              "will"
+            ],
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "poison"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
           }
         ]
       }
@@ -610,6 +643,126 @@
       }
     },
     {
+      "id": "feats:GNMy7NYfF3AQwHpN",
+      "name": "Divine Health",
+      "type": "feat",
+      "file": "feats/class/champion/level-2/divine-health.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              {
+                "or": [
+                  "item:trait:disease",
+                  "item:trait:poison"
+                ]
+              }
+            ],
+            "selector": "saving-throw",
+            "type": "status",
+            "value": 2
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              {
+                "or": [
+                  "item:trait:disease",
+                  "item:trait:poison"
+                ]
+              }
+            ],
+            "selector": "saving-throw"
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "feature:sacred-body",
+              {
+                "or": [
+                  "item:trait:disease",
+                  "item:trait:poison"
+                ]
+              }
+            ],
+            "selector": "saving-throw"
+          },
+          {
+            "effects": [
+              {
+                "affects": "allies",
+                "includesSelf": false,
+                "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Divine Health"
+              }
+            ],
+            "key": "Aura",
+            "predicate": [
+              "champions-aura",
+              {
+                "not": "self:condition:unconscious"
+              }
+            ],
+            "radius": "@actor.flags.system.champion.aura",
+            "slug": "champions-aura"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:Nn80wBZYJZxcuKsJ",
+      "name": "Stone Face",
+      "type": "feat",
+      "file": "feats/ancestry/hobgoblin/level-1/stone-face.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "item:trait:fear"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "check:statistic:intimidation"
+            ],
+            "selector": "will-dc",
+            "slug": "stone-face-dc",
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
       "id": "feats:ojykhaQkT8IU7ouc",
       "name": "Emotional Partitions",
       "type": "feat",
@@ -656,6 +809,269 @@
             ],
             "selector": "saving-throw",
             "type": "saves"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:qbH9ns3HMYBxIvEQ",
+      "name": "Fire Resistance",
+      "type": "feat",
+      "file": "feats/class/druid/level-4/fire-resistance.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Secrets of Magic"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "fire"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Resistance",
+            "type": "fire",
+            "value": "floor(@actor.level/2)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:uuD8Z9jUG61GmenX",
+      "name": "Unfettered Halfling",
+      "type": "feat",
+      "file": "feats/ancestry/halfling/level-1/unfettered-halfling.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              {
+                "or": [
+                  "inflicts:grabbed",
+                  "inflicts:immobilized",
+                  "inflicts:restrained"
+                ]
+              }
+            ],
+            "selector": "saving-throw"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "skill-check"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "attack-roll"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:vD3l0Xn4hb7xnQic",
+      "name": "Proud Mentor",
+      "type": "feat",
+      "file": "feats/ancestry/centaur/level-5/proud-mentor.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Howl of the Wild"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": "attack"
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": "skill-check"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:w1UrOqEYVuJDgRZZ",
+      "name": "Cold Minded",
+      "type": "feat",
+      "file": "feats/ancestry/nagaji/level-1/cold-minded.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Impossible Lands"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "saves"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:WYEjiUZQJP3uMk4Z",
+      "name": "Irrepressible (Nephilim)",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/nephilim/irrepressible-nephilim.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder War of Immortals"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "item:trait:emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:X7s1EtZBb6m4w9u1",
+      "name": "Plumekith",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/nephilim/plumekith.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Ancestry Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "label": "Plumekith (vs. air effects)",
+            "predicate": [
+              "air"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:zs2FFGI88zB7EaBT",
+      "name": "Grim Insight",
+      "type": "feat",
+      "file": "feats/ancestry/gnome/level-1/grim-insight.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Character Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "fear"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          },
+          {
+            "key": "Note",
+            "predicate": [
+              "fear"
+            ],
+            "selector": "saving-throw",
+            "text": "{item|name} @Localize[PF2E.SpecificRule.Gnome.GrimInsight.SaveNote]"
           }
         ]
       }

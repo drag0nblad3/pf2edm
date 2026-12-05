@@ -1,10 +1,11 @@
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
+import { implementsEmpowerment } from './thaumaturge';
 import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
-import { liveWeaponTraitProfile } from './weaponHistory';
+import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
@@ -17,7 +18,7 @@ import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnima
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
+import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rangerPreyActive, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
 import { rageInstinctText } from './dedicationCombatEffects';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
@@ -67,6 +68,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const damageModifiers=stackModifiers([
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
+      {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
@@ -76,6 +78,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
+    const empowerment=implementsEmpowerment(attacker,weapon);
+    baseDmg+=empowerment;
     // Rage: +2 on melee Strikes, halved for agile attacks.
     const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&rageAppliesToWeapon(attacker,weapon)?rageDamageProfile(attacker.level,rageInstinctText(attacker),isAgile,titanMaulerWeapon(attacker,weapon)?'giant':attacker.rageDamageMode==='giant'?'normal':attacker.rageDamageMode,attacker.rageDamageType,witnessedSpellcaster(attacker,target.id,round)):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=weapon.bestialRageAttack&&attacker.level>=7?(isAgile?Math.floor((attacker.level>=15?12:5)/2):attacker.level>=15?12:5):rageProfile.damage;
@@ -95,7 +99,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       precisionDmg+=formula(`${sDice}d6`).total;
     }
     if(preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
-    if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
+    if(attacker.rangerEdge==='precision'&&rangerPreyActive(attacker,target.id)){
       const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
       if(dice){baseDiceCount+=dice;precisionDmg+=formula(`${dice}d8`).total;}
       hunterUpdate={hunterHitRound:round,hunterHits:hits+1};
@@ -146,6 +150,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${isCrit?' (doubled on critical hit)':''}`);
     if(cascade)runeNotes.push(`+${cascade.amount*(isCrit?2:1)} ${cascade.type} (Arcane Cascade)`);
     if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);

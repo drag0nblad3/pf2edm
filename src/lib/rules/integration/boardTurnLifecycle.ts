@@ -1,12 +1,23 @@
+import {heldImplementBonus} from './thaumaturge';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
+import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../types/pf2e';
+import {expireChaliceTempHp} from './thaumaturgeActions';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
+import {applyLifeBoostAtTurnStart} from './witchHexEffects';
+import {expireRestoreMind} from './psychicActions';
+import {closePsychicWindow,reconcilePsychicUnconscious,startPsychicTurn} from './psychicPsyche';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdateCondition, tickConditionDurations } from '../../combatEngine';
-import { lowerFrightened, playerTurnActions, playerRecoveryDC, applyRageFatigue } from '../../playerRules';
+import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
+import { lowerFrightened, playerTurnActions, applyRageFatigue } from '../../playerRules';
+import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
+import { startHymnTurn } from './bardHymn';
 import { settleDyingRecovery } from './dyingState';
 import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
@@ -19,6 +30,7 @@ interface BoardTurnContext {
   turnOwner: Combatant;
   combatants: Combatant[];
   sizeGeometry?:SizeGeometry;
+  auraGeometry?:{encounter:CombatEncounterData;lightSources:MapLightSource[];darknessZones:DarknessZone[]};
   turnIndex: number;
   setRound: (update: (prev: number) => number) => void;
   setCombatants: CombatantUpdater;
@@ -31,7 +43,7 @@ interface BoardTurnContext {
 }
 
 /** End-of-turn processing and start-of-turn state reset. The board owns prompt and transaction guards. */
-export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
+export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, auraGeometry, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
@@ -113,8 +125,10 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
     if (wrapped) setRound((r) => r + 1);
 
-    const nextActor = combatants[nextIdx];
-    if (!nextActor) return;
+    const originalNext = combatants[nextIdx];
+    if (!originalNext) return;
+    const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
+    const nextActor = applyLifeBoostAtTurnStart(combatants,startIds)[nextIdx];
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
     const slowed = getConditionValue(nextActor, 'Slowed');
     const stunned = getConditionValue(nextActor, 'Stunned');
@@ -151,8 +165,10 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     }
 
     setCombatants((prev) => {
-      const mapped = prev.map((c, idx) => {
-        let updated = c;
+      const mapped = applyLifeBoostAtTurnStart(prev,startIds).map((c, idx) => {
+        let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
+        // Hex limit is per active creature's turn, not per witch's round.
+        if(updated.hexCastThisTurn)updated={...updated,hexCastThisTurn:false};
         if(c.firstRoundActive===true&&wrapped)updated={...updated,firstRoundActive:false};
         if(c.firstTurnStarted===false&&(c.id===nextActor.id||c.masterCombatantId===nextActor.id))
           updated={...updated,firstTurnStarted:true};
@@ -164,10 +180,11 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
-          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[]};
+          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const nextCond = updated.side==='pc'?lowerFrightened(updated.conditions):fr===1?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(updated.conditions,{name:'Frightened',value:fr-1});
+            const remaining=Math.max(0,fr-ancestryFrightenedReduction(updated));
+            const nextCond=remaining===0?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(removeCondition(updated.conditions,'Frightened'),{name:'Frightened',value:remaining});
             updated = { ...updated, conditions: nextCond };
           }
         }
@@ -188,12 +205,16 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             flourishUsed:false,
+            compositionUsedThisTurn:false,
             finisherUsed:false,
+            hexCastThisTurn:false,
+            witchPuppetWindow:!!updated.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet'),
             devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
             lastStrikeHit:undefined,
             targetsAttackedThisTurn: [],
             // A prepared Aid that wasn't used lapses when your next turn starts.
             preparedAidForId: undefined,
+            preparedAidAssuranceSkill:undefined,
             escapeLockedThisTurn: false,
             actTogetherUsedThisTurn: false,
             tandemBonusAction: false,
@@ -210,6 +231,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             reactionAvailable: !cannotAct(updated),
+            preparedAidForId:undefined,
+            preparedAidAssuranceSkill:undefined,
             commandedThisTurn: false,
             matureFreeActionUsed: false,
             supportBenefitActive: false,
@@ -221,18 +244,25 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         return updated;
       });
+      // The bearer already reduces their own frightened through the ordinary end-turn rule.
+      const bearer=mapped.find(c=>c.id===turnOwner.id);
+      const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:lowerFrightened(c.conditions)}:c):mapped;
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
-      const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end',sizeGeometry);
+      const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      return startTick.combatants.map(c=>{
+      return expireRestoreMind(startHymnTurn(startTick.combatants,[nextActor.id,...nextLinkedIds]).map(c=>{
+        c=expireChaliceTempHp(c,endingUnitIds);
         if(c.side!=='pc')return c;
-        if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
+        if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
+        c=reconcilePsychicUnconscious(c);
+        if(c.id===nextActor.id)c=startPsychicTurn(c);
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         // Inexorable Iron: temporary HP at the start of each turn in Arcane Cascade.
         if(c.id===nextActor.id){const iron=inexorableIronTempHp(c);if(iron>c.tempHp)c={...c,tempHp:iron};}
-        return {...c,superstitionHealCooldown:endingUnitIds.has(c.id)?Math.max(0,(c.superstitionHealCooldown??0)-1):c.superstitionHealCooldown,conditions:ended&&c.rageSecondWind?applyRageFatigue(c.conditions):c.conditions,rageSecondWind:ended?false:c.rageSecondWind,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
-      });
+        const spiritEnded=hasCondition(before??c,'Familiar Restored Spirit')&&!hasCondition(c,'Familiar Restored Spirit');
+        return {...c,superstitionHealCooldown:endingUnitIds.has(c.id)?Math.max(0,(c.superstitionHealCooldown??0)-1):c.superstitionHealCooldown,conditions:ended&&c.rageSecondWind?applyRageFatigue(c.conditions):c.conditions,rageSecondWind:ended?false:c.rageSecondWind,tempHp:ended&&c.rageTempHp||spiritEnded&&!c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
+      }));
     });
     setTurnIndex(nextIdx);
 }
@@ -271,7 +301,7 @@ export function executeBoardDyingRecovery({ activeCombatant, setCombatants, push
     }
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
+    const dc = heritageRecoveryCheckDC(activeCombatant,dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
     const newDying=settleDyingRecovery(activeCombatant,deg).value;

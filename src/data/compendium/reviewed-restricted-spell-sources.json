@@ -120,6 +120,206 @@
       "name": "School of Unified Magical Theory",
       "id": "class-features:xYYhJtGhFSWNifcO",
       "curriculum": null
+    },
+    {
+      "name": "School of Mentalism",
+      "id": "class-features:L5FiuXsfW6Sa31gO",
+      "curriculum": {
+        "0": [
+          [
+            "Daze",
+            "spells:4gBIw4IDrSfFHik4"
+          ],
+          [
+            "Figment",
+            "spells:0zU8CPejjQFnhZFI"
+          ]
+        ],
+        "1": [
+          [
+            "Dizzying Colors",
+            "spells:UKsIOWmMx4hSpafl"
+          ],
+          [
+            "Sleep",
+            "spells:o4lRVTwSxnOOn5vl"
+          ],
+          [
+            "Sure Strike",
+            "spells:Gb7SeieEvd0pL2Eh"
+          ]
+        ],
+        "2": [
+          [
+            "Illusory Creature",
+            "spells:f8SBoXiXQjlCKqly"
+          ],
+          [
+            "Stupefy",
+            "spells:CQb8HtQ1BPeZmu9h"
+          ]
+        ],
+        "3": [
+          [
+            "Dream Message",
+            "spells:yM3KTTSAIHhyuP14"
+          ],
+          [
+            "Mind Reading",
+            "spells:KHnhPHL4x1AQHfbC"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Civic Wizardry",
+      "id": "class-features:YZ2XPmx1WHyWtM0g",
+      "curriculum": {
+        "0": [
+          [
+            "Prestidigitation",
+            "spells:Qw3fnUlaUbnn7ipC"
+          ],
+          [
+            "Read Aura",
+            "spells:OhD2Z6rIGGD5ocZA"
+          ]
+        ],
+        "1": [
+          [
+            "Hydraulic Push",
+            "spells:jfVCuOpzC6mUrf6f"
+          ],
+          [
+            "Pummeling Rubble",
+            "spells:Rn2LkoSq1XhLsODV"
+          ],
+          [
+            "Summon Construct",
+            "spells:lKcsmeOrgHtK4xQa"
+          ]
+        ],
+        "2": [
+          [
+            "Revealing Light",
+            "spells:0qaqksrGGDj74HXE"
+          ],
+          [
+            "Water Walk",
+            "spells:Seaah9amXg70RKw2"
+          ]
+        ],
+        "3": [
+          [
+            "Cozy Cabin",
+            "spells:mwPfoYfVGSMAaUec"
+          ],
+          [
+            "Safe Passage",
+            "spells:IFuEzfmmWyNwVbhY"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Protean Form",
+      "id": "class-features:ZBFICTkzUjE4BDGJ",
+      "curriculum": {
+        "0": [
+          [
+            "Gouging Claw",
+            "spells:MPxbKoR54gkYkqLO"
+          ],
+          [
+            "Tangle Vine",
+            "spells:uZK2BYzPnxUBnDjr"
+          ]
+        ],
+        "1": [
+          [
+            "Jump",
+            "spells:Q7QQ91vQtyi1Ux36"
+          ],
+          [
+            "Pest Form",
+            "spells:gfPjmG6Fe6D3MFjl"
+          ],
+          [
+            "Spider Sting",
+            "spells:DYdvMZ8G2LiSLVWw"
+          ]
+        ],
+        "2": [
+          [
+            "Enlarge",
+            "spells:wzctak6BxOW8xvFV"
+          ],
+          [
+            "Humanoid Form",
+            "spells:2qGqa33E4GPUCbMV"
+          ]
+        ],
+        "3": [
+          [
+            "Feet to Fins",
+            "spells:RvBlSIJmxiqfCpR9"
+          ],
+          [
+            "Vampiric Feast",
+            "spells:N1Z1oLPdBxaSgrEE"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of the Boundary",
+      "id": "class-features:ZpFCZnVzIfZLfNii",
+      "curriculum": {
+        "0": [
+          [
+            "Telekinetic Hand",
+            "spells:pwzdSlJgYqN7bs2w"
+          ],
+          [
+            "Void Warp",
+            "spells:mAMEt4FFbdqoRnkN"
+          ]
+        ],
+        "1": [
+          [
+            "Grim Tendrils",
+            "spells:k34hDOfIIMAxNL4a"
+          ],
+          [
+            "Phantasmal Minion",
+            "spells:xqmHD8JIjak15lRk"
+          ],
+          [
+            "Summon Undead",
+            "spells:9WGeBwIIbbUuWKq0"
+          ]
+        ],
+        "2": [
+          [
+            "Darkness",
+            "spells:4GE2ZdODgIQtg51c"
+          ],
+          [
+            "See the Unseen",
+            "spells:jwK43yKsHTkJQvQ9"
+          ]
+        ],
+        "3": [
+          [
+            "Bind Undead",
+            "spells:GUeRTriJkMlMlVrk"
+          ],
+          [
+            "Ghostly Weapon",
+            "spells:AMEu5zzLN7uCX645"
+          ]
+        ]
+      }
     }
   ],
   "fontSpells": {

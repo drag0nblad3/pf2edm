@@ -12,7 +12,7 @@ import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant,SpellSaveOutc
 import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
 import checkFeats from '../src/data/compendium/runtime-check-feat-rules.json';
 import contextualFeats from '../src/data/compendium/runtime-contextual-feat-rules.json';
-import {inheritedEffectSaveDegree,inheritedActionCheckDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
+import {inheritedEffectSaveDegree,inheritedActionCheckDegree,reviewedDegreeIds} from '../src/lib/rules/imports/inheritedCheckEffects';
 import {resolveContextualFeatCheck} from '../src/lib/rules/imports/runtimeModifiers';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import spells from '../src/data/compendium/runtime-spell-save-rules.json';
@@ -315,7 +315,8 @@ for(const record of [...checkFeats.records,...contextualFeats.records]){
      const result=resolveRolledEffectSave(actor,save,natural,dc,traits);
      assert.equal(result.total,baseSave+bonus,record.id+' '+save+' '+traits);
      assert.equal(result.rawDegree,degree,record.id);
-     const upgrades=matching.filter(({rule})=>rule.key==='AdjustDegreeOfSuccess'&&rule.adjustment?.[degree]==='one-degree-better');
+     // Only reviewed degree rules execute; unreviewed ones (e.g. Sacred Body, inflicts:*) stay manual.
+     const upgrades=matching.filter(({rule,index})=>rule.key==='AdjustDegreeOfSuccess'&&rule.adjustment?.[degree]==='one-degree-better'&&reviewedDegreeIds.has(record.id+'/rule:'+index));
      const expected=degreeOrder[Math.min(3,i+(upgrades.length?1:0))];
      assert.equal(result.degree,expected,record.id+' '+degree);
      const adjustment=inheritedEffectSaveDegree(actor,save,degree,traits);
@@ -381,11 +382,13 @@ for(const s of spells.records){
 // independently exercised.
 let castContexts=0,blockedCastRanks=0;
 const blockedScopes:{id:string;scope:string;test:string;sourceFile:string;reason:string;variants:number[]}[]=[];
-for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
- const spell=resolveSpellEntry(record.name,record.baseRank,'arcane',record.baseRank*2-1);
+// Cantrips are outside the ranked atomic direct-save route by design (reviewedAtomicDirectSaveSource
+// rejects isCantrip); their save tables are covered by tests/rules-published-spell-outcomes.test.ts.
+for(const record of spells.records.filter(s=>!s.area&&!s.focus&&s.baseRank>0)){
+ const spell=resolveSpellEntry(record.name,record.baseRank,'arcane',Math.max(1,record.baseRank*2-1));
  assert.equal(spell.manualOnly,false,record.name);
  const testedRanks:number[]=[],rejectedRanks:number[]=[];
- for(let rank=record.baseRank;rank<=3;rank++){
+ for(let rank=Math.max(1,record.baseRank);rank<=3;rank++){
   const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',rank*2-1),name:'Source casting fixture'});
   const castStorageIdentity=encounterCheckpointIdentity('agent-d','spell-fixture','none',[sheet],[]);
   const castParty:CharacterSheet[]=[{...sheet,feats:[],spellcasters:[{name:'Source fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},signatureSpells:[spell.name],spells:[spell]}]}];
@@ -394,7 +397,7 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
   const hero=initialActors.find(c=>c.side==='pc')!;
   const wolfTarget=initialActors.find(c=>c.side==='enemy')!;
   const target={...wolfTarget,conditions:[],reactionAvailable:false,hasReactiveStrike:false,maxHp:200,currentHp:200,hasBravery:false,feats:[],immunities:[],resistances:[],weaknesses:[]};
-  const selection={actorId:hero.id,optionKey:buildCastOptions(hero).find(o=>o.spell.name===record.name)!.key,rank,actionCost:2 as const};
+  const selection={actorId:hero.id,optionKey:buildCastOptions(hero).find(o=>o.spell.name===record.name)!.key,rank:record.baseRank===0?0:rank,actionCost:2 as const};
   const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:hero.id};
   const data=record.ranks[String(rank) as keyof typeof record.ranks];
   assert.ok(data,record.name+' rank '+rank);
@@ -461,7 +464,7 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
   testedRanks.push(rank);
  }
  if(testedRanks.length)scopedChecks.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,variants:testedRanks});
- if(rejectedRanks.length)blockedScopes.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,reason:'published-resolved-marker-rejected-by-atomic-route',variants:rejectedRanks});
+ if(rejectedRanks.length)blockedScopes.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,reason:record.baseRank===0?'cantrip-or-multi-target-direct-cast-not-admitted':'published-resolved-marker-rejected-by-atomic-route',variants:rejectedRanks});
 }
 console.log('Published direct-save spell transaction evidence: '+castContexts+' completed rank/degree cases; '+blockedCastRanks+' rank routes rejected by production guard.');
 

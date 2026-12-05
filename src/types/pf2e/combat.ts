@@ -1,6 +1,6 @@
 import type { CompiledEffectDefinition, CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../../lib/rules/effects/sourceScopedEffects';
-import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, DegreeOfSuccess, VisionType, LightLevel, ExplorationActivity } from './core';
+import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, DegreeOfSuccess, VisionType, LightLevel, ExplorationActivity, RangerTerrain } from './core';
 import type { DamageComponent, DamagePacket, TurnWeaponAttempt, WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
 import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, SupportEffectKey, ChampionBlessing } from './characters';
@@ -26,6 +26,9 @@ export type ConditionName =
   | 'Hidden'
   | 'Blessed'
   | 'Courageous'
+  | 'Song of Strength'
+  | 'Uplifting Overture'
+  | 'Hymn of Healing'
   | 'Sure Strike'
   | 'Panache'
   | 'Raging'
@@ -84,6 +87,18 @@ export type ConditionName =
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
+  | 'Diversion Alert'
+  | 'Monster Hunter'
+  | 'Monster Warden'
+  | 'Gravity Weapon'
+  | 'Magic Hide'
+  | 'Thermal Stasis'
+  | 'Daze Weakness'
+  | 'Calculate Threats'
+  | 'Fade Into Daydreams'
+  | 'Recall the Teachings'
+  | 'Restore the Mind'
+  | 'Restore the Mind Immunity'
   | 'Reinforced'
   | 'Enlarged'
   | 'Shrunken'
@@ -92,7 +107,15 @@ export type ConditionName =
   | 'Tiger Stance'
   | 'Crane Stance'
   | 'Dragon Stance'
-  | 'Wolf Stance';
+  | 'Wolf Stance'
+  | 'Clinging Ice'
+  | 'Evil Eye'
+  | 'Stoke the Heart'
+  | 'Life Boost'
+  | 'Familiar Luck Bonus'
+  | 'Familiar Luck Penalty'
+  | 'Familiar Flowing Script'
+  | 'Familiar Restored Spirit';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -113,6 +136,12 @@ export interface ConditionInstance {
   combatGrabHold?: boolean;
   /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
   fighterPressOffGuard?: boolean;
+  /** Martial Performance extends each composition casting at most once. */
+  compositionExtended?: true;
+  /** The specific skill chosen for Uplifting Overture's prepared Aid. */
+  aidSkill?: SkillKey;
+  hymnRoundsRemaining?:number;
+  hymnSustainedThisTurn?:boolean;
   /** Exact Giant Moray Eel hold strengthened by Pharyngeal Jaws. */
   pharyngealJaws?: true;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
@@ -123,6 +152,10 @@ export interface ConditionInstance {
   damageType?: string;
   auraRadiusFt?: number;
   sustainedRound?: number;
+  /** Caster-end clock and once-per-turn Sustain state for witch hexes. */
+  hexSustainRemaining?: number;
+  hexSustainedThisTurn?: boolean;
+  miseryExtended?: boolean;
   weaponId?: string;
   spellDC?: number;
   affectedIds?: string[];
@@ -136,6 +169,8 @@ export interface GridTile {
   x: number;
   y: number;
   terrain: TerrainType;
+  /** Explicitly authored nonmagical natural terrain classification. */
+  naturalTerrain?: RangerTerrain;
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
@@ -155,6 +190,8 @@ export interface MapLightSource {
   x: number;
   y: number;
   brightRadiusFt: number;
+  /** Magical aura bright light ignores intervening cover. */
+  unoccludedBright?: true;
   dimRadiusFt: number;
   label?: string;
   attachedToCombatantId?: string;
@@ -195,6 +232,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** Optional stable identity of the same individual across encounters; not a creature type or compendium id. */
+  campaignCreatureId?: string;
   size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
   spaceSquares?: number;
   /** Set when a Weak or Elite template is already baked into this statblock (it is never applied twice). */
@@ -327,7 +366,15 @@ export interface Combatant {
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
   sourceCharacterId?: string;
+  /** Character ancestry identity projected at encounter initialization. */
+  playerAncestry?: string;
+  playerHeritage?: string;
+  /** Transaction-local selected Ferocity response, cleared by damage settlement. */
+  orcFerocityChoice?: boolean;
+  heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
+  /** Stable encounter instance or explicitly authored campaign creature identity. */
+  monsterHunterCreatureKey?: string;
   monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
   name: string;
@@ -341,6 +388,7 @@ export interface Combatant {
   maxHp: number;
   currentHp: number;
   tempHp: number;
+  hymnTempHpSourceId?:string;
   ac: number;
   speedFt: number;
   perception: number;
@@ -356,13 +404,17 @@ export interface Combatant {
   wornSkillState?: WornSkillState;
   eidolonWeaponLink?: EidolonWeaponLink;
   skills: Partial<Record<SkillKey, number>>;
-  lores?: Array<{ name: string; modifier: number }>;
+  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
   spellcasters?: SpellcasterProfile[];
   focusPointsMax?: number;
   focusPointsCurrent?: number;
   focusSpells?: SpellEntry[];
+  /** Encounter-local Unleash Psyche opportunity and recovery clocks. */
+  psychicPsyche?: import('../../lib/rules/integration/psychicPsyche').PsychicPsycheState;
+  /** Psi Burst frequency is once per encounter round, not per action. */
+  psychicPsiBurstRound?:number;
   daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
@@ -383,13 +435,20 @@ export interface Combatant {
   hasGangUp: boolean;
   hasCatFall: boolean;
   hasBravery: boolean;
+  /** Native encounter-start proof, checked against the source sheet on checkpoint load. */
+  diehardAcquisition?: DiehardAcquisition;
   battleMedicineUsedOn: string[];
   /** Medic Dedication's immunity override was used in this encounter. */
   medicOverrideUsedThisEncounter?: boolean;
+  /** One-hour immunity by patient combat id, separate from daily immunity. */
+  battleMedicineUntilRound?: Record<string, number>;
   sneakAttackDice: number;
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  rangerFavoredTerrain?: RangerTerrain;
   huntedPreyId?: string;
+  /** Individual creature IDs already assessed for Monster Hunter in this encounter. */
+  monsterHunterGrantedIds?: string[];
   devisedRoll?: number | null;
   devisedTargetId?: string;
   devisedThisTurn?: boolean;
@@ -415,8 +474,22 @@ export interface Combatant {
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
+  /** First implement selection and its held equipment identity. */
+  thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
+  thaumaturgeImplementWeaponId?: string;
+  thaumaturgeWandType?: 'cold'|'electricity'|'fire';
+  wandBoostReadyRound?: number;
+  lanternLit?: boolean;
+  /** Encounter-local chalice frequency and last successful drink. */
+  chaliceUsedRound?: number;
+  chaliceLastDrinkRound?: number;
+  chaliceDrained?: boolean;
+  /** Temporary HP granted by a particular chalice, expiring at its owner's next turn end. */
+  chaliceTempHp?: {sourceId:string;turnEndsRemaining:1|2};
   exploitRound?: number;
-  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal'};
+  diverseLorePending?: {targetId:string;occurrenceId:string};
+  exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};
+  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};
   /** A spellshape must be immediately followed by the spell it modifies. */
   reachSpellPending?: boolean;
   actionsRemaining: number;
@@ -469,6 +542,8 @@ export interface Combatant {
   conMod?: number;
   /** Ally this creature has prepared to Aid (Aid reaction fires on that ally's next check). */
   preparedAidForId?: string;
+  /** Explicit fixed-check choice; only fires for the matching supported skill. */
+  preparedAidAssuranceSkill?: SkillKey;
   /** Immune to precision damage (many constructs, oozes, swarms). */
   hasPrecisionImmunity?: boolean;
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
@@ -492,7 +567,15 @@ export interface Combatant {
   /** Spellstrike is expended until Recharge Spellstrike. */
   spellstrikeSpent?: boolean;
   flourishUsed?: boolean;
+  /** Cast a composition during this actor's current turn. */
+  compositionUsedThisTurn?: boolean;
   finisherUsed?: boolean;
+  /** A hex has already been cast on this actor's current turn. */
+  hexCastThisTurn?: boolean;
+  /** The beginning-of-turn Patron's Puppet trigger is still available. */
+  witchPuppetWindow?: boolean;
+  witchPatronTriggerRound?: number;
+  witchPatronUsedRound?: number;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
@@ -501,6 +584,8 @@ export interface Combatant {
   voidHealing?: boolean;
   /** Optional for older saves: no fabricated history from MAP. */
   weaponAttemptsThisTurn?: TurnWeaponAttempt[];
+  /** First weapon Strike each encounter round, including a miss or reaction. */
+  lastWeaponStrikeRound?: number;
   /** Legacy target history; weapon traits use weaponAttemptsThisTurn. */
   targetsAttackedThisTurn?: string[];
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
@@ -605,7 +690,7 @@ export interface FloatingText {
 }
 
 export interface DefensiveReactionChoice {
-  type:'shield_block'|'magic_shield_block'|'champions_reaction';
+  type:'shield_block'|'magic_shield_block'|'champions_reaction'|'phase_familiar';
   reactorId:string;
   label:string;
 }
@@ -614,7 +699,7 @@ export interface PendingReaction {
   choices?:DefensiveReactionChoice[];
   /** Resume a paused attack before any d20 roll or action expenditure. */
   onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'counter_performance' | 'phase_familiar';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;
@@ -632,12 +717,16 @@ export interface PendingReaction {
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
   magicalDamage?: boolean;
+  /** Original damage source context, retained through a defensive prompt. */
+  phaseFamiliarDamage?: boolean;
   nonlethalDamage?: boolean;
   /** Explicitly confirmed critical attack, not critical save failure. */
   criticalAttack?: boolean;
 }
 
 export interface PendingHeroReroll {
+  luckOptions?: {name:import('../../lib/ancestryReactions').AncestryLuckName;onUse:()=>void}[];
+  heroAvailable?: boolean;
   pcId: string;
   pcName: string;
   label: string;
@@ -648,3 +737,5 @@ export interface PendingHeroReroll {
   /** Called when the player keeps the first roll (deferred checks resolve only after this choice). */
   onKeep?: () => void;
 }
+
+export interface DiehardAcquisition {characterId:string;featId:string;slotLabel:string}

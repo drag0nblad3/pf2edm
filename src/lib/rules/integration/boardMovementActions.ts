@@ -4,7 +4,8 @@ import type { PlayerActionKind } from '../../playerRules';
 import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
 import { hasPanache, stylishCombatantBonus } from './dedicationCombatEffects';
 import { occupiedSquareKeys, resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
-import { rollD20, evaluateDegreeOfSuccess, calculateFallingDamage, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
+import { ancestryFallingDamage, heritageAthleticsDegree } from '../../ancestryHeritageRules';
+import { rollD20, evaluateDegreeOfSuccess, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
 import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './groundMovement';
@@ -14,6 +15,8 @@ import { runningReloadRequest } from './basicCombatActions';
 import type { LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
+import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
+import {assuranceResult,resolveSkillAssurance} from '../exploration/medicineFeats';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -22,6 +25,7 @@ type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: 
 interface BoardMovementContext {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
+  assuranceChoice?:{actorId:string;mode:'climb'|'tumble'|'quick_jump'}|null;
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
   pushLog: PushLog;
   setMoveMode: (mode: BoardMoveMode) => void;
@@ -45,7 +49,7 @@ interface BoardMovementContext {
 }
 
 /** Execute a selected movement destination, preserving resolver-first routing and legacy fallback. */
-export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
+export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode==='stride'?'stride':'ordinary'))return;
     if (activeCombatant.mountedOnId) {
@@ -58,8 +62,15 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
       setMoveMode('none');
       return;
     }
-    const cellInfo = reachableCells.get(tileKey(x, y));
+    let cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
+    if(assuranceChoice){
+      const skill=moveMode==='tumble'?'acrobatics':'athletics';
+      if(assuranceChoice.actorId!==activeCombatant.id||assuranceChoice.mode!==moveMode||assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0)===undefined){setMoveMode('none');return;}
+      // A Tumble Assurance choice is a check, not an implicit free Stride.
+      const passedEnemyId=cellInfo.passedEnemyId;
+      if(moveMode==='tumble'&&!combatants.some(c=>c.id===passedEnemyId&&!c.defeated))return;
+    }
 
     if(moveMode==='sudden_charge'){
       if(!chargeDraft||chargeDraft.actorId!==activeCombatant.id||chargeDraft.second){return;}
@@ -84,6 +95,27 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
       if(dispatchBoardTransaction(runningReloadRequest('board:running-reload:'+(++pilotSequence.current),activeCombatant.id,reloadMoveChoice.weaponId,mode,x,y),geometry))setMoveMode('none');
       return;
     }
+    if(moveMode==='leap'||moveMode==='quick_jump'){
+      // Revalidate geometry against live actors, not the highlighted preview.
+      const cells=jumpCells(activeCombatant,moveMode,boardStrikeGeometry().encounter,tileMap,combatants,!!assuranceChoice);
+      const requested=cells.get(tileKey(x,y));
+      if(!requested){setMoveMode('none');return;}
+      if(moveMode==='quick_jump'){
+        const fixed=assuranceChoice?quickJumpAssurance(activeCombatant):undefined;
+        if(assuranceChoice&&!fixed){setMoveMode('none');return;}
+        const mod=fixed?0:resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'rolled-skill').total;
+        const nat=fixed?undefined:rollD20();
+        const total=fixed?fixed.total:(nat??0)+mod;
+        const degree=fixed?fixed.degree:evaluateDegreeOfSuccess(nat!,total,15);
+        if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+        spendActions(activeCombatant.id,1);
+        const landing=chooseJumpLanding(cells,requested,longJumpDistance(activeCombatant,total,degree));
+        if(degree==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Quick Jump · Long Jump',detail:`Athletics ${fixed?'Assurance ':''}${total} vs DC 15 → ${degreeLabel(degree)}; ${landing?landing.cell.cost:0} ft.`,degree});
+        if(!landing){triggerReactiveStrikes(activeCombatant,activeCombatant,'jump','departure');setMoveMode('none');return;}
+        [x,y]=landing.key.split(',').map(Number);cellInfo=landing.cell;
+      }else cellInfo=requested;
+    }
     const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
 
     if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl')&&dispatchGroundMove(activeCombatant,moveMode,x,y)){
@@ -96,11 +128,15 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
         const swash=activeCombatant.side==='pc'&&hasPanache(activeCombatant);
-        const acro = resolveCombatSkillCheck(activeCombatant,'acrobatics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(activeCombatant,stylishBonus):0}],'tumble-through').total;
-        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-        const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
-        const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
+        const fixed=assuranceChoice?resolveSkillAssurance(activeCombatant,'acrobatics',refDC):undefined;
+        if(assuranceChoice&&!fixed)return;
+        const acro = fixed?0:resolveCombatSkillCheck(activeCombatant,'acrobatics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(activeCombatant,stylishBonus):0}],'tumble-through').total;
+        if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+        const nat = fixed?10:rollD20();
+        const total=fixed?.total??nat+acro;
+        const deg = fixed?.degree??evaluateDegreeOfSuccess(nat,total,refDC);
+        const rollDetail=fixed?'Assurance '+total:String(total);
         spendActions(activeCombatant.id, 1);
         if(swash)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:panacheAfterBravado(c.conditions,deg,c.id)}:c));
         if (deg === 'failure' || deg === 'criticalFailure') {
@@ -109,7 +145,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
             actorName: activeCombatant.name,
             side: 'pc',
             action: 'Tumble Through',
-            detail: `Acrobatics ${nat + acro} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
+            detail: `Acrobatics ${rollDetail} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
             degree: deg,
           });
           setMoveMode('none');
@@ -129,15 +165,19 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Tumble Through',
-          detail: `Acrobatics ${nat + acro} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
+          detail: `Acrobatics ${rollDetail} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
           degree: deg,
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'climb').total;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-      const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
+      const fixed=assuranceChoice?resolveSkillAssurance(activeCombatant,'athletics',15):undefined;
+      if(assuranceChoice&&!fixed)return;
+      const ath = fixed?0:resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'climb').total;
+      if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+      const nat = fixed?10:rollD20();
+      const total=fixed?.total??nat+ath;
+      const deg = heritageAthleticsDegree(activeCombatant,'climb',fixed?.degree??evaluateDegreeOfSuccess(nat,total,15));
+      const rollDetail=fixed?'Assurance '+total:String(total);
       spendActions(activeCombatant.id, 1);
       if (deg === 'failure' || deg === 'criticalFailure') {
         playSfx('miss');
@@ -145,7 +185,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Climb',
-          detail: `Athletics ${nat + ath} vs DC 15 failed to scale the ledge.`,
+          detail: `Athletics ${rollDetail} vs DC 15 failed to scale the ledge.`,
           degree: deg,
         });
         setMoveMode('none');
@@ -155,17 +195,17 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Climb',
-        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${nat + ath} vs DC 15).`,
+        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${rollDetail} vs DC 15).`,
         degree: deg,
       });
-    } else {
+    } else if(moveMode!=='quick_jump') {
       const cost = 1;
       spendActions(activeCombatant.id, cost,0,moveMode==='stride'?'stride':'ordinary');
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
         action:
-          moveMode === 'step'
+          moveMode === 'leap'?'Leap':moveMode === 'step'
             ? 'Step'
             : moveMode === 'fly'
             ? 'Fly'
@@ -176,9 +216,10 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
 
     // Apply Falling Damage if dropping >= 5 ft voluntarily without Flying
     if (cellInfo.dropFt && cellInfo.dropFt >= 5 && moveMode !== 'fly') {
-      const fallDmg = calculateFallingDamage(cellInfo.dropFt, activeCombatant.hasCatFall, activeCombatant.skillRanks?.acrobatics ?? 2);
+      const fallDmg = ancestryFallingDamage(activeCombatant,cellInfo.dropFt);
       if (fallDmg > 0) {
         applyDamageToCombatant(activeCombatant.id, fallDmg, 'bludgeoning', false, 'Falling');
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',

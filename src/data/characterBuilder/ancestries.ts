@@ -10,6 +10,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 2,
     heritages: [
       { name: 'Versatile Human', note: 'Gain a bonus 1st-level General Feat.' },
+      { name: 'Wintertouched Human', note: 'Cold resistance equal to half level (minimum 1); environmental cold protection is manual.' },
       { name: 'Skilled Human', note: 'Become Trained in one extra skill.' },
       { name: 'Aiuvarin (Half-Elf)', visionOverride: 'low-light', note: 'Low-Light Vision and Elf ancestry access.' },
       { name: 'Dromaar (Half-Orc)', visionOverride: 'low-light', note: 'Low-Light Vision and Orc ancestry access.' },
@@ -25,6 +26,8 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 1,
     heritages: [
       { name: 'Cavern Elf', visionOverride: 'darkvision', note: 'Upgrade vision to full Darkvision.' },
+      { name: 'Arctic Elf', note: 'Cold resistance equal to half level (minimum 1); environmental cold protection is manual.' },
+      { name: 'Desert Elf', note: 'Fire resistance equal to half level (minimum 1); environmental heat protection is manual.' },
       { name: 'Woodland Elf', note: 'Stride smoothly through forest terrain & Climb.' },
       { name: 'Seer Elf', note: 'Innate Detect Magic cantrip and +1 to Identify Magic.' },
       { name: 'Whisper Elf', note: 'Keen hearing (+2 to Seek hidden creatures).' },
@@ -42,6 +45,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
       { name: 'Rock Dwarf', note: '+2 circumstance bonus vs Shove and Trip.' },
       { name: 'Strong-Blooded Dwarf', note: 'Poison resistance and faster poison recovery.' },
       { name: 'Forge Dwarf', note: 'Fire resistance equal to half your level.' },
+      { name: 'Death Warden Dwarf', note: 'Success against void becomes critical success; undead-origin effects require adjudication.' },
       { name: 'Ancient-Blooded Dwarf', note: 'Reaction to gain +1 vs magical saving throws.' },
     ],
   },
@@ -86,6 +90,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     heritages: [
       { name: 'Gutsy Halfling', note: 'Upgrade successes against emotion/fear effects to critical successes.' },
       { name: 'Twilight Halfling', visionOverride: 'low-light', note: 'Low-Light Vision.' },
+      { name: 'Nomadic Halfling', note: 'Two additional language choices.' },
       { name: 'Hillock Halfling', note: 'Recover extra HP during 10-minute Treat Wounds.' },
       { name: 'Wildwood Halfling', note: 'Ignore difficult terrain from foliage and undergrowth.' },
     ],
@@ -100,8 +105,9 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 1,
     heritages: [
       { name: 'Leaf Leshy', note: 'Take zero falling damage as you glide softly down.' },
+      { name: 'Root Leshy', hpBonus: 2, note: '10 ancestry HP; conditional forced movement defenses are manual.' },
       { name: 'Fungus Leshy', visionOverride: 'darkvision', note: 'Darkvision adapted to subterranean vaults.' },
-      { name: 'Vine Leshy', note: 'Climb without needing free hands.' },
+      { name: 'Vine Leshy', note: 'Successful Climb checks become critical successes; free-hand exception requires adjudication.' },
       { name: 'Cactus Leshy', note: '1d6 Finesse Spine unarmed attack.' },
     ],
   },
@@ -114,9 +120,11 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 2,
     heritages: [
       { name: 'Hold-Scarred Orc', hpBonus: 2, note: '12 Ancestry HP and Diehard feat.' },
+      { name: 'Grave Orc', note: 'Void resistance equal to half level (minimum 1); +1 circumstance vs death and void effects.' },
+      { name: 'Winter Orc', note: 'Trained in Survival; environmental cold protection is manual.' },
       { name: 'Battle-Ready Orc', note: 'Trained in Intimidation and Intimidating Glare.' },
       { name: 'Badlands Orc', note: 'Ignore harsh heat and Hustle twice as long.' },
-      { name: 'Rainfall Orc', note: 'Swim proficiency and +1 vs disease.' },
+      { name: 'Rainfall Orc', note: '+1 circumstance to saves vs disease; Climb/Swim bonus remains manual.' },
     ],
   },
   {
@@ -129,9 +137,10 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 1,
     heritages: [
       { name: 'Hunting Catfolk', note: 'Imprecise scent 30 ft and Track bonus.' },
+      { name: 'Winter Catfolk', note: 'Cold resistance equal to half level (minimum 1); environmental cold protection is manual.' },
       { name: 'Clawed Catfolk', note: '1d6 Agile Finesse Claw unarmed attacks.' },
-      { name: 'Liminal Catfolk', note: 'Innate Detect Magic and +1 vs occult effects.' },
-      { name: 'Nine Lives Catfolk', note: 'Die at Dying 5 instead of Dying 4.' },
+      { name: 'Liminal Catfolk', note: 'Occult innate Detect Magic; bonus to Recall Knowledge about extraplanar creatures is manual.' },
+      { name: 'Nine Lives Catfolk', note: 'Grants Diehard (Dying 5); recovery check DC is 10 before other modifiers.' },
     ],
   },
   {
@@ -143,9 +152,9 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     flaw: 'con',
     freeBoosts: 1,
     heritages: [
-      { name: 'Dragonscaled Kobold', note: 'Energy resistance matching your draconic exemplar.' },
-      { name: 'Spellscale Kobold', note: 'Innate Arcane cantrip.' },
-      { name: 'Caveclimber Kobold', note: '+1 to Athletics checks to Climb.' },
+      { name: 'Dragonscaled Kobold', hpBonus: 4, note: '10 ancestry HP; +1 circumstance against sleep; dragon breath and paralysis predicates remain manual.' },
+      { name: 'Spellhorn Kobold', note: 'Choose a common arcane innate cantrip.' },
+      { name: 'Caveclimber Kobold', note: 'Grants Combat Climber; successful Climb checks become critical successes. Free-hand exception requires adjudication.' },
       { name: 'Strongjaw Kobold', note: '1d6 Finesse Jaws unarmed Strike.' },
     ],
   },

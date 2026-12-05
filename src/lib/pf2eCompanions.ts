@@ -488,7 +488,9 @@ export function rescaleCompanionToLevel(
   comp: CompanionProfile,
   newMasterLevel: number,
   newMasterMaxHp: number,
-  newMasterAc: number
+  newMasterAc: number,
+  /** Caller can prohibit implicit maturity when a feat governs progression. */
+  matureAtLevelFour = true
 ): CompanionProfile {
   const rebuilt =
     comp.kind === 'eidolon'
@@ -497,12 +499,13 @@ export function rescaleCompanionToLevel(
       ? createFamiliar(newMasterLevel, newMasterAc, comp.name)
       : createAnimalCompanion(comp.subtype, newMasterLevel, {
           name: comp.name,
-          isMature: comp.isMature || newMasterLevel >= 4,
+          isMature: comp.isMature || (matureAtLevelFour&&newMasterLevel >= 4),
           isMount: comp.isMount,
         });
   return {
     ...rebuilt,
     id: comp.id,
+    ...(comp.kind==='familiar'?{specialAbilities:comp.specialAbilities??rebuilt.specialAbilities,dailyAbilities:comp.dailyAbilities}:{}),
     eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
     portraitUrl: comp.portraitUrl ?? rebuilt.portraitUrl,
   };

@@ -252,7 +252,7 @@ export function importSpellcasters(context: { build: Record<string, unknown>; le
   }
 
   if (isSlicedDown && focusPointsMax > 0) {
-    const focusCap = level >= 6 ? 3 : level >= 3 ? 2 : 1;
+    const focusCap = level >= 6 ? 3 : level >= 3 || classLower === 'psychic' ? 2 : 1;
     focusPointsMax = Math.min(focusPointsMax, focusCap);
   }
   return { spellcasters, focusPointsMax, focusSpells, rituals };

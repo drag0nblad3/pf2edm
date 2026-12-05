@@ -39,7 +39,7 @@ export function resolveSpellEntry(
         criticalFailure:{damageMultiplier:2,conditions:[{name:'Clumsy',value:2,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]},
       },
       description:hit?.d??'Basic Reflex save against electricity damage; failure also causes Clumsy 2 for 1 round.',
-      sourceBook:hit?.src,ruleStatus:'automated'};
+      sourceBook:hit?.src,manualOnly:false,ruleStatus:'automated'};
   }
   if(isFocus&&norm==='heal animal'){
     const hit=lookupCompendiumSpell(rawName);
@@ -67,8 +67,23 @@ export function resolveSpellEntry(
     const hit=lookupCompendiumSpell(rawName);
     return {id,name:rawName,rank:effRank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isInnate,isCantrip:false,actions:2,targetType:'singleAlly',rangeFt:30,description:hit?.d??'Change the size of a willing creature for 5 minutes.',sourceBook:hit?.src,ruleStatus:'automated',...sizeSpellPatch({name:rawName},effRank)};
   }
+  // Player Core warden focus spells: companion ownership is checked before debit.
+  // Gravity Weapon uses the shared round-scoped weapon Strike ledger.
+  if (isFocus && ['gravity weapon','heal companion','magic hide'].includes(norm)) {
+    const hit=lookupCompendiumSpell(rawName);
+    if(hit){
+      const identity={id,name:rawName,rank:effRank,tradition:'focus' as const,isFocus:true,isInnate:false,isCantrip:false,description:hit.d,sourceBook:hit.src,traits:hit.t};
+      if(norm==='magic hide')return {...identity,actions:1,targetType:'singleAlly',rangeFt:30,ruleStatus:'automated',conditionApplied:{name:'Magic Hide',value:1,durationRounds:10}};
+      if(norm==='heal companion')return {...identity,actions:'variable',targetType:'singleAlly',rangeFt:30,ruleStatus:'automated',healFormula:`${effRank}d10+${effRank*8}`,castVariants:{rank:effRank,variants:[
+        {actions:1,targetType:'singleAlly',rangeFt:5,healFormula:`${effRank}d10`},
+        {actions:2,targetType:'singleAlly',rangeFt:30,healFormula:`${effRank}d10+${effRank*8}`}
+      ]}};
+      return {...identity,actions:1,targetType:'self',rangeFt:0,ruleStatus:'automated',conditionApplied:{name:'Gravity Weapon',durationRounds:10,expiresAt:'start'}};
+    }
+  }
   const cache = loadResolvedRulesCache();
-  const cached = cache.spells[norm];
+  const reviewedHex=isFocus&&['clinging ice','stoke the heart','life boost','evil eye','needle of vengeance','phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''));
+  const cached = reviewedHex?undefined:cache.spells[norm];
   if (cached) {
     return {
       id,
@@ -133,6 +148,11 @@ export function resolveSpellEntry(
   }
 
   // Remastered Cantrips
+  // These published cantrips have explicit, source-gated save profiles.
+  if (compendiumHit && rank === 0 && ['daze','frostbite','electric arc','caustic blast'].includes(norm)) {
+    const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+    if (reviewed.saveOutcomes) return reviewed;
+  }
   if (norm === 'electric arc') {
     return { ...base, actions: 2, targetType: 'multiEnemy', rangeFt: 30, saveType: 'reflex', damageFormula: `${effRank + 1}d4`, damageType: 'electricity', description: `Arc lightning hits up to 2 foes within 30 ft (${effRank + 1}d4 electricity, basic Reflex).` };
   }
@@ -164,7 +184,10 @@ export function resolveSpellEntry(
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Magic Shield', value:5*Math.max(1,Math.ceil(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Raises a magical ward (+1 circumstance AC until your next turn); permits Shield Block.' };
   }
   if (norm === 'courageous anthem' || norm === 'inspire courage') {
-    return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: allies within 60 ft gain +1 status bonus to attacks and damage.' };
+    return { ...base, traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'], actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: you and allies within 60 ft gain +1 status bonus to attacks, damage and saves against fear for 1 round.' };
+  }
+  if (norm === 'song of strength') {
+    return { ...base, traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'], actions:1, targetType:'emanation', rangeFt:60, conditionApplied:{name:'Song of Strength',durationRounds:1}, description:'Composition cantrip: +1 status bonus to Athletics checks and DCs against Athletics actions for 1 round.' };
   }
   if (norm === 'guidance') {
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, description: compendiumHit?.d ?? 'Grants +1 status bonus to one eligible roll, then temporary immunity.' };
@@ -196,9 +219,17 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Frightened', value: 2, onSuccess: true }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
   }
   if (norm === 'breathe fire' || norm === 'burning hands') {
+    if (norm === 'breathe fire' && compendiumHit) {
+      const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+      if (reviewed.saveOutcomes) return reviewed;
+    }
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `15-ft cone blast dealing ${effRank * 2}d6 fire damage (basic Reflex).` };
   }
   if (norm === 'chilling spray') {
+    if (compendiumHit) {
+      const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+      if (reviewed.saveOutcomes) return reviewed;
+    }
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d4`, damageType: 'cold', description: `15-ft cone of freezing shards dealing ${effRank * 2}d4 cold damage (basic Reflex).` };
   }
   if (norm === 'cone of cold') {
@@ -245,6 +276,36 @@ export function resolveSpellEntry(
   if (norm === 'heal animal') {
     return { ...base, actions: 'variable', targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: compendiumHit?.d??'Heal an animal companion: touch for 1 action or 30 ft and extra healing for 2 actions.' };
   }
+  if(isFocus&&['phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''))){
+    const phase=norm==='phase familiar';
+    return {...base,actions:phase?'reaction':'free',targetType:'utility',rangeFt:phase?60:0,manualOnly:true,ruleStatus:'resolved',traits:phase?['focus','hex','manipulate','witch']:norm==='cackle'?['concentrate','focus','hex','witch']:['focus','hex','witch'],description:compendiumHit?.d??rawName+' — use the dedicated combat control.'};
+  }
+  if(isFocus&&norm==='clinging ice'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'reflex',damageFormula:effRank+'d4',damageType:'cold',description:compendiumHit?.d??'Cold damage and a sustained Speed penalty.',
+      saveOutcomes:{
+        criticalSuccess:{damageMultiplier:0,conditions:[]},
+        success:{damageMultiplier:0.5,conditions:[]},
+        failure:{damageMultiplier:1,conditions:[{name:'Clinging Ice',value:5,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+        criticalFailure:{damageMultiplier:2,conditions:[{name:'Clinging Ice',value:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      }};
+  }
+  if(isFocus&&norm==='stoke the heart'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,conditionApplied:{name:'Stoke the Heart',value:2+Math.floor((effRank-1)/2),durationRounds:2},description:compendiumHit?.d??'Sustained status bonus to damage rolls.'};
+  }
+  if(isFocus&&norm==='life boost'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,conditionApplied:{name:'Life Boost',value:effRank*2,durationRounds:4,expiresAt:'start'},description:compendiumHit?.d??'Fast healing for four rounds.'};
+  }
+  // This triggered hex cannot safely use the generic immediate basic-save route.
+  if(isFocus&&norm==='needle of vengeance'){
+    return {...base,actions:1,targetType:'utility',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Choose a protected creature; hostile actions against it trigger a save.'};
+  }
+  if (isFocus&&norm==='evil eye') {
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','curse','hex','manipulate','witch'],description:compendiumHit?.d??'Sickened on a failed Will save; sustaining maintains the recovery restriction while the caster can see the target.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},
+      failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:1},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
+  }
   if (norm === 'evil eye') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Sickened', value: 1, onSuccess: false }, description: 'Hex cantrip: Will save or Sickened 1 (Sickened 2 on Critical Failure).' };
   }
@@ -254,8 +315,38 @@ export function resolveSpellEntry(
   if (norm === 'ki strike') {
     return { ...base, actions: 1, targetType: 'utility', rangeFt: 0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Make a Strike or Flurry of Blows as part of this focus spell; adjudicate its chosen damage type.' };
   }
+  if (norm === 'hymn of healing') {
+    return {...base,traits:['bard','composition','concentrate','focus','healing','vitality','auditory'],actions:2,targetType:'singleAlly',rangeFt:30,description:compendiumHit?.d??'Sustained healing composition; fast healing and temporary HP scale by rank.'};
+  }
+  if (norm === 'uplifting overture') {
+    return {...base,traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'],actions:1,targetType:'singleAlly',rangeFt:60,description:'Prepare Aid for one ally on one selected skill. The reaction may use Performance; failure becomes success.'};
+  }
+  if (norm === 'lingering composition') {
+    return {...base,traits:['bard','concentrate','focus','spellshape'],actions:'free',targetType:'utility',rangeFt:0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Free spellshape: extend the next one-round composition cantrip with a Performance check. Use the combined composition action on a supported cantrip.'};
+  }
+  if (norm === "loremaster's etude" || norm === 'loremaster’s etude') {
+    return {...base,traits:['bard','composition','focus','fortune','manipulate'],actions:'free',targetType:'singleAlly',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Triggered free action when you or an ally attempts Recall Knowledge; roll twice and keep the higher result.'};
+  }
   if (norm === 'counter performance') {
-    return { ...base, actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
+    return { ...base, traits:['bard','composition','concentrate','focus','fortune','manipulate','mental'],actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
+  }
+  // These school spells require live weapon selection / sustained aura support.
+  // Do not let generic compendium heuristics invent an attack or an effect.
+  if (norm === 'protective wards' || norm === 'protective ward') {
+    return { ...base, actions: 1, targetType: 'utility', rangeFt: 0, manualOnly: true,
+      ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Sustained protective aura grants allies a +1 status bonus to AC; its radius grows with Sustain.' };
+  }
+  if (norm === 'hand of the apprentice') {
+    return { ...base, actions: 1, targetType: 'utility', rangeFt: 500, manualOnly: true,
+      ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Make a spell attack with a held trained melee weapon; use its Strike damage with your spellcasting ability instead of Strength.' };
+  }
+  // These effects need source-scoped protection, terrain or summon state.
+  // Until the dedicated mechanics are present, do not approximate a save,
+  // condition, terrain effect or attack from the compendium's generic fields.
+  if (['charming push','earthworks','scramble body','fortify summoning'].includes(norm)) {
+    return { ...base, actions: norm==='earthworks'?'variable':norm==='scramble body'?2:1,
+      targetType:'utility', rangeFt:norm==='earthworks'?60:30, manualOnly:true,
+      ruleStatus:'resolved', description:compendiumHit?.d??'Resolve this school spell manually.' };
   }
   if (norm === 'force bolt') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };

@@ -27,7 +27,7 @@ export function wornSaveBaseline(actor:Combatant,
   const state=actor.wornSaveState;
   const tier=explicitRuneTier(state?.resilient);
   const total=actor.saves[selector];
-  if(tier===undefined||!Array.isArray(state?.sourceIds)||
+  if(!actor.wornSaveAcquisition||tier===undefined||!Array.isArray(state?.sourceIds)||
     new Set(state.sourceIds).size!==state.sourceIds.length||!Number.isSafeInteger(total))return {kind:'unknown'};
   const rebuilt=wornSaveModifiers(actor,selector);
   if(rebuilt.issues.length||rebuilt.included!==tier)return {kind:'unknown'};

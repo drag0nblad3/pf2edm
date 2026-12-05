@@ -1,13 +1,13 @@
 import type { CharacterSheet, ImportedFeat } from '../../../types/pf2e';
-import type { NumericModifier } from '../resolution/modifiers';
+import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { collectStampedFeatSources, featSelectionKey, type ReviewedFeatAcquisition } from './persistedFeatSources';
 import { projectReviewedRoll, type ReviewedStandaloneRoot } from '../core/reviewedRollProjection';
 import { reconcileOwnedStatistic, sourceOccurrenceId, type RuntimeContext } from '../core/runtimeOwnership';
 
 /** Complete native builder land-speed decomposition from the actual
  * construction call. No persisted or imported sheet total is a baseline.
- * This observation covers the builder's ancestry base and existing Fleet
- * increment only, not subsequent armor, condition or movement effects. */
+ * This observation covers the builder's ancestry base and reviewed native
+ * Fleet/Nimble Elf increments, not later armor, conditions or movement effects. */
 export interface NativeBuilderLandSpeedObservation {
  readonly characterId:string;
  readonly ancestry:string;
@@ -16,12 +16,21 @@ export interface NativeBuilderLandSpeedObservation {
  readonly candidates:readonly NumericModifier[];
  readonly fleetSelectionKeys:readonly string[];
 }
+export function nativeBuilderSpeedCandidates(characterId:string,feats:readonly ImportedFeat[]):NumericModifier[]{
+ const candidates:NumericModifier[]=[];
+ if(feats.some(f=>f.name.toLowerCase()==='fleet'))candidates.push({source:JSON.stringify([characterId,'builder:land-speed','fleet']),type:'untyped',value:5});
+ if(feats.some(f=>f.name.toLowerCase()==='nimble elf'&&f.category==='Ancestry'&&!!f.slot))candidates.push({source:JSON.stringify([characterId,'builder:land-speed','nimble elf']),type:'untyped',value:5});
+ return candidates;
+}
+export function nativeBuilderSpeedBonus(feats:readonly ImportedFeat[]):number{
+ return stackModifiers(nativeBuilderSpeedCandidates('preview',feats)).total;
+}
 export function observeBuilderLandSpeed(characterId:string,ancestry:string,unmodified:number,
  feats:readonly ImportedFeat[],total:number):NativeBuilderLandSpeedObservation{
  const fleet=feats.filter(f=>f.name.toLowerCase()==='fleet');
  return {characterId,ancestry,unmodified,total,
    fleetSelectionKeys:fleet.map(featSelectionKey),
-   candidates:fleet.length?[{source:JSON.stringify([characterId,'builder:land-speed','fleet']),type:'untyped',value:5}]:[]};
+   candidates:nativeBuilderSpeedCandidates(characterId,feats)};
 }
 /** Non-activating single-source derived statistic replacement. Caller owns
  * the fresh complete native observation; reviewed roots and acquisitions
@@ -34,11 +43,14 @@ export function planReviewedDerivedSpeed(sheet:CharacterSheet,observation:Native
    sheet.ancestry!==observation.ancestry||sheet.speedFt!==observation.total||
    !Number.isSafeInteger(observation.unmodified)||observation.unmodified<0||
    !Number.isSafeInteger(observation.total)||observation.total<0)return fail('unknown-or-stale-native-baseline');
- // Initial bounded builder port: exactly one native Fleet occurrence,
- // one complete independent source root. No other derived providers yet.
+ // Verify the complete supported native candidate inventory, not just Fleet.
+ const expected=nativeBuilderSpeedCandidates(sheet.id,sheet.feats);
+ if(expected.length!==observation.candidates.length||expected.some((e,i)=>{
+   const a=observation.candidates[i];return !a||e.source!==a.source||e.type!==a.type||e.value!==a.value||a.applicable===false;
+ }))return fail('unsupported-native-inventory');
  const oldId=JSON.stringify([sheet.id,'builder:land-speed','fleet']);
- const old=observation.candidates[0];
- if(observation.candidates.length!==1||!old||old.source!==oldId||old.type!=='untyped'||
+ const old=observation.candidates.find(c=>c.source===oldId);
+ if(!old||old.type!=='untyped'||
    old.value!==5||old.applicable===false||observation.fleetSelectionKeys.length!==1)return fail('unsupported-native-inventory');
  const native=reconcileOwnedStatistic({kind:'unmodified',total:observation.unmodified},observation.candidates,{candidates:[],issues:[]});
  if(!native.ok||native.total!==observation.total)return fail('native-baseline-parity');

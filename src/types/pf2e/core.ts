@@ -66,3 +66,5 @@ export type WeaponGroup =
   | 'shield'
   | 'bomb'
   | 'other';
+
+export type RangerTerrain='aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';

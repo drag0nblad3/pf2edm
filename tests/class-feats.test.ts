@@ -149,3 +149,477 @@ assert.equal(raisedShieldACBonus({...swashActor,className:'Fighter'}),1);
 assert.equal(raisedShieldACBonus({...swashActor,shield:{...swashActor.shield,name:'Wooden Shield'}}),1);
 assert.equal(raisedShieldACBonus({...swashActor,shield:undefined}),0);
 console.log('Disarming Flair and Elegant Buckler regressions passed.');
+
+import { ancestryFeatSlots, auditAncestryFeatSlots, matchesAncestryFeat } from '../src/lib/ancestryFeatSlots';
+assert.deepEqual(ancestryFeatSlots(3).map(s=>s.level),[1]);
+assert.deepEqual(ancestryFeatSlots(3,true).map(s=>s.level),[1,3]);
+assert.deepEqual(ancestryFeatSlots(17).map(s=>s.level),[1,5,9,13,17]);
+assert.equal(matchesAncestryFeat(['elf'],'Human','Aiuvarin (Half-Elf)'),true);
+assert.equal(matchesAncestryFeat(['orc'],'Human','Dromaar (Half-Orc)'),true);
+assert.equal(matchesAncestryFeat(['elf'],'Human','Versatile Human'),false);
+assert.equal(matchesAncestryFeat(['elf'],'Human','Not an elf heritage'),false);
+assert.equal(matchesAncestryFeat(['gnoll'],'Kholo',''),true);
+assert.equal(matchesAncestryFeat(['changeling'],'Dwarf','Changeling'),true);
+assert.equal(checkFeatEligibility(feat(undefined,{c:'ancestry',l:1,t:['elf']}),{...ctx,heritage:'Not an elf heritage'}).status,'blocked');
+const ancestryDraft={...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Nimble Elf','Natural Ambition']};
+assert.equal(auditAncestryFeatSlots(ancestryDraft).assigned.get(0)?.level,1);
+assert.deepEqual(auditAncestryFeatSlots(ancestryDraft).unmatched,['Natural Ambition']);
+const ancestrySheet=buildCharacterSheetFromDraft(ancestryDraft);
+assert.equal(ancestrySheet.feats.find(f=>f.name==='Nimble Elf')?.slot,'Ancestry Feat 1');
+assert.equal(ancestrySheet.feats.some(f=>f.name==='Natural Ambition'),false);
+const humanPicks={...createRecommendedDraft('Fighter',3),ancestryName:'Human',heritageName:'Skilled Human',selectedFeats:['Natural Ambition','Cooperative Nature']};
+assert.equal(auditAncestryFeatSlots(humanPicks).used,1);
+assert.equal(auditAncestryFeatSlots(humanPicks,true).assigned.get(1)?.level,3);
+assert.equal(auditAncestryFeatSlots({...humanPicks,selectedFeats:['Natural Ambition','Natural Ambition']},true).used,1);
+assert.equal(buildCharacterSheetFromDraft({...humanPicks,selectedFeats:[...humanPicks.selectedFeats,'Ancestral Paragon']}).feats.find(f=>f.name==='Cooperative Nature')?.slot,'Ancestral Paragon');
+console.log('Ancestry feat access and acquisition regressions passed.');
+
+import { ancestryStartingLanguages, resolveAncestryVision, validAncestryBoosts } from '../src/lib/ancestryFeatSlots';
+import { inferAncestryVision } from '../src/lib/pf2eCompendium';
+assert.equal(inferAncestryVision('Human','Versatile Human',['Goblin Lore','Orc Weapon Familiarity']),'normal');
+assert.equal(resolveAncestryVision('Elf','Cavern Elf'),'darkvision');
+assert.equal(resolveAncestryVision('Human','Cavern Elf'),'normal');
+assert.equal(resolveAncestryVision('Human','Dromaar (Half-Orc)'),'low-light');
+assert.equal(resolveAncestryVision('Human','Nephilim'),'low-light');
+assert.equal(resolveAncestryVision('Elf','Nephilim'),'darkvision');
+assert.equal(resolveAncestryVision('Dwarf','Aiuvarin'),'darkvision');
+assert.equal(resolveAncestryVision('Skeleton',''),'normal');
+assert.equal(resolveAncestryVision('Poppet',''),'darkvision');
+assert.equal(resolveAncestryVision('Halfling','Twilight Halfling'),'low-light');
+assert.equal(resolveAncestryVision('Human','',['Darkvision']),'darkvision');
+assert.deepEqual(ancestryStartingLanguages('Gnome'),['Common','Fey','Gnomish']);
+assert.deepEqual(ancestryStartingLanguages('Kobold'),['Common','Sakvroth']);
+assert.deepEqual(ancestryStartingLanguages('Kholo'),ancestryStartingLanguages('Gnoll'));
+assert.deepEqual(validAncestryBoosts(['dex','dex','con'],['dex'],1),['con']);
+assert.deepEqual(validAncestryBoosts(['str','str','cha'],[],2),['str','cha']);
+const gnomeSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Gnome',heritageName:'Umbral Gnome',selectedFeats:[]});
+assert.equal(gnomeSheet.vision,'darkvision');
+assert.equal(gnomeSheet.size,'Small');
+assert.deepEqual(gnomeSheet.languages,['Common','Fey','Gnomish']);
+console.log('Ancestry base facts and sight regressions passed.');
+
+import { heritageAncestryHp, fixedHeritageFeats, fixedHeritageSkills } from '../src/lib/ancestryHeritageRules';
+assert.equal(heritageAncestryHp('Kobold','Dragonscaled Kobold',6),10);
+assert.equal(heritageAncestryHp('Human','Dragonscaled Kobold',8),8);
+assert.deepEqual(fixedHeritageFeats('Orc','Battle-Ready Orc'),['Intimidating Glare']);
+assert.deepEqual(fixedHeritageSkills('Orc','Winter Orc'),['survival']);
+const battleOrc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Orc',heritageName:'Battle-Ready Orc',selectedFeats:[]});
+assert.ok((battleOrc.skills.intimidation?.profRank??0)>=2);
+assert.equal(battleOrc.feats.find(f=>f.name==='Intimidating Glare')?.slot,'Heritage grant');
+const scarred=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Orc',heritageName:'Hold-Scarred Orc',selectedFeats:[]});
+assert.equal(scarred.feats.find(f=>f.name==='Diehard')?.slot,'Heritage grant');
+for(const [ancestryName,heritageName,weaponName,type] of [['Goblin','Razortooth Goblin','Jaws','piercing'],['Catfolk','Clawed Catfolk','Claw','slashing'],['Leshy','Cactus Leshy','Spine','piercing'],['Kobold','Strongjaw Kobold','Jaws','piercing']]){
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName,heritageName,selectedFeats:[]});
+ const w=sheet.weapons.find(w=>w.id.startsWith('ancestry-heritage-'))!;
+ assert.equal(w.name,weaponName);assert.equal(w.damageType,type);assert.equal(w.damageDice,1);assert.equal(w.damageDie,6);assert.equal(w.potency,0);
+ assert.equal(w.attackBonus,Math.max(sheet.attributes.dex,sheet.attributes.str)+3+4);
+ assert.equal(w.attackHands,0);assert.ok(w.traits.includes('unarmed'));assert.ok(!sheet.equipment.includes(weaponName));
+}
+console.log('Heritage HP, fixed grants and natural Strike regressions passed.');
+
+import { resolveHeritageMagic } from '../src/lib/ancestryHeritageRules';
+import { buildCastOptions } from '../src/lib/spellcasting';
+import { effectiveSpellRank } from '../src/lib/rules/integration/spellChecks';
+assert.equal(resolveHeritageMagic('Gnome','Fey-Touched Gnome').complete,false);
+assert.equal(resolveHeritageMagic('Gnome','Wellspring Gnome',{tradition:'primal',cantrip:'Detect Magic'}).complete,false);
+assert.equal(resolveHeritageMagic('Gnome','Wellspring Gnome',{tradition:'arcane',cantrip:'Fireball'}).complete,false);
+const seer=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Seer Elf',selectedFeats:[]});
+const innate=seer.spellcasters.find(s=>s.castingType==='innate')!;
+assert.equal(innate.ability,'cha');assert.equal(innate.attackBonus,3+2+seer.attributes.cha);assert.deepEqual(innate.slotsMax,{});
+const cast=buildCastOptions(seer).find(o=>o.spell.name==='Detect Magic')!;
+assert.equal(cast.remaining,Infinity);assert.equal(effectiveSpellRank(cast.spell,seer.level),2);assert.ok(cast.spell.isInnate);
+const spellhorn=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Spellhorn Kobold',heritageMagic:{cantrip:'Electric Arc'},selectedFeats:[]});
+assert.ok(buildCastOptions(spellhorn).some(o=>o.spell.name==='Electric Arc'&&o.usable));
+const invalidMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Spellhorn Kobold',heritageMagic:{cantrip:'Fireball'},selectedFeats:[]});
+assert.equal(invalidMagic.spellcasters.some(s=>s.castingType==='innate'),false);
+console.log('Heritage innate spell choice and cast option regressions passed.');
+
+const nimbleElf=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Nimble Elf','Fleet']});
+assert.equal(nimbleElf.speedFt,40);
+const notElf=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Human',heritageName:'Versatile Human',selectedFeats:['Nimble Elf']});
+assert.equal(notElf.speedFt,25);
+const halfElf=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Aiuvarin (Half-Elf)',selectedFeats:['Nimble Elf']});
+assert.equal(halfElf.speedFt,30);
+
+import { ancestryLoreGrants, ancestryTrainingPlan } from '../src/lib/ancestryFeatEffects';
+const elfLore=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Elven Lore']});
+assert.ok(elfLore.skills.arcana.profRank>=2);assert.ok(elfLore.skills.nature.profRank>=2);
+assert.equal(elfLore.lores.find(l=>l.name==='Elf Lore')?.profRank,4);
+assert.equal(ancestryLoreGrants(elfLore.feats,1,0)[0].profRank,2);
+assert.equal(ancestryTrainingPlan(['arcana'],[],elfLore.feats).replacements,1);
+const seed=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Leshy',heritageName:'Leaf Leshy',selectedFeats:['Seedpod']});
+const pod=seed.weapons.find(w=>w.id==='ancestry-feat-seedpod')!;
+assert.equal(pod.damageDie,4);assert.equal(pod.rangeIncrementFt,30);assert.equal(pod.attackBonus,seed.attributes.dex+7);assert.equal(pod.potency,0);assert.equal(pod.attackHands,0);
+console.log('Ancestry Lore and native natural attack regressions passed.');
+
+const trainingHuman=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Skilled Human',selectedFeats:['General Training'],generalTrainingChoice:'Fleet'});
+assert.equal(trainingHuman.feats.find(f=>f.name==='Fleet')?.slot,'General Training grant');
+assert.equal(trainingHuman.speedFt,30);
+const noTraining=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Skilled Human',selectedFeats:[],generalTrainingChoice:'Fleet'});
+assert.equal(noTraining.feats.some(f=>f.name==='Fleet'),false);
+const elfMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Otherworldly Magic'],ancestryMagicChoices:{'Otherworldly Magic':'Electric Arc'}});
+assert.ok(buildCastOptions(elfMagic).some(o=>o.spell.name==='Electric Arc'&&o.spell.isInnate&&o.remaining===Infinity));
+const wrongMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Otherworldly Magic'],ancestryMagicChoices:{'Otherworldly Magic':'Fireball'}});
+assert.equal(wrongMagic.spellcasters.some(s=>s.castingType==='innate'),false);
+
+import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
+const youngLore=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Elven Lore']});
+const grownLore=applyPf2eLevelUp(youngLore);
+assert.equal(grownLore.level,3);assert.equal(grownLore.lores.find(l=>l.name==='Elf Lore')?.profRank,4);
+const youngClaw=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Catfolk',heritageName:'Clawed Catfolk',selectedFeats:[]});
+const oldClaw=youngClaw.weapons.find(w=>w.id==='ancestry-heritage-catfolk-claw')!;
+const nextClaw=applyPf2eLevelUp(youngClaw).weapons.find(w=>w.id===oldClaw.id)!;
+assert.equal(nextClaw.attackBonus,oldClaw.attackBonus+1);assert.equal(nextClaw.potency,0);assert.equal(nextClaw.damageDice,1);
+const youngMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',2),ancestryName:'Elf',heritageName:'Seer Elf',selectedFeats:[]});
+const grownMagic=applyPf2eLevelUp(youngMagic);
+const grownInnate=grownMagic.spellcasters.find(s=>s.castingType==='innate')!;
+assert.deepEqual(grownInnate.slotsMax,{});assert.equal(grownInnate.spells.length,1);
+assert.equal(effectiveSpellRank(grownInnate.spells[0],grownMagic.level),2);
+console.log('Ancestry native advancement regressions passed.');
+
+import {nativeFamiliarCategory,nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+const elfWizardDraft={...createRecommendedDraft('Wizard',1),ancestryName:'Elf',heritageName:'Cavern Elf',primaryWeaponId:'rapier',secondaryWeaponId:'',selectedFeats:['Elven Weapon Familiarity']};
+const elfWizard=buildCharacterSheetFromDraft(elfWizardDraft);
+const elfRapier=elfWizard.weapons.find(w=>w.id==='wpn-b-rapier')!;
+assert.equal(elfRapier.attackBonus,Math.max(elfWizard.attributes.str,elfWizard.attributes.dex)+3);
+const ordinaryWizard=buildCharacterSheetFromDraft({...elfWizardDraft,selectedFeats:[]});
+assert.equal(ordinaryWizard.weapons.find(w=>w.id==='wpn-b-rapier')!.attackBonus,Math.max(ordinaryWizard.attributes.str,ordinaryWizard.attributes.dex));
+const familiarAdvanced={name:'Test elf blade',category:'advanced' as const,group:'sword' as const,traits:['elf']};
+assert.equal(nativeFamiliarCategory(familiarAdvanced,elfWizard.feats),'martial');
+assert.equal(nativeAncestryWeaponRank('Fighter',1,familiarAdvanced,elfWizard.feats),4);
+assert.equal(nativeFamiliarCategory({...familiarAdvanced,traits:['elflike']},elfWizard.feats),'advanced');
+assert.equal(nativeFamiliarCategory(familiarAdvanced,ordinaryWizard.feats),'advanced');
+const leveledElfWizard=applyPf2eLevelUp(elfWizard);
+assert.equal(leveledElfWizard.weapons.find(w=>w.id===elfRapier.id)!.attackBonus,elfRapier.attackBonus+2);
+console.log('Native ancestry familiarity regressions passed.');
+
+import {resolveAncestrySkillChoices} from '../src/lib/ancestryFeatEffects';
+const skilledDraft={...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Skilled Human',backgroundName:'Warrior',selectedFeats:['Natural Skill'],heritageSkillChoice:'arcana' as const,naturalSkillChoices:['occultism','society'] as import('../src/types/pf2e').SkillKey[],trainedSkills:[]};
+const skilledHuman=buildCharacterSheetFromDraft(skilledDraft);
+assert.equal(skilledHuman.skills.arcana.profRank,2);
+assert.equal(skilledHuman.skills.occultism.profRank,2);
+assert.equal(skilledHuman.skills.society.profRank,2);
+assert.equal(skilledHuman.feats.find(f=>f.name==='Natural Skill')?.extra,'occultism, society');
+assert.ok(skilledHuman.specials.includes('Skilled Human: arcana'));
+const badNatural=resolveAncestrySkillChoices('Human','Skilled Human',new Set(['arcana']),skilledHuman.feats,{heritageSkillChoice:'arcana',naturalSkillChoices:['society','society']});
+assert.equal(badNatural.complete,false);assert.deepEqual(badNatural.naturalChoices,['society']);
+assert.equal(resolveAncestrySkillChoices('Human','Skilled Human',new Set(),skilledHuman.feats,skilledDraft).complete,true);
+console.log('Explicit ancestry skill grant choices passed.');
+
+import {ancestryLanguagePlan} from '../src/lib/ancestryFeatSlots';
+assert.deepEqual(ancestryLanguagePlan('Elf','Cavern Elf',2,['elven','orcish','draconic','Draconic','goblin']).languages,['Common','Elven','Orcish','Draconic']);
+assert.equal(ancestryLanguagePlan('Human','Versatile Human',0).maximum,1);
+assert.equal(ancestryLanguagePlan('Halfling','Nomadic Halfling',1).maximum,3);
+assert.equal(ancestryLanguagePlan('Elf','Nomadic Halfling',1).maximum,1);
+assert.equal(ancestryLanguagePlan('Dwarf','Forge Dwarf',-1).maximum,0);
+const linguist=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:[],additionalLanguages:['Draconic','Fey','Gnomish','Orcish']});
+assert.ok(linguist.languages.includes('Draconic'));
+assert.equal(new Set(linguist.languages).size,linguist.languages.length);
+console.log('Additional ancestry language selection passed.');
+
+// Caveclimber grants the feat without prerequisites or a feat slot.
+const caveclimber=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Caveclimber Kobold',selectedFeats:[]});
+assert.equal(caveclimber.feats.find(f=>f.name==='Combat Climber')?.slot,'Heritage grant');
+assert.deepEqual(fixedHeritageFeats('Human','Caveclimber Kobold'),[]);
+console.log('Caveclimber heritage acquisition passed.');
+
+import {gnomeObsessionAssurance,normalizeObsessionLore} from '../src/lib/ancestryFeatEffects';
+const obsessionDraft={...createRecommendedDraft('Fighter',2),ancestryName:'Gnome',heritageName:'Umbral Gnome',selectedFeats:['Gnome Obsession'],gnomeObsessionLore:'Clockwork'};
+const obsessed=buildCharacterSheetFromDraft(obsessionDraft);
+assert.equal(obsessed.feats.find(f=>f.name==='Gnome Obsession')?.extra,'Clockwork Lore');
+assert.deepEqual(obsessed.feats.filter(f=>f.slot==='Gnome Obsession grant').map(f=>[f.name,f.extra]),[['Additional Lore','Clockwork Lore'],['Assurance','Clockwork Lore']]);
+assert.equal(obsessed.lores.find(l=>l.name==='Clockwork Lore')?.profRank,2);
+assert.equal(gnomeObsessionAssurance(obsessed.feats,obsessed.lores,2,'Clockwork'),14);
+assert.equal(gnomeObsessionAssurance(obsessed.feats,obsessed.lores,2,'Other'),undefined);
+const grownObsession=applyPf2eLevelUp(obsessed);
+assert.equal(grownObsession.lores.find(l=>l.name==='Clockwork Lore')?.profRank,4);
+assert.equal(gnomeObsessionAssurance(grownObsession.feats,grownObsession.lores,3,'Clockwork Lore'),17);
+assert.equal(normalizeObsessionLore('Athletics'),undefined);
+assert.equal(normalizeObsessionLore('Lore'),undefined);
+assert.equal(normalizeObsessionLore('  Clockwork  Lore '),'Clockwork Lore');
+for(const draft of [{...obsessionDraft,gnomeObsessionLore:undefined},{...obsessionDraft,selectedFeats:[]},{...obsessionDraft,ancestryName:'Human',heritageName:'Versatile Human'}]){
+ const sheet=buildCharacterSheetFromDraft(draft);
+ assert.equal(sheet.feats.some(f=>f.slot==='Gnome Obsession grant'),false);
+ assert.equal(sheet.lores.some(l=>l.name==='Clockwork Lore'),false);
+}
+const backgroundLore=obsessed.lores.find(l=>l.name!=='Clockwork Lore')!.name;
+assert.equal(buildCharacterSheetFromDraft({...obsessionDraft,gnomeObsessionLore:backgroundLore}).feats.some(f=>f.slot==='Gnome Obsession grant'),false);
+console.log('Gnome Obsession choice, grants, Assurance and level advancement passed.');
+// Initiate Warden: allocated, distinct focus choices, Wisdom casting, no rank slots.
+const ranger = createRecommendedDraft('Ranger', 3);
+const warden = buildCharacterSheetFromDraft({...ranger,selectedFeats:['Initiate Warden','Initiate Warden'],rangerWardenSpells:['Gravity Weapon','Magic Hide','Gravity Weapon','Fireball']});
+assert.deepEqual(warden.focusSpells.map(sp=>sp.name),['Gravity Weapon','Magic Hide']);
+assert.equal(warden.focusPointsMax,2);
+assert.equal(warden.focusPointsCurrent,2);
+assert.equal(warden.spellcasters[0]?.ability,'wis');
+assert.equal(warden.spellcasters[0]?.spellDC,10+warden.attributes.wis+3+2);
+assert.deepEqual(warden.spellcasters[0]?.slotsMax,{});
+assert.ok(warden.focusSpells.every(sp=>sp.isFocus&&sp.rank===2));
+assert.equal(warden.focusSpells.find(sp=>sp.name==='Gravity Weapon')?.ruleStatus,'automated');
+assert.equal(warden.focusSpells.find(sp=>sp.name==='Magic Hide')?.ruleStatus,'automated');
+assert.equal(warden.feats.filter(f=>f.name==='Initiate Warden').length,2);
+const unownedWarden=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerWardenSpells:['Gravity Weapon']});
+assert.equal(unownedWarden.focusSpells.length,0);
+const firstWarden=buildCharacterSheetFromDraft({...ranger,level:1,selectedFeats:['Initiate Warden','Initiate Warden'],rangerWardenSpells:['Gravity Weapon','Magic Hide']});
+assert.equal(firstWarden.focusPointsMax,1);
+assert.equal(firstWarden.feats.filter(f=>f.name==='Initiate Warden').length,1);
+console.log('Ranger warden focus acquisition regressions passed.');
+
+const rangerSkills=buildCharacterSheetFromDraft({...ranger,rangerLevelThreeSkill:'nature'});
+assert.equal(rangerSkills.skills.nature.profRank,4);
+assert.equal(rangerSkills.skills.survival.profRank,2);
+const trainedNew=buildCharacterSheetFromDraft({...ranger,trainedSkills:[],rangerLevelThreeSkill:'arcana'});
+assert.equal(trainedNew.skills.arcana.profRank,2);
+assert.equal(trainedNew.skills.nature.profRank,2);
+const levelOneSkills=buildCharacterSheetFromDraft({...ranger,level:1,rangerLevelThreeSkill:'nature'});
+assert.equal(levelOneSkills.skills.nature.profRank,2);
+
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {resolveCastVariant,availableCastCosts} from '../src/lib/rules/integration/spellCastVariants';
+const healCompanion=resolveSpellEntry('Heal Companion',1,'primal',3,true);
+assert.deepEqual(availableCastCosts(healCompanion,3),[1,2]);
+const touchCompanion=resolveCastVariant(healCompanion,1,3);
+const rangedCompanion=resolveCastVariant(healCompanion,2,3);
+assert.ok(touchCompanion.ok&&touchCompanion.spell.healFormula==='2d10'&&touchCompanion.spell.rangeFt===5);
+assert.ok(rangedCompanion.ok&&rangedCompanion.spell.healFormula==='2d10+16'&&rangedCompanion.spell.rangeFt===30);
+assert.ok(touchCompanion.ok&&!touchCompanion.spell.traits?.includes('concentrate'));
+assert.ok(rangedCompanion.ok&&rangedCompanion.spell.traits?.includes('concentrate'));
+assert.equal(resolveCastVariant(healCompanion,3,3).ok,false);
+
+const ownedRangerCompanion=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Animal Companion (Ranger)'],attachCompanion:false,companionMature:true,companionMount:true,companionSubtype:'Wolf'});
+assert.equal(ownedRangerCompanion.companions?.length,1);
+assert.equal(ownedRangerCompanion.companions?.[0].isMature,false);
+assert.equal(ownedRangerCompanion.companions?.[0].isMount,false);
+const unownedRangerCompanion=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],attachCompanion:true,companionKind:'animal_companion'});
+assert.equal(unownedRangerCompanion.companions?.length??0,0);
+
+const favoredRanger=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'});
+assert.equal(favoredRanger.rangerFavoredTerrain,'forest');
+assert.equal(buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);
+assert.equal(buildCharacterSheetFromDraft({...ranger,level:1,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);
+for(const [muse,grant] of [['Maestro Muse','Soothe'],['Enigma Muse','Sure Strike'],['Polymath Muse','Phantasmal Minion'],['Warrior Muse','Fear']] as const){
+  for(const level of [1,2,3]){
+    const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',level),subclassName:muse,selectedFeats:[],selectedRank1Spells:[grant,'Force Barrage','Fear','Soothe','Sure Strike','Phantom Pain'],selectedRank2Spells:['Noise Blast','Dispel Magic','Invisibility'],bardSignatureChoices:{1:grant,2:'Noise Blast'}});
+    const sc=pc.spellcasters[0];
+    assert.equal(sc.slotsMax[1],level===1?2:3);
+    assert.equal(sc.spells.filter(s=>s.rank===1).length,level===1?3:4);
+    assert.equal(sc.spells.filter(s=>s.name===grant).length,1);
+    assert.equal(pc.focusPointsMax,muse==='Maestro Muse'?2:1);
+    const options=buildCastOptions({...pc,focusPointsCurrent:0});
+    assert.equal(options.find(o=>o.spell.name==='Courageous Anthem')?.kind,'cantrip');
+    assert.equal(options.find(o=>o.spell.name==='Courageous Anthem')?.usable,true);
+    assert.equal(options.find(o=>o.spell.name==='Counter Performance')?.usable,false);
+    assert.equal(pc.focusSpells.some(s=>s.name==='Lingering Composition'),muse==='Maestro Muse');
+    assert.equal(pc.lores.some(l=>l.name==='Bardic Lore'),muse==='Enigma Muse');
+    assert.equal(sc.signatureSpells?.includes(grant)??false,level===3);
+    if(level===3){
+      assert.equal(sc.slotsMax[2],2);
+      assert.equal(sc.spells.filter(s=>s.rank===2).length,2);
+      assert.ok(options.find(o=>o.spell.name===grant)?.ranks.some(r=>r.rank===2));
+    }
+  }
+}
+console.log('Bard muse, composition resource and signature acquisition regressions passed.');
+
+import { clearBardComposition, applyBardCompositionCondition, isBardComposition } from '../src/lib/rules/integration/bardComposition';
+import { tickConditionDurations } from '../src/lib/rules/combat/conditionState';
+import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
+import type { Combatant, ConditionInstance } from '../src/types/pf2e';
+const composition:ConditionInstance={name:'Courageous',durationRounds:1};
+const allied=applyBardCompositionCondition(applyBardCompositionCondition([],'bard-a',composition),'bard-b',composition);
+const ally={id:'ally',conditions:allied} as Combatant;
+assert.equal(allied.length,2);
+assert.equal(combatStatusBonus(ally,'attack'),1);
+assert.equal(combatStatusBonus(ally,'damage'),1);
+assert.equal(combatStatusBonus(ally,'save-fear'),1);
+assert.equal(tickConditionDurations([ally],['ally'],'end').combatants[0].conditions.length,2);
+assert.equal(tickConditionDurations([ally],['bard-a'],'start').combatants[0].conditions[0].sourceId,'bard-b');
+assert.equal(clearBardComposition([ally],'bard-a')[0].conditions[0].sourceId,'bard-b');
+assert.equal(isBardComposition({name:'Courageous Anthem'}),true);
+assert.equal(isBardComposition({name:'Song of Strength',traits:['composition']}),true);
+assert.equal(isBardComposition({name:'Soothe',traits:['mental']}),false);
+console.log('Bard composition source clocks and typed stacking regressions passed.');
+
+import { lingeringCompositionOutcome, supportsLingeringComposition } from '../src/lib/rules/integration/bardComposition';
+assert.deepEqual([lingeringCompositionOutcome(20,10,[1,3],1).rounds,lingeringCompositionOutcome(12,10,[3],1).rounds,lingeringCompositionOutcome(2,1,[3],1).rounds],[4,3,1]);
+assert.equal(lingeringCompositionOutcome(2,1,[3],1).refund,true);
+assert.equal(lingeringCompositionOutcome(20,10,[1,3],1).refund,false);
+const maestro=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',1),subclassName:'Maestro Muse'});
+assert.equal(supportsLingeringComposition(buildCastOptions(maestro).find(o=>o.spell.name==='Courageous Anthem')!.spell),true);
+assert.equal(supportsLingeringComposition(buildCastOptions(maestro).find(o=>o.spell.name==='Lingering Composition')!.spell),false);
+
+for(const level of [1,2,3]){
+  const recommended=buildCharacterSheetFromDraft(createRecommendedDraft('Bard',level));
+  assert.equal(recommended.spellcasters[0].spells.filter(s=>s.rank===1).length,level===1?3:4);
+}
+
+import { songOfStrengthModifiers } from '../src/lib/rules/combat/statistics';
+const strength=applyBardCompositionCondition([],'bard-a',{name:'Song of Strength',durationRounds:1});
+assert.deepEqual(songOfStrengthModifiers({conditions:[...strength,...strength]}),[{source:'song-of-strength',type:'status',value:1}]);
+assert.equal(songOfStrengthModifiers({conditions:allied}).length,0);
+assert.equal(clearBardComposition([{...ally,conditions:[...strength,...allied]}],'bard-a')[0].conditions.length,1);
+const warrior=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Warrior Muse',selectedFeats:['Song of Strength']});
+const song=buildCastOptions(warrior).find(o=>o.spell.name==='Song of Strength');
+assert.equal(song?.kind,'cantrip');
+assert.equal(song?.spell.conditionApplied?.name,'Song of Strength');
+assert.equal(supportsLingeringComposition(song!.spell),true);
+
+import { ownsBardFeat, bardSkillForAction, wellVersedModifiers, bardicLoreModifier } from '../src/lib/rules/integration/bardFeatures';
+import { getRecallSkillOptions } from '../src/lib/rules/combat/recallKnowledge';
+const poly=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Polymath Muse',selectedFeats:[]});
+assert.equal(ownsBardFeat(poly,'Versatile Performance'),true);
+assert.equal(bardSkillForAction(poly,'demoralize','intimidation',true),'performance');
+assert.equal(bardSkillForAction(poly,'demoralize','intimidation',false),'intimidation');
+assert.equal(bardSkillForAction(poly,'feint','deception',true),'deception');
+const well=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),selectedFeats:['Well-Versed']});
+assert.deepEqual(wellVersedModifiers(well,['auditory','sonic']),[{source:'bard:well-versed',type:'circumstance',value:1}]);
+assert.deepEqual(wellVersedModifiers(well,['fear']),[]);
+assert.deepEqual(wellVersedModifiers({...well,className:'Fighter'},['auditory']),[]);
+const enigma=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',1),subclassName:'Enigma Muse'});
+const bardActor={id:enigma.id,side:'pc',className:'Bard',level:1,feats:enigma.feats,lores:enigma.lores,conditions:[],skills:Object.fromEntries(Object.entries(enigma.skills).map(([k,v])=>[k,v.modifier]))} as unknown as Combatant;
+const recallTarget={id:'beast',name:'Wolf',subtitle:'Animal',traits:['animal'],recallKnowledgeSkills:['nature']} as Combatant;
+assert.equal(bardicLoreModifier(bardActor),enigma.lores.find(l=>l.name==='Bardic Lore')?.modifier);
+const bardLoreOption=getRecallSkillOptions(bardActor,recallTarget).find(o=>o.id==='lore:Bardic Lore');
+assert.equal(bardLoreOption?.dcAdjustment,0);
+assert.equal(bardLoreOption?.modifier,bardicLoreModifier(bardActor));
+assert.equal(getRecallSkillOptions({...bardActor,feats:[]},recallTarget).some(o=>o.id==='lore:Bardic Lore'),false);
+const versatileCtx={...ctx,className:'Bard',owned:new Set(['versatile performance']),skills:{performance:4 as const,intimidation:0 as const}};
+assert.equal(checkFeatEligibility(feat('expert in Intimidation',{c:'skill',t:['skill']}),versatileCtx).status,'ok');
+assert.equal(checkFeatEligibility(feat('expert in Intimidation',{c:'class',t:['bard']}),versatileCtx).status,'blocked');
+
+import { extendMartialPerformance } from '../src/lib/rules/integration/bardComposition';
+const warriorActor={...ally,id:'warrior',side:'pc',level:2,className:'Bard',feats:warrior.feats,conditions:applyBardCompositionCondition([],'warrior',{name:'Courageous',durationRounds:1})} as Combatant;
+const warriorAlly={...ally,id:'warrior-ally',side:'pc',conditions:applyBardCompositionCondition(allied,'warrior',{name:'Courageous',durationRounds:1})} as Combatant;
+const foe={...ally,id:'enemy',side:'enemy',conditions:[]} as Combatant;
+const formation=[warriorActor,warriorAlly,foe];
+assert.equal(extendMartialPerformance(formation,'warrior','enemy',0),formation);
+assert.equal(extendMartialPerformance(formation,'warrior','warrior-ally',4),formation);
+const extended=extendMartialPerformance(formation,'warrior','enemy',4);
+assert.equal(extended[0].conditions[0].durationRounds,2);
+assert.equal(extended[1].conditions.find(c=>c.sourceId==='warrior')?.durationRounds,2);
+assert.equal(extended[1].conditions.find(c=>c.sourceId==='bard-b')?.durationRounds,1);
+assert.equal(extendMartialPerformance(extended,'warrior','enemy',4),extended);
+const recast=extended.map(c=>c.id==='warrior'?{...c,conditions:applyBardCompositionCondition(c.conditions,'warrior',{name:'Song of Strength',durationRounds:1})}:c);
+const cleanRecast=clearBardComposition(recast,'warrior').map(c=>c.id==='warrior'?{...c,conditions:applyBardCompositionCondition(c.conditions,'warrior',{name:'Song of Strength',durationRounds:1})}:c);
+assert.equal(extendMartialPerformance(cleanRecast,'warrior','enemy',4)[0].conditions[0].durationRounds,2);
+
+import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
+const signatureBard=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',3),subclassName:'Enigma Muse',selectedRank1Spells:['Fear','Force Barrage','Phantom Pain'],selectedRank2Spells:['Soothe','Noise Blast'],bardSignatureChoices:{1:'Fear',2:'Soothe'}});
+const sootheOption=buildCastOptions(signatureBard).find(o=>o.spell.name==='Soothe')!;
+assert.deepEqual(sootheOption.ranks.map(r=>r.rank),[1,2]);
+assert.equal(sootheOption.spell.rank,1);
+assert.equal(sootheOption.spell.healFormula,resolveSpellEntry('Soothe',1,'occult',3).healFormula);
+const highSoothe=planCastResources(signatureBard,{actorId:signatureBard.id,optionKey:sootheOption.key,rank:2});
+assert.equal(highSoothe.ok,true);
+if(highSoothe.ok){
+ assert.equal(highSoothe.spell.healFormula,resolveSpellEntry('Soothe',2,'occult',3).healFormula);
+ assert.equal(highSoothe.resources.spellcasters?.[0].slotsUsed[2],1);
+ assert.equal(highSoothe.resources.spellcasters?.[0].slotsUsed[1],0);
+}
+const lowSoothe=planCastResources(signatureBard,{actorId:signatureBard.id,optionKey:sootheOption.key,rank:1});
+assert.equal(lowSoothe.ok,true);
+if(lowSoothe.ok){
+ assert.equal(lowSoothe.resources.spellcasters?.[0].slotsUsed[1],1);
+ assert.equal(lowSoothe.resources.spellcasters?.[0].slotsUsed[2],0);
+}
+
+import { rollSecretCheck } from '../src/lib/pf2eRules';
+import { planLoremasterEtude } from '../src/lib/rules/integration/bardReactions';
+const etudeSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Enigma Muse',selectedFeats:["Loremaster's Etude"]});
+const etudeActor={...bardActor,id:'etude',className:'Bard',side:'pc',level:2,focusSpells:etudeSheet.focusSpells,focusPointsCurrent:etudeSheet.focusPointsCurrent,feats:etudeSheet.feats,reactionAvailable:true,defeated:false,x:0,y:0,zFt:0,weapons:[]} as Combatant;
+const etudePlan=planLoremasterEtude(etudeActor,etudeActor,[etudeActor],new Map());
+assert.equal(etudePlan?.resources.focusPointsCurrent,(etudeActor.focusPointsCurrent??0)-1);
+assert.ok(planLoremasterEtude({...etudeActor,reactionAvailable:false},etudeActor,[etudeActor],new Map()));
+assert.equal(etudePlan?.spell.actions,'free');
+assert.equal(planLoremasterEtude({...etudeActor,compositionUsedThisTurn:true},etudeActor,[etudeActor],new Map()),undefined);
+const fortuneDice=[3,17];
+assert.equal(rollSecretCheck(5,20,true,()=>fortuneDice.shift()!).natural,17);
+assert.equal(fortuneDice.length,0);
+
+import { overtureForSkill, overtureAidDegree } from '../src/lib/rules/integration/bardComposition';
+const overtureCaster={...warriorActor,conditions:applyBardCompositionCondition([],'warrior',{name:'Uplifting Overture',durationRounds:1,aidSkill:'athletics',affectedIds:['warrior-ally']})};
+assert.ok(overtureForSkill(overtureCaster,'warrior-ally','athletics'));
+assert.equal(overtureForSkill(overtureCaster,'warrior-ally','deception'),undefined);
+assert.equal(overtureForSkill(overtureCaster,'enemy','athletics'),undefined);
+assert.equal(overtureForSkill(overtureCaster,'warrior-ally'),undefined);
+assert.equal(overtureAidDegree('failure',2),'success');
+assert.equal(overtureAidDegree('criticalFailure',2),'criticalFailure');
+assert.equal(overtureAidDegree('criticalFailure',8),'criticalSuccess');
+assert.equal(extendMartialPerformance([overtureCaster,foe],'warrior','enemy',4)[0].conditions[0].durationRounds,1);
+const overtureMaestro=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Maestro Muse',selectedFeats:['Uplifting Overture']});
+assert.equal(buildCastOptions(overtureMaestro).find(o=>o.spell.name==='Uplifting Overture')?.kind,'cantrip');
+
+import { beginHymn, sustainHymn, hymnSustainTarget, startHymnTurn } from '../src/lib/rules/integration/bardHymn';
+const hymnSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',3),selectedFeats:['Hymn of Healing']});
+assert.equal(buildCastOptions(hymnSheet).find(o=>o.spell.name==='Hymn of Healing')?.spell.rank,2);
+const hymnCaster={...warriorActor,id:'singer',conditions:[],currentHp:15,maxHp:20,tempHp:0,defeated:false} as Combatant;
+const hymnTarget={...warriorAlly,level:2,conditions:[],currentHp:5,maxHp:20,tempHp:0,defeated:false} as Combatant;
+const hymnStart=beginHymn([hymnCaster,hymnTarget],'singer',hymnTarget.id,2);
+assert.equal(hymnStart[1].currentHp,5);
+assert.equal(hymnStart[1].tempHp,4);
+assert.equal(hymnSustainTarget(hymnStart,'singer'),undefined);
+const recipientTurn=startHymnTurn(hymnStart,[hymnTarget.id]);
+assert.equal(recipientTurn[1].currentHp,9);
+const nextSingerTurn=startHymnTurn(recipientTurn,['singer']);
+assert.equal(nextSingerTurn[1].tempHp,0);
+assert.ok(hymnSustainTarget(nextSingerTurn,'singer'));
+const sustained=sustainHymn(nextSingerTurn,'singer');
+assert.equal(sustained[1].tempHp,4);
+assert.equal(hymnSustainTarget(sustained,'singer'),undefined);
+assert.equal(clearBardComposition(sustained,'singer')[1].tempHp,0);
+const priorPool=beginHymn([hymnCaster,{...hymnTarget,tempHp:8,rageTempHp:true}],'singer',hymnTarget.id,1);
+assert.equal(priorPool[1].tempHp,8);
+assert.equal(priorPool[1].rageTempHp,true);
+assert.equal(clearBardComposition(priorPool,'singer')[1].tempHp,8);
+const undeadHymn=beginHymn([hymnCaster,{...hymnTarget,voidHealing:true}],'singer',hymnTarget.id,1);
+assert.equal(undeadHymn[1].conditions.length,0);
+
+import { counterPerformanceModes, planCounterPerformance, betterCounterResult } from '../src/lib/rules/integration/bardReactions';
+assert.deepEqual(counterPerformanceModes(['mental','sonic']),[]);
+assert.deepEqual(counterPerformanceModes(['Auditory','visual']),['auditory','visual']);
+const counterActor={...etudeActor,focusSpells:maestro.focusSpells,focusPointsCurrent:1,conditions:[]};
+const counterPlan=planCounterPerformance(counterActor,[counterActor],[counterActor],new Map(),'auditory');
+assert.equal(counterPlan?.resources.focusPointsCurrent,0);
+assert.deepEqual(counterPlan?.recipientIds,[counterActor.id]);
+assert.equal(planCounterPerformance({...counterActor,focusPointsCurrent:0},[counterActor],[counterActor],new Map(),'auditory'),undefined);
+const saved={degree:'failure' as const,rollTotal:12,natural:5};
+assert.equal(betterCounterResult(saved,{natural:14,total:21},(nat,total)=>evaluateDegreeOfSuccess(nat,total,20)).degree,'success');
+assert.equal(betterCounterResult({...saved,degree:'success' as const},{natural:1,total:11},(nat,total)=>evaluateDegreeOfSuccess(nat,total,20)).degree,'success');
+
+import { evaluateDegreeOfSuccess } from '../src/lib/pf2eRules';
+
+const multiDraft={...createRecommendedDraft('Bard',2),subclassName:'Warrior Muse',selectedFeats:['Multifarious Muse'],bardAdditionalMuse:'Maestro Muse',selectedRank1Spells:['Force Barrage','Phantom Pain','Sure Strike']};
+const multi=buildCharacterSheetFromDraft(multiDraft);
+assert.ok(multi.feats.some(f=>f.name==='Lingering Composition'&&f.slot==='Multifarious Muse grant'));
+assert.ok(multi.specials.includes('Maestro Muse'));
+assert.ok(multi.focusSpells.some(s=>s.name==='Lingering Composition'));
+assert.equal(multi.focusPointsMax,2);
+assert.ok(multi.spellcasters[0].spells.some(s=>s.name==='Fear'));
+assert.ok(!multi.spellcasters[0].spells.some(s=>s.name==='Soothe'));
+const multiEnigma=buildCharacterSheetFromDraft({...multiDraft,bardAdditionalMuse:'Enigma Muse'});
+assert.ok(multiEnigma.lores.some(l=>l.name==='Bardic Lore'));
+assert.ok(multiEnigma.feats.some(f=>f.name==='Bardic Lore'));
+const invalidMulti=buildCharacterSheetFromDraft({...multiDraft,selectedFeats:[]});
+assert.ok(!invalidMulti.specials.includes('Maestro Muse'));
+assert.ok(!invalidMulti.focusSpells.some(s=>s.name==='Lingering Composition'));
+
+import { recordPolymathLearned, preparePolymathSpell, projectPolymathSpell } from '../src/lib/rules/spellcasting/bardPolymath';
+const polyDaily=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',3),subclassName:'Polymath Muse',selectedFeats:['Esoteric Polymath'],selectedRank1Spells:['Fear','Soothe','Sure Strike'],selectedRank2Spells:['Noise Blast','Dispel Magic'],bardSignatureChoices:{1:'Fear',2:'Noise Blast'}});
+const polySc=polyDaily.spellcasters[0];
+const extraSignature=preparePolymathSpell(polyDaily,polySc,'Soothe',1);
+assert.deepEqual(extraSignature.signatureSpells,polySc.signatureSpells);
+assert.ok(projectPolymathSpell(polyDaily,extraSignature).signatureSpells?.includes('Soothe'));
+const extraBook=recordPolymathLearned(polyDaily,polySc,'Invisibility');
+const preparedBook=preparePolymathSpell(polyDaily,extraBook,'Invisibility',2);
+const bookActor={...polyDaily,spellcasters:[preparedBook]};
+const bookOption=buildCastOptions(bookActor).find(o=>o.spell.name==='Invisibility');
+assert.equal(bookOption?.kind,'spontaneous');
+assert.deepEqual(bookOption?.ranks.map(r=>r.rank),[2]);
+assert.equal(preparedBook.spells.some(s=>s.name==='Invisibility'),false);
+assert.equal(buildCastOptions({...bookActor,feats:[]}).some(o=>o.spell.name==='Invisibility'),false);
+assert.equal(buildCastOptions({...bookActor,spellcasters:[preparePolymathSpell(polyDaily,preparedBook,'',0)]}).some(o=>o.spell.name==='Invisibility'),false);
+if(bookOption){
+ const cast=planCastResources(bookActor,{actorId:bookActor.id,optionKey:bookOption.key,rank:2});
+ assert.equal(cast.ok,true);
+ if(cast.ok)assert.equal(cast.resources.spellcasters?.[0].slotsUsed[2],1);
+}

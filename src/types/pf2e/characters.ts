@@ -1,4 +1,4 @@
-import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup } from './core';
+import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup, RangerTerrain } from './core';
 import type { WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
 import type { ConditionName, ConditionInstance } from './combat';
@@ -65,6 +65,7 @@ export interface ImportedFeat {
     | 'furious_finish'
     | 'shake_it_off'
     | 'hunt_prey'
+    | 'hunters_aim'
     | 'hunted_shot'
     | 'flurry_of_blows'
     | 'confident_finisher'
@@ -80,6 +81,7 @@ export interface ImportedFeat {
     | 'champions_reaction'
     | 'champion_aura'
     | 'reach_spell'
+    | 'widen_spell'
     | 'class_stance'
     | 'custom_active';
   customRule?: {
@@ -195,6 +197,8 @@ export interface ExternalRuleRequest {
   tradition?: SpellEntry['tradition'];
   requestedAt: string;
 }
+export type WizardThesis = 'Experimental Spellshaping' | 'Improved Familiar Attunement' | 'Spell Blending' | 'Spell Substitution' | 'Staff Nexus';
+
 export interface CharacterSheet {
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
@@ -210,7 +214,10 @@ export interface CharacterSheet {
   background: string;
   className: string;
   subclass?: string;
+  /** Exact weapon selected as the first Thaumaturge implement. */
+  thaumaturgeImplementWeaponId?: string;
   championBlessing?: ChampionBlessing;
+  wizardThesis?: WizardThesis;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
   fighterWeaponGroup?: WeaponGroup;
   /** Inert builder selection hints; never sufficient to authorize a compiled rule. */
@@ -267,6 +274,7 @@ export interface CharacterSheet {
   /** Sneak attack die size (6 = d6). Archetype Sneak Attacker uses d4 until 6th level. Defaults to 6. */
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  rangerFavoredTerrain?: RangerTerrain;
   explorationActivity: ExplorationActivity;
   portraitColor: string;
   portraitUrl?: string;
@@ -292,6 +300,8 @@ export interface CharacterSheet {
   persistentConditions?: ConditionInstance[];
   /** Medics (character ids) whose Battle Medicine this character is immune to until the next daily preparations. */
   battleMedicineImmuneFrom?: string[];
+  /** Encounter-local expiry rounds by medic character id, projected from the session clock. */
+  battleMedicineImmuneUntilRound?: Record<string, number>;
   /** Tracked armor fundamental rune tiers (+0..+3 potency, 0..3 resilient) for PF2e rune transfers. */
   armorPotency?: number;
   armorResilient?: number;

@@ -1,27 +1,33 @@
+import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,withSpellResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
 import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
+import {temporaryPsychicDefenses} from './psychicDefenses';
+import {expireRestoreMind} from './psychicActions';
+import {reconcilePsychicUnconscious} from './psychicPsyche';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
+import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
 import {dyingAfterDamage} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
+import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number };
+ extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -46,13 +52,16 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  // Explicit single-source nonlethal damage; never infer it from damage type.
  const nonlethal=extra?.nonlethal===true;
  if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
-  const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
+  const exploit=strikeExploit(source,target,extra?.physicalAttack===true);
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
   const reactionResistance=extra?.reactionResistance;
-  const defenseTarget=Number.isSafeInteger(reactionResistance)&&reactionResistance!>0
+  const reacted=Number.isSafeInteger(reactionResistance)&&reactionResistance!>0
     ? {...target,resistances:[...(target.resistances??[]),{type:'all',value:reactionResistance!}]}
     : target;
+  // Phase Familiar: resistance to all damage and immunity to precision for this event.
+  const phase=extra?.phaseFamiliarResistance??0;
+  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
   const incoming=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   // Arcane Cascade: resistance to damage from spells, applied per damage type.
   const result = resolveDamagePackets(defenseTarget, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
@@ -64,8 +73,10 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   // Destructive Vengeance increases the already-triggered damage; the extra amount is not a second hit.
   const increase=extra?.reactionDamageIncrease;
   const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
-  const triggeredWeaknesses = result.weaknesses;
-  const triggeredResistances = result.resistances;
+  const psychicDefenses=temporaryPsychicDefenses(target.conditions,target);
+  // Temporary sources are not evidence of an inherent monster statistic.
+  const triggeredWeaknesses = result.weaknesses.filter(w=>!psychicDefenses.weaknesses.some(d=>d.type===w.type&&d.value>=w.value));
+  const triggeredResistances = result.resistances.filter(r=>!psychicDefenses.resistances.some(d=>d.type===r.type&&d.value>=r.value));
   const triggeredImmunities = result.immunities;
 
   const absorbed=absorbTemporaryHP(dmg,target.currentHp,target.tempHp);
@@ -73,7 +84,10 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
   const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&target.reactionAvailable&&!cannotAct(target)&&!combatActionRestrictions(target,{id:'reaction',traits:[]}).length&&getConditionValue(target,'Wounded')<3;
-  const newHp=ferocity?1:wouldDrop;
+  const pcFerocity=extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
+  if(extra?.orcFerocity===true&&!pcFerocity)throw Error('Orc Ferocity no longer eligible');
+  const anyFerocity=ferocity||pcFerocity;
+  const newHp=anyFerocity?1:wouldDrop;
 
   // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
   let newlyDyingPcId: string | null = null;
@@ -82,7 +96,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
     let nextConditions = [...c.conditions];
-    if(ferocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
+    if(anyFerocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
     if(c.id===targetId&&source&&source.id!==targetId&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0&&brutalBeatingAvailable(source)){
       const fear={name:'Frightened' as const,value:1};
       const emotionImmune=c.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
@@ -137,7 +151,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
       championAuraSuppressed:c.hasChampionsReaction&&nextConditions.some(x=>x.name==='Unconscious')?true:c.championAuraSuppressed,
       currentHp: newHp,
-      reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
+      reactionAvailable: anyFerocity&&c.id===targetId?false:c.reactionAvailable,
+      ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
+      ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(c.daily,'Orc Ferocity')}:{}),
       actionsRemaining: nextActions,
       conditions: newHp===0&&c.rageSecondWind&&hasCondition(c,'Raging')?applyRageFatigue(nextConditions):nextConditions,
       defeated,
@@ -221,6 +237,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
+ if(source&&extra?.strike===true&&dmg>0)updatedList=extendMartialPerformance(updatedList,source.id,targetId,dmg);
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
  // Require a definite positive bludgeoning remainder even under the worst
@@ -243,5 +260,5 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
    }
  }
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?{...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]}:c);
- return {state:releaseDefeatedMonsterHolds(updatedList),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(reconcilePsychicUnconscious))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
 }

@@ -15,13 +15,18 @@ const owns=(owner:FeatOwner,source:SourceRecord)=>source.type==='feat'&&!source.
 const acquired=(owner:FeatOwner,id:string)=>catalog.records.some(r=>r.id===id&&owns(owner,r));
 
 const saveModifierIds=new Set([
+ // Exact reviewed class and ancestry feat save clauses; sibling mechanics remain manual.
+ 'feats:0lieFKdwgNVXep7u/rule:0','feats:GNMy7NYfF3AQwHpN/rule:0','feats:qbH9ns3HMYBxIvEQ/rule:0',
+ 'feats:Nn80wBZYJZxcuKsJ/rule:0','feats:X7s1EtZBb6m4w9u1/rule:0','feats:w1UrOqEYVuJDgRZZ/rule:0',
  'feats:1RygexXEjCKuR3Ps/rule:0','feats:AogIo1gHLdz7DyHx/rule:0',
  'feats:CWt2iIVRra0K3vT7/rule:0','feats:arR15QoJH3xokw12/rule:0',
  'feats:eEVZ19G2BAnHQZpa/rule:0','feats:g3oJlWGHc74qX2z5/rule:0',
  'feats:gJDTS7eeIxZws5Lr/rule:0','feats:ojykhaQkT8IU7ouc/rule:0',
  'feats:aJUXbe9HJVvv0Mxa/rule:0',
 ]);
-const reviewedDegreeIds=new Set([
+export const reviewedDegreeIds:ReadonlySet<string>=new Set([
+ 'feats:GNMy7NYfF3AQwHpN/rule:1','feats:WYEjiUZQJP3uMk4Z/rule:0','feats:uuD8Z9jUG61GmenX/rule:1','feats:uuD8Z9jUG61GmenX/rule:2',
+ 'feats:vD3l0Xn4hb7xnQic/rule:0','feats:vD3l0Xn4hb7xnQic/rule:1','feats:w1UrOqEYVuJDgRZZ/rule:1','feats:zs2FFGI88zB7EaBT/rule:0',
  'feats:1RygexXEjCKuR3Ps/rule:2','feats:AogIo1gHLdz7DyHx/rule:2',
  'feats:CWt2iIVRra0K3vT7/rule:1','feats:arR15QoJH3xokw12/rule:1',
  'feats:eEVZ19G2BAnHQZpa/rule:1','feats:g3oJlWGHc74qX2z5/rule:2',
@@ -33,7 +38,7 @@ const reviewedDegreeIds=new Set([
 
 type DegreeScope={selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
 function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
- return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled'])};
+ return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire'])};
 }
 
 /** Save bonuses are tied to the effect being resisted, never to the

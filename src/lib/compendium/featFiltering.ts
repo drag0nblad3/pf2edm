@@ -1,3 +1,4 @@
+import { matchesAncestryFeat } from '../ancestryFeatSlots';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../../types/pf2e';
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
@@ -51,6 +52,8 @@ export interface CharacterFilterContext {
   vision?: string;
   hasFocusPool: boolean;
   hasSpellSlots: boolean;
+  armorRanks?: Partial<Record<'unarmored'|'light'|'medium'|'heavy',ProficiencyRank>>;
+  weaponRanks?: Partial<Record<'simple'|'martial'|'advanced'|'unarmed',ProficiencyRank>>;
 }
 
 export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = []): CharacterFilterContext {
@@ -126,6 +129,8 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   const lower = c.toLowerCase();
 
   // "trained in Athletics", "expert in Arcana, Nature, Occultism, or Religion", "trained in Sailing Lore"
+  const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\w+) or (\w+)$/i.exec(c);
+  if(mixed){const weapon=prereqClauseStatus('trained in '+mixed[1],ctx).met;const skill=prereqClauseStatus('trained in '+mixed[2]+' or '+mixed[3],ctx).met;return {met:weapon===false||skill===false?false:weapon===true&&skill===true?true:null,label:c};}
   const rank = /^(trained|expert|master|legendary) in (.+)$/i.exec(c);
   if (rank) {
     const need = RANK_VALUES[rank[1].toLowerCase()];
@@ -141,6 +146,12 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
     const results = parts.map((p): boolean | null => {
       const sk = SKILL_NAMES[p];
       if (sk) return (ctx.skills[sk] ?? 0) >= need;
+      const armor=/^(light|medium|heavy) armor$/.exec(p);
+      if(armor)return ctx.armorRanks ? (ctx.armorRanks[armor[1] as 'light'|'medium'|'heavy']??0)>=need : null;
+      const weapon=/^(?:all )?(simple|martial|advanced) weapons$/.exec(p);
+      if(weapon)return ctx.weaponRanks ? (ctx.weaponRanks[weapon[1] as 'simple'|'martial'|'advanced']??0)>=need : null;
+      if(p==='unarmed attacks')return ctx.weaponRanks ? (ctx.weaponRanks.unarmed??0)>=need : null;
+      if(p==='unarmored defense')return ctx.armorRanks ? (ctx.armorRanks.unarmored??0)>=need : null;
       if (p.endsWith(' lore')) {
         const name = p.replace(/ lore$/, '');
         return ctx.lores.some(l => l.name.replace(/ lore$/, '') === name && l.rank >= need);
@@ -153,11 +164,20 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
     return { met: results.includes(true) ? true : results.every(r => r === false) ? false : null, label: c };
   }
 
+  const sharedAttr=/^(strength|dexterity|constitution|intelligence|wisdom|charisma) or (strength|dexterity|constitution|intelligence|wisdom|charisma) (\+?\d+)$/i.exec(c);
+  if(sharedAttr)return {met:[sharedAttr[1],sharedAttr[2]].some(a=>prereqClauseStatus(a+' '+sharedAttr[3],ctx).met===true),label:c};
+  // Multiple attribute prerequisites, without treating skill lists as attribute clauses.
+  const attributeParts = c.split(/,\s*(?:and\s+)?|\s+and\s+/i);
+  if (attributeParts.length > 1 && attributeParts.every(p=>/^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+?\d+$/i.test(p))) {
+    return {met:attributeParts.every(p=>prereqClauseStatus(p,ctx).met===true),label:c};
+  }
   // "Charisma +2"
   const attr = /^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+?(\d+)$/i.exec(c);
   if (attr) {
     const key = ATTRIBUTE_NAMES[attr[1].toLowerCase()];
-    return { met: (ctx.attributes[key] ?? 0) >= Number(attr[2]), label: c };
+    const value=Number(attr[2]);
+    const need=!c.includes('+')&&value>=10?Math.floor((value-10)/2):value;
+    return { met: (ctx.attributes[key] ?? 0) >= need, label: c };
   }
 
   if (lower === 'focus pool') return { met: ctx.hasFocusPool, label: c };
@@ -197,7 +217,7 @@ function dedicationLock(ctx: CharacterFilterContext, archetypeFeats: CompendiumF
     const count = archetypeFeats.filter(
       (f) => ctx.owned.has(normalizeRulesName(f.n)) && !/ dedication$/i.test(f.n) && (featArchetype(f) ?? '').toLowerCase() === arche
     ).length;
-    if (count < 2) return `Needs 2 more ${titleCase(arche)} feats before another dedication (${count}/2)`;
+    if (count < 2) return `Needs ${2-count} more ${titleCase(arche)} feat(s) before another dedication (${count}/2)`;
   }
   return null;
 }
@@ -238,9 +258,7 @@ export function checkFeatEligibility(
     special = `Special feat (${f.t.filter((t) => !['magical', 'attack'].includes(t)).join(', ') || 'no class'}) — GM approval`;
   }
   if (kind === 'ancestry') {
-    const anc = `${ctx.ancestry} ${ctx.heritage}`.toLowerCase();
-    const ok = f.t.some((t) => t !== 'lineage' && (anc.includes(t) || anc.includes(t.replace(/-/g, ' '))));
-    // Versatile heritage / mixed ancestry feats use their own trait; only block when no trait matches.
+    const ok = matchesAncestryFeat(f.t,ctx.ancestry,ctx.heritage);
     if (!ok) reasons.push(`${titleCase(f.t.filter((t) => !['lineage', 'uncommon', 'rare'].includes(t))[0] ?? 'other')} ancestry`);
   }
   if (kind === 'archetype' && /dedication$/i.test(f.n)) {
@@ -256,10 +274,11 @@ export function checkFeatEligibility(
     }
   }
 
+  const prerequisiteContext=kind==='skill'&&ctx.owned.has('versatile performance')?{...ctx,skills:{...ctx.skills,...Object.fromEntries((['deception','diplomacy','intimidation'] as const).map(sk=>[sk,Math.max(ctx.skills[sk]??0,ctx.skills.performance??0)]))} as CharacterFilterContext['skills']}:ctx;
   if (f.pre) {
     for (const clause of f.pre.split(/;\s*/)) {
       if (!clause.trim()) continue;
-      const res = prereqClauseStatus(clause, ctx);
+      const res = prereqClauseStatus(clause, prerequisiteContext);
       if (res.met === false) reasons.push(`Needs ${res.label}`);
       else if (res.met === null) unknown.push(res.label);
     }

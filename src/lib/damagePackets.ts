@@ -16,7 +16,8 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  }
  return [...grouped.values()];
 }
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'>>;
+import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -27,13 +28,16 @@ export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealin
 }
 export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext){
  // Exact-source cohort uses the generalized IWR core, never a second pass.
- // Existing exploit routing remains with the legacy resolver until migrated.
- const reviewed=!exploit?resolveReviewedMonsterDamage(target,packets,context):undefined;
+ const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit);
  if(reviewed)return reviewed;
+ const psychic=temporaryPsychicDefenses(target.conditions,target);
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
  const mitigatedPackets:DamagePacket[]=[];
+ const grouped=groupDamage(packets);
+ // Do not force a mortal weakness that already triggers naturally elsewhere in the hit.
+ const naturallyTriggered=exploit?.mode==='mortal'&&grouped.some(p=>!damageTypeImmunity(target,p.type)&&damageTypeMatches(exploit.type,p.type));
  let total=0,appliedExploit=false;
- for(const p of groupDamage(packets)){
+ for(const p of grouped){
   let amount=p.amount,precision=p.precision??0;
   const matches=(type:string)=>damageTypeMatches(type,p.type);
   const immune=damageTypeImmunity(target,p.type);
@@ -41,14 +45,13 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   if(precision&&(target.hasPrecisionImmunity||target.immunities?.includes('precision'))){amount-=precision;precision=0;immunities.push('precision');}
   if(amount<=0)continue;
   const temporaryWeakness=(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}));
-  const weak=[...(target.weaknesses??[]),...temporaryWeakness].filter(w=>matches(w.type)||(w.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
-  const forced=!appliedExploit&&exploit&&exploit.amount>0?{type:exploit.type,value:exploit.amount}:undefined;
-  const chosen=forced&&forced.value>(weak?.value??0)?forced:weak;
-  if(forced)appliedExploit=true;
-  if(chosen){amount+=chosen.value;weaknesses.push(chosen);}
+  const weak=[...(target.weaknesses??[]),...temporaryWeakness,...psychic.weaknesses].filter(w=>matches(w.type)||(w.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
+  const forced=!appliedExploit&&!naturallyTriggered&&exploit&&exploit.amount>0?{type:exploit.type,value:exploit.amount}:undefined;
+  if(forced){appliedExploit=true;amount+=forced.value;weaknesses.push(forced);}
+  if(weak){amount+=weak.value;weaknesses.push(weak);}
   const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}));
   const druidResistance=druidPoisonResistance(target);
-  const res=[...(target.resistances??[]),...temporaryRes,...(druidResistance?[{type:'poison',value:druidResistance}]:[])].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
+  const res=[...(target.resistances??[]),...temporaryRes,...psychic.resistances,...(druidResistance?[{type:'poison',value:druidResistance}]:[])].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}
   total+=amount;
   if(amount>0)mitigatedPackets.push({type:p.type,amount});

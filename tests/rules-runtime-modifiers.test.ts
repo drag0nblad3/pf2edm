@@ -243,3 +243,15 @@ assert.equal(resolveWornItemModifier(cloak,'religion',4).total,4);
 assert.equal(resolveWornItemModifier(cloak,'diplomacy',5).total,7);
 assert.equal(resolveWornItemModifier(activateSaveGear(cloak,'Cloak of Social Graces (Major)'),'diplomacy',5).total,8);
 assert.equal(ownedWornItemSources({...wornPc,equipment:['Aeon Stone (Western Star)','Gaze of the Mantis']}).length,0);
+
+for(const className of ['Druid','Inventor','Guardian','Commander','Exemplar','Runesmith']){
+ const actor={...empty,className,level:1};
+ const grants=collectActionGrants(actor);
+ assert.deepEqual(grants.map(g=>g.actionId),['reaction:shield-block'],className);
+ assert.equal(grants[0].provenance,'class-progression');
+ assert.equal(grants[0].source.id,'feats:jM72TjJ965jocBV8');
+ assert.equal(collectActionGrants({...actor,hasShieldBlock:true,feats:[grant('Shield Block')]}).length,1);
+ assert.equal(collectActionGrants({...actor,level:0}).length,0);
+ assert.equal(collectActionGrants({...actor,side:'enemy'}).length,0);
+ assert.equal(collectActionGrants({...actor,className:className+' Dedication'}).length,0);
+}

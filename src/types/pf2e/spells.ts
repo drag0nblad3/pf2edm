@@ -155,6 +155,9 @@ export interface SpellcasterProfile {
   preparedSlots?: Record<number, PreparedSlot[]>;
   /** Spontaneous casters only: signature spells, castable from any higher slot (heightened). */
   signatureSpells?: string[];
+  /** Esoteric Polymath: separately recorded learned spells, plus one daily choice. */
+  polymathBook?:string[];
+  polymathPrepared?:{name:string;rank:number};
   /** Prepared casters only: the cantrips prepared today (5 normally). Undefined = not set up yet. */
   preparedCantrips?: string[];
   /** Cleric Divine Font: extra slots at the highest rank that can hold only this spell. */
@@ -172,6 +175,16 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Once-per-day ancestry abilities, shared across encounters. */
+  ancestryUses?: import('../../lib/ancestryReactions').AncestryDailyUse[];
+  /** Explicitly selected bonded item; its possession is confirmed by the player/GM. */
+  arcaneBond?: { ownerId:string; school:string; itemName:string; familiarId?:string; usedRanks:number[] };
+  /** Individual creatures already awarded Monster Hunter bonuses today. */
+  monsterHunterDailyGrants?: string[];
+  /** Unconsumed bonuses, keyed by stable individual creature identity. */
+  monsterHunterPending?: {creatureKey:string;attack:boolean;defense:boolean}[];
+  /** A non-Psychic focus spell was cast since the last Refocus. */
+  psychicNonClassFocusSpent?: boolean;
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */

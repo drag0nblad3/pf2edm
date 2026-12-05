@@ -1,4 +1,11 @@
+import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
+import { mergeAncestryLores, nativeAncestryWeaponRank } from '../ancestryFeatEffects';
+import { psychicMind } from '../../data/characterBuilder/classes';
+import { SPELL_POOL_BY_TRADITION } from '../../data/characterBuilder/spellPools';
+import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
+import { refreshCantrip } from '../rules/spellcasting/preparation';
 import { advanceSkills } from '../skillAdvancement';
+import {advanceAdditionalLores} from '../rules/exploration/skillTrainingFeats';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -20,11 +27,12 @@ import { classifyImportedFeat, resolveSpellEntry } from '../pf2eCompendium';
 import { normalizeRulesName } from '../pf2eRulesCompendium';
 import { sorcererBloodline } from '../rules/spellcasting/sorcererAcquisition';
 import { rescaleCompanionToLevel } from '../pf2eCompanions';
-import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getReviewedEarlyClericRanks } from '../pf2eClassProgression';
+import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus } from '../pf2eClassProgression';
 import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDomains';
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
 import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
+import { recommendedWizardLevelSpells, addReviewedWizardCurriculumBook } from '../rules/spellcasting/wizardSpellbook';
 import { applyFamiliarAbilities } from '../dailyResources';
 
 export interface LevelUpPreview {
@@ -266,13 +274,30 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     highlights.push(`${label} → ${rankName} (+${increase})`);
   }
 
-  const updatedLores = pc.lores.map((l) => ({
-    ...l,
-    modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
-  }));
+  // Additional Lore raises its chosen Lore at 3rd, 7th and 15th.
+  const advancedLores = advanceAdditionalLores(pc,toLevel,attrDeltas.int);
+  // Skilled Human becomes expert in the recorded chosen skill at 5th.
+  if(pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5){
+    const skill=pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined;
+    if(skill&&updatedSkills[skill]?.profRank===2)updatedSkills[skill]={...updatedSkills[skill],profRank:4,modifier:updatedSkills[skill].modifier+2};
+  }
+  const updatedLores=pc.source==='builder'?mergeAncestryLores(advancedLores,pc.feats,toLevel,baseAttrs.int):advancedLores;
 
   // 6. Weapons (level + prof + potency + ability mod + striking dice + weapon spec)
   const updatedWeapons = pc.weapons.map((w) => {
+    if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))){
+      const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass);
+      const nextAttribute:AttributeKey=w.isRanged||finesse&&baseAttrs.dex>baseAttrs.str?'dex':'str';
+      const oldAttribute=w.attackAttribute??(w.isRanged||finesse&&pc.attributes.dex>pc.attributes.str?'dex':'str');
+      const thief=pc.className==='Rogue'&&/thief/i.test(pc.subclass??'');
+      const dmgAttr=thief&&finesse?'dex':'str';
+      return {...w,attackAttribute:nextAttribute,attackBonus:w.attackBonus+(nextRank?toLevel+nextRank:0)-(oldRank?fromLevel+oldRank:0)+baseAttrs[nextAttribute]-pc.attributes[oldAttribute],damageBonus:w.damageBonus+(w.isRanged?0:attrDeltas[dmgAttr])+getWeaponSpecializationBonus(pc.className,toLevel,nextRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldRank)};
+    }
+    const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
+    const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
+    const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
+    const nativeProfDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump;
+    const nativeSpecDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump;
     const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
     const dmgAbilityDelta = w.isRanged
@@ -283,9 +308,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     const nextDice = Math.max(w.damageDice, strikingTargetDice);
     return {
       ...w,
-      attackBonus: w.attackBonus + (earlyClericWeaponProficiencyDelta(pc,w.id,toLevel)??(1+weaponProfBump)) + weaponPotencyBump + atkAbilityDelta,
+      attackBonus: w.attackBonus + (earlyClericWeaponProficiencyDelta(pc,w.id,toLevel)??nativeProfDelta) + weaponPotencyBump + atkAbilityDelta,
       damageDice: nextDice,
-      damageBonus: w.damageBonus + dmgAbilityDelta + weaponSpecDmgBump,
+      damageBonus: w.damageBonus + dmgAbilityDelta + nativeSpecDelta,
     };
   });
 
@@ -314,7 +339,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const nativeSorcererPools = nativeBloodline ? pc.spellcasters.filter(sc => sc.castingType === 'spontaneous' && sc.tradition === nativeBloodline.tradition && sc.ability === 'cha') : [];
   const nativeSorcererPool = nativeSorcererPools.length === 1 ? nativeSorcererPools[0] : undefined;
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
+    const psychic = isPsychicMainCaster(pc,sc) && toLevel<=3;
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
+    if(sc.castingType==='innate')return {...sc,attackBonus:sc.attackBonus+1+spellProfBump+castAttrDelta,spellDC:sc.spellDC+1+spellProfBump+castAttrDelta,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,true):sp)};
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
     // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.
@@ -327,14 +354,24 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       nextSlotsMax[sc.batterySlotRank] = Math.max(0, (nextSlotsMax[sc.batterySlotRank] ?? 0) - 1);
     }
 
-    if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
+    // A native ordinary wizard pool excludes the school's restricted slot.
+    // Do not silently give an unrestricted slot on rank unlock; existing
+    // imported aggregate pools and iconic plans retain their own progression.
+    const ordinaryNativeWizard = pc.source === 'builder' && pc.className === 'Wizard' &&
+      sc.name === 'Wizard (Arcane)' && sc.tradition === 'arcane' && sc.castingType === 'prepared' &&
+      !sc.curriculum && !iconicPlan;
+    const extraSlots = ordinaryNativeWizard ? 0 : profile.extraSlotsPerRank;
+    if(psychic){
+      nextSlotsMax[1]=2;
+      if(toLevel===3){nextSlotsMax[2]=1;nextSlotsUsed[2]=0;unlockedSpellRankNote='Rank 2 Spells Unlocked';}
+    } else if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
       nextSlotsMax[10] = 1;
       if (toLevel === 19) { nextSlotsUsed[10] = 0; unlockedSpellRankNote = 'Rank 10 Spell Unlocked'; }
     } else if (profile.isFullCaster) {
-      const cap = 3 + profile.extraSlotsPerRank;
+      const cap = 3 + extraSlots;
       if (toLevel % 2 === 1 && highestUnlockedRank >= 2) {
         // Odd level: unlock new spell rank with 2 (or 3) slots
-        nextSlotsMax[highestUnlockedRank] = Math.max(nextSlotsMax[highestUnlockedRank] ?? 0, 2 + profile.extraSlotsPerRank);
+        nextSlotsMax[highestUnlockedRank] = Math.max(nextSlotsMax[highestUnlockedRank] ?? 0, 2 + extraSlots);
         nextSlotsUsed[highestUnlockedRank] = 0;
         unlockedSpellRankNote = `Rank ${highestUnlockedRank} Spells Unlocked`;
       } else if (toLevel % 2 === 0) {
@@ -358,7 +395,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     // Re-resolve cantrips so they auto-heighten to Math.ceil(toLevel / 2)
     const heightenedSpells: SpellEntry[] = sc.spells.map((sp) =>
       sp.isCantrip || sp.rank === 0
-        ? resolveSpellEntry(sp.name, 0, sc.tradition, toLevel, false, sp.isInnate)
+        ? psychic?refreshCantrip(sp,toLevel):resolveSpellEntry(sp.name, 0, sc.tradition, toLevel, false, sp.isInnate)
         : sp
     );
 
@@ -383,7 +420,16 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       }
       if (toLevel === 3) highlights.push('Choose one signature spell per known spell rank');
     // Add curated signature spells when unlocking a new spell rank on odd levels
-    } else if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
+    } else if(psychic){
+      const rank=toLevel===2?1:2;
+      const mind=psychicMind(pc.subclass??'');
+      const grant=mind?.ranked[rank-1];
+      const known=(name:string)=>heightenedSpells.some(s=>s.rank===rank&&s.name.toLowerCase()===name.toLowerCase());
+      if(grant&&!known(grant)){const sp=resolveSpellEntry(grant,rank,'occult',toLevel);heightenedSpells.push({...sp,...(pc.subclass==='The Oscillating Wave'?{manualOnly:true}:{})});}
+      const pool=rank===1?SPELL_POOL_BY_TRADITION.occult.rank1:SPELL_POOL_BY_TRADITION.occult.rank2;
+      const target=(nextSlotsMax[rank]??0)+(grant?1:0);
+      for(const name of pool){if(heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip).length>=target)break;if(!known(name)){heightenedSpells.push(resolveSpellEntry(name,rank,'occult',toLevel));highlights.push('Default repertoire choice: '+name);}}
+    } else if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster)) {
       const rank = highestUnlockedRank;
       const normalSlots = nextSlotsMax[rank] ?? 0;
       const knownAtRank = heightenedSpells.filter(sp => sp.rank === rank).length;
@@ -393,6 +439,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
         heightenedSpells.push(...added);
         if (added.length) highlights.push(`New spells: ${added.map(sp => sp.name).join(', ')}`);
       }
+    } else if (!iconicPlan && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' &&
+      sc.castingType==='prepared' && sc.tradition==='arcane' && toLevel<=3) {
+      const added=recommendedWizardLevelSpells(heightenedSpells,toLevel);
+      heightenedSpells.push(...added);
+      if(added.length)highlights.push(`New spellbook spells: ${added.map(s=>s.name).join(', ')}`);
     } else if (!iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
       const existingNames = new Set(heightenedSpells.map((s) => `${s.rank}:${s.name.toLowerCase()}`));
       const newlyUnlocked = getUnlockedSpellsForRank(sc.tradition, highestUnlockedRank, toLevel);
@@ -415,18 +466,27 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       fontSlots: undefined,
       batterySlotRank: undefined,
     };
+    if(psychic&&toLevel===3){
+      const signatureSpells=[1,2].flatMap(rank=>{const choices=heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip);const chosen=choices.find(s=>sc.signatureSpells?.includes(s.name))??choices[0];return chosen?[chosen.name]:[];});
+      return {...ordinary,signatureSpells};
+    }
     if(sc.curriculum){
       // Unsupported or malformed candidate pools retain their prior resource
       // state; the level-aware casting gate rejects stale capacity.
-      return (pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined)
-        ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
+      const advanced=pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined;
+      if(advanced&&pc.source==='builder'&&toLevel===3&&advanced.curriculum){
+        const additions=addReviewedWizardCurriculumBook(advanced.spells,advanced.curriculum.schoolId,2,1,toLevel);
+        if(additions.length)highlights.push(`New curriculum spell: ${additions[0].name}`);
+        return {...advanced,spells:[...advanced.spells,...additions]};
+      }
+      return advanced ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
     }
     return pc.className.toLowerCase() === 'cleric' ? advanceKnownDivineFont(sc, ordinary, fromLevel, toLevel) : ordinary;
   });
 
   if (unlockedSpellRankNote) {
     highlights.push(unlockedSpellRankNote);
-  } else if (pc.spellcasters.length > 0 && toLevel % 2 === 0) {
+  } else if (pc.spellcasters.some(sc=>sc.castingType!=='innate') && toLevel % 2 === 0) {
     highlights.push(`+1 Rank ${highestUnlockedRank} Spell Slot`);
   }
 
@@ -440,7 +500,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   // 9. Rescale Animal Companions, Eidolons & Familiars to new level!
   const updatedCompanions = pc.companions?.map((comp) =>
-    rescaleCompanionToLevel(comp, toLevel, newMaxHp, newAc)
+    rescaleCompanionToLevel(comp, toLevel, newMaxHp, newAc, pc.className.toLowerCase()!=='ranger')
   );
   if (updatedCompanions && updatedCompanions.length > 0) {
     highlights.push(`Companion(s) Scaled to Lvl ${toLevel}`);
@@ -468,7 +528,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     spellcasters: updatedSpellcasters,
     ...(nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
-    focusPointsCurrent: pc.focusPointsMax,
+    focusPointsCurrent: pc.className.toLowerCase()==='psychic'?pc.focusPointsCurrent:pc.focusPointsMax,
     companions: updatedCompanions,
   };
   const planned = applyIconicFeatPlan(leveled);

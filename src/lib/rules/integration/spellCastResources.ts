@@ -1,12 +1,14 @@
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
+import {witchHex} from './witchPatrons';
 import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
+import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
 import {resolveCastVariant} from './spellCastVariants';
 
 export interface CastSelection {actorId:string;optionKey:string;rank:number}
 type Actor=CasterLike&{id:string};
-type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'>&{spellstrikeSpent?:boolean};
+type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=
  | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
@@ -27,19 +29,25 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    if(!option.ranks.some(r=>r.rank===rank&&r.free>0))return {ok:false,reason:'unavailable'};
  }else if(rank!==(option.defaultRank??option.spell.rank))return {ok:false,reason:'invalid-rank'};
  const spell=slotted&&rank!==option.spell.rank?heightenSpell(option.spell,rank):option.spell;
- const resources:Resources={};
- if(slotted){
+ const resources:Resources=witchHex(spell)?{hexCastThisTurn:true}:{};
+ if(option.bondedRecall){
+   const caster=actor.spellcasters?.[option.casterIndex];
+   const daily=caster&&spendArcaneBond(actor,caster,rank);
+   if(!daily)return {ok:false,reason:'resource-mismatch'};
+   resources.daily=daily;
+ }else if(slotted){
    const casters=actor.spellcasters??[];
    const next=expendSlot(casters,option,rank);
    const oldCaster=casters[option.casterIndex],newCaster=next[option.casterIndex];
    if(!oldCaster||!newCaster||oldCaster===newCaster)return {ok:false,reason:'resource-mismatch'};
    resources.spellcasters=next;
- }else if(option.kind==='focus'){
+ }else if(option.kind==='focus'||option.psiAmp){
    const points=actor.focusPointsCurrent??0;
    if(!Number.isSafeInteger(points)||points<=0)return {ok:false,reason:'resource-mismatch'};
    resources.focusPointsCurrent=points-1;
    // Casting a conflux spell recharges Spellstrike (actions:QDW9H8XLIjuW2fE4).
    if(MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase()))resources.spellstrikeSpent=false;
+   if(actor.className?.toLowerCase()==='psychic'&&!option.psiAmp)resources.daily={...actor.daily,psychicNonClassFocusSpent:true};
  }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
    if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};

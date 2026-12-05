@@ -26,3 +26,12 @@ export function liveWeaponTraitProfile(actor:Combatant,weapon:WeaponAttack,targe
 export function weaponHistoryProfile(actor:Combatant,weapon:WeaponAttack,targetId:string,turnId?:string){
  return liveWeaponTraitProfile(actor,weapon,targetId,turnId).history;
 }
+
+/** Gravity Weapon affects a weapon, not unarmed attacks, and expires for the
+ * current round even when the first qualifying Strike misses. */
+export function countsAsWeaponStrike(weapon:WeaponAttack):boolean{
+ return !weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed');
+}
+export function gravityWeaponDamage(actor:Combatant,weapon:WeaponAttack,round:number):number{
+ return countsAsWeaponStrike(weapon)&&actor.lastWeaponStrikeRound!==round&&actor.conditions.some(c=>c.name==='Gravity Weapon')?2*weapon.damageDice:0;
+}

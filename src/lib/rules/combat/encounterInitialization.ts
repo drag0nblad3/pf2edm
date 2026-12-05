@@ -1,5 +1,10 @@
+import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
+import { projectHeritageDiehard } from '../integration/ancestryAuthority';
+import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
+import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
+import {expectedDiehardAcquisitions} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
@@ -66,6 +71,7 @@ export function initializeEncounterWithExploration(
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none',
   reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = []
 ): EncounterInitResult {
+  const diehardAcquisitions=expectedDiehardAcquisitions(party);
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
@@ -276,10 +282,27 @@ export function initializeEncounterWithExploration(
     });
     const bestial=bestialRageWeapons(pc);
     playerWeapons.push(...bestial);
+    const thaumaturgeImplement=pc.className.trim().toLowerCase()==='thaumaturge'?selectedImplement([pc.subclass??'',...(pc.specials??[])]):undefined;
+    const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
+    // Nonweapon implements are readied at encounter start, with one hand
+    // reserved. A weapon implement requires an explicit equipment selection.
+    if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){
+      held.shieldHeld=false;
+      const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
+      held.heldWeaponHands=first?{[first.id]:1,[IMPLEMENT_HAND_ID]:1}:{[IMPLEMENT_HAND_ID]:1};
+      held.freeHands=first?0:1;
+    }
+    if(thaumaturgeImplementWeaponId){
+      held.heldWeaponHands={[thaumaturgeImplementWeaponId]:1};held.shieldHeld=false;held.freeHands=1;
+    }
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      playerAncestry: pc.ancestry,
+      playerHeritage: pc.heritage,
+      heritageDiehard: projectHeritageDiehard(pc),
+      diehardAcquisition: diehardAcquisitions.get(`comb-pc-${pc.id}`),
       name: pc.name,
       side: 'pc',
       level: pc.level,
@@ -293,6 +316,7 @@ export function initializeEncounterWithExploration(
       tempHp: pc.tempHp,
       ac: pc.ac,
       speedFt: pc.speedFt,
+      resistances: ancestryHeritageResistances(pc),
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,
@@ -303,9 +327,12 @@ export function initializeEncounterWithExploration(
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
-      lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
+      lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank})),
       weapons: playerWeapons,
       ...held,
+      thaumaturgeImplement,
+      thaumaturgeImplementWeaponId,
+      thaumaturgeWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,
       shield: pc.shield ? { ...pc.shield } : undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
@@ -329,6 +356,11 @@ export function initializeEncounterWithExploration(
       battleMedicineUsedOn: party
         .filter((patient) => (patient.battleMedicineImmuneFrom ?? []).includes(pc.id))
         .map((patient) => `comb-pc-${patient.id}`),
+      battleMedicineUntilRound: Object.fromEntries(party.flatMap(patient=>{
+        const expiry=patient.battleMedicineImmuneUntilRound?.[pc.id];
+        return typeof expiry==='number'&&Number.isSafeInteger(expiry)&&expiry>1
+          ? [[`comb-pc-${patient.id}`,expiry] as const] : [];
+      })),
       demoralizedTargetIds: [],
       skillRanks: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.profRank])
@@ -345,6 +377,7 @@ export function initializeEncounterWithExploration(
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,
+      rangerFavoredTerrain:pc.rangerFavoredTerrain,
       devisedRoll: null,
       actionsRemaining: 3,
       reactionAvailable: true,
@@ -455,6 +488,7 @@ export function initializeEncounterWithExploration(
   }
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes);
+  combatants = restoreMonsterHunterRewards(combatants);
   combatants = applyPostSpawnExploration(combatants, party, encounter, avoidNoticeRolls, explorationLogs);
 
   combatants.sort((a, b) => {
@@ -466,7 +500,7 @@ export function initializeEncounterWithExploration(
   });
 
   const first= combatants.find(c=>!c.defeated&&!c.masterCombatantId);
-  combatants=combatants.map(c=>({...c,firstRoundActive:true,firstTurnStarted:!!first&&(c.id===first.id||c.masterCombatantId===first.id)}));
+  combatants=combatants.map(c=>({...c,firstRoundActive:true,firstTurnStarted:!!first&&(c.id===first.id||c.masterCombatantId===first.id),witchPuppetWindow:c.id===first?.id&&!!c.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet')}));
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

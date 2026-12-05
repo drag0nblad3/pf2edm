@@ -1291,6 +1291,25 @@ assert.equal(getEffectiveAC(swigExpired[0],null,swigExpired,tileMap).ac,getEffec
 assert.ok(dockhandSwigIssue({...JSON.parse(JSON.stringify(swigExpired[0])),actionsRemaining:3},swigExpired,{encounterId:commandEncounter.id,round:11},tileMap),'expiry does not restore consumed bottle');
 console.log('Dockhand Swig inventory, typed benefits, off-guard, duration and restore passed.');
 
+const orcDefender={...hero,id:'comb-pc-ferocious',sourceCharacterId:'ferocious',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',currentHp:1,feats:[{id:'orc-ferocity',name:'Orc Ferocity',category:'Ancestry' as const,level:1,slot:'Ancestry Feat 1',summary:'Orc Ferocity fixture',ruleStatus:'automated' as const}]};
+const orcInit=initialCombatantSnapshot([enemy,orcDefender]);
+const orcRequest=strikeRequest('orc-ferocity-window','enemy',orcDefender.id,'sword');
+const orcPending=dispatchCombatAction(orcInit,orcRequest,0,defensiveGeometry,new SeededRandom(42));
+assert.ok(orcPending.snapshot.pending,JSON.stringify(orcPending.route));
+const orcChoice=orcPending.snapshot.pending!.choices.find(c=>c.actionId==='reaction:orc-ferocity')!;
+assert.ok(orcChoice);
+const orcDecision={id:'orc-ferocity-accept',transactionId:orcRequest.id,windowId:orcPending.snapshot.pending!.windowId,choiceId:orcChoice.id};
+const orcResolved=resumeCombatAction(JSON.parse(JSON.stringify(orcPending.snapshot)),orcDecision,orcPending.snapshot.revision,defensiveGeometry,new SeededRandom(999));
+assert.ok(orcResolved.route.route==='resolver'&&orcResolved.route.result.status==='completed',JSON.stringify(orcResolved.route));
+const orcAfter=orcResolved.snapshot.state.find(c=>c.id===orcDefender.id)!;
+assert.equal(orcAfter.currentHp,1);assert.equal(orcAfter.reactionAvailable,false);
+assert.deepEqual(orcAfter.daily?.ancestryUses,['Orc Ferocity']);
+assert.equal(orcAfter.orcFerocityChoice,undefined);
+assert.equal(orcAfter.conditions.find(c=>c.name==='Wounded')?.value,1);
+assert.deepEqual(resumeCombatAction(orcResolved.snapshot,orcDecision,orcPending.snapshot.revision,defensiveGeometry,new SeededRandom(1)).snapshot,orcResolved.snapshot);
+const orcDeclined=resumeCombatAction(orcPending.snapshot,{...orcDecision,id:'orc-decline',choiceId:null},orcPending.snapshot.revision,defensiveGeometry,new SeededRandom(999));
+assert.equal(orcDeclined.snapshot.state.find(c=>c.id===orcDefender.id)?.currentHp,0);
+console.log('Orc Ferocity transaction accept, decline, restore and idempotency passed.');
 // Exacting Strike: real Press transaction, final degree controls MAP. A
 // prior attack is required and Haste's extra basic Strike cannot pay the cost.
 import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
@@ -1681,3 +1700,85 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([rogue,foe]),{...req,choices:{weaponIds:['sword','sword']}},0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
  console.log('Twin Feint: two actions, two independent Strikes, second-only Off-Guard and precision, no Flourish or persistent condition.');
  }
+// Hunter's Aim: native two-action cost, one attack, prey and feat ownership,
+// circumstance attack bonus and concealment bypass, never hidden bypass.
+import { huntersAimRequest } from '../src/lib/rules/integration/basicCombatActions';
+const aimBow:WeaponAttack={...sword,id:'aim-bow',name:'Bow',isRanged:true,rangeIncrementFt:60,traits:[]};
+const aimHunter:Combatant={...hero,level:2,className:'Ranger',huntedPreyId:enemy.id,weapons:[aimBow],feats:[
+ {id:'hunters-aim',name:"Hunter's Aim",category:'Class',level:2,actions:2,summary:'',ruleStatus:'automated'}
+]};
+const aimEnemy:Combatant={...enemy,conditions:[{name:'Concealed'}],x:2,currentHp:100,maxHp:100};
+const aimReq=huntersAimRequest('aim-test',hero.id,enemy.id,aimBow.id);
+const aimStart=initialCombatantSnapshot([aimHunter,aimEnemy]);
+const aimPreview=previewBasicAction(aimStart,aimReq,geometry);
+assert.ok(aimPreview.route==='resolver'&&aimPreview.result.allowed,JSON.stringify(aimPreview));
+const aimRun=dispatchCombatAction(aimStart,aimReq,0,geometry,new SeededRandom(42));
+assert.equal(aimRun.snapshot.state[0].actionsRemaining,1);
+assert.equal(aimRun.snapshot.state[0].attacksThisTurn,1);
+assert.ok(aimRun.snapshot.state[1].currentHp<100);
+for(const a of [{...aimHunter,feats:[]},{...aimHunter,huntedPreyId:'different'},{...aimHunter,level:1},{...aimHunter,actionsRemaining:1},{...aimHunter,weapons:[{...aimBow,isRanged:false}]}]){
+ const rejected=dispatchCombatAction(initialCombatantSnapshot([a,aimEnemy]),aimReq,0,geometry,new SeededRandom(42));
+ assert.equal(rejected.snapshot.revision,0);
+}
+console.log("Hunter's Aim resolver: action cost, single attack, concealment, feat and prey validation passed.");
+
+// Gravity Weapon records a qualifying weapon Strike before the flat check
+// and attack roll. Misses, including concealment, consume the first Strike.
+const gravityHero:Combatant={...hero,conditions:[{name:'Gravity Weapon',durationRounds:10}]};
+const concealedGravityEnemy:Combatant={...enemy,conditions:[{name:'Concealed'}]};
+const gravityMiss=dispatchCombatAction(initialCombatantSnapshot([gravityHero,concealedGravityEnemy]),strikeRequest('gravity-flat-miss','hero','enemy','sword'),0,geometry,{next:()=>0});
+assert.equal(gravityMiss.snapshot.state[0].lastWeaponStrikeRound,1);
+assert.equal(gravityMiss.snapshot.state[1].currentHp,enemy.currentHp);
+assert.equal(gravityMiss.snapshot.state[0].actionsRemaining,2);
+const gravityHardEnemy={...enemy,ac:100};
+const gravityRollMiss=dispatchCombatAction(initialCombatantSnapshot([gravityHero,gravityHardEnemy]),strikeRequest('gravity-roll-miss','hero','enemy','sword'),0,geometry,{next:()=>0});
+assert.equal(gravityRollMiss.snapshot.state[0].lastWeaponStrikeRound,1);
+assert.equal(gravityRollMiss.snapshot.state[1].currentHp,enemy.currentHp);
+const gravFist:WeaponAttack={...sword,id:'gravity-fist',traits:['Unarmed']};
+const gravityUnarmed=dispatchCombatAction(initialCombatantSnapshot([{...gravityHero,weapons:[gravFist]},gravityHardEnemy]),strikeRequest('gravity-unarmed','hero','enemy','gravity-fist'),0,geometry,{next:()=>0});
+assert.equal(gravityUnarmed.snapshot.state[0].lastWeaponStrikeRound,undefined);
+console.log('Gravity Weapon first Strike round ledger survives misses and excludes unarmed attacks.');
+
+const hunterRewardHero:Combatant={...hero,conditions:[{name:'Monster Hunter',vsId:'enemy'},{name:'Monster Warden',vsId:'enemy'}]};
+const hunterRewardEnemy:Combatant={...enemy,currentHp:100,maxHp:100,conditions:[{name:'Monster Warden',vsId:'hero'}]};
+const hunterInit=initialCombatantSnapshot([hunterRewardHero,hunterRewardEnemy]);
+const hunterCheck=dispatchCombatAction(hunterInit,strikeRequest('monster-hunter-use','hero','enemy','sword'),0,geometry,new SeededRandom(42));
+assert.ok(hunterCheck.route.route==='resolver'&&hunterCheck.route.result.status==='completed');
+assert.ok(!hunterCheck.snapshot.state[0].conditions.some(c=>c.name==='Monster Hunter'));
+assert.ok(hunterCheck.snapshot.state[0].conditions.some(c=>c.name==='Monster Warden'));
+assert.ok(!hunterCheck.snapshot.state[1].conditions.some(c=>c.name==='Monster Warden'));
+const hunterHidden=dispatchCombatAction(initialCombatantSnapshot([hunterRewardHero,{...hunterRewardEnemy,conditions:[...hunterRewardEnemy.conditions,{name:'Concealed'}]}]),strikeRequest('monster-hunter-flat','hero','enemy','sword'),0,geometry,{next:()=>0});
+assert.ok(hunterHidden.snapshot.state[0].conditions.some(c=>c.name==='Monster Hunter'));
+assert.ok(hunterHidden.snapshot.state[1].conditions.some(c=>c.name==='Monster Warden'));
+console.log('Monster Hunter and Warden typed rewards consume on real attack rolls, not visibility flat checks.');
+
+import {CROSSBOW_ACE_COVER} from '../src/lib/rules/integration/equipmentActions';
+const aceBow:WeaponAttack={...sword,id:'ace-crossbow',name:'Crossbow',group:'crossbow',isRanged:true,reload:1,loaded:false,rangeIncrementFt:120};
+const ace:Combatant={...hero,className:'Ranger',weapons:[aceBow],heldWeaponHands:{[aceBow.id]:2},conditions:[{name:'Prone'}],feats:[{id:'ace',name:'Crossbow Ace',category:'Class',level:1,summary:'',ruleStatus:'resolved'}]};
+const aceReq=equipmentRequest('crossbow-ace-cover','hero',CROSSBOW_ACE_COVER,{kind:'weapon',weaponId:aceBow.id});
+const aceState=initialCombatantSnapshot([ace,enemy]);
+const acePreview=previewBasicAction(aceState,aceReq,geometry);
+assert.ok(acePreview.route==='resolver'&&acePreview.result.allowed,JSON.stringify(acePreview));
+const aceDone=dispatchCombatAction(aceState,aceReq,0,geometry,new SeededRandom(42));
+assert.equal(aceDone.snapshot.state[0].actionsRemaining,2);
+assert.equal(aceDone.snapshot.state[0].weapons[0].loaded,true);
+assert.ok(aceDone.snapshot.state[0].conditions.some(c=>c.name==='Taking Cover'));
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...ace,conditions:[]},enemy]),aceReq,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...ace,feats:[]},enemy]),aceReq,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+console.log('Crossbow Ace Take Cover + Reload action costs one action and validates cover and acquisition.');
+
+import {CROSSBOW_ACE_DIVERSION} from '../src/lib/rules/integration/equipmentActions';
+import {diversionAlertDC} from '../src/lib/rules/integration/createDiversion';
+const speakingAce={...ace,conditions:[],languages:['Common'],skills:{deception:10}};
+const speakingEnemy={...enemy,languages:['Common'],perception:6};
+const distractionRequest=equipmentRequest('ace-diversion','hero',CROSSBOW_ACE_DIVERSION,{kind:'weapon',weaponId:aceBow.id,diversionTargetId:enemy.id});
+const distractionState=initialCombatantSnapshot([speakingAce,speakingEnemy]);
+assert.equal(previewBasicAction(distractionState,distractionRequest,geometry).route,'resolver');
+const distractionDone=dispatchCombatAction(distractionState,distractionRequest,0,geometry,new SeededRandom(42));
+assert.equal(distractionDone.snapshot.state[0].actionsRemaining,2);
+assert.equal(distractionDone.snapshot.state[0].weapons[0].loaded,true);
+assert.equal(distractionDone.snapshot.state[0].conditions.some(c=>c.name==='Hidden'),false);
+assert.equal(diversionAlertDC(distractionDone.snapshot.state[1],hero.id),20);
+assert.equal(diversionAlertDC(distractionDone.snapshot.state[1],'another-actor'),16);
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([speakingAce,{...speakingEnemy,languages:['Draconic']}]),distractionRequest,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([speakingAce,{...speakingEnemy,conditions:[{name:'Deafened'}]}]),distractionRequest,0,geometry,new SeededRandom(42)).snapshot.revision,0);

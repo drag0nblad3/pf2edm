@@ -147,6 +147,22 @@ export const nodes: Record<string, SessionNode> = {
           },
         },
         {
+          id: 'hs-s6-marsh-heron',
+          exclusiveGroup: 's6-marsh-route',
+          label: 'Coax the Marsh Heron Toward Its Dry Perch (Animal Empathy)',
+          description: 'A wary but unthreatened heron stands at the edge of the channel. A ranger can make a simple request for it to return to its familiar dry perch, then follow the direction of its flight.',
+          skill: 'diplomacy',
+          dc: 21,
+          animalEmpathy: {action:'simple-request',minutes:1},
+          setFlagOnSuccess: 's6_marsh_bypass',
+          outcomes: {
+            criticalSuccess: 'The heron settles on a firm sandbar; following its familiar route reveals a safe way around the entire hollow.',
+            success: 'The heron returns to a dry cypress perch, showing the direction of a firm bank that skirts the bog.',
+            failure: 'The bird remains wary and flies out of sight. The mist closes around the boardwalk.',
+            criticalFailure: 'The startled bird takes flight over the bog, revealing no safe route.',
+          },
+        },
+        {
           id: 'hs-s6-marsh-wisp',
           label: 'Decode the Flickering Blue Drift-Lights (Occultism)',
           description: 'Study the erratic bobbing cadence and faint static chill hanging over the reed beds.',

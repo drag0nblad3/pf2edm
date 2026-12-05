@@ -1,40 +1,8 @@
-import type { ConditionName, ImportedFeat, VisionType, WeaponGroup } from '../../types/pf2e';
+import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
 
-export function inferAncestryVision(ancestry: string, heritage: string, feats: string[]): VisionType {
-  const all = `${ancestry} ${heritage} ${feats.join(' ')}`.toLowerCase();
-  if (
-    all.includes('darkvision') ||
-    all.includes('dwarf') ||
-    all.includes('orc') ||
-    all.includes('goblin') ||
-    all.includes('kobold') ||
-    all.includes('fetchling') ||
-    all.includes('hobgoblin') ||
-    all.includes('skeleton') ||
-    all.includes('cavern elf') ||
-    all.includes('duskwalker') ||
-    all.includes('nephilim')
-  ) {
-    return 'darkvision';
-  }
-  if (
-    all.includes('low-light') ||
-    all.includes('elf') ||
-    all.includes('gnome') ||
-    all.includes('catfolk') ||
-    all.includes('kitsune') ||
-    all.includes('tengu') ||
-    all.includes('leshy') ||
-    all.includes('changeling') ||
-    all.includes('aiuvarin') ||
-    all.includes('dromaar')
-  ) {
-    return 'low-light';
-  }
-  return 'normal';
-}
+export { resolveAncestryVision as inferAncestryVision } from '../ancestryFeatSlots';
 
 export function inferWeaponGroup(name: string): WeaponGroup {
   const n = name.toLowerCase();
@@ -129,6 +97,12 @@ export function classifyImportedFeat(
 ): ImportedFeat {
   const norm = name.trim().toLowerCase();
   const id = `feat-${norm.replace(/[^a-z0-9]/g, '_')}-${level}`;
+  // Native action binding takes precedence over a previously cached manual rule.
+  if(norm.replace(/’/g,"'")==="hunter's aim"&&category==='Class'){
+    const hit=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:2,summary:'Ranged Strike against hunted prey; +2 circumstance to hit; ignores concealment and lesser cover.',
+      combatActionKey:'hunters_aim',ruleStatus:'automated',rulesText:hit?.d,traits:hit?.t,prerequisites:hit?.pre,sourceBook:hit?.src};
+  }
   const cache = loadResolvedRulesCache();
   const cached = cache.feats[norm];
 
@@ -218,6 +192,7 @@ export function classifyImportedFeat(
     'battle medicine': { actions: 1, summary: 'Medicine DC 15/20 to heal an adjacent ally 2d8 / 2d8+10 HP once per day.', combatActionKey: 'battle_medicine' },
     'lay on hands': { actions: 1, summary: 'Focus spell healing 6 HP per rank and granting +2 status AC for 1 round.', combatActionKey: 'lay_on_hands' },
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
+    'widen spell': { actions: 1, summary: 'Spellshape: Increase the area of your next instantaneous burst, cone or line.', combatActionKey: 'widen_spell' },
     'toughness': { actions: 'passive', summary: '+1 HP per level and Recovery Check DC reduced to 9 + Dying.' },
     'cat fall': { actions: 'passive', summary: 'Treat falls as 10–50 ft shorter depending on Acrobatics proficiency.' },
     'gang up': { actions: 'passive', summary: 'Target is Off-Guard to your melee attacks whenever any ally threatens it.' },
