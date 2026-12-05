@@ -3,8 +3,7 @@ import type {CastKind} from '../../spellcasting';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {planCastExecution,type CastExecutionSelection} from './spellCastResources';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {spellActionTraits} from './spellDisruption';
-import {combatActionRestrictions} from './combatConditionProjection';
+import {spellCastingIssue} from './spellDisruption';
 import {cannotAct,hasCondition} from '../../combatEngine';
 
 export type SpellCastDebitResult=
@@ -22,10 +21,8 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  if(!plan.ok)return plan;
  const {spell}=plan;
  if(expectedSpell&&JSON.stringify(spell)!==JSON.stringify(expectedSpell))return {ok:false,reason:'Casting definition changed'};
- const traits=spellActionTraits(spell,true);
- if(combatActionRestrictions(actor,{id:spell.id,traits}).length)return {ok:false,reason:'Casting action restricted'};
- if(actor.finisherUsed&&traits.includes('attack'))return {ok:false,reason:'Attack prohibited after Finisher'};
- if(hasCondition(actor,'Raging')&&traits.includes('concentrate')&&!traits.includes('rage')&&!actor.feats?.some(f=>f.name.toLowerCase()==='moment of clarity'))return {ok:false,reason:'Concentrate prohibited while raging'};
+ const issue=spellCastingIssue(actor,spell);
+ if(issue)return {ok:false,reason:issue};
  const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,'ordinary');
  if(!debit)return {ok:false,reason:'Action resources unavailable'};
  // Apply both changes to a new state, without mutating the source. MAP is

@@ -61,3 +61,16 @@ for(const name of ['Confused','Stunned','Unconscious','Paralyzed','Petrified'] a
 assert.equal(combatReactionEligible({...reactor,conditions:[{name:'Restrained'}]},strikeReaction),false);
 assert.equal(combatReactionEligible({...reactor,conditions:[{name:'Grabbed'}]},strikeReaction),true);
 assert.equal(combatReactionEligible({...reactor,reactionAvailable:false},strikeReaction,true),true);
+
+import {combatActionRestrictions,tacticalSkillAction} from '../src/lib/rules/integration/combatConditionProjection';
+import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
+const restrainedActor={...reactor,conditions:[{name:'Restrained' as const}]};
+for(const kind of ['demoralize','feint','escape','take_cover'] as const)assert.equal(combatActionRestrictions(restrainedActor,tacticalSkillAction(kind)).length,0,kind);
+for(const kind of ['trip','shove','grapple','disarm','reposition','regrip'] as const)assert.ok(combatActionRestrictions(restrainedActor,tacticalSkillAction(kind)).length,kind);
+assert.ok(combatActionRestrictions({...reactor,conditions:[{name:'Stunned'}]},tacticalSkillAction('demoralize')).length);
+const testCast={id:'test-cast',traits:[' Concentrate '],isSpellAttack:false};
+const ragingActor={...reactor,conditions:[{name:'Raging' as const}]};
+assert.equal(spellCastingIssue(ragingActor,testCast),'Concentrate prohibited while raging');
+assert.equal(spellCastingIssue({...ragingActor,conditions:[...ragingActor.conditions,{name:'Moment of Clarity'}]},testCast),undefined);
+assert.equal(spellCastingIssue(restrainedActor,{...testCast,traits:[' Manipulate ']}),'Casting action restricted');
+assert.equal(spellCastingIssue({...reactor,finisherUsed:true},{...testCast,isSpellAttack:true}),'Attack prohibited after Finisher');
