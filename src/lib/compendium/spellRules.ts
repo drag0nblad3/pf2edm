@@ -160,6 +160,10 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `15-ft cone blast dealing ${effRank * 2}d6 fire damage (basic Reflex).` };
   }
   if (norm === 'chilling spray') {
+    if (compendiumHit) {
+      const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+      if (reviewed.saveOutcomes) return reviewed;
+    }
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d4`, damageType: 'cold', description: `15-ft cone of freezing shards dealing ${effRank * 2}d4 cold damage (basic Reflex).` };
   }
   if (norm === 'cone of cold') {
