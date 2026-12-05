@@ -33,3 +33,7 @@ Witch skill training now follows the chosen tradition, including a replacement t
 ## Companion and legacy grant wave
 
 Added native Familiar Master (Player Core 2) familiar acquisition, or the Enhanced Familiar feat if a familiar already exists. Actual familiar ability selection remains manual. Added exact legacy Magus (Secrets of Magic) Arcana training and replacement skill selection alongside its existing cantrip pool. Grant lookup now recognizes legacy only when an explicit profile pins that printing; uncommon entries remain excluded. Monk unarmed training is also available in the native prerequisite context. At higher levels, exact chronological familiar acquisition and Enhanced Familiar ability capacity still require further work. Total native grant profiles: 42.
+
+## Sorcerer bloodline wave
+
+The generic Sorcerer tradition picker has been replaced by 18 named Player Core 2 bloodline choices (eight fixed bloodlines, four draconic exemplars, six elemental influences). The exact choice derives the tradition, two trained skills with replacement choices, and access to the gifted cantrip even if it is outside the normal tradition. The caster marker persists the bloodline, and validates the resulting tradition and eligible cantrips at runtime. The normal two-cantrip limit remains; blood magic, sorcerous potency, and full-class focus spells are not granted. Legacy and access-gated bloodlines are not in this core picker. Source: Player Core 2 Sorcerer bloodline class features and Sorcerer Dedication. Native grant profiles now total 43.

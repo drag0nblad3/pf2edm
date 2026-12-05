@@ -824,14 +824,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 {archetypeAudit.review.map(p=><p key={p.route+p.index} className="text-xs text-[#E5B85C]">{p.name}: {p.reasons.join('; ')} (manual verification)</p>)}
                 {archetypeAudit.grants.profiles.map(({name,profile})=>profile.notes&&<p key={name} className="text-[11px] text-[#E5B85C]">{name} — partial: {profile.notes}</p>)}
                 {archetypeAudit.cantripSelections.map(choice=><div key={choice.key} className="rounded-md border border-white/10 p-2 space-y-1">
-                  <p className="text-xs text-[#E5B85C]">{choice.name} — {choice.traditionOptions?choice.selectedTradition??'choose tradition':choice.profile.tradition} cantrips ({choice.selected.length}/{choice.profile.known})</p>
-                  {choice.traditionOptions&&<select aria-label={choice.name+' tradition'} value={choice.selectedTradition??''}
-                    onChange={e=>{const tradition=e.target.value as NonNullable<typeof choice.selectedTradition>;setDraft(prev=>({...prev,dedicationTraditionChoices:{...prev.dedicationTraditionChoices,[choice.key]:tradition||undefined},dedicationCantripChoices:{...prev.dedicationCantripChoices,[choice.key]:[]}}));}}
+                  <p className="text-xs text-[#E5B85C]">{choice.name} — {choice.originOptions?choice.selectedTradition??'choose origin':choice.profile.tradition} cantrips ({choice.selected.length}/{choice.profile.known})</p>
+                  {choice.originOptions&&<select aria-label={choice.name+(choice.name==='Sorcerer Dedication'?' bloodline':' tradition')} value={choice.selectedOrigin??''}
+                    onChange={e=>{const tradition=e.target.value;setDraft(prev=>({...prev,dedicationTraditionChoices:{...prev.dedicationTraditionChoices,[choice.key]:tradition||undefined},dedicationCantripChoices:{...prev.dedicationCantripChoices,[choice.key]:[]}}));}}
                     className="w-full px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
-                    <option value="">Choose tradition</option>{choice.traditionOptions.map(t=><option key={t} value={t}>{t}</option>)}
+                    <option value="">{choice.name==='Sorcerer Dedication'?'Choose bloodline':'Choose tradition'}</option>{choice.originOptions.map(t=><option key={t} value={t}>{t}</option>)}
                   </select>}
                   <p className="text-[11px] text-[#9CA3AF]">{choice.profile.prepared?('Prepare '+choice.profile.prepared+' each day. '):''}{choice.profile.notes}</p>
-                  {Array.from({length:choice.profile.known},(_,i)=><select key={i} disabled={!!choice.traditionOptions&&!choice.selectedTradition} value={choice.selected[i]??''}
+                  {Array.from({length:choice.profile.known},(_,i)=><select key={i} disabled={!!choice.originOptions&&!choice.selectedOrigin} value={choice.selected[i]??''}
                     onChange={e=>{const n=e.target.value;setDraft(prev=>{const names=[...choice.selected];if(n)names[i]=n;else names.splice(i,1);return {...prev,dedicationCantripChoices:{...prev.dedicationCantripChoices,[choice.key]:names.filter(Boolean)}};});}}
                     className="w-full px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
                     <option value="">Choose cantrip</option>

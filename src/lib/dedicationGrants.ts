@@ -4,7 +4,7 @@ import type { ArchetypePick } from './archetypeFeatSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName } from './rulesFilter';
 import { ALL_SKILLS } from './pf2eRules';
-import { dedicationCantripProfile, type DedicationTraditionChoices } from './dedicationSpellcasting';
+import { dedicationCantripProfile, sorcererArchetypeBloodline, type DedicationTraditionChoices } from './dedicationSpellcasting';
 
 type SkillRanks = Partial<Record<SkillKey, ProficiencyRank>>;
 type ArmorCategory = ArmorCatalogItem['category'];
@@ -48,6 +48,7 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Rogue Dedication':{book:1,skills:[choose('stealth','thievery'),choose()],armor:'light',notes:'Skill feat choice, Surprise Attack and class DC pending.'},
   'Scroll Trickster Dedication':{book:2,feats:['Trick Magic Item'],notes:'Scroll-specific check modifiers pending.'},
   'Sentinel Dedication':{book:2,armor:'lightMedium',notes:'Armor proficiency progression beyond level 3 not certified.'},
+  'Sorcerer Dedication':{book:2,notes:'Player Core 2 bloodline skill choices and cantrip access modeled; no full-class blood magic granted.'},
   'Witch Dedication':{book:1,notes:'Tradition skill and basic familiar modeled; familiar abilities and named patron choice pending.'},
   'Wizard Dedication':{book:1,skills:[train('arcana')],notes:'School choice pending; spellbook cantrip pool modeled separately.'},
   'Wrestler Dedication':{book:2,skills:[expert('athletics')],feats:['Titan Wrestler'],notes:'Nonlethal exception and Fortitude DC bonus pending.'},
@@ -88,7 +89,8 @@ export function projectDedicationGrants(picks:readonly ArchetypePick[], base:Ski
     profiles.push({name,profile});
     const tradition=name==='Witch Dedication'?dedicationCantripProfile(name,traditions[canonicalFeatName(name)])?.tradition:undefined;
     const traditionSkill:Record<'arcane'|'divine'|'occult'|'primal',SkillKey>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
-    const skillGrants=tradition?[...(profile.skills??[]),train(traditionSkill[tradition])]:profile.skills??[];
+    const bloodline=name==='Sorcerer Dedication'?sorcererArchetypeBloodline(traditions[canonicalFeatName(name)]):undefined;
+    const skillGrants=tradition?[...(profile.skills??[]),train(traditionSkill[tradition])]:bloodline?[...(profile.skills??[]),train(...bloodline.skills)]:profile.skills??[];
     const chooseSkill=(id:string,options:SkillKey[],label:string,rank:(sk:SkillKey)=>ProficiencyRank)=>{
       const chosen=selections[id];
       const selected=options.includes(chosen)?chosen:undefined;

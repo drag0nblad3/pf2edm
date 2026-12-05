@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { projectDedicationGrants, dedicationProfile, earlyArmorRanks, dedicationArmorRanks, dedicationWeaponRank, DEDICATION_GRANTS } from '../src/lib/dedicationGrants';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, auditDraftArchetypes, WEAPON_CATALOG } from '../src/lib/pf2eBuilderData';
 import type { ArchetypePick } from '../src/lib/archetypeFeatSlots';
+import { SORCERER_ARCHETYPE_BLOODLINES } from '../src/lib/dedicationSpellcasting';
 
 const pick=(name:string,verified=true):ArchetypePick=>({name,index:0,route:'free',level:2,label:'Free Archetype 2',verified});
 for(const name of Object.keys(DEDICATION_GRANTS))assert.ok(dedicationProfile(name),name+' exact source');
@@ -63,6 +64,17 @@ for(const [tradition,skill] of Object.entries({arcane:'arcana',divine:'religion'
  assert.equal(projectDedicationGrants([pick('Witch Dedication',false)],{},2,{},traditions).skills[skill],undefined);
 }
 assert.deepEqual(projectDedicationGrants([pick('Witch Dedication')],{},2).skills,{});
+for(const [origin,profile] of Object.entries(SORCERER_ARCHETYPE_BLOODLINES)){
+ const choices={'sorcerer dedication':origin};
+ const projection=projectDedicationGrants([pick('Sorcerer Dedication')],{},2,{},choices);
+ for(const sk of profile.skills)assert.equal(projection.skills[sk],2,origin+' '+sk);
+ const trained=Object.fromEntries(profile.skills.map(sk=>[sk,2 as const]));
+ const replacements=projectDedicationGrants([pick('Sorcerer Dedication')],trained,2,{},choices);
+ assert.equal(replacements.choices.length,2);
+ const selected=projectDedicationGrants([pick('Sorcerer Dedication')],trained,2,Object.fromEntries(replacements.choices.map((c,i)=>[c.id,i===0?'medicine':'athletics'])),choices);
+ assert.equal(selected.skills.medicine,2);assert.equal(selected.skills.athletics,2);
+}
+assert.deepEqual(projectDedicationGrants([pick('Sorcerer Dedication')],{},2,{}, {'sorcerer dedication':'arcane'}).skills,{});
 const magus=projectDedicationGrants([pick('Magus Dedication')],{},2);
 assert.equal(magus.skills.arcana,2);
 assert.equal(projectDedicationGrants([pick('Magus Dedication',false)],{},2).skills.arcana,undefined);
