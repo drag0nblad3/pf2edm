@@ -184,3 +184,24 @@ assert.equal(extendMartialPerformance(extended,'warrior','enemy',4),extended);
 const recast=extended.map(c=>c.id==='warrior'?{...c,conditions:applyBardCompositionCondition(c.conditions,'warrior',{name:'Song of Strength',durationRounds:1})}:c);
 const cleanRecast=clearBardComposition(recast,'warrior').map(c=>c.id==='warrior'?{...c,conditions:applyBardCompositionCondition(c.conditions,'warrior',{name:'Song of Strength',durationRounds:1})}:c);
 assert.equal(extendMartialPerformance(cleanRecast,'warrior','enemy',4)[0].conditions[0].durationRounds,2);
+
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
+import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
+const signatureBard=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',3),subclassName:'Enigma Muse',selectedRank1Spells:['Fear','Force Barrage','Phantom Pain'],selectedRank2Spells:['Soothe','Noise Blast'],bardSignatureChoices:{1:'Fear',2:'Soothe'}});
+const sootheOption=buildCastOptions(signatureBard).find(o=>o.spell.name==='Soothe')!;
+assert.deepEqual(sootheOption.ranks.map(r=>r.rank),[1,2]);
+assert.equal(sootheOption.spell.rank,1);
+assert.equal(sootheOption.spell.healFormula,resolveSpellEntry('Soothe',1,'occult',3).healFormula);
+const highSoothe=planCastResources(signatureBard,{actorId:signatureBard.id,optionKey:sootheOption.key,rank:2});
+assert.equal(highSoothe.ok,true);
+if(highSoothe.ok){
+ assert.equal(highSoothe.spell.healFormula,resolveSpellEntry('Soothe',2,'occult',3).healFormula);
+ assert.equal(highSoothe.resources.spellcasters?.[0].slotsUsed[2],1);
+ assert.equal(highSoothe.resources.spellcasters?.[0].slotsUsed[1],0);
+}
+const lowSoothe=planCastResources(signatureBard,{actorId:signatureBard.id,optionKey:sootheOption.key,rank:1});
+assert.equal(lowSoothe.ok,true);
+if(lowSoothe.ok){
+ assert.equal(lowSoothe.resources.spellcasters?.[0].slotsUsed[1],1);
+ assert.equal(lowSoothe.resources.spellcasters?.[0].slotsUsed[2],0);
+}
