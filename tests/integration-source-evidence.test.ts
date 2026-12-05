@@ -382,7 +382,9 @@ for(const s of spells.records){
 // independently exercised.
 let castContexts=0,blockedCastRanks=0;
 const blockedScopes:{id:string;scope:string;test:string;sourceFile:string;reason:string;variants:number[]}[]=[];
-for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
+// Cantrips are outside the ranked atomic direct-save route by design (reviewedAtomicDirectSaveSource
+// rejects isCantrip); their save tables are covered by tests/rules-published-spell-outcomes.test.ts.
+for(const record of spells.records.filter(s=>!s.area&&!s.focus&&s.baseRank>0)){
  const spell=resolveSpellEntry(record.name,record.baseRank,'arcane',Math.max(1,record.baseRank*2-1));
  assert.equal(spell.manualOnly,false,record.name);
  const testedRanks:number[]=[],rejectedRanks:number[]=[];
