@@ -77,7 +77,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         key: `c${ci}-${sp.id}`,
         kind: 'cantrip',
         casterIndex: ci,
-        spell: psi?psiBaseSpell(refreshed):refreshed,
+        spell: psi?psiBaseSpell(refreshed,pc.level):refreshed,
         ranks: [],
         defaultRank: null,
         remaining: Infinity,
@@ -85,7 +85,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       });
       if(psi){
         const fp=pc.focusPointsCurrent??0;
-        out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
+        out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
       }
     }
 

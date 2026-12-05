@@ -364,6 +364,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...worn.candidates,
    ...combatConditionCandidates(c,save),
+   {source:'Amped Daze',type:'status',value:save==='will'&&hasCondition(c,'Daze Weakness')?-1:0},
    {source:'Calculate Threats',type:'circumstance',value:save==='reflex'&&hasCondition(c,'Calculate Threats')?2:0},
    {source:'Restore the Mind',type:'status',value:effectTraits?.some(t=>t.trim().toLowerCase()==='mental')&&hasCondition(c,'Restore the Mind')?1:0},
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),

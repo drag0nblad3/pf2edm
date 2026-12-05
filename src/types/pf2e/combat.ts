@@ -77,6 +77,8 @@ export type ConditionName =
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
+  | 'Thermal Stasis'
+  | 'Daze Weakness'
   | 'Calculate Threats'
   | 'Fade Into Daydreams'
   | 'Recall the Teachings'
