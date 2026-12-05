@@ -242,3 +242,11 @@ assert.equal(planned(grav,weapon,target,true).baseDmg,18);
 assert.equal(planned({...grav,lastWeaponStrikeRound:1},weapon).baseDmg,8);
 assert.equal(planned(grav,{...weapon,traits:['Unarmed']}).baseDmg,8);
 assert.equal(planStrikeDamage({...grav,lastWeaponStrikeRound:1},target,weapon,state,2,false,false,false,undefined,()=>4).baseDmg,9);
+
+import {hasRangerMonsterHunter,hasRangerMonsterWarden} from '../src/lib/playerRules';
+const monsterHunter={...actor,className:'Ranger',level:2,feats:[classFeat('Monster Hunter',1),classFeat('Monster Warden',2)]};
+assert.equal(hasRangerMonsterHunter(monsterHunter),true);
+assert.equal(hasRangerMonsterWarden(monsterHunter),true);
+assert.equal(hasRangerMonsterHunter({...monsterHunter,className:'Fighter'}),false);
+assert.equal(hasRangerMonsterWarden({...monsterHunter,level:1}),false);
+assert.equal(hasRangerMonsterWarden({...monsterHunter,feats:[classFeat('Monster Warden',2)]}),false);
