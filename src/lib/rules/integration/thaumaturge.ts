@@ -13,7 +13,7 @@ export function selectedImplement(specials:readonly string[]):ImplementKind|unde
  const matches=new Set<ImplementKind>();
  for(const raw of specials){
   const s=raw.trim().toLowerCase();
-  for(const kind of implementNames)if(s===kind||s===kind+' implement'||s===kind+' implement (initiate)'||s==='implement: '+kind||s==='first implement: '+kind||s==='implement ('+kind+')'||s==='first implement ('+kind+')')matches.add(kind);
+  for(const kind of implementNames)if(kind==='wand'&&/^wand implement \((cold|fire|electricity)\)$/.test(s)||s===kind||s===kind+' implement'||s===kind+' implement (initiate)'||s==='implement: '+kind||s==='first implement: '+kind||s==='implement ('+kind+')'||s==='first implement ('+kind+')')matches.add(kind);
  }
  return matches.size===1?[...matches][0]:undefined;
 }
@@ -71,4 +71,26 @@ export function equipImplement(actor:Combatant,draw:boolean){
  const free=()=>Math.max(0,2-Number(!!actor.shieldHeld)-Object.values(hands).reduce((n,h)=>n+h,0));
  if(draw){if(free()<1)return null;hands[IMPLEMENT_HAND_ID]=1;}else delete hands[IMPLEMENT_HAND_ID];
  return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:free()};
+}
+
+export function esotericLoreRank(level:number):2|4|6|8{return level>=15?8:level>=7?6:level>=3?4:2;}
+export function esotericLore(level:number,charisma:number){
+ const profRank=esotericLoreRank(level);
+ return {name:'Esoteric Lore',profRank,modifier:level+charisma+profRank};
+}
+export function selectedWandType(specials:readonly string[]):'cold'|'electricity'|'fire'|undefined{
+ const types=new Set<'cold'|'electricity'|'fire'>();
+ for(const raw of specials){
+  const m=raw.trim().toLowerCase().match(/^(?:wand implement|wand attunement)[: (]+(cold|electricity|fire)\)?$/);
+  if(m)types.add(m[1] as 'cold'|'electricity'|'fire');
+ }
+ return types.size===1?[...types][0]:undefined;
+}
+export function eligibleImplementWeapon(w:WeaponAttack):boolean{
+ return !w.traits.some(t=>t.toLowerCase()==='unarmed')&&(w.handsRequired??(w.group==='bow'?1:1))===1&&(w.attackHands??(w.group==='bow'?2:1))===1;
+}
+export function resolveImplementWeapon(weapons:readonly WeaponAttack[],explicitId?:string):string|undefined {
+ const eligible=weapons.filter(eligibleImplementWeapon);
+ if(explicitId)return eligible.find(w=>w.id===explicitId)?.id;
+ return eligible.length===1?eligible[0].id:undefined;
 }
