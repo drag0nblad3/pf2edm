@@ -1,3 +1,5 @@
+import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
+import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
@@ -1500,7 +1502,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const choices:DefensiveReactionChoice[]=[];
       if(!nimbleDodgeUsed&&canOfferReaction(target)&&!cannotAct(target)&&damagePackets.some(p=>physicalDamage(p.type))){
         if(hasCondition(target,'Magic Shield'))choices.push({type:'magic_shield_block',reactorId:target.id,label:target.name+' — magic Shield ('+getConditionValue(target,'Magic Shield')+' Hardness)'});
-        if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+target.shield.hardness+' Hardness)'});
+        if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+effectiveShieldHardness(target)+' Hardness)'});
       }
       for(const c of combatants){
         if(c.side!=='pc'||c.id===target.id||!canOfferReaction(c)||cannotAct(c)||!c.hasChampionsReaction)continue;
@@ -3234,7 +3236,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants(prev=>prev.map(c=>c.id===reactor.id?{...c,reactionAvailable:false,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Magic Shield'),{name:'Shield Spell Immunity',durationRounds:100})}:c));
         pushLog({actorName:reactor.name,side:'pc',action:'Shield spell — Block',detail:'Hardness '+hard+'; '+dmg+' damage remaining. Cannot cast Shield for 10 minutes.'});
       } else if (pr.type === 'shield_block' && reactor.shield&&reactor.shieldHeld!==false&&hasCondition(reactor,'Shield Raised')&&!isShieldBroken(reactor.shield)) {
-        const hard = reactor.shield.hardness;
+        const hard = effectiveShieldHardness(reactor);
         packets=reduceDamagePackets(packets,hard,true);
         const shieldDmg=packets.filter(p=>physicalDamage(p.type)).reduce((sum,p)=>sum+p.amount,0);
         dmg=packets.reduce((sum,p)=>sum+p.amount,0);
@@ -5374,6 +5376,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   : 'No weapons equipped on this unit.'}
                               </p>
                             )}
+                            {lightningSwapAcquired(activeCombatant)&&activeCombatant.heldWeaponHands&&<div className="rounded-lg border border-[#D4A24C]/40 p-2 space-y-1">
+                              <p className="text-xs font-semibold text-[#E5B85C]">Lightning Swap (1◆ · Flourish)</p>
+                              <p className="text-[10px] text-[#9CA3AF]">Choose your final held equipment.</p>
+                              <div className="flex flex-wrap gap-1">{lightningSwapChoices(activeCombatant).map(({selection,label})=><button key={JSON.stringify(selection)} type="button" className="text-xs rounded border border-white/20 px-2 py-2 disabled:opacity-40"
+                                disabled={!canPay(activeCombatant,1)||activeCombatant.flourishUsed||planLightningSwap(storedCombatants,activeCombatant.id,selection,boardStrikeGeometry()).route!=='resolver'}
+                                onClick={()=>dispatchBoardTransaction(lightningSwapRequest('board:lightning-swap:'+(++pilotSequence.current),activeCombatant.id,selection),boardStrikeGeometry())}>{label}</button>)}</div>
+                            </div>}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
                             {activeCombatant.weapons.filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).map((w) => {
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round)});
@@ -5396,7 +5405,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     <div className="min-w-0">
                                       <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆) {!held?' · Stowed':!ready?' · Needs free hand':''}</div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
-                                        {w.damageDice}d{w.damageDie}
+                                        {w.damageDice}d{effectiveShieldWeapon(activeCombatant,w).damageDie}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
                                         {w.isRanged ? ` · ${w.rangeIncrementFt ?? 30}ft` : ''}
                                       </div>
@@ -5405,7 +5414,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       {formatMod(atkInfo.bonus)}
                                     </span>
                                   </button>
-                                  {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
+                                  {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&!isShieldAttachment(w)&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
                                   {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
                                     if(!dispatchEquipment(activeCombatant,gripAction,{kind:'weapon',weaponId:w.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Grip unavailable',detail:'Unsupported reaction window; no action spent.'});
                                   }} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{grip===1?'1H → 2H (1◆)':gripTraits.fatalAim?'2H → 1H (1◆)':'2H → 1H (free)'}</button>}
@@ -5459,7 +5468,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   accent: 'blue',
                                   stats: [
                                     { label: 'Circ. Bonus', value: `+${activeCombatant.shield!.acBonus} AC` },
-                                    { label: 'Hardness', value: `${activeCombatant.shield!.hardness}` },
+                                    { label: 'Hardness', value: `${effectiveShieldHardness(activeCombatant)}` },
                                     { label: 'Shield HP', value: `${activeCombatant.shield!.currentHp}/${activeCombatant.shield!.maxHp}` },
                                   ],
                                   sections: [
@@ -5991,16 +6000,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       </div>
 
       {/* PF2e Remastered / Organized Play Recall Knowledge Modal */}
-      {recallModalTargetId && activeCombatant && (() => {
+      {activeCombatant && (recallModalTargetId||activeCombatant.combatAssessmentOffer) && (() => {
         const rkTarget = combatants.find(
-          (c) => c.id === recallModalTargetId && c.side === 'enemy' && !c.defeated
+          (c) => c.id === (activeCombatant.combatAssessmentOffer?.targetId??recallModalTargetId) && c.side === 'enemy' && (!!activeCombatant.combatAssessmentOffer||!c.defeated)
         );
         if (!rkTarget) return null;
         return (
           <RecallKnowledgeModal
             actor={activeCombatant}
             target={rkTarget}
-            onCancel={() => setRecallModalTargetId(null)}
+            assessmentBonus={activeCombatant.combatAssessmentOffer?.bonus}
+            onCancel={() => {setRecallModalTargetId(null);if(activeCombatant.combatAssessmentOffer)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,combatAssessmentOffer:undefined}:c));}}
             onConfirm={handleConfirmRecallKnowledge}
           />
         );

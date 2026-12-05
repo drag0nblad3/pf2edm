@@ -111,7 +111,7 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
   return actor.level;
 }
 
-export function getRecallSkillOptions(actor: Combatant, target: Combatant): RecallSkillOption[] {
+export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonus=0): RecallSkillOption[] {
   const options: RecallSkillOption[] = [];
   const outwitBonus =
     outwitSkillBonus(actor,target.id,'recall-knowledge',true);
@@ -124,13 +124,13 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
 
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
-    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Keen Recollection',type:'untyped',value:keen},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus}]).total;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Keen Recollection',type:'untyped',value:keen},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus}]).total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
       modifier: mod,
       dcAdjustment: 0,
-      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':'',stratagemBonus?'+1 Skill Stratagem':''].filter(Boolean).join(' · ')||undefined,
+      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':'',stratagemBonus?'+1 Skill Stratagem':'',assessmentBonus>0?'+'+assessmentBonus+' Combat Assessment (circumstance)':''].filter(Boolean).join(' · ')||undefined,
     });
   }
 
@@ -181,10 +181,10 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier + Math.max(outwitBonus,stratagemBonus),
+        modifier: lore.modifier + Math.max(outwitBonus,stratagemBonus,assessmentBonus),
         dcAdjustment: dcAdj,
         loreTier: isSpecific ? 'specific' : 'unspecific',
-        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}`,
+        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}`,
       });
     }
   }

@@ -8,14 +8,14 @@ import { createReactionDriver } from '../resolution/reactions.mjs';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import { applyChanges } from '../core/transactions';
 import { getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC } from '../../combatEngine';
-import { canOfferReaction } from '../../playerRules';
+import { canOfferReaction,effectiveShieldHardness } from '../../playerRules';
 import { physicalDamage,resolveDamagePackets } from '../../damagePackets';
 import { evaluateCheckDegree,dieRollerFromRandom } from '../resolution/checks';
 import { resolveShieldBlock } from '../resolution/damage';
 import { STRIKE,strikeSource,resolvePilotStrike,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,hasReactiveShield,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean;offGuard?:boolean}};
-type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
@@ -63,7 +63,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    const packets=trigger.data.packets as unknown as PendingStrikeDamage['packets'];
    const physical=packets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
    const shield=t.shield!;
-   const block=resolveShieldBlock({blockableDamage:physical,hardness:shield.hardness,shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
+   const block=resolveShieldBlock({blockableDamage:physical,hardness:effectiveShieldHardness(t),shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
    changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken}));
  }
  return {status:'finished',changes,events:[],trace:[]};
@@ -101,13 +101,13 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
  const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
  const mitigated=resolveDamagePackets(defender,plan.packets,exploit,plan.damageSource);
  const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total});
- if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
+ if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:effectiveShieldHardness(defender)}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
  const done=finishStrikeDamage(result.state,input.instance,plan,random);
  return {status:'finished',changes:[...result.changes,...done.changes],events:[...events,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)],trace:[]};
 }
 export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
  const reaction=input.instance.mode==='reaction';
- const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0);
+ const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0,false,input.instance.actionId);
  if(issues.length)throw Error(issues.join('; '));
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  if(defensiveCandidates(state,trigger,geometry).length){
@@ -146,7 +146,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const plan=phase.plan;
  // Keep the original packets; settlement recomputes deterministic IWR once
  // and applies the approved hardness afterwards. Do not mitigate reduced packets again.
- const done=finishStrikeDamage(state,phase.input.instance,{...plan,...(accepted?{blockHardness:t.shield!.hardness}:{})},random);
+ const done=finishStrikeDamage(state,phase.input.instance,{...plan,...(accepted?{blockHardness:phase.blockHardness??effectiveShieldHardness(t)}:{})},random);
  return {status:'finished',changes:done.changes,events:done.events.map(e=>phase.input.parentEventId?{...e,parentEventId:phase.input.parentEventId}:e),trace:[]};
 }
 /** Ordinary Strike uses the same phase protocol as a nested Reactive Strike.

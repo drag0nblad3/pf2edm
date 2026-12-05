@@ -42,6 +42,8 @@ export type ConditionName =
   | 'Boosted'
   | 'Disarmed'
   | 'Aided'
+  | 'Assisting Shot'
+  | 'Devoted Guardian'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'
@@ -98,6 +100,12 @@ export interface ConditionInstance {
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
   sourceId?: string;
+  /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
+  endsOutsideSourceHandReach?: boolean;
+  /** Native Combat Grab occupies one of the source's hands while this record exists. */
+  combatGrabHold?: boolean;
+  /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
+  fighterPressOffGuard?: boolean;
   /** Exact Giant Moray Eel hold strengthened by Pharyngeal Jaws. */
   pharyngealJaws?: true;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
@@ -302,6 +310,9 @@ export interface MonsterSaveRoot {
 }
 export interface Combatant {
   id: string;
+  /** Encounter-only shared stance state, with actor-local turn sequence. */
+  stanceState?: import('../../lib/rules/effects/stances').StanceState;
+  stanceTurnSequence?: number;
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
   sourceScopedEffects?: SourceScopedEffect[];
   /** Recipient-owned, exact compiled effect occurrences in encounter state. */
@@ -453,6 +464,17 @@ export interface Combatant {
   hasPrecisionImmunity?: boolean;
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
   freeHands?: number;
+  /** Cached count derived from live Combat Grab condition records. */
+  combatGrabHands?: number;
+  /** Single immediate optional Recall Knowledge, granted by a settled Combat Assessment Strike. */
+  combatAssessmentOffer?: {id:string;targetId:string;bonus:number};
+  /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
+  combatAssessmentUsed?: boolean;
+  /** Last positively identified paid Raise a Shield action, not a reactive raise. */
+  lastRaiseShieldAction?: boolean;
+  shieldAgileGrip?: boolean;
+  /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
+  damageSourceIdsSinceTurnEnd?: string[];
   heldWeaponHands?:Record<string,number>;
   shieldHeld?:boolean;
   className?: string;
