@@ -2661,7 +2661,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const escapee = activeCombatant;
       const escapeDegreeOf = (n: number) =>
         inheritedActionCheckDegree(escapee,'escape',ath>=acr?'athletics':'acrobatics',evaluateDegreeOfSuccess(n,n + mod,escapeDc)).degree;
-      runChecksWithHeroPoints([{ pc: escapee, label: 'Escape', dc: escapeDc, nat: rollD20(), totalOf: (n) => n + mod, degreeOf: escapeDegreeOf, apply: (nat) => {
+      runChecksWithHeroPoints([{ pc: escapee, luckContext:{kind:'skill',skill:ath>=acr?'athletics':'acrobatics'}, label: 'Escape', dc: escapeDc, nat: rollD20(), totalOf: (n) => n + mod, degreeOf: escapeDegreeOf, apply: (nat) => {
       const activeCombatant = escapee;
       const total = nat + mod;
       const deg = escapeDegreeOf(nat);
@@ -2871,6 +2871,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const maneuverActor = activeCombatant;
     runChecksWithHeroPoints([{
       pc: maneuverActor,
+      luckContext:{kind:'skill',skill:maneuverSkill},
       label: `${skillMap.label} vs ${target.name}`,
       dc: skillMap.dc,
       nat: rollD20(),
@@ -3682,7 +3683,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const nat=rollD20();
               // The caster's spell attack roll isn't the PC's check; a saving throw is, so it can be rerolled with a Hero Point.
               if(spell.isSpellAttack){applyFor(nat);continue;}
-              spellTasks.push({pc,label:spell.name+' ('+save+' save)',dc:spellDcTotal,nat,totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:applyFor});
+              spellTasks.push({pc,luckContext:{kind:'save',save},label:spell.name+' ('+save+' save)',dc:spellDcTotal,nat,totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:applyFor});
             }
             runChecksWithHeroPoints(spellTasks,()=>{
               pushLog({actorName:caster.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
@@ -3757,7 +3758,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const saveKey=ab.saveType??'reflex';
               const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
               const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
-              aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
+              aoeTasks.push({pc,luckContext:{kind:'save',save:saveKey},label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
               const deg=saveOf(n).degree;
               spawnSaveOverlay(pc,deg,saveKey);
               if(ab.frequency&&ab.conditionApplied&&(deg==='failure'||deg==='criticalFailure'))conditionVictimIds.push(pc.id);
@@ -3846,7 +3847,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if (pc) {
               const debuffSaveOf=(n:number)=>resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits);
               const firstNat=rollD20();
-              runChecksWithHeroPoints([{pc,label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
+              runChecksWithHeroPoints([{pc,luckContext:{kind:'save',save:ab.saveType??'will'},label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
               const {total:saveMod,degree:deg}=debuffSaveOf(nat);
               const failed = deg === 'failure' || deg === 'criticalFailure';
               spawnSaveOverlay(pc, deg, ab.saveType ?? 'will');
@@ -4428,11 +4429,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               {pendingHeroReroll && (
                 <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1D1810]/95 backdrop-blur-md border border-[#D4A24C]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
                   <div className="text-xs text-[#F3F4F6] min-w-0 flex-1">
-                    <strong className="text-[#E5B85C]">Hero Point:</strong> {pendingHeroReroll.pcName} rolled{' '}
-                    {pendingHeroReroll.previousTotal} (d20={pendingHeroReroll.previousNat}) on {pendingHeroReroll.label} and failed (DC {pendingHeroReroll.dc}). Spend 1 to reroll and use the new result?
+                    <strong className="text-[#E5B85C]">Fortune choice:</strong> {pendingHeroReroll.pcName} rolled{' '}
+                    {pendingHeroReroll.previousTotal} (d20={pendingHeroReroll.previousNat}) on {pendingHeroReroll.label} and failed (DC {pendingHeroReroll.dc}). Choose one reroll or keep the result.
                   </div>
-                  <div className="flex gap-1.5 shrink-0">
-                    <button
+                  <div className="flex flex-wrap gap-1.5 shrink-0">
+                    {pendingHeroReroll.luckOptions?.map(choice=><button key={choice.name} type="button" onClick={()=>{setPendingHeroReroll(null);choice.onUse();}} className="px-3 py-1.5 rounded-md bg-[#62C38E]/20 border border-[#62C38E]/50 text-xs">{choice.name}</button>)}
+                    {pendingHeroReroll.heroAvailable!==false&&<button
                       type="button"
                       onClick={() => {
                         const fn = pendingHeroReroll.onReroll;
@@ -4442,8 +4444,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Reroll</span>
-                    </button>
+                      <span>Hero Point</span>
+                    </button>}
                     <button
                       type="button"
                       onClick={() => {
