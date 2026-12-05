@@ -1112,6 +1112,11 @@ assert.ok(previewEffectLifecycleAction(sustainActors,sustainRequest,sustainBindi
 const sustainResult=executeEffectLifecycleAction(sustainActors,sustainRequest,sustainBinding,sustainClock,0,{next:()=>{throw Error('Sustain must not roll');}});
 assert.equal(sustainResult.status,'completed');
 assert.equal(sustainResult.snapshot.state[0].actionsRemaining,2);
+const quickSustainActors=initialCombatantSnapshot(sustainActors.state.map(c=>c.id===liveHero.id?{...c,actionsRemaining:0,quickenedAction:true,conditions:[...c.conditions,{name:'Quickened' as const,extraActions:['sustain']}]}:c));
+const quickSustainResult=executeEffectLifecycleAction(quickSustainActors,{...sustainRequest,id:'quick-sustain'},sustainBinding,sustainClock,0,{next:()=>{throw Error('Sustain must not roll');}});
+assert.equal(quickSustainResult.status,'completed');
+assert.equal(quickSustainResult.snapshot.state[0].quickenedAction,false);
+assert.equal(quickSustainResult.snapshot.state[0].actionsRemaining,0);
 assert.deepEqual(sustainResult.snapshot.state[0].compiledEffects?.groups[0].duration,{kind:'sustained',actorId:liveHero.id,remaining:2,expiresAtSeconds:160});
 assert.equal(executeEffectLifecycleAction(sustainResult.snapshot,sustainRequest,sustainBinding,sustainClock,0,{next:()=>{throw Error('Replay');}}).status,'replayed');
 assert.equal(previewEffectLifecycleAction(sustainActors,sustainRequest,{...sustainBinding,sourceId:'foreign'},sustainClock).allowed,false);
