@@ -63,3 +63,28 @@ assert.equal(championSelfishResistance(3),3);
 const marked=recordSelfishShield(champion,'foe',false);
 assert.equal(championStrikeSpiritDamage(marked,'foe'),1);
 assert.equal(championStrikeSpiritDamage(marked,'other'),0);
+
+import { recordChampionSelfReaction,championReprisalDice,ironCommandEligible,ironCommandDecision } from '../src/lib/rules/progression/champion';
+import { advanceScopedEffects } from '../src/lib/rules/effects/sourceScopedEffects';
+for(const cause of ['obedience','iniquity']){
+ const self={...champion,championCause:cause};
+ assert.equal(championHitTargetEligible(self,self.id),true);
+ assert.equal(championHitTargetEligible(self,'other'),false);
+ const mark=recordChampionSelfReaction(self,'foe',true);
+ assert.equal(championStrikeSpiritDamage(mark,'foe'),cause==='iniquity'?2:1);
+ assert.equal(championStrikeSpiritDamage(mark,'other'),0);
+ const clock={kind:'turn' as const,actorId:self.id,boundary:'end' as const};
+ const first=advanceScopedEffects(mark.sourceScopedEffects??[],clock).active;
+ const second=advanceScopedEffects(first,clock).active;
+ assert.equal(championStrikeSpiritDamage({...mark,sourceScopedEffects:first},'foe'),cause==='iniquity'?2:1);
+ assert.equal(championStrikeSpiritDamage({...mark,sourceScopedEffects:second},'foe'),0);
+}
+assert.equal(championReprisalDice(3),1);
+assert.equal(championReprisalDice(5),2);
+assert.equal(championReprisalDice(19),6);
+assert.equal(ironCommandEligible({traits:['mindless']}),false);
+assert.equal(ironCommandEligible({immunities:['mental']}),false);
+assert.equal(ironCommandDecision({...champion,currentHp:1,tempHp:0},1),'kneel');
+assert.equal(ironCommandDecision({...champion,currentHp:20,tempHp:0},1),'refuse');
+const vengeance=applyCombatDamage([protectedTarget],{targetId:protectedTarget.id,rawDamage:18,damageType:'slashing',extra:{packets,reactionDamageIncrease:4}},protectedTarget.id,()=>1);
+assert.equal(vengeance.damage,15);

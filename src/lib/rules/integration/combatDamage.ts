@@ -15,7 +15,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -52,7 +52,10 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
   const blocked=extra?.blockHardness!==undefined&&physical>0?resolveShieldBlock({blockableDamage:physical,otherDamage:result.total-physical,hardness:extra.blockHardness}):undefined;
-  const dmg=blocked?.creatureDamage??result.total;
+  const settledDamage=blocked?.creatureDamage??result.total;
+  // Destructive Vengeance increases the already-triggered damage; the extra amount is not a second hit.
+  const increase=extra?.reactionDamageIncrease;
+  const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
   const triggeredWeaknesses = result.weaknesses;
   const triggeredResistances = result.resistances;
   const triggeredImmunities = result.immunities;

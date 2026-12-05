@@ -207,7 +207,7 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
 import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
-import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordSelfishShield, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
+import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
@@ -1471,7 +1471,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+target.shield.hardness+' Hardness)'});
       }
       for(const c of combatants){
-        if(c.side!=='pc'||!canOfferReaction(c)||cannotAct(c)||!championHitTargetEligible(c,target.id))continue;
+        if(c.side!=='pc'||!canOfferReaction(c)||cannotAct(c)||!championHitTargetEligible(c,target.id)||c.championCause==='obedience'&&!ironCommandEligible(attacker)||resolveDamagePackets(target,damagePackets).total<=0)continue;
         if(!championReactionInRange(creatureDistanceFt(c,target),creatureDistanceFt(c,attacker),checkCreatureLine(c,target,tileMap).blocked,checkCreatureLine(c,attacker,tileMap).blocked))continue;
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — '+CHAMPION_REACTIONS[c.championCause as keyof typeof CHAMPION_REACTIONS]});
       }
@@ -3192,6 +3192,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const targetId = pr.allyProtectedId ?? pr.reactorId;
     let dmg = pr.incomingDamage ?? 0;
     let reactionResistance:number|undefined;
+    let reactionDamageIncrease:number|undefined;
+    let counterDamage:{amount:number;type:string;targetId:string;name:string;sourceId:string}|undefined;
+    let preventTrigger=false;
     let packets=pr.damagePackets??[{amount:dmg,type:pr.damageType??'slashing',precision:pr.precisionDamage}];
 
     if (accept && reactor&&canOfferReaction(reactor)&&!cannotAct(reactor)) {
@@ -3246,16 +3249,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const res = cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level);
         const protectedUnit = combatants.find(c => c.id === targetId);
         const foe = combatants.find(c => c.id === pr.triggerActorId);
-        if (protectedUnit && foe && championHitTargetEligible(reactor,protectedUnit.id) && res>0 &&
+        if (protectedUnit && foe && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && resolveDamagePackets(protectedUnit,packets).total>0 &&
+            (cause!=='obedience'||ironCommandEligible(foe)) &&
             championReactionInRange(creatureDistanceFt(reactor,protectedUnit),creatureDistanceFt(reactor,foe),
               checkCreatureLine(reactor,protectedUnit,tileMap).blocked,checkCreatureLine(reactor,foe,tileMap).blocked)) {
         const ordinaryDamage=resolveDamagePackets(protectedUnit,packets).total;
         const protectedDamage=resolveDamagePackets({...protectedUnit,resistances:[...(protectedUnit.resistances??[]),{type:'all',value:res}]},packets).total;
         let detail = '';
         let enfeebleFoe = false;
+        let kneelFoe=false;
         if (cause==='redemption' && redemptionDecision(!!foe.traits?.some(t=>t.toLowerCase()==='mindless'),protectedDamage)==='repent') {
-          dmg=0;packets=[];
+          dmg=0;packets=[];preventTrigger=true;
           detail = 'Glimpse of Redemption: '+foe.name+' repents; '+protectedUnit.name+' takes no triggering damage.';
+        } else if(cause==='obedience'||cause==='iniquity'){
+          const dice=championReprisalDice(reactor.level);
+          const name=CHAMPION_REACTIONS[cause];
+          if(cause==='obedience'){
+            kneelFoe=ironCommandDecision(foe,dice)==='kneel';
+            if(!kneelFoe)counterDamage={amount:rollFormula(dice+'d6').total,type:'mental',targetId:foe.id,name,sourceId:reactor.id};
+            detail=name+': '+foe.name+(kneelFoe?' kneels (Prone).':' refuses and takes '+counterDamage!.amount+' mental damage.')+' Your Strikes against it gain extra spirit damage through your next turn.';
+          }else{
+            reactionDamageIncrease=rollFormula(dice+'d6').total;
+            counterDamage={amount:rollFormula(dice+'d6').total,type:'spirit',targetId:foe.id,name,sourceId:reactor.id};
+            detail=name+': take '+reactionDamageIncrease+' additional triggering damage; '+foe.name+' takes '+counterDamage.amount+' spirit damage. Your Strikes against it gain extra spirit damage through your next turn.';
+          }
         } else {
           reactionResistance=res;
           if(cause==='redemption'){
@@ -3269,11 +3286,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             detail='Retributive Strike: '+protectedUnit.name+' gains resistance '+res+' against the triggering damage.';
           }
         }
-        const prevented=reactionResistance===undefined?ordinaryDamage:Math.max(0,ordinaryDamage-protectedDamage);
+        const prevented=preventTrigger?ordinaryDamage:reactionResistance===undefined?0:Math.max(0,ordinaryDamage-protectedDamage);
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === reactor.id
-              ? { ...(cause==='desecration'?recordSelfishShield(c,foe.id,turnOwner?.id===c.id):c), reactionAvailable: false }
+              ? { ...recordChampionSelfReaction(c,foe.id,turnOwner?.id===c.id), reactionAvailable: false }
+              : c.id === pr.triggerActorId && kneelFoe
+              ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}
               : c.id === pr.triggerActorId && enfeebleFoe
               ? {
                   ...c,
@@ -3303,8 +3322,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         showResultBanner({
           actorName: reactor.name,
           actionName: 'Champion’s Reaction ↺',
-          headline: `Shielded ${protectedUnit.name}!`,
-          highlightValue: `-${prevented} DMG`,
+          headline: cause==='obedience'||cause==='iniquity'?CHAMPION_REACTIONS[cause]:`Shielded ${protectedUnit.name}!`,
+          highlightValue: prevented>0?`-${prevented} DMG`:undefined,
           detail,
           tone: 'buff',
         });
@@ -3334,7 +3353,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     if(pr.type!=='shield_block'&&pr.type!=='magic_shield_block'&&pr.type!=='champions_reaction') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
-    if (dmg > 0 || pr.persistentOnHit?.length) {
+    if (!preventTrigger && (dmg > 0 || pr.persistentOnHit?.length)) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
       const targetUnit = combatants.find((c) => c.id === targetId);
       if (targetUnit) {
@@ -3357,10 +3376,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pr.isCrit ? 860 : 760
         );
       }
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true,reactionResistance });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true,reactionResistance,reactionDamageIncrease });
     } else if (accept) {
       playSfx('shieldBlock');
     }
+    if(counterDamage)applyDamageToCombatant(counterDamage.targetId,counterDamage.amount,counterDamage.type,false,counterDamage.name,{attackerId:counterDamage.sourceId});
   };
 
   /**
