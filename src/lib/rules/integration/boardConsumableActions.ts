@@ -34,9 +34,10 @@ export function presentBombPlan(ctx: BombPresentationContext, actor: Combatant, 
   else ctx.spawnVfx({ kind: 'arrow', fromX: actor.x, fromY: actor.y, toX: target.x, toY: target.y, color: '#94A3B8' }, 620);
   const notes: string[] = [];
   for (const d of plan.damage) {
-    const dealt = ctx.applyDamageToCombatant(d.targetId, d.amount, d.type, d.isCrit, d.splash ? `${itemName} Splash` : itemName,
+    // The board applies mitigation inside its state update, so report the rolled amount.
+    ctx.applyDamageToCombatant(d.targetId, d.amount, d.type, d.isCrit, d.splash ? `${itemName} Splash` : itemName,
       { attackerId: actor.id, criticalAttack: d.isCrit, ...(d.persistent ? { persistent: [d.persistent] } : {}) });
-    notes.push(`${d.targetId === target.id ? target.name : 'splash'} ${dealt} ${d.type}${d.persistent ? ` + ${d.persistent.formula} persistent ${d.persistent.type}` : ''}`);
+    notes.push(`${d.targetId === target.id ? target.name : 'splash'} ${d.amount} ${d.type}${d.splash ? ' splash' : ''}${d.persistent ? ` + ${d.persistent.formula} persistent ${d.persistent.type}` : ''}`);
   }
   if (plan.condition) {
     const { targetId, condition } = plan.condition;

@@ -26,6 +26,7 @@ import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySi
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables } from '../../alchemistClass';
+import { ensureDailyResources } from '../../dailyResources';
 import { applyOracularWarning } from '../integration/oracleActions';
 
 export interface EncounterInitResult {
@@ -81,6 +82,8 @@ export function initializeEncounterWithExploration(
   const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
   const eidolonArmor=expectedEidolonArmor(party);
   party=party.map(projectWornItemStatistics);
+  // An alchemist who hasn't recorded daily preparations yet starts with today's vials and Advanced Alchemy batch.
+  party=party.map(pc=>pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)});
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
   let combatants: Combatant[] = [];
