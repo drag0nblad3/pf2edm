@@ -1,3 +1,4 @@
+import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,type Vitality} from '../effects/vitality';
 import {ownsHeritageDiehard} from './ancestryAuthority';
 import type {CharacterSheet,Combatant,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
 import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../../combatEngine';
@@ -43,14 +44,12 @@ export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'
   actor.id===`comb-pc-${proof.characterId}`&&actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1?5:4;
 }
 export function deathThreshold(actor:Combatant):number {
- return Math.max(1,dyingMaximum(actor)-getConditionValue(actor,'Doomed'));
+ return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
 }
 export function dyingAfterDamage(actor:Combatant,critical:boolean):{value:number;dead:boolean;wasDying:boolean} {
  const wasDying=hasCondition(actor,'Dying');
- const increment=critical?2:1;
- const next=wasDying?getConditionValue(actor,'Dying')+increment:increment+getConditionValue(actor,'Wounded');
- const limit=deathThreshold(actor);
- return {value:Math.min(limit,next),dead:next>=limit,wasDying};
+ const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor));
+ return {value:Math.min(deathThreshold(actor),settled.dying),dead:settled.dead,wasDying};
 }
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
@@ -58,11 +57,17 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess):{act
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const delta=degree==='criticalSuccess'?-2:degree==='success'?-1:degree==='failure'?1:2;
- const value=Math.max(0,Math.min(limit,old+delta));
+ const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor));
+ const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
  const conditions=value===0
-  ?addOrUpdateCondition(without,{name:'Wounded',value:getConditionValue(actor,'Wounded')+1})
+  ?addOrUpdateCondition(without,{name:'Wounded',value:recovered.wounded})
   :addOrUpdateCondition(without,{name:'Dying',value});
- return {actor:{...actor,conditions,defeated:value>=limit},value};
+ return {actor:{...actor,conditions,defeated:recovered.dead},value};
+}
+
+/** Live combat stores base max HP; the universal vitality record uses effective max HP. */
+export function combatVitality(actor:Combatant):Vitality{
+ const drained=getConditionValue(actor,'Drained');
+ return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),temporaryHp:actor.tempHp,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
 }

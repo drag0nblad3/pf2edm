@@ -11,7 +11,7 @@ export interface Vitality {
   dead: boolean;
 }
 function amount(n:number) { if (!Number.isSafeInteger(n)||n<0) throw new Error('Invalid vitality amount'); return n; }
-export function deathThreshold(v:Vitality, base=4) { return Math.max(1,base-v.doomed); }
+export function deathThreshold(v:Pick<Vitality,'doomed'>, base=4) { return Math.max(1,base-v.doomed); }
 function checkDeath(v:Vitality, base=4):Vitality {
   return v.dying>=deathThreshold(v,base) || v.doomed>=base ? {...v,dead:true} : v;
 }
@@ -31,9 +31,7 @@ export function loseHp(v:Vitality, damage:number, critical=false, lethal=true, b
   const absorbed=Math.min(v.temporaryHp,damage), loss=damage-absorbed;
   const next={...v,temporaryHp:v.temporaryHp-absorbed,hp:Math.max(0,v.hp-loss)};
   if(loss===0||next.hp>0)return next;
-  if(v.dying>0) return checkDeath({...next,dying:v.dying+(critical?2:1)},baseDeath);
-  if(!lethal)return next;
-  return checkDeath({...next,dying:(critical?2:1)+v.wounded},baseDeath);
+  return settleZeroHpDamage(next,critical,lethal,baseDeath);
 }
 export function recoveryDC(v:Vitality):number|null {return v.dead||v.dying===0?null:10+v.dying;}
 export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4):Vitality {
@@ -72,4 +70,16 @@ export function clearWounded(v:Vitality, event:{kind:'treat-wounds';hpRestored:n
 export function finishRest(v:Vitality,level:number):Vitality {
   if(v.dead)return v;
   return setDoomed(setDrained(v,Math.max(0,v.drained-1),level),Math.max(0,v.doomed-1));
+}
+
+/** Damage that reaches zero HP (or damages an already dying creature). */
+export function settleZeroHpDamage(v:Vitality,critical=false,lethal=true,baseDeath=4):Vitality{
+ if(v.dead)return v;
+ if(v.dying>0)return checkDeath({...v,dying:v.dying+(critical?2:1)},baseDeath);
+ if(!lethal)return v;
+ return checkDeath({...v,dying:(critical?2:1)+v.wounded},baseDeath);
+}
+/** Maximum stored without Drained; effective maximum is derived once. */
+export function effectiveMaxHp(base:number,drained:number,level:number):number{
+ return Math.max(0,base-drained*Math.max(1,level));
 }

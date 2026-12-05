@@ -107,3 +107,10 @@ assert.equal(dyingMaximum(decode(hero).snapshot.state[0]),5);
 assert.throws(()=>decode(hero,new Map()),/Diehard acquisition/);
 assert.throws(()=>decode({...hero,diehardAcquisition:undefined}),/Diehard acquisition/);
 console.log('Diehard: legal native acquisition, dying and recovery thresholds, Doomed, and checkpoint authority passed.');
+
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+const healedDying=applyCombatHealing([dying(2,condition('Wounded',1))],'hero',5);
+assert.equal(healedDying.state[0].currentHp,5);
+assert.equal(getConditionValue(healedDying.state[0],'Wounded'),2);
+assert.equal(healedDying.recoveredFromDying,true);
+assert.equal(applyCombatHealing([{...pc,currentHp:5,conditions:[condition('Drained',2)]}],'hero',20).state[0].currentHp,10);

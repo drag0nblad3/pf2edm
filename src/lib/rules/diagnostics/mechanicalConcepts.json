@@ -940,39 +940,51 @@
   },
   {
     "id": "vitality.dying-damage",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/dyingState.ts",
       "symbol": "dyingAfterDamage"
     },
-    "testCandidate": "tests/rules-dying-state.test.ts"
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/dyingState.ts: dyingAfterDamage"
+    ]
   },
   {
     "id": "vitality.dying-recovery",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/dyingState.ts",
       "symbol": "settleDyingRecovery"
     },
-    "testCandidate": "tests/rules-dying-state.test.ts"
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/dyingState.ts: settleDyingRecovery"
+    ]
   },
   {
     "id": "vitality.dying-threshold",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/dyingState.ts",
       "symbol": "deathThreshold"
     },
-    "testCandidate": "tests/rules-dying-state.test.ts"
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/dyingState.ts: deathThreshold"
+    ]
   },
   {
     "id": "vitality.healing",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/vitality.ts",
       "symbol": "healHp"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatHealing.ts: applyCombatHealing"
+    ]
   },
   {
     "id": "vitality.recovery",
