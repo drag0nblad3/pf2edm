@@ -107,7 +107,7 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
 }
 export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
  const reaction=input.instance.mode==='reaction';
- const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0);
+ const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0,false,input.instance.actionId);
  if(issues.length)throw Error(issues.join('; '));
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  if(defensiveCandidates(state,trigger,geometry).length){

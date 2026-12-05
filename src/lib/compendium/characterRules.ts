@@ -162,6 +162,7 @@ export function classifyImportedFeat(
     'retributive strike': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Strike the attacker.', combatActionKey: 'champions_reaction' },
     'glimpse of redemption': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Enfeeble 2 the foe.', combatActionKey: 'champions_reaction' },
     'sudden charge': { actions: 2, summary: 'Stride twice (up to double Speed) and make a melee Strike.', combatActionKey: 'sudden_charge' },
+    'lunge': { actions: 1, summary: 'Strike with a melee weapon at +5 ft reach. Disarm, Shove, and Trip alternatives require manual adjudication.', combatActionKey: 'lunge_strike' },
     'snagging strike': { actions: 1, summary: 'Strike with a free hand; on hit the target is Off-Guard until your next turn starts or it leaves hand reach.', combatActionKey: 'snagging_strike' },
     'exacting strike': { actions: 1, summary: 'Press: Strike; on an ordinary failure, this attack does not advance MAP.', combatActionKey: 'exacting_strike' },
     'dueling parry': { actions: 1, summary: '+2 circumstance AC until your next turn while wielding one one-handed melee weapon and nothing else.', combatActionKey: 'dueling_parry' },
@@ -218,7 +219,7 @@ export function classifyImportedFeat(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: 'automated',
+      ruleStatus: norm==='lunge'?'resolved':'automated',
     };
   }
 
