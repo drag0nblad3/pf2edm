@@ -22,12 +22,15 @@ import { hasCriticalHitImmunity,supportedAdditionalDamage } from '../../damagePa
 import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rangerPreyActive, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
 import { rageInstinctText } from './dedicationCombatEffects';
 import { doubledDamageFormula } from '../resolution/damageFormula';
+import type {DamageDiceAlteration} from '../resolution/damageAlterations';
 import {resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDamage';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
 
 export interface StrikeDamageOptions {
  tileMap?:Map<string,GridTile>;
+ /** Trusted, action-local, exact rider-term changes only; never stored on an actor. */
+ riderAlterations?:readonly DamageDiceAlteration[];
  furiousFinish?:boolean;
  extraDice?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
@@ -155,7 +158,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});
     if(isCrit&&weapon.critPersistentDamage)persistentOnHit.push({...weapon.critPersistentDamage,category:'persistent'});
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
-    const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll,weapon.damageType,criticalImmune);
+    const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll,weapon.damageType,criticalImmune,options?.riderAlterations);
     baseDmg+=riders.precision;
     precisionDmg+=riders.precision;
     extraPackets.push(...riders.packets);
@@ -242,5 +245,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }
