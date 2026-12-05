@@ -26,3 +26,22 @@ assert.equal(priority.dependencies.find(x=>x.id==='action.ready')?.affectedCount
 assert.equal(priority.dependencies.find(x=>x.id==='unknown.rule')?.stage,'unknown');
 assert.deepEqual(priority.dependencies.find(x=>x.id==='action.ready')?.provisionalSources,['feat:a']);
 assert.equal(declared.status,base.status);
+
+
+import {exactPlayerSourceFingerprint,type ArchivedRoot} from '../scripts/player-automation-summary';
+const exact:ArchivedRoot={id:'feats:a',pack:'feats',type:'feat',parentId:null,system:{rules:[{key:'FlatModifier',value:1}]}};
+const compact={sourceId:'feats:a',n:'Example'};
+const raw=new Map([[exact.id,exact]]);
+const before=exactPlayerSourceFingerprint(compact,'feats',raw,'rev1');
+const changed=structuredClone(exact) as ArchivedRoot;
+changed.system={rules:[{key:'FlatModifier',value:2}]};
+const after=exactPlayerSourceFingerprint(compact,'feats',new Map([[exact.id,changed]]),'rev1');
+assert.notEqual(before.sourceDigest,after.sourceDigest,'Raw rule edit must directly invalidate a compact-identical item');
+assert.equal(before.archiveSource?.id,'feats:a');
+assert.notEqual(before.archiveSource?.digest,after.archiveSource?.digest);
+assert.equal(before.sourceDigest,exactPlayerSourceFingerprint(compact,'feats',raw,'rev2').sourceDigest,
+ 'An unrelated archive revision alone is not a direct source edit');
+assert.equal(exactPlayerSourceFingerprint({n:'Example'} as {sourceId?:string},'feats',raw,'rev1').archiveSource,undefined);
+assert.throws(()=>exactPlayerSourceFingerprint({sourceId:'feats:missing'},'feats',raw,'rev1'),/Invalid exact player source/);
+assert.throws(()=>exactPlayerSourceFingerprint(compact,'spells',raw,'rev1'),/Invalid exact player source/);
+assert.throws(()=>exactPlayerSourceFingerprint(compact,'feats',new Map([[exact.id,{...exact,parentId:'other'}]]),'rev1'),/Invalid exact player source/);
