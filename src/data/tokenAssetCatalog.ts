@@ -1,0 +1,295 @@
+import tokenValerosFullbody from '../assets/images/token_valeros_fullbody_1796067565456.jpg';
+import tokenKyraFullbody from '../assets/images/token_kyra_fullbody_1796067566533.jpg';
+import tokenEzrenFullbody from '../assets/images/token_ezren_fullbody_1796067567545.jpg';
+import tokenMerisielFullbody from '../assets/images/token_merisiel_fullbody_1796067568368.jpg';
+import tokenHarskFullbody from '../assets/images/token_harsk_fullbody.jpg';
+import tokenTaliaFullbody from '../assets/images/token_talia_fullbody.jpg';
+import tokenAmiriFullbody from '../assets/images/token_amiri_fullbody.jpg';
+import tokenSeelahFullbody from '../assets/images/token_seelah_fullbody.jpg';
+import tokenLemFullbody from '../assets/images/token_lem_fullbody.jpg';
+import tokenLiniFullbody from '../assets/images/token_lini_fullbody.jpg';
+import tokenSeoniFullbody from '../assets/images/token_seoni_fullbody.jpg';
+import tokenSajanFullbody from '../assets/images/token_sajan_fullbody.jpg';
+import tokenFumbusFullbody from '../assets/images/token_fumbus_fullbody.jpg';
+import tokenFeiyaFullbody from '../assets/images/token_feiya_fullbody.jpg';
+import tokenClockworkWardenFullbody from '../assets/images/token_clockwork_warden_fullbody_1796067572673.jpg';
+import tokenAspisAgentFullbody from '../assets/images/token_aspis_agent_fullbody_1796067570931.jpg';
+import tokenFactorKorvynFullbody from '../assets/images/token_factor_korvyn_fullbody.jpg';
+import tokenResonanceConstructFullbody from '../assets/images/token_resonance_construct_fullbody.jpg';
+import tokenGuardMastiffFullbody from '../assets/images/token_guard_mastiff_fullbody.jpg';
+import tokenAspisArcanistFullbody from '../assets/images/token_aspis_arcanist_fullbody.jpg';
+import tokenAspisCrossbowmanFullbody from '../assets/images/token_aspis_crossbowman_fullbody.jpg';
+import tokenAspisFireSapperFullbody from '../assets/images/token_aspis_firesapper_fullbody.jpg';
+import tokenDockBruiserFullbody from '../assets/images/token_dock_bruiser_fullbody.jpg';
+import tokenTrainingAutomatonFullbody from '../assets/images/token_training_automaton_fullbody.jpg';
+import tokenSwordsArcherFullbody from '../assets/images/token_swords_archer_fullbody.jpg';
+import tokenAmbushCaptainFullbody from '../assets/images/token_ambush_captain_fullbody.jpg';
+import tokenUndeadSpecterFullbody from '../assets/images/token_undead_specter_1796209856211.jpg';
+import tokenSeaDevilFullbody from '../assets/images/token_sea_devil_1796209858161.jpg';
+import tokenSiegeHoundFullbody from '../assets/images/token_siege_hound_1796209860015.jpg';
+import tokenAlkenstarSaboteurFullbody from '../assets/images/token_alkenstar_saboteur_1796209861701.jpg';
+import tokenOsirianMummyFullbody from '../assets/images/token_osirian_mummy_1796210129231.jpg';
+import tokenAlghollthuMasterFullbody from '../assets/images/token_alghollthu_master_1796210132320.jpg';
+import tokenSkeletonGuardFullbody from '../assets/images/token_skeleton_guard_1796210398714.jpg';
+import tokenSewerOozeFullbody from '../assets/images/token_sewer_ooze_1796210400983.jpg';
+import tokenGiantRatFullbody from '../assets/images/token_giant_rat_1796210403461.jpg';
+import tokenAspisAssassinFullbody from '../assets/images/token_aspis_assassin_1796210402799.jpg';
+import tokenAxiomiteHeraldFullbody from '../assets/images/token_axiomite_herald_1796261767498.jpg';
+import tokenFacelessStalkerFullbody from '../assets/images/token_faceless_stalker_1796262651030.jpg';
+import tokenCairnlandsRaiderFullbody from '../assets/images/token_cairnlands_raider_1796262936455.jpg';
+import tokenBrinePredatorFullbody from '../assets/images/token_brine_predator_1796262939118.jpg';
+import tokenClockworkEnforcerFullbody from '../assets/images/token_clockwork_enforcer_1796262939574.jpg';
+import tokenCabalOverseerFullbody from '../assets/images/token_cabal_overseer_1796262939145.jpg';
+import tokenWastesMutantFullbody from '../assets/images/token_wastes_mutant_1796262941773.jpg';
+import tokenOsirianCultistFullbody from '../assets/images/token_osirian_cultist_1796262941748.jpg';
+import tokenSalvageCaptainFullbody from '../assets/images/token_salvage_captain_1796263544457.jpg';
+import tokenSmogAlchemistFullbody from '../assets/images/token_smog_alchemist_1796263547087.jpg';
+import tokenVeiledAdeptFullbody from '../assets/images/token_veiled_adept_1796263547446.jpg';
+import tokenGlassChoirGolemFullbody from '../assets/images/token_glass_choir_golem_1796263550390.jpg';
+import tokenPlanarFiendFullbody from '../assets/images/token_planar_fiend_1796263549609.jpg';
+import tokenStarstoneDrakeFullbody from '../assets/images/token_starstone_drake_1796263551174.jpg';
+import tokenGoblinRaiderFullbody from '../assets/images/token_goblin_raider_1796266461989.jpg';
+import tokenOrcBruteFullbody from '../assets/images/token_orc_brute_1796266462310.jpg';
+import tokenGiantSpiderFullbody from '../assets/images/token_giant_spider_1796266464191.jpg';
+import tokenArcaneElementalFullbody from '../assets/images/token_arcane_elemental_1796266465035.jpg';
+import tokenFeyStalkerFullbody from '../assets/images/token_fey_stalker_1796266467227.jpg';
+import tokenKoboldScoutFullbody from '../assets/images/token_kobold_scout_1796308503657.jpg';
+import tokenDireWolfFullbody from '../assets/images/token_dire_wolf_1796308506503.jpg';
+import tokenZombieShamblerFullbody from '../assets/images/token_zombie_shambler_1796308505434.jpg';
+import tokenTideArcanistFullbody from '../assets/images/token_tide_arcanist_1796328884273.jpg';
+import tokenCoralAutomatonFullbody from '../assets/images/token_coral_automaton_1796328885577.jpg';
+import tokenHarmonicArchitectFullbody from '../assets/images/token_harmonic_architect_1796331120105.jpg';
+import tokenKelpieFullbody from '../assets/images/token_kelpie_1796395072286.jpg';
+import tokenBrineSharkFullbody from '../assets/images/token_brine_shark_1796395073534.jpg';
+import tokenWillOWispFullbody from '../assets/images/token_will_o_wisp_1796395073817.jpg';
+import tokenWaterElementalFullbody from '../assets/images/token_water_elemental_1796436632303.jpg';
+import tokenGiantMorayEelFullbody from '../assets/images/token_giant_moray_eel_1796436633403.jpg';
+import tokenHalflingSmugglerFullbody from '../assets/images/token_halfling_smuggler_1796436634736.jpg';
+import tokenMistStalkerFullbody from '../assets/images/token_mist_stalker_1796436637681.jpg';
+import tokenSeaDevilSpeakerFullbody from '../assets/images/token_sea_devil_speaker_1796436637597.jpg';
+import tokenKholoScavengerFullbody from '../assets/images/token_kholo_scavenger_1796436636651.jpg';
+import tokenIronHookVornFullbody from '../assets/images/token_iron_hook_vorn_1796438403295.jpg';
+import tokenArchivistVaelenFullbody from '../assets/images/token_archivist_vaelen_1796438405906.jpg';
+import tokenDiobelCutthroatFullbody from '../assets/images/token_diobel_cutthroat_1796438406213.jpg';
+import tokenSeleneVarrFullbody from '../assets/images/token_selene_varr_1796438407135.jpg';
+import tokenClockworkGolemFullbody from '../assets/images/token_clockwork_golem_1796438409076.jpg';
+import tokenAlphaSiegeHoundFullbody from '../assets/images/token_alpha_siege_hound_1796438409126.jpg';
+import tokenSmugglerSkiffHandFullbody from '../assets/images/token_smuggler_skiff_hand_1796438728605.jpg';
+import tokenBondedCargoGuardFullbody from '../assets/images/token_bonded_cargo_guard_1796438731084.jpg';
+import tokenBarnacleDeckhandFullbody from '../assets/images/token_barnacle_deckhand_1796438730966.jpg';
+import tokenPierWatchBosunFullbody from '../assets/images/token_pier_watch_bosun_1796438734141.jpg';
+import tokenStalkerAutomatonFullbody from '../assets/images/token_stalker_automaton_1796438736588.jpg';
+import tokenAzlantiClockworkSoldierFullbody from '../assets/images/token_azlanti_clockwork_soldier_1796438736752.jpg';
+import tokenTransferCaptainFullbody from '../assets/images/token_transfer_captain_1796438910733.jpg';
+import tokenLedgerArcanistFullbody from '../assets/images/token_ledger_arcanist_1796438911785.jpg';
+import tokenVaultClockworkWardenFullbody from '../assets/images/token_vault_clockwork_warden_1796438913843.jpg';
+import tokenBonekeepLookoutFullbody from '../assets/images/token_bonekeep_lookout_1796438913761.jpg';
+import tokenSluiceSurgeElementalFullbody from '../assets/images/token_sluice_surge_elemental_1796438916395.jpg';
+import tokenBondedWatchSergeantFullbody from '../assets/images/token_bonded_watch_sergeant_1796438917166.jpg';
+import tokenSanctumRearguardFullbody from '../assets/images/token_sanctum_rearguard_1796439217132.jpg';
+import tokenWharfWatchmanFullbody from '../assets/images/token_wharf_watchman_1796439217492.jpg';
+import tokenStreetSpotterLeadFullbody from '../assets/images/token_street_spotter_lead_1796439220232.jpg';
+import tokenAlleyLanternRunnerFullbody from '../assets/images/token_alley_lantern_runner_1796439220548.jpg';
+import tokenCairnlandsSpotterFullbody from '../assets/images/token_cairnlands_spotter_1796439221828.jpg';
+import tokenPrecipiceAlleyLookoutFullbody from '../assets/images/token_precipice_alley_lookout_1796439221535.jpg';
+import tokenCairnlandsPackWolfFullbody from '../assets/images/token_cairnlands_pack_wolf_1796477660052.jpg';
+import tokenAlphaRidgeWolfFullbody from '../assets/images/token_alpha_ridge_wolf_1796477662791.jpg';
+import tokenTransferHouseLookoutFullbody from '../assets/images/token_transfer_house_lookout_1796477661525.jpg';
+import tokenSewerMitflitFullbody from '../assets/images/token_sewer_mitflit_1796483637001.jpg';
+import tokenGrindylowLookoutFullbody from '../assets/images/token_grindylow_lookout_1796483640359.jpg';
+import tokenEarthWispFullbody from '../assets/images/token_earth_wisp_1796483639550.jpg';
+import tokenCoralDragonFullbody from '../assets/images/token_coral_dragon_1796483641730.jpg';
+import tokenAdamantineDragonFullbody from '../assets/images/token_adamantine_dragon_1796483643404.jpg';
+import tokenMagmaScorpionFullbody from '../assets/images/token_magma_scorpion_1796483641039.jpg';
+import tokenHoundTindalosFullbody from '../assets/images/token_hound_tindalos_1796483839881.jpg';
+import tokenViaductChimeraFullbody from '../assets/images/token_viaduct_chimera_1796483840519.jpg';
+import tokenSunlitHellcatFullbody from '../assets/images/token_sunlit_hellcat_1796483842844.jpg';
+import tokenDweomercatFullbody from '../assets/images/token_dweomercat_1796483844135.jpg';
+import tokenSootGargoyleFullbody from '../assets/images/token_soot_gargoyle_1796483845479.jpg';
+import tokenCitadelNightgauntFullbody from '../assets/images/token_citadel_nightgaunt_1796483847232.jpg';
+import tokenEarthScampFullbody from '../assets/images/token_earth_scamp_1796484546448.jpg';
+import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
+import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
+import tokenBrambleFullbody from '../assets/images/token_bramble_fullbody.jpg';
+import tokenDajiFullbody from '../assets/images/token_daji_fullbody.jpg';
+import tokenHorseCompanionFullbody from '../assets/images/token_horse_companion_1796426846254.jpg';
+import tokenBirdCompanionFullbody from '../assets/images/token_bird_companion_1796429136402.jpg';
+import tokenBearCompanionFullbody from '../assets/images/token_bear_companion_1796429137920.jpg';
+import tokenBeastEidolonFullbody from '../assets/images/token_beast_eidolon_1796429139859.jpg';
+import tokenAngelEidolonFullbody from '../assets/images/token_angel_eidolon_1796429141920.jpg';
+import npcAmbrusValsin from '../assets/images/npc_ambrus_valsin_1796062574844.jpg';
+import npcTessaVane from '../assets/images/npc_tessa_vane_1796062575743.jpg';
+import npcMarcosFarabellus from '../assets/images/npc_marcos_farabellus_1796062577529.jpg';
+import npcKreightonShaine from '../assets/images/npc_kreighton_shaine_1796062577526.jpg';
+import npcSorrinaWestyr from '../assets/images/npc_sorrina_westyr_1796210132883.jpg';
+import npcDalenKorr from '../assets/images/npc_dalen_korr_1796209803344.jpg';
+import npcCalisroBenarry from '../assets/images/npc_calisro_benarry_1796209806180.jpg';
+import npcStellaFane from '../assets/images/npc_stella_fane_1796261763643.jpg';
+import npcNordenBalentiir from '../assets/images/npc_norden_balentiir_1796261764646.jpg';
+import npcDecemvirateEnvoy from '../assets/images/npc_decemvirate_envoy_1796262645294.jpg';
+import npcWatchClerkSela from '../assets/images/npc_watch_clerk_sela_1796322955199.jpg';
+import npcFreightClerkMarek from '../assets/images/npc_freight_clerk_marek_1796322955478.jpg';
+import npcReliefNera from '../assets/images/npc_relief_nera_1796322958814.jpg';
+import npcWardenTorren from '../assets/images/npc_warden_torren_1796322957318.jpg';
+import npcEscadarCommander from '../assets/images/npc_escadar_commander_1796328885029.jpg';
+import npcDwarvenArtificer from '../assets/images/npc_dwarven_artificer_1796331120471.jpg';
+import npcNexianEnvoy from '../assets/images/npc_nexian_envoy_1796331119910.jpg';
+import npcQuartermasterBreena from '../assets/images/npc_quartermaster_breena_1796333236298.jpg';
+import npcBargePilotOren from '../assets/images/npc_barge_pilot_oren_1796333239431.jpg';
+import npcCaravanHalrik from '../assets/images/npc_caravan_halrik_1796333239677.jpg';
+import npcTrackerYsra from '../assets/images/npc_tracker_ysra_1796333241270.jpg';
+import npcOysterBaron from '../assets/images/npc_oyster_baron_1796334962934.jpg';
+import npcShipwreckCartographer from '../assets/images/npc_shipwreck_cartographer_1796334964179.jpg';
+import npcEscadarWatchCaptain from '../assets/images/npc_escadar_watch_captain_1796334965003.jpg';
+
+export const FULLBODY_TOKEN_ASSETS = {
+  // All 14 Iconic Pregens
+  valeros: tokenValerosFullbody,
+  kyra: tokenKyraFullbody,
+  ezren: tokenEzrenFullbody,
+  merisiel: tokenMerisielFullbody,
+  harsk: tokenHarskFullbody,
+  talia: tokenTaliaFullbody,
+  amiri: tokenAmiriFullbody,
+  seelah: tokenSeelahFullbody,
+  lem: tokenLemFullbody,
+  lini: tokenLiniFullbody,
+  seoni: tokenSeoniFullbody,
+  sajan: tokenSajanFullbody,
+  fumbus: tokenFumbusFullbody,
+  feiya: tokenFeiyaFullbody,
+  // Distinct Enemy Archetypes
+  clockworkWarden: tokenClockworkWardenFullbody,
+  aspisAgent: tokenAspisAgentFullbody,
+  factorKorvyn: tokenFactorKorvynFullbody,
+  resonanceConstruct: tokenResonanceConstructFullbody,
+  guardMastiff: tokenGuardMastiffFullbody,
+  aspisArcanist: tokenAspisArcanistFullbody,
+  aspisCrossbowman: tokenAspisCrossbowmanFullbody,
+  aspisFireSapper: tokenAspisFireSapperFullbody,
+  dockBruiser: tokenDockBruiserFullbody,
+  trainingAutomaton: tokenTrainingAutomatonFullbody,
+  swordsArcher: tokenSwordsArcherFullbody,
+  ambushCaptain: tokenAmbushCaptainFullbody,
+  undeadSpecter: tokenUndeadSpecterFullbody,
+  seaDevil: tokenSeaDevilFullbody,
+  siegeHound: tokenSiegeHoundFullbody,
+  alkenstarSaboteur: tokenAlkenstarSaboteurFullbody,
+  osirianMummy: tokenOsirianMummyFullbody,
+  alghollthuMaster: tokenAlghollthuMasterFullbody,
+  skeletonGuard: tokenSkeletonGuardFullbody,
+  sewerOoze: tokenSewerOozeFullbody,
+  giantRat: tokenGiantRatFullbody,
+  aspisAssassin: tokenAspisAssassinFullbody,
+  axiomiteHerald: tokenAxiomiteHeraldFullbody,
+  facelessStalker: tokenFacelessStalkerFullbody,
+  cairnlandsRaider: tokenCairnlandsRaiderFullbody,
+  brinePredator: tokenBrinePredatorFullbody,
+  clockworkEnforcer: tokenClockworkEnforcerFullbody,
+  cabalOverseer: tokenCabalOverseerFullbody,
+  wastesMutant: tokenWastesMutantFullbody,
+  osirianCultist: tokenOsirianCultistFullbody,
+  salvageCaptain: tokenSalvageCaptainFullbody,
+  smogAlchemist: tokenSmogAlchemistFullbody,
+  veiledAdept: tokenVeiledAdeptFullbody,
+  glassChoirGolem: tokenGlassChoirGolemFullbody,
+  planarFiend: tokenPlanarFiendFullbody,
+  starstoneDrake: tokenStarstoneDrakeFullbody,
+  goblinRaider: tokenGoblinRaiderFullbody,
+  orcBrute: tokenOrcBruteFullbody,
+  giantSpider: tokenGiantSpiderFullbody,
+  arcaneElemental: tokenArcaneElementalFullbody,
+  feyStalker: tokenFeyStalkerFullbody,
+  koboldScout: tokenKoboldScoutFullbody,
+  direWolf: tokenDireWolfFullbody,
+  zombieShambler: tokenZombieShamblerFullbody,
+  tideArcanist: tokenTideArcanistFullbody,
+  coralAutomaton: tokenCoralAutomatonFullbody,
+  harmonicArchitect: tokenHarmonicArchitectFullbody,
+  kelpie: tokenKelpieFullbody,
+  brineShark: tokenBrineSharkFullbody,
+  willOWisp: tokenWillOWispFullbody,
+  waterElemental: tokenWaterElementalFullbody,
+  giantMorayEel: tokenGiantMorayEelFullbody,
+  halflingSmuggler: tokenHalflingSmugglerFullbody,
+  mistStalker: tokenMistStalkerFullbody,
+  seaDevilSpeaker: tokenSeaDevilSpeakerFullbody,
+  kholoScavenger: tokenKholoScavengerFullbody,
+  ironHookVorn: tokenIronHookVornFullbody,
+  archivistVaelen: tokenArchivistVaelenFullbody,
+  diobelCutthroat: tokenDiobelCutthroatFullbody,
+  seleneVarr: tokenSeleneVarrFullbody,
+  clockworkGolem: tokenClockworkGolemFullbody,
+  alphaSiegeHound: tokenAlphaSiegeHoundFullbody,
+  smugglerSkiffHand: tokenSmugglerSkiffHandFullbody,
+  bondedCargoGuard: tokenBondedCargoGuardFullbody,
+  barnacleDeckhand: tokenBarnacleDeckhandFullbody,
+  pierWatchBosun: tokenPierWatchBosunFullbody,
+  stalkerAutomaton: tokenStalkerAutomatonFullbody,
+  azlantiClockworkSoldier: tokenAzlantiClockworkSoldierFullbody,
+  transferCaptain: tokenTransferCaptainFullbody,
+  ledgerArcanist: tokenLedgerArcanistFullbody,
+  vaultClockworkWarden: tokenVaultClockworkWardenFullbody,
+  bonekeepLookout: tokenBonekeepLookoutFullbody,
+  sluiceSurgeElemental: tokenSluiceSurgeElementalFullbody,
+  bondedWatchSergeant: tokenBondedWatchSergeantFullbody,
+  sanctumRearguard: tokenSanctumRearguardFullbody,
+  wharfWatchman: tokenWharfWatchmanFullbody,
+  streetSpotterLead: tokenStreetSpotterLeadFullbody,
+  alleyLanternRunner: tokenAlleyLanternRunnerFullbody,
+  cairnlandsSpotter: tokenCairnlandsSpotterFullbody,
+  precipiceAlleyLookout: tokenPrecipiceAlleyLookoutFullbody,
+  cairnlandsPackWolf: tokenCairnlandsPackWolfFullbody,
+  alphaRidgeWolf: tokenAlphaRidgeWolfFullbody,
+  transferHouseLookout: tokenTransferHouseLookoutFullbody,
+  sewerMitflit: tokenSewerMitflitFullbody,
+  grindylowLookout: tokenGrindylowLookoutFullbody,
+  earthWisp: tokenEarthWispFullbody,
+  coralDragon: tokenCoralDragonFullbody,
+  adamantineDragon: tokenAdamantineDragonFullbody,
+  magmaScorpion: tokenMagmaScorpionFullbody,
+  houndTindalos: tokenHoundTindalosFullbody,
+  viaductChimera: tokenViaductChimeraFullbody,
+  sunlitHellcat: tokenSunlitHellcatFullbody,
+  dweomercat: tokenDweomercatFullbody,
+  sootGargoyle: tokenSootGargoyleFullbody,
+  citadelNightgaunt: tokenCitadelNightgauntFullbody,
+  earthScamp: tokenEarthScampFullbody,
+  // Companions, Eidolons & Familiars
+  droogami: tokenDroogamiFullbody,
+  emberwing: tokenEmberwingFullbody,
+  bramble: tokenBrambleFullbody,
+  daji: tokenDajiFullbody,
+  horseCompanion: tokenHorseCompanionFullbody,
+  birdCompanion: tokenBirdCompanionFullbody,
+  bearCompanion: tokenBearCompanionFullbody,
+  beastEidolon: tokenBeastEidolonFullbody,
+  angelEidolon: tokenAngelEidolonFullbody,
+};
+
+export const NPC_GENERATED_PORTRAITS = {
+  ambrusValsin: npcAmbrusValsin,
+  tessaVane: npcTessaVane,
+  marcosFarabellus: npcMarcosFarabellus,
+  kreightonShaine: npcKreightonShaine,
+  sorrinaWestyr: npcSorrinaWestyr,
+  dalenKorr: npcDalenKorr,
+  calisroBenarry: npcCalisroBenarry,
+  stellaFane: npcStellaFane,
+  nordenBalentiir: npcNordenBalentiir,
+  decemvirateEnvoy: npcDecemvirateEnvoy,
+  watchClerkSela: npcWatchClerkSela,
+  freightClerkMarek: npcFreightClerkMarek,
+  reliefNera: npcReliefNera,
+  wardenTorren: npcWardenTorren,
+  escadarCommander: npcEscadarCommander,
+  dwarvenArtificer: npcDwarvenArtificer,
+  nexianEnvoy: npcNexianEnvoy,
+  quartermasterBreena: npcQuartermasterBreena,
+  bargePilotOren: npcBargePilotOren,
+  caravanHalrik: npcCaravanHalrik,
+  trackerYsra: npcTrackerYsra,
+  oysterBaron: npcOysterBaron,
+  shipwreckCartographer: npcShipwreckCartographer,
+  escadarWatchCaptain: npcEscadarWatchCaptain,
+};
