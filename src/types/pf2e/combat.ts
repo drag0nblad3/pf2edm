@@ -382,8 +382,11 @@ export interface Combatant {
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
+  /** First implement selection and its held equipment identity. */
+  thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
+  thaumaturgeImplementWeaponId?: string;
   exploitRound?: number;
-  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal'};
+  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};
   /** A spellshape must be immediately followed by the spell it modifies. */
   reachSpellPending?: boolean;
   actionsRemaining: number;
