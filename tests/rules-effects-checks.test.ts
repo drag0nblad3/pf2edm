@@ -118,3 +118,26 @@ const mapCaster={id:'map-caster',level:2,attacksThisTurn:2,conditions:[],side:'p
 assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:true,mapCandidates}).mapPenalty,-4);
 assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:true}).mapPenalty,-10);
 assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:false,mapCandidates}).mapPenalty,0);
+
+import {resolveSpellAttackRoll,resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
+const scopedCaster={...mapCaster,attacksThisTurn:0,feats:[],weapons:[],skills:{},saves:{fortitude:10,reflex:10,will:10}};
+const scopedTarget={...scopedCaster,id:'scoped-target',side:'enemy' as const,level:3};
+const scopedSpell={rank:1,traits:['incapacitation']};
+const scopedAdjustments={
+ modifierAdjustments:[{id:'fixture:adjust',priority:0,target:{source:'fixture:bonus'},mode:'override' as const,value:3}],
+ degreeAdjustments:[{source:'fixture:degree',from:'failure' as const,shift:1 as const}],
+};
+const scopedBonus=[{source:'fixture:bonus',type:'status' as const,value:1}];
+const attackResult=resolveSpellAttackRoll(scopedCaster,scopedTarget,scopedSpell,10,5,20,{onOwnTurn:true,extra:scopedBonus,...scopedAdjustments});
+assert.equal(attackResult.rollTotal,18);
+assert.equal(attackResult.rawDegree,'failure');
+assert.equal(attackResult.preIncapacitationDegree,'success');
+assert.equal(attackResult.degree,'failure');
+assert.equal(attackResult.scopedDegreeAdjustmentTrace.length,1);
+const saveResult=resolveSpellSave(scopedCaster,scopedTarget,scopedSpell,'fortitude',5,20,scopedBonus,scopedAdjustments);
+assert.equal(saveResult.rollTotal,18);
+assert.equal(saveResult.rawDegree,'failure');
+assert.equal(saveResult.preIncapacitationDegree,'success');
+assert.equal(saveResult.degree,'criticalSuccess');
+assert.equal(resolveSpellSave(scopedCaster,scopedTarget,scopedSpell,'fortitude',5,20,scopedBonus).degree,'success');
+assert.equal(scopedBonus[0].value,1);
