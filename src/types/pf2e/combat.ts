@@ -376,6 +376,8 @@ export interface Combatant {
   rageTempHp?: boolean;
   rageTempCooldown?: number;
   rageSecondWind?:boolean;
+  witnessedSpellcasters?:Record<string,number>;
+  superstitionHealCooldown?:number;
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental';
   rageDamageType?: string;
   heavyArmor?: boolean;

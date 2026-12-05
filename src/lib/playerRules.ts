@@ -198,9 +198,10 @@ export function blastDamageDice(level:number){return 1+Math.floor((Math.max(leve
 export function playerRecoveryDC(dying:number,toughness:boolean){return 10+dying-Number(toughness);}
 export function panacheSpeedBonus(level:number){return level<3?5:10+5*Math.floor((level-3)/4);}
 export function stylishBonus(level:number){return level>=9?2:1;}
-export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',type?:string){
+export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',type?:string,witnessedCaster=false){
  const s=instinct.toLowerCase();let damage=2,damageType:string|undefined;
  if(s.includes('fury'))damage=level>=15?13:level>=7?7:3;
+ else if(s.includes('superstition'))damage=witnessedCaster?(level>=15?16:level>=7?8:4):(level>=15?13:level>=7?7:3);
  else if(s.includes('spirit')&&mode==='spirit'){damage=level>=15?13:level>=7?7:3;damageType='spirit';}
  else if(s.includes('dragon')&&mode==='dragon'&&type){damage=level>=15?16:level>=7?8:4;damageType=type;}
  else if(s.includes('giant')&&mode==='giant'){damage=level>=15?18:level>=7?10:6;}
@@ -272,6 +273,17 @@ export function titanMaulerWeapon(actor:Pick<Combatant,'side'|'className'|'playe
 }
 export function superstitionInstinct(actor:Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'>>):boolean{
  return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&/superstition instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '));
+}
+export function witnessedSpellcaster(actor:Pick<Combatant,'witnessedSpellcasters'>,targetId:string,round:number):boolean{
+ const witnessed=actor.witnessedSpellcasters?.[targetId];
+ return typeof witnessed==='number'&&Number.isFinite(witnessed)&&round>=witnessed&&round-witnessed<600;
+}
+export function recordSuperstitionWitness(actor:Combatant,casterId:string,round:number,observed:boolean):Combatant{
+ if(!superstitionInstinct(actor)||!observed||actor.id===casterId||actor.defeated||actor.conditions.some(c=>c.name==='Unconscious'||c.name==='Dying'))return actor;
+ return {...actor,witnessedSpellcasters:{...(actor.witnessedSpellcasters??{}),[casterId]:round}};
+}
+export function superstitionRageHealing(actor:Pick<Combatant,'tempHp'|'superstitionHealCooldown'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'>>,rageTemp:number):number{
+ return superstitionInstinct(actor)&&rageTemp>0&&rageTemp>=actor.tempHp&&(actor.superstitionHealCooldown??0)===0?rageTemp:0;
 }
 /** Only actual effect saves, not passive DCs, gain these status bonuses. */
 export function barbarianEffectSaveBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'|'playerSubclass'|'playerSpecials'>,traits:readonly string[]|undefined,spell=false):number{
