@@ -28,7 +28,15 @@ export function mysticStrikeIsMagical(attacker:Partial<Pick<Combatant,'side'|'cl
  * damage riders and magical-light exposure require separate projections. */
 export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  if(options.mixed)return;
- if(weapon.isRanged)return exploitMakesStrikeMagical(attacker,options.targetId)?{magical:true}:undefined;
+ if(weapon.isRanged){
+  const exploit=exploitMakesStrikeMagical(attacker,options.targetId);
+  if(options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')){
+   // Positive facts only: unknown ammunition materials and runes are not closed.
+   const magical=exploit||weapon.potency>0||weapon.striking>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
+   return {magical:true,...(magical?{ghostTouch:true}:{})};
+  }
+  return exploit?{magical:true}:undefined;
+ }
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  const inventory=weapon.damageSourceInventory;
