@@ -34,7 +34,7 @@ import {
 } from '../lib/campaignEngine';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
-import type { CampaignHubViewContext } from './CampaignHub';
+import type { CampaignHubViewContext, NewCampaignSlotOptions } from './CampaignHub';
 
 export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) {
   const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onDeleteCampaignSlot, onStartSession, onGoToRoster, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, iconicPregens, campaignLibrary, openNewPlaythrough, longPressProps, treasuryGp, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
