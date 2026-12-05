@@ -26,7 +26,7 @@ export interface SustainConditionChoice {
  targetId:string;targetName:string;name:ConditionName;applicationId:string|null;key:string;patronTrigger:boolean;
 }
 type SustainPredicate=(c:ConditionInstance)=>boolean;
-const defaultPredicate:SustainPredicate=c=>c.sustainClock!==undefined||c.hexSustainRemaining!==undefined;
+const defaultPredicate:SustainPredicate=c=>!c.sustainBenefit&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
 const selectionKey=(targetId:string,name:ConditionName,applicationId?:string)=>JSON.stringify([targetId,name,applicationId??null]);
 /** Exact source + application identity. Anonymous slots are selectable only
  * when unique; same-name independently identified grants are separate choices. */
