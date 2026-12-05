@@ -279,7 +279,7 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
 export function familiarAbilityCountFor(pc: CharacterSheet): number {
   let n = 2;
   if (hasAny(pc, ['enhanced familiar'])) n += 2;
-  if (pc.className.toLowerCase() === 'witch') n += 1 + [6, 12, 18].filter((l) => pc.level >= l).length;
+  if (pc.className.toLowerCase() === 'witch' || pc.className==='Wizard'&&pc.wizardThesis==='Improved Familiar Attunement') n += 1 + [6, 12, 18].filter((l) => pc.level >= l).length;
   return n;
 }
 

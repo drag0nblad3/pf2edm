@@ -11,6 +11,7 @@
  *   of exploration, up to that maximum. Quick Alchemy spends one.
  * - Commander tactics: prepare 3 tactics from the folio (4 at 7th, 5 at 15th, 6 at 19th).
  */
+import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond';
 import type { CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
@@ -187,7 +188,7 @@ export const ALL_TACTICS = listTactics();
 
 /** Fills in daily resources a character should have but doesn't yet (older saves, imports). */
 export function ensureDailyResources(pc: CharacterSheet): DailyResources {
-  const d: DailyResources = { ...(pc.daily ?? {}) };
+  const d: DailyResources = ensureFamiliarArcaneBond(pc,{ ...(pc.daily ?? {}) });
   const vmax = vialMax(pc);
   if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
   else delete d.vials;

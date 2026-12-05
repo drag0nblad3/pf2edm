@@ -48,6 +48,8 @@ export interface CasterLike {
   className?: string;
   subclass?: string;
   playerSubclass?: string;
+  playerSpecials?: string[];
+  wizardThesis?: CharacterSheet['wizardThesis'];
   level: number;
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];

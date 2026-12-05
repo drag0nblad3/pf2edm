@@ -120,3 +120,29 @@ for(const school of catalog.schools.filter(s=>s.curriculum!==null)){
   }
 }
 console.log('All Player Core schools have source-backed initial school spellbook grants after approval.');
+
+import {familiarAbilityCountFor} from '../src/lib/restTracking';
+import {ensureDailyResources} from '../src/lib/dailyResources';
+import {auditClassFeatSlots} from '../src/lib/classFeatSlots';
+const familiarDraft={...createRecommendedDraft('Wizard',2),wizardThesis:'Improved Familiar Attunement' as const,
+ selectedFeats:['Familiar','Enhanced Familiar'],attachCompanion:false};
+const familiarWizard=buildCharacterSheetFromDraft(familiarDraft);
+assert.equal(familiarWizard.wizardThesis,'Improved Familiar Attunement');
+assert.equal(familiarWizard.feats.filter(f=>f.name==='Familiar').length,1);
+assert.equal(familiarWizard.feats.find(f=>f.name==='Familiar')?.slot,'Thesis grant');
+assert.equal(familiarWizard.companions?.filter(c=>c.kind==='familiar').length,1);
+assert.equal(auditClassFeatSlots(familiarDraft).used,1);
+assert.equal(familiarAbilityCountFor(familiarWizard),5);
+const familiarDaily=ensureDailyResources(familiarWizard);
+assert.equal(familiarDaily.arcaneBond?.familiarId,familiarWizard.companions?.[0].id);
+assert.equal(selectArcaneBond(familiarWizard,familiarDaily,familiarWizard.equipment[0]),familiarDaily);
+const experimental=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Reach Spell',selectedFeats:[]});
+assert.equal(experimental.feats.find(f=>f.name==='Reach Spell')?.slot,'Thesis grant');
+const forged=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Cantrip Expansion',selectedFeats:[]});
+assert.equal(forged.feats.some(f=>f.name==='Cantrip Expansion'),false);
+const prodigy=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),subclassName:'School of Unified Magical Theory',selectedFeats:['Spellbook Prodigy']});
+assert.equal(prodigy.feats.find(f=>f.name==='Magical Shorthand')?.slot,'Spellbook Prodigy grant');
+const invalidLevel1=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),selectedFeats:['Familiar'],attachCompanion:true,companionKind:'familiar'});
+assert.equal(invalidLevel1.feats.some(f=>f.name==='Familiar'),false);
+assert.equal(invalidLevel1.companions?.length??0,0);
+console.log('Wizard thesis selections, grants, familiar ability budget and invalid feat gating.');
