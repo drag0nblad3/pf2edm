@@ -1,3 +1,4 @@
+import { applyWidenSpell } from '../spellcasting/wizardSpellshape';
 import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
 import { hasCondition } from '../combat/conditionState';
 import { tileKey, getTileElevationFt, diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
@@ -21,11 +22,12 @@ interface SpellPreviewContext extends MapContext {
   activeCombatant: Combatant | null | undefined;
   combatants: Combatant[];
   reachSpellActive: boolean;
+  widenSpellActive?:boolean;
   spellHoverTile: Point | null;
 }
 
 /** Read-only targeting projections; execution remains in the action resolver. */
-export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile }: SpellPreviewContext) {
+export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }: SpellPreviewContext) {
     if (!pendingSpellCast || !activeCombatant) {
       return {
         mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile',
@@ -37,7 +39,8 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
         shapeLabel: '',
       };
     }
-    const { spell, actionCost } = pendingSpellCast;
+    const { actionCost } = pendingSpellCast;
+    const spell=widenSpellActive?applyWidenSpell(pendingSpellCast.spell):pendingSpellCast.spell;
     const lower = spell.name.toLowerCase();
     const baseRange =
       (lower === 'heal'||lower==='harm'||lower==='heal animal')
