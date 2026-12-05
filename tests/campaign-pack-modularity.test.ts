@@ -303,3 +303,20 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
  assert.equal(broken[0].conditions.length,0);
  assert.equal(broken[0].actionsRemaining,2);
 }
+
+// A separately declared repeated benefit can expand a sustained aura more
+// than once, but cannot stack duration extensions or exceed the radius cap.
+{
+ const {planAuraSustain}=await import('../src/lib/rules/integration/combatSustain');
+ const caster={id:'repeat-aura',side:'pc',defeated:false,conditions:[{name:'Bless Aura',sourceId:'repeat-aura',expiresOnId:'repeat-aura',expiresAt:'end',durationRounds:1,sustainClock:{ownerId:'repeat-aura',remainingEnds:1,maximumStartsRemaining:5},auraRadiusFt:10,auraSustain:{expandFt:5,frequency:'each-action',maximumRadiusFt:20},sustainedRound:1}],actionsRemaining:3,quickenedAction:false,attacksThisTurn:0,weapons:[]} as unknown as import('../src/types/pf2e').Combatant;
+ const first=planAuraSustain([caster],caster.id,caster.id,'Bless Aura',2);
+ assert.ok(first);
+ assert.equal(first[0].conditions[0].auraRadiusFt,15);
+ assert.equal(first[0].conditions[0].durationRounds,2);
+ const second=planAuraSustain(first,caster.id,caster.id,'Bless Aura',2);
+ assert.ok(second);
+ assert.equal(second[0].conditions[0].auraRadiusFt,20);
+ assert.equal(second[0].conditions[0].durationRounds,2);
+ assert.equal(second[0].conditions[0].sustainClock?.maximumStartsRemaining,5);
+ assert.equal(planAuraSustain(second,caster.id,caster.id,'Bless Aura',2),null);
+}
