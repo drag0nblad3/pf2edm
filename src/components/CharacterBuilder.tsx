@@ -34,6 +34,8 @@ import {
   resolveClassTradition,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
+import type { DedicationResult } from '../lib/archetypeDedications';
+import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
@@ -130,12 +132,15 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     [selectedClass, draft.subclassName]
   );
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
-  const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
+  const [livePreview, dedicationPreview] = useMemo(() => {
+    let dedications: DedicationResult | undefined;
+    const sheet = buildCharacterSheetFromDraft(draft, undefined, (r) => { dedications = r; });
+    return [sheet, dedications] as const;
+  }, [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
   const ancestryAudit = useMemo(() => auditAncestryFeatSlots(draft,[...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon')),[draft,generalAudit]);
   const slotAudit = useMemo(() => auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)}), [draft,ancestryAudit]);
-
   const languagePlan=ancestryLanguagePlan(draft.ancestryName,draft.heritageName,liveMods.int,draft.additionalLanguages);
   const heritageMagic=heritageMagicSpec(draft.ancestryName,draft.heritageName);
   const heritageTradition=heritageMagic?.traditions.length===1?heritageMagic.traditions[0]:draft.heritageMagic?.tradition;
@@ -144,6 +149,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const generalTrainingActive=hasNativeAncestryFeat(livePreview.feats,'General Training');
   const obsessionActive=hasNativeAncestryFeat(livePreview.feats,'Gnome Obsession');
   const trainingOptions=generalTrainingActive?generalTrainingOptions(livePreview.feats.filter(f=>f.slot!=='General Training grant').map(f=>f.name)):[];
+
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const training=useMemo(()=>ancestryTrainingPlan([...selectedClass.autoSkills,selectedBackground.trainedSkill],fixedHeritageSkills(draft.ancestryName,draft.heritageName),livePreview.feats),[selectedClass,selectedBackground,draft.ancestryName,draft.heritageName,livePreview.feats]);
   const ancestrySkills=resolveAncestrySkillChoices(draft.ancestryName,draft.heritageName,training.locked,livePreview.feats,draft);
@@ -1031,6 +1037,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     </>
                   )}
                 </div>
+              )}
+
+              {dedicationPreview && dedicationPreview.applied.length > 0 && (
+                <DedicationChoicesPanel
+                  result={dedicationPreview}
+                  choices={draft.dedicationChoices ?? {}}
+                  onChange={(dedicationChoices) => setDraft((prev) => ({ ...prev, dedicationChoices }))}
+                />
               )}
             </div>
           )}

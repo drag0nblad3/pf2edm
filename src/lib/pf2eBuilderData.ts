@@ -27,11 +27,13 @@ import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLan
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
-
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
+import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
+import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
+
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
@@ -80,6 +82,8 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
+  /** Choices made for archetype dedications (option, skills, cantrips), keyed by dedication name. */
+  dedicationChoices?: DedicationChoices;
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
@@ -230,7 +234,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
 }
 
 export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
-  onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void): CharacterSheet {
+  onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void,
+  onDedications?: (result: DedicationResult)=>void): CharacterSheet {
   const lvl = Math.max(1, Math.min(20, draft.level));
   const prog = getClassProgressionProfile(draft.className);
   // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
@@ -314,6 +319,52 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       feat.isFreeArchetype = true;
       feats.push(feat);
     });
+  // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
+  const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
+  // Skills: fixed ancestry training precedes free choices; duplicate Lore
+  // training contributes an extra free choice in the same native budget.
+  const training=ancestryTrainingPlan([...cls.autoSkills,bg.trainedSkill],fixedHeritageSkills(anc.name,heritage.name),feats);
+  const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
+  const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
+  // Keep the exact chosen skill for later Skilled Human progression.
+  const naturalSkillFeat=feats.find(f=>f.category==='Ancestry'&&canonicalFeatName(f.name)==='natural skill');
+  if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
+  const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
+  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = baseTrained.has(sk.key) ? (lvl >= 5&&ancestrySkills.heritageChoice===sk.key||lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+  const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
+  const dedications = resolveDedications({
+    className: cls.name,
+    level: lvl,
+    feats: feats.filter((f) => f.category === 'Archetype' && findDedication(f.name)).map((f) => ({ name: f.name, level: f.level })),
+    baseSkillRanks,
+    attributes: mods,
+    classArmorRank: prog0Rank(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels),
+    owned: ownedBeforeDedications,
+    hasFamiliar: draft.attachCompanion && draft.companionKind === 'familiar',
+    hasSlotSpellcasting: Boolean(cls.castingType),
+    choices: draft.dedicationChoices,
+    cantripPool: (t) => SPELL_POOL_BY_TRADITION[t]?.cantrips ?? [],
+  });
+  onDedications?.(dedications);
+  for (const applied of dedications.applied) {
+    const feat = feats.find((f) => f.category === 'Archetype' && canonicalFeatName(f.name) === canonicalFeatName(applied.def.name));
+    if (!feat) continue;
+    const reminders = applied.blocked ? [] : applied.def.manual ?? [];
+    feat.summary = [applied.def.summary, ...reminders].join(' ');
+    feat.extra = dedicationExtra(applied);
+  }
+  for (const grant of dedications.grants) {
+    const key = canonicalFeatName(grant.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const granted = classifyImportedFeat(grant.name, 'Feature', grant.level);
+    const note = GRANTED_ABILITY_NOTES[grant.name];
+    feats.push({
+      ...granted,
+      ...(granted.ruleStatus === 'custom' && note ? { actions: note.actions, summary: note.summary, ruleStatus: 'resolved' as const } : {}),
+      slot: `Granted by ${grant.dedication}`,
+    });
+  }
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
 
   // HP
@@ -336,7 +387,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
-  const armorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  const classArmorCats = classArmorCategories(cls.name);
+  const classArmorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
+  const classTrainsArmor = armor.category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
+    || !classArmorCats || classArmorCats.includes(armor.category);
+  const armorProf = classTrainsArmor ? classArmorProf : (dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0);
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
@@ -361,7 +417,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
-    const weaponProf = nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName);
+    const profCategory = familiarCategory(dedications, item);
+    const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
+    const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
     const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
@@ -391,7 +449,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
       attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
       damageDice: wpnDice,
-      damageDie: item.id==='fist'?getClassFistDie(cls.name):item.die,
+      damageDie: item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):item.die,
       damageBonus: dmgAttr + weaponSpecBonus,
       damageType: item.damageType,
       propertyRunes: [],
@@ -403,7 +461,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       // A baseline non-Monk fist is nonlethal. The existing Monk attack
       // represents a lethal Powerful Fist strike without a penalty; the
       // explicit attack-mode selector is a separate implementation.
-      traits: item.id==='fist'&&cls.name!=='Monk'?[...item.traits,'Nonlethal']:item.traits,
+      traits: item.id==='fist'&&cls.name!=='Monk'&&!dedications.lethalUnarmed?[...item.traits,'Nonlethal']:item.traits,
     };
   };
 
@@ -417,24 +475,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (weapons.length === 0) {
     weapons.push(makeWeapon('dagger')!);
   }
-
   const naturalRank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',fighterWeaponGroup,draft.subclassName);
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
   weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
-  // Skills: fixed ancestry training precedes free choices; duplicate Lore
-  // training contributes an extra free choice in the same native budget.
-  const training=ancestryTrainingPlan([...cls.autoSkills,bg.trainedSkill],fixedHeritageSkills(anc.name,heritage.name),feats);
-  const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
-  const trainedSet = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
-  // Keep the exact chosen skill for later Skilled Human progression.
-  const naturalSkillFeat=feats.find(f=>f.category==='Ancestry'&&canonicalFeatName(f.name)==='natural skill');
-  if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
+  // Skills
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
-    const isTrained = trainedSet.has(sk.key);
-    const prof: ProficiencyRank = isTrained ? (lvl >= 5&&ancestrySkills.heritageChoice===sk.key||lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+    const prof: ProficiencyRank = dedications.skillRanks[sk.key] ?? 0;
     skills[sk.key] = {
       profRank: prof,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
@@ -509,6 +558,28 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
 
+  // Dedication spellcasting: cantrips only (Basic Spellcasting feats add slots later). Trained in spell attacks and DCs.
+  for (const sc of dedications.spellcasting) {
+    const mod = mods[sc.ability];
+    const prepared = sc.castingType === 'prepared' ? sc.cantrips.slice(0, sc.cantripsPrepared ?? sc.cantrips.length) : undefined;
+    spellcasters.push({
+      name: `${sc.className} Dedication (${sc.tradition[0].toUpperCase()}${sc.tradition.slice(1)})`,
+      tradition: sc.tradition,
+      castingType: sc.castingType,
+      ability: sc.ability,
+      attackBonus: mod + lvl + 2,
+      spellDC: 10 + mod + lvl + 2,
+      slotsMax: {},
+      slotsUsed: {},
+      spells: sc.cantrips.map((n) => resolveSpellEntry(n, 0, sc.tradition, lvl)),
+      ...(prepared ? { preparedCantrips: prepared } : {}),
+    });
+  }
+  for (const fs of dedications.focusSpells) {
+    if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
+    focusSpells.push(resolveSpellEntry(fs.name, Math.ceil(lvl / 2), fs.tradition, lvl, true));
+  }
+
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
   if (draft.attachCompanion) {
@@ -526,6 +597,18 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
           isMount: draft.companionMount,
         })
       );
+    }
+  }
+  for (const c of dedications.companions) {
+    if (c.kind === 'familiar') {
+      if (!companions.some((x) => x.kind === 'familiar')) companions.push(createFamiliar(lvl, ac, draft.companionKind === 'familiar' && draft.companionName ? draft.companionName : 'Pip'));
+    } else if (!companions.some((x) => x.kind === 'animal_companion')) {
+      // Dedication companions start young; Mature Animal Companion is a follow-up feat.
+      companions.push(createAnimalCompanion(draft.companionKind === 'animal_companion' ? draft.companionSubtype : 'Wolf', lvl, {
+        name: draft.companionKind === 'animal_companion' && draft.companionName ? draft.companionName : undefined,
+        isMature: false,
+        isMount: c.kind === 'mount',
+      }));
     }
   }
 
@@ -606,7 +689,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     classDC,
     saves,
     skills,
-    lores: mergeAncestryLores([{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 }],feats,lvl,mods.int),
+    lores: mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase())]
+      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int),
     weapons,
     shield,
     spellcasters,
@@ -616,7 +700,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,
+    languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...dedications.languages])],
     equipment,
     consumables,
     companions,

@@ -1310,7 +1310,6 @@ assert.deepEqual(resumeCombatAction(orcResolved.snapshot,orcDecision,orcPending.
 const orcDeclined=resumeCombatAction(orcPending.snapshot,{...orcDecision,id:'orc-decline',choiceId:null},orcPending.snapshot.revision,defensiveGeometry,new SeededRandom(999));
 assert.equal(orcDeclined.snapshot.state.find(c=>c.id===orcDefender.id)?.currentHp,0);
 console.log('Orc Ferocity transaction accept, decline, restore and idempotency passed.');
-
 // Exacting Strike: real Press transaction, final degree controls MAP. A
 // prior attack is required and Haste's extra basic Strike cannot pay the cost.
 import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
