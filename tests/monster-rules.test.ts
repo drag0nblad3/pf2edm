@@ -1099,6 +1099,16 @@ const mistActor={...initializeCombatants([],mistFight,[]).find(c=>c.side==='enem
 const mistPrey:Combatant={...guardTarget,id:'mist-victim',x:3,y:1,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false,conditions:[{name:'Grabbed',sourceId:mistActor.id,durationRounds:2,expiresOnId:mistActor.id,expiresAt:'end'}]};
 const mistG={encounter:mistFight,tileMap:packTiles,strike:{...direG.strike,encounter:mistFight,tileMap:packTiles,turnOwnerId:mistActor.id}};
 assert.equal(chooseMistConstrict(mistActor,[mistActor,mistPrey],mistG.strike),mistPrey.id);
+// Existing holds need no new Grapple attack. A restrained holder may use the
+// non-attack Constrict, but cannot perform the attack-trait Worry.
+const restrainedMist:Combatant={...mistActor,conditions:[{name:'Restrained',sourceId:'other-holder'}]};
+assert.equal(chooseMistConstrict(restrainedMist,[restrainedMist,mistPrey],mistG.strike),mistPrey.id);
+const restrainedConstrict=dispatchCombatAction(initialCombatantSnapshot([restrainedMist,mistPrey]),mistConstrictRequest('restrained-constrict',mistActor.id,mistPrey.id),0,mistG,{next:()=>0});
+assert.ok(restrainedConstrict.route.route==='resolver'&&restrainedConstrict.route.result.status==='completed',JSON.stringify(restrainedConstrict.route));
+const renewalWhileRestrained=dispatchCombatAction(initialCombatantSnapshot([restrainedMist,mistPrey]),monsterGrabRequest('restrained-renew',mistActor.id,mistPrey.id),0,mistG,{next:()=>{throw Error('Renewal must not roll');}});
+assert.ok(renewalWhileRestrained.route.route==='resolver'&&renewalWhileRestrained.route.result.status==='completed',JSON.stringify(renewalWhileRestrained.route));
+const freshMist:Combatant={...restrainedMist,lastStrikeHit:{targetId:mistPrey.id,weaponId:'XUM2GwLpvy7pxzQZ'}};
+assert.ok(monsterGrabIssue([freshMist,{...mistPrey,conditions:[]}],freshMist.id,mistPrey.id,mistG.strike));
 assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,conditions:[]}],mistG.strike),undefined);
 assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,x:5}],mistG.strike),undefined);
 assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,conditions:[{...mistPrey.conditions[0],sourceId:'other'}]}],mistG.strike),undefined);
@@ -1166,6 +1176,9 @@ assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.actionsRemainin
 assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.attacksThisTurn,3);
 assert.equal(worryResult.snapshot.state.find(c=>c.id===worryPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
 assert.deepEqual(dispatchCombatAction(worryResult.snapshot,worryReq,0,direG,{next:()=>0.99}).snapshot,worryResult.snapshot);
+const restrainedWolf:Combatant={...worryWolf,conditions:[{name:'Restrained',sourceId:'other-holder'}]};
+assert.equal(chooseWolfWorry(restrainedWolf,[restrainedWolf,worryPrey],direG.strike),undefined);
+assert.equal(chooseWolfWorry({...worryWolf,finisherUsed:true},[{...worryWolf,finisherUsed:true},worryPrey],direG.strike),undefined);
 const lockedWorry=initialCombatantSnapshot([{...worryWolf,finisherUsed:true},worryPrey]);
 const lockedWorryResult=dispatchCombatAction(lockedWorry,worryReq,0,direG,{next:()=>{throw Error('Rejected Worry must not roll');}});
 assert.ok(lockedWorryResult.route.route==='resolver'&&lockedWorryResult.route.result.status==='rejected');
