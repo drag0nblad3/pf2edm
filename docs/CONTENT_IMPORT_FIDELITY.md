@@ -47,3 +47,5 @@ The earlier compact spell generator used raw damage component IDs in heightening
 ## Packaging
 
 The native mechanical supplements have dedicated Vite chunk groups, separate from the main app and from the compact display data. This avoids exceeding the existing 6 MiB Workbox per-file offline precache limit. Do not raise the cap to hide a monolithic bundle regression.
+
+The regular maintainer refresh regenerates spell, feat and equipment supplements and exact source links as appropriate. Full raw creature systems are opt-in candidate data, not duplicated into the compact creature snapshot during ordinary refresh. The fidelity report now evaluates actual supplemented spell/feat/equipment records and source links instead of only their old display projections.

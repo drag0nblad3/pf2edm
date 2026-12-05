@@ -25,7 +25,7 @@ export function creatureMechanicalFacts(d){
     sourceDefenses:{weaknesses:structuredClone(list(a.weaknesses)),resistances:structuredClone(list(a.resistances)),immunities:structuredClone(list(a.immunities))}
   };
 }
-export function convert(d,pack){
+export function convert(d,pack,{includeRawRules=false}={}){
   const s=d.system??{},a=s.attributes??{},p=s.details?.publication??{};
   if(d.type!=='npc'||p.license!=='ORC'||!d._id||!d.name)return null;
   const level=s.details?.level?.value,hp=a.hp?.max??a.hp?.value,ac=a.ac?.value,speed=a.speed?.value,perception=s.perception?.mod??a.perception?.value;
@@ -64,7 +64,7 @@ export function convert(d,pack){
     else if(item.type==='spellcastingEntry')notes.push('Manual spellcasting: '+item.name+' (DC '+(x.spelldc?.dc??'?')+', attack '+(x.spelldc?.value??'?')+').');
   }
   if(abilities.some(x=>!['reactive-strike','attack-of-opportunity'].includes(x.slug)))notes.push('Special abilities are reference-only; manual adjudication required.');
-  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,intelligenceMod:finite(s.abilities?.int?.mod)?s.abilities.int.mod:undefined,hp,ac,speed,perception,saves,skills,senses,...creatureMechanicalFacts(d),rawRules:creatureRawRules(d),weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
+  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,intelligenceMod:finite(s.abilities?.int?.mod)?s.abilities.int.mod:undefined,hp,ac,speed,perception,saves,skills,senses,...creatureMechanicalFacts(d),...(includeRawRules?{rawRules:creatureRawRules(d)}:{}),weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?walk(p):e.name.endsWith('.json')&&!e.name.startsWith('_')?[p]:[];});}
 export function build(dir){
