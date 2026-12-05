@@ -1,10 +1,14 @@
+import { arcaneBondAvailable } from './wizardArcaneBond';
+import {witchHex} from '../integration/witchPatrons';
+import { ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
-import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
+import { projectPolymathSpell } from './bardPolymath';
+import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot, ImportedFeat } from '../../../types/pf2e';
 import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import { resolveElementalToss } from './sorcererAcquisition';
-import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell } from './preparation';
+import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell, signatureMinimumRank } from './preparation';
 
 // ---------------------------------------------------------------------------
 // What can be cast right now
@@ -34,7 +38,10 @@ export interface CastOption {
   prepared?: number;
   /** The exact prepared resource pool. Undefined is the ordinary legacy pool. */
   preparedPool?: 'ordinary' | 'divine-font' | 'curriculum';
+  /** Drain Bonded Item and cast the previously expended preparation together. */
+  bondedRecall?: true;
   isSignature?: boolean;
+  psiAmp?: boolean;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
   usable: boolean;
@@ -43,13 +50,17 @@ export interface CastOption {
 export interface CasterLike {
   id?: string;
   sourceCharacterId?: string;
-  level: number;
   className?: string;
   subclass?: string;
   playerSubclass?: string;
+  playerSpecials?: string[];
+  wizardThesis?: CharacterSheet['wizardThesis'];
+  feats?:ImportedFeat[];
+  level: number;
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
   focusPointsCurrent?: number;
+  hexCastThisTurn?: boolean;
   daily?: DailyResources;
 }
 
@@ -61,7 +72,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
     const seenCantrips = new Set<string>();
-    const sc = ensurePreparedSlots(rawSc);
+    const sc = projectPolymathSpell(pc,ensurePreparedSlots(rawSc));
     const castableCantrips =
       isPreparedCaster(sc) && sc.preparedCantrips
         ? [...sc.preparedCantrips, ...(sc.curriculum?.cantripName && isCurriculumChoice(sc,0,sc.curriculum.cantripName) ? [sc.curriculum.cantripName] : [])].map((n) => findOrResolveSpell(sc, n, pc.level))
@@ -70,16 +81,22 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       const k = normalizeRulesName(sp.name);
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);
+      const psi=ownsPsiCantrip(pc,sc,sp);
+      const refreshed=refreshCantrip(sp,pc.level);
       out.push({
         key: `c${ci}-${sp.id}`,
         kind: 'cantrip',
         casterIndex: ci,
-        spell: refreshCantrip(sp, pc.level),
+        spell: psi?psiBaseSpell(refreshed,pc.level):refreshed,
         ranks: [],
         defaultRank: null,
         remaining: Infinity,
         usable: true,
       });
+      if(psi){
+        const fp=pc.focusPointsCurrent??0;
+        out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
+      }
     }
 
     if (sc.castingType === 'innate') {
@@ -121,6 +138,21 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
           preparedPool: g.pool,
           usable: g.free > 0,
         });
+        // Only actual saved preparations establish prior use; legacy aggregate
+        // counts reconstructed by ensurePreparedSlots cannot mint a recall.
+        const spent = rawSc.preparedSlots?.[g.rank]?.some(slot => slot.expended === true &&
+          !slot.font && Boolean(slot.curriculum)===(g.pool==='curriculum') &&
+          slot.spellName && normalizeRulesName(slot.spellName)===normalizeRulesName(g.name));
+        const known = sc.spells.some(sp=>normalizeRulesName(sp.name)===normalizeRulesName(g.name)&&
+          sp.rank>0&&sp.rank<=g.rank&&!sp.isFocus&&!sp.isInnate&&!sp.isCantrip&&sp.tradition==='arcane');
+        if (spent && known && g.pool!=='divine-font' && arcaneBondAvailable(pc,rawSc,g.rank)) {
+          out.push({
+            key: `bond-${ci}-${normalizeRulesName(g.name)}-${g.rank}-${g.pool}`,
+            kind: 'prepared', casterIndex:ci, spell:heightenSpell(base,g.rank),
+            ranks:[{rank:g.rank,free:1}],defaultRank:g.rank,remaining:1,
+            prepared:1,preparedPool:g.pool,bondedRecall:true,usable:true,
+          });
+        }
       }
       return;
     }
@@ -128,10 +160,14 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     // Spontaneous
     const signatures = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
     const allRanks = slotRanks(sc);
+    const seenSignatures=new Set<string>();
     for (const sp of rankedSpells(sc)) {
-      const isSig = signatures.has(normalizeRulesName(sp.name));
+      const name=normalizeRulesName(sp.name),isSig=signatures.has(name);
+      if(isSig&&seenSignatures.has(name))continue;
+      if(isSig)seenSignatures.add(name);
+      const minimum=isSig?signatureMinimumRank(sp):sp.rank;
       const ranks = allRanks
-        .filter((r) => (isSig ? r >= sp.rank : r === sp.rank))
+        .filter((r) => (isSig ? r >= minimum : r === sp.rank))
         .map((r) => ({ rank: r, free: freeSlots(sc, r) }));
       const firstFree = ranks.find((r) => r.free > 0);
       const defaultRank = firstFree?.rank ?? ranks[0]?.rank ?? sp.rank;
@@ -195,7 +231,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       ranks: [],
       defaultRank: null,
       remaining: isFocusCantrip ? Infinity : fp,
-      usable: isFocusCantrip || fp > 0,
+      usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
   return out;
@@ -203,7 +239,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
-  if (option.kind !== 'prepared' && option.kind !== 'spontaneous') return spellcasters;
+  if (option.bondedRecall || (option.kind !== 'prepared' && option.kind !== 'spontaneous')) return spellcasters;
   return spellcasters.map((raw, i) => {
     if (i !== option.casterIndex || !curriculumShapeValid(raw) || !fontChoiceShapeValid(raw)) return raw;
     const sc = ensurePreparedSlots(raw);

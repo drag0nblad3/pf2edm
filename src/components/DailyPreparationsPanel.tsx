@@ -1,3 +1,5 @@
+import { selectArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
+import {witchPatron} from '../lib/rules/integration/witchPatrons';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Moon, RotateCcw, Search, Sparkles, Star, Wand2, X } from 'lucide-react';
 import type { CharacterSheet, CompanionProfile, DailyResources, ImportedFeat, SpellcasterProfile } from '../types/pf2e';
@@ -9,6 +11,7 @@ import {
   rankedSpells,
   slotRanks,
 } from '../lib/spellcasting';
+import { hasEsotericPolymath, polymathChoices, recordPolymathLearned, preparePolymathSpell } from '../lib/rules/spellcasting/bardPolymath';
 import { editLegacyFontChoice } from '../lib/rules/integration/fontChoice';
 import {clericDeitySpells,approvedClericPreparation} from '../lib/rules/integration/clericDomains';
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
@@ -82,6 +85,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   );
   const [editingSlot, setEditingSlot] = useState<SlotRef | null>(null);
   const [choosingFeat, setChoosingFeat] = useState<string | null>(null);
+  const [polymathBrowser,setPolymathBrowser]=useState<{pcId:string;casterIndex:number}|null>(null);
   const [bookSearch, setBookSearch] = useState('');
   const [cantripBrowser, setCantripBrowser] = useState<number | null>(null);
   const [famSearch, setFamSearch] = useState('');
@@ -246,6 +250,20 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         <p className="text-xs text-[#9CA3AF]">{pc.name} has no prepared spells or daily choices to change.</p>
       )}
 
+      {pc.className==='Wizard'&&pc.subclass&&draft.spellcasters.some(sc=>sc.name==='Wizard (Arcane)')&&(
+        <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
+          {pc.wizardThesis==='Improved Familiar Attunement'?<p className="text-xs text-[#E5B85C]">Drain Familiar · {daily.arcaneBond?.itemName??'Familiar unavailable'}</p>:<label className="block text-xs font-semibold text-[#E5B85C]">Arcane Bond
+            <select value={daily.arcaneBond?.itemName??''}
+              disabled={Boolean(daily.arcaneBond?.usedRanks.length)}
+              onChange={e=>updateDaily(d=>selectArcaneBond(pc,d,e.target.value))}
+              className="block w-full mt-1 rounded bg-[#1A1F2B] border border-white/15 p-2 text-xs text-[#F3F4F6]">
+              <option value="">Select a bonded item you possess</option>
+              {[...new Set(pc.equipment)].filter(n=>n.trim()).map(n=><option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>}
+          <p className="text-[11px] text-[#9CA3AF]">{pc.wizardThesis==='Improved Familiar Attunement'?'Drain Familiar':'Drain Bonded Item'} recasts a spell already cast today. Confirm your bonded item or familiar is available before use. {pc.subclass==='School of Unified Magical Theory'?'One use per spell rank each day.':'One use each day.'} Used ranks: {daily.arcaneBond?.usedRanks.join(', ')||'none'}.</p>
+        </div>
+      )}
       {/* Prepared casters */}
       {opts.preparedCasters.map((ci) => {
         const sc = draft.spellcasters[ci];
@@ -517,6 +535,11 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         const sc = draft.spellcasters[ci];
         const sigs = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
         const repertoire = rankedSpells(sc).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+        const bard=pc.className.toLowerCase()==='bard';
+        const owner={...pc,feats:draft.feats,spellcasters:draft.spellcasters};
+        const poly=hasEsotericPolymath(owner,sc);
+        const polyChoices=poly?polymathChoices(owner,sc):[];
+        const canPrepare=mode==='daily'||!Object.values(sc.slotsUsed??{}).some(n=>n>0);
         return (
           <div key={ci} className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
             <span className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
@@ -534,8 +557,9 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                   <button
                     key={s.id}
                     type="button"
+                    disabled={bard}
                     onClick={() => toggleSignature(ci, s.name)}
-                    title={on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
+                    title={bard?'Permanent signature choice; set during creation or advancement.':on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
                     className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
                       on ? 'border-[#E5B85C] text-[#F3F4F6] bg-[#D4A24C]/15' : 'border-white/15 text-[#B4BAC6]'
                     }`}
@@ -546,6 +570,16 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 );
               })}
             </div>
+            {poly&&<div className="rounded border border-[#D4A24C]/30 p-2 space-y-2 text-xs">
+              <div className="font-semibold text-[#E5B85C]">Esoteric Polymath · daily spellbook choice</div>
+              <p className="text-[#9CA3AF]">Repertoire spells are in your book automatically. Choose one additional signature spell or a learned spell for today; no extra slots.</p>
+              <select className="block w-full bg-[#11141B] border border-white/15 text-[#F3F4F6] rounded p-2" disabled={!canPrepare} value={sc.polymathPrepared?JSON.stringify([sc.polymathPrepared.name,sc.polymathPrepared.rank]):''} onChange={e=>{const choice=polyChoices.find(c=>JSON.stringify([c.name,c.rank])===e.target.value);updateCaster(ci,c=>preparePolymathSpell(owner,c,choice?.name??'',choice?.rank??0));}}>
+                <option value="">No daily choice</option>{polyChoices.map(c=><option key={c.name+':'+c.rank} value={JSON.stringify([c.name,c.rank])}>{c.name} (R{c.rank}, {c.signature?'extra signature':'temporary repertoire'})</option>)}
+              </select>
+              <p className="text-[#9CA3AF]">Learned book spells: {(sc.polymathBook??[]).join(', ')||'None yet'}. Record only spells already learned and paid for using the Learn a Spell rules.</p>
+              <button type="button" className="rounded border border-white/15 p-2" onClick={()=>setPolymathBrowser({pcId:pc.id,casterIndex:ci})}>Record a learned spell</button>
+              {polymathBrowser?.pcId===pc.id&&polymathBrowser.casterIndex===ci&&<SpellBrowser title="Record spell already learned" preset={{traditions:['occult'],kinds:['spell','cantrip'],rarities:['common'],hideOwned:true}} lockTraditions maxRank={Math.max(0,...slotRanks(sc))} ownedNames={[...sc.spells.map(s=>s.name),...(sc.polymathBook??[])]} pickLabel="Confirm learned" onPick={s=>{updateCaster(ci,c=>recordPolymathLearned(owner,c,s.n));setPolymathBrowser(null);}} onClose={()=>setPolymathBrowser(null)}/>}
+            </div>}
           </div>
         );
       })}
@@ -554,6 +588,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];
         const chosen = fam.dailyAbilities ?? [];
+        const fixedPatron=pc.className.toLowerCase()==='witch'?witchPatron(pc.subclass):undefined;
         const q = famSearch.toLowerCase();
         return (
           <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
@@ -570,6 +605,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
               />
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
+              {fixedPatron&&<span className="block mb-1">Always granted: {fixedPatron.familiarAbility} (not a daily pick).</span>}
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
               witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
               once-a-day Focus Point on the rest panel, and Tough, Fast Movement and Darkvision change the familiar’s stats.

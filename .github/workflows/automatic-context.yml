@@ -7,6 +7,20 @@ on:
       - 'src/lib/rules/core/runtimeOwnership.ts'
       - 'src/lib/rules/core/reviewedRollProjection.ts'
       - 'src/lib/rules/core/reviewedGrantInventory.ts'
+      - 'src/lib/rules/integration/reviewedLiveEffectApplications.ts'
+      - 'src/lib/rules/integration/reviewedAuraMembership.ts'
+      - 'tests/rules-reviewed-effect-aura.test.ts'
+      - 'src/lib/rules/core/ownedDerivedAlterations.ts'
+      - 'src/lib/rules/core/numericAlterations.ts'
+      - 'src/lib/rules/core/ownedItemAlterations.ts'
+      - 'src/lib/rules/core/reviewedSuppression.ts'
+      - 'src/lib/rules/integration/reviewedFeatSuppression.ts'
+      - 'src/lib/rules/integration/shadowReviewedRunicWeapons.ts'
+      - 'tests/rules-reviewed-items-suppression.test.ts'
+      - 'src/lib/rules/core/reviewedDerivedRoots.ts'
+      - 'src/lib/rules/integration/shadowReviewedDerived.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'tests/rules-reviewed-derived.test.ts'
       - 'src/lib/rules/integration/reviewedChoiceSelections.ts'
       - 'src/lib/rules/integration/reviewedFeatGrants.ts'
       - 'tests/rules-reviewed-grants.test.ts'
@@ -44,6 +58,9 @@ jobs:
       - run: bun tests/rules-contextual-source-binding.test.ts
       - run: bun tests/rules-core.test.ts
       - run: bun tests/rules-reviewed-grants.test.ts
+      - run: bun tests/rules-reviewed-effect-aura.test.ts
+      - run: bun tests/rules-worn-save-ownership.test.ts
+      - run: bun tests/bestiary-runtime.test.ts
       - run: node --test tests/foundry-content-automation.test.mjs
       - uses: actions/checkout@v4
         with:
@@ -57,3 +74,19 @@ jobs:
       - run: bun tests/rules-reviewed-roll-projection.test.ts
         env:
           PF2EDM_COMPILER_HANDOFF: ${{ github.workspace }}/compiler-handoff-reference/scripts/foundry-native-handoff.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 4638fd888103b87e7998e1417fc98e23d967e429
+          path: derived-reference
+          sparse-checkout: |
+            src/data/compendium/runtime-equipment-pilot-rules.json
+            src/data/compendium/runtime-builder-derived-rules.json
+            src/data/compendium/runtime-dying-derived-rules.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: bun tests/rules-reviewed-derived.test.ts
+        env:
+          PF2EDM_DERIVED_REFERENCE: ${{ github.workspace }}/derived-reference/src/data/compendium
+      - run: bun tests/rules-reviewed-items-suppression.test.ts
+        env:
+          PF2EDM_DERIVED_REFERENCE: ${{ github.workspace }}/derived-reference/src/data/compendium

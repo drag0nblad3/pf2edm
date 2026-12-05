@@ -1,5 +1,6 @@
 import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {applyRageFatigue,rageFatigueSource} from '../../playerRules';
+import {settleMonsterHunterDaily} from './monsterHunter';
 import type { RestrictedSpellAuthority } from './restrictedSpellAuthority';
 import { mergeRestrictedSpellSettlement } from './restrictedSpellSession';
 
@@ -22,6 +23,8 @@ export interface CombatCompletionPayload {
   conditionsByPc?: Record<string, ConditionInstance[]>;
   /** For each PC, the PCs they are now immune to Battle Medicine from (until daily rest). */
   battleMedicineImmunity?: Record<string, string[]>;
+  /** Patient sheet id → medic sheet id → local encounter expiry round. */
+  battleMedicineTimedExpiryRounds?: Record<string, Record<string, number>>;
   /** Shield HP after the fight (damaged shields stay damaged until Repaired). */
   shieldHpByPc?: Record<string, number>;
   /** Session flags earned by completing secondary combat objectives. */
@@ -55,6 +58,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     const heroPointsByPc: Record<string, number> = {};
     const conditionsByPc: Record<string, ConditionInstance[]> = {};
     const battleMedicineImmunity: Record<string, string[]> = {};
+    const battleMedicineTimedExpiryRounds: Record<string, Record<string, number>> = {};
     const shieldHpByPc: Record<string, number> = {};
     const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued'];
     for (const c of combatants) {
@@ -66,18 +70,26 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
           spellcastersByPc[c.sourceCharacterId]=c.spellcasters.map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
         }
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
-        if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
+        const daily=settleMonsterHunterDaily(c,combatants);
+        if(daily)dailyByPc[c.sourceCharacterId]=daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
         conditionsByPc[c.sourceCharacterId] = (c.rageSecondWind&&c.conditions.some(k=>k.name==='Raging')?applyRageFatigue(c.conditions):c.conditions)
           .filter((cond) => LASTING_CONDITIONS.includes(cond.name))
           .map((cond) => ({ name: cond.name, value: cond.value,...(cond.name==='Fatigued'&&cond.sourceId===rageFatigueSource?{sourceId:rageFatigueSource}:{}) }));
         battleMedicineImmunity[c.sourceCharacterId] = [];
+        battleMedicineTimedExpiryRounds[c.sourceCharacterId] = {};
         if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
       }
     }
     // Battle Medicine immunity is tracked on the medic by combat id; map it back to sheet ids per patient.
     for (const medic of combatants) {
       if (medic.side !== 'pc' || !medic.sourceCharacterId) continue;
+      for (const [patientId,expiry] of Object.entries(medic.battleMedicineUntilRound??{})) {
+        const patient=combatants.find(c=>c.id===patientId&&!c.masterCombatantId);
+        if(patient?.sourceCharacterId&&battleMedicineTimedExpiryRounds[patient.sourceCharacterId]&&
+           Number.isSafeInteger(expiry)&&expiry>round&&!(medic.battleMedicineUsedOn??[]).includes(patientId))
+          battleMedicineTimedExpiryRounds[patient.sourceCharacterId][medic.sourceCharacterId]=expiry;
+      }
       for (const patientId of medic.battleMedicineUsedOn ?? []) {
         const patient = combatants.find((x) => x.id === patientId);
         if (!patient?.sourceCharacterId || !battleMedicineImmunity[patient.sourceCharacterId]) continue;
@@ -91,6 +103,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
       heroPointsByPc,
       conditionsByPc,
       battleMedicineImmunity,
+      battleMedicineTimedExpiryRounds,
       shieldHpByPc,
       spellcastersByPc,
       focusByPc,

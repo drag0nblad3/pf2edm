@@ -424,3 +424,28 @@ assert.equal(nestedPrepared.action?.context.instance?.rootId,parentInstance.id);
 assert.equal(nestedPrepared.action?.context.instance?.parentId,nestedParent.id);
 assert.deepEqual(activityFixture,{charges:1,parentPaid:true});
 console.log('Reviewed child binding: native activity identity, scoped cost waiver, child traits, authorization, stale continuations and nested root identity passed.');
+
+// Source: pinned Strong-Blooded Dwarf heritage UV2sABrTC5teOXTE.
+const strongDwarf={id:'strong',ancestry:'Dwarf',heritage:'Strong-Blooded Dwarf',level:3};
+const poisonStages=[1,2,3,4,5].map(()=>({intervalSeconds:6,effectIds:[]}));
+const strongReview:ReviewedAffliction={definition:{id:'strong-poison',kind:'poison',stages:poisonStages},effects:[]};
+const strongState={instanceId:'ongoing',definitionId:'strong-poison',stage:4,onsetPending:false,startedAt:0,nextSaveAt:6,consecutiveSuccesses:0};
+const strongBoundary:AfflictionBoundary={kind:'advance',nowSeconds:6,occurrence:{ownerId:'foe',recipientId:'comb-pc-strong',lifecycle:strongState}};
+const strongPlan=(degree:'success'|'criticalSuccess'|'failure'|'criticalFailure',virulent=false,party=[strongDwarf])=>planAfflictionBoundary({...strongReview,definition:{...strongReview.definition,virulent}},strongBoundary,[],degree,party);
+assert.equal(strongPlan('success').next?.lifecycle.stage,2);
+assert.equal(strongPlan('criticalSuccess').next?.lifecycle.stage,1);
+assert.equal(strongPlan('success',true).next?.lifecycle.stage,3);
+assert.equal(strongPlan('success',true).next?.lifecycle.consecutiveSuccesses,0);
+assert.equal(strongPlan('criticalSuccess',true).next?.lifecycle.stage,2);
+assert.equal(strongPlan('failure').next?.lifecycle.stage,5);
+assert.equal(strongPlan('criticalFailure').next?.lifecycle.stage,5);
+assert.equal(strongPlan('success',false,[]).next?.lifecycle.stage,3);
+assert.equal(strongPlan('success',true,[]).next?.lifecycle.stage,4);
+for(const party of [[{...strongDwarf,ancestry:'Human'}],[{...strongDwarf,heritage:'Rock Dwarf'}],[{...strongDwarf,id:'foe'}],[strongDwarf,strongDwarf]]){
+ assert.equal(strongPlan('success',false,party).next?.lifecycle.stage,3);
+}
+assert.equal(planAfflictionBoundary({...strongReview,definition:{...strongReview.definition,kind:'disease'}},strongBoundary,[],'success',[strongDwarf]).next?.lifecycle.stage,3);
+assert.equal(planAfflictionBoundary(strongReview,{kind:'expose',instanceId:'new',ownerId:'foe',recipientId:'comb-pc-strong',nowSeconds:0},[],'success',[strongDwarf]).reason,'resisted');
+assert.equal(planAfflictionBoundary(strongReview,{kind:'repeat-poison',nowSeconds:3,occurrence:strongBoundary.occurrence},[],'success',[strongDwarf]).next?.lifecycle.stage,4);
+assert.equal(planAfflictionBoundary(strongReview,{...strongBoundary,occurrence:{...strongBoundary.occurrence,lifecycle:{...strongState,stage:2}}},[],'success',[strongDwarf]).reason,'recovered');
+console.log('Strong-Blooded Dwarf poison recovery and recipient authority regressions passed.');

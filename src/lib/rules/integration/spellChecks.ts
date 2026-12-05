@@ -2,6 +2,7 @@ import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '..
 import {resolveRolledEffectSave} from '../../combatEngine';
 import {overextendingFeintPenalty} from './feintAttackEffects';
 import {guidanceBonus,barbarianEffectSaveBonus} from '../../playerRules';
+import {monsterHunterCandidates} from './monsterHunter';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import {combatConditionCandidates,combatStatusCandidates} from './combatConditionModifiers';
 import {applyDegreeAdjustments,evaluateCheckDegree,multipleAttackPenalty} from '../resolution/checks';
@@ -26,8 +27,8 @@ export function applySpellIncapacitation(spell:SpellRankSource,casterLevel:numbe
 /** Actual spell save: effect traits, typed candidates and inherited degree
  * effects first, then the existing explicit Incapacitation ordering policy.
  * Preserve the raw roll degree for hidden enemy statistic deduction. */
-export function resolveSpellSave(caster:Pick<Combatant,'level'>,target:Combatant,spell:SpellRankSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)}]);
+export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,target:Combatant,spell:SpellRankSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id)]);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted};
 }
@@ -64,7 +65,7 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
 }
 export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Combatant>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
  const penalty=target.id&&target.conditions&&target.feats?overextendingFeintPenalty(caster,target as Combatant):0;
- const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty}]});
+ const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id)]});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateCheckDegree(natural,rollTotal,ac);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'attack',rawDegree);

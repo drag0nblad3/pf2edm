@@ -92,7 +92,7 @@ export function computeSquareLightLevel(
     const dist = getPf2eDistanceFt(src.x, src.y, x, y);
     if (dist > src.dimRadiusFt) continue;
     const ray = checkLineAndCover(src.x, src.y, x, y, tileMap, true);
-    if (ray.blocked) continue;
+    if (ray.blocked && !(src.unoccludedBright && dist <= src.brightRadiusFt)) continue;
     if (dist <= src.brightRadiusFt) {
       level = 'bright';
     } else if (level === 'dark') {
@@ -148,7 +148,7 @@ export function getTargetVisibilityState(
       reason: `Target is in Darkness (${vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
-  if ((!revealed&&hasCondition(target, 'Concealed'))||rangedAttack&&elementalRageConceals(target)) {
+  if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||rangedAttack&&elementalRageConceals(target)) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   if (hasCondition(attacker, 'Dazzled')) {

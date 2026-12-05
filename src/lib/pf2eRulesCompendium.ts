@@ -321,19 +321,20 @@ function parseRangeFt(rng?: string): number {
 type ReviewedSpellSavePatch=Pick<SpellEntry,'damageComponents'|'damageFormula'|'damageType'|'saveOutcomes'>;
 type ReviewedSpellSaveRecord={
   id:string;name:string;publication:{title:string;remaster:boolean;license:string};baseRank:number;
-  saveType:SpellEntry['saveType'];rangeFt:number;area:{t:string;v:number}|null;focus:boolean;
+  saveType:SpellEntry['saveType'];rangeFt:number;area:{t:string;v:number}|null;focus:boolean;basic?:boolean;
   ranks:Record<string,ReviewedSpellSavePatch>;
 };
 const reviewedSpellSaveRecords=(reviewedSpellSaveData as unknown as {records:ReviewedSpellSaveRecord[]}).records;
 /** Exact reviewed published source and rank, never a fuzzy alias or arbitrary user spell.
  * Catalog stores explicit formulas and outcomes, not executable source expressions. */
-function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|'isFocus'>,rank:number):Partial<SpellEntry>{
+function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|'isFocus'|'isCantrip'>,rank:number):Partial<SpellEntry>{
   const record=reviewedSpellSaveRecords.find(r=>
     normalizeRulesName(r.name)===normalizeRulesName(hit.n)&&
     normalizeRulesName(base.name)===normalizeRulesName(hit.n)&&
     r.publication.title===hit.src&&Number(r.publication.remaster)===hit.rm&&
     ['ORC','OGL'].includes(r.publication.license)&&r.baseRank===hit.r&&
-    r.saveType===hit.sv&&hit.a==='2'&&!hit.atk&&!hit.b&&!hit.su&&
+    r.saveType===hit.sv&&hit.a==='2'&&!hit.atk&&Boolean(hit.b)===Boolean(r.basic)&&!hit.su&&
+    Boolean(base.isCantrip)===(r.baseRank===0)&&
     r.focus===Boolean(hit.fo)&&r.focus===Boolean(base.isFocus)&&
     (r.area===null?!hit.ar:r.area.t===hit.ar?.t&&r.area.v===hit.ar?.v));
   const patch=record?.ranks[String(rank)];

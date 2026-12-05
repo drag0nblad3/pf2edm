@@ -299,6 +299,9 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  /** A deliberately authored Animal Empathy opportunity. Requests must be
+   * very simple and the scene must establish that the animal will hear it. */
+  animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};
   /** One creature scouts through a tight passage; not automatic whole-party travel. */
   squeeze?:SqueezePassage;
   /** Mutually exclusive alternative approaches to one obstacle. */

@@ -1,3 +1,4 @@
+import { wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS } from './earlyClassFeatures';
@@ -23,7 +24,7 @@ export function druidOrder(className:string,subclassName:string):DruidOrder|unde
 }
 
 export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' | 'evolution' }
-export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[]; druidExploredOrder?: string }
+export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[]; druidExploredOrder?: string; wizardThesis?:string; wizardExperimentalFeat?:string }
 /** Level 2–3 native Order Explorer: an explicit other order and a real slot.
  * Never infer membership from a bare imported feat name or stale draft choice. */
 export function druidExploration(d:ClassFeatSelection,audit=auditClassFeatSlots(d)){
@@ -107,6 +108,8 @@ export function classFeatSlots(d: ClassFeatSelection): ClassFeatSlot[] {
  */
 export function auditClassFeatSlots(d: ClassFeatSelection) {
   const grants = new Set(subclassFeatGrants(d.className,d.subclassName).map(canonicalFeatName));
+  const thesisGrant=wizardThesisFeatGrant(d.className,d.wizardThesis,d.wizardExperimentalFeat);
+  if(thesisGrant)grants.add(canonicalFeatName(thesisGrant));
   const slots = classFeatSlots(d);
   const choices = d.selectedFeats.flatMap((name,index)=>{
     const f=lookupCompendiumFeat(name);

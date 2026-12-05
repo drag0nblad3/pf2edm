@@ -41,3 +41,33 @@ test('all reviewed runtime feat catalogs preserve exact archived rule occurrence
    }
  }
 });
+
+
+test('reviewed class progression grant edges preserve exact archived item references',()=>{
+ const pack=manifest.packs.find(p=>p.pack==='classes');
+ assert.ok(pack);
+ const index=new Map();
+ for(const entry of pack.source.files){
+   const bytes=readFileSync(new URL(entry.file,archive));
+   assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+   for(const record of bytes.toString('utf8').trim().split('\n').map(JSON.parse)) index.set(record.id,record);
+ }
+ const catalog=JSON.parse(readFileSync(new URL('runtime-class-grants.json',runtime),'utf8'));
+ assert.equal(catalog.revision,manifest.revision);
+ for(const node of catalog.nodes.filter(n=>n.kind==='class')){
+   const r=index.get(node.id);
+   assert.ok(r,node.id);
+   assert.equal(node.name,r.name);
+   assert.equal(node.source.origin,'foundryvtt/pf2e@'+manifest.revision+':'+r.file);
+   for(const edge of node.grants){
+     assert.ok(edge.id.startsWith(node.id+'/item:'));
+     const item=r.system.items[edge.id.slice((node.id+'/item:').length)];
+     assert.ok(item,edge.id);
+     assert.equal(edge.minLevel,item.level);
+     assert.equal(edge.reference,item.uuid);
+     const target=catalog.nodes.find(n=>n.id===edge.targetId);
+     assert.ok(target,edge.targetId);
+     assert.equal(target.name,item.name);
+   }
+ }
+});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {builderAncestryRouteObservations} from '../scripts/foundry-derived-acquisition-review.mjs';
-import {BUILDER_ANCESTRIES,createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {BUILDER_ANCESTRIES,createRecommendedDraft,buildCharacterSheetFromDraft,auditDraftArchetypes} from '../src/lib/pf2eBuilderData';
 import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
 import {auditClassFeatSlots} from '../src/lib/classFeatSlots';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -13,7 +13,7 @@ const {acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites,derive
 const observations=builderAncestryRouteObservations(ancestryAccess,BUILDER_ANCESTRIES);
 assert.equal(observations.summary.inputRoots,ancestryAccess.summary.inputRoots);
 const byId=new Map(acquisition.records.map(r=>[r.id,r]));
-let printingMatches=0,slotCases=0,materialized=0;
+let printingMatches=0,slotCases=0,materialized=0,prerequisiteBlocked=0;
 for(const r of [...observations.records,...archetypeRoutes.records]){
  const a=byId.get(r.id),f=lookupCompendiumFeat(r.name);
  assert.ok(f);assert.equal(digest(f),a.printing.compactFingerprint);printingMatches++;
@@ -26,12 +26,16 @@ for(const r of archetypeRoutes.records){
   else {assert.ok(slot);assert.ok(slot.level>=r.level&&slot.level<=level);}
   slotCases++;
   if(slot){
+   // A slot is not an acquisition: the shared archetype audit must also accept the pick
+   // (prerequisites, dedication lock). Blocked picks never materialize.
+   const accepted=auditDraftArchetypes(d).accepted.some(p=>p.route==='class'&&p.index===0);
    const sheet=buildCharacterSheetFromDraft(d),feat=sheet.feats.find(x=>x.name===r.name&&x.slot===slot.label);
-   assert.ok(feat);assert.equal(feat.category,'Archetype');materialized++;
+   if(accepted){assert.ok(feat);assert.equal(feat.category,'Archetype');materialized++;}
+   else {assert.equal(feat,undefined);prerequisiteBlocked++;}
   }
  }
 }
-console.log('Native derived acquisition route observations '+JSON.stringify({ancestry:observations.summary,observedAncestryRoots:observations.records.filter(r=>r.status==='builder-option-observed').map(r=>({id:r.id,name:r.name,direct:r.direct.map(x=>x.builderOption).filter(Boolean),heritage:r.heritage.flatMap(x=>x.builderOptions)})),archetype:archetypeRoutes.summary,printingMatches,slotCases,materialized,authority:'fixture-observation-only'}));
+console.log('Native derived acquisition route observations '+JSON.stringify({ancestry:observations.summary,observedAncestryRoots:observations.records.filter(r=>r.status==='builder-option-observed').map(r=>({id:r.id,name:r.name,direct:r.direct.map(x=>x.builderOption).filter(Boolean),heritage:r.heritage.flatMap(x=>x.builderOptions)})),archetype:archetypeRoutes.summary,printingMatches,slotCases,materialized,prerequisiteBlocked,authority:'fixture-observation-only'}));
 
 // The native eligibility filter is exercised against a pre-acquisition
 // fixture, never a sheet whose candidate feat has already modified ranks.

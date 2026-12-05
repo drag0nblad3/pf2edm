@@ -584,3 +584,68 @@ assert.ok(emanationTransaction.ok);
 if(emanationTransaction.ok)assert.deepEqual(emanationTransaction.plan.targets.map(t=>t.id),['a']);
 assert.equal(transactionTargets(areaMonsterEmanation,{kind:'area',aim:{x:3,y:2}},coneActors).ok,false);
 console.log('Atomic save target planning: exact choices, authoritative area recipients, caster/friendly fire, cover, empty area, malformed inputs passed.');
+
+
+ // Class feat rollout: only explicit effect traits activate the reviewed
+ // save clauses. Resistance, aura and Sacred Body are not claimed here.
+ for(const save of ['fortitude','reflex','will'] as const){
+  for(const [name,trait,value] of [['Poison Resistance','poison',1],['Fire Resistance','fire',1],['Divine Health','poison',2],['Divine Health','disease',2]] as const){
+   const actor=owner(name);
+   assert.equal(bonus(actor,save,[trait]),value,name);
+   assert.equal(bonus(actor,save,[]),0,name);
+   assert.equal(bonus(actor,save),0,name);
+   assert.equal(bonus(actor,save,['mental']),0,name);
+   assert.equal(inheritedEffectSaveModifiers(actor,save,[trait]).issues.length,0,name);
+   const defender={...pc,feats:actor.feats} as unknown as Combatant;
+   assert.equal(getEffectiveSave(defender,save),pc.saves[save]);
+   assert.equal(resolveEffectSave(defender,save,[trait]).total,pc.saves[save]+value);
+   assert.equal(resolveRolledEffectSave(defender,save,10,pc.saves[save]+10+value,[trait]).degree,name==='Divine Health'?'criticalSuccess':'success');
+  }
+ }
+ const divine=owner('Divine Health','Poison Resistance','Divine Health');
+ assert.equal(bonus(divine,'fortitude',['disease','poison']),2);
+ assert.equal(inheritedEffectSaveDegree(divine,'will','success',['disease','poison']).matchingSources.length,1);
+ assert.equal(inheritedEffectSaveDegree(divine,'will','criticalFailure',['disease']).degree,'criticalFailure');
+ const poisoned={...pc,feats:divine.feats} as unknown as Combatant;
+ assert.equal(resolveEffectSave(poisoned,'will',['poison'],[{source:'other-status',type:'status',value:3},{source:'other-circumstance',type:'circumstance',value:1}]).total,9);
+ const wrongDivine={...divine,feats:divine.feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+ assert.equal(bonus(wrongDivine,'will',['poison']),0);
+ assert.equal(inheritedEffectSaveDegree(wrongDivine,'will','success',['poison']).degree,'success');
+
+ // Wave 01: existing source-scoped check bindings, not full feat automation.
+for(const save of ['fortitude','reflex','will'] as const){
+ const cold=owner('Cold Minded');
+ assert.equal(bonus(cold,save,['emotion']),1);
+ assert.equal(bonus(cold,save,['fear']),0);
+ assert.equal(inheritedEffectSaveDegree(cold,save,'success',['emotion']).degree,'criticalSuccess');
+ assert.equal(inheritedEffectSaveDegree(cold,save,'failure',['emotion']).degree,'failure');
+ assert.equal(inheritedEffectSaveDegree(cold,save,'success').degree,'success');
+ const irrepressible=owner('Irrepressible (Nephilim)');
+ assert.equal(bonus(irrepressible,save,['emotion']),0);
+ assert.equal(inheritedEffectSaveDegree(irrepressible,save,'success',['emotion']).degree,'criticalSuccess');
+ assert.equal(inheritedEffectSaveDegree(irrepressible,save,'success',['fear']).degree,'success');
+ assert.equal(bonus(owner('Stone Face'),save,['fear']),1);
+ assert.equal(bonus(owner('Stone Face'),save,['emotion']),0);
+ assert.equal(bonus(owner('Plumekith'),save,['air']),2);
+ assert.equal(bonus(owner('Plumekith'),save,['electricity']),0);
+ assert.equal(inheritedEffectSaveDegree(owner('Grim Insight'),save,'success',['fear']).degree,'criticalSuccess');
+ assert.equal(inheritedEffectSaveDegree(owner('Grim Insight'),save,'failure',['fear']).degree,'failure');
+}
+for(const selector of ['athletics','acrobatics','attack'] as const){
+ const halfling=owner('Unfettered Halfling');
+ assert.equal(inheritedActionCheckDegree(halfling,'escape',selector,'success').degree,'criticalSuccess');
+ assert.equal(inheritedActionCheckDegree(halfling,'escape',selector,'failure').degree,'failure');
+ assert.equal(inheritedActionCheckDegree(halfling,'aid',selector,'success').degree,'success');
+ const mentor=owner('Proud Mentor');
+ assert.equal(inheritedActionCheckDegree(mentor,'aid',selector,'criticalFailure').degree,'failure');
+ assert.equal(inheritedActionCheckDegree(mentor,'escape',selector,'criticalFailure').degree,'criticalFailure');
+}
+const waveActor:Combatant={...pc,feats:[...(owner('Cold Minded','Stone Face','Plumekith','Grim Insight').feats??[])] as ImportedFeat[]};
+assert.equal(getEffectiveSave(waveActor,'will'),5);
+assert.equal(resolveEffectSave(waveActor,'will',['air','emotion']).total,7);
+assert.equal(resolveEffectSave(waveActor,'will',['air','emotion'],[{source:'cover',type:'circumstance',value:3}]).total,8);
+assert.equal(resolveEffectSave(waveActor,'will').total,5);
+assert.equal(applySaveFeatures(waveActor,'will','success',{traits:['emotion','fear']}),'criticalSuccess');
+const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+assert.equal(bonus(wrongCold,'will',['emotion']),0);
+assert.equal(inheritedEffectSaveDegree(wrongCold,'will','success',['emotion']).degree,'success');
