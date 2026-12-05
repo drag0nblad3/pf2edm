@@ -205,6 +205,7 @@ import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} fro
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
 import { loremasterEtudeOptions } from '../lib/rules/integration/bardReactions';
 import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
+import { beginHymn, hymnSustainTarget, sustainHymn } from '../lib/rules/integration/bardHymn';
 import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
@@ -1679,6 +1680,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     const composition=isBardComposition(spell);
+    const hymn=lowerSpellName==='hymn of healing';
+    if(hymn&&(!chosenTarget||chosenTarget.side==='enemy'||chosenTarget.defeated||chosenTarget.voidHealing||chosenTarget.traits?.includes('undead')))return;
     const overture=lowerSpellName==='uplifting overture';
     if(overture&&(!overtureSkill||!OVERTURE_COMBAT_SKILLS.includes(overtureSkill)||!chosenTarget||chosenTarget.id===activeCombatant.id||chosenTarget.side!=='pc'||chosenTarget.defeated))return;
     if(composition&&activeCombatant.compositionUsedThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one composition can be cast per turn.'});return;}
@@ -1861,6 +1864,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     if(composition)setCombatants(prev=>clearBardComposition(prev,activeCombatant.id));
+    if(hymn&&chosenTarget){
+      if(!spellEffectImmunity(chosenTarget,spell).length){
+        const rank=effectiveSpellRank(spell,activeCombatant.level);
+        setCombatants(prev=>beginHymn(prev,activeCombatant.id,chosenTarget.id,rank));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains fast healing '+2*rank+' and '+2*rank+' temporary HP; Sustain each turn, up to four rounds.'});
+      }else pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' is immune.'});
+      return;
+    }
     if(overture&&chosenTarget&&overtureSkill){
       if(!spellEffectImmunity(chosenTarget,spell).length){
         const effect:ConditionInstance={name:'Uplifting Overture',durationRounds:1,aidSkill:overtureSkill,affectedIds:[chosenTarget.id]};
@@ -5156,7 +5167,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     {vulnerabilityChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Exploit Vulnerability: {vulnerabilityChoice.choices.map(choice=><button key={choice.mode+choice.type} type="button" className="px-2 py-1 rounded border" onClick={()=>{setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,exploitedVulnerability:{targetId:vulnerabilityChoice.targetId,...choice}}:c));setVulnerabilityChoice(null);}}>{choice.mode==='personal'?'Personal Antithesis':'Mortal Weakness: '+choice.type} {choice.amount}</button>)}</div>}
                     {medicineChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 items-center text-xs text-[#86EFAC]">Battle Medicine: choose DC {medicineChoices(activeCombatant.skillRanks?.medicine??2).map(t=><button key={t.dc} type="button" className="px-2 py-1 border rounded border-[#62C38E]" onClick={()=>handleClassFeat(medicineChoice.feat,t.dc)}>DC {t.dc} (+{t.bonus} HP)</button>)}<button type="button" className="px-2 py-1 rounded bg-white/10" onClick={()=>setMedicineChoice(null)}>Cancel</button></div>}
                     {hasCondition(activeCombatant,'Guidance')&&<button type="button" className="px-2 py-1 rounded border border-[#62C38E]/60 text-xs text-[#86EFAC]" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:hasCondition(c,'Guidance Armed')?removeCondition(c.conditions,'Guidance Armed'):addOrUpdateCondition(c.conditions,{name:'Guidance Armed',durationRounds:1})}:c))}>{hasCondition(activeCombatant,'Guidance Armed')?'Guidance armed — tap to cancel':'Use Guidance on next attack / maneuver'}</button>}
-                    {(['Bless Aura','Bane Aura'] as const).map(name=>activeCombatant.conditions.some(c=>c.name===name)&&<button key={name} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||activeCombatant.conditions.some(c=>c.name===name&&c.sustainedRound===round)} onClick={()=>sustainAura(activeCombatant,name)}>Sustain {name.replace(' Aura','')} (+10 ft)</button>)}
+                    {hymnSustainTarget(combatants,activeCombatant.id)&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending} onClick={()=>{if(!canPay(activeCombatant,1)||!hymnSustainTarget(combatants,activeCombatant.id)||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging'))return;spendActions(activeCombatant.id,1);setCombatants(prev=>sustainHymn(prev,activeCombatant.id));pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain Hymn of Healing',detail:'Maintains fast healing and refreshes temporary HP.'});}}>Sustain Hymn of Healing (1◆)</button>}
+                     {(['Bless Aura','Bane Aura'] as const).map(name=>activeCombatant.conditions.some(c=>c.name===name)&&<button key={name} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||activeCombatant.conditions.some(c=>c.name===name&&c.sustainedRound===round)} onClick={()=>sustainAura(activeCombatant,name)}>Sustain {name.replace(' Aura','')} (+10 ft)</button>)}
                     {(activeSummary.persistentDamages.length > 0 || activeSummary.statBadges.length > 0) && (
                       <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                         {activeSummary.persistentDamages.map((pd) => (

@@ -218,6 +218,9 @@ export function resolveSpellEntry(
   if (norm === 'ki strike') {
     return { ...base, actions: 1, targetType: 'utility', rangeFt: 0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Make a Strike or Flurry of Blows as part of this focus spell; adjudicate its chosen damage type.' };
   }
+  if (norm === 'hymn of healing') {
+    return {...base,traits:['bard','composition','concentrate','focus','healing','vitality','auditory'],actions:2,targetType:'singleAlly',rangeFt:30,description:compendiumHit?.d??'Sustained healing composition; fast healing and temporary HP scale by rank.'};
+  }
   if (norm === 'uplifting overture') {
     return {...base,traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'],actions:1,targetType:'singleAlly',rangeFt:60,description:'Prepare Aid for one ally on one selected skill. The reaction may use Performance; failure becomes success.'};
   }
