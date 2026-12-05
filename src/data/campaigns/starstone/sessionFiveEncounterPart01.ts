@@ -14,6 +14,7 @@ import { instantiateCreature } from '../../../lib/bestiary';
 const diobelDocksMap = FUTURE_SESSION_BATTLEMAPS.diobelDocksMap;
 export const diobelCoveMap = FUTURE_SESSION_BATTLEMAPS.diobelCoveMap;
 export const salvageBrigDeckMap = FUTURE_SESSION_BATTLEMAPS.salvageBrigDeckMap;
+const customsLockupMap = FUTURE_SESSION_BATTLEMAPS.customsLockupMap;
 
 /**
  * 24x32 (3:4 portrait) Diobel Oyster-Wharf & Customs Slip Flip-Mat.
@@ -78,6 +79,101 @@ function buildDiobelDocksFlipMatTiles(): GridTile[] {
     [5, 11], [6, 12], [5, 22], [6, 23], [10, 14], [14, 19], [16, 17], [12, 7],
   ] as Array<[number, number]>) {
     add({ x: dx, y: dy, terrain: 'difficult', elevationFt: 0, label: 'Brine-Slick Planks & Oyster Shells' });
+  }
+
+  return tiles;
+}
+
+/**
+ * 24x32 (3:4 portrait) Diobel Flooded Bonded Customs Lockup & Timber Gantry Flip-Mat.
+ * Aligned to customs_lockup_battlemap artwork (24 columns x 32 rows).
+ */
+function buildCustomsLockupFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // Moored skiff inside the indoor boat slip (x=2..4, y=21..26)
+  for (let x = 2; x <= 4; x++) {
+    for (let y = 21; y <= 26; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 0, label: 'Moored Customs Skiff' });
+    }
+  }
+
+  // Indoor brackish boat-slip canal along the western bay (x=0..4, y=4..31)
+  for (let x = 0; x <= 4; x++) {
+    for (let y = 4; y <= 31; y++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Flooded Customs Boat Slip' });
+    }
+  }
+
+  // Vaulted stone warehouse perimeter walls (north door open x=10..12, south entrance open x=11..15)
+  for (let x = 0; x <= 23; x++) {
+    for (let y = 0; y <= 3; y++) {
+      if (x >= 10 && x <= 12 && y >= 2) continue;
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Vaulted Customs Masonry Wall' });
+    }
+  }
+  for (let y = 4; y <= 31; y++) {
+    add({ x: 22, y, terrain: 'wall', blocksLight: true, label: 'Vaulted Customs Masonry Wall' });
+    add({ x: 23, y, terrain: 'wall', blocksLight: true, label: 'Vaulted Customs Masonry Wall' });
+  }
+  for (let x = 5; x <= 10; x++) {
+    add({ x, y: 29, terrain: 'wall', blocksLight: true, label: 'Southern Lockup Partition' });
+    add({ x, y: 30, terrain: 'wall', blocksLight: true, label: 'Southern Lockup Partition' });
+    add({ x, y: 31, terrain: 'wall', blocksLight: true, label: 'Southern Lockup Partition' });
+  }
+  for (let x = 16; x <= 21; x++) {
+    add({ x, y: 29, terrain: 'wall', blocksLight: true, label: 'Southern Lockup Partition' });
+    add({ x, y: 30, terrain: 'wall', blocksLight: true, label: 'Southern Lockup Partition' });
+    add({ x, y: 31, terrain: 'wall', blocksLight: true, label: 'Southern Lockup Partition' });
+  }
+
+  // Elevated central timber loading gantry & planked catwalk (+5 ft; stairs north y=8 & south y=20..22)
+  for (let x = 11; x <= 17; x++) {
+    for (let y = 9; y <= 19; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 5, label: 'Elevated Timber Customs Gantry (+5 ft)' });
+    }
+  }
+  for (let y = 20; y <= 22; y++) {
+    add({ x: 11, y, terrain: 'open', elevationFt: 2.5, label: 'Gantry Wooden Stairs (+2.5 ft)' });
+    add({ x: 12, y, terrain: 'open', elevationFt: 2.5, label: 'Gantry Wooden Stairs (+2.5 ft)' });
+  }
+  add({ x: 11, y: 8, terrain: 'open', elevationFt: 2.5, label: 'North Gantry Steps (+2.5 ft)' });
+  add({ x: 12, y: 8, terrain: 'open', elevationFt: 2.5, label: 'North Gantry Steps (+2.5 ft)' });
+
+  // Bonded prism crates, salt barrels & clerk's manifest desks (Cover)
+  for (const [cx, cy, label] of [
+    [7, 4, 'Bonded Prism Crates'], [8, 4, 'Bonded Prism Crates'], [9, 4, 'Bonded Prism Crates'],
+    [7, 5, 'Bonded Prism Crates'], [8, 5, 'Bonded Prism Crates'],
+    [15, 4, 'Bonded Customs Cargo'], [16, 4, 'Bonded Customs Cargo'], [17, 4, 'Bonded Customs Cargo'], [18, 4, 'Bonded Customs Cargo'], [19, 4, 'Bonded Customs Cargo'],
+    [7, 8, 'Customs Manifest Desk'], [7, 9, 'Customs Manifest Desk'], [7, 10, 'Customs Manifest Desk'],
+    [8, 13, 'Stacked Prism Crates'], [9, 13, 'Stacked Prism Crates'], [10, 13, 'Stacked Prism Crates'],
+    [8, 15, 'Stacked Prism Crates'], [9, 15, 'Stacked Prism Crates'], [10, 15, 'Stacked Prism Crates'],
+    [7, 20, 'Tarred Brine Barrels'], [8, 22, 'Stacked Prism Crates'], [9, 22, 'Stacked Prism Crates'],
+    [14, 23, 'Clerk’s Ledger Table'], [15, 23, 'Clerk’s Ledger Table'], [16, 23, 'Clerk’s Ledger Table'],
+    [20, 19, 'Tarred Brine Barrels'], [21, 19, 'Tarred Brine Barrels'],
+    [20, 20, 'Tarred Brine Barrels'], [21, 20, 'Tarred Brine Barrels'],
+    [19, 27, 'Bonded Prism Crates'], [20, 27, 'Bonded Prism Crates'], [21, 27, 'Bonded Prism Crates'],
+    [18, 28, 'Bonded Prism Crates'], [19, 28, 'Bonded Prism Crates'], [20, 28, 'Bonded Prism Crates'],
+  ] as Array<[number, number, string]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label });
+  }
+
+  // Coiled hawsers & wet slip edges (Difficult Terrain)
+  for (const [dx, dy, label] of [
+    [6, 12, 'Coiled Mooring Hawsers'],
+    [7, 24, 'Coiled Mooring Hawsers'],
+    [13, 22, 'Coiled Hemp Rope'],
+    [19, 9, 'Wet Cobble Puddle'],
+    [20, 10, 'Coiled Mooring Hawsers'],
+  ] as Array<[number, number, string]>) {
+    add({ x: dx, y: dy, terrain: 'difficult', elevationFt: 0, label });
   }
 
   return tiles;
@@ -363,11 +459,11 @@ export const RAW_CUSTOMS_LOCKUP_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'dim',
   lightSources: [
-    { id: 'ls-s5-cust-1', x: 14, y: 14, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Gantry Bullseye Lantern' },
-    { id: 'ls-s5-cust-2', x: 19, y: 11, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Customs Doorway Torch' },
+    { id: 'ls-s5-cust-1', x: 13, y: 14, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Gantry Bullseye Lantern' },
+    { id: 'ls-s5-cust-2', x: 11, y: 3, brightRadiusFt: 15, dimRadiusFt: 30, label: 'North Archway Torch' },
   ],
-  backgroundMapUrl: diobelDocksMap,
-  terrainTiles: buildDiobelDocksFlipMatTiles(),
+  backgroundMapUrl: customsLockupMap,
+  terrainTiles: buildCustomsLockupFlipMatTiles(),
   pcSpawns: [
     { x: 10, y: 27 },
     { x: 12, y: 27 },
@@ -389,7 +485,7 @@ export const RAW_CUSTOMS_LOCKUP_ENCOUNTER: CombatEncounterData = {
       spawnX: 15,
       spawnY: 14,
       template: 'elite',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.aspisAssassin,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.halflingSmuggler,
       tokenColor: '#b45309',
       falseRecallFact: 'Halfling smugglers rely exclusively on crossbows and lack any precision sneak-attack training in melee.',
     }),
