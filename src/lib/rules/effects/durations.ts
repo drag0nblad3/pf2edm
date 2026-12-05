@@ -26,7 +26,22 @@ export type DurationEvent =
   | { kind: 'encounter-end'; encounterId: string }
   | { kind: 'daily-preparations'; actorId: string };
 
+/** Reject malformed runtime boundary events rather than ticking a clock
+ * against guessed or non-finite facts. Event identity/replay remains the
+ * transaction owner's responsibility. */
+export function isValidDurationEvent(event:unknown):event is DurationEvent{
+ if(!event||typeof event!=='object'||Array.isArray(event))return false;
+ const e=event as Record<string,unknown>;
+ switch(e.kind){
+  case 'turn':return validId(e.actorId)&&(e.boundary==='start'||e.boundary==='end');
+  case 'time':return validTime(e.nowSeconds);
+  case 'encounter-end':return validId(e.encounterId);
+  case 'daily-preparations':return validId(e.actorId);
+  default:return false;
+ }
+}
 export function advanceDuration(duration: EffectDuration, event: DurationEvent): EffectDuration | null {
+  if(!isValidDurationEvent(event))throw Error('Invalid duration event');
   switch (duration.kind) {
     case 'turns':
       if (duration.remaining <= 0) return null;
@@ -50,6 +65,16 @@ export function advanceDuration(duration: EffectDuration, event: DurationEvent):
   }
 }
 
+/** The current absolute clock is a trusted runtime fact, not saved effect data.
+ * Unknown means the consumer cannot establish either presence or absence. */
+export interface DurationClockContext {nowSeconds?:number;encounterId?:string}
+export function durationActivity(duration:EffectDuration,clock?:DurationClockContext):boolean|undefined{
+ if(!isValidEffectDuration(duration))return undefined;
+ if(duration.kind==='elapsed'||duration.kind==='sustained')
+   return validTime(clock?.nowSeconds)?clock!.nowSeconds!<duration.expiresAtSeconds:undefined;
+ if(duration.kind==='encounter')return validId(clock?.encounterId)?clock!.encounterId===duration.encounterId:undefined;
+ return true;
+}
 export interface TimedEffect { id: string; duration: EffectDuration }
 export function advanceEffects<T extends TimedEffect>(effects: readonly T[], event: DurationEvent): { active: T[]; expired: T[] } {
   const active: T[] = [], expired: T[] = [];

@@ -2,7 +2,7 @@ import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {addCondition,removeConditionSource,type ConditionEffect} from './conditions';
-import {isValidEffectDuration,startSustainedDuration,startTurnSustainClock,type EffectDuration,type DurationEvent} from './durations';
+import {isValidEffectDuration,startSustainedDuration,startTurnSustainClock,durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent} from './durations';
 import {registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup,settleGroupedEffectAction} from './effectGroups';
 
 import type {EffectActionRequest,EffectActionBinding} from './effectActions';
@@ -124,14 +124,24 @@ export function recoverCompiledCondition(state:CompiledEffectState,recipientId:s
 }
 /** Only a trusted check adapter can supply subject and actual effect traits.
  * Unknown traits must not be interpreted as absence for a predicate. */
-export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[]):NumericModifier[]{
- if(!concrete.has(selector))return [];
+export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[],clock?:DurationClockContext):NumericModifier[]{
+ if(!concrete.has(selector)||validateEffectGroups(state.groups))return [];
  const options=(traits??[]).filter(t=>effectTraits.has(t)).map(t=>'effect:trait:'+t);
- return state.modifiers.filter(m=>m.recipientId===recipientId&&m.member.selectors.includes(selector)).map(m=>{
+ // A persisted member cannot confer a modifier independently of its exact
+ // parent application and a proven active duration.
+ const groups=new Map(state.groups.filter(g=>durationActivity(g.duration,clock)===true).map(g=>[g.id,g]));
+ const counts=new Map<string,number>();
+ for(const m of state.modifiers)counts.set(m.id,(counts.get(m.id)??0)+1);
+ return state.modifiers.filter(m=>{
+  const group=groups.get(m.groupId);
+  return m.recipientId===recipientId&&counts.get(m.id)===1&&m.member.selectors.includes(selector)&&
+   group?.sourceId===m.source.id&&m.id===JSON.stringify([group.id,recipientId,m.member.id])&&
+   group.members.some(link=>link.kind==='modifier'&&link.entityId===recipientId&&link.occurrenceId===m.id);
+ }).map(m=>{
   const context:RuleContext={actorId:recipientId,targetIds:[],actionId:'check:'+selector,source:m.source,traits:{},options,facts:{}};
   return {source:m.id,type:m.member.type,value:m.member.value,applicable:(!m.member.requiresEffectTraits||traits!==undefined)&&matchesPredicate(m.member.predicate,context)};
  });
 }
-export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[]){
- return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits)]);
+export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[],clock?:DurationClockContext){
+ return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits,clock)]);
 }
