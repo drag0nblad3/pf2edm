@@ -16,7 +16,7 @@ import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionU
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
 import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare } from '../lib/playerRules';
-import {monsterHunterCandidates,consumeMonsterHunterReward} from '../lib/rules/integration/monsterHunter';
+import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
 import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
 import { suddenChargeRequest } from '../lib/rules/integration/basicCombatActions';
@@ -5956,7 +5956,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             actor={activeCombatant}
             target={rkTarget}
             freeCheck={recallSelection?.hunterId===activeCombatant.id}
-            tellableAllies={activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&c.side===activeCombatant.side&&!c.defeated):[]}
+            tellableAllies={activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)&&!alreadyGrantedMonsterHunter(activeCombatant,rkTarget)):[]}
             onCancel={() => setRecallModalTargetId(null)}
             onConfirm={handleConfirmRecallKnowledge}
           />

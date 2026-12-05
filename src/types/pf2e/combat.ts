@@ -178,6 +178,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** Optional stable identity of the same individual across encounters; not a creature type or compendium id. */
+  campaignCreatureId?: string;
   size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
   spaceSquares?: number;
   /** Set when a Weak or Elite template is already baked into this statblock (it is never applied twice). */
@@ -308,6 +310,8 @@ export interface Combatant {
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
+  /** Stable encounter instance or explicitly authored campaign creature identity. */
+  monsterHunterCreatureKey?: string;
   monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
   name: string;

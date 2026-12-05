@@ -172,6 +172,10 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Individual creatures already awarded Monster Hunter bonuses today. */
+  monsterHunterDailyGrants?: string[];
+  /** Unconsumed bonuses, keyed by stable individual creature identity. */
+  monsterHunterPending?: {creatureKey:string;attack:boolean;defense:boolean}[];
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */

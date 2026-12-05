@@ -6,7 +6,7 @@ import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {resolveSeekPerception} from '../combat/statistics';
 import {recordMastermindIdentification,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
-import {grantMonsterHunterRewards} from './monsterHunter';
+import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter} from './monsterHunter';
 import { playSfx } from '../../sfx';
 
 interface BoardSecretContext {
@@ -63,8 +63,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       grantMonsterHunterRewards(updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(c,target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
 
-    const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!activeCombatant.monsterHunterGrantedIds?.includes(target.id);
-    const recipients=combatants.filter(c=>!c.defeated&&c.side===activeCombatant.side&&(c.id===activeCombatant.id||toldIds.includes(c.id)));
+    const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!alreadyGrantedMonsterHunter(activeCombatant,target);
+    const recipients=combatants.filter(c=>canTellMonsterHunter(activeCombatant,c)&&(c.id===activeCombatant.id||toldIds.includes(c.id)));
     const reward=eligible?' Monster Hunter: '+recipients.map(c=>c.name).join(', ')+' gain +1 to their next attack roll against this prey.'+
        (hasRangerMonsterWarden(activeCombatant)?' Monster Warden: +2 to their next AC or save against it.':''):'';
     showResultBanner({
