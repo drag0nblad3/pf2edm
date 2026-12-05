@@ -1,3 +1,4 @@
+import {closePsychicWindow} from './psychicPsyche';
 import type { Combatant } from '../../../types/pf2e';
 import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
 
@@ -30,6 +31,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
   if(c.id===debit.actorId){
    if(debit.useTandem){if(!c.tandemBonusAction)throw Error('Tandem already spent');next={...next,tandemBonusAction:false};}
    if(debit.useQuickened){if(!c.quickenedAction)throw Error('Quickened already spent');next={...next,quickenedAction:false};}
+   if(debit.cost>0)next=closePsychicWindow(next);
    if(debit.cost>0&&c.quickTemperAvailable)next={...next,quickTemperAvailable:false};
    // Grab/Knockdown require the immediately preceding successful Strike.
    // A new action invalidates it before that action's outcome is known.

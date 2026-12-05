@@ -337,6 +337,8 @@ export interface Combatant {
   focusPointsMax?: number;
   focusPointsCurrent?: number;
   focusSpells?: SpellEntry[];
+  /** Encounter-local Unleash Psyche opportunity and recovery clocks. */
+  psychicPsyche?: import('../../lib/rules/integration/psychicPsyche').PsychicPsycheState;
   daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];

@@ -1,3 +1,4 @@
+import {reconcilePsychicUnconscious} from './psychicPsyche';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
@@ -213,5 +214,5 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
      boneArmor.hits.push({targetId:victim.id,degree:check.degree,amount:hit.damage,hpLost:Math.max(0,before-(updatedList.find(c=>c.id===victim.id)?.currentHp??before))});
    }
  }
- return {state:updatedList,damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
+ return {state:updatedList.map(reconcilePsychicUnconscious),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
 }

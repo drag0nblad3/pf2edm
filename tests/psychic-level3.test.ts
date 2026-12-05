@@ -46,3 +46,32 @@ for(const [name,mind] of Object.entries(PSYCHIC_SUBCONSCIOUS)){
   for(const psi of PSYCHIC_MINDS['The Distant Grasp'].psi)
     assert.ok(options.find(o=>o.spell.name.toLowerCase()===psi.toLowerCase())?.spell.manualOnly);
 }
+
+import {canUnleashPsyche,unleashPsyche,startPsychicTurn,recordPsychicCast,closePsychicWindow,reconcilePsychicUnconscious,psycheDamageBonus} from '../src/lib/rules/integration/psychicPsyche';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import type {CombatEncounterData} from '../src/types/pf2e';
+const encounter:CombatEncounterData={id:'psyche-test',title:'Psychic test',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),selectedFeats:[],selectedRank1Spells:['Force Barrage','Fear']});
+const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+assert.ok(actor);
+assert.equal(canUnleashPsyche(actor),false);
+const opened=startPsychicTurn(recordPsychicCast(actor));
+assert.equal(canUnleashPsyche(opened),true);
+assert.equal(canUnleashPsyche(closePsychicWindow(opened)),false);
+const active=unleashPsyche(opened);
+assert.equal(active.psychicPsyche?.activeTurns,2);
+assert.equal(canUnleashPsyche(active),false);
+const caster=active.spellcasters![0];
+const barrage=caster.spells.find(s=>s.name==='Force Barrage')!;
+assert.equal(psycheDamageBonus(active,barrage,'spontaneous',caster),2);
+assert.equal(psycheDamageBonus(active,barrage,'staff',caster),0);
+assert.equal(psycheDamageBonus(active,barrage,'spontaneous',{...caster,name:'Bard'}),0);
+const second=startPsychicTurn(active);
+assert.equal(second.psychicPsyche?.activeTurns,1);
+const recovery=startPsychicTurn(second);
+assert.equal(recovery.psychicPsyche?.recoveryTurns,2);
+assert.ok(recovery.conditions.some(c=>c.name==='Stupefied'&&c.value===1&&c.durationRounds===2));
+assert.equal(psycheDamageBonus(recovery,barrage,'spontaneous',caster),0);
+const unconscious=reconcilePsychicUnconscious({...active,conditions:[{name:'Unconscious'}]});
+assert.equal(unconscious.psychicPsyche?.activeTurns,0);
+assert.equal(unconscious.psychicPsyche?.recoveryTurns,2);
