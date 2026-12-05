@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { championCauseGrant, resolveChampionCause, supportedAllyChampionReaction } from '../src/lib/rules/progression/champion';
+import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
+import { initializeCombatants } from '../src/lib/combatEngine';
+import type { CombatEncounterData } from '../src/types/pf2e';
+
+const encounter: CombatEncounterData = {
+  id:'champion-cause', title:'Champion cause', subtitle:'Fixture', description:'Cause acquisition',
+  severity:'Low', xpReward:0, gridWidth:12, gridHeight:12, ambientLight:'bright',
+  terrainTiles:[], pcSpawns:[{x:1,y:1}], enemies:[],
+};
+assert.equal(resolveChampionCause(undefined, []), undefined);
+assert.equal(resolveChampionCause(undefined, ['Retributive Strike','Liberating Step']), undefined);
+assert.equal(resolveChampionCause('Redemption Cause', ['Retributive Strike']), 'redemption');
+assert.equal(resolveChampionCause(undefined, ['Champion’s Reaction (Liberating Step)']), 'liberation');
+assert.equal(resolveChampionCause(undefined, ['Paladin']), 'justice');
+assert.equal(supportedAllyChampionReaction('desecration'), false);
+for (const cause of ['Justice Cause','Redemption Cause','Liberation Cause']) {
+  const [grant] = championCauseGrant(cause);
+  for (const level of [1,2,3]) {
+    const draft = createRecommendedDraft('Champion',level);
+    const sheet = buildCharacterSheetFromDraft({...draft,subclassName:cause,selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+    assert.ok(sheet.feats.some(f => f.name === grant && f.category === 'Feature'));
+    assert.ok(sheet.feats.some(f => f.name === 'Shield Block'));
+    assert.equal(sheet.feats.some(f => f.name === 'Retributive Strike'), cause === 'Justice Cause');
+    assert.equal(sheet.focusSpells.filter(s => s.name === 'Lay on Hands').length, 1);
+    const actor = initializeCombatants([sheet],encounter,[]).find(c => c.side === 'pc');
+    assert.ok(actor);
+    assert.equal(actor.championCause, resolveChampionCause(cause, []));
+  }
+}
+console.log('Champion cause acquisition passed');
+
+import { championDevotionStatistic, championAllyResistance, redemptionDecision } from '../src/lib/rules/progression/champion';
+import { resolveDamagePackets } from '../src/lib/damagePackets';
+import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
+assert.deepEqual(championDevotionStatistic('Champion','Lay on Hands',true,1,3),{ability:'cha',attackBonus:6,spellDC:16});
+assert.equal(championDevotionStatistic('Champion','Lay on Hands',true,3,2)?.spellDC,17);
+assert.equal(championDevotionStatistic('Champion','Lay on Hands',false,1,3),undefined);
+assert.equal(championDevotionStatistic('Cleric','Lay on Hands',true,1,3),undefined);
+assert.equal(championAllyResistance(3),5);
+assert.equal(redemptionDecision(true,0),'refuse');
+assert.equal(redemptionDecision(false,0),'repent');
+assert.equal(redemptionDecision(false,3),'refuse');
+const protectedSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+const protectedActor=initializeCombatants([protectedSheet],encounter,[]).find(c=>c.side==='pc')!;
+const protectedTarget={...protectedActor,resistances:[{type:'slashing',value:7}]};
+const packets=[{type:'slashing',amount:10},{type:'fire',amount:8}];
+assert.equal(resolveDamagePackets(protectedTarget,packets).total,11);
+const settled=applyCombatDamage([protectedTarget],{targetId:protectedTarget.id,rawDamage:18,damageType:'slashing',extra:{packets,reactionResistance:5}},protectedTarget.id,()=>1);
+assert.equal(settled.damage,6);
+assert.deepEqual(settled.state[0].resistances,protectedTarget.resistances);
+
+import { championAuraActive,championHitTargetEligible,championSelfishResistance,recordSelfishShield,championStrikeSpiritDamage } from '../src/lib/rules/progression/champion';
+const champion={...protectedActor,hasChampionsReaction:true,championCause:'desecration',conditions:[]};
+assert.equal(championAuraActive(champion),true);
+assert.equal(championAuraActive({...champion,championAuraSuppressed:true}),false);
+assert.equal(championAuraActive({...champion,conditions:[{name:'Unconscious'}]}),false);
+assert.equal(championHitTargetEligible(champion,champion.id),true);
+assert.equal(championHitTargetEligible(champion,'other'),false);
+assert.equal(championSelfishResistance(1),2);
+assert.equal(championSelfishResistance(3),3);
+const marked=recordSelfishShield(champion,'foe',false);
+assert.equal(championStrikeSpiritDamage(marked,'foe'),1);
+assert.equal(championStrikeSpiritDamage(marked,'other'),0);
+
+import { recordChampionSelfReaction,championReprisalDice,ironCommandEligible,ironCommandDecision } from '../src/lib/rules/progression/champion';
+import { advanceScopedEffects } from '../src/lib/rules/effects/sourceScopedEffects';
+for(const cause of ['obedience','iniquity']){
+ const self={...champion,championCause:cause};
+ assert.equal(championHitTargetEligible(self,self.id),true);
+ assert.equal(championHitTargetEligible(self,'other'),false);
+ const mark=recordChampionSelfReaction(self,'foe',true);
+ assert.equal(championStrikeSpiritDamage(mark,'foe'),cause==='iniquity'?2:1);
+ assert.equal(championStrikeSpiritDamage(mark,'other'),0);
+ const clock={kind:'turn' as const,actorId:self.id,boundary:'end' as const};
+ const first=advanceScopedEffects(mark.sourceScopedEffects??[],clock).active;
+ const second=advanceScopedEffects(first,clock).active;
+ assert.equal(championStrikeSpiritDamage({...mark,sourceScopedEffects:first},'foe'),cause==='iniquity'?2:1);
+ assert.equal(championStrikeSpiritDamage({...mark,sourceScopedEffects:second},'foe'),0);
+}
+assert.equal(championReprisalDice(3),1);
+assert.equal(championReprisalDice(5),2);
+assert.equal(championReprisalDice(19),6);
+assert.equal(ironCommandEligible({traits:['mindless']}),false);
+assert.equal(ironCommandEligible({immunities:['mental']}),false);
+assert.equal(ironCommandDecision({...champion,currentHp:1,tempHp:0},1),'kneel');
+assert.equal(ironCommandDecision({...champion,currentHp:20,tempHp:0},1),'refuse');
+const vengeance=applyCombatDamage([protectedTarget],{targetId:protectedTarget.id,rawDamage:18,damageType:'slashing',extra:{packets,reactionDamageIncrease:4}},protectedTarget.id,()=>1);
+assert.equal(vengeance.damage,15);
+
+import { blessedShieldFromNativeBase,blessedArmamentCritical,blessedSwiftnessSpeed } from '../src/lib/rules/progression/champion';
+import { criticalSpecializationActive } from '../src/lib/rules/integration/criticalSpecialization';
+const nativeShield={name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:14};
+assert.deepEqual(blessedShieldFromNativeBase(nativeShield,3),{...nativeShield,hardness:8,maxHp:64,currentHp:58,brokenThreshold:32});
+assert.equal(blessedShieldFromNativeBase(nativeShield,2),nativeShield);
+const buildBlessing=(level:number,choice:'shield'|'armament'|'swiftness')=>buildCharacterSheetFromDraft({...createRecommendedDraft('Champion',level),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false,primaryWeaponId:'longsword',secondaryWeaponId:'dagger',championBlessingChoice:choice,championArmamentSlot:'secondary'});
+const shieldBlessed=buildBlessing(3,'shield');
+assert.equal(shieldBlessed.shield?.hardness,8);
+assert.equal(shieldBlessed.shield?.maxHp,64);
+assert.equal(buildBlessing(2,'shield').shield?.maxHp,20);
+assert.equal(buildBlessing(2,'shield').championBlessing,undefined);
+const armament=buildBlessing(3,'armament');
+assert.equal(armament.weapons[0].propertyRunes.some(r=>r.name==='Ghost Touch'),false);
+assert.equal(armament.weapons[1].propertyRunes.some(r=>r.name==='Ghost Touch'),true);
+const armActor=initializeCombatants([armament],encounter,[]).find(c=>c.side==='pc')!;
+assert.equal(blessedArmamentCritical(armActor,armActor.weapons[0].id),false);
+assert.equal(criticalSpecializationActive(armActor,armActor.weapons[0]),false);
+assert.equal(criticalSpecializationActive(armActor,armActor.weapons[1]),true);
+const swift=initializeCombatants([buildBlessing(3,'swiftness')],encounter,[]).find(c=>c.side==='pc')!;
+assert.equal(blessedSwiftnessSpeed(swift),5);
+const mounted={...swift,mountedOnId:'mount'};
+const mount={...protectedActor,id:'mount',mountedRiderId:mounted.id};
+assert.equal(blessedSwiftnessSpeed(mounted,[mount]),0);
+assert.equal(blessedSwiftnessSpeed(mount,[mounted]),5);
+
+import { grandeurReveal } from '../src/lib/rules/progression/champion';
+import { tickConditionDurations,hasCondition } from '../src/lib/rules/combat/conditionState';
+import { getTargetVisibilityState } from '../src/lib/rules/combat/visibility';
+const grand={...champion,id:'grand',championCause:'grandeur'};
+const enemy={...protectedActor,id:'enemy',side:'enemy' as const,conditions:[{name:'Concealed' as const}]};
+assert.equal(championHitTargetEligible(grand,enemy.id),true);
+assert.equal(championHitTargetEligible(grand,grand.id),false);
+const lit=grandeurReveal(enemy,grand,true);
+assert.equal(hasCondition(lit,'Dazzled'),true);
+assert.equal(getTargetVisibilityState({...grand,vision:'darkvision'},lit,encounter,new Map(),[],[]).state,'observed');
+const litImmune=grandeurReveal({...enemy,immunities:['dazzled']},grand,true);
+assert.equal(hasCondition(litImmune,'Dazzled'),false);
+const firstLight=tickConditionDurations([lit],[grand.id],'end').combatants[0];
+assert.equal(hasCondition(firstLight,'Champion Revealing Light'),true);
+const secondLight=tickConditionDurations([firstLight],[grand.id],'end').combatants[0];
+assert.equal(hasCondition(secondLight,'Champion Revealing Light'),false);
+assert.equal(hasCondition(secondLight,'Concealed'),true);

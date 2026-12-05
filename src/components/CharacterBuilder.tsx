@@ -1040,6 +1040,30 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {/* STEP 4: Weapons, Armor, Shield & Spells */}
           {step === 4 && (
             <div className="space-y-4">
+              {draft.className === 'Champion' && draft.level >= 3 && (
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium text-[#B4BAC6]" htmlFor="champion-blessing">Blessing of the Devoted (level 3)</label>
+                  <select id="champion-blessing" value={draft.championBlessingChoice??''}
+                    onChange={e=>{const choice=e.target.value;if(choice==='shield'||choice==='swiftness'||choice==='armament')setDraft(prev=>({...prev,championBlessingChoice:choice}));}}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="" disabled>Choose a blessing</option>
+                    <option value="shield">Blessed Shield — reinforcing rune</option>
+                    <option value="swiftness">Blessed Swiftness — +5 ft status Speed</option>
+                    <option value="armament">Blessed Armament — Ghost Touch</option>
+                  </select>
+                  {draft.championBlessingChoice==='armament'&&<>
+                    <label className="block text-xs font-medium text-[#B4BAC6]" htmlFor="champion-armament">Blessed weapon</label>
+                    <select id="champion-armament" value={draft.championArmamentSlot??'primary'}
+                      onChange={e=>setDraft(prev=>({...prev,championArmamentSlot:e.target.value==='secondary'?'secondary':'primary'}))}
+                      className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                      <option value="primary">Primary weapon</option>
+                      <option value="secondary" disabled={!draft.secondaryWeaponId||draft.secondaryWeaponId===draft.primaryWeaponId}>Secondary weapon</option>
+                    </select>
+                    <p className="text-xs text-[#B4BAC6]">Ghost Touch and critical specialization apply to the chosen weapon. Other rune choices and daily reassignment are not automated yet.</p>
+                  </>}
+                  {draft.championBlessingChoice==='swiftness'&&<p className="text-xs text-[#B4BAC6]">Speed bonus follows your mount when mounted. Ally defenses against movement reactions are not yet automated.</p>}
+                </div>
+              )}
               {draft.className === 'Fighter' && draft.level >= 5 && (
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1" htmlFor="fighter-weapon-group">Fighter Weapon Mastery — choose one group</label>

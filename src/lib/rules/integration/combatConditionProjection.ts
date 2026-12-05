@@ -10,7 +10,7 @@ type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>;
  * synthetic IDs are local to this projection, not durable effect identities.
  * Never use these projected durations to expire or mutate live conditions. */
 export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
- const conditions=actor.conditions.flatMap(c=>c.name==='Enlarged'&&c.sizeChange?[c,{...c,name:'Clumsy' as const,value:1}]:[c]);
+ const conditions=actor.conditions.flatMap(c=>c.name==='Enlarged'&&c.sizeChange?[c,{...c,name:'Clumsy' as const,value:1}]:c.name==='Champion Revealing Light'&&(c.value??1)>0?[c,{...c,name:'Dazzled' as const}]:[c]);
  const projected:ConditionEffect[]=conditions.map((c,index)=>({
    id:'legacy:'+index,sourceId:c.sourceId??'legacy',
    name:c.name.trim().toLowerCase().replace(/\s+/g,'-'),

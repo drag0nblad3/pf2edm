@@ -1,5 +1,6 @@
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import { championCauseGrant } from './rules/progression/champion';
 import type { SkillKey } from '../types/pf2e';
 
 /** Pinned ORC class-features archive: Druidic Order (8STJEFVJISujgpMR).
@@ -57,6 +58,7 @@ const FIRST_LEVEL = new Set(['alchemist','barbarian','champion','commander','exe
 /** Fixed grants are not interchangeable with selectable class feat slots. */
 export function subclassFeatGrants(className: string, subclassName: string): string[] {
   const cls = className.toLowerCase(), sub = subclassName.toLowerCase();
+  if (cls === 'champion') return championCauseGrant(subclassName);
   if (cls === 'druid') {
     const order=druidOrder(className,subclassName);
     return order ? [order.feat] : [];

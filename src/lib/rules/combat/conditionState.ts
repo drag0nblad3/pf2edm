@@ -10,7 +10,7 @@ import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffec
 import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
-  return c.conditions.some((cond) => cond.name === name);
+  return c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
 }
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
@@ -138,7 +138,8 @@ export function tickConditionDurations(
       for(const actorId of owners)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId,boundary:phase}).active;
       changed=true;
     }
-    const updated=changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    const suppressAura=c.hasChampionsReaction&&!c.championAuraSuppressed&&c.conditions.some(x=>x.name==='Unconscious');
+    const updated=changed||suppressAura ? { ...c, conditions: conds, ...(suppressAura?{championAuraSuppressed:true}:{}), ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
     const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
     return tickLiveCompiledEffects(nextActor,turnOwnerIds,phase);
   });

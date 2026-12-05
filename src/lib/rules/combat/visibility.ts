@@ -1,3 +1,4 @@
+import { wispDarkState } from '../integration/wispVisibility';
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
 import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
@@ -138,6 +139,8 @@ export function getTargetVisibilityState(
   const lights=footprintCells(target).filter(p=>!checkCreatureLine(attacker,p,tileMap).blocked).map(p=>computeSquareLightLevel(p.x,p.y,encounter,tileMap,lightSources,darknessZones));
   const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
+  const revealed=hasCondition(target,'Champion Revealing Light');
+  if(revealed&&wispDarkState(target))return {state:'concealed',flatCheckDC:concealedDC,reason:'Revealing light makes the invisible creature concealed.'};
   if (sqLight === 'dark' && vision !== 'darkvision') {
     return {
       state: 'hidden',
@@ -145,13 +148,13 @@ export function getTargetVisibilityState(
       reason: `Target is in Darkness (${vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
-  if (hasCondition(target, 'Concealed')||rangedAttack&&elementalRageConceals(target)) {
+  if ((!revealed&&hasCondition(target, 'Concealed'))||rangedAttack&&elementalRageConceals(target)) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   if (hasCondition(attacker, 'Dazzled')) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };
   }
-  if (sqLight === 'dim' && vision === 'normal') {
+  if (!revealed&&sqLight === 'dim' && vision === 'normal') {
     return {
       state: 'concealed',
       flatCheckDC: concealedDC,
