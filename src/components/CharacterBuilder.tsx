@@ -683,6 +683,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         bardSignatureChoices: selectedClass.name==='Bard'?{}:prev.bardSignatureChoices,
                         bardAdditionalMuse:undefined,
                         ...(witchBook??{}),
+                        // Oracle: fill the repertoire around the new mystery's granted spells.
+                        ...(pool&&oracleMysteryName(sub)?(()=>{const m=oracleMysteryName(sub)!;const free=(rank:number,list:string[])=>oracleRepertoireChoices(m,rank,prev.level,list.filter(n=>oracleGrantedSpells(m,20).every(g=>normalizeRulesName(g.name)!==normalizeRulesName(n))));
+                          return {selectedCantrips:free(0,pool.cantrips),selectedRank1Spells:free(1,pool.rank1),selectedRank2Spells:free(2,pool.rank2),oracleSignatureChoices:{}};})():{}),
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
