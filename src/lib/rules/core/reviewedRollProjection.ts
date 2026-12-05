@@ -10,7 +10,7 @@ import type { NumericModifier } from '../resolution/modifiers';
  * activation decision and carries no runtime ownership. */
 export type NativeReviewHandoff =
  | {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly modifier:OwnedModifier['modifier'];readonly reviewRequired:readonly string[]}
- | (RollOptionPayload & {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly selectors:readonly string[];readonly predicate?:OwnedRollOption['predicate'];readonly reviewRequired:readonly string[]});
+ | (RollOptionPayload & {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly selectors:readonly string[];readonly predicate?:OwnedRollOption['predicate'];readonly reviewRequired:readonly string[];readonly completeOutputs?:readonly string[];readonly sourceSelectionHint?:string});
 export interface StampedRuntimeSource {
  readonly acquisition:RuntimeSource;
  readonly revision:string;
@@ -82,6 +82,14 @@ function validRoot(root:ReviewedStandaloneRoot):string|undefined{
      }else{
        if(row.handoffs.length!==1||!nonempty(h.option)||!Array.isArray(h.selectors)||!h.selectors.length||!unique(h.selectors)||
          !rollOptionOutputs(h)||(h.predicate!==undefined&&!isPredicate(h.predicate)))return 'Invalid roll option handoff';
+       // B's additive census is advisory, never a substitute for independently
+       // reviewed complete producer inventories or an explicit runtime toggle.
+       const outputs=rollOptionOutputs(h)!;
+       if(h.completeOutputs!==undefined&&(!Array.isArray(h.completeOutputs)||!unique(h.completeOutputs)||
+         h.completeOutputs.length!==outputs.length||outputs.some(output=>!h.completeOutputs!.includes(output))))
+         return 'Compiler output inventory mismatch';
+       if(h.sourceSelectionHint!==undefined&&(!h.suboptions||!h.suboptions.some(s=>s.value===h.sourceSelectionHint)))
+         return 'Invalid compiler selection hint';
      }
    }
    if(!unique(selectors))return 'Duplicate concrete modifier selector';
