@@ -186,7 +186,17 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
     for(const c of raw.choices){
      const value=obj(c)?c.value:c;
      need(scalar(value)&&value!==null,'literal-choice-value');
-     if(obj(c))need(Object.keys(c).every(k=>['value','label','img'].includes(k))&&(c.label===undefined||typeof c.label==='string'),'choice-entry-shape');
+     if(obj(c)){
+      need(Object.keys(c).every(k=>['value','label','img','predicate'].includes(k))&&(c.label===undefined||typeof c.label==='string'),'choice-entry-shape');
+      if(own(c,'predicate')){
+       const p=predicateShape(c.predicate);
+       if(p.status!=='syntax-only')issues.add('choice-alternative-predicate:'+p.code);
+       else{
+        op.requiredOptions=sort([...op.requiredOptions,...p.requiredOptions]);
+        op.requiredNumericDomains=sort([...op.requiredNumericDomains,...p.requiredNumericDomains]);
+       }
+      }
+     }
      const identity=JSON.stringify(value);need(!seen.has(identity),'duplicate-choice-value');seen.add(identity);
     }
    }
