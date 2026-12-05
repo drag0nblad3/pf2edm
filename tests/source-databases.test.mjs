@@ -136,3 +136,74 @@ test('independent index audit rejects wrong boundaries, duplicate IDs and altere
  shard.records[r.id].system.rules[0].value=3;
  assert.throws(()=>check(entry));
 });
+
+
+import {projectActorRecords} from '../scripts/build-actor-mechanics.mjs';
+
+// Reconstruct the original tree from the projected rows without using the
+// production projector to calculate expected values. Owner is the root, not
+// the immediate parent; identical embedded source IDs under different actors
+// remain distinct.
+function verifyActorProjection(roots,projection){
+ const actors=new Map(projection.actors),embedded=new Map(projection.items);
+ assert.equal(actors.size,projection.actors.length,'Duplicate projected actor');
+ assert.equal(embedded.size,projection.items.length,'Duplicate projected item');
+ const visited=new Set();
+ function reconstruct(id,owner,parent){
+  assert.ok(!visited.has(id),'Duplicate or cyclic child '+id);
+  visited.add(id);
+  const r=(parent?embedded:actors).get(id);
+  assert.ok(r,'Missing projected row '+id);
+  const {childIds,ownerId,...raw}=r;
+  assert.equal(raw.parentId,parent);
+  assert.equal(raw.id,parent===null?raw.pack+':'+raw.sourceId:parent+'/item:'+raw.sourceId);
+  if(parent===null)assert.equal(ownerId,undefined);
+  else assert.equal(ownerId,owner);
+  assert.ok(Array.isArray(childIds));
+  return {...raw,items:childIds.map(child=>reconstruct(child,owner,id))};
+ }
+ // Archive roots may omit items for empty leaves. Normalize only this
+ // representational difference, preserving every other nested field.
+ const canonicalTree=r=>({...r,items:(r.items??[]).map(canonicalTree)});
+ assert.equal(actors.size,roots.length);
+ for(const raw of roots)assert.deepEqual(reconstruct(raw.id,raw.id,null),canonicalTree(raw),raw.id);
+ assert.equal(visited.size,actors.size+embedded.size,'Unreachable projected records');
+}
+
+test('actor projection preserves real low-level embedded mechanics and exact root ownership',t=>{
+ const manifest=parse(fs.readFileSync(path.join(archive,'manifest.json')));
+ const pack='abomination-vaults-bestiary';
+ const roots=[...independentArchivePack(pack,manifest).values()]
+  .filter(r=>r.type==='npc'&&Number.isInteger(r.level)&&r.level<=4&&r.items?.length);
+ assert.ok(roots.length>0,'No low-level published actors exercised');
+ const result=projectActorRecords(roots,pack);
+ verifyActorProjection(roots,result);
+ t.diagnostic(JSON.stringify({pack,actorRoots:roots.length,embeddedRows:result.items.length,
+  scope:'source projection only; not native execution or legal encounter evidence'}));
+});
+
+test('actor tree checks reject wrong owner, unlinked rows, and cross-actor identity substitution',()=>{
+ const pack='fixture';
+ const root=(id)=>({id:pack+':'+id,sourceId:id,pack,parentId:null,type:'npc',license:'ORC',system:{},items:[
+  {id:pack+':'+id+'/item:same',sourceId:'same',pack,parentId:pack+':'+id,type:'action',license:'ORC',
+   system:{rules:[{key:'RollOption',option:id}]},items:[
+    {id:pack+':'+id+'/item:same/item:nested',sourceId:'nested',pack,parentId:pack+':'+id+'/item:same',
+     type:'effect',license:'ORC',system:{rules:[{key:'FlatModifier',value:2}]}}
+   ]}
+ ]});
+ const roots=[root('a'),root('b')];
+ const projection=projectActorRecords(roots,pack);
+ verifyActorProjection(roots,projection);
+ const bad=structuredClone(projection);
+ bad.items.find(([id])=>id.endsWith('/item:nested'))[1].ownerId='fixture:b';
+ assert.throws(()=>verifyActorProjection(roots,bad));
+ const swapped=structuredClone(projection);
+ swapped.actors[0][1].childIds=[roots[1].items[0].id];
+ assert.throws(()=>verifyActorProjection(roots,swapped));
+ const orphan=structuredClone(projection);
+ orphan.items.push(['fixture:orphan',{id:'fixture:orphan'}]);
+ assert.throws(()=>verifyActorProjection(roots,orphan));
+ const invalid=structuredClone(roots);
+ invalid[0].items[0].parentId='fixture:b';
+ assert.throws(()=>projectActorRecords(invalid,pack),/Invalid actor source/);
+});
