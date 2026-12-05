@@ -2,6 +2,7 @@ import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, Ski
 import { cannotAct, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
 import { rollD20, degreeLabel, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import { resolveContextualFeatCheck } from '../imports/runtimeModifiers';
+import { overtureForSkill, overtureAidDegree } from './bardComposition';
 import { receivedAidBonus, inheritedActionCheckDegree, waivesAidFailurePenalty } from '../imports/inheritedCheckEffects';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -76,24 +77,27 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
 
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
-      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
+      (c) => (c.preparedAidForId === helped.id||overtureForSkill(c,helped.id,skill)) && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
     );
     if (!aider) return { value: 0 };
+    const overture=overtureForSkill(aider,helped.id,skill);
+    const aidSkill=overture?'performance':skill;
     const cooperation = [{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
-    const mod = skill
-      ? resolveCombatSkillCheck(aider,skill,cooperation,'aid').total
+    const mod = aidSkill
+      ? resolveCombatSkillCheck(aider,aidSkill,cooperation,'aid').total
       : resolveContextualFeatCheck(aider,'aid','attack',Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee'),cooperation).total;
-    const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
-    const aidNat = rollD20();
-    const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
+    const rank = aidSkill ? aider.skillRanks?.[aidSkill] ?? 2 : aider.attackProfRank ?? 2;
+    const aidNat = overture&&rank>=8?null:rollD20();
+    const rawDegree=aidNat===null?'criticalSuccess':inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
+    const aidDeg=overture?overtureAidDegree(rawDegree,rank):rawDegree;
     const value =
       aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' && !waivesAidFailurePenalty(aider) ? -1 : 0;
-    setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined } : c)));
+    setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId:overture?c.preparedAidForId:undefined,conditions:overture?c.conditions.filter(k=>k.name!=='Uplifting Overture'||k.sourceId!==c.id):c.conditions } : c)));
     pushLog({
       actorName: aider.name,
       side: aider.side,
-      action: 'Aid ↺',
-      detail: `Aids ${helped.name}: ${aidNat + mod} vs DC 15 → ${degreeLabel(aidDeg)} (${value >= 0 ? '+' : ''}${value} circumstance).`,
+      action: overture?'Uplifting Overture · Aid ↺':'Aid ↺',
+      detail: `Aids ${helped.name}: ${aidNat===null?'Legendary Performance':(aidNat+mod)+' vs DC 15'} → ${degreeLabel(aidDeg)} (${value >= 0 ? '+' : ''}${value} circumstance).`,
       degree: aidDeg,
     });
     return { value, aiderName: aider.name };

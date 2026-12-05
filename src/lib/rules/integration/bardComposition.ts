@@ -1,4 +1,4 @@
-import type { Combatant, ConditionInstance, SpellEntry } from '../../../types/pf2e';
+import type { Combatant, ConditionInstance, SpellEntry, SkillKey, DegreeOfSuccess } from '../../../types/pf2e';
 import { evaluateDegreeOfSuccess, getLevelDC } from '../../pf2eRules';
 import { ownsBardFeat } from './bardFeatures';
 
@@ -9,7 +9,8 @@ export function isBardComposition(spell:Pick<SpellEntry,'name'|'traits'>):boolea
   return spell.traits?.some(t=>t.trim().toLowerCase()==='composition')===true||
     ['courageous anthem','inspire courage'].includes(spell.name.trim().toLowerCase());
 }
-const managed=(c:ConditionInstance,sourceId:string)=>(c.name==='Courageous'||c.name==='Song of Strength')&&c.sourceId===sourceId;
+const anthem=(c:ConditionInstance)=>c.name==='Courageous'||c.name==='Song of Strength';
+const managed=(c:ConditionInstance,sourceId:string)=>(anthem(c)||c.name==='Uplifting Overture')&&c.sourceId===sourceId;
 export function clearBardComposition(units:Combatant[],sourceId:string):Combatant[]{
   return units.map(c=>c.conditions.some(k=>managed(k,sourceId))?{...c,conditions:c.conditions.filter(k=>!managed(k,sourceId))}:c);
 }
@@ -36,9 +37,20 @@ export function supportsLingeringComposition(spell:SpellEntry):boolean {
 export function extendMartialPerformance(units:Combatant[],sourceId:string,targetId:string,damage:number):Combatant[]{
  const source=units.find(c=>c.id===sourceId),target=units.find(c=>c.id===targetId);
  if(!source||!target||source.side!=='pc'||target.side!=='enemy'||!(damage>0)||!ownsBardFeat(source,'Martial Performance'))return units;
- const eligible=(c:ConditionInstance)=>managed(c,sourceId)&&c.expiresOnId===sourceId&&c.expiresAt==='start'&&
+ const eligible=(c:ConditionInstance)=>anthem(c)&&managed(c,sourceId)&&c.expiresOnId===sourceId&&c.expiresAt==='start'&&
   Number.isSafeInteger(c.durationRounds)&&(c.durationRounds??0)>0;
  const effects=units.flatMap(c=>c.conditions.filter(eligible));
  if(!effects.length||effects.some(c=>c.compositionExtended))return units;
  return units.map(c=>c.conditions.some(eligible)?{...c,conditions:c.conditions.map(k=>eligible(k)?{...k,durationRounds:k.durationRounds!+1,compositionExtended:true as const}:k)}:c);
+}
+
+/** Only checks with live combat Aid adapters are offered by the current board. */
+export const OVERTURE_COMBAT_SKILLS:readonly SkillKey[]=['athletics','deception','intimidation','performance'];
+export function overtureForSkill(caster:Combatant,recipientId:string,skill?:SkillKey):ConditionInstance|undefined{
+ if(!skill||!OVERTURE_COMBAT_SKILLS.includes(skill))return;
+ return caster.conditions.find(c=>c.name==='Uplifting Overture'&&c.sourceId===caster.id&&c.expiresOnId===caster.id&&
+   c.aidSkill===skill&&c.affectedIds?.length===1&&c.affectedIds[0]===recipientId&&(c.durationRounds??0)>0);
+}
+export function overtureAidDegree(degree:DegreeOfSuccess,performanceRank:number):DegreeOfSuccess{
+ return performanceRank>=8?'criticalSuccess':degree==='failure'?'success':degree;
 }

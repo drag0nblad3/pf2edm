@@ -29,7 +29,7 @@ export function bardFocusGrants(muse:string,level:number,feats:readonly Imported
   if(has('Hymn of Healing'))out.push({name:'Hymn of Healing',cantrip:false});
   if(level>=2&&muse.trim().toLowerCase()==='enigma muse'&&has("Loremaster's Etude"))out.push({name:"Loremaster's Etude",cantrip:false});
   if(level>=2&&muse.trim().toLowerCase()==='warrior muse'&&has('Song of Strength'))out.push({name:'Song of Strength',cantrip:true});
-  if(level>=2&&has('Uplifting Overture'))out.push({name:'Uplifting Overture',cantrip:true});
+  if(level>=2&&muse.trim().toLowerCase()==='maestro muse'&&has('Uplifting Overture'))out.push({name:'Uplifting Overture',cantrip:true});
   return out;
 }
 export function bardSignatureSpells(spells:readonly SpellEntry[],level:number,choices?:Record<number,string>):string[]{
