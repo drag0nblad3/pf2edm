@@ -5,6 +5,7 @@ import type {StampedRuntimeSource} from '../core/reviewedRollProjection';
 import type {ReviewedGrantTarget} from '../core/reviewedGrantInventory';
 import {validateEffectGroups,type EffectGroup,type EffectMember} from '../effects/effectGroups';
 import {validateSpellPoint} from './spellTargeting';
+import {durationActivity} from '../effects/durations';
 
 /** Reviewed slice: literal radius, enter-only while-inside linked effects.
  * This contract is a planning input, not a compiler activation decision.
@@ -63,7 +64,7 @@ function memberFor(app:ReviewedAuraApplication,e:ReviewedAuraDefinition['effects
  * with the existing native group APIs. No separate timers or remembered
  * spatial membership; repeated calls on settled membership are idempotent. */
 export function planReviewedAuraMembership(actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,
- groups:readonly EffectGroup[],application:ReviewedAuraApplication):AuraMembershipPlan{
+ groups:readonly EffectGroup[],application:ReviewedAuraApplication,nowSeconds?:number):AuraMembershipPlan{
  const issues:RuleIssue[]=[];
  const reject=(code:string,message:string):AuraMembershipPlan=>({enter:[],exit:[],retained:[],issues:[{code,ruleId:application.groupId,message}]});
  const {source,definition:d}=application;
@@ -96,6 +97,9 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
    (group.duration.kind==='turns'||group.duration.kind==='sustained'||group.duration.kind==='daily-preparations')&&group.duration.actorId!==application.originId||
    group.duration.kind==='sustained-turn'&&group.duration.ownerId!==application.originId)
   return reject('invalid-aura-clock','Native group clock must match the owning encounter/origin');
+ const durationActive=durationActivity(group.duration,{encounterId:encounter.id,nowSeconds});
+ if(a.activation==='active'&&origin&&!origin.defeated&&durationActive===undefined)
+  return reject('unknown-aura-clock','Authoritative time required for an absolute aura duration');
  const all=new Map<string,AuraMembershipIntent>();
  const desired=new Map<string,AuraMembershipIntent>();
  // Enumerate exact reviewed child identities from authoritative actors.
@@ -104,7 +108,7 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  // never infer a new application or silently accept arbitrary saved IDs.
  for(const e of d.effects)for(const recipient of actors){
   const intent=memberFor(application,e,recipient.id);all.set(intent.member.occurrenceId,intent);
-  if(a.activation!=='active'||!origin||origin.defeated||recipient.defeated||recipient.id===origin.id&&!e.includesSelf)continue;
+  if(a.activation!=='active'||durationActive!==true||!origin||origin.defeated||recipient.defeated||recipient.id===origin.id&&!e.includesSelf)continue;
   const allied=(origin.side==='enemy')===(recipient.side==='enemy');
   if(e.affects==='allies'&&!allied||e.affects==='enemies'&&allied)continue;
   const point=validateSpellPoint(origin,recipient,d.radiusFt,encounter,tileMap);

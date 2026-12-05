@@ -2,7 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import {activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState} from '../effects/compiledEffects';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
-import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
+import {isValidDurationEvent,type DurationEvent,type DurationClockContext} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
@@ -63,8 +63,8 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  return actors.map(a=>a.id===recipient.id?{...a,compiledEffects:next}:a);
 }
-export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[]):NumericModifier[]{
- return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits):[];
+export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[],clock?:DurationClockContext):NumericModifier[]{
+ return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits,clock):[];
 }
 function advanceLiveCompiledEvent(actor:Combatant,event:DurationEvent):Combatant{
  if(!actor.compiledEffects)return actor;
