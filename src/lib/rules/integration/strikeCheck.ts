@@ -1,4 +1,4 @@
-import {liveQuickenedActions} from '../combat/conditionState';
+import {planCombatActionDebit} from './combatActionDebit';
 import { stanceStrikeProblem } from '../../earlyClassFeatures';
 import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedMeleeReady} from './dockhandBottle';
 import { meleeReachFt } from '../combat/sizeEffects';
@@ -7,14 +7,13 @@ import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
-import { playerActionPayment, weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
+import { weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
 import { checkedDie, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
  tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0):StrikePreflight{
  const reject=(reason:string,message?:string):StrikePreflight=>({allowed:false,reason,message});
- const owner=state.find(c=>c.id===(attacker.companionKind==='eidolon'?attacker.masterCombatantId:attacker.id));
- if(!owner||!playerActionPayment(owner.actionsRemaining,attacker.side==='pc'&&!!attacker.quickenedAction,attacker.side==='pc'&&!!attacker.tandemBonusAction,actionCost,basic?'strike':'ordinary',liveQuickenedActions(attacker.conditions)))return reject('no-actions');
+ if(!planCombatActionDebit(state,attacker.id,actionCost,0,basic?'strike':'ordinary'))return reject('no-actions');
  if(attacker.finisherUsed&&actionCost>0)return reject('finisher-lock');
  if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending'))return reject('stratagem','Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.');
  const restrictions=combatActionRestrictions(attacker,{id:'strike',traits:['attack']});

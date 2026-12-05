@@ -36,3 +36,6 @@ assert.equal(clearWounded(hp,{kind:'rest',minutes:10}).wounded,0);
 assert.equal(finishRest(hp,3).maxHp,13);
 assert.equal(finishRest(hp,3).doomed,0);
 console.log('Agent D condition checks fixtures passed');
+
+assert.equal(actionDisruption(effects,{id:'cast',traits:[' Manipulate ','AUDITORY'],castsSpell:true})?.dc,7);
+assert.equal(actionDisruption([e('grabbed')],{id:'interact',traits:[' Manipulate ']})?.dc,5);
