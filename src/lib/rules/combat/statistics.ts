@@ -14,7 +14,7 @@ import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
 import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, ownsSureFeet, heritageSeekModifiers } from '../../ancestryHeritageRules';
-import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers } from '../../ancestryFeatEffects';
+import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
@@ -474,4 +474,15 @@ export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
 export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:boolean):{nonlethal:boolean;penalty:number}{
   const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
   return {nonlethal,penalty:nonlethal===natural?0:-2};
+}
+
+/** The targeted skill boundary supplies real action and target context. Only a
+ * rolled Intimidation Demoralize check receives the ancestry modifier. Fixed
+ * Assurance totals are settled separately by the caller. */
+export function resolveTargetedCombatSkillCheck(
+ actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>,kind:string,
+ extra:readonly NumericModifier[]=[]
+){
+ const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
+ return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],kind==='disarm'||kind==='feint'?undefined:'rolled-skill');
 }
