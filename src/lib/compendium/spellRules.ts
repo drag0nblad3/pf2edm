@@ -39,7 +39,7 @@ export function resolveSpellEntry(
         criticalFailure:{damageMultiplier:2,conditions:[{name:'Clumsy',value:2,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]},
       },
       description:hit?.d??'Basic Reflex save against electricity damage; failure also causes Clumsy 2 for 1 round.',
-      sourceBook:hit?.src,ruleStatus:'automated'};
+      sourceBook:hit?.src,manualOnly:false,ruleStatus:'automated'};
   }
   if(isFocus&&norm==='heal animal'){
     const hit=lookupCompendiumSpell(rawName);
