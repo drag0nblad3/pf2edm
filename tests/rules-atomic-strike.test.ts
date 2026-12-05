@@ -1238,7 +1238,13 @@ assert.equal(knocked.currentHp,0);
 assert.equal(knocked.conditions.some(c=>c.name==='Dying'),false);
 assert.ok(knocked.conditions.some(c=>c.name==='Unconscious'));
 assert.equal(knocked.defeated,false);
-assert.equal(koResult.initiativeShift,undefined);
+// Player Core p. 410: any primary-PC knockout at 0 HP relocates initiative,
+// including a nonlethal knockout that never applies Dying.
+assert.equal(koResult.initiativeShift?.actorId,ko.id);
+assert.equal(koResult.initiativeShift?.ownerIndex,1);
+assert.equal(koResult.state[0].id,ko.id);
+assert.equal(koResult.state[1].id,bosun.id);
+assert.equal(knocked.reactionAvailable,false);
 console.log('Bosun conditional second Strike, deferred MAP and nonlethal knockout passed.');
 
 import {bosunCommandRequest,chooseBosunCommand} from '../src/lib/rules/integration/bosunCommand';
