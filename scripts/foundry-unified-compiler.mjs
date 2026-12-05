@@ -16,7 +16,7 @@ import {buildGrantReviewIndex,buildGrantClosureIndex} from './foundry-grant-hand
 import {describeMutation,summarizeMutations} from './foundry-mutation-review.mjs';
 import {lowerReviewOperation} from './foundry-review-operations.mjs';
 import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
-import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
+import {predicateShape} from './foundry-predicate-shape.mjs';
 
 import {joinSourceSupplements} from './foundry-source-supplement-join.mjs';
 import {committedPacks} from './build-source-databases.mjs';
@@ -34,32 +34,11 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-capability-inventory.mjs','foundry-source-database-join.mjs','foundry-source-supplement-join.mjs','foundry-compact-feat-projection.mjs','foundry-compact-spell-projection.mjs','build-pf2e-bestiary.mjs','audit-content-fidelity.mjs','build-source-databases.mjs','foundry-unified-cli.mjs','../src/lib/rules/diagnostics/mechanicalConcepts.json','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-capability-inventory.mjs','foundry-source-database-join.mjs','foundry-source-supplement-join.mjs','foundry-compact-feat-projection.mjs','foundry-compact-spell-projection.mjs','build-pf2e-bestiary.mjs','audit-content-fidelity.mjs','build-source-databases.mjs','foundry-unified-cli.mjs','../src/lib/rules/diagnostics/mechanicalConcepts.json','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-predicate-shape.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
 
-function predicateShape(raw){
- if(!Array.isArray(raw))return {status:'blocked',code:'malformed-predicate'};
- const opts=new Map(),numericFacts=new Map();
- // Identity mappings here are syntax placeholders, NOT authoritative context.
- const walk=(p,depth=0)=>{
-  if(depth>16)return;
-  if(typeof p==='string'){if(literal(p))opts.set(p,p);return;}
-  if(!object(p))return;
-  for(const [k,v] of Object.entries(p)){
-   if(k==='eq'&&Array.isArray(v)&&literal(v[0])&&typeof v[1]==='number'&&Number.isFinite(v[1])){
-    const o=v[0]+':'+v[1];opts.set(o,o);
-   }else if(['gt','gte','lt','lte'].includes(k)&&Array.isArray(v)){
-    for(const operand of v)if(typeof operand==='string'&&/^[a-z][a-z0-9:_-]*$/.test(operand))numericFacts.set(operand,operand);
-   }else if(['and','or','nand','nor','xor','iff'].includes(k)&&Array.isArray(v))v.forEach(x=>walk(x,depth+1));
-   else if(['if','then','not'].includes(k))walk(v,depth+1);
-  }
- };
- raw.forEach(p=>walk(p));
- const r=translatePredicate(raw,opts,numericFacts);
- return r.status==='candidate'?{status:'syntax-only',ast:r.predicate,requiredOptions:sorted(opts.keys()),requiredNumericDomains:sorted(numericFacts.keys())}:{status:'blocked',code:r.code,message:r.message};
-}
 function syntax(raw){
  if(!object(raw)||!literal(raw.key))return {status:'blocked',code:'malformed-rule'};
  if(raw.ignored===true)return {status:'disabled'};

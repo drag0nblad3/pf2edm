@@ -1,5 +1,6 @@
 // Review IR, not a second runtime. Every accepted operation retains the
 // original source fields; no default, predicate or injected property executes.
+import {predicateShape} from './foundry-predicate-shape.mjs';
 import {parseContextualNumber} from './foundry-contextual-number.mjs';
 import {reviewTarget,pinnedTarget} from './foundry-reference-review.mjs';
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -13,8 +14,8 @@ const stringList=x=>Array.isArray(x)&&x.length>0&&x.every(lit)&&new Set(x).size=
 const types=['item','status','circumstance','untyped'];
 const common=['key','ignored','label','slug','predicate'];
 const schemas={
- FlatModifier:['selector','type','value'],
- RollOption:['option','domain','toggleable','value','disabledIf','disabledValue','suboptions','selection','alwaysActive'],
+ FlatModifier:['selector','type','value','min','max','fromEquipment','hideIfDisabled','force','removeAfterRoll'],
+ RollOption:['option','domain','toggleable','value','disabledIf','disabledValue','suboptions','selection','alwaysActive','mergeable','phase','placement','count','removeAfterRoll'],
  ActiveEffectLike:['mode','path','value','priority'],
  ItemAlteration:['mode','property','itemType','value','priority'],
  DamageDice:['selector','diceNumber','dieSize','damageType','category','critical'],
@@ -61,14 +62,45 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
  switch(key){
   case 'FlatModifier':
    need(!!syntax.selectors,'literal-selector');need(int(raw.value)&&raw.value!==0||typeof raw.value==='string'&&contextual('value'),'integer-or-contextual-modifier');
-   need(raw.type===undefined||types.includes(raw.type),'modifier-type');break;
+   need(raw.type===undefined||types.includes(raw.type),'modifier-type');
+   for(const f of ['min','max'])need(raw[f]===undefined||int(raw[f]),'modifier-bound:'+f);
+   need(raw.min===undefined||raw.max===undefined||raw.min<=raw.max,'modifier-bound-order');
+   for(const f of ['fromEquipment','hideIfDisabled'])need(raw[f]===undefined||typeof raw[f]==='boolean','modifier-flag:'+f);
+   if(raw.force!==undefined&&raw.force!==false)issues.add('forced-modifier-stacking-context');
+   if(raw.removeAfterRoll!==undefined&&raw.removeAfterRoll!==false)issues.add('modifier-removal-context');
+   break;
   case 'RollOption':
    need(lit(raw.option),'literal-option');
    need(raw.domain===undefined||lit(raw.domain),'literal-option-domain');
    need(raw.toggleable===undefined||typeof raw.toggleable==='boolean','toggle-shape');
    need(raw.value===undefined||typeof raw.value==='boolean','option-value-shape');
-   // Complex suboption selection and secondary predicates require separate adapters.
-   for(const f of ['disabledIf','disabledValue','suboptions','selection','alwaysActive'])if(own(raw,f))issues.add('option-context:'+f);
+   // A owns explicit toggle state, selection and option availability. We only
+   // inventory the complete finite output family and syntax of its predicates.
+   for(const f of ['disabledIf','disabledValue','alwaysActive','count','removeAfterRoll'])if(own(raw,f))issues.add('option-context:'+f);
+   if(raw.mergeable!==undefined&&raw.mergeable!==false)issues.add('option-context:mergeable');
+   if(raw.phase!==undefined&&raw.phase!=='beforeRoll')issues.add('option-context:phase');
+   if(raw.placement!==undefined&&!lit(raw.placement))issues.add('option-placement-shape');
+   if(own(raw,'suboptions')){
+    need(raw.toggleable===true&&Array.isArray(raw.suboptions)&&raw.suboptions.length>0&&raw.suboptions.length<=128,'literal-toggle-suboptions');
+    if(Array.isArray(raw.suboptions)&&raw.suboptions.length<=128){
+     const values=new Set(),suboptions=[];
+     for(const [index,sub] of raw.suboptions.entries()){
+      if(!obj(sub)||!Object.keys(sub).every(k=>['value','label','predicate'].includes(k))||
+        typeof sub.value!=='string'||!/^[a-z0-9][a-z0-9-]*$/.test(sub.value)||
+        typeof sub.label!=='string'||!sub.label.trim()||values.has(sub.value)){
+       issues.add('suboption-shape:'+index);continue;
+      }
+      values.add(sub.value);
+      const p=predicateShape(own(sub,'predicate')?sub.predicate:[]);
+      if(p.status!=='syntax-only'){issues.add('suboption-predicate:'+index+':'+p.code);continue;}
+      suboptions.push({value:sub.value,predicate:p.ast,requiredOptions:p.requiredOptions,requiredNumericDomains:p.requiredNumericDomains});
+      op.requiredOptions=sort([...op.requiredOptions,...p.requiredOptions]);
+      op.requiredNumericDomains=sort([...op.requiredNumericDomains,...p.requiredNumericDomains]);
+     }
+     op.suboptions=suboptions;
+     if(own(raw,'selection'))need(typeof raw.selection==='string'&&values.has(raw.selection),'invalid-source-suboption-selection');
+    }
+   }else if(own(raw,'selection'))issues.add('selection-without-suboptions');
    break;
   case 'ActiveEffectLike':
   case 'ItemAlteration':
@@ -160,6 +192,6 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'selection'))issues.add('choice-preselection-review');
    break;
  }
- const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
+ const capabilityNeeds=sort([...requirements[key],...(key==='FlatModifier'&&(own(raw,'min')||own(raw,'max'))?['modifier-clamping']:[]),...(key==='FlatModifier'&&own(raw,'fromEquipment')?['equipment-stat-provenance']:[]),...(key==='RollOption'&&own(raw,'suboptions')?['literal-option-output-inventory','explicit-suboption-selection']:[]),...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
  return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
 }
