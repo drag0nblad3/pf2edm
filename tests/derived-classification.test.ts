@@ -41,3 +41,15 @@ assert.equal(classifyFeatAcquisition('Battle Medicine',''),'Skill');
 assert.equal(classifyFeatAcquisition('Battle Medicine','General'),'General');
 assert.equal(classifyFeatAcquisition('Unresolved choice','Class',true),'Archetype');
 console.log('Derived classification regressions passed');
+
+import {monsterAbilityRuleKey,publishedMonsterFeatures,publishedMonsterStrikeRider} from '../src/lib/monsterRules';
+import type {EnemyAbility} from '../src/types/pf2e';
+const ferocity:EnemyAbility={name:'Last Stand',ruleSlug:'ferocity',actions:'reaction',type:'manual',description:'Published reaction.'};
+assert.equal(publishedMonsterFeatures([ferocity]).hasFerocity,true);
+assert.equal(publishedMonsterFeatures([{...ferocity,name:'Ferocity',ruleSlug:'unrelated-reaction'}]).hasFerocity,false);
+assert.equal(publishedMonsterFeatures([{...ferocity,name:'Ferocity',ruleSlug:undefined}]).hasFerocity,true);
+assert.equal(monsterAbilityRuleKey({name:'Old label',ruleSlug:'negative-healing'}),'void-healing');
+const rider:EnemyAbility={name:'Renamed rider',ruleSlug:'sneak-attack',actions:'free',type:'passive',description:'The creature deals 1d6 extra precision damage to off-guard creatures.'};
+assert.deepEqual(publishedMonsterStrikeRider(rider),{formula:'1d6',category:'precision',predicate:'off-guard'});
+assert.equal(publishedMonsterStrikeRider({...rider,name:'Sneak Attack',ruleSlug:'custom-rider'}),undefined);
+assert.equal(publishedMonsterStrikeRider({...rider,description:'Unrelated effect.'}),undefined);
