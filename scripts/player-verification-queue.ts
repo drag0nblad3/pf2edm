@@ -22,12 +22,12 @@ const reportPath=join(output,'player-automation-report.json');
 const report=JSON.parse(read(reportPath)) as {rows:Row[];sourceCommit:string;[key:string]:unknown};
 const prior:State=existsSync(statePath)?JSON.parse(read(statePath)):emptyState();
 if(prior.version!==1)throw Error('Unsupported verification state');
-const tracked=execFileSync('git',['ls-files','-z','src','scripts','tests','package.json','bun.lock','bun.lockb','tsconfig.json'],{encoding:'utf8'}).split('\0').filter(Boolean).sort();
+const tracked=execFileSync('git',['ls-files','-z','src','scripts','tests','package.json','bun.lock','bun.lockb','tsconfig.json','data/pf2e-source/manifest.json'],{encoding:'utf8'}).split('\0').filter(Boolean).sort();
 const sharedFiles=tracked.filter(p=>
  (p.startsWith('src/')&&/\.(ts|tsx|js|mjs|json)$/.test(p)&&!/^src\/data\/compendium\/(feats|spells|familiar-abilities)\.json$/.test(p))||
  /^(scripts\/player-verification-|scripts\/player-automation-(?:report|summary)\.)/.test(p)&&!p.endsWith('cases.json')||
  p.startsWith('tests/')&&!/\.test\.[^.]+$/.test(p)||
- /^(package\.json|bun\.lockb?|tsconfig\.json)$/.test(p));
+ /^(package\.json|bun\.lockb?|tsconfig\.json|data\/pf2e-source\/manifest\.json)$/.test(p));
 const shared=digest(sharedFiles.map(p=>[p,fileHash(p)]));
 const caseList:FullCase[]=JSON.parse(read('scripts/player-verification-cases.json'));
 const cases=new Map<string,FullCase>();
@@ -74,8 +74,8 @@ for(const chosen of plan.chosen){
   checks.push(...probe(row));
   if(row.review?.test){runTest(row.review.test);checks.push('scoped-suite:'+row.review.test);outcome='scoped-pass-needs-case';}
   if(c){
-   if(c.sourceDigest!==chosen.fingerprint.source){
-    outcome='source-review-required';detail='Published source changed; dedicated case needs renewed review.';
+   if(!row.archiveSource||c.sourceDigest!==chosen.fingerprint.source){
+    outcome='source-review-required';detail=!row.archiveSource?'No exact archived source identity; dedicated case needs source review.':'Published source or exact source fingerprint changed; dedicated case needs renewed review.';
    }else{
     runTest(c.test,true);checks.push('dedicated-case:'+c.test);outcome='reviewed-case-pass';
    }
