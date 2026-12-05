@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {buildDatabases,packs,committedPacks,sourceDatabaseOptions} from '../scripts/build-source-databases.mjs';
 import {checkSupplementFields,validateCompactLink} from '../scripts/foundry-source-supplement-join.mjs';
 import {projectCompactFeat} from '../scripts/foundry-compact-feat-projection.mjs';
 import {createHash} from 'node:crypto';
@@ -135,4 +136,25 @@ test('compact links require unique exact full display projection, not a name can
  assert.equal(validateCompactLink('feats','owner',source.id,display,links,byId,byName).key,'owner');
  assert.throws(()=>validateCompactLink('feats','owner',source.id,{owner:{...display.owner,l:8}},links,byId,byName),/projection/);
  assert.throws(()=>validateCompactLink('feats','owner',source.id,display,links,byId,new Map([['owner',[source,{...source,id:'feats:duplicate'}]]])),/ambiguity/);
+});
+
+test('committed database generation and explicit offline full scope differ',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'foundry-db-scope-'));
+ try{
+  assert.deepEqual(packs.filter(p=>!committedPacks.includes(p)).sort(),['equipment','feats','spells']);
+  assert.equal(committedPacks.length,24);
+  const defaultOutput=sourceDatabaseOptions([],root);
+  assert.equal(defaultOutput.full,false);
+  assert.equal(defaultOutput.output,path.join(root,'src/data/compendium/source-databases'));
+  assert.throws(()=>sourceDatabaseOptions(['--full'],root),/together/);
+  assert.throws(()=>sourceDatabaseOptions(['--full','--out',path.join(root,'src/raw')],root),/outside/);
+  const archive=path.join(root,'archive');fs.mkdirSync(archive);
+  fs.writeFileSync(path.join(archive,'manifest.json'),JSON.stringify({revision,packs:packs.map(pack=>({pack,rootDocuments:0,source:{count:0,files:[]}}))}));
+  assert.deepEqual(Object.keys(buildDatabases(archive,defaultOutput.output)),committedPacks);
+  buildDatabases(archive,defaultOutput.output,{check:true});
+  const offline=sourceDatabaseOptions(['--full','--out',path.join(root,'review')],root);
+  assert.deepEqual(Object.keys(buildDatabases(archive,offline.output,offline)),packs);
+  buildDatabases(archive,offline.output,{full:true,check:true});
+  assert.throws(()=>buildDatabases(archive,defaultOutput.output,{full:true,check:true}),/Stale database/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

@@ -3,12 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {packs as generatedPacks} from './build-source-databases.mjs';
+import {packs as generatedPacks,committedPacks} from './build-source-databases.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const read=(dir,file)=>JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
-export function joinSourceDatabases(archive,dir,{expectedPacks=generatedPacks}={}){
+export function joinSourceDatabases(archive,dir,{expectedPacks=generatedPacks,requiredPacks=null}={}){
  if(archive.integrityVerified!==true||!(archive.documentFingerprints instanceof Map))throw Error('Source database join requires verified archive');
  const revision=archive.manifest.revision,index=read(dir,'index.json');
  if(index.revision!==revision||!object(index.databases))throw Error('Source database index revision/shape');
@@ -44,7 +44,8 @@ export function joinSourceDatabases(archive,dir,{expectedPacks=generatedPacks}={
  const unindexedFiles=fs.readdirSync(dir).filter(f=>f.endsWith('.json')&&!seenFiles.has(f)).sort(cmp);
  if(unindexedFiles.length)throw Error('Unindexed source database shards: '+unindexedFiles.join(','));
  const expected=new Set(expectedPacks),committed=new Set(counts.map(c=>c.pack));
+ if(requiredPacks&&requiredPacks.some(p=>!committed.has(p)))throw Error('Missing required committed source database packs');
  return {joins,summary:{revision,scope:'exact archive identity and fingerprint only; not runtime availability',committedPacks:counts,
-  missingGeneratedPacks:[...expected].filter(p=>!committed.has(p)).sort(cmp),additionalCommittedPacks:[...committed].filter(p=>!expected.has(p)).sort(cmp),
+  missingGeneratedPacks:[...expected].filter(p=>!committed.has(p)).sort(cmp),missingCommittedPacks:committedPacks.filter(p=>!committed.has(p)).sort(cmp),additionalCommittedPacks:[...committed].filter(p=>!expected.has(p)).sort(cmp),
   rootCount:counts.reduce((n,p)=>n+p.roots,0),documentCount:joins.size}};
 }
