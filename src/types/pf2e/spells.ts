@@ -14,6 +14,8 @@ export interface SpellSaveOutcomeCondition {
   refreshValue?: 'replace' | 'maximum';
   /** Maximum caster-turn sustain clock; the initial two-turn window is refreshed by Sustain. */
   sustainRounds?: number;
+  /** Reviewed source permission; currently source-wide sustained groups only. */
+  dismissibleBy?: 'source';
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
