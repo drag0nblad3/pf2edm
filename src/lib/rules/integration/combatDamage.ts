@@ -1,3 +1,4 @@
+import { strikeExploit } from './thaumaturge';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
@@ -40,7 +41,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  // Explicit single-source nonlethal damage; never infer it from damage type.
  const nonlethal=extra?.nonlethal===true;
  if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
-  const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
+  const exploit=strikeExploit(source,target,extra?.physicalAttack===true);
   const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit,extra?.damageSource);
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
