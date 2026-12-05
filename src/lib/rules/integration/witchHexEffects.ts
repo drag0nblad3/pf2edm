@@ -2,7 +2,7 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {applyCombatHealing} from './combatHealing';
 import {isLiving} from '../../spellEffects';
-import {planSustainCondition,sustainConditionChoices,refreshSustainApplication,isSustainedSpellCondition,canRenewSustainCondition,canSustainCombatEffect,summonSustainReady,renewSummonSustain} from './combatSustain';
+import {planSustainCondition,sustainConditionChoices,refreshSustainApplication,isSustainedSpellCondition,canRenewSustainCondition,canSustainCombatEffect,summonSustainReady,renewSummonSustain,refreshLiveCompiledSustain,eligibleAuraSustain,refreshAuraSustain,type CompiledSustainChoice} from './combatSustain';
 import {cannotAct,hasCondition} from '../../combatEngine';
 import {canOfferReaction} from '../../playerRules';
 import {rollSpellDisruption} from './spellDisruption';
@@ -66,6 +66,24 @@ export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turn
   return name?c:renewSummonSustain(c,casterId)??c;
  });
  return {state:!disrupted&&kind==='cackle'&&name?refreshSustainApplication(next,casterId,targetId,name,applicationId,c=>canRenewSustainCondition(c)&&isSustainedSpellCondition(c))??next:next,disrupted};
+}
+
+/** Cackle is a spell cast followed by a free Sustain, not a second
+ * debit. If the casting itself is disrupted, the Sustain never begins. */
+function planCackleBenefit(state:readonly Combatant[],casterId:string,turnOwnerId:string,natural:number,renew:(state:readonly Combatant[])=>Combatant[]|null){
+ const found=freeHexCaster(state,casterId,turnOwnerId,'cackle');
+ if(!found||!Number.isInteger(natural)||natural<1||natural>20||!canSustainCombatEffect(found.caster,turnOwnerId)||!renew(state))return null;
+ const disrupted=!rollSpellDisruption(found.caster,found.spell,()=>natural).success;
+ const paid=state.map(c=>c.id===casterId?{...c,focusPointsCurrent:(c.focusPointsCurrent??0)-1,hexCastThisTurn:true,witchPuppetWindow:false}:c);
+ return {state:disrupted?paid:renew(paid)??paid,disrupted};
+}
+export function planCompiledCackle(state:readonly Combatant[],casterId:string,turnOwnerId:string,choice:CompiledSustainChoice,natural:number){
+ return planCackleBenefit(state,casterId,turnOwnerId,natural,s=>refreshLiveCompiledSustain(s,casterId,choice));
+}
+export function planAuraCackle(state:readonly Combatant[],casterId:string,turnOwnerId:string,name:ConditionName,round:number,natural:number,affectedIds?:string[]){
+ const caster=state.find(c=>c.id===casterId),aura=caster&&eligibleAuraSustain(caster,name,round);
+ if(!aura||aura.sustainSourceKind!=='spell')return null;
+ return planCackleBenefit(state,casterId,turnOwnerId,natural,s=>refreshAuraSustain(s,casterId,name,round,affectedIds));
 }
 
 /** The reaction belongs to the witch, not the familiar. Its resistance is
