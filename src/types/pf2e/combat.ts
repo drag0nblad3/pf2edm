@@ -449,6 +449,8 @@ export interface Combatant {
   spellstrikeSpent?: boolean;
   flourishUsed?: boolean;
   finisherUsed?: boolean;
+  /** A hex has already been cast on this actor's current turn. */
+  hexCastThisTurn?: boolean;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
