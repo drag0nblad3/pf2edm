@@ -323,7 +323,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string;assuranceSkill?:SkillKey}|null>(null);
   const [moveMode, setMoveModeRaw] = useState<BoardMoveMode>('none');
-  const [moveAssurance,setMoveAssurance]=useState<{actorId:string;mode:'climb'|'tumble'}|null>(null);
+  const [moveAssurance,setMoveAssurance]=useState<{actorId:string;mode:'climb'|'tumble'|'quick_jump'}|null>(null);
   const setMoveMode=useCallback((mode:BoardMoveMode)=>{setMoveAssurance(null);setMoveModeRaw(mode);},[]);
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
@@ -5245,12 +5245,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 <div className="text-[10px] text-[#9CA3AF] truncate">{m.shortDesc}</div>
                               </button>
                             ))}
-                            {!hasCondition(activeCombatant,'Prone')&&(['climb','tumble'] as const).map(mode=>{
-                              const skill=mode==='climb'?'athletics':'acrobatics';
+                            {!hasCondition(activeCombatant,'Prone')&&(['climb','tumble','quick_jump'] as const).map(mode=>{
+                              const skill=mode==='tumble'?'acrobatics':'athletics';
+                              if(mode==='quick_jump'&&!quickJumpAvailable(activeCombatant))return null;
                               const fixed=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
                               if(fixed===undefined)return null;
                               const chosen=moveAssurance?.actorId===activeCombatant.id&&moveAssurance.mode===mode&&moveMode===mode;
-                              return <button key={'assurance-'+mode} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{if(chosen){setMoveMode('none');return;}setMoveModeRaw(mode);setMoveAssurance({actorId:activeCombatant.id,mode});}} className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs disabled:opacity-40 ${chosen?'bg-[#62C38E]/20 border-[#62C38E]':'bg-[#D4A24C]/10 border-[#D4A24C]/50'}`}><div className="font-semibold">{mode==='climb'?'Climb':'Tumble'} Assurance</div><div className="text-[10px] text-[#E5B85C]">{skill} · {fixed}</div></button>;
+                              return <button key={'assurance-'+mode} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{if(chosen){setMoveMode('none');return;}setMoveModeRaw(mode);setMoveAssurance({actorId:activeCombatant.id,mode});}} className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs disabled:opacity-40 ${chosen?'bg-[#62C38E]/20 border-[#62C38E]':'bg-[#D4A24C]/10 border-[#D4A24C]/50'}`}><div className="font-semibold">{mode==='climb'?'Climb':mode==='tumble'?'Tumble':'Quick Jump'} Assurance</div><div className="text-[10px] text-[#E5B85C]">{skill} · {fixed}</div></button>;
                             })}
                             {hasCondition(activeCombatant, 'Prone') ? (
                               <button
