@@ -30,3 +30,10 @@ export function heritageSourceFacts(ancestry:string,heritage:string,sourceId?:st
  const candidates=raw.heritages.filter(r=>r.ancestry===null||ancestryIdentity(r.ancestry)===owner);
  return exactSource(candidates,heritage,sourceId,ancestryIdentity);
 }
+
+/** Only an unambiguous grant edge from the selected class supplies a level. */
+export function classFeatureAcquisitionLevel(className:string,featureName:string):number|undefined{
+ const label=key(featureName).replace(/[’‘]/g,"'");
+ const levels=classSourceFacts(className)?.grants.filter(g=>key(g.name).replace(/[’‘]/g,"'")===label).map(g=>g.level)??[];
+ return levels.length&&new Set(levels).size===1?levels[0]:undefined;
+}
