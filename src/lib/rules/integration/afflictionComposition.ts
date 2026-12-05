@@ -1,5 +1,7 @@
 import {exposeAffliction,advanceAffliction,repeatPoisonExposure,type AfflictionDefinition,type AfflictionState,type AfflictionTransition,type SaveDegree} from '../effects/afflictions';
 import {validateEffectGroups,type EffectGroup} from '../effects/effectGroups';
+import type {CharacterSheet} from '../../../types/pf2e';
+import {ancestryIdentity} from '../../ancestryFeatSlots';
 
 /** An exact reviewed mapping, not a new affliction store. The existing
  * lifecycle owns stages and timers; the caller owns checks, source acquisition,
@@ -99,7 +101,18 @@ export function afflictionBoundaryRequiresSave(review:ReviewedAffliction,command
 /** Given an already-resolved save degree (when required), return a private
  * transition plan. No action resources, RNG, effects or clocks are committed.
  * Remove only the exact previous stage group; independent effects survive. */
-export function planAfflictionBoundary(review:ReviewedAffliction,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree):AfflictionBoundaryPlan{
+type AfflictionPartyMember=Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>;
+/** Trusted party inventory is supplied by the scheduler, never by a serialized
+ * action or affliction definition. Resolve the affected PC rather than the
+ * source of the poison. Missing or ambiguous authority fails closed. */
+function strongBloodedRecipient(recipientId:string,party:readonly AfflictionPartyMember[]):boolean{
+ const matches=party.filter(p=>!!p.id&&recipientId==='comb-pc-'+p.id);
+ if(matches.length!==1)return false;
+ const p=matches[0];
+ return Number.isSafeInteger(p.level)&&p.level>=1&&p.level<=20&&
+   ancestryIdentity(p.ancestry)==='dwarf'&&ancestryIdentity(p.heritage)==='strong blooded dwarf';
+}
+export function planAfflictionBoundary(review:ReviewedAffliction,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,authoritativeParty:readonly AfflictionPartyMember[]=[]):AfflictionBoundaryPlan{
  const {requiresSave}=prepare(review,command,groups);
  if(requiresSave?(degree===undefined||!degrees.includes(degree)):degree!==undefined)throw Error('Unexpected or missing affliction save degree');
  const d=review.definition;
@@ -108,7 +121,8 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  const recipientId=command.kind==='expose'?command.recipientId:command.occurrence.recipientId;
  const result=command.kind==='expose'?exposeAffliction(d,command.instanceId,command.nowSeconds,degree!):
    command.kind==='repeat-poison'?repeatPoisonExposure(d,command.occurrence.lifecycle,degree!):
-   advanceAffliction(d,command.occurrence.lifecycle,command.nowSeconds,degree);
+   advanceAffliction(d,command.occurrence.lifecycle,command.nowSeconds,degree,
+     strongBloodedRecipient(recipientId,authoritativeParty)?'strong-blooded-dwarf':undefined);
  const apply=result.applyStage===undefined?[]:stageIds(d,result.applyStage).map(e=>({...review.effects.find(b=>b.effectId===e)!}));
  const newGroup=result.state&&apply.some(e=>e.lifetime==='stage-bound')?groupId(result.state.instanceId,command.nowSeconds,command.kind):undefined;
  if(newGroup&&groups.some(g=>g.id===newGroup))throw Error('Duplicate affliction boundary application');
