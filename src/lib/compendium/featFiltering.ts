@@ -128,6 +128,8 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   const lower = c.toLowerCase();
 
   // "trained in Athletics", "expert in Arcana, Nature, Occultism, or Religion", "trained in Sailing Lore"
+  const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\w+) or (\w+)$/i.exec(c);
+  if(mixed){const weapon=prereqClauseStatus('trained in '+mixed[1],ctx).met;const skill=prereqClauseStatus('trained in '+mixed[2]+' or '+mixed[3],ctx).met;return {met:weapon===false||skill===false?false:weapon===true&&skill===true?true:null,label:c};}
   const rank = /^(trained|expert|master|legendary) in (.+)$/i.exec(c);
   if (rank) {
     const need = RANK_VALUES[rank[1].toLowerCase()];
@@ -147,6 +149,7 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
       if(armor)return ctx.armorRanks ? (ctx.armorRanks[armor[1] as 'light'|'medium'|'heavy']??0)>=need : null;
       const weapon=/^(?:all )?(simple|martial|advanced) weapons$/.exec(p);
       if(weapon)return ctx.weaponRanks ? (ctx.weaponRanks[weapon[1] as 'simple'|'martial'|'advanced']??0)>=need : null;
+      if(p==='unarmed attacks')return ctx.weaponRanks ? (ctx.weaponRanks.unarmed??0)>=need : null;
       if(p==='unarmored defense')return ctx.armorRanks ? (ctx.armorRanks.unarmored??0)>=need : null;
       if (p.endsWith(' lore')) {
         const name = p.replace(/ lore$/, '');
@@ -160,10 +163,8 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
     return { met: results.includes(true) ? true : results.every(r => r === false) ? false : null, label: c };
   }
 
-  const sharedAttr=/^(strength|dexterity|constitution|intelligence|wisdom|charisma) or (strength|dexterity|constitution|intelligence|wisdom|charisma) (\\+?\\d+)$/i.exec(c);
+  const sharedAttr=/^(strength|dexterity|constitution|intelligence|wisdom|charisma) or (strength|dexterity|constitution|intelligence|wisdom|charisma) (\+?\d+)$/i.exec(c);
   if(sharedAttr)return {met:[sharedAttr[1],sharedAttr[2]].some(a=>prereqClauseStatus(a+' '+sharedAttr[3],ctx).met===true),label:c};
-  const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\\w+) or (\\w+)$/i.exec(c);
-  if(mixed){const weapon=prereqClauseStatus('trained in '+mixed[1],ctx).met;const skill=prereqClauseStatus('trained in '+mixed[2]+' or '+mixed[3],ctx).met;return {met:weapon===false||skill===false?false:weapon===true&&skill===true?true:null,label:c};}
   // Multiple attribute prerequisites, without treating skill lists as attribute clauses.
   const attributeParts = c.split(/,\s*(?:and\s+)?|\s+and\s+/i);
   if (attributeParts.length > 1 && attributeParts.every(p=>/^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+?\d+$/i.test(p))) {
