@@ -33,3 +33,14 @@ assert.deepEqual(strikeLethality({ traits: ['agile'] }, true), { nonlethal: true
 assert.deepEqual(strikeLethality({ traits: ['nonlethal', 'agile'] }), { nonlethal: true, penalty: 0 });
 assert.deepEqual(strikeLethality({ traits: ['Nonlethal'] }, false), { nonlethal: false, penalty: -2 });
 console.log('Nonlethal attack choice passed');
+
+import { adoptedAncestryChoice, auditAncestryFeatSlots } from '../src/lib/ancestryFeatSlots';
+// Adopted Ancestry opens the chosen ancestry's (non-lineage) feats.
+assert.equal(adoptedAncestryChoice('Adopted Ancestry (Elf)'), 'elf');
+assert.equal(adoptedAncestryChoice('Adopted Ancestry: Half-Elf'), 'aiuvarin');
+const human = { ancestryName: 'Human', heritageName: 'Skilled Human', level: 5 };
+assert.deepEqual(auditAncestryFeatSlots({ ...human, selectedFeats: ['Otherworldly Magic'] }).unmatched, ['Otherworldly Magic']);
+const adopted = auditAncestryFeatSlots({ ...human, selectedFeats: ['Adopted Ancestry (Elf)', 'Otherworldly Magic'] });
+assert.deepEqual(adopted.unmatched, []);
+assert.equal(adopted.used, 1);
+console.log('Adopted Ancestry passed');
