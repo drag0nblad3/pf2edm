@@ -1,6 +1,7 @@
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
-import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
+import { projectPolymathSpell } from './bardPolymath';
+import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot, ImportedFeat } from '../../../types/pf2e';
 import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell, signatureMinimumRank } from './preparation';
@@ -42,6 +43,8 @@ export interface CastOption {
 export interface CasterLike {
   id?: string;
   sourceCharacterId?: string;
+  className?:string;
+  feats?:ImportedFeat[];
   level: number;
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
@@ -57,7 +60,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
     const seenCantrips = new Set<string>();
-    const sc = ensurePreparedSlots(rawSc);
+    const sc = projectPolymathSpell(pc,ensurePreparedSlots(rawSc));
     const castableCantrips =
       isPreparedCaster(sc) && sc.preparedCantrips
         ? [...sc.preparedCantrips, ...(sc.curriculum?.cantripName && isCurriculumChoice(sc,0,sc.curriculum.cantripName) ? [sc.curriculum.cantripName] : [])].map((n) => findOrResolveSpell(sc, n, pc.level))
