@@ -77,3 +77,55 @@ assert.ok(cleric.feats.some(f=>f.name==='Domain Initiate'));
 assert.ok(!cleric.feats.some(f=>f.name==='Shield Block'));
 assert.equal(isRepeatableFeat(feat(undefined,{d:'You can take this feat up to three times.'})),true);
 console.log('Class feat slot and fixed subclass grant regressions passed.');
+
+import { styleBravado, swashbucklerStyle, swashbucklerStyleSkill, panacheAfterBravado, swashbucklerBravado, raisedShieldACBonus } from '../src/lib/playerRules';
+const styleCases = [
+ ['Braggart','intimidation',['demoralize'],undefined],
+ ['Fencer','deception',['feint','create-diversion'],undefined],
+ ['Gymnast','athletics',['grapple','reposition','shove','trip'],undefined],
+ ['Wit','diplomacy',['bon-mot'],'Bon Mot'],
+ ['Battledancer','performance',['perform'],'Fascinating Performance'],
+ ['Rascal','thievery',['dirty-trick'],'Dirty Trick'],
+] as const;
+for(const [style,skill,actions,featName] of styleCases) {
+ const draft={...createRecommendedDraft('Swashbuckler',1),subclassName:style,selectedFeats:[],trainedSkills:[]};
+ const sheet=buildCharacterSheetFromDraft(draft);
+ assert.equal(sheet.skills[skill].profRank,2);
+ assert.equal(sheet.skills.acrobatics.profRank,2);
+ assert.equal(swashbucklerStyle(style)?.skill,skill);
+ assert.ok(styleBravado(style,'tumble'));
+ for(const action of actions) assert.ok(styleBravado(style,action));
+ assert.equal(styleBravado(style,'disarm'),false);
+ if(featName) assert.equal(sheet.feats.find(f=>f.name===featName)?.slot,'Subclass grant');
+ assert.ok(!sheet.feats.some(f=>f.name==='Opportune Riposte'));
+ const level3=buildCharacterSheetFromDraft({...draft,level:3});
+ for(const name of ['Opportune Riposte','Vivacious Speed','Stylish Tricks','Fortitude Expertise'])
+   assert.equal(level3.feats.find(f=>f.name===name)?.level,3);
+}
+assert.deepEqual(swashbucklerStyleSkill('Fighter','Gymnast'),[]);
+assert.equal(styleBravado('Braggart','feint'),false);
+assert.equal(styleBravado('Gymnast Fencer','trip'),false);
+assert.equal(styleBravado('Fencer','create diversion'),true);
+const tempPanache=panacheAfterBravado([],'failure','swash');
+assert.equal(tempPanache[0].expiresOnId,'swash');
+assert.equal(tempPanache[0].durationRounds,2);
+const fullPanache=panacheAfterBravado(tempPanache,'success','swash');
+assert.equal(fullPanache[0].durationRounds,undefined);
+assert.deepEqual(panacheAfterBravado(fullPanache,'failure','swash'),fullPanache);
+assert.deepEqual(panacheAfterBravado([],'criticalFailure','swash'),[]);
+console.log('Swashbuckler style acquisition and Bravado membership regressions passed.');
+
+const swashActor={side:'pc' as const,className:'Swashbuckler',level:1,playerSubclass:'Fencer',playerSpecials:[],
+ feats:[classifyImportedFeat('Disarming Flair','Class',1),classifyImportedFeat('Elegant Buckler','Class',1)],
+ shield:{name:'Buckler',acBonus:1,hardness:3,maxHp:6,currentHp:6}};
+assert.equal(swashbucklerBravado(swashActor,'disarm'),true);
+assert.equal(swashbucklerBravado({...swashActor,feats:[]},'disarm'),false);
+assert.equal(swashbucklerBravado({...swashActor,className:'Fighter'},'disarm'),false);
+assert.equal(swashbucklerBravado({...swashActor,level:0},'disarm'),false);
+assert.equal(swashbucklerBravado(swashActor,'feint'),true);
+assert.equal(raisedShieldACBonus(swashActor),2);
+assert.equal(raisedShieldACBonus({...swashActor,feats:[]}),1);
+assert.equal(raisedShieldACBonus({...swashActor,className:'Fighter'}),1);
+assert.equal(raisedShieldACBonus({...swashActor,shield:{...swashActor.shield,name:'Wooden Shield'}}),1);
+assert.equal(raisedShieldACBonus({...swashActor,shield:undefined}),0);
+console.log('Disarming Flair and Elegant Buckler regressions passed.');
