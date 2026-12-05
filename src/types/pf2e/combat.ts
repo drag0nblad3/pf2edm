@@ -42,6 +42,9 @@ export type ConditionName =
   | 'Shield Raised'
   | 'Dueling Parry'
   | 'Twin Parry'
+  | 'Cursebound'
+  | 'Whispers of Weakness'
+  | 'Whispers of Weakness Immunity'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -423,6 +426,8 @@ export interface Combatant {
   daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
+  /** Alchemist formula book (Quick Alchemy choices). */
+  formulaBook?: string[];
   abilities?: EnemyAbility[];
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;

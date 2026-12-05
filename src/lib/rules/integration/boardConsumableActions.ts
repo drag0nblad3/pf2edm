@@ -27,7 +27,7 @@ interface BoardConsumableContext {
   tileMap: Map<string, GridTile>;
   recordEnemyAcDeduction: (target: Combatant, nat: number, total: number, degree: DegreeOfSuccess, effAc: number) => string;
   setCombatants: CombatantUpdater;
-  healCombatant: (targetId: string, amount: number) => void;
+  healCombatant: (targetId: string, amount: number, magical?: boolean) => void;
   spawnFloat: SpawnFloat;
   setConsumablesUsedByPc: (update: (prev: Record<string, string[]>) => Record<string, string[]>) => void;
 }
@@ -277,7 +277,8 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
 
       if (item.healFormula) {
         const amt = rollFormula(item.healFormula).total;
-        healCombatant(activeCombatant.id, amt);
+        // Potions are magical (Outpouring Life reduces them); alchemical elixirs are not.
+        healCombatant(activeCombatant.id, amt, item.category === 'potion');
         effects.push(`Restored ${amt} HP`);
       }
 

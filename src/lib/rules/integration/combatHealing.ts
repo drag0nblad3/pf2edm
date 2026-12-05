@@ -1,4 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
+import {oracleCurseHealingPenalty} from '../../oracleClass';
 import {addOrUpdateCondition,removeCondition,getConditionValue,hasCondition} from '../../combatEngine';
 
 export interface CombatHealingTransition {
@@ -10,9 +11,11 @@ export interface CombatHealingTransition {
  * (including vitality/void traits), checked costs and settled any reactions.
  * No spell names, target selection, dice, or UI. Preserve the legacy board's
  * Drained cap and shared eidolon HP policy for positive healing. */
-export function applyCombatHealing(state:Combatant[],targetId:string,amount:number):CombatHealingTransition{
+export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean}={}):CombatHealingTransition{
  if(!Number.isFinite(amount)||amount<0)throw Error('Invalid healing amount');
  const target=state.find(c=>c.id===targetId);
+ // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
+ if(target&&opts.magical)amount=Math.max(0,amount-oracleCurseHealingPenalty(target));
  if(!target||amount===0)return {state,restored:0,recoveredFromDying:false};
  const sharedPartnerId=target.companionKind==='eidolon'?target.masterCombatantId:state.find(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon')?.id;
  const next=state.map(c=>{

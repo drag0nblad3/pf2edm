@@ -117,6 +117,23 @@ export interface ConsumableItem {
   partyBuffCondition?: { name: ConditionName; value?: number; durationRounds?: number };
   removesConditions?: ConditionName[];
   effectNote?: string;
+  /** Item level (alchemical items: used for Burn It! and formula levels). */
+  itemLevel?: number;
+  /** Bomb item bonus to attack rolls (moderate +1, greater +2, ...). */
+  attackItemBonus?: number;
+  /** Bomb range increment (20 ft; Far Lobber makes it 30). */
+  rangeIncrementFt?: number;
+  /** Archive traits, when known (alchemical, bomb, splash, infused, ...). */
+  traits?: string[];
+  /** A versatile vial (Quick Vial or one drawn from the daily stock). */
+  versatileVial?: boolean;
+  /** Quick Alchemy items lose potency: 'end-turn' (quick vial), 'start-next-turn'
+   * (created consumable) or 'end-next-turn' (Enduring Alchemy tools/elixirs). */
+  quickAlchemyExpiry?: 'end-turn' | 'start-next-turn' | 'end-next-turn';
+  /** Round the Quick Alchemy item was made (for 'end-next-turn'). */
+  quickAlchemyRound?: number;
+  /** Advanced Alchemy infused item: gone at the next daily preparations. */
+  infused?: boolean;
 }
 
 /** Explicit native Blessing of the Devoted choice. */
@@ -249,6 +266,8 @@ export interface CharacterSheet {
   rituals: string[];
   feats: ImportedFeat[];
   specials: string[];
+  /** Alchemist formula book: formula families (one formula covers every type). */
+  formulaBook?: string[];
   languages: string[];
   equipment: string[];
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */

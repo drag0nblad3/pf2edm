@@ -1,3 +1,4 @@
+import {oracleCurseSaveModifiers} from '../../oracleClass';
 import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {resolveRolledEffectSave} from '../../combatEngine';
 import {overextendingFeintPenalty} from './feintAttackEffects';
@@ -28,7 +29,7 @@ export function applySpellIncapacitation(spell:SpellRankSource,casterLevel:numbe
  * effects first, then the existing explicit Incapacitation ordering policy.
  * Preserve the raw roll degree for hidden enemy statistic deduction. */
 export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,target:Combatant,spell:SpellRankSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id)]);
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')]);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted};
 }

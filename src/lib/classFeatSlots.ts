@@ -1,3 +1,4 @@
+import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
@@ -81,6 +82,8 @@ export function subclassFeatGrants(className: string, subclassName: string): str
   // The builder's monk "subclass" is the monk's single 1st-level class feat.
   if (cls === 'monk') return (MONK_FIRST_LEVEL_FEATS as readonly string[]).includes(subclassName) ? [subclassName] : [];
   if (cls === 'magus') return MAGUS_HYBRID_STUDIES[subclassName]?.grants ?? [];
+  // Mystery: its 1st-level cursebound oracle feat (class-features:PRJYLksQEwT39bTl).
+  if (cls === 'oracle') { const m = oracleMysteryName(subclassName); return m ? [ORACLE_MYSTERIES[m].feat] : []; }
   return [];
 }
 export function classFeatSlots(d: ClassFeatSelection): ClassFeatSlot[] {

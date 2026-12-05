@@ -48,6 +48,8 @@ import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
+import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
+import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily, ALCHEMIST_RESEARCH_FIELDS } from './alchemistClass';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -138,6 +140,11 @@ export interface CharacterBuilderDraft {
   selectedRank1Spells: string[];
   selectedRank2Spells: string[];
   sorcererSignatureChoices?: Record<number, string>;
+  oracleSignatureChoices?: Record<number, string>;
+  /** Lore mystery: the Lore skill it trains. */
+  oracleLore?: string;
+  /** Alchemist: formulas chosen for the formula book (beyond the research field's two). */
+  alchemistFormulas?: string[];
   bardSignatureChoices?: Record<number,string>;
   /** One additional muse for the level-2 Multifarious Muse selection. */
   bardAdditionalMuse?:string;
@@ -153,6 +160,21 @@ export interface CharacterBuilderDraft {
   physicalDescription: string;
   backgroundSummary: string;
   personalHooks: string;
+}
+
+/** Recommended oracle signature spells: the first known non-cantrip of each rank. */
+function defaultOracleSignatures(spells:readonly SpellEntry[],level:number):Record<number,string>{
+ const out:Record<number,string>={};
+ for(let rank=1;rank<=Math.ceil(level/2);rank++){const s=spells.find(x=>x.rank===rank&&!x.isCantrip);if(s)out[rank]=s.name;}
+ return out;
+}
+/** The alchemist's formula book: the research field's two formulas plus chosen ones, within budget. */
+export function alchemistFormulaBook(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'|'alchemistFormulas'>):string[]{
+ const field=draft.className==='Alchemist'?alchemistResearchField(draft.subclassName):undefined;
+ if(!field)return [];
+ const defaults=defaultFormulaBook(field,draft.level);
+ const chosen=(draft.alchemistFormulas??defaults.chosen).map(formulaFamily).filter(f=>!defaults.field.includes(f));
+ return [...new Set([...defaults.field,...chosen])].slice(0,defaults.field.length+formulaBookBudget(draft.level).chosen);
 }
 
 export const ROGUE_MASTERMIND_SKILLS=['arcana','nature','occultism','religion'] as const;
@@ -179,7 +201,7 @@ function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]{
  }
  const order=druidOrder(cls.name,draft.subclassName);
  const method=investigatorMethodologySkill(cls.name,draft.subclassName,draft.investigatorMethodologySkill);
- return [...cls.autoSkills,...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),bg.trainedSkill];
+ return [...cls.autoSkills,...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
 }
 export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
  return new Set(builderLockedSkillGrants(draft));
@@ -483,6 +505,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
   const bloodline = sorcererBloodline(cls.name, draft.subclassName);
+  const mystery = cls.name === 'Oracle' ? oracleMysteryName(draft.subclassName) : undefined;
+  const researchField = cls.name === 'Alchemist' ? alchemistResearchField(draft.subclassName) : undefined;
   const order = druidOrder(cls.name,draft.subclassName);
   const wizardThesis=wizardThesisChoice(cls.name,draft.wizardThesis);
   const thesisGrant=wizardThesisFeatGrant(cls.name,wizardThesis,draft.wizardExperimentalFeat);
@@ -518,7 +542,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (lvl >= 3) addFeat('Signature Spells','Feature',3);
   }
   if(subconscious){addFeat(subconscious,'Feature',1);addFeat(PSYCHIC_SUBCONSCIOUS[subconscious].action,'Feature',1);}
-  if (lvl >= 3 && cls.name === 'Psychic') addFeat('Signature Spells','Feature',3);
+  if (lvl >= 3 && (cls.name === 'Psychic' || cls.name === 'Oracle')) addFeat('Signature Spells','Feature',3);
+  if (cls.name === 'Alchemist') addFeat('Formula Book','Feature',1);
   if (cls.name==='Monk') addFeat('Powerful Fist','Feature',1);
   if (lvl>=3&&cls.name==='Monk') {
     addFeat('Incredible Movement','Feature',3);
@@ -856,6 +881,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     };
   }
 
+  // Chirurgeon field benefit: Crafting rank and modifier stand in for Medicine.
+  if (cls.name==='Alchemist'&&alchemistResearchField(draft.subclassName)==='Chirurgeon'&&skills.crafting.modifier>=skills.medicine.modifier)
+    skills.medicine={...skills.crafting};
+
   // Raging Intimidation grants a skill feat outside the selectable skill
   // budget when the character actually meets its training prerequisite.
   if(ragingIntimidationGrantsGlare({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined),skillRanks:{intimidation:skills.intimidation.profRank}}))
@@ -882,7 +911,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       }
     } else {
       // Sorcerers get 3 slots at a new rank, then 4; other full casters get 2, then 3.
-      const isSorcerer = cls.name === 'Sorcerer';
+      // Oracle Spells per Day matches the sorcerer's table (3 at a new rank, then 4).
+      const isSorcerer = cls.name === 'Sorcerer' || cls.name === 'Oracle';
       for (let r = 1; r <= maxRank; r++) {
         const fresh = r === maxRank && lvl % 2 === 1;
         slotsMax[r] = cls.name === 'Psychic' ? getStandardSlotsForRankAtLevel(lvl,r,prog) : isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
@@ -897,7 +927,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
     // Witches know up to 10 cantrips in the familiar but prepare cantripMax.
     const knownCantripNames=patron?[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,10):undefined;
+    const mysteryGrant=(rank:number)=>mystery?ORACLE_MYSTERIES[mystery].granted[rank]:undefined;
+    const oracleRank=(rank:number,selected:readonly string[],extra=0)=>[...(mysteryGrant(rank)?[mysteryGrant(rank)!]:[]),...oracleRepertoireChoices(mystery,rank,lvl,selected,extra)];
     const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
+      : mystery ? oracleRank(0,draft.selectedCantrips,cantripMax-5)
       : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
       : knownCantripNames ? knownCantripNames.slice(0,cantripMax)
       : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].filter(n=>!mind?.psi.some(p=>p.toLowerCase()===n.trim().toLowerCase())).slice(0,cantripMax);
@@ -910,11 +943,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     };
     const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
     const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
+      : mystery ? oracleRank(1,draft.selectedRank1Spells)
       : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length)
       : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell)
       : patron ? [...new Map([...draft.selectedRank1Spells,...(patronSpell?[patronSpell]:[]),...(basicLesson?[basicLesson.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()]
       : pickedRank(draft.selectedRank1Spells,1);
-    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : lowWizard ? wizardRank2
+    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : mystery ? oracleRank(2,draft.selectedRank2Spells) : lowWizard ? wizardRank2
       : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : pickedRank(draft.selectedRank2Spells,2);
     const spells: SpellEntry[] = [
       ...(knownCantripNames??cantripNames).map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
@@ -958,12 +992,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slotsUsed,
       spells,
       ...(bloodline && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.sorcererSignatureChoices) } : {}),
+      ...(mystery && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.oracleSignatureChoices ?? defaultOracleSignatures(spells, lvl)) } : {}),
       ...(cls.name==='Bard'&&lvl>=3?{signatureSpells:bardSignatureSpells(spells,lvl,draft.bardSignatureChoices)}:{}),
       ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames.slice(0,cantripMax)}:{}),
     });
   }
 
   if (bloodline) focusSpells.push(resolveSpellEntry(bloodline.focus, Math.ceil(lvl / 2), bloodline.tradition, lvl, true));
+  // Revelation Spells: the mystery's initial revelation spell, a divine focus spell.
+  if (mystery) focusSpells.push(resolveSpellEntry(ORACLE_MYSTERIES[mystery].revelation, Math.ceil(lvl / 2), 'divine', lvl, true));
 
   const innate=heritageInnateCaster(anc.name,heritage.name,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2);
   if(innate)spellcasters.push(innate);
@@ -1040,7 +1077,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
   }
 
-  const focusPool = (order||cls.name==='Ranger') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+  const focusPool = (order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
 
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
@@ -1060,6 +1097,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       name:draft.companionName,
       isMature:matureCompanion
     }));
+  }else if(cls.name==='Alchemist'&&feats.some(f=>f.name==='Alchemical Familiar'&&f.slot)){
+    // Alchemical Familiar (feats:loC0wIyIrsG43Zrd): a construct familiar that uses your Int.
+    const familiar=createFamiliar(lvl,ac,draft.companionName||'Flask');
+    companions.push({...familiar,subtype:'Alchemical',specialAbilities:[...(familiar.specialAbilities??[]),'Construct']});
   }else if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
     companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
   }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
@@ -1133,6 +1174,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(shield ? [shield.name] : []),
     'Wayfinder',
     "Adventurer's Pack",
+    // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
+    ...(cls.name === 'Alchemist' ? ["Alchemist's Toolkit", 'Formula Book'] : []),
     ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
   ];
 
@@ -1143,6 +1186,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(wizardThesis?[wizardThesis]:[]),
     ...(additionalMuse?[additionalMuse]:[]),
     ...(subconscious?[subconscious,PSYCHIC_SUBCONSCIOUS[subconscious].action]:[]),
+    ...(mystery?[ORACLE_MYSTERIES[mystery].curse.name]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
@@ -1188,7 +1232,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     saves,
     skills,
     lores: builderAdditionalLores(feats,[...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
-      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],lvl,mods.int),
+      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int),
     weapons,
     shield,
     spellcasters,
@@ -1198,6 +1242,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
+    ...(cls.name === 'Alchemist' ? { formulaBook: alchemistFormulaBook(draft) } : {}),
     languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...(order?['Wildsong']:[]),...dedications.languages])],
     equipment,
     consumables,

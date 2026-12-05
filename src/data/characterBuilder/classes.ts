@@ -2,6 +2,8 @@ import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
 import type { ClassOption } from './types';
 import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
 import { SORCERER_BLOODLINES } from '../../lib/rules/spellcasting/sorcererAcquisition';
+import { RESEARCH_FIELD_NAMES } from '../../lib/alchemistClass';
+import { ORACLE_MYSTERY_NAMES } from '../../lib/oracleClass';
 
 // Dark Archive Remastered: classes:Inq4gH3P5PYjSQbD. Psi execution is manual until native amp/passive rules are bound.
 export const PSYCHIC_MINDS = {
@@ -406,6 +408,54 @@ export const BUILDER_CLASSES: ClassOption[] = [
     defaultShieldId: 'none',
     portraitColor: '#9974C0',
     roleSummary: 'Occult spontaneous caster with two Focus Points for psi amps. Psychic-specific effects currently require manual adjudication.',
+  },
+  {
+    // Player Core 2 (classes:alchemist): Int, 8 HP, trained Perception, expert Fort/Ref,
+    // simple weapons + alchemical bombs, light and medium armor, Crafting + 3 skills.
+    name: 'Alchemist',
+    hpPerLevel: 8,
+    keyAbilities: ['int'],
+    subclasses: [...RESEARCH_FIELD_NAMES],
+    subclassLabel: 'Research field',
+    perceptionRank: 2,
+    saves: { fortitude: 4, reflex: 4, will: 2 },
+    weaponProfLvl1: 2,
+    armorProfLvl1: 2,
+    baseTrainedSkills: 3,
+    autoSkills: ['crafting'],
+    // Alchemy grants Alchemical Crafting, Formula Book, Advanced Alchemy, Versatile Vials and Quick Alchemy.
+    autoFeats: ['Alchemical Crafting', 'Advanced Alchemy', 'Versatile Vials', 'Quick Alchemy', 'Research Field'],
+    recommendedFeats: ['Quick Bomber', 'Far Lobber', 'Improvise Admixture', 'Efficient Alchemy (Alchemist)', 'Enduring Alchemy', 'Toughness'],
+    defaultWeaponId: 'dagger',
+    defaultSecondaryWeaponId: 'crossbow',
+    defaultArmorId: 'studded_leather',
+    defaultShieldId: 'none',
+    portraitColor: '#7A9A3A',
+    roleSummary: 'Int-based bomber and healer who makes free alchemical items each day and on the fly with versatile vials.',
+  },
+  {
+    // Player Core 2 (classes:oracle): Cha, 8 HP, trained Perception, expert Will,
+    // simple weapons, light armor, Religion + mystery skill + 3; divine spontaneous caster.
+    name: 'Oracle',
+    hpPerLevel: 8,
+    keyAbilities: ['cha'],
+    subclasses: [...ORACLE_MYSTERY_NAMES],
+    subclassLabel: 'Mystery',
+    perceptionRank: 2,
+    saves: { fortitude: 2, reflex: 2, will: 4 },
+    weaponProfLvl1: 2,
+    armorProfLvl1: 2,
+    baseTrainedSkills: 3,
+    autoSkills: ['religion'],
+    tradition: 'divine',
+    castingType: 'spontaneous',
+    autoFeats: ['Oracle Spellcasting', 'Spell Repertoire', 'Mystery', 'Oracular Curse', 'Revelation Spells'],
+    recommendedFeats: ['Reach Spell', 'Widen Spell', 'Domain Acumen', 'Divine Aegis', 'Cantrip Expansion', 'Toughness'],
+    defaultWeaponId: 'staff',
+    defaultArmorId: 'leather',
+    defaultShieldId: 'none',
+    portraitColor: '#C9A24A',
+    roleSummary: 'Divine spontaneous caster who trades a growing curse for cursebound powers from their mystery.',
   },
   {
     name: 'Kineticist',

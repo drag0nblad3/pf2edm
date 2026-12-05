@@ -1,0 +1,256 @@
+/**
+ * Alchemist (Player Core 2, classes:alchemist) levels 1–4: research fields,
+ * versatile vials, alchemical bomb proficiency, the formula book, Advanced
+ * Alchemy and the item templates Quick Alchemy and Advanced Alchemy create.
+ *
+ * Source: pinned Foundry PF2e archive (data/pf2e-source). Research fields
+ * class-features:7JbiaZ8bxODM5mzS (Bomber), eNZnx4LISDNftbx2 (Chirurgeon),
+ * tvdb1jkjl2bRZjSp (Mutagenist), P9quO9XZi3OWFe1k (Toxicologist); Versatile
+ * Vials PBQh0amk1FlomV0r; Advanced Alchemy Pe0zmIqyTBc2Td0I; Versatile Vial
+ * equipment:ljT5pe8D7rudJqus; Quick Alchemy actions:yzNJgwzV9XqEhKc6.
+ * tests/alchemist-oracle.test.ts cross-checks these tables against the archive.
+ *
+ * Pure data and helpers only; combat actions that spend vials live in
+ * rules/integration/alchemistActions.ts.
+ */
+import type { AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
+import { lookupEquipmentByName, searchEquipment, type EquipmentRecord } from './equipmentCompendium';
+
+export type ResearchFieldName = 'Bomber' | 'Chirurgeon' | 'Mutagenist' | 'Toxicologist';
+/** What the field's two free formulas must be (the "Formulas" line of the field). */
+export type FieldFormulaKind = 'bomb' | 'healing-elixir' | 'mutagen' | 'poison';
+
+export interface ResearchField {
+  sourceId: string;
+  formulaKind: FieldFormulaKind;
+  /** Damage types a versatile vial Strike can deal (Bomber's field vials, Toxicologist's poison). */
+  vialDamageTypes: readonly string[];
+  /** Chirurgeon field vials heal a willing creature instead of damaging it. */
+  healingVials?: boolean;
+  summary: string;
+}
+
+export const ALCHEMIST_RESEARCH_FIELDS: Record<ResearchFieldName, ResearchField> = {
+  Bomber: {
+    sourceId: 'class-features:7JbiaZ8bxODM5mzS', formulaKind: 'bomb', vialDamageTypes: ['acid', 'cold', 'electricity', 'fire'],
+    summary: 'Splash only your primary target if you choose; vials can deal cold, electricity or fire instead of acid.',
+  },
+  Chirurgeon: {
+    sourceId: 'class-features:eNZnx4LISDNftbx2', formulaKind: 'healing-elixir', vialDamageTypes: ['acid'], healingVials: true,
+    summary: 'Use Crafting for Medicine; vials can heal a living creature for the vial\'s damage dice.',
+  },
+  Mutagenist: {
+    sourceId: 'class-features:tvdb1jkjl2bRZjSp', formulaKind: 'mutagen', vialDamageTypes: ['acid'],
+    summary: 'Temporary HP when you use a mutagen; vials suppress a mutagen drawback.',
+  },
+  Toxicologist: {
+    sourceId: 'class-features:P9quO9XZi3OWFe1k', formulaKind: 'poison', vialDamageTypes: ['poison'],
+    summary: 'Activate injury poisons in one action; vials deal poison damage (acid against poison-immune foes).',
+  },
+};
+export const RESEARCH_FIELD_NAMES = Object.keys(ALCHEMIST_RESEARCH_FIELDS) as ResearchFieldName[];
+
+const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
+
+/** The field named by a builder subclass, a legacy label ("Bomber Research Field",
+ * "Bomber Field (Selective Splash)") or a special. Never inferred from feats. */
+export function alchemistResearchField(...labels: Array<string | undefined>): ResearchFieldName | undefined {
+  for (const label of labels) {
+    const l = norm(label);
+    const hit = RESEARCH_FIELD_NAMES.find(n => l === n.toLowerCase() || l.startsWith(n.toLowerCase() + ' research field') || l.startsWith(n.toLowerCase() + ' field'));
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+// ---------------------------------------------------------------- Versatile vials
+
+/** Versatile Vial (equipment:ljT5pe8D7rudJqus): a vial is always the highest type you
+ * can Craft — item level 1, 4, 12 or 18 by your level. Dice 1/2/3/4 d6, splash 1/2/3/4,
+ * +1/+2/+3 item bonus to attack rolls from 4th/12th/18th. */
+export function versatileVialTier(level: number): { itemLevel: number; dice: number; splash: number; attackItemBonus: number } {
+  if (level >= 18) return { itemLevel: 18, dice: 4, splash: 4, attackItemBonus: 3 };
+  if (level >= 12) return { itemLevel: 12, dice: 3, splash: 3, attackItemBonus: 2 };
+  if (level >= 4) return { itemLevel: 4, dice: 2, splash: 2, attackItemBonus: 1 };
+  return { itemLevel: 1, dice: 1, splash: 1, attackItemBonus: 0 };
+}
+
+/** Versatile Vials: 2 + Intelligence modifier per day (also the maximum). */
+export function alchemistVialMax(intMod: number): number {
+  return Math.max(0, 2 + intMod);
+}
+
+/** Advanced Alchemy: 4 + Int alchemical consumables at daily preparations; Efficient
+ * Alchemy (feats:c7jNms3ZQ8eaMUqv) raises it to 6 + Int. */
+export function advancedAlchemyLimit(intMod: number, featNames: readonly string[]): number {
+  const efficient = featNames.some(n => /^efficient alchemy/i.test(n.trim()));
+  return Math.max(0, (efficient ? 6 : 4) + intMod);
+}
+
+/** Alchemical bomb proficiency: alchemists are trained (expert at 7th via Alchemical
+ * Weapon Expertise, master at 15th); Alchemist Dedication trains it. */
+export function alchemicalBombRank(className: string | undefined, level: number, featNames: readonly string[]): ProficiencyRank {
+  if (norm(className) === 'alchemist') return level >= 15 ? 6 : level >= 7 ? 4 : 2;
+  return featNames.some(n => norm(n) === 'alchemist dedication') ? 2 : 0;
+}
+
+/** Bomb attack modifier: Dex + proficiency (level + rank) + the item's item bonus.
+ * Returns undefined for a creature without alchemical bomb proficiency. */
+export function alchemicalBombAttackBonus(actor: { className?: string; level: number; feats?: { name: string }[]; playerAttributes?: Partial<Record<AttributeKey, number>> }, itemBonus = 0): number | undefined {
+  const rank = alchemicalBombRank(actor.className, actor.level, (actor.feats ?? []).map(f => f.name));
+  if (!rank) return undefined;
+  return (actor.playerAttributes?.dex ?? 0) + actor.level + rank + itemBonus;
+}
+
+/** Far Lobber (feats:BJHsCiBLdjgJo6zM): bombs have a 30-foot range increment instead of 20. */
+export function bombRangeIncrementFt(featNames: readonly string[]): number {
+  return featNames.some(n => norm(n) === 'far lobber') ? 30 : 20;
+}
+
+// ---------------------------------------------------------------- Item templates
+
+/** A Quick Alchemy / Advanced Alchemy item, ready for the consumable pipeline. */
+export type AlchemicalItem = Omit<ConsumableItem, 'id' | 'quantity' | 'usedThisSession'>;
+
+const itemAttackBonus = (r: EquipmentRecord) => Number(r.d.match(/\+(\d) item bonus to attack rolls/)?.[1] ?? 0);
+type Stats = { damage?: { damageType?: string; dice?: number; die?: string; formula?: string; kind?: string; persistent?: { faces: number | null; number: number; type: string } }; splashDamage?: { value?: number } };
+
+/** Riders the consumable pipeline can apply, keyed by the item family. Only
+ * automatable riders are listed; anything else stays in the item's note. */
+const BOMB_RIDERS: Record<string, Partial<AlchemicalItem>> = {
+  'Bottled Lightning': { appliesConditionToTarget: { name: 'Off-Guard', durationRounds: 1 } },
+};
+const family = (name: string) => name.replace(/\s*\((Minor|Lesser|Moderate|Greater|Major|True)\)\s*$/i, '').trim();
+
+/** Turns an archive alchemical consumable into something the engine can resolve,
+ * or undefined when its effect isn't automated (most mutagens, poisons, utility
+ * elixirs). The formula's level is the item's level. */
+export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | undefined {
+  if (!r.t.includes('alchemical') || !r.t.includes('consumable')) return undefined;
+  const s = r.stats as Stats;
+  if (r.t.includes('bomb') && s.damage?.damageType) {
+    const dmg = s.damage;
+    const formula = dmg.die ? `${dmg.dice}${dmg.die}` : String(dmg.dice ?? 0);
+    if (formula === '0') return undefined; // Glue bombs etc. have no damage to automate.
+    const persistent = dmg.persistent ? { formula: dmg.persistent.faces ? `${dmg.persistent.number}d${dmg.persistent.faces}` : String(dmg.persistent.number), type: dmg.persistent.type } : undefined;
+    return {
+      name: r.n, category: 'bomb', itemLevel: r.l, damageFormula: formula, damageType: dmg.damageType,
+      splashDamage: s.splashDamage?.value ?? 0, ...(persistent ? { persistentDamage: persistent } : {}),
+      attackItemBonus: itemAttackBonus(r), rangeIncrementFt: 20, traits: r.t,
+      ...(BOMB_RIDERS[family(r.n)] ?? {}),
+      effectNote: `${formula} ${dmg.damageType}${persistent ? ` + ${persistent.formula} persistent ${persistent.type}` : ''}${s.splashDamage?.value ? ` + ${s.splashDamage.value} splash` : ''} (Strike).`,
+    };
+  }
+  if (r.t.includes('elixir') && r.t.includes('healing') && s.damage?.kind === 'healing' && s.damage.formula) {
+    return { name: r.n, category: 'elixir', itemLevel: r.l, healFormula: s.damage.formula, traits: r.t, effectNote: `Restores ${s.damage.formula} HP (1◆ drink).` };
+  }
+  return undefined;
+}
+
+export function alchemicalItemByName(name: string): AlchemicalItem | undefined {
+  const r = lookupEquipmentByName(name);
+  return r ? alchemicalItemFromRecord(r) : undefined;
+}
+
+/** Common Remaster alchemical consumables of the given kind, lowest level first. */
+export function commonFormulas(kind: FieldFormulaKind | 'any', maxLevel: number): EquipmentRecord[] {
+  return searchEquipment({ maxLevel, commonOnly: true }).filter(r => r.rm && r.t.includes('alchemical') && r.t.includes('consumable') && !r.t.includes('infused') &&
+    (kind === 'any' ? ['bomb', 'elixir', 'mutagen', 'poison'].some(t => r.t.includes(t))
+      : kind === 'healing-elixir' ? r.t.includes('elixir') && r.t.includes('healing') : r.t.includes(kind)))
+    .sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+}
+
+/** Formula families: one formula lets you create every type of the item
+ * (Formula Book, class-features:XPPG7nN9pxt0sjMg). */
+export const formulaFamily = family;
+
+/** Formula book size: 2 field formulas + 2 class choices + 4 from Alchemical
+ * Crafting at 1st level, then 2 more per level. */
+export function formulaBookBudget(level: number): { field: number; chosen: number } {
+  return { field: 2, chosen: 2 + 4 + 2 * Math.max(0, level - 1) };
+}
+
+/** Default formula book for a builder alchemist: the field's two lowest-level
+ * common formulas, then automatable bombs and healing elixirs. */
+export function defaultFormulaBook(field: ResearchFieldName, level: number): { field: string[]; chosen: string[] } {
+  const families = (records: EquipmentRecord[]) => [...new Map(records.map(r => [family(r.n), r])).keys()];
+  // Prefer formulas the engine can resolve, then the rest of the field's kind.
+  const fieldRecords = commonFormulas(ALCHEMIST_RESEARCH_FIELDS[field].formulaKind, 1);
+  const fieldFamilies = families([...fieldRecords.filter(r => alchemicalItemFromRecord(r)), ...fieldRecords]).slice(0, 2);
+  const automatable = families(commonFormulas('any', 1).filter(r => alchemicalItemFromRecord(r)))
+    .filter(f => !fieldFamilies.includes(f));
+  return { field: fieldFamilies, chosen: automatable.slice(0, formulaBookBudget(level).chosen) };
+}
+
+/** The highest type of a formula family the alchemist can make at their level. */
+export function bestItemForFormula(formula: string, level: number): AlchemicalItem | undefined {
+  const fam = norm(family(formula));
+  const options = searchEquipment({ maxLevel: level }).filter(r => r.rm && norm(family(r.n)) === fam && r.t.includes('alchemical') && r.t.includes('consumable'))
+    .sort((a, b) => b.l - a.l);
+  for (const r of options) { const item = alchemicalItemFromRecord(r); if (item) return item; }
+  return undefined;
+}
+
+/** A versatile vial as a bomb Strike. Bomber may pick cold/electricity/fire;
+ * Toxicologist vials deal poison. */
+export function versatileVialItem(level: number, field: ResearchFieldName | undefined, damageType?: string, quick = false): AlchemicalItem {
+  const tier = versatileVialTier(level);
+  const types = field ? ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes : ['acid'];
+  const type = damageType && types.includes(damageType) ? damageType : types[0];
+  return {
+    name: quick ? 'Quick Vial' : 'Versatile Vial', category: 'bomb', itemLevel: tier.itemLevel, damageFormula: `${tier.dice}d6`, damageType: type,
+    splashDamage: tier.splash, attackItemBonus: tier.attackItemBonus, rangeIncrementFt: 20, versatileVial: true,
+    traits: ['alchemical', 'bomb', 'consumable', 'infused', 'splash', type],
+    effectNote: `${tier.dice}d6 ${type} + ${tier.splash} ${type} splash (Strike).`,
+  };
+}
+
+// ---------------------------------------------------------------- Advanced Alchemy
+
+type AlchemistLike = { level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string }[]; formulaBook?: string[]; daily?: DailyResources; className?: string };
+
+/** Formulas in the book that Advanced Alchemy can make into automated items. */
+export function advancedAlchemyOptions(pc: AlchemistLike): string[] {
+  return (pc.formulaBook ?? []).filter(f => bestItemForFormula(f, pc.level));
+}
+
+/** Clamp a set of picks to the formula book and 4 (or 6) + Int items. */
+export function advancedAlchemyPicks(pc: AlchemistLike, picks: readonly { formula: string; count: number }[]): { formula: string; count: number }[] {
+  if (norm(pc.className) !== 'alchemist') return [];
+  let left = advancedAlchemyLimit(pc.attributes?.int ?? 0, (pc.feats ?? []).map(f => f.name));
+  const allowed = new Set(advancedAlchemyOptions(pc).map(f => norm(family(f))));
+  const out: { formula: string; count: number }[] = [];
+  for (const p of picks) {
+    const n = Math.min(left, Math.max(0, Math.floor(p.count)));
+    if (!n || !allowed.has(norm(family(p.formula)))) continue;
+    const prev = out.find(o => norm(o.formula) === norm(family(p.formula)));
+    if (prev) prev.count += n; else out.push({ formula: family(p.formula), count: n });
+    left -= n;
+  }
+  return out;
+}
+
+/** Default daily batch: spread the limit across the first automatable formulas. */
+export function defaultAdvancedAlchemy(pc: AlchemistLike): { formula: string; count: number }[] {
+  const options = advancedAlchemyOptions(pc).slice(0, 2);
+  const limit = advancedAlchemyLimit(pc.attributes?.int ?? 0, (pc.feats ?? []).map(f => f.name));
+  if (!options.length) return [];
+  return advancedAlchemyPicks(pc, options.map((formula, i) => ({ formula, count: Math.ceil((limit - i) / options.length) })));
+}
+
+/** Today's infused items as consumables for an encounter. */
+export function advancedAlchemyConsumables(pc: AlchemistLike): ConsumableItem[] {
+  return (pc.daily?.advancedAlchemy ?? []).flatMap(p => {
+    const item = p.count > 0 ? bestItemForFormula(p.formula, pc.level) : undefined;
+    return item ? [{ ...item, id: `infused:${norm(p.formula).replace(/[^a-z0-9]+/g, '-')}`, quantity: p.count, usedThisSession: 0, infused: true }] : [];
+  });
+}
+
+/** After an encounter, write back how many infused items remain. */
+export function settleAdvancedAlchemy(daily: DailyResources | undefined, consumables: readonly ConsumableItem[] | undefined): DailyResources | undefined {
+  if (!daily?.advancedAlchemy) return daily;
+  return { ...daily, advancedAlchemy: daily.advancedAlchemy.map(p => {
+    const used = consumables?.find(c => c.id === `infused:${norm(p.formula).replace(/[^a-z0-9]+/g, '-')}`);
+    return used ? { ...p, count: Math.max(0, used.quantity - used.usedThisSession) } : p;
+  }) };
+}
