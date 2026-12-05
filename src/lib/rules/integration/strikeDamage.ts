@@ -149,7 +149,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(cascade)extraPackets.push({amount:cascade.amount*(isCrit?2:1),type:cascade.type});
     if(isCrit&&weapon.critPersistentDamage)persistentOnHit.push({...weapon.critPersistentDamage,category:'persistent'});
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
-    const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll);
+    const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll,weapon.damageType);
     baseDmg+=riders.precision;
     precisionDmg+=riders.precision;
     extraPackets.push(...riders.packets);
