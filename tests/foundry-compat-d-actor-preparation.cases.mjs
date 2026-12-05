@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
+import {projectOwnedActorPreparation,projectedOrdinaryVision,projectedDexterityContribution} from '../src/lib/rules/core/ownedActorPreparation';
+import {projectOwnedMartialProficiency,observeProjectedWeaponAttackBonus} from '../src/lib/rules/core/ownedMartialProficiency';
+import {adjustedSpeed} from '../src/lib/rules/effects/movement';
+import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
+
+/** Synthetic source rows exercise actual native consumers without authorizing
+ * any published content or persisting a projected actor. */
+export function runFoundryActorPreparationCases(sheets){
+// Exact bounded category and phase contracts; no named-content activation.
+{
+ const source={id:'fixture:rank-categories',name:'Fixture',kind:'feat',origin:'fixture'};
+ const revision='fixture',ownerId='fixture:actor';
+ const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:rank',traits:{},options:[],facts:{'self:level':3}},selectors:[],knownOptions:[],completeTraits:[]};
+ const base={ownerId,phase:'applyAEs',provenance:'fresh-native',values:{'rank:attack:simple':2,'rank:attack:martial':0,'rank:attack:advanced':0,'rank:defense:medium':0,'rank:defense:light':4,'hp:recovery-multiplier':1}};
+ const row=(slot,sourcePath,mode,value,order,phase='applyAEs')=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',binding:{sourcePath,slot,phase,mode,value,priority:40,order}});
+ const martial=row('rank:attack:martial','system.proficiencies.attacks.martial.rank','upgrade',1,0);
+ const advanced=row('rank:attack:advanced','system.proficiencies.attacks.advanced.rank','upgrade',2,1);
+ const heal=row('hp:recovery-multiplier','system.attributes.hp.recoveryMultiplier','add',1,2);
+ const p=projectOwnedDerived(base,scope,[advanced,heal,martial]);
+ assert.deepEqual(p.issues,[]);assert.deepEqual(p.values,{...base.values,'rank:attack:martial':2,'rank:attack:advanced':4,'hp:recovery-multiplier':2});
+ assert.equal(projectedProficiencyBonus(p,'rank:attack:martial',3),5);assert.equal(projectedProficiencyBonus(p,'rank:defense:medium',3),0);
+ assert.equal(projectedProficiencyBonus(p,'rank:defense:light',3),7);assert.equal(projectedProficiencyBonus(p,'rank:attack:simple',21),undefined);
+ assert.deepEqual(projectOwnedDerived(base,scope,[]).values,base.values);
+ const medium=row('rank:defense:medium','system.proficiencies.defenses.medium.rank','upgrade',2,0,'beforeDerived');
+ assert.ok(projectOwnedDerived(base,scope,[medium]).issues.length);
+ const prepared={...base,phase:'beforeDerived'};
+ assert.equal(projectOwnedDerived(prepared,scope,[medium]).values['rank:defense:medium'],4);
+ assert.ok(projectOwnedDerived(prepared,scope,[{...heal,binding:{...heal.binding,phase:'beforeDerived'}}]).issues.length);
+ const bad=[{...martial,binding:{...martial.binding,sourcePath:'system.proficiencies.attacks.weapon-base-club.rank'}},{...martial,binding:{...martial.binding,value:5}},{...martial,binding:{...martial.binding,mode:'add'}},{...martial,binding:{...martial.binding,predicate:{not:{option:'unbound'}}}}];
+ for(const b of bad){const result=projectOwnedDerived(base,scope,[advanced,b]);assert.ok(result.issues.length);assert.deepEqual(result.values,base.values);assert.deepEqual(result.trace,[]);}
+ const inactive={...martial,stamp:{...martial.stamp,acquisition:{...martial.stamp.acquisition,activation:'inactive'}}};
+ assert.deepEqual(projectOwnedDerived(base,scope,[inactive]).values,base.values);
+}
+
+
+ // Source-owned BaseSpeed and CreatureSize fixtures. Expected values are
+ // authored independently of projector output; actual native consumers
+ // check the prepared size and land Speed without activating content.
+ {
+  const source={id:'fixture:physical',name:'Fixture',kind:'feat',origin:'fixture'};
+  const revision='fixture',ownerId='physical:owner';
+  const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:physical',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+  const base={ownerId,phase:'beforeDerived',provenance:'fresh-native',speeds:{land:25,fly:null,swim:null,climb:null,burrow:null},size:'Medium',reachFt:5,manipulateReachFt:5,polymorphed:false};
+  const row=(order,payload)=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',priority:20,order,...payload});
+  const speed=(order,selector,value,force=false)=>row(order,{kind:'base-speed',selector,value,force});
+  const size=(order,value,extra={})=>row(order,{kind:'creature-size',value,polymorph:false,resizeEquipment:false,...extra});
+  const project=(rows,b=base,s=scope)=>projectOwnedActorPreparation(b,s,rows);
+  const normal=[speed(0,'land',30),speed(1,'land',40),speed(2,'swim',25),speed(3,'fly',0)];
+  const p=project(normal);assert.deepEqual(p.issues,[]);
+  assert.deepEqual(p.values.speeds,{land:40,swim:25,fly:null,climb:null,burrow:null});
+  assert.deepEqual(project([...normal].reverse()),p);
+  assert.equal(adjustedSpeed(p.values.speeds.land,-10),30);
+  const forced=project([...normal,speed(4,'land',0,true),speed(5,'land',15,true)]);
+  assert.equal(forced.values.speeds.land,15);
+  assert.equal(project([...normal,speed(4,'land',0,true)]).values.speeds.land,0);
+  assert.equal(adjustedSpeed(0,10),0);
+  assert.equal(project([speed(0,'fly',20)]).values.speeds.fly,20);
+  const grown=project([size(0,1),size(1,'Huge')]);assert.deepEqual(grown.issues,[]);
+  assert.equal(grown.values.size,'Huge');assert.equal(grown.values.reachFt,10);assert.equal(footprintWidth({x:0,y:0,size:grown.values.size}),3);
+  const reach=project([size(0,'Large',{reach:{mode:'override',value:15}}),size(1,'Tiny')]);
+  assert.equal(reach.values.size,'Tiny');assert.equal(reach.values.reachFt,0);assert.equal(reach.values.manipulateReachFt,15);
+  assert.equal(project([size(0,1,{maximumSize:'Medium',reach:{mode:'add',value:5}})]).values.reachFt,5);
+  assert.equal(project([size(0,'Huge',{polymorph:true})],{...base,polymorphed:true}).values.size,'Medium');
+  assert.deepEqual(project([]).values,base);
+  const inactive={...normal[0],stamp:{...normal[0].stamp,acquisition:{...normal[0].stamp.acquisition,activation:'inactive'}}};
+  assert.deepEqual(project([inactive]).values,base);
+  for(const invalid of [speed(8,'teleport',50),speed(8,'swim',-5),size(8,'Huge',{resizeEquipment:true}),size(8,2),{...normal[0],predicate:{not:{option:'unknown'}}}]){
+   const result=project([normal[1],invalid]);assert.ok(result.issues.length);assert.deepEqual(result.values,base);assert.deepEqual(result.trace,[]);
+  }
+  assert.ok(project([normal[0],normal[0]]).issues.length);
+  assert.ok(project(normal,{...base,provenance:'baked'}).issues.length);
+  assert.ok(project([speed(0,'fly',{fact:'speed:land'})],base,{...scope,context:{...scope.context,facts:{'speed:land':25}}}).issues.length);
+  const {swim,...incomplete}=base.speeds;assert.ok(project(normal,{...base,speeds:incomplete}).issues.length);
+  const sensory={...base,senses:[{type:'scent',acuity:'imprecise',rangeFt:30}],hasStandardVision:true,dexCap:3};
+  const sense=(order,selector,acuity,range,force=false)=>row(order,{kind:'sense',selector,acuity,range,force});
+  const cap=(order,value)=>row(order,{kind:'dex-cap',value});
+  const vision=sense(0,'darkvision',undefined,15),longer=sense(1,'scent','vague',60),acute=sense(2,'scent','precise',10);
+  const prepared=project([vision,longer,acute,cap(3,1),cap(4,2)],sensory);
+  assert.deepEqual(prepared.issues,[]);assert.equal(projectedOrdinaryVision(prepared),'darkvision');
+  assert.deepEqual(prepared.values.senses,[{type:'scent',acuity:'precise',rangeFt:10},{type:'darkvision',acuity:'precise',rangeFt:null}]);
+  assert.equal(projectedDexterityContribution(prepared,4),1);assert.equal(projectedDexterityContribution(prepared,-2),-2);
+  assert.equal(project([longer],sensory).values.senses[0].acuity,'vague');
+  const forcedSense=project([sense(0,'scent','vague',5,true)],sensory);assert.equal(forcedSense.values.senses[0].rangeFt,5);
+  assert.equal(project([sense(0,'scent','precise',0,true)],sensory).values.senses[0].rangeFt,30);
+  assert.equal(projectedOrdinaryVision(project([sense(0,'low-light-vision')],sensory)),'low-light');
+  assert.equal(projectedOrdinaryVision(project([],{...sensory,hasStandardVision:false})),undefined);
+  assert.equal(projectedDexterityContribution(project([cap(0,-1)],sensory),3),-1);
+  assert.equal(projectedDexterityContribution(project([],{...sensory,dexCap:null}),4),4);
+  assert.deepEqual(project([],sensory).values,sensory);
+  for(const invalid of [sense(7,'unknown','precise',10),sense(7,'scent',undefined,20),sense(7,'scent','precise',-5),cap(7,1.5)]){
+   const result=project([vision,invalid],sensory);assert.ok(result.issues.length);assert.deepEqual(result.values,sensory);assert.deepEqual(result.trace,[]);
+  }
+  assert.ok(project([vision]).issues.length);assert.ok(project([cap(0,1)]).issues.length);
+ }
+
+
+ // Linked and predicate-defined martial proficiency. Fixture scopes are not
+ // published acquisition proofs; explicitly test native per-item bonus parity.
+ {
+  const source={id:'fixture:martial',name:'Fixture',kind:'feat',origin:'fixture'},revision='fixture',ownerId='martial:owner';
+  const actorScope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:martial',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+  const base={ownerId,itemId:'fixture:weapon',provenance:'fresh-native',level:3,kind:'attack',category:'advanced',categoryRanks:{simple:4,martial:4,advanced:0,unarmed:2},nativeSpecificRank:0};
+  const itemScope=(b=base,opts=['item:trait:agile'])=>({...actorScope,itemInstanceId:b.itemId,knownOptions:['item:trait:agile'],context:{...actorScope.context,options:opts}});
+  const row=(order,more={})=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',kind:'attack',slug:'fixture-rank-'+order,priority:9,order,definition:{option:'item:trait:agile'},...more});
+  const project=(rs,b=base,s=itemScope(b))=>projectOwnedMartialProficiency(b,actorScope,s,rs);
+  const linked=row(0,{sameAs:'martial',maxRank:2}),fixed=row(1,{value:3});
+  const p=project([linked,fixed]);assert.deepEqual(p.issues,[]);assert.equal(p.nativeRank,0);assert.equal(p.rank,6);assert.equal(p.bonus,9);
+  assert.equal(project([linked]).rank,2);assert.equal(project([row(3,{sameAs:'advanced'})]).rank,0);
+  assert.equal(project([row(4)]).rank,2);assert.equal(project([linked,fixed],base,itemScope(base,[])).rank,0);
+  assert.equal(project([fixed],{...base,itemId:'fixture:sibling'},itemScope({...base,itemId:'fixture:sibling'},[])).rank,0);
+  assert.equal(observeProjectedWeaponAttackBonus(p,{id:base.itemId,weaponCategory:'advanced',attackBonus:4},4),13);
+  assert.equal(observeProjectedWeaponAttackBonus(p,{id:base.itemId,weaponCategory:'advanced',attackBonus:6},4),undefined);
+  assert.equal(project([linked,fixed],{...base,nativeSpecificRank:8}).rank,8);
+  const same=row(2,{slug:fixed.slug,value:1});
+  assert.equal(project([fixed,same]).rank,2);assert.deepEqual(project([same,fixed]),project([fixed,same]));
+  const inactive={...fixed,stamp:{...fixed.stamp,acquisition:{...fixed.stamp.acquisition,activation:'inactive'}}};
+  assert.equal(project([inactive]).rank,0);assert.equal(project([]).rank,0);
+  const armor={...base,kind:'defense',category:'heavy',categoryRanks:{unarmored:2,light:4,medium:0,heavy:0}};
+  assert.equal(project([row(0,{kind:'defense',sameAs:'light'})],armor,itemScope(armor)).rank,4);
+  for(const bad of [row(3,{sameAs:'heavy'}),row(3,{value:5}),row(3,{slug:'advanced'}),row(3,{definition:{not:{option:'unknown'}}}),row(3,{predicate:{not:{option:'unknown'}}})]){
+   const result=project([fixed,bad]);assert.ok(result.issues.length);assert.equal(result.rank,undefined);assert.deepEqual(result.trace,[]);
+  }
+  assert.ok(project([fixed],base,{...itemScope(),itemInstanceId:'other'}).issues.length);
+  assert.ok(project([fixed],{...base,provenance:'baked'}).issues.length);
+  assert.ok(project([fixed,{...same,priority:fixed.priority,order:fixed.order}]).issues.length);
+  assert.ok(project([fixed,{...same,ownership:'native-owned'}]).issues.length);
+ }
+
+
+ // Native actor and weapon observation, not just projector output arithmetic.
+ {
+  const sheet=sheets[0];
+  const encounter={id:'fixture:physical-consumer',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'dark',enemies:[]};
+  const native=initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc');assert.ok(native);
+  const actor={...native,size:'Medium',spaceSquares:undefined,x:1,y:1,vision:'normal',speedFt:25,conditions:[]};
+  const source={id:'fixture:native-physical',name:'Fixture',kind:'feat',origin:'fixture'},revision='fixture',ownerId:actor.id;
+  const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:physical-consumer',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+  const base={ownerId,phase:'beforeDerived',provenance:'fresh-native',speeds:{land:25,fly:null,swim:null,climb:null,burrow:null},size:'Medium',reachFt:5,manipulateReachFt:5,polymorphed:false,senses:[],hasStandardVision:true};
+  const row=(order,payload)=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',priority:20,order,...payload});
+  const speed=row(0,{kind:'base-speed',selector:'land',value:30,force:false});
+  const sense=row(1,{kind:'sense',selector:'darkvision',force:false});
+  const p=projectOwnedActorPreparation(base,scope,[speed,sense]);assert.deepEqual(p.issues,[]);
+  const projected={...actor,speedFt:p.values.speeds.land,vision:projectedOrdinaryVision(p)};
+  const cells=a=>computeReachableCells(a,encounter,new Map(),[a]);
+  assert.equal(cells(actor).has('7,1'),false);assert.equal(cells(projected).get('7,1')?.cost,30);
+  const stopped=projectOwnedActorPreparation(base,scope,[row(2,{kind:'base-speed',selector:'land',value:0,force:true})]);
+  assert.equal(cells({...actor,speedFt:stopped.values.speeds.land}).size,0);
+  const target={...actor,id:'fixture:target',side:'enemy',x:3,y:1};
+  const observe=a=>getTargetVisibilityState(a,target,encounter,new Map(),[],[]).state;
+  assert.equal(observe(actor),'hidden');assert.equal(observe(projected),'observed');
+  assert.equal(actor.speedFt,25);assert.equal(actor.vision,'normal');
+  const w=sheet.weapons.find(w=>['simple','martial'].includes(w.weaponCategory)&&w.attackAttribute&&Number.isSafeInteger(w.potency));assert.ok(w);
+  const categoryRanks=Object.fromEntries(['simple','martial','advanced','unarmed'].map(k=>[k,getClassWeaponRank(sheet.className,sheet.level,k,w.group,sheet.fighterWeaponGroup)]));
+  const rankBase={ownerId,itemId:w.id,provenance:'fresh-native',level:sheet.level,kind:'attack',category:w.weaponCategory,categoryRanks,nativeSpecificRank:categoryRanks[w.weaponCategory]};
+  const option='item:category:'+w.weaponCategory,itemScope={...scope,itemInstanceId:w.id,knownOptions:[option],context:{...scope.context,options:[option]}};
+  const martial=row(3,{kind:'attack',slug:'fixture-master-rank',definition:{option},value:3});
+  const rank=projectOwnedMartialProficiency(rankBase,scope,itemScope,[martial]);assert.deepEqual(rank.issues,[]);
+  assert.equal(rank.nativeRank,4);assert.equal(rank.rank,6);
+  const nonProf=sheet.attributes[w.attackAttribute]+w.potency;
+  assert.equal(observeProjectedWeaponAttackBonus(rank,w,nonProf),w.attackBonus+2);
+  assert.equal(observeProjectedWeaponAttackBonus(rank,{...w,id:'foreign'},nonProf),undefined);
+ }
+}
