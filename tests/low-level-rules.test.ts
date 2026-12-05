@@ -169,3 +169,12 @@ import {projectCombatConditions as projectBarbarianConditions} from '../src/lib/
 const titanWeapon={...spiritWeapon,id:'titan-weapon',titanMaulerOversized:true as const};
 assert.equal(projectBarbarianConditions({...giantActor,weapons:[titanWeapon],conditions:[],heldWeaponHands:{'titan-weapon':2}}).some(c=>c.name==='clumsy'&&c.value===1),true);
 assert.equal(projectBarbarianConditions({...giantActor,weapons:[titanWeapon],conditions:[],heldWeaponHands:{}}).some(c=>c.name==='clumsy'),false);
+
+import {bestialRageWeapons,bestialWeaponAvailable,recordedAnimalInstinct} from '../src/lib/rules/integration/bestialRage';
+assert.equal(recordedAnimalInstinct('Animal Instinct (Bear)'), 'bear');
+assert.equal(recordedAnimalInstinct('Animal Instinct (Unknown)'), undefined);
+const bestial=bestialRageWeapons({className:'Barbarian',subclass:'Animal Instinct (Bear)',specials:[],weapons:[],attributes:{str:4,dex:1,con:3,int:0,wis:0,cha:0},level:1});
+assert.deepEqual(bestial.map(w=>[w.damageDie,w.damageType,w.attackBonus]),[[10,'piercing',7],[6,'slashing',7]]);
+assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[]},bestial[0]),false);
+assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[{name:'Raging'}]},bestial[0]),true);
+assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[{name:'Raging'}]},{...bestial[0],bestialRageAttack:undefined,traits:[]}),false);

@@ -5325,7 +5325,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               </p>
                             )}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
-                            {activeCombatant.weapons.map((w) => {
+                            {activeCombatant.weapons.filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).map((w) => {
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round)});
                               const needsReload = w.reload > 0 && w.loaded === false;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
