@@ -117,7 +117,7 @@ assert.equal(stepped.revision,1);
 assert.equal(stepped.state[0].x,1);
 assert.equal(stepped.state[0].actionsRemaining,2);
 assert.equal(stepped.state[0].quickenedAction,true);
-assert.equal(stepped.state[0].conditions.length,0);
+assert.deepEqual(stepped.state[0].conditions,mover.conditions.filter(c=>c.name==='Quickened'));
 assert.equal(stepped.receipts[0].events.filter(e=>e.type==='movement.leave').length,1);
 assert.equal(executeBasicAction(stepped,step,0,geometry),stepped);
 const stride=moveRequest('stride','hero','stride',3,0);

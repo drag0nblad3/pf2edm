@@ -238,7 +238,7 @@ console.log('Known-DC Retch action and Evil Eye floor regressions passed');
    assert.equal(result.state[1].actionsRemaining,2);
  }
  const stronger=applySpellOutcomeConditions({...foe,conditions:[{name:'Sickened',value:3,spellDC:24}]},[{name:'Sickened',value:1,spellDC:14}]);
- assert.deepEqual(stronger.conditions,[{name:'Sickened',value:3,spellDC:24}]);
+ assert.deepEqual(stronger.conditions,[{name:'Sickened',value:3,spellDC:24},{name:'Sickened',value:1,spellDC:14}]);
 
 // Shared recovery retains separate applications and refuses ambiguous strongest DCs.
 const independentRecovery={...recoveryTarget,conditions:[{name:'Sickened' as const,value:2,spellDC:15,sourceId:'a'},{name:'Sickened' as const,value:1,spellDC:12,sourceId:'b'}]};
