@@ -398,3 +398,25 @@ const abilityState=[cackler,{...foe,conditions:[abilitySustain]}];
 assert.equal(sustainHexChoices(abilityState,witch.id)[0].spell,false);
 assert.equal(planFreeWitchHex(abilityState,witch.id,witch.id,'cackle',foe.id,'Clumsy',20,'ability:1'),null);
 assert.ok(planSustainHex(abilityState,witch.id,witch.id,foe.id,'Clumsy','ability:1'));
+
+// A disrupted paid Sustain ends the entire owned application, but not another
+// cast, and a Dismiss requires declared permission for every member.
+import {planNativeEffectLifecycle,dismissSustainChoices} from '../src/lib/rules/integration/combatSustain';
+const disruptedGroup=planNativeEffectLifecycle(groupState,witch.id,witch.id,foe.id,'Clumsy','cast-b','sustain','disrupted');
+assert.ok(disruptedGroup);
+assert.equal(disruptedGroup[0].actionsRemaining,2);
+assert.equal(disruptedGroup[1].conditions.length,1);
+assert.equal(disruptedGroup[1].conditions[0].applicationId,'cast-a');
+assert.equal(disruptedGroup[2].conditions.length,0);
+assert.equal(dismissSustainChoices(groupState,witch.id).length,0);
+assert.equal(planNativeEffectLifecycle(groupState,witch.id,witch.id,foe.id,'Clumsy','cast-b','dismiss'),null);
+const dismissibleGroup=groupState.map(c=>({...c,conditions:c.conditions.map(k=>k.applicationId==='cast-b'?{...k,dismissibleBy:'source' as const}:k)}));
+assert.equal(dismissSustainChoices(dismissibleGroup,witch.id).length,1);
+const dismissedGroup=planNativeEffectLifecycle(dismissibleGroup,witch.id,witch.id,foe.id,'Clumsy','cast-b','dismiss');
+assert.ok(dismissedGroup);
+assert.equal(dismissedGroup[1].conditions.length,1);
+assert.equal(dismissedGroup[2].conditions.length,0);
+const interruptedDismiss=planNativeEffectLifecycle(dismissibleGroup,witch.id,witch.id,foe.id,'Clumsy','cast-b','dismiss','disrupted');
+assert.ok(interruptedDismiss);
+assert.deepEqual(interruptedDismiss[1].conditions,dismissibleGroup[1].conditions);
+assert.equal(interruptedDismiss[0].actionsRemaining,2);
