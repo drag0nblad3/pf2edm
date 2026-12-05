@@ -31,3 +31,10 @@ assert.equal(lore.modifier, 7);
 assert.match(lore.record.summary, /Theater Lore/);
 assert.equal(runEarnIncomeCheck(bard, 'lore:1', 2, 1, 1).dailyGp, 0, 'untrained Lore earns nothing');
 console.log('Earn Income table and training requirement passed');
+
+import { vaultResaleGp } from '../src/lib/campaigns/earnIncome';
+// Items sell for half price with no 1 gp floor.
+assert.equal(vaultResaleGp({ gpValue: 0.5 }), 0.25);
+assert.equal(vaultResaleGp({ gpValue: 3 }), 1.5);
+assert.equal(vaultResaleGp({ gpValue: 0.03 }), 0.01);
+console.log('Half-price resale passed');

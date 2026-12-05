@@ -60,6 +60,12 @@ export function earnIncomeDailyGp(taskLevel: number, prof: ProficiencyRank, degr
   return 0;
 }
 
+/** Player Core: items sell for half their price, rounded down to the copper.
+ * There is no minimum sale price. Ported from stale PR #12. */
+export function vaultResaleGp(item: Pick<CampaignVaultItem, 'gpValue'>): number {
+  return Math.max(0, Math.floor(item.gpValue * 50 + 1e-8) / 100);
+}
+
 export interface EarnIncomeResult {
   naturalRoll: number;
   modifier: number;
