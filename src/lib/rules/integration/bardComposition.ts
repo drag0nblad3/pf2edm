@@ -10,9 +10,12 @@ export function isBardComposition(spell:Pick<SpellEntry,'name'|'traits'>):boolea
     ['courageous anthem','inspire courage'].includes(spell.name.trim().toLowerCase());
 }
 const anthem=(c:ConditionInstance)=>c.name==='Courageous'||c.name==='Song of Strength';
-const managed=(c:ConditionInstance,sourceId:string)=>(anthem(c)||c.name==='Uplifting Overture')&&c.sourceId===sourceId;
+const managed=(c:ConditionInstance,sourceId:string)=>(anthem(c)||c.name==='Uplifting Overture'||c.name==='Hymn of Healing')&&c.sourceId===sourceId;
 export function clearBardComposition(units:Combatant[],sourceId:string):Combatant[]{
-  return units.map(c=>c.conditions.some(k=>managed(k,sourceId))?{...c,conditions:c.conditions.filter(k=>!managed(k,sourceId))}:c);
+  return units.map(c=>{
+    const ownsTemp=c.hymnTempHpSourceId===sourceId;
+    return c.conditions.some(k=>managed(k,sourceId))||ownsTemp?{...c,conditions:c.conditions.filter(k=>!managed(k,sourceId)),...(ownsTemp?{tempHp:0,hymnTempHpSourceId:undefined}:{})}:c;
+  });
 }
 export function applyBardCompositionCondition(conditions:ConditionInstance[],sourceId:string,effect:ConditionInstance):ConditionInstance[]{
   return [...conditions.filter(c=>c.name!==effect.name||c.sourceId!==sourceId),

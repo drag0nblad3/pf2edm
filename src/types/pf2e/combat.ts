@@ -26,6 +26,7 @@ export type ConditionName =
   | 'Courageous'
   | 'Song of Strength'
   | 'Uplifting Overture'
+  | 'Hymn of Healing'
   | 'Sure Strike'
   | 'Panache'
   | 'Raging'
@@ -100,6 +101,8 @@ export interface ConditionInstance {
   compositionExtended?: true;
   /** The specific skill chosen for Uplifting Overture's prepared Aid. */
   aidSkill?: SkillKey;
+  hymnRoundsRemaining?:number;
+  hymnSustainedThisTurn?:boolean;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
@@ -321,6 +324,7 @@ export interface Combatant {
   maxHp: number;
   currentHp: number;
   tempHp: number;
+  hymnTempHpSourceId?:string;
   ac: number;
   speedFt: number;
   perception: number;

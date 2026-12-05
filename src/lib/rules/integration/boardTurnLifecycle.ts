@@ -6,6 +6,7 @@ import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdat
 import { lowerFrightened, playerTurnActions, playerRecoveryDC } from '../../playerRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
+import { startHymnTurn } from './bardHymn';
 import { settleDyingRecovery } from './dyingState';
 import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
@@ -224,7 +225,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      return startTick.combatants.map(c=>{
+      return startHymnTurn(startTick.combatants,[nextActor.id,...nextLinkedIds]).map(c=>{
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
