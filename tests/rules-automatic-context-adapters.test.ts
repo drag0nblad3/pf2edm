@@ -59,6 +59,13 @@ assert.equal(bindCombatRuntimeContext([hero,foe,other],{action,roll,weaponId:'sw
 assert.equal(bindCombatRuntimeContext([hero,foe,other],{action,roll:{...roll,selector:'ac'}}).ok,false);
 assert.equal(bindCombatRuntimeContext([hero,foe,other,hero],{action,roll}).ok,false);
 assert.equal(bindCombatRuntimeContext([hero,foe,other],{action,roll:{...roll,subjectId:'missing'}}).ok,false);
+const unrelatedActor={...other,id:'unrelated'};
+assert.equal(bindCombatRuntimeContext([hero,foe,other,unrelatedActor],{action,roll:{...roll,subjectId:'unrelated'}}).ok,false);
+assert.equal(bindCombatRuntimeContext([hero,foe,other,unrelatedActor],{action,roll:{...roll,opposingId:'unrelated'}}).ok,false);
+const rootInstance={id:'root:1',rootId:'root:1',actionId:action.actionId,actorId:action.actorId,mode:'ordinary' as const};
+assert.equal(bindCombatRuntimeContext([hero,foe,other],{action:{...action,instance:rootInstance},roll}).ok,true);
+assert.equal(bindCombatRuntimeContext([hero,foe,other],{action:{...action,instance:{...rootInstance,rootId:'stale-root'}},roll}).ok,false);
+assert.equal(bindCombatRuntimeContext([hero,foe,other],{action:{...action,instance:{...rootInstance,mode:'reaction'}},roll}).ok,false);
 assert.equal(bindCombatRuntimeContext([hero,foe,other],{action,roll:attackRoll,weaponId:'other-sword'}).ok,false);
 
 const featBinding={acquisitionId:feat.id,documentId:source.id,slot:feat.slot,category:feat.category,level:feat.level};

@@ -95,3 +95,8 @@ const instance={id:'child:1',rootId:event.transactionId,actionId:'strike',actorI
 const childScope={...dispatch.scope,context:{...dispatch.scope.context,instance}};
 assert.equal(collectNativeEventContributions(childScope,{...checkBinding,event:{...checkEvent,instance}},[eventRow]).deferred.length,1);
 assert.equal(collectNativeEventContributions(childScope,{...checkBinding,event:{...checkEvent,instance:{...instance,id:'other-child'}}},[eventRow]).issues[0].code,'invalid-native-event-binding');
+
+assert.equal(collectNativeEventContributions(dispatch.scope,{...checkBinding,event:{...checkEvent,actorId:'other'}},[eventRow]).issues[0].code,'invalid-native-event-binding');
+assert.equal(collectNativeEventContributions(dispatch.scope,{...checkBinding,event:{...checkEvent,targetIds:['unrelated']}},[eventRow]).issues[0].code,'invalid-native-event-binding');
+assert.equal(collectNativeEventContributions(dispatch.scope,{...checkBinding,event:{...checkEvent,data:{subjectId:'other'}}},[eventRow]).issues[0].code,'invalid-native-event-binding');
+assert.equal(collectNativeEventContributions(childScope,{...checkBinding,event:{...checkEvent,instance:{...instance,rootId:'other-root'}}},[eventRow]).issues[0].code,'invalid-native-event-binding');
