@@ -1376,3 +1376,16 @@ const gravFist:WeaponAttack={...sword,id:'gravity-fist',traits:['Unarmed']};
 const gravityUnarmed=dispatchCombatAction(initialCombatantSnapshot([{...gravityHero,weapons:[gravFist]},gravityHardEnemy]),strikeRequest('gravity-unarmed','hero','enemy','gravity-fist'),0,geometry,{next:()=>0});
 assert.equal(gravityUnarmed.snapshot.state[0].lastWeaponStrikeRound,undefined);
 console.log('Gravity Weapon first Strike round ledger survives misses and excludes unarmed attacks.');
+
+const hunterRewardHero:Combatant={...hero,conditions:[{name:'Monster Hunter',vsId:'enemy'},{name:'Monster Warden',vsId:'enemy'}]};
+const hunterRewardEnemy:Combatant={...enemy,currentHp:100,maxHp:100,conditions:[{name:'Monster Warden',vsId:'hero'}]};
+const hunterInit=initialCombatantSnapshot([hunterRewardHero,hunterRewardEnemy]);
+const hunterCheck=dispatchCombatAction(hunterInit,strikeRequest('monster-hunter-use','hero','enemy','sword'),0,geometry,new SeededRandom(42));
+assert.ok(hunterCheck.route.route==='resolver'&&hunterCheck.route.result.status==='completed');
+assert.ok(!hunterCheck.snapshot.state[0].conditions.some(c=>c.name==='Monster Hunter'));
+assert.ok(hunterCheck.snapshot.state[0].conditions.some(c=>c.name==='Monster Warden'));
+assert.ok(!hunterCheck.snapshot.state[1].conditions.some(c=>c.name==='Monster Warden'));
+const hunterHidden=dispatchCombatAction(initialCombatantSnapshot([hunterRewardHero,{...hunterRewardEnemy,conditions:[...hunterRewardEnemy.conditions,{name:'Concealed'}]}]),strikeRequest('monster-hunter-flat','hero','enemy','sword'),0,geometry,{next:()=>0});
+assert.ok(hunterHidden.snapshot.state[0].conditions.some(c=>c.name==='Monster Hunter'));
+assert.ok(hunterHidden.snapshot.state[1].conditions.some(c=>c.name==='Monster Warden'));
+console.log('Monster Hunter and Warden typed rewards consume on real attack rolls, not visibility flat checks.');
