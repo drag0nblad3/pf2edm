@@ -1,3 +1,4 @@
+import {phaseFamiliarCandidate} from './witchHexEffects';
 import {isSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -72,6 +73,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
  if(state.some(c=>c.preparedAidForId===a.id&&canOfferReaction(c)))return ['Aid window not migrated'];
+ if(phaseFamiliarCandidate(state,t.id))return ['Phase Familiar reaction window not migrated'];
  if(t.side==='pc'&&canOfferReaction(t)&&(hasCondition(t,'Magic Shield')||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')))))return ['Defensive reaction window not migrated'];
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&c.id!==t.id&&c.hasChampionsReaction&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive))return ['Companion support effects not migrated'];
