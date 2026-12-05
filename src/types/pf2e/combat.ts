@@ -79,7 +79,10 @@ export type ConditionName =
   | 'Wisp Go Dark'
   | 'Reinforced'
   | 'Enlarged'
-  | 'Shrunken';
+  | 'Shrunken'
+  | 'Clinging Ice'
+  | 'Stoke the Heart'
+  | 'Life Boost';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -102,6 +105,9 @@ export interface ConditionInstance {
   damageType?: string;
   auraRadiusFt?: number;
   sustainedRound?: number;
+  /** Caster-end clock and once-per-turn Sustain state for witch hexes. */
+  hexSustainRemaining?: number;
+  hexSustainedThisTurn?: boolean;
   weaponId?: string;
   spellDC?: number;
   affectedIds?: string[];
