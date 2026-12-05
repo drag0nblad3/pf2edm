@@ -1,4 +1,5 @@
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
+import {ancestryLuckOptions,selectAncestryLuckRoll,spendAncestryDailyUse,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
 import { cannotAct, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
 import { rollD20, degreeLabel, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import { resolveContextualFeatCheck } from '../imports/runtimeModifiers';
@@ -9,6 +10,8 @@ type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
 
 export type HeroCheckTask = {
     pc: Combatant;
+    luckContext?: LuckContext;
+    fortune?: boolean;
     label: string;
     dc: number;
     nat: number;
@@ -28,12 +31,16 @@ interface BoardCheckContext {
 export function createBoardCheckActions({ combatants, setCombatants, setPendingHeroReroll, pushLog }: BoardCheckContext) {
   const runChecksWithHeroPoints = (tasks: HeroCheckTask[], done?: () => void) => {
     const heroLeft = new Map(tasks.map((t) => [t.pc.id, combatants.find((c) => c.id === t.pc.id)?.heroPoints ?? 0]));
+    const usedLuck=new Map<string,Set<AncestryLuckName>>();
     const step = (from: number) => {
       for (let i = from; i < tasks.length; i++) {
         const t = tasks[i];
         const deg = t.degreeOf(t.nat);
         const left = heroLeft.get(t.pc.id) ?? 0;
-        if (t.pc.side === 'pc' && left > 0 && (deg === 'failure' || deg === 'criticalFailure')) {
+        const actor=combatants.find(c=>c.id===t.pc.id)??t.pc;
+        const luck=ancestryLuckOptions(actor,t.luckContext,deg,t.fortune).filter(n=>!usedLuck.get(actor.id)?.has(n));
+        const heroAvailable=t.pc.side==='pc'&&left>0&&!t.fortune&&(deg==='failure'||deg==='criticalFailure');
+        if (heroAvailable||luck.length) {
           let decided=false;
           setPendingHeroReroll({
             pcId: t.pc.id,
@@ -42,8 +49,18 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
             previousTotal: t.totalOf(t.nat),
             previousNat: t.nat,
             dc: t.dc,
-            onReroll: () => {
+            heroAvailable,
+            luckOptions:luck.map(name=>({name,onUse:()=>{
               if(decided)return;
+              decided=true;
+              const seen=usedLuck.get(actor.id)??new Set<AncestryLuckName>();seen.add(name);usedLuck.set(actor.id,seen);
+              setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,daily:spendAncestryDailyUse(c.daily,name)}:c));
+              const second=rollD20(),chosen=selectAncestryLuckRoll(name,t.nat,second,t.degreeOf);
+              pushLog({actorName:actor.name,side:'pc',action:name,detail:t.label+': '+t.nat+' → '+second+' (used '+chosen+') vs DC '+t.dc,degree:t.degreeOf(chosen)});
+              t.apply(chosen);step(i+1);
+            }})),
+            onReroll: () => {
+              if(decided||!heroAvailable)return;
               decided=true;
               heroLeft.set(t.pc.id, left - 1);
               setCombatants((prev) => prev.map((c) => (c.id === t.pc.id ? { ...c, heroPoints: Math.max(0, c.heroPoints - 1) } : c)));
