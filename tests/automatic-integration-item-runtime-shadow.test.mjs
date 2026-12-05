@@ -120,6 +120,14 @@ const matrix=[
  ['weapon','runes-potency','upgrade',3,1,3],
  ['weapon','damage-dice','upgrade',1,2,2],
  ['weapon','damage-dice','upgrade',4,2,4],
+ ['armor','check-penalty','remove',-1,2,-3],
+ ['armor','strength','subtract',1,4,-2],
+ ['armor','strength','override',2,4,4],
+ ['armor','strength','add',2,-1,'invalid-item-operand'],
+ ['weapon','range-increment','multiply',30,2,60],
+ ['weapon','range-increment','remove',60,10,50],
+ ['weapon','range-increment','subtract',30,30,'invalid-item-result'],
+ ['weapon','range-increment','override',30,100,100],
 ];
 for(const [type,property,mode,base,value,expected] of matrix){
  const target={ownerId:'fixture:owner',itemId:'fixture:target',type};

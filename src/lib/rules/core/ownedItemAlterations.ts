@@ -5,7 +5,7 @@ import {applyNumericAlteration,type NumericAlterationMode} from './numericAltera
 import type {StampedRuntimeSource} from './reviewedRollProjection';
 
 export type ItemKind='armor'|'shield'|'weapon';
-export type ItemProperty='check-penalty'|'speed-penalty'|'dex-cap'|'runes-potency'|'damage-dice';
+export type ItemProperty='check-penalty'|'speed-penalty'|'dex-cap'|'runes-potency'|'damage-dice'|'range-increment'|'strength';
 export type ItemValues=Readonly<Partial<Record<ItemProperty,number>>>;
 export interface FreshItemBase{
  readonly ownerId:string;
@@ -41,11 +41,15 @@ export interface ItemProjection{
  readonly nativeOwnedOccurrenceIds:readonly string[];readonly issues:readonly RuleIssue[];
 }
 const policies:Readonly<Record<ItemProperty,{types:readonly ItemKind[];min:number;max:number;modes:readonly NumericAlterationMode[]}>>={
- 'check-penalty':{types:['armor'],min:-100,max:0,modes:['add','subtract','upgrade','downgrade','override']},
- 'speed-penalty':{types:['armor','shield'],min:-100,max:0,modes:['add','subtract','upgrade','downgrade','override']},
- 'dex-cap':{types:['armor'],min:0,max:100,modes:['add','subtract','upgrade','downgrade','override']},
+ 'check-penalty':{types:['armor'],min:-100,max:0,modes:['add','subtract','remove','upgrade','downgrade','override']},
+ 'speed-penalty':{types:['armor','shield'],min:-100,max:0,modes:['add','subtract','remove','upgrade','downgrade','override']},
+ 'dex-cap':{types:['armor'],min:0,max:100,modes:['add','subtract','remove','upgrade','downgrade','override']},
  'runes-potency':{types:['weapon'],min:0,max:3,modes:['upgrade']},
  'damage-dice':{types:['weapon'],min:1,max:64,modes:['upgrade']},
+ // Pinned upstream ItemAlteration handlers: only positive existing range
+ // increments and explicit integer armor thresholds are supported here.
+ 'range-increment':{types:['weapon'],min:1,max:10000,modes:['add','multiply','override','remove','subtract']},
+ 'strength':{types:['armor'],min:-2,max:100,modes:['add','subtract','remove','upgrade','downgrade','override']},
 };
 const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const hash=(x:unknown)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -112,7 +116,8 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
   if(!applicable)continue;
   const operand=typeof row.value==='number'?{ok:true as const,value:row.value}:resolveContextualNumber(row.value,bound);
   if(!operand.ok||!Number.isSafeInteger(operand.value)||
-   (property==='runes-potency'||property==='damage-dice')&&!valid(property,item.type,operand.value)){
+   ((property==='runes-potency'||property==='damage-dice')&&!valid(property,item.type,operand.value))||
+   (property==='strength'&&operand.value<=0)){
    fail('invalid-item-operand',id,'Invalid typed alteration operand');continue;
   }
   const tie=JSON.stringify([item.itemId,property,row.priority,row.order]);
@@ -129,6 +134,7 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
    // further clamping for runes or unrelated numeric properties.
    if(row.property==='check-penalty'||row.property==='speed-penalty')after=Math.min(after,0);
    if(row.property==='dex-cap')after=Math.max(after,0);
+   if(row.property==='strength')after=Math.max(after,-2);
   }catch{fail('invalid-item-result',id,'Invalid numeric result');return reject();}
   if(!valid(row.property,item.type,after)){fail('invalid-item-result',id,'Result outside reviewed property domain');return reject();}
   v[row.property]=after;trace.push({occurrenceId:id,itemId:item.itemId,property:row.property,before,operand,after});
