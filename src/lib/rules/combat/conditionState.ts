@@ -91,7 +91,7 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
    const base=conditions.length===c.conditions.length?c:{...c,conditions};
    const graspingValid=!base.graspingReachWeaponId||base.weapons.some(w=>w.id===base.graspingReachWeaponId&&graspingReachWeaponEligible(base,w));
    const withReach=graspingValid?base:{...base,graspingReachWeaponId:undefined};
-   const nextActor=reconcileFighterStance(withReach);
+   const nextActor=reconcileCombatTemporaryHp(reconcileFighterStance(withReach));
    if(nextActor===c)return c;
    changed=true;return nextActor;
  });
@@ -213,10 +213,16 @@ export function liveQuickenedActions(conditions:readonly ConditionInstance[]):re
  return grants.some(c=>c.extraActions===null)?null:[...new Set(grants.flatMap(c=>c.extraActions??[]))];
 }
 
+/** Refresh the reaction pool from the post-expiration state. Linked units
+ * do not inherit a primary actor's three-action budget. */
+export function recoverLiveReaction(actor:Combatant):boolean{
+ return !actor.innateSlow&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused');
+}
+
 /** Called after end/start expiration, from the actual state being committed. */
 export function recoverLiveActorTurn(actor:Combatant):Combatant{
  const helpless=cannotAct(actor);
  const result=recoverLiveTurnActions(actor.conditions,helpless);
- const durationStun=result.conditions.some(c=>c.name==='Stunned'&&c.value===undefined);
- return {...actor,conditions:result.conditions,actionsRemaining:result.regular,quickenedAction:result.quickened,reactionAvailable:!actor.innateSlow&&!helpless&&!durationStun&&!hasCondition(actor,'Confused')};
+ const recovered={...actor,conditions:result.conditions,actionsRemaining:result.regular,quickenedAction:result.quickened};
+ return {...recovered,reactionAvailable:recoverLiveReaction(recovered)};
 }
