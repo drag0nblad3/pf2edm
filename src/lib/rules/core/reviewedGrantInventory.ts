@@ -111,6 +111,9 @@ export interface ReviewedGrantInventory {
  readonly grants:readonly ReviewedGrantedSource[];
  /** Exact active root decisions, not inactive saved hints or actor flags. */
  readonly rootSelections?:readonly ReviewedRootSelections[];
+ /** Inactive reviewed sources after explicit combined suppression. Retain
+  * acquisition identity; consumers must not execute them. */
+ readonly suppressedSources?:readonly StampedRuntimeSource[];
  readonly issues:readonly RuleIssue[];
 }
 const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
