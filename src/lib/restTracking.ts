@@ -5,6 +5,7 @@
  */
 import type { CharacterSheet, ImportedFeat, RestAvailability, SessionNode } from '../types/pf2e';
 import { ancestryIdentity } from './ancestryFeatSlots';
+import {canUseNaturalMedicine} from './rules/exploration/medicineFeats';
 import { normalizeRulesName } from './pf2eRulesCompendium';
 import { isPreparedCaster, isSpontaneousCaster } from './spellcasting';
 
@@ -23,10 +24,14 @@ export interface RestClock {
   /** Minutes since the last daily preparations (or session start). */
   minutesSinceDailyPrep: number;
   shortRestsToday: number;
-  /** When each PC last received Treat Wounds (they're immune for 1 hour after). */
+  /** When each PC last began Treat Wounds (legacy saves stored completion time). */
   treatWoundsAt: Record<string, number>;
   /** Per patient and medic expiry on the existing session clock. Missing legacy values remain day-scoped. */
   forensicMedicineUntil?: Record<string,number>;
+  /** Absolute expiry for new treatments, independent of which medic next attempts treatment. */
+  treatWoundsUntil?: Record<string, number>;
+  /** Patient → medic → absolute six-second tick of one-hour Battle Medicine expiry. */
+  battleMedicineUntilTick?: Record<string, Record<string, number>>;
   log: RestLogEntry[];
 }
 
@@ -63,20 +68,42 @@ export function advanceMinutes(clock: RestClock, minutes: number, note?: string)
 }
 
 /** A 10-minute rest (Refocus, Repair, Treat Wounds, catching breath). */
-export function takeShortRest(clock: RestClock, text: string): RestClock {
-  const next = advanceMinutes(clock, 10);
+export function takeShortRest(clock: RestClock, text: string, minutes:1|10=10): RestClock {
+  if(minutes!==1&&minutes!==10)throw new RangeError('Unsupported recovery duration');
+  const next = advanceMinutes(clock, minutes);
   return withLog({ ...next, shortRestsToday: next.shortRestsToday + 1 }, 'short', text);
 }
 
-export function logTreatWounds(clock: RestClock, patientId: string, text: string): RestClock {
-  return withLog({ ...clock, treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: clock.totalMinutes } }, 'treat', text);
+type MedicinePractitioner=Pick<CharacterSheet,'skills'|'feats'>;
+function hasMedicineFeat(medic:MedicinePractitioner,name:string):boolean {
+  return (medic.feats??[]).some(f=>normalizeRulesName(f.name)===name);
+}
+export function treatWoundsImmunityMinutes(medic:MedicinePractitioner):number {
+  return (medic.skills?.medicine?.profRank??0)>=4&&hasMedicineFeat(medic,'continual recovery')?10:60;
+}
+export function wardMedicCapacity(medic:MedicinePractitioner):number {
+  const rank=medic.skills?.medicine?.profRank??0;
+  if(rank<2)return 0;
+  if(rank<4||!hasMedicineFeat(medic,'ward medic'))return 1;
+  return rank>=8?8:rank>=6?4:2;
+}
+/** Validate all selected targets before rolling or spending the single activity. */
+export function canTreatWoundsTargets(clock:RestClock,medic:MedicinePractitioner,patientIds:readonly string[],skill:'medicine'|'nature'='medicine'):boolean {
+  const capacity=skill==='nature'?(canUseNaturalMedicine(medic,medic.skills?.nature?.profRank??0)?1:0):wardMedicCapacity(medic);
+  return patientIds.length>0&&patientIds.length<=capacity&&
+    new Set(patientIds).size===patientIds.length&&patientIds.every(id=>!!id&&treatWoundsCooldown(clock,id)===0);
+}
+export function logTreatWounds(clock: RestClock, patientId: string, text: string, startedAt=clock.totalMinutes, immunityMinutes=60): RestClock {
+  if(!Number.isSafeInteger(startedAt)||startedAt<0||startedAt>clock.totalMinutes||![10,60].includes(immunityMinutes))throw new RangeError('Invalid Treat Wounds timing');
+  return withLog({ ...clock, treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: startedAt },
+    treatWoundsUntil:{...clock.treatWoundsUntil,[patientId]:startedAt+immunityMinutes} }, 'treat', text);
 }
 
 /** Minutes until a PC can benefit from Treat Wounds again (0 = now). */
 export function treatWoundsCooldown(clock: RestClock, patientId: string): number {
   const at = clock.treatWoundsAt[patientId];
   if (at === undefined) return 0;
-  return Math.max(0, at + 60 - clock.totalMinutes);
+  return Math.max(0, (clock.treatWoundsUntil?.[patientId] ?? at + 60) - clock.totalMinutes);
 }
 
 const forensicKey=(patientId:string,medicId:string)=>JSON.stringify([patientId,medicId]);
@@ -99,7 +126,7 @@ export function recordForensicMedicine(clock:RestClock,previous:Record<string,st
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
   const slept = advanceMinutes(clock, 8 * 60);
   return withLog(
-    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, forensicMedicineUntil: {} },
+    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, treatWoundsUntil: {}, battleMedicineUntilTick: {}, forensicMedicineUntil: {} },
     'daily',
     text
   );
@@ -316,4 +343,25 @@ export function familiarAbilityCountFor(pc: CharacterSheet): number {
 export function setDailyChoiceFeat(feats: ImportedFeat[], choiceId: string, feat: ImportedFeat | null): ImportedFeat[] {
   const rest = feats.filter((f) => f.dailyChoice !== choiceId);
   return feat ? [...rest, { ...feat, dailyChoice: choiceId }] : rest;
+}
+
+/** Expired entries are omitted, never restarted by entering a new battle. */
+export function battleMedicineEncounterRounds(clock:RestClock,patientId:string):Record<string,number>{
+ const start=clock.totalMinutes*10;
+ return Object.fromEntries(Object.entries(clock.battleMedicineUntilTick?.[patientId]??{})
+  .filter(([,tick])=>Number.isSafeInteger(tick)&&tick>start)
+  .map(([medic,tick])=>[medic,tick-start+1]));
+}
+/** Preserve the actual use round, not the encounter's finish time. */
+export function settleBattleMedicineClock(clock:RestClock,encounterStartMinute:number,expiries:Record<string,Record<string,number>>):RestClock{
+ const start=encounterStartMinute*10,now=clock.totalMinutes*10;
+ if(!Number.isSafeInteger(start)||start<0||start>now)throw Error('Invalid encounter start');
+ const result={...clock.battleMedicineUntilTick};
+ for(const [patient,medics] of Object.entries(expiries)){
+  result[patient]=Object.fromEntries(Object.entries(medics).flatMap(([medic,round])=>{
+   const tick=start+round-1;
+   return Number.isSafeInteger(round)&&round>0&&tick>now?[[medic,tick] as const]:[];
+  }));
+ }
+ return {...clock,battleMedicineUntilTick:result};
 }

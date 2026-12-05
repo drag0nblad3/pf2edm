@@ -155,7 +155,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
                         <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                           <span className="truncate">{opt.label}</span>
                           <span className="font-mono tabular-nums text-[#E5B85C] shrink-0">
-                            {formatMod(opt.modifier)}
+                            {opt.fixedTotal===undefined?formatMod(opt.modifier):opt.fixedTotal}
                           </span>
                         </div>
                         {opt.notes && (
@@ -266,7 +266,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>{assessmentBonus===undefined?'Ask & Roll Secret Check (1◆)':'Ask & Roll (no extra action)'}</span>
+              <span>{selectedSkill.fixedTotal===undefined?(assessmentBonus===undefined?'Ask & Roll Secret Check (1◆)':'Ask & Roll (no extra action)'):(assessmentBonus===undefined?'Ask with Assurance (Secret · 1◆)':'Ask with Assurance (no extra action)')}</span>
             </button>
           )}
         </div>

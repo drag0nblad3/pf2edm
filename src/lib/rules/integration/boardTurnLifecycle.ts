@@ -196,6 +196,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             targetsAttackedThisTurn: [],
             // A prepared Aid that wasn't used lapses when your next turn starts.
             preparedAidForId: undefined,
+            preparedAidAssuranceSkill:undefined,
             escapeLockedThisTurn: false,
             actTogetherUsedThisTurn: false,
             tandemBonusAction: false,
@@ -212,6 +213,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             reactionAvailable: !cannotAct(updated),
+            preparedAidForId:undefined,
+            preparedAidAssuranceSkill:undefined,
             commandedThisTurn: false,
             matureFreeActionUsed: false,
             supportBenefitActive: false,

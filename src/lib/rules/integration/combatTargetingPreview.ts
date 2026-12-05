@@ -3,13 +3,14 @@ import { hasCondition } from '../combat/conditionState';
 import { tileKey, getTileElevationFt, diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
 import { getBurstCells } from '../combat/areaGeometry';
 import { computeReachableCells, type ReachableCell } from '../combat/reachability';
+import {jumpCells} from '../combat/jumping';
 import { computeSquareLightLevel } from '../combat/visibility';
 import { vitalSpellMode } from '../../spellEffects';
 import { runicWeaponEligible } from '../../playerRules';
 import { validateSpellPoint, spellAreaShape, resolveSpellArea, spellAreaTargets } from './spellTargeting';
 
 type Point = { x: number; y: number };
-export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step';
+export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step' | 'leap' | 'quick_jump';
 export interface ChargePreviewDraft { actorId: string; first?: Point; second?: Point }
 
 interface MapContext {
@@ -100,14 +101,19 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
     return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
 }
 
-export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft }: MapContext & {
+export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId }: MapContext & {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
   combatants: Combatant[];
   chargeDraft: ChargePreviewDraft | null;
+  quickJumpAssuranceActorId?: string;
 }) {
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string,ReachableCell>();
+    }
+    if(moveMode==='leap'||moveMode==='quick_jump'){
+      if(moveMode==='quick_jump'&&quickJumpAssuranceActorId&&quickJumpAssuranceActorId!==activeCombatant.id)return new Map<string,ReachableCell>();
+      return jumpCells(activeCombatant,moveMode,encounter,tileMap,combatants,moveMode==='quick_jump'&&!!quickJumpAssuranceActorId);
     }
     const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
     if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){

@@ -1,0 +1,67 @@
+import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../../../types/pf2e';
+import {ALL_SKILLS} from '../../pf2eRules';
+import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
+
+function choice(name:string,feat:string,extra?:string):string|undefined{
+ const n=name.trim().toLowerCase().replace(/\s+/g,' '),e=extra?.trim().toLowerCase().replace(/\s+/g,' ');
+ const match=n===feat?e:n.startsWith(feat+' (')&&n.endsWith(')')?n.slice(feat.length+2,-1).trim():
+   n.startsWith(feat+':')?n.slice(feat.length+1).trim():n.startsWith(feat+' - ')?n.slice(feat.length+3).trim():undefined;
+ return match&&(!e||e===match)?match:undefined;
+}
+export function skillTrainingChoice(name:string,extra?:string):SkillKey|undefined{
+ const selected=choice(name,'skill training',extra);
+ return ALL_SKILLS.find(s=>s.key===selected)?.key;
+}
+export function loreIdentity(name:string):string{
+ return name.trim().toLowerCase().replace(/\s+/g,' ').replace(/\s+lore$/,'').replace(/^lore[: ]+/,'').trim();
+}
+export function additionalLoreChoice(name:string,extra?:string):string|undefined{
+ const selected=choice(name,'additional lore',extra);
+ if(!selected)return;
+ const normalized=loreIdentity(selected);
+ // Do not accept the generic Lore skill or a standard skill as a subcategory.
+ return normalized&&normalized!=='lore'&&normalized.length<=80&&/^[\p{L}\p{N}][\p{L}\p{N} '\-’]*$/u.test(normalized)&&!ALL_SKILLS.some(s=>s.key===normalized)?normalized:undefined;
+}
+export function loreAssuranceChoice(name:string,extra?:string):string|undefined{
+ const selected=choice(name,'assurance',extra);
+ return selected&&(/\s+lore$|^lore[: ]/.test(selected))?loreIdentity(selected)||undefined:undefined;
+}
+export function additionalLoreRank(level:number):ProficiencyRank{
+ return level>=15?8:level>=7?6:level>=3?4:2;
+}
+type Lore=CharacterSheet['lores'][number];
+/** Build a new specific Lore from an assigned skill/general feat. */
+export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readonly Lore[],level:number,intelligence:number):Lore[]{
+ const lores=[...base],seen=new Set(base.map(l=>loreIdentity(l.name)));
+ for(const feat of feats){
+   const id=additionalLoreChoice(feat.name,feat.extra);
+   if(!id||!feat.slot||feat.category!=='Skill'||feat.isFreeArchetype||seen.has(id))continue;
+   const source=lookupCompendiumFeat('Additional Lore');
+   if(!source?.rm||source.src!==feat.sourceBook||feat.level<source.l||feat.level>level)continue;
+   seen.add(id);
+   const rank=additionalLoreRank(level);
+   const name=id.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase())+' Lore';
+   lores.push({name,profRank:rank,modifier:intelligence+level+rank});
+ }
+ return lores;
+}
+/** Only native builder-derived Lore increases are applied here. Imported
+ * blueprints have their own advancement path; do not double-count them. */
+export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intelligenceDelta:number):Lore[]{
+ return pc.lores.map(l=>{
+   const id=loreIdentity(l.name);
+   const feat=pc.source==='builder'&&pc.feats.find(f=>additionalLoreChoice(f.name,f.extra)===id&&f.category==='Skill'&&!!f.slot&&!f.isFreeArchetype&&f.sourceBook===lookupCompendiumFeat('Additional Lore')?.src&&f.level<=pc.level);
+   const rank:ProficiencyRank=feat?Math.max(l.profRank,additionalLoreRank(toLevel)) as ProficiencyRank:l.profRank;
+   return {...l,profRank:rank,modifier:l.modifier+intelligenceDelta+(rank>0?toLevel+rank-(l.profRank>0?pc.level+l.profRank:0):0)};
+ });
+}
+
+/** Lore-specific Assurance never applies to a different Lore or a normal skill. */
+export function loreAssuranceResult(owner:{level:number;lores?:readonly {name:string;profRank?:number}[];feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]},name:string):number|undefined{
+ const key=loreIdentity(name);
+ if(!key||!Number.isSafeInteger(owner.level)||owner.level<1||owner.level>20)return;
+ const matches=owner.lores?.filter(l=>loreIdentity(l.name)===key)??[];
+ if(matches.length!==1||![2,4,6,8].includes(matches[0].profRank??0))return;
+ if(!owner.feats?.some(f=>loreAssuranceChoice(f.name,f.extra)===key))return;
+ return 10+owner.level+matches[0].profRank!;
+}

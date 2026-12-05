@@ -291,6 +291,8 @@ export interface CharacterSheet {
   persistentConditions?: ConditionInstance[];
   /** Medics (character ids) whose Battle Medicine this character is immune to until the next daily preparations. */
   battleMedicineImmuneFrom?: string[];
+  /** Encounter-local expiry rounds by medic character id, projected from the session clock. */
+  battleMedicineImmuneUntilRound?: Record<string, number>;
   /** Tracked armor fundamental rune tiers (+0..+3 potency, 0..3 resilient) for PF2e rune transfers. */
   armorPotency?: number;
   armorResilient?: number;

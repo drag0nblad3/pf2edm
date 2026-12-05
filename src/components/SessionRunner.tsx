@@ -71,11 +71,16 @@ import {
   takeDailyRest,
   takeShortRest,
   treatWoundsCooldown,
+  wardMedicCapacity,
+  treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
+import { battleMedicineEncounterRounds, settleBattleMedicineClock } from '../lib/restTracking';
+import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
+import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
-import { commitHotspotResult, explorationLock, resolveExplorationCheck } from '../lib/campaignExploration';
+import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance } from '../lib/campaignExploration';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
@@ -1031,9 +1036,11 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   const { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep } = createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter });
 
   // ---------- Exploration Node Handlers ----------
-  const handleInspectHotspot = (scene: ExplorationScene, hsId: string) => {
+  const handleInspectHotspot = (scene: ExplorationScene, hsId: string, useAssurance=false) => {
     const hs = scene.hotspots.find((h) => h.id === hsId);
-    const check = hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined;
+    const assurance = hs&&useAssurance ? resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId) : undefined;
+    if(useAssurance&&!assurance)return;
+    const check = assurance??(hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined);
     const actor = check?.actor ?? activePc;
     if (!hs || hs.utilitySpell || hs.squeeze || !actor || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
@@ -1044,9 +1051,9 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     if (check) {
       const mod = check.modifier;
       if (hs.isSecret) {
-        const secretRoll = rollSecretCheck(mod, check.dc);
-        const { degree } = secretRoll;
-        const gmLine = `${actor.name} · ${check.label}: ${formatSecretRollText(secretRoll)}${
+        const secretRoll = assurance?undefined:rollSecretCheck(mod, check.dc);
+        const degree=assurance?evaluateDegreeOfSuccess(10,assurance.fixedTotal,check.dc):secretRoll!.degree;
+        const gmLine = `${actor.name} · ${check.label}: ${assurance?'Assurance '+assurance.fixedTotal+' vs DC '+check.dc+' → '+degreeLabel(degree):formatSecretRollText(secretRoll!)}${
           degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
         }`;
         setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
@@ -1058,8 +1065,9 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           hs.outcomes.failure ||
           hs.outcomes.success;
       } else {
-        const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, check.dc);
+        const nat = assurance?10:rollD20();
+        const total=assurance?.fixedTotal??nat+mod;
+        const deg = evaluateDegreeOfSuccess(nat,total,check.dc);
         succeeded = deg === 'success' || deg === 'criticalSuccess';
         const narrative =
           (deg === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
@@ -1067,7 +1075,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           (deg === 'criticalFailure' && hs.outcomes.criticalFailure) ||
           hs.outcomes.failure ||
           hs.outcomes.success;
-        resultText = `${actor.name} rolled ${nat + mod} (${check.label} vs DC ${check.dc}, ${degreeLabel(deg)}): ${narrative}`;
+        resultText = `${actor.name} ${assurance?'uses Assurance for':'rolled'} ${total} (${check.label} vs DC ${check.dc}, ${degreeLabel(deg)}): ${narrative}`;
       }
     }
 
@@ -1090,17 +1098,17 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     setHotspotResults(prev => commitHotspotResult(scene, prev, hs, resultText));
   };
 
-  const handleSqueeze=(scene:ExplorationScene,hsId:string,pcId:string)=>{
+  const handleSqueeze=(scene:ExplorationScene,hsId:string,pcId:string,useAssurance=false)=>{
     const hs=scene.hotspots.find(h=>h.id===hsId),pc=party.find(p=>p.id===pcId);
     if(!hs?.squeeze||!pc||hotspotResults[hsId]||(partyHp[pc.id]??pc.currentHp)<=0)return;
     const previous=squeezeProgress[hsId];
     if(scene.hotspots.some(h=>h.id!==hsId&&squeezeProgress[h.id]?.stuck)||hs.exclusiveGroup&&scene.hotspots.some(h=>h.id!==hsId&&h.exclusiveGroup===hs.exclusiveGroup&&hotspotResults[h.id]))return;
     const eligibility=squeezeEligibility(pc,hs.squeeze);
     if(!eligibility.ok)return;
-    const outcome=resolveSqueeze(pc,hs.squeeze,previous,previous?.stuck||eligibility.requiresCheck?rollD20():undefined);
+    const outcome=resolveSqueeze(pc,hs.squeeze,previous,!useAssurance&&(previous?.stuck||eligibility.requiresCheck)?rollD20():undefined,useAssurance);
     if(!outcome.ok)return;
-    const roll=outcome.degree?` · Acrobatics ${outcome.total} (${degreeLabel(outcome.degree)})`:'';
-    const message=outcome.crossed?`${pc.name} crosses${roll}. ${hs.outcomes.success}`:outcome.stuck?`${pc.name} is stuck${roll}. Spend 1 minute to attempt to get free.`:previous?.stuck?`${pc.name} is free${roll}; the passage remains untraversed.`:`${pc.name} makes no progress${roll}.`;
+    const roll=outcome.degree?` · Acrobatics${useAssurance?' Assurance':''} ${outcome.total} (${degreeLabel(outcome.degree)})`:'';
+    const message=outcome.crossed?`${pc.name} crosses${roll}${outcome.rounds!==undefined?' in '+outcome.rounds+' round(s) (Quick Squeeze)':''}. ${hs.outcomes.success}`:outcome.stuck?`${pc.name} is stuck${roll}. Spend 1 minute to attempt to get free.`:previous?.stuck?`${pc.name} is free${roll}; the passage remains untraversed.`:`${pc.name} makes no progress${roll}.`;
     setSqueezeProgress(old=>({...old,[hsId]:{actorId:pc.id,stuck:outcome.stuck,message}}));
     if(outcome.minutes)advanceClockWithFatigue(outcome.minutes,`Squeeze: ${hs.label} (${formatDuration(outcome.minutes)}).`);
     if(!outcome.crossed){playSfx('miss');return;}
@@ -1656,9 +1664,28 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               const bestMedic = [...party]
                 .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
                 .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
+              const assuranceMedic=[...party].filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
+                .sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
+              const natureMedic=[...party].filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0))
+                .sort((a,b)=>(b.skills?.nature?.modifier??0)-(a.skills?.nature?.modifier??0))[0];
+              const natureAssuranceMedic=[...party].filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0)&&assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)!==undefined)
+                .sort((a,b)=>(assuranceResult(b,'nature',b.level,b.skills?.nature?.profRank??0)??0)-(assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)??0))[0];
+              const surgeryMedic=[...party].filter(a=>canUseRiskySurgery(a,a.skills?.medicine?.profRank??0,hp))
+                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
+              const continualMedic = [...party].filter(a=>treatWoundsImmunityMinutes(a)===10)
+                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
+              const wardMedic = [...party].filter(a=>wardMedicCapacity(a)>1)
+                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
+              const wardOthers = wardMedic ? party.filter(p=>p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
+                ((partyHp[p.id]??p.maxHp)<p.maxHp||(partyConditions[p.id]??[]).some(c=>c.name==='Wounded')))
+                .slice(0,wardMedicCapacity(wardMedic)-1) : [];
               const bestCrafter = [...party]
                 .filter((a) => (a.skills?.crafting?.profRank ?? 0) >= 2)
                 .sort((a, b) => (b.skills?.crafting?.modifier ?? 0) - (a.skills?.crafting?.modifier ?? 0))[0];
+              const quickCrafter=[...party].filter(a=>repairMinutes(a)===1)
+                .sort((a,b)=>(b.skills?.crafting?.modifier??0)-(a.skills?.crafting?.modifier??0))[0];
+              const assuranceCrafter=[...party].filter(a=>repairAssurance(a)!==undefined)
+                .sort((a,b)=>(repairAssurance(b)??0)-(repairAssurance(a)??0)||repairMinutes(a)-repairMinutes(b))[0];
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
@@ -1727,14 +1754,26 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                       {shieldHp <= (pc.shield.brokenThreshold ?? Math.floor(pc.shield.maxHp / 2)) ? ' (broken)' : ''}
                     </div>
                   )}
-                  {pc.shield && shieldHp < pc.shield.maxHp && bestCrafter && (
+                  {pc.shield && shieldHp>0 && shieldHp < pc.shield.maxHp && bestCrafter && (
                     <button
                       type="button"
                       disabled={!shortRestCheck.allowed}
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(bestCrafter.skills?.crafting?.modifier ?? 0)}, 10 min)
+                      Repair shield ({bestCrafter.name} {formatMod(bestCrafter.skills?.crafting?.modifier ?? 0)}, {repairMinutes(bestCrafter)} min)
+                    </button>
+                  )}
+                  {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && quickCrafter && quickCrafter.id!==bestCrafter?.id && (
+                    <button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairShield(quickCrafter,pc)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium disabled:opacity-45">
+                      Quick Repair ({quickCrafter.name}, 1 min)
+                    </button>
+                  )}
+                  {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && assuranceCrafter && (
+                    <button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairShield(assuranceCrafter,pc,true)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium disabled:opacity-45">
+                      Repair Assurance ({assuranceCrafter.name}, fixed {repairAssurance(assuranceCrafter)}, {repairMinutes(assuranceCrafter)} min)
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && (
@@ -1748,7 +1787,49 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                         ? `Treated · again in ${formatDuration(cooldown)}`
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
-                        : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min)`}
+                        : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && assuranceMedic && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(assuranceMedic,pc,[],'assurance')}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
+                      Assurance ({assuranceMedic.name}, fixed {assuranceResult(assuranceMedic,'medicine',assuranceMedic.level,assuranceMedic.skills?.medicine?.profRank??0)}) · 10 min
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && natureMedic && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(natureMedic,pc,[],'nature')}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#62C38E]/15 text-[#86EFAC] font-medium disabled:opacity-45">
+                      Natural Medicine ({natureMedic.name}, {formatMod(natureMedic.skills?.nature?.modifier??0)}) · 10 min
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && natureAssuranceMedic && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(natureAssuranceMedic,pc,[],'nature-assurance')}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#62C38E]/15 text-[#86EFAC] font-medium disabled:opacity-45">
+                      Natural Medicine Assurance ({natureAssuranceMedic.name}, fixed {assuranceResult(natureAssuranceMedic,'nature',natureAssuranceMedic.level,natureAssuranceMedic.skills?.nature?.profRank??0)})
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && surgeryMedic && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(surgeryMedic,pc,[],'risky-surgery')}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#A84B4B]/20 text-[#F1AAAA] font-medium disabled:opacity-45">
+                      Risky Surgery ({surgeryMedic.name}) · takes 1d8 damage first
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && continualMedic && continualMedic.id!==bestMedic?.id && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(continualMedic,pc)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
+                      Continual Recovery ({continualMedic.name} {formatMod(continualMedic.skills?.medicine?.modifier??0)}, 10 min)
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && wardMedic && wardOthers.length>0 && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(wardMedic,pc,wardOthers)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
+                      Ward Medic ({wardMedic.name}): {pc.name}, {wardOthers.map(p=>p.name).join(', ')} · 10 min
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && hillockHealingBonus(pc)>0 && (
@@ -1904,14 +1985,14 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 sceneTitle={currentNode.title}
                 location={currentNode.location}
                 mapConfig={currentNode.mapConfig}
-                party={party}
+                party={party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp}))}
                 activePc={activePc}
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
                 hotspots={currentNode.hotspots}
                 hotspotResults={hotspotResults}
                 hotspotGmDetails={hotspotGmDetails}
-                onInspectHotspot={(hsId) => handleInspectHotspot(currentNode, hsId)}
+                onInspectHotspot={(hsId,useAssurance) => handleInspectHotspot(currentNode, hsId,useAssurance)}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
                 storyChoices={allKnownChoices}
                 onRecordChoice={(spec, actor, sourceName) =>
@@ -2041,7 +2122,8 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                   {(resolved||attempt)&&<p className={attempt?.stuck?'text-[#F87171]':'text-[#E5B85C]'}>{resolved??attempt?.message}</p>}
                   {!resolved&&!blocked&&<div className="flex flex-wrap gap-1">{party.filter(pc=>!attempt?.stuck||pc.id===attempt.actorId).map(pc=>{
                     const e=squeezeEligibility(pc,h.squeeze!);
-                    return <button key={pc.id} type="button" disabled={!e.ok||(partyHp[pc.id]??pc.currentHp)<=0} title={e.ok?undefined:e.reason} onClick={()=>handleSqueeze(currentNode,h.id,pc.id)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] disabled:bg-white/10 disabled:text-[#9CA3AF] font-semibold">{pc.name} · {attempt?.stuck?'Get free (1 min)':e.ok?(e.requiresCheck?`Acrobatics ${formatMod(e.modifier)} vs DC ${h.squeeze!.dc}`:'Fits without check'):e.reason}</button>;
+                    const fixed=e.ok&&(e.requiresCheck||attempt?.stuck)?assuranceResult(pc,'acrobatics',pc.level,pc.skills?.acrobatics?.profRank??0):undefined;
+                    return <div key={pc.id} className="flex flex-wrap gap-1"><button type="button" disabled={!e.ok||(partyHp[pc.id]??pc.currentHp)<=0} title={e.ok?undefined:e.reason} onClick={()=>handleSqueeze(currentNode,h.id,pc.id)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] disabled:bg-white/10 disabled:text-[#9CA3AF] font-semibold">{pc.name} · {attempt?.stuck?'Get free (1 min)':e.ok?(e.requiresCheck?`Acrobatics ${formatMod(e.modifier)} vs DC ${h.squeeze!.dc}`:'Fits without check'):e.reason}</button>{fixed!==undefined&&<button type="button" disabled={(partyHp[pc.id]??pc.currentHp)<=0} onClick={()=>handleSqueeze(currentNode,h.id,pc.id,true)} className="px-2 py-2 rounded bg-[#D4A24C]/20 text-[#E5B85C] disabled:opacity-45">{pc.name} · Assurance {fixed}</button>}</div>;
                   })}</div>}
                 </div>;
               })}
@@ -2083,6 +2165,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 {currentNode.hotspots.filter(hs => !hs.utilitySpell&&!hs.squeeze).map((hs) => {
                   const res = hotspotResults[hs.id];
                   const check = resolveExplorationCheck(hs, party, selectedPcId);
+                  const assurance=resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId);
                   const actor = check?.actor ?? activePc;
                   const mod = check?.modifier ?? 0;
                   return (
@@ -2107,7 +2190,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                           <p className="text-xs text-[#9CA3AF] mt-0.5">{hs.description}</p>
                         </div>
                         {!res && (
-                          <button
+                          <div className="flex flex-wrap gap-1"><button
                             type="button"
                             onClick={() => handleInspectHotspot(currentNode, hs.id)}
                             className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
@@ -2116,7 +2199,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                               ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${check?.label ?? hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${(check?.dc ?? hs.dc)}`})`
                               : 'Inspect'}
                             {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {(check?.dc ?? hs.dc)}]</span>}
-                          </button>
+                          </button>{assurance&&<button type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,true)} className="px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · {assurance.label} Assurance {assurance.fixedTotal}{hs.isSecret?' (Secret)':''}</button>}</div>
                         )}
                       </div>
                       {res && (
@@ -2879,6 +2962,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 heroPoints: partyHeroPoints[p.id] ?? 1,
                 persistentConditions: partyConditions[p.id] ?? [],
                 battleMedicineImmuneFrom: (battleMedicineImmunity[p.id] ?? []).filter(medic=>battleMedicineActive(restClock,p.id,medic)),
+                battleMedicineImmuneUntilRound: battleMedicineEncounterRounds(restClock,p.id),
                 shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp } : undefined,
               };
             })}
@@ -2950,9 +3034,10 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                   setLootFound((prev) => [...prev, ...newDrops]);
                 }
               }
-              advanceClockWithFatigue(10, `Combat: ${currentNode.encounter.title} (10 min).`);
+              advanceClockWithFatigue(Math.max(10,Math.ceil(payload.rounds/10)), `Combat: ${currentNode.encounter.title}.`);
               if(payload.battleMedicineImmunity){const nextImmunity=payload.battleMedicineImmunity;setRestClock(clock=>recordForensicMedicine(clock,battleMedicineImmunity,nextImmunity,party,restClock.totalMinutes));}
               navigateToNode(currentNode.nextNodeId);
+              if(payload.battleMedicineTimedExpiryRounds)setRestClock(clock=>settleBattleMedicineClock(clock,restClock.totalMinutes,payload.battleMedicineTimedExpiryRounds!));
               const nextNode = session.nodes[currentNode.nextNodeId];
               const nextRules = nextNode ? resolveNodeRestRules(nextNode) : null;
               if (

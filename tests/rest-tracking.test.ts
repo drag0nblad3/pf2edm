@@ -17,6 +17,10 @@ import {
   resolveNodeRestRules,
   takeDailyRest,
   treatWoundsCooldown,
+  takeShortRest,
+  treatWoundsImmunityMinutes,
+  wardMedicCapacity,
+  canTreatWoundsTargets,
 } from '../src/lib/restTracking';
 import { SessionNode } from '../src/types/pf2e';
 
@@ -122,4 +126,176 @@ test('Hillock recovery adds level only for the correct heritage and successful s
   assert.equal(hillockTreatWoundsBonus({...pc,ancestry:'Human'},d,true),0);
  }
  for(const d of ['failure','criticalFailure'])assert.equal(hillockTreatWoundsBonus(pc,d,true),0);
+});
+
+test('Continual Recovery records immunity from activity start and does not shorten another medic’s prior immunity',()=>{
+  const medic=(rank:number,names:string[])=>({skills:{medicine:{profRank:rank}},feats:names.map(name=>({name}))}) as unknown as Parameters<typeof treatWoundsImmunityMinutes>[0];
+  const ordinary=medic(4,[]), continual=medic(4,['Continual Recovery']);
+  assert.equal(treatWoundsImmunityMinutes(ordinary),60);
+  assert.equal(treatWoundsImmunityMinutes(continual),10);
+  assert.equal(treatWoundsImmunityMinutes(medic(2,['Continual Recovery'])),60);
+  const start=newRestClock(), end=takeShortRest(start,'treatment');
+  const first=logTreatWounds(end,'ordinary','treated',start.totalMinutes,60);
+  assert.equal(treatWoundsCooldown(first,'ordinary'),50);
+  assert.equal(canTreatWoundsTargets(first,continual,['ordinary']),false);
+  const second=logTreatWounds(first,'continual','treated',start.totalMinutes,10);
+  assert.equal(treatWoundsCooldown(second,'continual'),0);
+  assert.equal(treatWoundsCooldown(second,'ordinary'),50);
+  assert.equal(treatWoundsCooldown(JSON.parse(JSON.stringify(second)),'ordinary'),50);
+  assert.equal(treatWoundsCooldown({...second,treatWoundsUntil:undefined},'ordinary'),50);
+  assert.equal(treatWoundsCooldown(takeDailyRest(second,'rest'),'ordinary'),0);
+});
+test('Ward Medic capacity is rank-gated and rejects duplicate or immune patients before spending time',()=>{
+  const medic=(rank:number,ward:boolean)=>({skills:{medicine:{profRank:rank}},feats:ward?[{name:'Ward Medic'}]:[]}) as unknown as Parameters<typeof wardMedicCapacity>[0];
+  assert.deepEqual([0,2,4,6,8].map(rank=>wardMedicCapacity(medic(rank,true))),[0,1,2,4,8]);
+  assert.equal(wardMedicCapacity(medic(8,false)),1);
+  const clock=newRestClock(), expert=medic(4,true);
+  assert.equal(canTreatWoundsTargets(clock,expert,['a','b']),true);
+  assert.equal(canTreatWoundsTargets(clock,expert,['a','a']),false);
+  assert.equal(canTreatWoundsTargets(clock,expert,['a','b','c']),false);
+  assert.equal(canTreatWoundsTargets(clock,expert,[]),false);
+  assert.equal(canTreatWoundsTargets(logTreatWounds(clock,'b','treated'),expert,['a','b']),false);
+  const end=takeShortRest(clock,'ward');
+  const result=['a','b'].reduce((c,id)=>logTreatWounds(c,id,'ward',clock.totalMinutes,60),end);
+  assert.equal(result.totalMinutes,10);
+  assert.equal(result.shortRestsToday,1);
+  assert.equal(treatWoundsCooldown(result,'a'),50);
+  assert.equal(treatWoundsCooldown(result,'b'),50);
+});
+
+import {assuranceResult,canUseRiskySurgery,godlessHealingBonus,treatWoundsDegree} from '../src/lib/rules/exploration/medicineFeats';
+test('Assurance is skill-specific, uses proficiency only and no natural die adjustment',()=>{
+ const owner={feats:[{name:'Assurance',extra:'Medicine'}]};
+ assert.equal(assuranceResult(owner,'medicine',3,4),17);
+ assert.equal(assuranceResult(owner,'medicine',3,0),undefined);
+ assert.equal(assuranceResult(owner,'athletics',3,4),undefined);
+ assert.equal(assuranceResult({feats:[{name:'Assurance'}]},'medicine',3,4),undefined);
+ assert.equal(assuranceResult({feats:[{name:'Assurance (Medicine)'}]},'medicine',3,2),15);
+ assert.deepEqual(treatWoundsDegree('assurance',99,15,undefined,15),{total:15,degree:'success'});
+ assert.deepEqual(treatWoundsDegree('assurance',-99,20,undefined,15),{total:15,degree:'failure'});
+ assert.throws(()=>treatWoundsDegree('assurance',0,15),/Missing Assurance/);
+});
+test('Risky Surgery upgrades only success and requires an explicit owned feat and safe adapter HP',()=>{
+ const owner={feats:[{name:'Risky Surgery'}]};
+ assert.equal(canUseRiskySurgery(owner,2,9),true);
+ assert.equal(canUseRiskySurgery(owner,2,8),false);
+ assert.equal(canUseRiskySurgery(owner,0,20),false);
+ assert.equal(canUseRiskySurgery({feats:[]},4,20),false);
+ assert.deepEqual(treatWoundsDegree('risky-surgery',5,15,8),{total:15,degree:'criticalSuccess'});
+ assert.deepEqual(treatWoundsDegree('risky-surgery',5,15,7),{total:14,degree:'failure'});
+ assert.deepEqual(treatWoundsDegree('risky-surgery',12,15,1),{total:15,degree:'failure'});
+ assert.deepEqual(treatWoundsDegree('normal',5,15,10),{total:15,degree:'success'});
+});
+test('Godless Healing adds five on successful treatment only, owned by the patient',()=>{
+ const owner={feats:[{name:'Godless Healing'}]};
+ assert.equal(godlessHealingBonus(owner,'success'),5);
+ assert.equal(godlessHealingBonus(owner,'criticalSuccess'),5);
+ assert.equal(godlessHealingBonus(owner,'failure'),0);
+ assert.equal(godlessHealingBonus(owner,'criticalFailure'),0);
+ assert.equal(godlessHealingBonus({feats:[]},'success'),0);
+});
+
+test('Assurance works for a Medicine check at any eligible DC, even when the fixed result cannot succeed',()=>{
+ const owner={feats:[{name:'Assurance (Medicine)'}]};
+ const fixed=assuranceResult(owner,'medicine',3,4);
+ assert.equal(fixed,17);
+ assert.equal(treatWoundsDegree('assurance',-20,15,undefined,fixed).degree,'success');
+ assert.equal(treatWoundsDegree('assurance',20,20,undefined,fixed).degree,'failure');
+ assert.equal(treatWoundsDegree('assurance',20,30,undefined,fixed).degree,'criticalFailure');
+});
+
+import {battleMedicineImmune,recordBattleMedicineImmunity} from '../src/lib/rules/exploration/medicineFeats';
+import {battleMedicineEncounterRounds,settleBattleMedicineClock} from '../src/lib/restTracking';
+test('Godless Healing one-hour immunity belongs to the patient and is medic-specific',()=>{
+ const patient={id:'patient',feats:[{name:'Godless Healing'}]},normal={id:'normal',feats:[]};
+ const medic=recordBattleMedicineImmunity({},patient,4);
+ assert.deepEqual(medic.battleMedicineUsedOn,[]);
+ assert.equal(medic.battleMedicineUntilRound.patient,604);
+ assert.equal(battleMedicineImmune(medic,'patient',603),true);
+ assert.equal(battleMedicineImmune(medic,'patient',604),false);
+ assert.equal(battleMedicineImmune({},'patient',603),false);
+ assert.deepEqual(recordBattleMedicineImmunity(medic,patient,5),medic);
+ assert.equal(recordBattleMedicineImmunity(medic,patient,604).battleMedicineUntilRound.patient,1204);
+ const both=recordBattleMedicineImmunity(medic,normal,4);
+ assert.equal(battleMedicineImmune(both,'normal',900),true);
+ assert.deepEqual(recordBattleMedicineImmunity({battleMedicineUsedOn:['patient']},patient,4).battleMedicineUsedOn,['patient']);
+});
+test('Timed Battle Medicine immunity survives save and encounters without restarting',()=>{
+ const start=advanceMinutes(newRestClock(),20);
+ const end=advanceMinutes(start,10);
+ const clock=settleBattleMedicineClock(end,start.totalMinutes,{patient:{medic:604,other:601}});
+ const loaded=JSON.parse(JSON.stringify(clock)) as typeof clock;
+ assert.deepEqual(battleMedicineEncounterRounds(loaded,'patient'),{medic:504,other:501});
+ const nextEnd=advanceMinutes(loaded,10);
+ const next=settleBattleMedicineClock(nextEnd,loaded.totalMinutes,{patient:battleMedicineEncounterRounds(loaded,'patient')});
+ assert.deepEqual(next.battleMedicineUntilTick,clock.battleMedicineUntilTick);
+ assert.deepEqual(battleMedicineEncounterRounds(advanceMinutes(next,40),'patient'),{medic:4});
+ assert.deepEqual(battleMedicineEncounterRounds(advanceMinutes(next,41),'patient'),{});
+ assert.deepEqual(battleMedicineEncounterRounds(takeDailyRest(next,'rest'),'patient'),{});
+});
+
+import {resolveSkillAssurance} from '../src/lib/rules/exploration/medicineFeats';
+test('combat Assurance uses only chosen proficiency; fixed check has no natural roll or reroll field',()=>{
+ const actor={level:3,skillRanks:{athletics:4,acrobatics:2},feats:[{name:'Assurance (Athletics)'}]};
+ assert.deepEqual(resolveSkillAssurance(actor,'athletics',17),{total:17,degree:'success'});
+ assert.deepEqual(resolveSkillAssurance(actor,'athletics',27),{total:17,degree:'criticalFailure'});
+ assert.deepEqual(resolveSkillAssurance(actor,'athletics',7),{total:17,degree:'criticalSuccess'});
+ assert.equal(resolveSkillAssurance(actor,'acrobatics',15),undefined);
+ assert.equal(resolveSkillAssurance({...actor,skillRanks:{athletics:0}},'athletics',15),undefined);
+ assert.equal(resolveSkillAssurance(actor,'athletics',NaN),undefined);
+});
+
+test('movement Assurance fixed totals respect selected skill and rank',()=>{
+ const climber={level:3,skillRanks:{athletics:2,acrobatics:4},feats:[{name:'Assurance (Athletics)'},{name:'Assurance (Acrobatics)'}]};
+ assert.deepEqual(resolveSkillAssurance(climber,'athletics',15),{total:15,degree:'success'});
+ assert.deepEqual(resolveSkillAssurance(climber,'acrobatics',18),{total:17,degree:'failure'});
+ assert.equal(resolveSkillAssurance({...climber,feats:[{name:'Assurance (Athletics)'}]},'acrobatics',18),undefined);
+});
+
+import {canUseNaturalMedicine,medicineHealingBonus,shortBattleMedicineImmunity} from '../src/lib/rules/exploration/medicineFeats';
+test('Natural Medicine substitutes trained Nature only for single-target Treat Wounds',()=>{
+ const natural={skills:{nature:{profRank:4},medicine:{profRank:0}},feats:[{name:'Natural Medicine'},{name:'Assurance (Nature)'}]} as unknown as Parameters<typeof canTreatWoundsTargets>[1];
+ const clock=newRestClock();
+ assert.equal(canTreatWoundsTargets(clock,natural,['a'],'nature'),true);
+ assert.equal(canTreatWoundsTargets(clock,natural,['a'],'medicine'),false);
+ assert.equal(canTreatWoundsTargets(clock,natural,['a','b'],'nature'),false);
+ assert.equal(canTreatWoundsTargets(logTreatWounds(clock,'a','treated'),natural,['a'],'nature'),false);
+ assert.equal(canUseNaturalMedicine(natural,0),false);
+ assert.equal(canUseNaturalMedicine({feats:[]},4),false);
+ const fixed=assuranceResult(natural,'nature',3,4);
+ assert.deepEqual(treatWoundsDegree('nature-assurance',99,15,undefined,fixed),{total:17,degree:'success'});
+ assert.equal(treatWoundsDegree('nature',5,15,10).degree,'success');
+});
+test('Robust Health grants patient-level circumstance healing and shared one-hour immunity',()=>{
+ const robust={id:'robust',level:3,feats:[{name:'Robust Health'}]};
+ assert.equal(medicineHealingBonus(robust,'success'),3);
+ assert.equal(medicineHealingBonus(robust,'criticalSuccess',5),5);
+ assert.equal(medicineHealingBonus(robust,'failure'),0);
+ assert.equal(medicineHealingBonus({...robust,level:2},'success'),0);
+ assert.equal(medicineHealingBonus({...robust,level:10},'success'),10);
+ assert.equal(medicineHealingBonus({...robust,feats:[...robust.feats,{name:'Godless Healing'}]},'success'),8);
+ assert.equal(shortBattleMedicineImmunity(robust),true);
+ const recorded=recordBattleMedicineImmunity({},robust,3);
+ assert.equal(recorded.battleMedicineUntilRound.robust,603);
+ assert.equal(battleMedicineImmune(recorded,robust.id,603),false);
+});
+
+import {repairMinutes,repairAssurance,repairCheck,repairHpDelta} from '../src/lib/rules/exploration/repairFeats';
+test('Quick Repair and Crafting Assurance use the correct time, degrees and hardness',()=>{
+ const crafter={level:3,skills:{crafting:{profRank:2,modifier:8}},feats:[{name:'Quick Repair'},{name:'Assurance (Crafting)'}]} as unknown as Parameters<typeof repairMinutes>[0];
+ assert.equal(repairMinutes(crafter),1);
+ assert.equal(repairMinutes({...crafter,feats:[]}),10);
+ assert.equal(repairAssurance(crafter),15);
+ assert.deepEqual(repairCheck(crafter,14,true),{total:15,degree:'success',rank:2});
+ assert.equal(repairCheck(crafter,16,true)?.degree,'failure');
+ assert.equal(repairCheck({...crafter,feats:[]},14,true),undefined);
+ assert.equal(repairCheck(crafter,14,false,20)?.degree,'criticalSuccess');
+ assert.equal(repairHpDelta(2,'success',5),10);
+ assert.equal(repairHpDelta(4,'criticalSuccess',5),30);
+ assert.equal(repairHpDelta(2,'criticalFailure',5,8),-3);
+ assert.equal(Math.abs(repairHpDelta(2,'criticalFailure',5,4)),0);
+ const clock=takeShortRest(newRestClock(),'quick repair',1);
+ assert.equal(clock.totalMinutes,1);
+ assert.equal(clock.shortRestsToday,1);
+ assert.equal(takeShortRest(clock,'ordinary').totalMinutes,11);
 });

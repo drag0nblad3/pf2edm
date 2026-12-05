@@ -1,9 +1,19 @@
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
 import {ancestryLuckOptions,selectAncestryLuckRoll,spendAncestryDailyUse,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
-import { cannotAct, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
+import { cannotAct, hasCondition, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
 import { rollD20, degreeLabel, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import { resolveContextualFeatCheck } from '../imports/runtimeModifiers';
 import { receivedAidBonus, inheritedActionCheckDegree, waivesAidFailurePenalty } from '../imports/inheritedCheckEffects';
+import {resolveSkillAssurance} from '../exploration/medicineFeats';
+
+/** Only skill checks already routed through the board's prepared Aid resolver. */
+export const AID_ASSURANCE_SKILLS=['athletics','deception','intimidation'] as const;
+export function preparedAidAssurance(actor:Combatant,skill?:SkillKey){
+ const chosen=actor.preparedAidAssuranceSkill;
+ if(!chosen||chosen!==skill||!AID_ASSURANCE_SKILLS.some(s=>s===chosen))return undefined;
+ return resolveSkillAssurance(actor,chosen,15);
+}
+
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -91,26 +101,31 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
     step(0);
   };
 
+  // React state setters are asynchronous; one resolver snapshot must not spend the same reaction twice.
+  const aidSpent=new Set<string>();
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
-      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
+      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.side===helped.side && !c.defeated && c.reactionAvailable && !cannotAct(c)&&!hasCondition(c,'Confused')&&!aidSpent.has(c.id)&&!(c.side==='pc'&&c.reserveAid)&&(!c.preparedAidAssuranceSkill||!!preparedAidAssurance(c,skill))
     );
     if (!aider) return { value: 0 };
     const cooperation = [{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
-    const mod = skill
+    const fixed=preparedAidAssurance(aider,skill);
+    const mod = fixed?0:skill
       ? resolveCombatSkillCheck(aider,skill,cooperation,'aid').total
       : resolveContextualFeatCheck(aider,'aid','attack',Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee'),cooperation).total;
     const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
-    const aidNat = rollD20();
-    const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
+    const aidNat = fixed?undefined:rollD20();
+    const total=fixed?fixed.total:aidNat!+mod;
+    const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',fixed?fixed.degree:evaluateDegreeOfSuccess(aidNat!,total,15)).degree;
     const value =
       aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' && !waivesAidFailurePenalty(aider) ? -1 : 0;
-    setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined } : c)));
+    aidSpent.add(aider.id);
+    setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined, preparedAidAssuranceSkill:undefined } : c)));
     pushLog({
       actorName: aider.name,
       side: aider.side,
       action: 'Aid ↺',
-      detail: `Aids ${helped.name}: ${aidNat + mod} vs DC 15 → ${degreeLabel(aidDeg)} (${value >= 0 ? '+' : ''}${value} circumstance).`,
+      detail: `Aids ${helped.name}: ${fixed?'Assurance ':''}${total} vs DC 15 → ${degreeLabel(aidDeg)} (${value >= 0 ? '+' : ''}${value} circumstance).`,
       degree: aidDeg,
     });
     return { value, aiderName: aider.name };
