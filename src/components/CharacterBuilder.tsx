@@ -45,6 +45,7 @@ import {
   selectedRangerWardenSpells,
   rangerAnimalCompanionGranted,
   rangerFavoredTerrainGranted,
+  auditDraftArchetypes,
 } from '../lib/pf2eBuilderData';
 import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
@@ -279,6 +280,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const selectionIssue = (name: string) => {
     const hit = lookupCompendiumFeat(name);
     if (!hit) return null; // homebrew and unknown choices remain explicit manual choices
+    if (isArchetypeFeat(hit) && !hit.t.includes('skill')) {
+      const audit = auditDraftArchetypes({ ...draft, selectedFeats: [...draft.selectedFeats, name] });
+      const issue = audit.blocked.find((p) => p.route === 'class' && p.index === draft.selectedFeats.length);
+      if (issue) return issue.reasons.join('; ');
+    }
     if(order&&draft.level<=3){
       if(Object.values(DRUID_ORDERS).some(o=>canonicalFeatName(o.feat)===canonicalFeatName(name)))return 'Granted only through order membership';
       if(canonicalFeatName(name)==='enhanced familiar'&&order.companion!=='familiar')return 'Requires a familiar';
@@ -349,6 +355,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const faSlots = freeArchetype ? Math.floor(Math.min(20, Math.max(1, draft.level)) / 2) : 0;
   const faFeats = (draft.freeArchetypeFeats ?? []).slice(0, faSlots);
+  const archetypeAudit = useMemo(() => auditDraftArchetypes(draft), [draft]);
   const handleAddFreeArchetypeFeat = (picked?: string) => {
     const clean = (picked ?? faInput).trim();
     if (!clean) return;
@@ -359,20 +366,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       setFaError(`All ${faSlots} free archetype slots are used at level ${draft.level}.`);
       return;
     }
-    if (faFeats.length === 0 && !/\bdedication\b/i.test(name)) {
-      setFaError('Your first free archetype feat must be a dedication feat.');
-      return;
-    }
     if (hit && hit.l > nextSlotLevel) {
       setFaError(`${name} is a level ${hit.l} feat; this slot is level ${nextSlotLevel}.`);
       return;
     }
-    if (hit && !hit.t.includes('archetype')) {
-      setFaError(`${name} isn't an archetype feat.`);
-      return;
-    }
-    if (faFeats.some((f) => normalizeRulesName(f) === normalizeRulesName(name))) {
-      setFaError(`${name} is already chosen.`);
+    // Same acquisition audit as archetype feats in class slots: prerequisites, dedication lock, duplicates.
+    const issue = auditDraftArchetypes({ ...draft, freeArchetypeFeats: [...faFeats, name] }).blocked.find((p) => p.route === 'free' && p.index === faFeats.length);
+    if (issue) {
+      setFaError(issue.reasons.join('; '));
       return;
     }
     setFaError(null);
@@ -1159,6 +1160,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     <p className="text-[11px] text-[#9CA3AF]">Your first free archetype slot opens at level 2.</p>
                   ) : (
                     <>
+                      {archetypeAudit.blocked.map((p) => <p key={'blocked-'+p.route+p.index} role="alert" className="text-xs text-[#E26A66]">{p.name} ({p.route === 'free' ? 'Free Archetype' : 'class feat'}): {p.reasons.join('; ')} — not applied.</p>)}
+                      {archetypeAudit.review.map((p) => <p key={'review-'+p.route+p.index} className="text-xs text-[#E5B85C]">{p.name}: {p.reasons.join('; ')} (verify manually)</p>)}
                       <div className="space-y-1.5">
                         {faFeats.map((fn, idx) => (
                           <div
@@ -1194,7 +1197,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             lockedKinds
                             slotLevel={(faFeats.length + 1) * 2}
                             ignoreDedicationLock={faFeats.length === 0}
-                            poolFilter={faFeats.length === 0 ? isDedicationFeat : isArchetypeFeat}
+                            poolFilter={faFeats.length === 0 && !archetypeAudit.accepted.some((p) => p.route === 'class' && / dedication$/i.test(p.name)) ? isDedicationFeat : isArchetypeFeat}
                             pickedNames={faFeats}
                             onPick={(f) => handleAddFreeArchetypeFeat(f.n)}
                             onClose={() => setShowFaBrowser(false)}

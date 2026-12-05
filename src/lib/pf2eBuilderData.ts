@@ -39,7 +39,8 @@ import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/
 import type { WizardThesis } from '../types/pf2e';
 import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
-import { canonicalFeatName, featKind } from './rulesFilter';
+import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
+import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
@@ -322,6 +323,51 @@ export function investigatorMethodologySkill(className:string,subclassName:strin
     default:return undefined;
   }
 }
+/** Native archetype acquisition audit (class-slot and Free Archetype picks share
+ * one history). Prerequisites are checked at each pick's slot level with the
+ * dedication engine's grants from earlier accepted picks; nothing is inferred
+ * from imported characters. Unknown prerequisites are flagged for review. */
+export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
+  const cls = BUILDER_CLASSES.find(c=>c.name===draft.className) ?? BUILDER_CLASSES[0];
+  const bg = BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
+  const anc = BUILDER_ANCESTRIES.find(a=>a.name===draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
+  const heritage = anc.heritages.find(h=>h.name===draft.heritageName) ?? anc.heritages[0];
+  const prog = getClassProgressionProfile(cls.name);
+  const slots = auditClassFeatSlots(draft);
+  const contextAt = (level:number, accepted:readonly ArchetypePick[]=[]): CharacterFilterContext => {
+    const owned = new Set([bg.bonusFeat,draft.subclassName,...subclassFeatGrants(cls.name,draft.subclassName),
+      ...cls.autoFeats.filter(n=>n!=='Shield Block'&&(n!=='Bravery'||level>=3))].map(canonicalFeatName));
+    if(classGrantsShieldBlock(cls.name,level)||reviewedDoctrineShieldGrant(draft.className,draft.subclassName,level)) owned.add('shield block');
+    for(const [index,name] of draft.selectedFeats.entries()){
+      const hit=lookupCompendiumFeat(name);
+      if(!hit||featKind(hit)==='archetype'||hit.l>level)continue;
+      if(featKind(hit)==='class' && (!slots.assigned.has(index)||slots.assigned.get(index)!.level>level||!hit.t.includes(cls.name.toLowerCase())))continue;
+      owned.add(canonicalFeatName(name));
+    }
+    const trained = new Set([...builderLockedSkills(draft),...draft.trainedSkills]);
+    const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
+    for(const sk of ALL_SKILLS)baseSkillRanks[sk.key]=(trained.has(sk.key)?(level>=3&&cls.autoSkills.includes(sk.key)?4:2):0) as ProficiencyRank;
+    const attributes=computeDraftAttributes({...draft,level});
+    // Grants from dedications accepted earlier in slot order count toward later prerequisites.
+    const dedications=resolveDedications({className:cls.name,level,
+      feats:accepted.filter(p=>findDedication(p.name)).map(p=>({name:lookupCompendiumFeat(p.name)?.n??p.name,level:p.level})),
+      baseSkillRanks,attributes,classArmorRank:Math.min(8,(cls.armorProfLvl1 as number)+2*prog.armorBumpLevels.filter(l=>l<=level).length) as ProficiencyRank,
+      owned:new Set(owned),hasFamiliar:false,hasSlotSpellcasting:Boolean(cls.castingType),choices:draft.dedicationChoices,
+      cantripPool:t=>SPELL_POOL_BY_TRADITION[t]?.cantrips??[]});
+    for(const grant of dedications.grants)owned.add(canonicalFeatName(grant.name));
+    const skills: CharacterFilterContext['skills']={};
+    for(const sk of ALL_SKILLS)if(dedications.skillRanks[sk.key]>0)skills[sk.key]=dedications.skillRanks[sk.key];
+    const weaponRanks:CharacterFilterContext['weaponRanks']=Object.fromEntries((['simple','martial','advanced','unarmed'] as const).map(category=>[category,getClassWeaponRank(cls.name,level,category,'sword',undefined,draft.subclassName)]));
+    if(dedications.martialWeapons)weaponRanks.martial=Math.max(weaponRanks.martial??0,2) as ProficiencyRank;
+    if(dedications.unarmedTrained)weaponRanks.unarmed=Math.max(weaponRanks.unarmed??0,2) as ProficiencyRank;
+    return {level,className:cls.name,ancestry:anc.name,heritage:heritage.name,owned,skills,weaponRanks,
+      lores:[{name:bg.loreName,rank:2 as ProficiencyRank},...dedications.lores.map(name=>({name,rank:2 as ProficiencyRank}))],attributes,
+      vision:heritage.visionOverride??anc.vision,hasFocusPool:!!cls.defaultFocusSpells?.length||dedications.focusSpells.length>0,
+      hasSpellSlots:!!cls.castingType};
+  };
+  return auditArchetypeSlots(draft,contextAt);
+}
+
 export function createRecommendedDraft(className = 'Fighter', level = 2): CharacterBuilderDraft {
   const cls = BUILDER_CLASSES.find((c) => c.name === className) ?? BUILDER_CLASSES[0];
   const key = cls.keyAbilities[0];
@@ -486,6 +532,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   addFeat(bg.bonusFeat, 'Skill', 1);
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
   const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName],intelligence:mods.int},feats.map(f=>f.name));
+  const archetypeAudit = auditDraftArchetypes(draft);
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
   // An invalid ancestry selection must not unlock a bonus class feat slot.
@@ -504,6 +551,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const skillSlotFeat=isSkillSlotFeat(hit);
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : skillSlotFeat ? generalAudit.skillAssigned.get(index) : kind==='ancestry' ? ancestryAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if((kind==='general'||kind==='ancestry'||skillSlotFeat)&&!assigned)continue;
+    // Archetype feats in class slots must pass the shared acquisition audit (prerequisites, dedication lock, duplicates).
+    if(kind==='archetype'&&!skillSlotFeat&&!archetypeAudit.accepted.some(p=>p.route==='class'&&p.index===index))continue;
     if(cls.name==='Wizard'&&kind==='class'&&!assigned)continue;
     if(cls.name==='Ranger'&&kind==='class'&&!assigned)continue;
     if(cls.name==='Bard'&&kind==='class'&&!assigned)continue;
@@ -533,17 +582,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(additionalMuse){
     for(const name of subclassFeatGrants('Bard',additionalMuse))addFeat(name,'Feature',2,'Multifarious Muse grant');
   }
-  // Free Archetype variant rule: slot N is gained at level 2N.
-  (draft.freeArchetypeFeats ?? [])
-    .slice(0, Math.floor(lvl / 2))
-    .forEach((fn, idx) => {
-      const slotLevel = (idx + 1) * 2;
-      const feat = classifyImportedFeat(fn, 'Archetype', slotLevel);
-      feat.id = `${feat.id}-fa${slotLevel}`;
-      feat.slot = `Free Archetype ${slotLevel}`;
-      feat.isFreeArchetype = true;
-      feats.push(feat);
-    });
+  // Free Archetype variant rule: slot N is gained at level 2N. Free picks use the
+  // same validated acquisition history as archetype feats in class slots.
+  for (const pick of archetypeAudit.accepted.filter(p=>p.route==='free')) {
+    const name=lookupCompendiumFeat(pick.name)?.n??pick.name;
+    const feat = classifyImportedFeat(name, 'Archetype', pick.level);
+    feats.push({...feat,id:`${feat.id}-fa${pick.level}`,slot:pick.label,isFreeArchetype:true});
+  }
   // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
   const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
   const patron = cls.name==='Witch' ? witchPatron(draft.subclassName) : undefined;
