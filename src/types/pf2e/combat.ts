@@ -122,6 +122,8 @@ export interface GridTile {
   lightOverride?: LightLevel; // Explicit unlit alcove or lit tile when differing from ambient
   blocksLight?: boolean; // Only large/tall obstacles block localized point light sources
   label?: string;
+  /** Authored classification; unlabeled legacy hazards remain unclassified. */
+  hazardKind?: 'trap' | 'environmental';
   hazardDC?: number;
   hazardDamage?: string;
 }
