@@ -2,7 +2,7 @@ import type { Combatant, CombatLogEntry, ConditionName, DamageComponent, GridTil
 import type { PlayerActionKind } from '../../playerRules';
 import { eligibleSpellstrike, withinSpellAura, baneAffected } from '../../playerRules';
 import {spellEffectImmunity} from './spellDisruption';
-import {planSustainDebit,eligibleAuraSustain,planAuraSustain,expandedAuraRadius} from './combatSustain';
+import {planSustainDebit,eligibleAuraSustain,planAuraSustain,expandedAuraRadius,auraSustainBenefitAvailable} from './combatSustain';
 import {planAuraCackle} from './witchHexEffects';
 import {openWitchPatronTrigger} from './witchPatronEffects';
 import {hasReviewedWispImmunity} from './wispSpellImmunity';
@@ -162,14 +162,15 @@ export function createBoardAuraActions({ combatants, turnOwnerId, tileMap, pushL
   const sustainAura=(caster:Combatant,name:ConditionName)=>{
     const aura=eligibleAura(caster,name);
     if(!aura||!turnOwnerId||!canSustainAura(caster,name))return;
-    const radius=expandedAuraRadius(aura);
-    const affected=aura.auraSustain!.save==='will'?rollBaneSaves(caster,radius,aura.spellDC!,aura.affectedIds??[]):aura.affectedIds;
+    const expands=auraSustainBenefitAvailable(aura,round);
+    const radius=expands?expandedAuraRadius(aura):aura.auraRadiusFt!;
+    const affected=expands&&aura.auraSustain!.save==='will'?rollBaneSaves(caster,radius,aura.spellDC!,aura.affectedIds??[]):aura.affectedIds;
     setCombatants(prev=>{
       const live=prev.find(c=>c.id===caster.id),selected=live&&eligibleAura(live,name);
       if(!selected||JSON.stringify(selected)!==JSON.stringify(aura))return prev;
       return planAuraSustain(prev,caster.id,turnOwnerId,name,round,affected)??prev;
     });
-    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:'Aura expands to '+radius+' ft.'});
+    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:expands?'Aura expands to '+radius+' ft.':'Aura duration renewed.'});
   };
   const cackleAura=(caster:Combatant,name:ConditionName,natural:number)=>{
     const aura=eligibleAura(caster,name);
@@ -177,15 +178,16 @@ export function createBoardAuraActions({ combatants, turnOwnerId, tileMap, pushL
     // Preflight without rolling any aura saves. A disrupted cast never grants the benefit.
     const preview=planAuraCackle(combatants,caster.id,turnOwnerId,name,round,natural,aura.affectedIds??[]);
     if(!preview)return;
-    const radius=expandedAuraRadius(aura);
-    const affected=!preview.disrupted&&aura.auraSustain!.save==='will'?rollBaneSaves(caster,radius,aura.spellDC!,aura.affectedIds??[]):aura.affectedIds??[];
+    const expands=auraSustainBenefitAvailable(aura,round);
+    const radius=expands?expandedAuraRadius(aura):aura.auraRadiusFt!;
+    const affected=!preview.disrupted&&expands&&aura.auraSustain!.save==='will'?rollBaneSaves(caster,radius,aura.spellDC!,aura.affectedIds??[]):aura.affectedIds??[];
     setCombatants(prev=>{
       const live=prev.find(c=>c.id===caster.id),selected=live&&eligibleAura(live,name);
       if(!selected||JSON.stringify(selected)!==JSON.stringify(aura))return prev;
       const result=planAuraCackle(prev,caster.id,turnOwnerId,name,round,natural,affected);
       return result?result.disrupted?result.state:openWitchPatronTrigger(result.state,caster.id,round):prev;
     });
-    pushLog({actorName:caster.name,side:'pc',action:'Cackle',detail:preview.disrupted?'Hex disrupted; Focus Point spent.':'Aura expands to '+radius+' ft.'});
+    pushLog({actorName:caster.name,side:'pc',action:'Cackle',detail:preview.disrupted?'Hex disrupted; Focus Point spent.':expands?'Aura expands to '+radius+' ft.':'Aura duration renewed.'});
   };
   return { rollBaneSaves, sustainAura,canSustainAura,cackleAura };
 }
