@@ -379,6 +379,7 @@ const ports: ResolverPorts<Combatant[]> = {
     if(d.id===QUICK_DRAW&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     if(equipmentActionIds.some(id=>id===d.id)){
       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
+      if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;}
     }
     if(d.id===STRIKE||d.id===EXACTING_STRIKE){
