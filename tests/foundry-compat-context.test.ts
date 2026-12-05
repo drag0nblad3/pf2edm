@@ -79,3 +79,19 @@ assert.equal(nativeRollSelectors({...trustedRoll,kind:'other',selector:'all'}),u
 assert.equal(nativeRollSelectors({...trustedRoll,kind:'attack',selector:'spell-attack'}),undefined);
 assert.deepEqual(nativeIdentityDomains('defender','strike'),{actor:['actor:defender'],action:['action:strike']});
 assert.deepEqual(nativeIdentityDomains('defender','strike','selected'),{actor:['actor:defender'],action:['action:strike'],item:['item:selected']});
+
+import { collectNativeEventContributions } from '../src/lib/rules/core/runtimeSelectors';
+const boundaryBinding={transactionId:event.transactionId,subjectId:'defender',phase:'turn-start' as const,event,boundaryActorId:'defender'};
+assert.equal(collectNativeEventContributions(lifecycleDispatch.scope,boundaryBinding,[lifecycleRow]).deferred.length,1);
+assert.equal(collectNativeEventContributions(lifecycleDispatch.scope,{...boundaryBinding,transactionId:'stale'},[lifecycleRow]).issues[0].code,'invalid-native-event-binding');
+assert.equal(collectNativeEventContributions(lifecycleDispatch.scope,{...boundaryBinding,phase:'expiration'},[lifecycleRow]).issues[0].code,'invalid-native-event-binding');
+assert.equal(collectNativeEventContributions(dispatch.scope,boundaryBinding,[lifecycleRow]).issues[0].code,'invalid-native-event-binding');
+const checkEvent={...event,id:'check-event',type:'check.before' as const,actorId:'attacker',actionId:'strike',targetIds:['defender']};
+const checkBinding={transactionId:event.transactionId,subjectId:'defender',phase:'before-roll' as const,event:checkEvent};
+const eventRow:RuntimeContribution={...row,scope:{domain:'event',selectors:['check.before'],ownerRole:'subject'}};
+assert.equal(collectNativeEventContributions(dispatch.scope,checkBinding,[eventRow]).deferred.length,1);
+assert.equal(collectNativeEventContributions(dispatch.scope,{...checkBinding,phase:'degree-outcome'},[eventRow]).issues[0].code,'invalid-native-event-binding');
+const instance={id:'child:1',rootId:event.transactionId,actionId:'strike',actorId:'attacker',mode:'subordinate' as const,parentId:'parent:1'};
+const childScope={...dispatch.scope,context:{...dispatch.scope.context,instance}};
+assert.equal(collectNativeEventContributions(childScope,{...checkBinding,event:{...checkEvent,instance}},[eventRow]).deferred.length,1);
+assert.equal(collectNativeEventContributions(childScope,{...checkBinding,event:{...checkEvent,instance:{...instance,id:'other-child'}}},[eventRow]).issues[0].code,'invalid-native-event-binding');
