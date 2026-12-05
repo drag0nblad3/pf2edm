@@ -1,0 +1,163 @@
+import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
+import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
+import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
+import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
+import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
+import {
+  buildCombatantInspect,
+  buildConsumableInspect,
+  buildFeatInspect,
+  buildSpellInspect,
+  buildWeaponInspect,
+  useInspect,
+} from './InspectOverlay';
+import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+
+export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext}) {
+  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, canPay, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
+  if(!activeCombatant)return null;
+  return (<>
+                        {/* TAB: Spells & Focus (Compact 1-row cards; hold any spell for full description!) */}
+                        {actionTab === 'spells' && (
+                          <div className="space-y-1.5">
+                            {spellstrikeTarget?.actorId===activeCombatant.id&&<div className="flex justify-between items-center bg-[#243024] rounded p-2 text-xs text-[#86EFAC]">Choose a spell attack for Spellstrike (2◆)<button type="button" className="px-2 py-1 bg-white/10 rounded" onClick={()=>setSpellstrikeTarget(null)}>Cancel</button></div>}
+                            {castOptions.length > 5 && (
+                              <CombatActionFilter
+                                query={actionQuery}
+                                onChange={setActionQuery}
+                                actionKeys={['1', '2', '3', 'r', 'v']}
+                                ranks={spellRanksPresent}
+                                shown={visibleCasts.length}
+                                total={castOptions.length}
+                                placeholder="Search spells"
+                              />
+                            )}
+                            {(activeCombatant.spellcasters ?? []).some((sc) => sc.castingType !== 'innate' && Object.keys(sc.slotsMax ?? {}).length > 0) && (
+                              <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-[#9CA3AF]">
+                                {(activeCombatant.spellcasters ?? []).map((sc, i) =>
+                                  sc.castingType === 'innate' ? null : (
+                                    <span key={i} className="inline-flex items-center gap-1">
+                                      <span className="text-[#B4BAC6]">{sc.castingType === 'prepared' ? 'Prepared' : 'Spontaneous'}:</span>
+                                      {slotSummary(sc).map((r) => (
+                                        <span key={r.rank} className={`tabular-nums ${r.free === 0 ? 'text-[#6B7280] line-through' : ''}`}>
+                                          R{r.rank} {r.free}/{r.max}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  )
+                                )}
+                                {(activeCombatant.focusPointsMax ?? 0) > 0 && (
+                                  <span className="tabular-nums">Focus {activeCombatant.focusPointsCurrent ?? 0}/{activeCombatant.focusPointsMax}</span>
+                                )}
+                                {activeCombatant.daily?.staff && (
+                                  <span className="tabular-nums">
+                                    {activeCombatant.daily.staff.name}: {activeCombatant.daily.staff.charges}/{activeCombatant.daily.staff.maxCharges} charges
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {castOptions.length === 0 ? (
+                              <p className="text-xs text-[#9CA3AF]">No spells prepared or known for this character.</p>
+                            ) : visibleCasts.length === 0 ? (
+                              <p className="text-xs text-[#9CA3AF]">No spells match these filters.</p>
+                            ) : (
+                              visibleCasts.filter(opt=>!spellstrikeTarget||eligibleSpellstrike(opt)).map((opt) => {
+                                const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
+                                const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
+                                const isVar=sp.actions==='variable';
+                                const castCosts=availableCastCosts(sp,activeCombatant.level);
+                                const spLp = longPressProps(() => buildSpellInspect(sp));
+                                const chosen = opt.ranks.find((r) => r.rank === chosenRank);
+                                const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
+                                const badge =
+                                  opt.bondedRecall ? `R${opt.defaultRank} · ${activeCombatant.daily?.arcaneBond?.familiarId?'Drain Familiar':'Drain Bonded Item'}` :
+                                  opt.psiAmp ? `Amp · ${opt.remaining} FP` : opt.kind === 'cantrip'
+                                    ? 'C'
+                                    : opt.kind === 'focus'
+                                    ? 'Focus'
+                                    : opt.kind === 'innate'
+                                    ? (opt.remaining===Infinity?'Innate · manual uses':`Innate · ${opt.remaining} left`)
+                                    : opt.kind === 'staff'
+                                    ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
+                                    : opt.kind === 'prepared'
+                                    ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} ${opt.preparedPool === 'divine-font' ? 'font' : opt.preparedPool === 'curriculum' ? 'curriculum' : 'prep'}`
+                                    : `R${chosenRank} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;
+                                const isPending = pendingSpellCast?.spell.name === sp.name;
+                                return (
+                                  <div
+                                    key={opt.key}
+                                    {...spLp}
+                                    className={`px-2 py-1.5 rounded-lg bg-[#11141B] border border-white/10 text-xs flex items-center justify-between gap-1.5 ${
+                                      opt.usable ? '' : 'opacity-50'
+                                    }`}
+                                  >
+                                    <PinButton pinned={pinnedSet.has(`spell:${sp.name}`)} onToggle={() => togglePin(`spell:${sp.name}`)} />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-semibold text-[#F3F4F6] truncate">{sp.name}</span>
+                                        {sp.manualOnly && <span className="text-[10px] text-[#E5B85C]">Manual</span>}
+                                        {opt.isSignature && <span className="text-[10px] text-[#E5B85C]" title="Signature spell">✦</span>}
+                                        <span className="text-[10px] font-mono text-[#E5B85C] shrink-0">{badge}</span>
+                                      </div>
+                                      <div className="text-[10px] text-[#9CA3AF] truncate">{sp.description}</div>
+                                    </div>
+                                    {opt.ranks.length > 1 && (
+                                      <select
+                                        value={chosenRank}
+                                        onClick={(e) => e.stopPropagation()}
+                                        onChange={(e) => setCastRankChoice((prev) => ({ ...prev, [opt.key]: Number(e.target.value) }))}
+                                        title="Cast from a higher slot to heighten"
+                                        className="px-1 py-1 min-h-[32px] rounded bg-[#1A1F2B] border border-white/15 text-[10px] text-[#F3F4F6] shrink-0"
+                                      >
+                                        {opt.ranks.map((r) => (
+                                          <option key={r.rank} value={r.rank} disabled={r.free === 0}>
+                                            R{r.rank} ({r.free})
+                                          </option>
+                                        ))}
+                                      </select>
+                                    )}
+                                    {!spellstrikeTarget&&supportsLingeringComposition(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable)&&(
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
+                                    )}
+                                    {isVar ? (
+                                      <div className="flex items-center gap-1 shrink-0">
+                                        {!castCosts.length&&<span className="text-[10px] text-[#E5B85C]">Variant unavailable</span>}
+                                        {castCosts.map((a) => (
+                                          <button
+                                            key={a}
+                                            type="button"
+                                            disabled={!canPay(activeCombatant,a) || !canCast}
+                                            onClick={() => initiateSpellCast(opt, a, chosenRank)}
+                                            className={`px-2 py-1.5 min-h-[34px] rounded text-[11px] font-semibold disabled:opacity-35 cursor-pointer ${
+                                              isPending && pendingSpellCast?.actionCost === a
+                                                ? 'bg-[#F5C563] text-[#11141B]'
+                                                : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] text-[#E5B85C]'
+                                            }`}
+                                          >
+                                            {a}◆
+                                          </button>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled={!canPay(activeCombatant,spellstrikeTarget?2:typeof sp.actions === 'number'?sp.actions:sp.actions==='reaction'||sp.actions==='free'?0:2) || !canCast}
+                                        onClick={() => initiateSpellCast(opt, undefined, chosenRank)}
+                                        className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-35 cursor-pointer ${
+                                          isPending
+                                            ? 'bg-[#F5C563] text-[#11141B]'
+                                            : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] text-[#E5B85C]'
+                                        }`}
+                                      >
+                                        {spellstrikeTarget?'Channel 2◆':sp.manualOnly ? (typeof sp.actions === 'number' ? `Manual ${sp.actions}◆` : 'Rules') : isPending ? 'Target…' : `Cast ${sp.actions}◆`}
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        )}
+
+  </>);
+}

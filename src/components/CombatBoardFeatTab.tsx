@@ -1,0 +1,115 @@
+import { AlchemistOracleActions } from './AlchemistOracleActions';
+import { spendArchetypeItem } from '../lib/dailyResources';
+import { ArchetypeItemCounters } from './ArchetypeItemCounters';
+import { lookupTactic } from '../lib/pf2eRulesCompendium';
+import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
+import {
+  buildCombatantInspect,
+  buildConsumableInspect,
+  buildFeatInspect,
+  buildSpellInspect,
+  buildWeaponInspect,
+  useInspect,
+} from './InspectOverlay';
+import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+
+export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}) {
+  const { inspect, longPressProps, setCombatants, actionTab, actionQuery, setActionQuery, activeCombatant, activeActionsRemaining, selectedTarget, pushLog, spendActions, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, handleClassFeat, activeFeats, pinnedSet, togglePin, visibleFeats } = context;
+  if(!activeCombatant)return null;
+  return (<>
+                        {/* TAB: Class Feats */}
+                        {actionTab === 'feats' && (
+                          <div className="space-y-1.5">
+                            <AlchemistOracleActions
+                              actor={activeCombatant}
+                              actionsRemaining={activeActionsRemaining}
+                              hasTarget={Boolean(selectedTarget && !selectedTarget.defeated)}
+                              onQuickAlchemy={handleQuickAlchemy}
+                              onQuickBomber={handleQuickBomber}
+                              onVialHeal={handleVialHeal}
+                              onImproviseAdmixture={handleImproviseAdmixture}
+                              onNudgeTheScales={handleNudgeTheScales}
+                              onWhispersOfWeakness={handleWhispersOfWeakness}
+                            />
+                            <ArchetypeItemCounters
+                              daily={activeCombatant.daily}
+                              onUse={(key, label) => {
+                                setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendArchetypeItem(c.daily, key) } : c)));
+                                pushLog({ actorName: activeCombatant.name, side: 'pc', action: label, detail: `Used one of today's ${label.toLowerCase()}. Resolve its effect with Adjudicate.` });
+                              }}
+                            />
+                            {(activeCombatant.daily?.preparedTactics ?? []).map((name) => {
+                              const tactic = lookupTactic(name);
+                              const cost = tactic && /^[123]$/.test(tactic.a) ? Number(tactic.a) : tactic?.a === 'f' ? 0 : 1;
+                              return (
+                                <div key={`tactic-${name}`} className="flex items-stretch gap-1">
+                                  <button
+                                    type="button"
+                                    {...longPressProps(() => ({
+                                      title: name,
+                                      subtitle: `Tactic${tactic?.t.length ? ` · ${tactic.t.join(', ')}` : ''}`,
+                                      badge: tactic ? (tactic.a === 'f' ? 'Free' : tactic.a === 'r' ? 'Reaction' : `${tactic.a}◆`) : undefined,
+                                      accent: 'blue',
+                                      sections: [{ heading: 'Rules', body: tactic?.d ?? 'Prepared tactic.' }],
+                                    }))}
+                                    disabled={activeActionsRemaining < cost}
+                                    onClick={() => {
+                                      if (cost > 0) spendActions(activeCombatant.id, cost);
+                                      pushLog({
+                                        actorName: activeCombatant.name,
+                                        side: 'pc',
+                                        action: `${name}${cost ? ` (${cost}◆)` : ''}`,
+                                        detail: `Tactic signalled. ${(tactic?.d ?? '').slice(0, 220)}`,
+                                      });
+                                    }}
+                                    className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-[#7C8CF0]/35 text-xs cursor-pointer disabled:opacity-40"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="font-semibold text-[#F3F4F6] truncate">{name}</span>
+                                      <span className="font-mono text-[#9DB4FF] shrink-0">{tactic?.a ?? ''} · tactic</span>
+                                    </div>
+                                    <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{tactic?.d ?? ''}</div>
+                                  </button>
+                                </div>
+                              );
+                            })}
+                            {activeFeats.length > 5 && (
+                              <CombatActionFilter
+                                query={actionQuery}
+                                onChange={setActionQuery}
+                                actionKeys={['1', '2', '3', 'f']}
+                                shown={visibleFeats.length}
+                                total={activeFeats.length}
+                                placeholder="Search feats & abilities"
+                              />
+                            )}
+                            {activeFeats.length === 0 ? (
+                              activeCombatant.daily?.vials || activeCombatant.daily?.archetypeItems?.length || activeCombatant.daily?.preparedTactics?.length ? null : <p className="text-xs text-[#9CA3AF]">
+                                No active combat feats bound yet. Hold any action to inspect or use Adjudicate (gavel icon).
+                              </p>
+                            ) : visibleFeats.length === 0 ? (
+                              <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>
+                            ) : (
+                              visibleFeats.map((ft) => (
+                                <div key={ft.id} className="flex items-stretch gap-1">
+                                  <button
+                                    type="button"
+                                    {...longPressProps(() => buildFeatInspect(ft))}
+                                    onClick={() => handleClassFeat(ft)}
+                                    className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-white/10 text-xs cursor-pointer"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="font-semibold text-[#F3F4F6] truncate">{ft.name}</span>
+                                      <span className="font-mono text-[#E5B85C] shrink-0">{ft.actions}</span>
+                                    </div>
+                                    <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{ft.summary}</div>
+                                  </button>
+                                  <PinButton pinned={pinnedSet.has(`feat:${ft.name}`)} onToggle={() => togglePin(`feat:${ft.name}`)} />
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        )}
+
+  </>);
+}

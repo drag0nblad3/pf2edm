@@ -64,6 +64,6 @@
   "tests/rules-published-spell-outcomes.test.ts": 27315,
   "tests/rules-restricted-spell-pools.test.ts": 40266,
   "tests/rules-strike-planning.test.ts": 35323,
-  "src/components/CombatBoardMapPane.tsx": 56376,
-  "src/components/CombatBoardCommandDeck.tsx": 108217
+  "src/components/CombatBoardActiveHeader.tsx": 37000,
+  "src/components/CombatBoardMapOverlays.tsx": 29072
 }
