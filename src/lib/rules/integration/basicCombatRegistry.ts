@@ -1,0 +1,152 @@
+import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP, agileGripSource } from './fighterStances';
+import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
+import { classStanceDefinitions } from './classStanceActions';
+import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
+import { suddenChargeDefinition } from './suddenCharge';
+import { runningReloadDefinition } from './runningReload';
+import { quickDrawDefinition } from './quickDraw';
+import { equipmentActionDefinitions } from './equipmentActions';
+import { clockworkDefenseDefinition } from './clockworkSoldier';
+import { bosunCommandDefinition } from './bosunCommand';
+import { packSeekDefinition } from './packAnimalSeek';
+import { morayJawsDefinition } from './morayJaws';
+import { wolfWorryDefinition, mistConstrictDefinition } from './monsterConstrict';
+import { monsterGrabDefinition } from './monsterGrab';
+import { wolfKnockdownDefinition } from './packAnimals';
+import { astralPounceDefinition } from './astralPounce';
+import { astralBlinkDefinition } from './astralBlink';
+import { heftCrateDefinition } from './dockhandHeftCrate';
+import { guardReloadDefinition } from './guardWeapons';
+import { dockhandBottleDrawDefinition } from './dockhandBottle';
+import { dockhandSwigDefinition } from './dockhandSwig';
+import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
+import { pairedActivityIds, pairedActivityDefinition } from './pairedActivities';
+import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, strikeSource } from './atomicStrike';
+import { type BoardMoveMode } from './groundMovement';
+import type { Combatant } from '../../../types/pf2e';
+import { cannotAct, hasCondition, isShieldBroken } from '../../combatEngine';
+import type { ActionDefinition, ActionRequest } from '../core/contracts';
+import { RuleRegistry } from '../core/ruleRegistry';
+import { creatureDistanceFt } from '../combat/gridGeometry';
+
+export const DEVOTED_GUARDIAN='feat:devoted-guardian';
+export const devotedSource={id:DEVOTED_GUARDIAN,kind:'feat',name:'Devoted Guardian'} as const;
+export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|undefined){
+ return !!actor&&!!target&&actor.id!==target.id&&actor.side==='pc'&&!target.defeated&&
+  (target.side!=='enemy')&&!cannotAct(actor)&&!!actor.shield&&actor.shieldHeld===true&&!isShieldBroken(actor.shield)&&hasCondition(actor,'Shield Raised')&&
+  creatureDistanceFt(actor,target)<=5&&actor.level>=2&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='devoted guardian'&&f.level<=actor.level);
+}
+export const RAISE_SHIELD = 'basic:raise-shield';
+export const STAND = 'basic:stand';
+export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', CRAWL='basic:crawl';
+export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===CRAWL?'crawl':'stride';
+export const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
+const definition: ActionDefinition = {
+  id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
+  costs: [{ id: 'raise-shield:action', resource: 'actions', amount: 1 }],
+  target: { min: 0, max: 0, kind: 'self' },
+  effects: [{ id: 'raise-shield:benefit', type: 'shield.raise', data: {} }],
+};
+export const registry = new RuleRegistry();
+registry.registerAction(definition);
+registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'automated',traits:{action:[]},
+ costs:[{id:DEVOTED_GUARDIAN+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:DEVOTED_GUARDIAN+':ward',type:'shield.devoted-guardian',data:{}}]});
+ registry.registerAction({id:EVERSTAND_STANCE,source:everstandSource,automation:'automated',traits:{action:[{id:'stance'}]},
+ costs:[{id:EVERSTAND_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:EVERSTAND_STANCE+':activate',type:'stance.everstand',data:{}}]});
+ registry.registerAction({id:AGILE_SHIELD_GRIP,source:agileGripSource,automation:'automated',traits:{action:[]},
+ costs:[{id:AGILE_SHIELD_GRIP+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:AGILE_SHIELD_GRIP+':activate',type:'shield.agile-grip',data:{}}]});
+ export function fighterShieldGripRequest(id:string,actorId:string,stance:boolean):ActionRequest{return {id,actorId,actionId:stance?EVERSTAND_STANCE:AGILE_SHIELD_GRIP,targetIds:[]};}
+ registry.registerAction({id:POINT_BLANK_STANCE,source:pointBlankSource,automation:'automated',traits:{action:[{id:'stance'}]},
+ costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:'stance.point-blank',data:{}}]});
+for(const d of classStanceDefinitions)registry.registerAction(d);
+export function pointBlankStanceRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:POINT_BLANK_STANCE,targetIds:[]};}
+export const DUELING_PARRY='feat:dueling-parry';
+export const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
+registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},
+ costs:[{id:DUELING_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[{id:DUELING_PARRY+':benefit',type:'parry.activate',data:{}}]});
+export function duelingParryRequest(id:string,actorId:string):ActionRequest{
+ return {id,actorId,actionId:DUELING_PARRY,targetIds:[]};
+}
+export const TWIN_PARRY='feat:twin-parry';
+export const twinParrySource={id:'feats:Y8LHfkzGyOhPlUou',kind:'feat',name:'Twin Parry'} as const;
+registry.registerAction({id:TWIN_PARRY,source:twinParrySource,automation:'automated',traits:{action:[]},
+ costs:[{id:TWIN_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[{id:TWIN_PARRY+':benefit',type:'parry.twin',data:{}}]});
+export function twinParryRequest(id:string,actorId:string):ActionRequest{
+ return {id,actorId,actionId:TWIN_PARRY,targetIds:[]};
+}
+export const standSource = { id: STAND, kind: 'basic', name: 'Stand' } as const;
+registry.registerAction({
+  id: STAND, source: standSource, automation: 'automated', traits: { action: [{id:'move'}] },
+  costs: [{id:'stand:action',resource:'actions',amount:1}],
+  target: {min:0,max:0,kind:'self'},
+  effects: [{id:'stand:benefit',type:'condition.stand',data:{}}],
+});
+for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly'],[CRAWL,'Crawl']] as const){
+  registry.registerAction({id,source:{id,kind:'basic',name},automation:'automated',traits:{action:[{id:'move'}]},
+    costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+    effects:[{id:id+':movement',type:'ground.move',data:{}}]});
+}
+registry.registerAction({id:STRIKE,source:strikeSource,automation:'automated',traits:{action:[{id:'attack'}]},
+ costs:[{id:'strike:action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:'strike:resolve',type:'strike.resolve',data:{}}]});
+registry.registerAction({id:EXACTING_STRIKE,source:{id:EXACTING_STRIKE,kind:'feat',name:'Exacting Strike'},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
+ costs:[{id:EXACTING_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:EXACTING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
+registry.registerAction({id:UNITED_ASSAULT,source:{id:UNITED_ASSAULT,kind:'feat',name:'United Assault'},automation:'automated',traits:{action:[{id:'attack'},{id:'flourish'}]},
+ costs:[{id:UNITED_ASSAULT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:UNITED_ASSAULT+':resolve',type:'strike.resolve',data:{}}]});
+ registry.registerAction({id:COMBAT_ASSESSMENT,source:{id:COMBAT_ASSESSMENT,kind:'feat',name:'Combat Assessment'},automation:'automated',traits:{action:[{id:'attack'}]},
+ costs:[{id:COMBAT_ASSESSMENT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:COMBAT_ASSESSMENT+':resolve',type:'strike.resolve',data:{}}]});
+ for(const [id,name] of [[BRUTISH_SHOVE,'Brutish Shove'],[DRAGGING_STRIKE,'Dragging Strike']] as const)
+  registry.registerAction({id,source:{id,kind:'feat',name},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
+   costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
+ registry.registerAction({id:COMBAT_GRAB,source:{id:COMBAT_GRAB,kind:'feat',name:'Combat Grab'},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
+ costs:[{id:COMBAT_GRAB+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:COMBAT_GRAB+':resolve',type:'strike.resolve',data:{}}]});
+ registry.registerAction({id:ASSISTING_SHOT,source:{id:ASSISTING_SHOT,kind:'feat',name:'Assisting Shot'},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
+ costs:[{id:ASSISTING_SHOT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:ASSISTING_SHOT+':resolve',type:'strike.resolve',data:{}}]});
+ registry.registerAction({id:VICIOUS_SWING,source:{id:VICIOUS_SWING,kind:'feat',name:'Vicious Swing'},automation:'automated',traits:{action:[{id:'attack'},{id:'flourish'}]},
+ costs:[{id:VICIOUS_SWING+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:VICIOUS_SWING+':resolve',type:'strike.resolve',data:{}}]});
+registry.registerAction({id:INTIMIDATING_STRIKE,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},automation:'automated',traits:{action:[{id:'attack'},{id:'fear'},{id:'emotion'},{id:'mental'}]},
+ costs:[{id:INTIMIDATING_STRIKE+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:INTIMIDATING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
+registry.registerAction({id:SNAGGING_STRIKE,source:{id:'feats:mWCiu9Hl1WxajSLa',kind:'feat',name:'Snagging Strike'},automation:'automated',traits:{action:[{id:'attack'}]},
+ costs:[{id:SNAGGING_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:SNAGGING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
+registry.registerAction({id:LUNGE_STRIKE,source:{id:'feats:rTkr1EqpAN6YtnAh',kind:'feat',name:'Lunge (Strike)'},automation:'automated',traits:{action:[{id:'attack'}]},
+ costs:[{id:LUNGE_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:LUNGE_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
+registry.registerAction({id:HUNTERS_AIM,source:{id:HUNTERS_AIM,kind:'feat',name:"Hunter's Aim"},automation:'automated',traits:{action:[{id:'concentrate'}]},
+ costs:[{id:HUNTERS_AIM+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:HUNTERS_AIM+':resolve',type:'strike.resolve',data:{}}]});
+for(const id of pairedActivityIds)registry.registerAction(pairedActivityDefinition(id));
+for(const definition of equipmentActionDefinitions)registry.registerAction(definition);
+registry.registerAction(exploitDefinition);
+registry.registerAction(flingMagicDefinition);
+registry.registerAction(drinkChaliceDefinition);
+registry.registerAction(quickDrawDefinition);
+registry.registerAction(runningReloadDefinition);
+registry.registerAction(suddenChargeDefinition);
+registry.registerAction(bosunCommandDefinition);
+registry.registerAction(clockworkDefenseDefinition);
+registry.registerAction(dockhandSwigDefinition);
+registry.registerAction(dockhandBottleDrawDefinition);
+registry.registerAction(guardReloadDefinition);
+registry.registerAction(heftCrateDefinition);
+registry.registerAction(astralBlinkDefinition);
+registry.registerAction(astralPounceDefinition);
+registry.registerAction(wolfKnockdownDefinition);
+registry.registerAction(monsterGrabDefinition);
+registry.registerAction(mistConstrictDefinition);
+registry.registerAction(wolfWorryDefinition);
+registry.registerAction(morayJawsDefinition);
+registry.registerAction(packSeekDefinition);
+registry.registerAction(wispFeedDefinition);
+registry.registerAction(wispGoDarkDefinition);
+registry.registerAction(goblinSongDefinition);
+registry.registerAction(catfolkDanceDefinition);
+registry.registerAction(graspingReachDefinition);
+registry.registerAction(scamperDefinition);

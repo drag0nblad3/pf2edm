@@ -40,7 +40,6 @@
   "src/lib/rules/core/actionResolver.ts": 26719,
   "src/lib/rules/integration/ancestryActions.ts": 26311,
   "src/lib/rules/integration/atomicStrike.ts": 43780,
-  "src/lib/rules/integration/basicCombatActions.ts": 63774,
   "src/lib/rules/integration/boardClassActions.ts": 47214,
   "src/lib/rules/integration/equipmentActions.ts": 25429,
   "src/lib/rules/integration/thaumaturgeActions.ts": 27650,
@@ -72,5 +71,6 @@
   "src/components/executeLegacyBoardStrike.ts": 34288,
   "src/components/executeLegacyBoardSpell.ts": 70211,
   "src/components/executeLegacyBoardSkill.ts": 39079,
-  "src/components/executeLegacyEnemyTurn.ts": 46188
+  "src/components/executeLegacyEnemyTurn.ts": 46188,
+  "src/lib/rules/integration/basicCombatResolver.ts": 31334
 }
