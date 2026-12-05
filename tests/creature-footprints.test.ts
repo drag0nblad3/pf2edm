@@ -6,7 +6,7 @@ import { combatStatusPenalty } from '../src/lib/rules/integration/combatConditio
 import { resolveSpellEntry } from '../src/lib/compendium/spellRules';
 import { resolveSpellTargetSelection } from '../src/lib/rules/integration/spellTargetSelection';
 import assert from 'node:assert/strict';
-import { sizeSquares, footprintWidth, occupiedSquareKeys, occupiesSquare, footprintFits, canPlaceFootprint, creatureDistanceFt, oppositeSides, nearestLegalAnchor, normalizeCreatureSize, sizeAllowsTransit, canShareFootprint, canStandInFootprint, footprintStepFits, canTransitCreature } from '../src/lib/rules/combat/gridGeometry';
+import { sizeSquares, footprintWidth, occupiedSquareKeys, occupiesSquare, footprintFits, canPlaceFootprint, creatureDistanceFt, withinCreatureReach, oppositeSides, nearestLegalAnchor, normalizeCreatureSize, sizeAllowsTransit, canShareFootprint, canStandInFootprint, footprintStepFits, canTransitCreature } from '../src/lib/rules/combat/gridGeometry';
 import { checkCreatureLine } from '../src/lib/rules/combat/visibility';
 import { computeReachableCells } from '../src/lib/rules/combat/reachability';
 import { getEmanationCells } from '../src/lib/rules/combat/areaGeometry';
@@ -170,3 +170,13 @@ const repeatDiagonal=previewBasicAction(firstDiagonal,moveRequest('diagonal-2',s
 assert.ok(repeatDiagonal.route==='resolver'&&!repeatDiagonal.result.allowed);
 assert.equal(computeReachableCells({...firstDiagonal.state[0],diagonalStepsThisTurn:0},encounter,new Map(),[],'step').has('3,3'),true);
 console.log('Cross-action diagonal parity and reset passed.');
+
+const diagonalTarget=actor('diagonal-target',6,6,'Medium','enemy');
+assert.equal(creatureDistanceFt(large,diagonalTarget),15);
+assert.equal(withinCreatureReach(large,diagonalTarget,10),true);
+assert.equal(withinCreatureReach(large,diagonalTarget,5),false);
+assert.equal(withinCreatureReach(large,{...diagonalTarget,x:7},10),false);
+assert.equal(withinCreatureReach(large,{...diagonalTarget,zFt:10},10),false);
+assert.equal(checkCreatureLine(large,diagonalTarget,new Map(),10).blocked,true);
+assert.equal(checkCreatureLine(large,diagonalTarget,new Map(),10,true).blocked,false);
+console.log('10-foot diagonal melee reach is distinct from movement and ranged distance.');

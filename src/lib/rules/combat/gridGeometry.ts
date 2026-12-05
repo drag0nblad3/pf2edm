@@ -89,6 +89,15 @@ export function creatureDistanceFt(a:Footprint,b:Footprint):number {
   const dy=Math.max(0,b.y-(a.y+na-1),a.y-(b.y+nb-1));
   return getPf2eDistanceFt3D(0,0,a.zFt??0,dx,dy,b.zFt??0);
 }
+/** Melee reach (not ranged distance or movement): 10 feet also reaches two diagonal squares. */
+export function withinCreatureReach(a:Footprint,b:Footprint,reachFt:number):boolean {
+  if(creatureDistanceFt(a,b)<=reachFt)return true;
+  if(reachFt!==10||Math.abs((a.zFt??0)-(b.zFt??0))>2.5)return false;
+  const na=footprintWidth(a),nb=footprintWidth(b);
+  const dx=Math.max(0,b.x-(a.x+na-1),a.x-(b.x+nb-1));
+  const dy=Math.max(0,b.y-(a.y+na-1),a.y-(b.y+nb-1));
+  return dx===2&&dy===2;
+}
 export function footprintCenter(c:Footprint){const half=footprintWidth(c)/2;return {x:c.x+half,y:c.y+half};}
 /** Centers must be joined by a line crossing opposite target sides or corners. */
 export function oppositeSides(a:Footprint,b:Footprint,target:Footprint):boolean {
