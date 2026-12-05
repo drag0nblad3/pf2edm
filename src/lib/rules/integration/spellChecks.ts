@@ -9,7 +9,7 @@ import {combatConditionCandidates,combatStatusCandidates} from './combatConditio
 import {combatConditionOptions} from './combatConditionProjection';
 import {canonicalDamageType} from '../../damagePackets';
 import {nominalDamageMean} from '../resolution/damageFormula';
-import {applyDegreeAdjustments,applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,type DegreeAdjustment,type IncapacitationContext,type MAPCandidate} from '../resolution/checks';
+import {applyDegreeAdjustments,applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,resolveD20,type D20Selection,type DieRoller,type DegreeAdjustment,type IncapacitationContext,type MAPCandidate} from '../resolution/checks';
 import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 
 type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'>;
@@ -106,4 +106,20 @@ export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'l
  const scoped=applyDegreeAdjustments(rawDegree,context.degreeAdjustments);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'attack',scoped.degree);
  return {...result,natural,rollTotal,dc:ac,rawDegree,preIncapacitationDegree:scoped.degree,...adjusted,scopedDegreeAdjustmentTrace:scoped.adjustmentTrace};
+}
+
+/** Roll ownership stays with the action transaction. These entry points select
+ * the natural die before passing it to the same existing spell settlement.
+ * Each target's save has its own selection and RNG; no actor state is changed. */
+export function rollSpellSave(caster:Parameters<typeof resolveSpellSave>[0],target:Combatant,
+ spell:SpellRankSource&SaveModifierSource,save:SaveKey,dc:number,roll:DieRoller,
+ selection:D20Selection={},extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
+ const d20=resolveD20(selection,roll);
+ return {...resolveSpellSave(caster,target,spell,save,d20.natural,dc,extra,adjustments),d20};
+}
+export function rollSpellAttack(caster:Combatant,target:Parameters<typeof resolveSpellAttackRoll>[1],
+ spell:SpellRankSource,base:number,ac:number,context:SpellAttackContext,roll:DieRoller,
+ selection:D20Selection={}){
+ const d20=resolveD20(selection,roll);
+ return {...resolveSpellAttackRoll(caster,target,spell,base,d20.natural,ac,context),d20};
 }
