@@ -4,7 +4,10 @@ const normalize=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 export function buildCatalog(creatures, sessions, assets){
  const byId=new Map(creatures.map(c=>[c.id,c]));
  const imageSet=new Set(assets);
- const artFor=e=>typeof e.portraitUrl==='string'&&imageSet.has(e.portraitUrl)?e.portraitUrl:null;
+ const artFor=e=>{
+  const path=typeof e.portraitUrl==='string'?e.portraitUrl.replace(/^\//,''):null;
+  return imageSet.has(path)?path:null;
+ };
  const exactArt=new Map();
  for(const file of assets){
   if(!/^token_/i.test(file.split('/').at(-1)))continue;
