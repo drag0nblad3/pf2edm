@@ -3,7 +3,7 @@ import {lookupCompendiumFeat,lookupCompendiumSpell,listFamiliarAbilities,normali
 import {classifyImportedFeat} from '../src/lib/compendium/characterRules';
 import {resolveSpellEntry} from '../src/lib/compendium/spellRules';
 import {resolveSpellSaveOutcome,validateSpellSaveOutcomes} from '../src/lib/rules/integration/spellSaveOutcomes';
-import type {ImportedFeat,SpellEntry} from '../src/types/pf2e';
+import type {ImportedFeat,SpellEntry,SpellSaveOutcome} from '../src/types/pf2e';
 import type {Row} from './player-automation-summary';
 const norm=normalizeRulesName;
 const familiar=new Map(listFamiliarAbilities().map(f=>[norm(f.n),f]));
@@ -29,7 +29,7 @@ export function probe(row:Row){
    if(entry.saveOutcomes){
     assert.equal(validateSpellSaveOutcomes(entry,level),undefined);
     for(const degree of ['criticalSuccess','success','failure','criticalFailure'] as const){
-     const expected=entry.saveOutcomes[degree];
+     const expected:SpellSaveOutcome=entry.saveOutcomes[degree];
      const outcome=resolveSpellSaveOutcome(entry,degree,[{type:'force',amount:8}],{casterId:'audit-caster',targetId:'audit-target',casterLevel:level});
      assert.equal(outcome.explicit,true);
      assert.equal(outcome.packets.reduce((sum,p)=>sum+p.amount,0),8*expected.damageMultiplier);

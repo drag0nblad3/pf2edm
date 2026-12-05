@@ -1,4 +1,4 @@
-import {test} from 'bun:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import type {Combatant,WeaponAttack} from '../../src/types/pf2e';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../../src/lib/pf2eBuilderData';
