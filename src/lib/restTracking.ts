@@ -4,6 +4,7 @@
  * daily preparations already done.
  */
 import type { CharacterSheet, ImportedFeat, RestAvailability, SessionNode } from '../types/pf2e';
+import {canUseNaturalMedicine} from './rules/exploration/medicineFeats';
 import { normalizeRulesName } from './pf2eRulesCompendium';
 import { isPreparedCaster, isSpontaneousCaster } from './spellcasting';
 
@@ -83,8 +84,9 @@ export function wardMedicCapacity(medic:MedicinePractitioner):number {
   return rank>=8?8:rank>=6?4:2;
 }
 /** Validate all selected targets before rolling or spending the single activity. */
-export function canTreatWoundsTargets(clock:RestClock,medic:MedicinePractitioner,patientIds:readonly string[]):boolean {
-  return patientIds.length>0&&patientIds.length<=wardMedicCapacity(medic)&&
+export function canTreatWoundsTargets(clock:RestClock,medic:MedicinePractitioner,patientIds:readonly string[],skill:'medicine'|'nature'='medicine'):boolean {
+  const capacity=skill==='nature'?(canUseNaturalMedicine(medic,medic.skills?.nature?.profRank??0)?1:0):wardMedicCapacity(medic);
+  return patientIds.length>0&&patientIds.length<=capacity&&
     new Set(patientIds).size===patientIds.length&&patientIds.every(id=>!!id&&treatWoundsCooldown(clock,id)===0);
 }
 export function logTreatWounds(clock: RestClock, patientId: string, text: string, startedAt=clock.totalMinutes, immunityMinutes=60): RestClock {
