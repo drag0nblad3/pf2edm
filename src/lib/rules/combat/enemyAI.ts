@@ -5,7 +5,7 @@ import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {reviewedSedacthyJaws} from '../integration/sedacthy';
-import {clockworkDefenseIssue} from '../integration/clockworkSoldier';
+import {chooseClockworkDefense} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
 import {chooseMistConstrict,chooseWolfWorry} from '../integration/monsterConstrict';
@@ -208,7 +208,10 @@ export function decideEnemyAction(
     }
   }
 
-  if(nativeGeometry?.strike&&enemy.actionsRemaining>=1&&!clockworkDefenseIssue(enemy)&&(enemy.attacksThisTurn>=2||enemy.actionsRemaining===1&&distToNearest<=20))return {type:'clockwork-defense'};
+  if(nativeGeometry?.strike&&(enemy.attacksThisTurn>=2||enemy.actionsRemaining===1&&distToNearest<=20)){
+    const recipient=chooseClockworkDefense(enemy,allCombatants,nativeGeometry.strike);
+    if(recipient)return {type:'clockwork-defense',targetId:recipient};
+  }
   const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
   if(pounce)return {type:'astral-pounce',pounce};
 
