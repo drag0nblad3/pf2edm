@@ -1,3 +1,4 @@
+import {fallRequiresProne} from '../effects/movement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {settlePersistentRecovery} from './persistentDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
@@ -35,7 +36,7 @@ import { type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];persistentRecovery?:readonly ConditionInstance[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
+ extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -128,6 +129,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
       if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
     }
+    if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg)&&!explicitConditionImmunity(c,{name:'Prone'}))nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
     let defeated = c.defeated;
     let nextActions = c.actionsRemaining;
 

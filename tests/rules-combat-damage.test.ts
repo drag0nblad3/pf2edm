@@ -180,3 +180,13 @@ assert.deepEqual(ticked.persistentRecovery?.map(r=>[r.type,r.recovery.success]),
 assert.equal(recoveryRolls.length,0);
 const replacement={...base,conditions:[{...multiPersistent[0],sourceId:'new',damageFormula:'4'}]};
 assert.equal(settlePersistentRecovery(replacement,[multiPersistent[0]],noRoll).actor.conditions.length,1);
+
+import {fallingDamage} from '../src/lib/rules/effects/movement';
+assert.equal(fallingDamage(5),0);
+assert.equal(fallingDamage(6),3);
+assert.equal(fallingDamage(2000),750);
+assert.equal(fallingDamage(30,25),0);
+const falling={targetId:'hero',rawDamage:5,damageType:'bludgeoning',extra:{falling:true}};
+assert.equal(applyCombatDamage([base],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),true);
+assert.equal(applyCombatDamage([{...base,resistances:[{type:'bludgeoning',value:5}]}],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),false);
+assert.equal(applyCombatDamage([{...base,tempHp:10}],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),true);

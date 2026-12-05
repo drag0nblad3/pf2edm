@@ -3279,11 +3279,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (dropFt >= 5) {
             const fallDmg = ancestryFallingDamage(target,dropFt);
             if (fallDmg > 0) {
-              applyDamageToCombatant(target.id, fallDmg, 'bludgeoning', false, 'Shove Fall');
-              setCombatants((prev) =>
-                prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
-              );
-              extraNote += ` Dropped ${dropFt} ft (${fallDmg} fall dmg & Prone)!`;
+              applyDamageToCombatant(target.id,fallDmg,'bludgeoning',false,'Shove Fall',{falling:true});
+              extraNote += ` Dropped ${dropFt} ft (${fallDmg} raw falling damage).`;
             }
           }
           const destTile = occupiedSquareKeys({...target,x:destX,y:destY}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
@@ -3695,7 +3692,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pr.isCrit ? 860 : 760
         );
       }
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,persistentRecovery:pr.persistentRecovery,attackerId:pr.persistentRecovery?.length?undefined:attacker?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true,magical:pr.magicalDamage,reactionResistance,reactionDamageIncrease,phaseFamiliarResistance:phaseResistance,defensiveReactionResolved:true });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,persistentRecovery:pr.persistentRecovery,falling:pr.fallingDamage,attackerId:pr.persistentRecovery?.length||pr.fallingDamage?undefined:attacker?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true,magical:pr.magicalDamage,reactionResistance,reactionDamageIncrease,phaseFamiliarResistance:phaseResistance,defensiveReactionResolved:true });
     } else if (accept) {
       playSfx('shieldBlock');
     }

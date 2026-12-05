@@ -27,3 +27,16 @@ export function forcedMovementGate(restraints:readonly HoldingRestraint[],checkT
   const requiredDC=Math.max(...restraints.map(r=>r.dc));
   return {allowed:checkTotal!==undefined&&checkTotal>=requiredDC,requiredDC};
 }
+
+/** Player Core falling: calculate damage after declared distance reductions.
+ * The maximum effective fall is 1,500 feet. Landing prone is decided after
+ * mitigation, not from the raw damage roll. */
+export function fallingDamage(dropFt:number,distanceReduction=0):number{
+ if(!Number.isFinite(dropFt)||dropFt<0||!Number.isFinite(distanceReduction)||distanceReduction<0)throw RangeError('Invalid fall distance');
+ const effective=Math.min(1500,Math.max(0,dropFt-distanceReduction));
+ return effective>5?Math.floor(effective/2):0;
+}
+export function fallRequiresProne(settledDamage:number):boolean{
+ if(!Number.isFinite(settledDamage)||settledDamage<0)throw RangeError('Invalid landing damage');
+ return settledDamage>0;
+}
