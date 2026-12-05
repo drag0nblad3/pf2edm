@@ -188,6 +188,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             weaponAttemptsThisTurn: [],
             flourishUsed:false,
             finisherUsed:false,
+            hexCastThisTurn:false,
             devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
             lastStrikeHit:undefined,
             targetsAttackedThisTurn: [],
