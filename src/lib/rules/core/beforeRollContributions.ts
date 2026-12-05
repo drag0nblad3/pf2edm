@@ -22,6 +22,16 @@ export function projectBeforeRollContributions(scope:RuntimeContext,rows:readonl
   ({scope,projection:{candidates:[],issues},deferredTrace});
  if(!subject||!selector||!scope.selectors.includes(selector))
   return failed([{code:'unbound-roll',ruleId:scope.context.actionId,message:'Trusted concrete roll required'}]);
+ // Inactive producers are part of the reviewed output census too. Validate
+ // matching rows before preflight can suppress them; do not establish known
+ // absence merely because an inactive producer was omitted from the census.
+ for(const row of rows){
+  if(row.phase!=='before-roll'||row.kind!=='roll-option'||row.scope.ownerRole!=='subject'||
+   row.scope.domain!=='roll'||row.acquisition.ownerId!==subject||
+   !row.scope.selectors.some(s=>scope.selectors.includes(s)))continue;
+  if(!rollOptionOutputs(row.payload)?.every(output=>completeOutputs.includes(output)))
+   return failed([{code:'invalid-option-producer',ruleId:row.occurrence.path,message:'Incomplete reviewed output inventory',source:row.occurrence.source}]);
+ }
  const collected=collectDeferredContributions({phase:'before-roll',scope,subjectId:subject,domains:{}},rows);
  if(collected.issues.length)return failed(collected.issues,collected.trace);
  const options:OwnedRollOption[]=[],modifiers:OwnedModifier[]=[],issues:RuleIssue[]=[];

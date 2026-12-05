@@ -100,3 +100,5 @@ assert.equal(collectNativeEventContributions(dispatch.scope,{...checkBinding,eve
 assert.equal(collectNativeEventContributions(dispatch.scope,{...checkBinding,event:{...checkEvent,targetIds:['unrelated']}},[eventRow]).issues[0].code,'invalid-native-event-binding');
 assert.equal(collectNativeEventContributions(dispatch.scope,{...checkBinding,event:{...checkEvent,data:{subjectId:'other'}}},[eventRow]).issues[0].code,'invalid-native-event-binding');
 assert.equal(collectNativeEventContributions(childScope,{...checkBinding,event:{...checkEvent,instance:{...instance,rootId:'other-root'}}},[eventRow]).issues[0].code,'invalid-native-event-binding');
+
+assert.equal(projectBeforeRollContributions(dispatch.scope,[{...optionRow,acquisition:{...optionRow.acquisition,activation:'inactive'}}],[],[]).projection.issues[0].code,'invalid-option-producer');
