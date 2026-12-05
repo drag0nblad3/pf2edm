@@ -65,7 +65,7 @@ function buildFogfenMarshFlipMatTiles(): GridTile[] {
     [6, 12], [7, 13], [8, 14], [15, 14], [16, 15], [17, 16],
     [6, 23], [7, 24], [15, 25], [16, 26], [8, 6], [15, 7],
   ] as Array<[number, number]>) {
-    add({ x: dx, y: dy, terrain: 'difficult', elevationFt: 0, label: 'Tangled Bog-Sedge & Sucking Mud' });
+    add({ x: dx, y: dy, terrain: 'difficult', naturalTerrain: 'swamp', elevationFt: 0, label: 'Tangled Bog-Sedge & Sucking Mud' });
   }
 
   return tiles;
