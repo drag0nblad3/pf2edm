@@ -463,6 +463,7 @@ export function getClassWeaponRank(
     return clampProfRank(startingRank + (level >= 13 ? 2 : 0) + (selected && level >= 5 ? 2 : 0));
   }
   if (reviewedWeaponProgression.has(name) && source) {
+    if(category==='advanced'&&startingRank===0)return 0;
     const doctrine = getReviewedEarlyClericRanks(className,level,subclass);
     if (category === 'martial' && doctrine) return doctrine.martial;
     if (name === 'cleric' && subclass === 'Warpriest' && level >= 7) return 4;
