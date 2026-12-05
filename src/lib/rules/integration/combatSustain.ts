@@ -28,14 +28,23 @@ export interface SustainConditionChoice {
 type SustainPredicate=(c:ConditionInstance)=>boolean;
 const defaultPredicate:SustainPredicate=c=>!c.sustainBenefit&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
 const selectionKey=(targetId:string,name:ConditionName,applicationId?:string)=>JSON.stringify([targetId,name,applicationId??null]);
+const groupedApplication=(c:ConditionInstance):string|undefined=>c.sustainClock&&!c.sustainBenefit&&c.applicationId?c.applicationId:undefined;
+const sameSustainApplication=(c:ConditionInstance,sourceId:string,applicationId:string)=>c.sourceId===sourceId&&groupedApplication(c)===applicationId;
 /** Exact source + application identity. Anonymous slots are selectable only
  * when unique; same-name independently identified grants are separate choices. */
 export function sustainConditionChoices(state:readonly Combatant[],sourceId:string,predicate:SustainPredicate=defaultPredicate):SustainConditionChoice[]{
+ const seen=new Set<string>();
  return state.flatMap(target=>{
   if(target.defeated)return [];
   const candidates=target.conditions.filter(c=>predicate(c)&&c.sourceId===sourceId&&renewConditionSustain(c,sourceId)!==null);
-  return candidates.filter(c=>candidates.filter(k=>k.name===c.name&&k.applicationId===c.applicationId).length===1)
-   .map(c=>({targetId:target.id,targetName:target.name,name:c.name,applicationId:c.applicationId??null,key:selectionKey(target.id,c.name,c.applicationId),patronTrigger:c.sustainPatronTrigger===true||c.hexSustainRemaining!==undefined}));
+  return candidates.filter(c=>candidates.filter(k=>k.name===c.name&&k.applicationId===c.applicationId).length===1).flatMap(c=>{
+   const application=groupedApplication(c);
+   const key=application?JSON.stringify(['application',sourceId,application]):selectionKey(target.id,c.name,c.applicationId);
+   if(seen.has(key))return [];
+   seen.add(key);
+   const targets=application?state.filter(a=>!a.defeated&&a.conditions.some(k=>sameSustainApplication(k,sourceId,application)&&renewConditionSustain(k,sourceId)!==null)): [target];
+   return [{targetId:target.id,targetName:targets.length>1?`${targets.length} targets`:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:c.sustainPatronTrigger===true||c.hexSustainRemaining!==undefined}];
+  });
  });
 }
 export function selectedSustainCondition(target:Combatant,sourceId:string,name:ConditionName,applicationId?:string|null,predicate:SustainPredicate=defaultPredicate):ConditionInstance|undefined{
@@ -50,11 +59,33 @@ export function refreshSelectedSustain(target:Combatant,sourceId:string,name:Con
  const renewed=renewConditionSustain(selected,sourceId);
  return renewed?{...target,conditions:target.conditions.map(c=>c===selected?renewed:c)}:null;
 }
-export function planSustainCondition(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId?:string|null):Combatant[]|null{
+/** One paid or free Sustain renews every live duration grant of the selected
+ * cast, not one action per recipient or condition. Anonymous legacy slots
+ * remain single-recipient. Independent casts never share a renewal. */
+export function refreshSustainApplication(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId?:string|null):Combatant[]|null{
  const target=state.find(c=>c.id===targetId);
+ const selected=target&&!target.defeated?selectedSustainCondition(target,sourceId,name,applicationId):undefined;
+ if(!target||!selected)return null;
+ const application=groupedApplication(selected);
+ if(!application)return state.map(c=>c.id===targetId?refreshSelectedSustain(c,sourceId,name,applicationId)??c:c);
+ const valid=state.filter(c=>!c.defeated).every(c=>c.conditions.filter(k=>sameSustainApplication(k,sourceId,application)).every(k=>!!conditionSustainClock(k)));
+ if(!valid)return null;
+ return state.map(c=>{
+  if(c.defeated)return c;
+  let changed=false;
+  const conditions=c.conditions.map(k=>{
+   if(!sameSustainApplication(k,sourceId,application))return k;
+   const next=renewConditionSustain(k,sourceId);
+   if(next)changed=true;
+   return next??k;
+  });
+  return changed?{...c,conditions}:c;
+ });
+}
+export function planSustainCondition(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId?:string|null):Combatant[]|null{
  const debit=planSustainDebit(state,sourceId,turnOwnerId);
- if(!target||target.defeated||!debit||!selectedSustainCondition(target,sourceId,name,applicationId))return null;
- return applyCombatActionDebit(state,debit).map(c=>c.id===targetId?refreshSelectedSustain(c,sourceId,name,applicationId)??c:c);
+ if(!debit)return null;
+ return refreshSustainApplication(applyCombatActionDebit(state,debit),sourceId,targetId,name,applicationId);
 }
 
 /** Summon special benefit: grant two minion actions once per owner turn.
