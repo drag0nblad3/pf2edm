@@ -351,7 +351,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[] }
+  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean }
 ) {
   weapon=effectiveShieldWeapon(attacker,weapon);
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
@@ -359,6 +359,7 @@ export function getEffectiveAttackBonus(
   const candidates:NumericModifier[]=[
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
+    {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),
@@ -451,4 +452,15 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});
  return {...result,natural,rollTotal,dc,rawDegree,degree};
+}
+
+/** Player Core: a weapon with the nonlethal trait deals nonlethal damage.
+ * Attacking nonlethally with a lethal weapon, or lethally with a nonlethal
+ * one, takes a -2 circumstance penalty. Ported from stale PR #205. */
+export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
+  return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');
+}
+export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:boolean):{nonlethal:boolean;penalty:number}{
+  const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
+  return {nonlethal,penalty:nonlethal===natural?0:-2};
 }

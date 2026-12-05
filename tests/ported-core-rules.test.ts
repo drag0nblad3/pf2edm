@@ -25,3 +25,11 @@ assert.equal(tacticalSkillTrainingAllows({ skillRanks: { athletics: 0 } }, 'disa
 assert.equal(tacticalSkillTrainingAllows({ skillRanks: { athletics: 0 } }, 'reposition'), true);
 assert.equal(tacticalSkillTrainingAllows({ skillRanks: { athletics: 0 } }, 'trip'), true);
 console.log('Trained-only Feint and Disarm passed');
+
+import { strikeLethality } from '../src/lib/rules/combat/statistics';
+// Nonlethal attacks: -2 only when the choice differs from the weapon's trait.
+assert.deepEqual(strikeLethality({ traits: ['agile'] }), { nonlethal: false, penalty: 0 });
+assert.deepEqual(strikeLethality({ traits: ['agile'] }, true), { nonlethal: true, penalty: -2 });
+assert.deepEqual(strikeLethality({ traits: ['nonlethal', 'agile'] }), { nonlethal: true, penalty: 0 });
+assert.deepEqual(strikeLethality({ traits: ['Nonlethal'] }, false), { nonlethal: false, penalty: -2 });
+console.log('Nonlethal attack choice passed');
