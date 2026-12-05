@@ -211,12 +211,17 @@ const ancestryTrainingRows:readonly {feat:string;skill:SkillKey}[]=[
  {feat:"Stonemason's Eye",skill:'crafting'},
  {feat:'Childlike Plant',skill:'deception'},
  {feat:'Prairie Rider',skill:'nature'},
+ {feat:'Bouncy Goblin',skill:'acrobatics'},
+ {feat:'Extra Squishy',skill:'acrobatics'},
+ {feat:'Eye for Treasure',skill:'crafting'},
 ];
 const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Hobnobber',category:'Skill',sourceFeat:'Well-Met Traveler'},
  {name:'Snare Crafting',category:'Skill',sourceFeat:'Snare Setter'},
  {name:'Shameless Request',category:'Skill',sourceFeat:'Harmlessly Cute'},
  {name:'Ride',category:'General',sourceFeat:'Rough Rider'},
+ {name:"Crafter's Appraisal",category:'Skill',sourceFeat:'Eye for Treasure'},
+ {name:'Quick Squeeze',category:'Skill',sourceFeat:'Slither'},
 ];
 export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
  return [...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g}));
@@ -280,6 +285,18 @@ export function unwaveringMienDuration(actor:AncestryActor,rounds:number,traits?
 }
 export function feyFellowshipModifiers(actor:AncestryActor,originTraits?:readonly string[]):NumericModifier[]{
  return ownsAncestryFeat(actor,'gnome','Fey Fellowship')&&hasTrait(originTraits,'fey')?[{source:'Fey Fellowship',type:'circumstance',value:2}]:[];
+}
+/** Only actual checks against explicitly identified sources or effects.
+ * A creature's traits and the traits of its current effect are distinct. */
+export function ancestrySourceCheckModifiers(actor:AncestryActor,originTraits?:readonly string[]):NumericModifier[]{
+ const candidates=feyFellowshipModifiers(actor,originTraits);
+ if(ownsAncestryFeat(actor,'kobold','Draconic Sycophant')&&hasTrait(originTraits,'dragon'))
+   candidates.push({source:'Draconic Sycophant',type:'circumstance',value:2});
+ return candidates;
+}
+export function ancestryIllusionModifiers(actor:AncestryActor,statistic:'perception'|'will'|'fortitude'|'reflex',effectTraits?:readonly string[]):NumericModifier[]{
+ return (statistic==='perception'||statistic==='will')&&ownsAncestryFeat(actor,'gnome','Illusion Sense')&&hasTrait(effectTraits,'illusion')
+   ?[{source:'Illusion Sense',type:'circumstance',value:1}]:[];
 }
 export function dragonsPresenceDemoralizeModifier(actor:AncestryActor,target:Pick<Combatant,'level'>):NumericModifier|undefined{
  return ownsAncestryFeat(actor,'kobold',"Dragon's Presence")&&ancestryIdentity(actor.playerHeritage??'')==='dragonscaled kobold'&&target.level<=(actor.level??0)

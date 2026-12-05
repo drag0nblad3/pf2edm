@@ -14,7 +14,7 @@ import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
 import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, ownsSureFeet, heritageSeekModifiers } from '../../ancestryHeritageRules';
-import { ancestryFeatSaveDegree, feyFellowshipModifiers } from '../../ancestryFeatEffects';
+import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
@@ -113,12 +113,14 @@ export interface PerceptionCheckContext {
  visionOnlyPrecise?:boolean;
  againstActorId?:string;
  targetTraits?:readonly string[];
+ /** Explicit traits of the effect being examined, not of its creator. */
+ effectTraits?:readonly string[];
 }
 export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheckContext={},extra:readonly NumericModifier[]=[]){
  const effects=projectCombatConditions(c);
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
- const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...feyFellowshipModifiers(c,context.targetTraits)]);
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...ancestrySourceCheckModifiers(c,context.targetTraits),...ancestryIllusionModifiers(c,'perception',context.effectTraits)]);
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -441,7 +443,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits),...feyFellowshipModifiers(c,originTraits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 
