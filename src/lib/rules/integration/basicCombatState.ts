@@ -1,0 +1,190 @@
+import { applyMidTurnStunSettlement } from './combatTurnSettlement';
+import { reconcileCombatTemporaryHp } from './combatTemporaryHp';
+import { settleStandConditions } from './conditionRecoveryActions';
+import { pointBlankPlan, everstandPlan, agileGripAvailable } from './fighterStances';
+import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaumaturgeActions';
+import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
+import { CLASS_STANCE_EFFECT, applyClassStanceChange } from './classStanceActions';
+import { applyAncestryActionChange } from './ancestryActions';
+import { diagonalSteps } from '../combat/gridGeometry';
+import { applyEquipmentChange } from './equipmentActions';
+import { applyClockworkDefense, reconcileClockworkPlates } from './clockworkSoldier';
+import { applyBosunCommandChange } from './bosunCommand';
+import { applyPackSeekChange } from './packAnimalSeek';
+import { applyMorayJaws } from './morayJaws';
+import { applyMistConstrict } from './monsterConstrict';
+import { MONSTER_GRAB, applyMonsterGrab, reconcileReviewedMonsterHolds } from './monsterGrab';
+import { WOLF_KNOCKDOWN, applyWolfKnockdownChange } from './packAnimals';
+import { applyAstralBlinkChange } from './astralBlink';
+import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
+import { applyHeftCrateChange } from './dockhandHeftCrate';
+import { applyGuardReload } from './guardWeapons';
+import { applyDockhandBottleDraw } from './dockhandBottle';
+import { applyDockhandSwigChange } from './dockhandSwig';
+import { applyWispFeedChange, applyWispGoDarkChange } from './wispAbilities';
+import { afterWispMove } from './wispVisibility';
+import { applyStrikeChange } from './atomicStrike';
+import { planCombatActionDebit } from './combatActionDebit';
+import { canStandInFootprint } from '../../combatEngine';
+import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
+import { getPf2eDistanceFt3D } from '../../combatEngine';
+import type { Combatant } from '../../../types/pf2e';
+import { hasCondition, isShieldBroken, addOrUpdateCondition, removeCondition } from '../../combatEngine';
+import type { RuleIssue, StateChange } from '../core/contracts';
+import type { RuleSnapshot } from '../core/transactions';
+import { combatActionRestrictions } from './combatConditionProjection';
+import { reconcileReachBoundConditions } from '../combat/conditionState';
+import { devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
+
+// The synchronous pilot owns combatant state only. Legacy reaction windows,
+// encounter geometry, and persistence remain outside this boundary.
+export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
+const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
+export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
+
+export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
+  return { revision: 0, state, receipts: [] };
+}
+
+/** All existing board combatant writes advance the same revision. Pending
+ * resolver transactions may not be bypassed. No legacy action is authorized here. */
+export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[]): CombatantSnapshot {
+  if (snapshot.pending) return snapshot;
+  const updated = update(snapshot.state);
+  if(updated===snapshot.state)return snapshot;
+  const state=reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated))).map(reconcileCombatTemporaryHp);
+  return { ...snapshot, state, revision: snapshot.revision + 1 };
+}
+
+export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
+  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId);
+  const owner=paid&&actorFor(state,paid.ownerId);
+  return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
+}
+export function shieldIssues(state: readonly Combatant[], id: string): RuleIssue[] {
+  const actor = actorFor(state, id);
+  if (!actor) return [issue('missing-actor', 'Actor no longer exists')];
+  if (combatActionRestrictions(actor,{id:'raise-shield',traits:[]}).length || hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing'))
+    return [issue('cannot-act', 'Actor cannot voluntarily Raise a Shield')];
+  if (!actor.shield || actor.shieldHeld === false || isShieldBroken(actor.shield))
+    return [issue('shield-unavailable', 'A held, unbroken shield is required')];
+  if (hasCondition(actor, 'Shield Raised')) return [issue('already-raised', 'Shield is already raised')];
+  return [];
+}
+/** Project legacy condition names for shared action restrictions. This is
+ * read-only, not a second effect store or a full source-instance migration. */
+export function standIssues(state: readonly Combatant[], id: string): RuleIssue[] {
+  const actor = actorFor(state,id);
+  const reject=(code:string,message:string):RuleIssue=>({code,ruleId:STAND,message,source:standSource});
+  if(!actor)return [reject('missing-actor','Actor no longer exists')];
+  if(hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
+    return [reject('cannot-act','Actor cannot voluntarily Stand')];
+  const issues=combatActionRestrictions(actor,{id:'stand',traits:['move']})
+    .map(r=>reject('condition:'+r.condition,r.reason));
+  if(!hasCondition(actor,'Prone'))issues.push(reject('not-prone','Stand requires Prone'));
+  if(!canStandInFootprint(actor,state))issues.push(reject('occupied-space','Cannot Stand while another creature occupies your space. Crawl or Shove first.'));
+  return issues;
+}
+export function parryIssues(state:readonly Combatant[],id:string):RuleIssue[]{
+ const actor=actorFor(state,id);
+ const reject=(message:string):RuleIssue[]=>[{code:'dueling-parry-unavailable',ruleId:DUELING_PARRY,source:parrySource,message}];
+ if(!actor||actor.side!=='pc'||actor.level<2||!actor.feats?.some(f=>f.name.trim().toLowerCase()==='dueling parry'&&f.level<=actor.level))return reject('Acquired Dueling Parry required');
+ if(combatActionRestrictions(actor,{id:DUELING_PARRY,traits:[]}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return reject('Cannot voluntarily parry');
+ if(!duelingParryWeapon(actor))return reject('Wield a single one-handed melee weapon and nothing else');
+ if(hasCondition(actor,'Dueling Parry'))return reject('Already parrying');
+ return [];
+}
+export function twinParryIssues(state:readonly Combatant[],id:string):RuleIssue[]{
+ const actor=actorFor(state,id);
+ const reject=(message:string):RuleIssue[]=>[{code:'twin-parry-unavailable',ruleId:TWIN_PARRY,source:twinParrySource,message}];
+ if(!actor||actor.side!=='pc'||actor.level<4||!actor.feats?.some(f=>f.name.trim().toLowerCase()==='twin parry'&&f.level<=actor.level))return reject('Acquired Twin Parry required');
+ if(combatActionRestrictions(actor,{id:TWIN_PARRY,traits:[]}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return reject('Cannot voluntarily parry');
+ if(!twinParryWeapons(actor))return reject('Wield two melee weapons, one in each hand');
+ if(hasCondition(actor,'Twin Parry'))return reject('Already parrying');
+ return [];
+}
+export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
+  return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
+}
+export function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change)))).map(reconcileCombatTemporaryHp);
+}
+function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
+  if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
+  if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
+  if(change.type==='clockwork.defense')return applyClockworkDefense(state,change);
+  if(change.type==='pack.seek')return applyPackSeekChange(state,change);
+  if(change.type==='moray.pharyngeal-jaws')return applyMorayJaws(state,change);
+  if(change.type==='mist.constrict'||change.type==='wolf.worry')return applyMistConstrict(state,change);
+  if(change.type==='monster.grab')return applyMonsterGrab(state,change);
+  if(change.type==='wolf.knockdown')return applyWolfKnockdownChange(state,change);
+  if(change.type==='stalker.blink')return applyAstralBlinkChange(state,change);
+  if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
+  if(change.type==='wisp.feed')return applyWispFeedChange(state,change);
+  if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
+  if(change.type==='guard.crossbow-reload')return applyGuardReload(state,change);
+  if(change.type==='dockhand.bottle-draw')return applyDockhandBottleDraw(state,change);
+  if(change.type==='dockhand.swig')return applyDockhandSwigChange(state,change);
+  if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
+  if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change);
+  if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
+  if(change.type==='thaumaturge.exploit')return applyExploitChange(state,change);
+  if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);
+  if(change.type==='shield.devoted-guardian'){
+    const a=actorFor(state,change.entityId),t=typeof change.data.targetId==='string'?actorFor(state,change.data.targetId):undefined;
+    if(!a||!t||!devotedGuardianReady(a,t))throw Error('Devoted Guardian ward unavailable');
+    const value=a.shield!.name.trim().toLowerCase()==='tower shield'?2:1;
+    return state.map(c=>{const conditions=c.conditions.filter(k=>k.name!=='Devoted Guardian'||k.sourceId!==a.id);return c.id===t.id?{...c,conditions:addOrUpdateCondition(conditions,{name:'Devoted Guardian',value,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'})}:conditions.length!==c.conditions.length?{...c,conditions}:c;});
+  }
+  if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion')return applyEquipmentChange(state,change);
+  if(change.type.startsWith('strike.'))return applyStrikeChange(state,change);
+  if(change.type==='ground.move'){
+    const actor=actorFor(state,change.entityId)!;
+    const {x,y,zFt}=change.data;
+    if(typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number')throw Error('Invalid movement delta');
+    const moved=state.map(c=>c.id===actor.id?{...c,x,y,zFt,diagonalStepsThisTurn:diagonalSteps(c)+Number(c.x!==x&&c.y!==y),conditions:afterWispMove(c,removeCondition(c.conditions,'Taking Cover'))}:
+      {...c,conditions:c.conditions.filter(k=>!((k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===actor.id))});
+    if(actor.side!=='enemy')return moved;
+    const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
+    return updateCombatantsWithEnemyIntel(moved,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));
+  }
+  return state.map(c => {
+    if (c.id !== change.entityId) return c;
+    switch (change.type) {
+      case 'actions.set': {
+        const amount = change.data.remaining;
+        if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0 || amount > c.actionsRemaining) throw Error('Invalid action debit');
+        return { ...c, actionsRemaining: amount };
+      }
+      case 'action.spent': return { ...c, lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB?{lastStrikeHit:undefined}:{}) };
+      case 'condition.stand': return {...c,conditions:settleStandConditions(c.conditions)};
+      case 'stance.everstand': {
+        const planned=everstandPlan(c,true);
+        if(!planned.ok)throw Error(planned.reason);
+        return {...c,stanceState:planned.state,shieldAgileGrip:false,freeHands:0};
+      }
+      case 'shield.agile-grip': {
+        if(!agileGripAvailable(c))throw Error('Agile Shield Grip unavailable');
+        return {...c,shieldAgileGrip:!c.shieldAgileGrip};
+      }
+      case CLASS_STANCE_EFFECT: return applyClassStanceChange(c,change);
+      case 'stance.point-blank': {
+        const planned=pointBlankPlan(c,true);
+        if(!planned.ok)throw Error(planned.reason);
+        return {...c,stanceState:planned.state};
+      }
+      case 'parry.activate': {
+        const weapon=duelingParryWeapon(c);
+        if(!weapon||weapon.id!==change.data.weaponId)throw Error('Parry weapon unavailable');
+        return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Dueling Parry',weaponId:weapon.id,durationRounds:1,expiresOnId:c.id,expiresAt:'start'})};
+      }
+      case 'parry.twin': {
+        if(!twinParryWeapons(c))throw Error('Twin Parry weapons unavailable');
+        return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Twin Parry',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})};
+      }
+      case 'shield.raise': return { ...c, lastRaiseShieldAction:true, conditions: addOrUpdateCondition(c.conditions,
+        { name: 'Shield Raised', durationRounds: 1, expiresOnId: c.id, expiresAt: 'start' }) };
+      default: throw Error('Unsupported pilot mutation ' + change.type);
+    }
+  });
+}

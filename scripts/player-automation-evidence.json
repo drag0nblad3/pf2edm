@@ -83,7 +83,7 @@
     "path": "src/lib/compendium/characterRules.ts",
     "marker": "lunge_strike",
     "note": "Native extended-reach Strike; maneuver alternatives manual.",
-    "test": "tests/rules-atomic-strike.test.ts",
+    "test": "tests/rules-atomic-strike.fighter-strikes.cases.ts",
     "testMarker": "Lunge",
     "mechanicalRequirements": {
       "rules": [
@@ -341,7 +341,7 @@
     "path": "src/lib/compendium/spellRules.ts",
     "marker": "gravity weapon",
     "note": "First weapon Strike ledger and spell effect; full cast routes not established.",
-    "test": "tests/rules-atomic-strike.test.ts",
+    "test": "tests/rules-atomic-strike.ranger-and-sustain.cases.ts",
     "testMarker": "Gravity Weapon",
     "mechanicalRequirements": {
       "rules": [
@@ -1161,7 +1161,7 @@
     "path": "src/lib/ancestryReactions.ts",
     "marker": "orcFerocityEligible",
     "note": "Transactional damage survival and daily use; alternate damage routes unverified.",
-    "test": "tests/rules-atomic-strike.test.ts",
+    "test": "tests/rules-atomic-strike.monster-and-press-actions.cases.ts",
     "testMarker": "Orc Ferocity",
     "mechanicalRequirements": {
       "rules": [
