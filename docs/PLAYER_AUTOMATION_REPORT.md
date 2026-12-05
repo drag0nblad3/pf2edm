@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`8cd0f783a0`](https://github.com/drag0nblad3/pf2edm/commit/8cd0f783a02b081b6583c886c3da15ea96c15b41). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`277bf71147`](https://github.com/drag0nblad3/pf2edm/commit/277bf7114775a5aac19bee5db72eec4a0e43446e). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,14 +9,14 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3611 | 3 | 0 | 92 | 3 | 3 | 3510 |
+| All playable | 3611 | 5 | 0 | 115 | 3 | 3 | 3485 |
 | familiar/familiar | 79 | 0 | 0 | 0 | 0 | 0 | 79 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| feat/ancestry | 977 | 0 | 0 | 0 | 0 | 0 | 977 |
+| feat/ancestry | 977 | 0 | 0 | 7 | 0 | 0 | 970 |
 | feat/archetype | 668 | 0 | 0 | 60 | 0 | 0 | 608 |
-| feat/class | 674 | 3 | 0 | 10 | 0 | 3 | 658 |
-| feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
-| feat/skill | 162 | 0 | 0 | 0 | 0 | 0 | 162 |
+| feat/class | 674 | 5 | 0 | 20 | 0 | 3 | 646 |
+| feat/general | 27 | 0 | 0 | 2 | 0 | 0 | 25 |
+| feat/skill | 162 | 0 | 0 | 5 | 0 | 0 | 157 |
 | spell/cantrip | 120 | 0 | 0 | 6 | 0 | 0 | 114 |
 | spell/focus | 292 | 0 | 0 | 5 | 3 | 0 | 284 |
 | spell/ranked | 606 | 0 | 0 | 10 | 0 | 0 | 596 |
@@ -24,15 +24,11 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Per-class and ancestry/heritage groups (non-additive)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| ancestry/air | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/aiuvarin | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | ancestry/anadi | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | ancestry/android | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/arcane | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/ardande | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/athamaru | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
-| ancestry/auditory | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
-| ancestry/aura | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/automaton | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | ancestry/awakened-animal | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | ancestry/azarketi | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
@@ -41,125 +37,95 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | ancestry/catfolk | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/centaur | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | ancestry/changeling | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
-| ancestry/concentrate | 34 | 0 | 0 | 0 | 0 | 0 | 34 |
 | ancestry/conrasu | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
-| ancestry/darkness | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| ancestry/detection | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/dhampir | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
-| ancestry/divine | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| ancestry/downtime | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | ancestry/dragonblood | 21 | 0 | 0 | 0 | 0 | 0 | 21 |
 | ancestry/dragonet | 11 | 0 | 0 | 0 | 0 | 0 | 11 |
 | ancestry/dromaar | 4 | 0 | 0 | 0 | 0 | 0 | 4 |
 | ancestry/duskwalker | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/dwarf | 28 | 0 | 0 | 0 | 0 | 0 | 28 |
-| ancestry/earth | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| ancestry/elf | 32 | 0 | 0 | 0 | 0 | 0 | 32 |
-| ancestry/emotion | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/exploration | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
-| ancestry/extradimensional | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+| ancestry/elf | 32 | 0 | 0 | 3 | 0 | 0 | 29 |
 | ancestry/fadrim | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/faun | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
-| ancestry/fear | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/fetchling | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
-| ancestry/fire | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/fleshwarp | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/flourish | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| ancestry/fortune | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/ghoran | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
-| ancestry/gnome | 24 | 0 | 0 | 0 | 0 | 0 | 24 |
+| ancestry/gnome | 24 | 0 | 0 | 1 | 0 | 0 | 23 |
 | ancestry/goblin | 27 | 0 | 0 | 0 | 0 | 0 | 27 |
 | ancestry/goloma | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/gremlin | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/halfling | 19 | 0 | 0 | 0 | 0 | 0 | 19 |
-| ancestry/healing | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/hobgoblin | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
-| ancestry/human | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
+| ancestry/human | 25 | 0 | 0 | 2 | 0 | 0 | 23 |
 | ancestry/hungerseed | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| ancestry/illusion | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
-| ancestry/incapacitation | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| ancestry/inhaled | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/jotunborn | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/kashrishi | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/kholo | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/kitsune | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/kobold | 22 | 0 | 0 | 0 | 0 | 0 | 22 |
-| ancestry/leshy | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
-| ancestry/light | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
+| ancestry/leshy | 18 | 0 | 0 | 1 | 0 | 0 | 17 |
 | ancestry/lizardfolk | 19 | 0 | 0 | 0 | 0 | 0 | 19 |
-| ancestry/magical | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
-| ancestry/manipulate | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
-| ancestry/mental | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/merfolk | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/minotaur | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
-| ancestry/morph | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
-| ancestry/move | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | ancestry/naari | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/nagaji | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/nephilim | 47 | 0 | 0 | 0 | 0 | 0 | 47 |
 | ancestry/nymph | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/occult | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
-| ancestry/olfactory | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/orc | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | ancestry/oread | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
-| ancestry/plant | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| ancestry/poison | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
-| ancestry/polymorph | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/poppet | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
-| ancestry/primal | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | ancestry/ratfolk | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | ancestry/reflection | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
-| ancestry/reincarnated | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | ancestry/samsaran | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/sarangay | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
-| ancestry/scrying | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| ancestry/shadow | 4 | 0 | 0 | 0 | 0 | 0 | 4 |
 | ancestry/shisk | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/shoony | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | ancestry/skeleton | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| ancestry/spellshape | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/sprite | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
-| ancestry/stance | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | ancestry/strix | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | ancestry/suli | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/surki | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | ancestry/sylph | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/talos | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/tanuki | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
-| ancestry/teleportation | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/tengu | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/tripkee | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/undine | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/vanara | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/vishkanya | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
-| ancestry/visual | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/vitality | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| ancestry/void | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| ancestry/water | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/wayang | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
-| ancestry/wood | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | ancestry/yaksha | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/yaoguai | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | cantrip/arcane | 57 | 0 | 0 | 5 | 0 | 0 | 52 |
 | cantrip/divine | 34 | 0 | 0 | 2 | 0 | 0 | 32 |
 | cantrip/occult | 40 | 0 | 0 | 2 | 0 | 0 | 38 |
 | cantrip/primal | 46 | 0 | 0 | 4 | 0 | 0 | 42 |
-| class/barbarian | 29 | 0 | 0 | 0 | 0 | 3 | 26 |
+| class/alchemist | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
+| class/animist | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
+| class/barbarian | 29 | 0 | 0 | 3 | 0 | 3 | 23 |
 | class/bard | 32 | 0 | 0 | 0 | 0 | 0 | 32 |
 | class/champion | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | class/cleric | 29 | 0 | 0 | 0 | 0 | 0 | 29 |
+| class/commander | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | class/druid | 31 | 0 | 0 | 0 | 0 | 0 | 31 |
-| class/fighter | 40 | 1 | 0 | 4 | 0 | 0 | 35 |
+| class/exemplar | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
+| class/fighter | 40 | 3 | 0 | 9 | 0 | 0 | 28 |
+| class/guardian | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
+| class/gunslinger | 21 | 0 | 0 | 0 | 0 | 0 | 21 |
+| class/inventor | 19 | 0 | 0 | 0 | 0 | 0 | 19 |
 | class/investigator | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
 | class/kineticist | 50 | 0 | 0 | 0 | 0 | 0 | 50 |
 | class/magus | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
-| class/monk | 35 | 0 | 0 | 6 | 0 | 0 | 29 |
+| class/monk | 35 | 0 | 0 | 7 | 0 | 0 | 28 |
+| class/necromancer | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
+| class/oracle | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/psychic | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | class/ranger | 32 | 2 | 0 | 0 | 0 | 0 | 30 |
-| class/rogue | 33 | 1 | 0 | 0 | 0 | 0 | 32 |
+| class/rogue | 33 | 1 | 0 | 1 | 0 | 0 | 31 |
+| class/runesmith | 19 | 0 | 0 | 0 | 0 | 0 | 19 |
 | class/sorcerer | 21 | 0 | 0 | 0 | 0 | 0 | 21 |
 | class/summoner | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
-| class/swashbuckler | 31 | 0 | 0 | 0 | 0 | 0 | 31 |
+| class/swashbuckler | 31 | 0 | 0 | 2 | 0 | 0 | 29 |
 | class/thaumaturge | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | class/witch | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/wizard | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
@@ -241,18 +207,43 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | Acute Scent | class | unimplemented | Imprecise scent detection not implemented in reviewed handoff. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
 | Adopted Ancestry | general | partial | Feat access implemented; physiological requirements need judgment. ([code](../src/lib/ancestryFeatSlots.ts)) | Unverified |
 | Assisting Shot | class | partial | Native Strike follow-up modifier; other attack routes not fully migrated. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
+| Assurance | skill | partial | Fixed proficiency-only check; other paths not exhaustively reviewed. ([code](../src/lib/rules/exploration/medicineFeats.ts)) | [test reference](../tests/rest-tracking.test.ts) |
 | Barbarian Dedication | archetype | partial | Rage base damage and AC penalty integrated; instinct anathema contextual. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
 | Bashing Charge | class | unimplemented | Destructible obstacles and composite movement require new mechanics. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
 | Brutish Shove | class | partial | Strike and off-guard implemented; optional forced displacement manual. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
 | Cobra Stance | class | partial | Native stance, attack, Fortitude bonus and poison resistance; imported attack and venomous trait coverage not established. ([code](../src/lib/rules/integration/classStanceActions.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
 | Combat Grab | class | partial | Native hold; overlapping holds and broader Escape integration remain partial. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
+| Continual Recovery | skill | partial | Start-time immunity and medic isolation tested. ([code](../src/lib/restTracking.ts)) | [test reference](../tests/rest-tracking.test.ts) |
+| Disarming Flair | class | partial | Bravado ownership and action eligibility tested. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/class-feats.test.ts) |
 | Dread Striker | class | engine | Shared attacker-specific off-guard against frightened targets. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
+| Dueling Parry | class | engine | Action, typed AC, expiry and equipment invalidation tested. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/integration-early-class-progression.test.ts) |
+| Elegant Buckler | class | partial | Buckler AC and wrong-class/equipment exclusions tested. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Elven Lore | ancestry | partial | Lore grants, replacement training and advancement tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Elven Weapon Familiarity | ancestry | partial | Native weapon proficiency, exact trait and advancement tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Exacting Strike | class | partial | Native Press and MAP outcomes tested. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
 | Far Shot | class | engine | Shared range increment affects range penalties and maximum range. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
+| General Training | ancestry | partial | Explicit selected general feat grant tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Gnome Obsession | ancestry | partial | Lore choice, Assurance and progression tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Intimidating Strike | class | partial | Post-mitigation fear and immunity tested. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
 | Lunge | class | partial | Native extended-reach Strike; maneuver alternatives manual. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
 | Marshal Dedication | archetype | partial | Position-derived fear save aura; whole entry not exhaustively verified. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | Unverified |
 | Medic Dedication | archetype | partial | Healing and immunity override implemented; hourly master cooldown approximated by encounter. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
+| Monastic Weaponry | class | partial | Flurry eligibility tested; wider proficiency and access incomplete. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/integration-early-class-progression.test.ts) |
+| Natural Medicine | skill | partial | Single-target Nature treatment tested. ([code](../src/lib/rules/exploration/medicineFeats.ts)) | [test reference](../tests/rest-tracking.test.ts) |
+| Natural Skill | ancestry | partial | Distinct skill grants and invalid duplicate tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
 | No Escape | class | unimplemented | Reactive pursuit requires a movement trigger and legal reaction path. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
+| Otherworldly Magic | ancestry | partial | Innate cantrip choice and invalid ranked spell rejection tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Point Blank Stance | class | engine | Native stance, lock, ranged effects and requirement loss tested. ([code](../src/lib/rules/integration/fighterStances.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Quick Repair | skill | partial | Time, degrees and hardness tested. ([code](../src/lib/rules/exploration/repairFeats.ts)) | [test reference](../tests/rest-tracking.test.ts) |
+| Raging Intimidation | class | partial | Acquisition and conditional Demoralize/Glare tested. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/integration-early-class-progression.test.ts) |
+| Seedpod | ancestry | partial | Native ranged weapon profile tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Snagging Strike | class | partial | Hand, reach, owner expiry and separation tested. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Sudden Charge | class | partial | Two Strides, optional Strike and interruption tested. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Twin Feint | class | partial | Separate Strikes and MAP; explicit order selector not established. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
 | Twin Parry | class | engine | Native action and typed AC; expires and invalidates on loss of equipment. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
+| Untrained Improvisation | general | partial | Rolled-only scope and unknown-base rejection tested. ([code](../src/lib/rules/exploration/untrainedImprovisation.ts)) | [test reference](../tests/rules-contextual-feat-modifiers.test.ts) |
+| Vicious Swing | class | partial | Native action debit, dice and Flourish tested. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Ward Medic | skill | partial | Capacity and patient eligibility tested. ([code](../src/lib/restTracking.ts)) | [test reference](../tests/rest-tracking.test.ts) |
 | Cornucopia | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
 | Gravity Weapon | focus | partial | First weapon Strike ledger and spell effect; full cast routes not established. ([code](../src/lib/compendium/spellRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
 | Heal Animal | focus | partial | One/two-action heal variants; complete targeting/cast paths not established. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
@@ -267,3 +258,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - spell:Rising Surf (Pathfinder Player Core)
 
 See [machine-readable source rows](player-automation-report.json) and [methodology](PLAYER_AUTOMATION.md).
+
+## Incremental verification
+
+See [current verification freshness and test outcomes](PLAYER_VERIFICATION.md). Automation classification and test freshness are independent.
