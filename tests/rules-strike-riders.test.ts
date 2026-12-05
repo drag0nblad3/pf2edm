@@ -137,3 +137,27 @@ assert.equal(plan(sneaky,spear,false,true).precisionDmg,0);
 assert.equal(plan(sneaky,spear,false,false).precisionDmg,0);
 assert.equal(plan(sneaky,{...spear,traits:['Thrown 20','Finesse']},false,true).precisionDmg,12);
 console.log('Inherited Strike riders: context, precision, critical-only persistence, source identity and mitigation passed.');
+
+import {resolveWeaponDice,rollWeaponDamage,type WeaponDiceOverride} from '../src/lib/rules/resolution/weaponDamage';
+const baseDice={count:2,faces:8};
+const dieChanges:WeaponDiceOverride[]=[
+ {id:'upgrade-a',priority:10,mode:'upgrade'},
+ {id:'upgrade-b',priority:10,mode:'upgrade'},
+ {id:'crit-count',priority:20,mode:'count',value:3,outcome:'critical'},
+ {id:'crit-faces',priority:20,mode:'faces',value:12,outcome:'critical'},
+];
+assert.deepEqual(resolveWeaponDice(baseDice,false,dieChanges),{count:2,faces:10,appliedIds:['upgrade-a','upgrade-b']});
+assert.deepEqual(resolveWeaponDice(baseDice,true,dieChanges),{count:3,faces:12,appliedIds:['upgrade-a','upgrade-b','crit-count','crit-faces']});
+assert.deepEqual(resolveWeaponDice(baseDice,true,[...dieChanges].reverse()),resolveWeaponDice(baseDice,true,dieChanges));
+assert.equal(resolveWeaponDice(baseDice,false,[...dieChanges,{id:'down',priority:10,mode:'downgrade'}]).faces,8);
+assert.deepEqual(baseDice,{count:2,faces:8});
+assert.equal(resolveWeaponDice({count:1,faces:12},false,dieChanges).faces,12);
+assert.equal(resolveWeaponDice({count:1,faces:4},false,[{id:'down',priority:0,mode:'downgrade'}]).faces,4);
+assert.equal(resolveWeaponDice(baseDice,false,[]).faces,8);
+assert.throws(()=>resolveWeaponDice(baseDice,false,[dieChanges[0],dieChanges[0]]));
+assert.throws(()=>resolveWeaponDice(baseDice,false,[{id:'bad',priority:0,mode:'count',value:11}]));
+const actualRoll=rollWeaponDamage({weaponDice:2,dieSize:8,flat:2,strikingDice:2,critical:true,fatalDie:12,deadlyDie:8,diceOverrides:dieChanges},s=>s);
+assert.deepEqual(actualRoll.baseDice,[12,12,12]);
+assert.deepEqual(actualRoll.deadly,[8]); // still based on two striking dice
+assert.deepEqual(actualRoll.fatal,[12]);
+assert.equal(actualRoll.total,96);

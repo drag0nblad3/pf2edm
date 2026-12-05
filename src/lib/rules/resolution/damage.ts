@@ -1,39 +1,5 @@
-import { checkedDie, type DieRoller } from './checks';
-import { stackModifiers, type NumericModifier } from './modifiers';
+export { rollWeaponDamage, resolveWeaponDice, type WeaponDamageInput, type WeaponDiceOverride } from './weaponDamage';
 
-export interface WeaponDamageInput {
-  weaponDice: number;
-  dieSize: number;
-  flat: number;
-  /** Additional scoped damage candidates, not already included in flat. */
-  modifiers?: readonly NumericModifier[];
-  critical: boolean;
-  criticalImmune?: boolean;
-  /** Actual striking rune dice count (1-4); not other bonus weapon dice. */
-  strikingDice: 1 | 2 | 3 | 4;
-  deadlyDie?: number;
-  fatalDie?: number;
-}
-function dice(count: number, sides: number, roll: DieRoller): number[] {
-  if (!Number.isSafeInteger(count) || count < 0 || !Number.isSafeInteger(sides) || sides < 2) throw new RangeError('Invalid damage dice');
-  return Array.from({ length: count }, () => checkedDie(roll, sides));
-}
-const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
-/** Weapon base damage only. Other components (precision, runes, splash, etc.)
- * are separately constructed by the caller. Critical-only dice are never doubled.
- */
-export function rollWeaponDamage(input: WeaponDamageInput, roll: DieRoller) {
-  if (!Number.isSafeInteger(input.flat) || !Number.isSafeInteger(input.weaponDice) || input.weaponDice < 1
-    || ![1, 2, 3, 4].includes(input.strikingDice)) throw new RangeError('Invalid weapon damage input');
-  const modifiers = stackModifiers(input.modifiers ?? []);
-  const size = input.critical && input.fatalDie ? input.fatalDie : input.dieSize;
-  const baseDice = dice(input.weaponDice, size, roll);
-  const base = Math.max(1, sum(baseDice) + input.flat + modifiers.total);
-  const multiplier = input.critical && !input.criticalImmune ? 2 : 1;
-  const deadly = input.critical && input.deadlyDie ? dice(Math.max(1, input.strikingDice - 1), input.deadlyDie, roll) : [];
-  const fatal = input.critical && input.fatalDie ? dice(1, input.fatalDie, roll) : [];
-  return { baseDice, size, base, modifiers, multiplier, deadly, fatal, total: base * multiplier + sum(deadly) + sum(fatal) };
-}
 export function scaleDamage(amount: number, multiplier: 0 | 0.5 | 1 | 2): number {
   if (!Number.isSafeInteger(amount) || amount < 0 || ![0, 0.5, 1, 2].includes(multiplier)) throw new RangeError('Invalid damage scaling');
   if (amount === 0 || multiplier === 0) return 0;
