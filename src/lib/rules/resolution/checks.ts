@@ -25,10 +25,16 @@ export function dieRollerFromRandom(source: { next(): number }): DieRoller {
     return Math.floor(sample * sides) + 1;
   };
 }
-export interface DegreeAdjustment {
-  source: string;
-  from?: DegreeOfSuccess;
-  shift: -1 | 1;
+/** Already selected by the native roll owner. Fixed outcomes and two-step
+ * changes are distinct from one-step changes, and only one operation is legal. */
+export type DegreeAdjustment = { source: string; from?: DegreeOfSuccess } &
+  ({shift: -2 | -1 | 1 | 2; to?: never} | {to: DegreeOfSuccess; shift?: never});
+function validateDegreeAdjustments(adjustments: readonly DegreeAdjustment[]) {
+  for (const a of adjustments) {
+    if (!a.source || (a.from !== undefined && !degrees.includes(a.from)) ||
+      (a.to !== undefined ? a.shift !== undefined || !degrees.includes(a.to) :
+        ![-2,-1,1,2].includes(a.shift as number))) throw new RangeError('Invalid degree adjustment');
+  }
 }
 /** These inputs are preselected by the native action owner, not raw compiler candidates.
  * An already chosen substitution takes precedence over a same-type roll-twice
@@ -75,12 +81,13 @@ export interface CheckInput extends D20Selection {
 /** The GM supplies effect order or removes opposing effects before invoking
  * this function (Player Core p401 Spring 2026 clarification). */
 export function applyDegreeAdjustments(initialDegree: DegreeOfSuccess, adjustments: readonly DegreeAdjustment[] = []) {
+  if (!degrees.includes(initialDegree)) throw new RangeError('Invalid initial degree');
+  validateDegreeAdjustments(adjustments);
   let degree = initialDegree;
   const adjustmentTrace = adjustments.map(adjustment => {
-    if (adjustment.shift !== 1 && adjustment.shift !== -1) throw new RangeError('Invalid degree shift');
     const before = degree;
     const applicable = adjustment.from === undefined || adjustment.from === before;
-    if (applicable) degree = degrees[Math.max(0, Math.min(3, degrees.indexOf(degree) + adjustment.shift))];
+    if (applicable) degree = adjustment.to ?? degrees[Math.max(0, Math.min(3, degrees.indexOf(degree) + adjustment.shift!))];
     return { adjustment, before, after: degree, applicable };
   });
   return { degree, adjustmentTrace };
@@ -88,6 +95,7 @@ export function applyDegreeAdjustments(initialDegree: DegreeOfSuccess, adjustmen
 
 function prepareCheck(input: CheckInput) {
   if (![input.baseModifier, input.dc].every(Number.isSafeInteger)) throw new RangeError('Invalid check input');
+  validateDegreeAdjustments(input.degreeAdjustments ?? []);
   const modifiers = stackModifiers(input.modifiers ?? [], input.modifierAdjustments);
   const modifier = input.baseModifier + modifiers.total;
   return { modifiers, modifier, ...prepareD20(input) };
