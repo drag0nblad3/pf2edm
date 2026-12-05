@@ -3,7 +3,8 @@ import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdateCondition, tickConditionDurations } from '../../combatEngine';
-import { lowerFrightened, playerTurnActions } from '../../playerRules';
+import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
+import { playerTurnActions } from '../../playerRules';
 import { heritagePersistentRecoveryDC, heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
@@ -164,7 +165,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
           updated={...updated,diagonalStepsThisTurn:0};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const nextCond = updated.side==='pc'?lowerFrightened(updated.conditions):fr===1?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(updated.conditions,{name:'Frightened',value:fr-1});
+            const remaining=Math.max(0,fr-ancestryFrightenedReduction(updated));
+            const nextCond=remaining===0?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(removeCondition(updated.conditions,'Frightened'),{name:'Frightened',value:remaining});
             updated = { ...updated, conditions: nextCond };
           }
         }
