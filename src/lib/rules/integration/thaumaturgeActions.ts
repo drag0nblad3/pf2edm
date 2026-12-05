@@ -1,4 +1,4 @@
-import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,RecallQuestionKey} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {applyChanges,type MutationPort} from '../core/transactions';
@@ -18,9 +18,12 @@ import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {applyCombatDamage} from './combatDamage';
 import {mitigationEventFields} from '../combat/attackVfx';
+import {buildTrueAnswer} from '../combat/recallAnswers';
+import {updateCombatantsWithEnemyIntel} from '../combat/enemyDeduction';
+import {RECALL_QUESTIONS} from '../combat/recallKnowledge';
 import {getLevelDC} from '../../pf2eRules';
 import {consumeGuidance,guidanceBonus} from '../../playerRules';
-import {isThaumaturge,implementHeld,exploitChoices,exploitCreatureKey,chooseExploit,wandDamageDice,wandBoostAvailable} from './thaumaturge';
+import {isThaumaturge,implementHeld,exploitChoices,exploitCreatureKey,chooseExploit,wandDamageDice,wandBoostAvailable,diverseLoreQualified,acquiredThaumaturgeFeat} from './thaumaturge';
 
 export const EXPLOIT_VULNERABILITY='class:exploit-vulnerability';
 const source={id:EXPLOIT_VULNERABILITY,kind:'class' as const,name:'Exploit Vulnerability'};
@@ -53,11 +56,30 @@ export function applyExploitChange(state:readonly Combatant[],change:StateChange
  // A disrupted attempt consumes the frequency but does not settle a new vulnerability.
  if(degree!==undefined){
   const choices=exploitChoices(actor.level,degree,target.weaknesses??[]);
-  next={...next,exploitedVulnerability:undefined,exploitPending:choices.length?{targetId:target.id,creatureKey:exploitCreatureKey(target),choices}:undefined,
+  next={...next,exploitedVulnerability:undefined,diverseLorePending:diverseLoreQualified(actor,degree,Number(change.data.total),target.recallKnowledgeDC??getLevelDC(target.level))?{targetId:target.id,occurrenceId:change.id}:undefined,exploitPending:choices.length?{targetId:target.id,creatureKey:exploitCreatureKey(target),choices}:undefined,
     conditions:degree==='criticalFailure'?addOrUpdateCondition(consumeGuidance(actor.conditions),{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:actor.id}):consumeGuidance(actor.conditions)};
   if(choices.length===1)next=chooseExploit(next,choices[0]);
  }
- return state.map(c=>c.id===actor.id?next:c);
+ let mapped=state.map(c=>c.id===actor.id?next:c);
+ if(degree==='criticalSuccess'){
+  mapped=updateCombatantsWithEnemyIntel(mapped,target.id,intel=>buildTrueAnswer(target,'resistances_immunities',true).applyIntel(buildTrueAnswer(target,'weaknesses',true).applyIntel(intel)));
+ }else if(degree==='success'){
+  const highest=exploitChoices(actor.level,degree,target.weaknesses??[]).find(c=>c.mode==='mortal');
+  if(highest)mapped=updateCombatantsWithEnemyIntel(mapped,target.id,intel=>({...intel,noWeaknessesKnown:false,knownWeaknesses:intel.knownWeaknesses.some(w=>w.type.toLowerCase()===highest.type.toLowerCase())?intel.knownWeaknesses:[...intel.knownWeaknesses,{type:highest.type,exact:false}]}));
+  else mapped=updateCombatantsWithEnemyIntel(mapped,target.id,intel=>({...intel,noWeaknessesKnown:true}));
+ }
+ return mapped;
+}
+export function chooseDiverseLore(state:readonly Combatant[],actorId:string,question:RecallQuestionKey):Combatant[]{
+ const actor=state.find(c=>c.id===actorId),pending=actor?.diverseLorePending;
+ const target=state.find(c=>c.id===pending?.targetId),spec=RECALL_QUESTIONS.find(q=>q.key===question);
+ if(!actor||!pending||!target||!spec||!acquiredThaumaturgeFeat(actor,'Diverse Lore',1))return [...state];
+ const answer=buildTrueAnswer(target,question,false);
+ const updated=state.map(c=>c.id===actorId?{...c,diverseLorePending:undefined}:c);
+ return updateCombatantsWithEnemyIntel(updated,target.id,intel=>{
+  const next=answer.applyIntel(intel);
+  return {...next,recalledFacts:[...next.recalledFacts,{id:pending.occurrenceId+':diverse-lore',question,questionLabel:spec.label,askedByName:actor.name,skillUsed:'Esoteric Lore (Diverse Lore)',text:answer.text}],rkAskedQuestions:[...new Set([...next.rkAskedQuestions,question])]};
+ });
 }
 export function createExploitHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
  const driver=createManipulateReactionDriver(geometry,mutate);
@@ -68,7 +90,7 @@ export function createExploitHandler(geometry:GroundGeometry|undefined,mutate:Mu
   const context=i.action.context,instance=context.instance!;
   const working=applyChanges([...state],changes,mutate,new Set());
   const actor=working.find(c=>c.id===context.actorId)!,target=working.find(c=>c.id===context.targetIds[0])!;
-  const append=(degree?:DegreeOfSuccess)=>changes.push({id:i.occurrenceId,type:'thaumaturge.exploit',entityId:actor.id,source,data:{targetId:target.id,round:geometry!.strike!.round,...(degree?{degree}:{})}});
+  const append=(degree?:DegreeOfSuccess,total?:number)=>changes.push({id:i.occurrenceId,type:'thaumaturge.exploit',entityId:actor.id,source,data:{targetId:target.id,round:geometry!.strike!.round,...(degree?{degree,total:total!}:{})}});
   if(resolution.status==='disrupted'||issue(working,i)){append();return {status:'disrupted',changes,events,trace};}
   const roll=dieRollerFromRandom(random);
   const flat=actionDisruption(projectCombatConditions(actor),{id:EXPLOIT_VULNERABILITY,traits});
@@ -82,7 +104,7 @@ export function createExploitHandler(geometry:GroundGeometry|undefined,mutate:Mu
   const lore=actor.lores!.find(l=>/^esoteric lore$/i.test(l.name.trim()))!;
   const modifier=lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','cha'),{source:'Guidance',type:'status',value:guidanceBonus(actor.conditions)}]).total;
   const natural=roll(20),total=natural+modifier,dc=getLevelDC(target.level),degree=evaluateCheckDegree(natural,total,dc);
-  append(degree);
+  append(degree,total);
   const choices=exploitChoices(actor.level,degree,target.weaknesses??[]);
   const discovery=degree==='criticalSuccess'?'Weaknesses: '+(target.weaknesses?.map(w=>w.type+' '+w.value).join(', ')||'none')+'; Resistances: '+(target.resistances?.map(w=>w.type+' '+w.value).join(', ')||'none')+'; Immunities: '+(target.immunities?.join(', ')||'none'):degree==='success'?'Highest weakness: '+(choices.find(c=>c.mode==='mortal')?.type??'none'):'';
   events.push({id:i.occurrenceId+':result',type:'check.after',transactionId:instance.rootId,actorId:actor.id,actionId:EXPLOIT_VULNERABILITY,targetIds:[target.id],instance,data:{kind:'skill',natural,total,dc,degree,discovery}});
