@@ -60,7 +60,7 @@ export function addOrUpdateCondition(
   if(incoming.name==='Sickened'&&existing&&typeof effectiveValue==='number'&&(existing.value??1)>effectiveValue)return conditions;
   if(effectiveValue===0)return conditions;
   const next = conditions.filter((c) => !sameSlot(c));
-  if (existing && incoming.refreshValue!=='replace' && !['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
+  if (existing && incoming.refreshValue!=='replace' && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
       value: Math.max(existing.value, effectiveValue),
