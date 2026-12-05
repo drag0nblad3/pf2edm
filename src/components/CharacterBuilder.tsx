@@ -17,6 +17,7 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { cantripExpansionBonus } from '../lib/spellcasting';
+import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
 import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
@@ -534,6 +535,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
                         selectedCantrips: pool ? pool.cantrips.slice(0, 5) : prev.selectedCantrips,
                         selectedRank1Spells: pool ? pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
+                        ...(selectedClass.name==='Wizard'&&prev.level<=3?recommendedWizardBook(prev.level,sub):{}),
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -1028,16 +1030,23 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span className="capitalize">{tradition} Spells ({selectedClass.castingType})</span>
+                      <span className="capitalize">{tradition} {selectedClass.name==='Wizard'?'Spellbook':`Spells (${selectedClass.castingType})`}</span>
                     </span>
                     <span className="text-[11px] text-[#9CA3AF] tabular-nums">
                       Spell DC {livePreview.spellcasters[0]?.spellDC} · Atk {formatMod(livePreview.spellcasters[0]?.attackBonus ?? 0)}
                     </span>
                   </div>
 
+                  {selectedClass.name==='Wizard'&&<p className="text-[11px] text-[#9CA3AF]">Select spells known in your spellbook. Daily preparations choose which {5+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)})} ordinary cantrips are available to cast. Approved curriculum resources are separate.</p>}
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const selected = draft[row.field] ?? [];
-                    const pickMax=row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):row.max;
+                    const wizard = selectedClass.name==='Wizard';
+                    const lowWizard = wizard&&draft.level<=3;
+                    const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
+                    const pickMax=wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
+                      lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
+                      lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):
+                      row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):row.max;
                     const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected]));
                     return (
                       <div key={row.rank} className="space-y-1.5">
