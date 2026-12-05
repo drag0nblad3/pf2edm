@@ -97,7 +97,9 @@
     "integrationEvidence": [
       "src/lib/rules/integration/combatActionDebit.ts: action payment",
       "src/lib/rules/integration/basicCombatActions.ts: canonical action ID",
-      "src/lib/compendium/spellRules.ts: Haste grant"
+      "src/lib/compendium/spellRules.ts: Haste grant",
+      "src/lib/rules/integration/combatActionDebit.ts: revalidate current action permission when committing a planned payment",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: Retch uses its canonical action ID"
     ],
     "testCandidate": "tests/rules-effects-recovery.test.ts"
   },
@@ -122,6 +124,18 @@
       "src/lib/rules/integration/atomicStrike.ts: strike.reaction mutation",
       "src/lib/ancestryReactions.ts: magic save reactions",
       "src/lib/rules/integration/combatDamage.ts: bone armor reaction"
+    ]
+  },
+  {
+    "id": "action.reaction-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "recoverLiveReaction"
+    },
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: refresh primary and linked reaction state after expiration"
     ]
   },
   {
@@ -152,7 +166,8 @@
       "symbol": "planRetch"
     },
     "integrationEvidence": [
-      "src/components/TacticalCombatBoard.tsx: canRetch / retch / enemy turn"
+      "src/components/TacticalCombatBoard.tsx: canRetch / retch / enemy turn",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: canonical debit and source-bound pool reconciliation"
     ],
     "testCandidate": "tests/integration-early-witch.test.ts"
   },
@@ -162,12 +177,16 @@
   },
   {
     "id": "action.spend",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/resolution/resources.ts",
       "symbol": "spendAction"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/playerRules.ts: playerActionPayment delegates to spendAction",
+      "src/lib/rules/integration/combatReactionDebit.ts: spendCombatReaction delegates to spendAction"
+    ]
   },
   {
     "id": "action.stand",
@@ -225,7 +244,8 @@
     },
     "testCandidate": "tests/rules-effects-lifecycle.test.ts",
     "integrationEvidence": [
-      "src/lib/rules/integration/boardTurnLifecycle.ts: recoverLiveTurnActions"
+      "src/lib/rules/integration/boardTurnLifecycle.ts: recoverLiveTurnActions",
+      "src/lib/rules/integration/boardTurnLifecycle.ts: primary and linked reaction recovery after condition expiration"
     ]
   },
   {
@@ -351,7 +371,8 @@
       "src/lib/rules/integration/boardConsumableActions.ts: source-owned item grants and removal",
       "src/lib/rules/integration/spellSaveOutcomes.ts: delegates generic condition application",
       "src/lib/rules/integration/atomicSpellSave.ts: transaction application identity persists through preview and replay",
-      "src/components/TacticalCombatBoard.tsx: source-owned legacy spell, creature ability, maneuver and adjudicated condition settlement"
+      "src/components/TacticalCombatBoard.tsx: source-owned legacy spell, creature ability, maneuver and adjudicated condition settlement",
+      "src/lib/rules/integration/encounterSettlement.ts: carry lasting source and application IDs"
     ]
   },
   {
@@ -385,7 +406,8 @@
     "testCandidate": "tests/rules-effects-recovery.test.ts",
     "integrationEvidence": [
       "src/components/TacticalCombatBoard.tsx: player and enemy Escape settlement",
-      "src/lib/rules/integration/conditionRecoveryActions.ts: escapeChoices / settleEscapeConditions"
+      "src/lib/rules/integration/conditionRecoveryActions.ts: escapeChoices / settleEscapeConditions",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: source-bound temporary HP expires with escaped application"
     ]
   },
   {
@@ -445,12 +467,15 @@
   },
   {
     "id": "condition.retch",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/recovery.ts",
       "symbol": "resolveRetch"
     },
-    "testCandidate": "tests/rules-effects-recovery.test.ts"
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/conditionRecoveryActions.ts: planRetch uses resolveRetch and reconciles removed grants"
+    ]
   },
   {
     "id": "condition.sickened-source",
@@ -623,7 +648,9 @@
       "src/lib/rules/integration/boardClassActions.ts: Rage grants and expiration",
       "src/lib/rules/integration/witchPatronEffects.ts: condition-bound temporary HP",
       "src/lib/rules/integration/classStanceActions.ts: stance-entry grant",
-      "src/lib/rules/combat/conditionState.ts: reconcile condition-bound pool expiration"
+      "src/lib/rules/combat/conditionState.ts: reconcile condition-bound pool expiration",
+      "src/lib/rules/combat/conditionState.ts: reconcileReachBoundConditions expires selected grant after reach removal",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: removal through Escape or Retch expires only the bound grant"
     ]
   },
   {
@@ -1079,7 +1106,8 @@
     "testCandidate": "tests/rules-dying-state.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/spellSaveOutcomes.ts: settleVitalityConditions",
-      "src/lib/rules/integration/saveOutcomeSettlement.ts: settleLinkedVitality"
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: settleLinkedVitality",
+      "src/lib/rules/integration/dyingState.ts: independently evaluate linked zero-HP consequences instead of copying defeated state"
     ]
   },
   {
@@ -1103,7 +1131,8 @@
     },
     "testCandidate": "tests/rules-dying-state.test.ts",
     "integrationEvidence": [
-      "src/lib/rules/integration/dyingState.ts: settleDyingRecovery"
+      "src/lib/rules/integration/dyingState.ts: settleDyingRecovery",
+      "src/lib/rules/integration/boardTurnLifecycle.ts: ordinary recovery check settlement"
     ]
   },
   {
@@ -1131,13 +1160,28 @@
     ]
   },
   {
+    "id": "vitality.heroic-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/dyingState.ts",
+      "symbol": "settleHeroicRecovery"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: executeBoardDyingRecovery spends remaining Hero Points and preserves Wounded"
+    ]
+  },
+  {
     "id": "vitality.recovery",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/vitality.ts",
       "symbol": "resolveRecovery"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/dyingState.ts: settleDyingRecovery uses resolveRecovery"
+    ]
   },
   {
     "id": "vitality.rest",
