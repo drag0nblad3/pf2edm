@@ -1,0 +1,85 @@
+import type {DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
+import {evaluateCheckDegree} from '../resolution/checks';
+import {ALL_SKILLS} from '../../pf2eRules';
+type FeatOwner={feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]};
+const normalize=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
+export function ownsMedicineFeat(owner:FeatOwner,name:string):boolean{
+ return !!owner.feats?.some(f=>normalize(f.name)===normalize(name));
+}
+/** Never infer a chosen skill from an unparameterized feat. Pathbuilder stores
+ * its choice separately; explicit parenthetical names are also supported. */
+export function assuranceSkill(name:string,extra?:string):SkillKey|undefined{
+ const n=normalize(name),e=normalize(extra??'');
+ const choice=n==='assurance'?e:/^assurance\s*\(([^)]+)\)$/.exec(n)?.[1]??/^assurance\s*[:\-]\s*(.+)$/.exec(n)?.[1];
+ if(!choice||(e&&e!==choice))return undefined;
+ return ALL_SKILLS.find(s=>s.key===choice)?.key;
+}
+export function hasSkillAssurance(owner:FeatOwner,skill:SkillKey):boolean{
+ return !!owner.feats?.some(f=>assuranceSkill(f.name,f.extra)===skill);
+}
+export function assuranceResult(owner:FeatOwner,skill:SkillKey,level:number,rank:number):number|undefined{
+ if(!Number.isSafeInteger(level)||level<1||level>20||![2,4,6,8].includes(rank)||!hasSkillAssurance(owner,skill))return undefined;
+ return 10+level+rank;
+}
+export function godlessHealingBonus(patient:FeatOwner,degree:DegreeOfSuccess):number{
+ return (degree==='success'||degree==='criticalSuccess')&&ownsMedicineFeat(patient,'godless healing')?5:0;
+}
+export function hasRobustHealth(patient:FeatOwner&{level?:number}):boolean{
+ return Number.isSafeInteger(patient.level)&&patient.level!>=3&&patient.level!<=20&&ownsMedicineFeat(patient,'robust health');
+}
+export function medicineHealingBonus(patient:FeatOwner&{level?:number},degree:DegreeOfSuccess,otherCircumstance=0):number{
+ if(degree!=='success'&&degree!=='criticalSuccess')return 0;
+ return godlessHealingBonus(patient,degree)+Math.max(otherCircumstance,hasRobustHealth(patient)?patient.level!:0);
+}
+export function shortBattleMedicineImmunity(patient:FeatOwner&{level?:number}):boolean{
+ return ownsMedicineFeat(patient,'godless healing')||hasRobustHealth(patient);
+}
+export function canUseNaturalMedicine(owner:FeatOwner,rank:number):boolean{
+ return [2,4,6,8].includes(rank)&&ownsMedicineFeat(owner,'natural medicine');
+}
+export type TreatWoundsMode='normal'|'assurance'|'risky-surgery'|'nature'|'nature-assurance';
+/** The current session HP state cannot represent a surgery-induced dying
+ * transition. Restrict this adapter to a single patient who cannot drop to 0
+ * from the maximum surgery damage. The check rule itself has no HP minimum. */
+export function canUseRiskySurgery(owner:FeatOwner,rank:number,hp:number):boolean{
+ return rank>=2&&hp>8&&ownsMedicineFeat(owner,'risky surgery');
+}
+export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:number,natural?:number,fixedTotal?:number){
+ if(mode==='assurance'||mode==='nature-assurance'){
+  if(!Number.isSafeInteger(fixedTotal))throw Error('Missing Assurance result');
+  const total=fixedTotal!;
+  // Assurance has no natural roll and ignores other modifiers.
+  const degree=evaluateCheckDegree(10,total,dc);
+  return {total,degree};
+ }
+ if(!Number.isSafeInteger(natural)||natural!<1||natural!>20)throw Error('Missing Medicine roll');
+ const total=natural!+baseModifier+(mode==='risky-surgery'?2:0);
+ const raw=evaluateCheckDegree(natural!,total,dc);
+ const degree=mode==='risky-surgery'&&raw==='success'?'criticalSuccess':raw;
+ return {total,degree};
+}
+
+/** A six-second round; the patient's feat, not the medic's, determines duration. */
+export const GODLESS_BATTLE_MEDICINE_ROUNDS=600;
+type MedicineImmunityOwner={battleMedicineUsedOn?:readonly string[];battleMedicineUntilRound?:Readonly<Record<string,number>>};
+export function battleMedicineImmune(medic:MedicineImmunityOwner,patientId:string,round:number):boolean{
+ return !!medic.battleMedicineUsedOn?.includes(patientId)||(medic.battleMedicineUntilRound?.[patientId]??0)>round;
+}
+export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient:FeatOwner&{id:string;level?:number},round:number){
+ if(!Number.isSafeInteger(round)||round<1||!patient.id)throw Error('Invalid Battle Medicine immunity');
+ const battleMedicineUsedOn=[...(medic.battleMedicineUsedOn??[])];
+ const battleMedicineUntilRound={...medic.battleMedicineUntilRound};
+ if(!battleMedicineImmune(medic,patient.id,round)){
+   if(shortBattleMedicineImmunity(patient))battleMedicineUntilRound[patient.id]=round+GODLESS_BATTLE_MEDICINE_ROUNDS;
+   else {delete battleMedicineUntilRound[patient.id];battleMedicineUsedOn.push(patient.id);}
+ }
+ return {battleMedicineUsedOn,battleMedicineUntilRound};
+}
+
+/** Fixed skill checks never roll a die; 10 is only a neutral degree evaluator
+ * argument, not an actual natural result or eligible fortune reroll. */
+export function resolveSkillAssurance(owner:FeatOwner&{level:number;skillRanks?:Partial<Record<SkillKey,number>>},skill:SkillKey,dc:number){
+ const total=assuranceResult(owner,skill,owner.level,owner.skillRanks?.[skill]??0);
+ if(total===undefined||!Number.isSafeInteger(dc))return undefined;
+ return {total,degree:evaluateCheckDegree(10,total,dc)};
+}

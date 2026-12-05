@@ -4,6 +4,7 @@ import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
+import {expectedDiehardAcquisitions} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
@@ -70,6 +71,7 @@ export function initializeEncounterWithExploration(
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none',
   reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = []
 ): EncounterInitResult {
+  const diehardAcquisitions=expectedDiehardAcquisitions(party);
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
@@ -300,6 +302,7 @@ export function initializeEncounterWithExploration(
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
       heritageDiehard: projectHeritageDiehard(pc),
+      diehardAcquisition: diehardAcquisitions.get(`comb-pc-${pc.id}`),
       name: pc.name,
       side: 'pc',
       level: pc.level,
@@ -324,7 +327,7 @@ export function initializeEncounterWithExploration(
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
-      lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier})),
+      lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank})),
       weapons: playerWeapons,
       ...held,
       thaumaturgeImplement,
@@ -353,6 +356,11 @@ export function initializeEncounterWithExploration(
       battleMedicineUsedOn: party
         .filter((patient) => (patient.battleMedicineImmuneFrom ?? []).includes(pc.id))
         .map((patient) => `comb-pc-${patient.id}`),
+      battleMedicineUntilRound: Object.fromEntries(party.flatMap(patient=>{
+        const expiry=patient.battleMedicineImmuneUntilRound?.[pc.id];
+        return typeof expiry==='number'&&Number.isSafeInteger(expiry)&&expiry>1
+          ? [[`comb-pc-${patient.id}`,expiry] as const] : [];
+      })),
       demoralizedTargetIds: [],
       skillRanks: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.profRank])

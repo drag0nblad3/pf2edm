@@ -404,7 +404,7 @@ export interface Combatant {
   wornSkillState?: WornSkillState;
   eidolonWeaponLink?: EidolonWeaponLink;
   skills: Partial<Record<SkillKey, number>>;
-  lores?: Array<{ name: string; modifier: number }>;
+  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
   spellcasters?: SpellcasterProfile[];
@@ -435,9 +435,13 @@ export interface Combatant {
   hasGangUp: boolean;
   hasCatFall: boolean;
   hasBravery: boolean;
+  /** Native encounter-start proof, checked against the source sheet on checkpoint load. */
+  diehardAcquisition?: DiehardAcquisition;
   battleMedicineUsedOn: string[];
   /** Medic Dedication's immunity override was used in this encounter. */
   medicOverrideUsedThisEncounter?: boolean;
+  /** One-hour immunity by patient combat id, separate from daily immunity. */
+  battleMedicineUntilRound?: Record<string, number>;
   sneakAttackDice: number;
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
@@ -538,6 +542,8 @@ export interface Combatant {
   conMod?: number;
   /** Ally this creature has prepared to Aid (Aid reaction fires on that ally's next check). */
   preparedAidForId?: string;
+  /** Explicit fixed-check choice; only fires for the matching supported skill. */
+  preparedAidAssuranceSkill?: SkillKey;
   /** Immune to precision damage (many constructs, oozes, swarms). */
   hasPrecisionImmunity?: boolean;
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
@@ -731,3 +737,5 @@ export interface PendingHeroReroll {
   /** Called when the player keeps the first roll (deferred checks resolve only after this choice). */
   onKeep?: () => void;
 }
+
+export interface DiehardAcquisition {characterId:string;featId:string;slotLabel:string}

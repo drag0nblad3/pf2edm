@@ -47,7 +47,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       (c) => c.id === (offer?.targetId??recallModalTargetId) && c.side === 'enemy' && (!!offer||!c.defeated)
     );
     setRecallModalTargetId(null);
-    if (!target||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'recall-knowledge')) return;
+    if (!target||pendingHeroReroll||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'recall-knowledge')) return;
     // Only the one modal opened by a paid Hunt Prey (or a Combat Assessment offer) can waive the check cost.
     const free=!offer&&huntRecallActorId!==undefined;
     if(free&&(huntRecallActorId!==activeCombatant.id||!hasRangerMonsterHunter(activeCombatant)||!rangerPreyActive(activeCombatant,target.id)))return;

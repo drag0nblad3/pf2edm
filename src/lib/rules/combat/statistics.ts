@@ -7,6 +7,7 @@ import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
+import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
@@ -65,12 +66,16 @@ export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
  * item candidates rather than risk double counting. */
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
-  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
+  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill',
 ) {
   const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
-  if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
-  const result = stackModifiers(candidates);
-  return { base, total: base + result.total, trace: result.trace, issues: [] };
+  // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
+  const proficiency=action&&c.side==='pc'&&c.skills[skill]!==undefined?
+    untrainedCheckBonus(c,skill,c.skillRanks?.[skill],base,c.playerAttributes):0;
+  const applicable:NumericModifier[]=proficiency?[...candidates,{source:'Untrained Improvisation',type:'proficiency',value:proficiency}]:candidates;
+  if(action&&action!=='rolled-skill')return resolveContextualFeatCheck(c,action,skill,base,applicable);
+  const result=stackModifiers(applicable);
+  return {base,total:base+result.total,trace:result.trace,issues:[]};
 }
 
 /** Compatibility numeric accessor; the same conditions feed actual checks. */
