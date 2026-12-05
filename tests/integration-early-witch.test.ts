@@ -246,3 +246,12 @@ assert.equal(independentResult.dc,15);
 assert.equal(independentResult.remaining,0);
 const ambiguousRecovery={...independentRecovery,conditions:independentRecovery.conditions.map(c=>({...c,value:2}))};
 assert.equal(planRetch([ambiguousRecovery],foe.id,foe.id,20),null);
+
+import {addOrUpdateCondition as applyIndependentCondition,getConditionValue as effectiveLiveValue} from '../src/lib/rules/combat/conditionState';
+const sickA={name:'Sickened' as const,value:2,sourceId:'source-a',spellDC:18};
+const sickB={name:'Sickened' as const,value:1,sourceId:'source-b',spellDC:13};
+const independent=applyIndependentCondition(applyIndependentCondition([],sickA),sickB);
+assert.equal(independent.length,2);
+assert.equal(effectiveLiveValue({...recoveryTarget,conditions:independent},'Sickened'),2);
+assert.equal(applyIndependentCondition(independent,{...sickA,value:1}).length,2);
+assert.equal(applyIndependentCondition(independent,{...sickA,spellDC:21}).length,3);

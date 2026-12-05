@@ -130,12 +130,16 @@
   },
   {
     "id": "action.stand",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/basicCombatActions.ts",
       "symbol": "standRequest"
     },
-    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatActions.ts: condition.stand transaction",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: settleStandConditions"
+    ]
   },
   {
     "id": "action.strike",
@@ -369,13 +373,29 @@
     "testCandidate": "tests/rules-effects-recovery.test.ts"
   },
   {
+    "id": "condition.sickened-source",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "addOrUpdateCondition"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/conditionRecoveryActions.ts: planRetch"
+    ],
+    "testCandidate": "tests/integration-early-witch.test.ts"
+  },
+  {
     "id": "condition.stand",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/recovery.ts",
       "symbol": "resolveStand"
     },
-    "testCandidate": "tests/rules-effects-recovery.test.ts"
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatActions.ts: condition.stand transaction",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: settleStandConditions"
+    ]
   },
   {
     "id": "condition.value",
