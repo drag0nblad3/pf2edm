@@ -115,11 +115,24 @@ export type AlchemicalItem = Omit<ConsumableItem, 'id' | 'quantity' | 'usedThisS
 const itemAttackBonus = (r: EquipmentRecord) => Number(r.d.match(/\+(\d) item bonus to attack rolls/)?.[1] ?? 0);
 type Stats = { damage?: { damageType?: string; dice?: number; die?: string; formula?: string; kind?: string; persistent?: { faces: number | null; number: number; type: string } }; splashDamage?: { value?: number } };
 
-/** Riders the consumable pipeline can apply, keyed by the item family. Only
- * automatable riders are listed; anything else stays in the item's note. */
-const BOMB_RIDERS: Record<string, Partial<AlchemicalItem>> = {
-  'Bottled Lightning': { appliesConditionToTarget: { name: 'Off-Guard', durationRounds: 1 } },
-};
+/** Riders the engine applies on a hit, keyed by the item family. Riders that need
+ * a save (Skunk Bomb, Blasting Stone) are flagged `riderManual` instead. */
+function bombRider(fam: string, r: EquipmentRecord): Partial<AlchemicalItem> {
+  const text = r.d.replace(/<[^>]+>/g, '');
+  switch (fam) {
+    case 'Bottled Lightning': return { appliesConditionToTarget: { name: 'Off-Guard', durationRounds: 1 }, riderUntilThrowerTurn: true };
+    case 'Dread Ampoule': return { appliesConditionToTarget: { name: 'Frightened', value: 1 }, criticalConditionValue: 2 };
+    case 'Frost Vial': {
+      const ft = Number(text.match(/[–-](\d+)-foot status penalty to its Speeds/)?.[1] ?? 5);
+      return { appliesConditionToTarget: { name: 'Frost Vial', value: ft, durationRounds: 1 } };
+    }
+    case 'Ghost Charge': {
+      const v = Number(text.match(/Enfeebled (\d)/)?.[1] ?? 1);
+      return { appliesConditionToTarget: { name: 'Enfeebled', value: v, durationRounds: 1 }, riderUntilThrowerTurn: true, riderVitalityOnly: true };
+    }
+  }
+  return /saving throw|@Check\[/i.test(text) ? { riderManual: 'Save effect after the hit is resolved by the GM.' } : {};
+}
 const family = (name: string) => name.replace(/\s*\((Minor|Lesser|Moderate|Greater|Major|True)\)\s*$/i, '').trim();
 
 /** Turns an archive alchemical consumable into something the engine can resolve,
@@ -137,7 +150,7 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
       name: r.n, category: 'bomb', itemLevel: r.l, damageFormula: formula, damageType: dmg.damageType,
       splashDamage: s.splashDamage?.value ?? 0, ...(persistent ? { persistentDamage: persistent } : {}),
       attackItemBonus: itemAttackBonus(r), rangeIncrementFt: 20, traits: r.t,
-      ...(BOMB_RIDERS[family(r.n)] ?? {}),
+      ...bombRider(family(r.n), r),
       effectNote: `${formula} ${dmg.damageType}${persistent ? ` + ${persistent.formula} persistent ${persistent.type}` : ''}${s.splashDamage?.value ? ` + ${s.splashDamage.value} splash` : ''} (Strike).`,
     };
   }
@@ -176,8 +189,8 @@ export function defaultFormulaBook(field: ResearchFieldName, level: number): { f
   const families = (records: EquipmentRecord[]) => [...new Map(records.map(r => [family(r.n), r])).keys()];
   // Prefer formulas the engine can resolve, then the rest of the field's kind.
   const fieldRecords = commonFormulas(ALCHEMIST_RESEARCH_FIELDS[field].formulaKind, 1);
-  const fieldFamilies = families([...fieldRecords.filter(r => alchemicalItemFromRecord(r)), ...fieldRecords]).slice(0, 2);
-  const automatable = families(commonFormulas('any', 1).filter(r => alchemicalItemFromRecord(r)))
+  const fieldFamilies = families([...fieldRecords.filter(r => { const i = alchemicalItemFromRecord(r); return i && !i.riderManual; }), ...fieldRecords]).slice(0, 2);
+  const automatable = families(commonFormulas('any', 1).filter(r => { const i = alchemicalItemFromRecord(r); return i && !i.riderManual; }))
     .filter(f => !fieldFamilies.includes(f));
   return { field: fieldFamilies, chosen: automatable.slice(0, formulaBookBudget(level).chosen) };
 }

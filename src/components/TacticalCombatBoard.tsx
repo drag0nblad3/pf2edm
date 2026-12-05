@@ -19,7 +19,10 @@ import { footprintCenter } from '../lib/rules/combat/gridGeometry';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
-import { executeBoardConsumable } from '../lib/rules/integration/boardConsumableActions';
+import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../lib/rules/integration/boardConsumableActions';
+import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
+import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
+import { AlchemistOracleActions } from './AlchemistOracleActions';
 import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
 import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
 import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
@@ -247,7 +250,7 @@ import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib
 import {applyWidenSpell} from '../lib/rules/spellcasting/wizardSpellshape';
 import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
 import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
-import { spendArchetypeItem, spendVial } from '../lib/dailyResources';
+import { spendArchetypeItem } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { withMarshalAura, stylishCombatantBonus } from '../lib/rules/integration/dedicationCombatEffects';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -2779,6 +2782,53 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>{const next=run(prev);return next.ok?next.state:prev;});
     setReachSpellActive(false);
     pushLog({actorName:activeCombatant.name,side:'pc',action,detail:result.detail});
+  };
+  const alchemyBusy=()=>!activeCombatant||!turnOwner||checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||pendingSpellCast||battleOutcome!=='active';
+  /** Dispatch a rules-engine plan against the rendered state, then commit it against the latest state. */
+  const runEnginePlan=<R extends {ok:true;state:Combatant[];detail:string}|{ok:false;reason:string}>(action:string,run:(state:Combatant[])=>R):Extract<R,{ok:true}>|undefined=>{
+    if(alchemyBusy()||!activeCombatant)return;
+    const first=run(combatants);
+    if(!first.ok){pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action,detail:(first as {reason:string}).reason});return;}
+    setCombatants(prev=>{const next=run(prev);return next.ok?(next as Extract<R,{ok:true}>).state:prev;});
+    setReachSpellActive(false);
+    return first as Extract<R,{ok:true}>;
+  };
+  const handleQuickAlchemy=(choice:QuickAlchemyChoice)=>{
+    if(!activeCombatant||!turnOwner)return;
+    const r=runEnginePlan('Quick Alchemy (1◆)',s=>planQuickAlchemy(s,activeCombatant.id,turnOwner.id,choice,round));
+    if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Quick Alchemy (1◆)',detail:r.detail+' '+(r.item.effectNote??'')});
+  };
+  const handleQuickBomber=(choice:QuickAlchemyChoice)=>{
+    if(!activeCombatant||!turnOwner||!selectedTarget)return;
+    const rnd=replayableRandom(),target=selectedTarget;
+    const opts={damageType:choice.mode==='quick-vial'?choice.damageType:undefined,selectiveSplash:combatResearchField(activeCombatant)==='Bomber'};
+    const r=runEnginePlan('Quick Bomber (1◆)',s=>planQuickBomber(s,activeCombatant.id,turnOwner.id,target.id,choice,round,rnd(),tileMap,opts));
+    if(r)presentBombPlan({spawnVfx,applyDamageToCombatant,pushLog,showResultBanner,setCombatants,recordEnemyAcDeduction,focusActionAndReturn},activeCombatant,target,r.item.name,r.plan,'Quick Bomber (1◆)');
+  };
+  const handleVialHeal=(itemId:string)=>{
+    if(!activeCombatant||!turnOwner)return;
+    const target=selectedTarget&&selectedTarget.side===activeCombatant.side?selectedTarget:activeCombatant;
+    const rnd=replayableRandom();
+    const r=runEnginePlan('Healing vial (1◆)',s=>planVialHeal(s,activeCombatant.id,turnOwner.id,target.id,itemId,rnd()));
+    if(r){spawnFloat(target.x,target.y,'+'+r.restored,'heal');pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Healing vial (1◆)',detail:r.detail});}
+  };
+  const handleImproviseAdmixture=()=>{
+    if(!activeCombatant||!turnOwner)return;
+    const rnd=replayableRandom();
+    const r=runEnginePlan('Improvise Admixture (1◆)',s=>planImproviseAdmixture(s,activeCombatant.id,turnOwner.id,rnd()));
+    if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Improvise Admixture (1◆)',detail:r.detail,degree:r.degree});
+  };
+  const handleNudgeTheScales=()=>{
+    if(!activeCombatant||!turnOwner)return;
+    const target=selectedTarget&&selectedTarget.side===activeCombatant.side?selectedTarget:activeCombatant;
+    const r=runEnginePlan('Nudge the Scales (1◆)',s=>planNudgeTheScales(s,activeCombatant.id,turnOwner.id,target.id,tileMap));
+    if(r){spawnFloat(target.x,target.y,'+'+r.restored,'heal');pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Nudge the Scales (1◆)',detail:r.detail+' Cursebound +1.'});}
+  };
+  const handleWhispersOfWeakness=()=>{
+    if(!activeCombatant||!turnOwner||!selectedTarget)return;
+    const target=selectedTarget;
+    const r=runEnginePlan('Whispers of Weakness (1◆)',s=>planWhispersOfWeakness(s,activeCombatant.id,turnOwner.id,target.id));
+    if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Whispers of Weakness (1◆)',detail:r.detail+' Cursebound +1.'});
   };
   const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ activeCombatant, blastChoice, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall:(actorId,targetId)=>setRecallSelection({targetId,hunterId:actorId}), spawnVfx });
 
@@ -5905,38 +5955,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Class Feats */}
                         {actionTab === 'feats' && (
                           <div className="space-y-1.5">
-                            {activeCombatant.daily?.vials && (
-                              <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#11141B] border border-[#62C38E]/30 text-xs">
-                                <div className="min-w-0 flex-1">
-                                  <div className="font-semibold text-[#F3F4F6]">
-                                    Versatile vials{' '}
-                                    <span className="font-mono text-[#62C38E]">
-                                      {activeCombatant.daily.vials.current}/{activeCombatant.daily.vials.max}
-                                    </span>
-                                  </div>
-                                  <div className="text-[10px] text-[#9CA3AF]">Quick Alchemy (1◆) spends a vial to make an alchemical item or quick vial.</div>
-                                </div>
-                                <button
-                                  type="button"
-                                  disabled={activeActionsRemaining < 1 || activeCombatant.daily.vials.current <= 0}
-                                  onClick={() => {
-                                    spendActions(activeCombatant.id, 1);
-                                    setCombatants((prev) =>
-                                      prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendVial(c.daily) } : c))
-                                    );
-                                    pushLog({
-                                      actorName: activeCombatant.name,
-                                      side: 'pc',
-                                      action: 'Quick Alchemy (1◆)',
-                                      detail: `Spent a versatile vial (${(activeCombatant.daily?.vials?.current ?? 1) - 1} left). Use the bomb or item it made with Adjudicate.`,
-                                    });
-                                  }}
-                                  className="px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold bg-[#62C38E]/20 text-[#62C38E] hover:bg-[#62C38E] hover:text-[#11141B] disabled:opacity-35 cursor-pointer"
-                                >
-                                  Quick Alchemy
-                                </button>
-                              </div>
-                            )}
+                            <AlchemistOracleActions
+                              actor={activeCombatant}
+                              actionsRemaining={activeActionsRemaining}
+                              hasTarget={Boolean(selectedTarget && !selectedTarget.defeated)}
+                              onQuickAlchemy={handleQuickAlchemy}
+                              onQuickBomber={handleQuickBomber}
+                              onVialHeal={handleVialHeal}
+                              onImproviseAdmixture={handleImproviseAdmixture}
+                              onNudgeTheScales={handleNudgeTheScales}
+                              onWhispersOfWeakness={handleWhispersOfWeakness}
+                            />
                             <ArchetypeItemCounters
                               daily={activeCombatant.daily}
                               onUse={(key, label) => {

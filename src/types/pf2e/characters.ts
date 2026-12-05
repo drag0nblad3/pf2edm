@@ -134,6 +134,14 @@ export interface ConsumableItem {
   quickAlchemyRound?: number;
   /** Advanced Alchemy infused item: gone at the next daily preparations. */
   infused?: boolean;
+  /** Bomb rider value on a critical hit (Dread Ampoule: Frightened 2). */
+  criticalConditionValue?: number;
+  /** Bomb rider lasts until the start of the thrower's next turn (Ghost Charge, Bottled Lightning). */
+  riderUntilThrowerTurn?: boolean;
+  /** Bomb rider only affects undead and creatures with void healing (vitality damage). */
+  riderVitalityOnly?: boolean;
+  /** A rider the engine doesn't resolve yet (saves after a bomb hit). */
+  riderManual?: string;
 }
 
 /** Explicit native Blessing of the Devoted choice. */
