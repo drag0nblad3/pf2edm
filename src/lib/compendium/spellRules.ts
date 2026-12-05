@@ -216,6 +216,14 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, description: compendiumHit?.d ?? 'Temporarily improves a chosen weapon to +1 striking (or better when heightened).' };
   }
   if (norm === 'fear') {
+    if (compendiumHit) {
+      const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+      if (reviewed.saveOutcomes) return {
+        ...reviewed, ruleStatus: 'automated',
+        targetType: effRank >= 3 ? 'multiEnemy' : 'singleEnemy',
+        ...(effRank >= 3 ? { targetCount: { min: 1, max: 5 } } : {}),
+      };
+    }
     // Heightened (3rd): up to five creatures (Player Core). Ported from stale PR #11.
     return { ...base, actions: 2, targetType: effRank >= 3 ? 'multiEnemy' : 'singleEnemy', ...(effRank >= 3 ? { targetCount: { min: 1, max: 5 } } : {}), rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Frightened', value: 2, onSuccess: true }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
   }
@@ -263,6 +271,14 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${Math.max(2, effRank * 2)}d6`, damageType: norm === 'fire ray' ? 'fire' : 'electricity', description: `Spell attack dealing ${Math.max(2, effRank * 2)}d6 damage.` };
   }
   if (norm === 'slow') {
+    if (compendiumHit) {
+      const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+      if (reviewed.saveOutcomes) return {
+        ...reviewed, ruleStatus: 'automated',
+        targetType: effRank >= 6 ? 'multiEnemy' : 'singleEnemy',
+        ...(effRank >= 6 ? { targetCount: { min: 1, max: 10 } } : {}),
+      };
+    }
     // Heightened (6th): up to 10 creatures (Player Core). Ported from stale PR #11.
     return { ...base, actions: 2, targetType: effRank >= 6 ? 'multiEnemy' : 'singleEnemy', ...(effRank >= 6 ? { targetCount: { min: 1, max: 10 } } : {}), rangeFt: 30, saveType: 'fortitude', conditionApplied: { name: 'Slowed', value: 1, durationRounds: 10, onSuccess: true }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
   }

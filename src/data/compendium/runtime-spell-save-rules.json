@@ -7393,6 +7393,1355 @@
           }
         }
       }
+    },
+    {
+      "id": "spells:alG1y2mnNZGRywad",
+      "name": "Gravity Wave",
+      "file": "spells/spells/rank-3/gravity-wave.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Impossible Magic"
+      },
+      "baseRank": 3,
+      "saveType": "fortitude",
+      "rangeFt": 30,
+      "area": {
+        "t": "cone",
+        "v": 30
+      },
+      "focus": false,
+      "ranks": {
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "10d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "12d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "14d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "16d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "18d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d4",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "20d4",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Prone"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:E80SrXuBdZViPGiH",
+      "name": "Pulverizing Cascade",
+      "file": "spells/focus/pulverizing-cascade.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": true,
+        "title": "Pathfinder Rage of Elements"
+      },
+      "baseRank": 3,
+      "saveType": "reflex",
+      "rangeFt": 120,
+      "area": {
+        "t": "burst",
+        "v": 10
+      },
+      "focus": true,
+      "basic": true,
+      "ranks": {
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "5d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "5d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "7d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "7d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "9d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "9d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "11d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "11d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "13d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "13d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "15d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "15d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "17d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "17d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "19d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "damageFormula": "19d6",
+          "damageType": "bludgeoning",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:4koZzrnMXhhosn0D",
+      "name": "Fear",
+      "file": "spells/spells/rank-1/fear.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 1,
+      "saveType": "will",
+      "rangeFt": 30,
+      "area": null,
+      "focus": false,
+      "ranks": {
+        "1": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                },
+                {
+                  "name": "Fleeing",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:WsUwpfmhKrKwoIe3",
+      "name": "Slow",
+      "file": "spells/spells/rank-3/slow.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 3,
+      "saveType": "fortitude",
+      "rangeFt": 30,
+      "area": null,
+      "focus": false,
+      "ranks": {
+        "3": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 1,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Slowed",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
     }
   ]
 }
