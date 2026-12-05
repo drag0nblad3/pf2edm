@@ -116,3 +116,32 @@ assert.equal(end.active.length,0);assert.equal(end.cleanup[0].members.length,4);
 assert.equal(removeEffectGroup(settled,aura.groupId,'other').cleanup.length,0);
 assert.equal(removeEffectGroup(settled,aura.groupId,hero.id).cleanup[0].members.length,4);
 console.log('Reviewed native effect receipt identity and aura planning passed: actual cast/debit/checkpoint, complete exact members, expiration, movement, elevation, blocked line, shared native clock, and fail-closed evidence.');
+
+ 
+// Authoritative roster deletion and explicitly inactive acquisition must clean
+// up only this application's exact links. Unknown ownership remains blocked.
+const missingRecipient=plan(moved.filter(a=>a.id!=='outside'),settled);
+assert.deepEqual(missingRecipient.issues,[]);
+assert.deepEqual(missingRecipient.exit.map(i=>i.recipientId),['outside']);
+assert.equal(missingRecipient.retained.length,2);
+const deletedOrigin=plan(moved.filter(a=>a.id!==hero.id),settled);
+assert.deepEqual(deletedOrigin.issues,[]);
+assert.equal(deletedOrigin.enter.length,0);
+assert.equal(deletedOrigin.exit.length,3);
+const inactive={...aura,source:{...aura.source,acquisition:{...aura.source.acquisition,activation:'inactive' as const}}};
+assert.equal(plan(moved,settled,tileMap,inactive).exit.length,3);
+assert.equal(plan(moved,settled,tileMap,inactive).enter.length,0);
+const unknown={...inactive,source:{...inactive.source,acquisition:{...inactive.source.acquisition,activation:'unknown' as const}}};
+assert.equal(plan(moved,settled,tileMap,unknown).issues[0].code,'unsupported-aura-review');
+const forgedMissing={...settled[0],members:[...settled[0].members,{kind:'other' as const,entityId:'missing',occurrenceId:'forged'}]};
+assert.equal(plan(moved,[forgedMissing]).issues[0].code,'unknown-aura-member');
+assert.equal(plan(moved,[{...group,duration:{kind:'sustained-turn',ownerId:'foe',remainingEnds:2,maximumStartsRemaining:10}}]).issues[0].code,'invalid-aura-clock');
+// Two aura sources with the same definition have independent application IDs.
+const secondAura={...aura,groupId:'aura:second'};
+const secondGroup={...group,id:secondAura.groupId,members:[auraAnchor(secondAura)]};
+const twoGroups=registerEffectGroup(settled,secondGroup);
+const secondPlan=plan(moved,twoGroups,tileMap,secondAura);
+assert.equal(secondPlan.enter.length,3);
+assert.ok(secondPlan.enter.every(i=>i.groupId===secondAura.groupId&&!settled[0].members.some(m=>m.occurrenceId===i.member.occurrenceId)));
+assert.equal(plan(moved,twoGroups,tileMap,inactive).exit.length,3);
+assert.equal(plan(moved,twoGroups,tileMap,secondAura).enter.length,3);
