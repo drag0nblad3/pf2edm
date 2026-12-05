@@ -559,6 +559,9 @@ export interface Combatant {
   attackProfRank?: ProficiencyRank;
   /** Critical specialization effects apply only to creatures that have the feature. */
   hasCritSpecialization?: boolean;
+  /** New encounters resolve acquired source rules; legacy snapshots retain their old flag. */
+  criticalSpecializationFromClass?: true;
+  playerFighterWeaponGroup?: import('./core').WeaponGroup;
   /** Class DC (for crit specialization saves). */
   classDC?: number;
   /** Constitution modifier (Rage temporary HP). */
