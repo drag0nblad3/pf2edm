@@ -47,7 +47,8 @@ export function exploitChoices(level:number,degree:DegreeOfSuccess,weaknesses:re
  const personal:VulnerabilitySelection={mode:'personal',type:'personal antithesis',amount:personalAntithesisAmount(level)};
  if(degree==='failure')return [personal];
  const highest=Math.max(0,...weaknesses.map(w=>w.value));
- return [personal,...weaknesses.filter(w=>w.value===highest&&highest>0).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
+ const tied=weaknesses.filter(w=>w.value===highest&&highest>0);
+ return [personal,...(degree==='success'?tied.slice(0,1):tied).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
 }
 /** Stat-block identity, not creature name or a shared trait. */
 export function exploitCreatureKey(actor:Combatant):string|undefined {
@@ -116,4 +117,11 @@ export function wandBoostAvailable(actor:Partial<Combatant>,round:number):boolea
 }
 export function rechargeWandOnCritical(actor:Combatant,degree:DegreeOfSuccess):Combatant{
  return isThaumaturge(actor)&&actor.thaumaturgeImplement==='wand'&&degree==='criticalSuccess'?{...actor,wandBoostReadyRound:undefined}:actor;
+}
+
+export function acquiredThaumaturgeFeat(actor:Partial<Combatant>,name:string,minLevel:number):boolean{
+ return isThaumaturge(actor)&&(actor.level??0)>=minLevel&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name.toLowerCase()&&f.level<=(actor.level??0));
+}
+export function diverseLoreQualified(actor:Combatant,degree:DegreeOfSuccess,total:number,dc:number):boolean{
+ return acquiredThaumaturgeFeat(actor,'Diverse Lore',1)&&(degree==='success'||degree==='criticalSuccess')&&Number.isFinite(total)&&Number.isFinite(dc)&&total>=dc;
 }
