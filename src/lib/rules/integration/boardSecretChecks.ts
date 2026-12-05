@@ -4,6 +4,7 @@ import { resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, ty
 import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
+import {canConcentrateWhileRaging} from '../../playerRules';
 import {resolveSeekPerception} from '../combat/statistics';
 import {getRecallSkillOptions} from '../combat/recallKnowledge';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem} from '../../playerRules';
@@ -39,7 +40,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       (c) => c.id === recallModalTargetId && c.side === 'enemy' && !c.defeated
     );
     setRecallModalTargetId(null);
-    if (!target) return;
+    if (!target||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'recall-knowledge')) return;
     const currentOption=getRecallSkillOptions(activeCombatant,target).find(option=>option.id===skillOption.id);
     if(!currentOption)return;
 
@@ -89,7 +90,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
         ? selectedTarget
         : null;
     if (kind === 'recall') {
-      if (!recallTarget) return;
+      if (!recallTarget||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'recall-knowledge')) return;
       // Open PF2e Remastered / Organized Play question picker BEFORE spending the action!
       setRecallModalTargetId(recallTarget.id);
       return;

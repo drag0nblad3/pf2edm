@@ -5,12 +5,13 @@ import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
 import { devisedForStrike, forensicMedicine, forensicMedicineHealing, knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement } from '../../playerRules';
-import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
+import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition, resolveRolledEffectSave } from '../../combatEngine';
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
+import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
 import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride } from './dedicationCombatEffects';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
@@ -29,6 +30,7 @@ type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: 
 type StrikeOptions = {
       actionCost?: number;
       extraDice?: number;
+      furiousFinish?:boolean;
       mapOverride?: number;
       mapIncrement?: number;
       bonusPrecisionDice?: number;
@@ -117,18 +119,41 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     }
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
   };
-  const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'='normal',damageType?:string,free=false)=>{
-    const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&!actor.quickTemperAvailable||!free&&!canPay(actor,1))return;
-    const rageTemp=(actor.rageTempCooldown??0)>0?0:Math.max(0,actor.level+(actor.conMod??0));
+  const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
+    const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
+    const instinct=[actor.playerSubclass,...(actor.playerSpecials??[])].join(' ');
+    if(mode==='spirit'&&!/spirit/i.test(instinct)||mode==='dragon'&&(!damageType||damageType!==recordedDragonRageType(instinct))||mode==='giant'||mode==='elemental'&&(!damageType||!elementalRageChoices(actor).includes(damageType))||mode!=='elemental'&&elementalRageChoices(actor).length>0||secondWind&&!canSecondWind(actor))return;
+    const rageTemp=(actor.rageTempCooldown??0)>0&&!secondWind?0:Math.max(0,actor.level+(actor.conMod??0));
+    const healing=superstitionRageHealing(actor,rageTemp);
     if(!free)spendActions(actor.id,1);
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})}:c));
-    setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'});
+    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,currentHp:Math.min(c.maxHp,c.currentHp+healing),superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10,expiresAt:'start'})}:c));
+    setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'+(healing?' Superstitious Resilience heals '+healing+' HP.':'')});
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(key==='shake_it_off'){
+      if(!hasBarbarianFeat(activeCombatant,'shake it off',2)||!hasCondition(activeCombatant,'Raging')||!canPay(activeCombatant,1))return;
+      const sickened=activeCombatant.conditions.find(c=>c.name==='Sickened');
+      if(sickened&&(!Number.isSafeInteger(sickened.spellDC)||sickened.spellDC!<=0)){
+        setAdjNote('Shake it Off requires the DC of the effect that caused Sickened. Resolve this using its original DC; no action has been charged.');setShowAdjudicate(true);return;
+      }
+      spendActions(activeCombatant.id,1);
+      const save=sickened?resolveRolledEffectSave(activeCombatant,'fortitude',rollD20(),sickened.spellDC!):undefined;
+      const reduction=save?shakeItOffReduction(save.degree):0;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:lowerFrightened(c.conditions).flatMap(k=>k.name!=='Sickened'?[k]:(k.value??1)>reduction?[{...k,value:(k.value??1)-reduction}]:[])}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Shake it Off',detail:'Reduce Frightened by 1.'+(save?' Fortitude '+degreeLabel(save.degree)+'; reduce Sickened by '+reduction+'.':'')});
+      return;
+    }
+    if(key==='moment_of_clarity'){
+      if(activeCombatant.className?.toLowerCase()!=='barbarian'||!activeCombatant.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='moment of clarity'&&f.level<=activeCombatant.level)||!hasCondition(activeCombatant,'Raging')||hasMomentOfClarity(activeCombatant)||!canPay(activeCombatant,1))return;
+      spendActions(activeCombatant.id,1);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Moment of Clarity',durationRounds:1,expiresAt:'end'})}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Moment of Clarity',detail:'Concentrate actions permitted until the end of this turn.'});
+      return;
+    }
     if(key==='dueling_parry'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(duelingParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
@@ -149,6 +174,16 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='furious_finish'){
+      if(!target||!hasCondition(activeCombatant,'Raging')||!hasBarbarianFeat(activeCombatant,'furious finish',2)||!canPay(activeCombatant,1))return;
+      const weapon=activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+      if(!weapon)return;
+      if(executeStrike(activeCombatant,target,weapon,{actionCost:1,furiousFinish:true,skipHeroPrompt:true,labelOverride:'Furious Finish'})){
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,tempHp:c.rageTempHp?0:c.tempHp,rageTempHp:false,rageTempCooldown:10,rageSecondWind:false,conditions:applyRageFatigue(removeCondition(removeCondition(c.conditions,'Raging'),'Moment of Clarity'))}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Furious Finish',detail:'Rage ends; Fatigued until 10 minutes of rest.'});
+      }
+      return;
+    }
     if(key==='exacting_strike'){
       const weapon=meleeWpn??activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w));
       if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
@@ -164,8 +199,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     if(key==='rage'){
       if(cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging')||hasCondition(activeCombatant,'Fatigued')||!activeCombatant.quickTemperAvailable&&!canPay(activeCombatant,1))return;
       const instinct=[activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' ').toLowerCase();
-      if(instinct.includes('spirit'))setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
-      else startRage('normal',undefined,!!activeCombatant.quickTemperAvailable);
+      if(instinct.includes('spirit')||recordedDragonRageType(instinct)||canSecondWind(activeCombatant)||elementalRageChoices(activeCombatant).length>1)setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
+      else {const element=elementalRageChoices(activeCombatant)[0];startRage(element?'elemental':'normal',element,!!activeCombatant.quickTemperAvailable);}
       return;
     }
     if (key === 'reach_spell') {

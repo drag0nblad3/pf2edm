@@ -109,7 +109,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Barbarian',
     hpPerLevel: 12,
     keyAbilities: ['str'],
-    subclasses: ['Fury Instinct', 'Dragon Instinct', 'Giant Instinct', 'Spirit Instinct'],
+    subclasses: ["Fury Instinct","Dragon Instinct (Adamantine)","Dragon Instinct (Barrage)","Dragon Instinct (Bog)","Dragon Instinct (Brine)","Dragon Instinct (Cinder)","Dragon Instinct (Cloud)","Dragon Instinct (Crystal)","Dragon Instinct (Conspirator)","Dragon Instinct (Coral)","Dragon Instinct (Delight)","Dragon Instinct (Despair)","Dragon Instinct (Diabolic)","Dragon Instinct (Empyreal)","Dragon Instinct (Executor)","Dragon Instinct (Forest)","Dragon Instinct (Fortune)","Dragon Instinct (Horned)","Dragon Instinct (Magma)","Dragon Instinct (Mirage)","Dragon Instinct (Mocking)","Dragon Instinct (Oath)","Dragon Instinct (Omen)","Dragon Instinct (Phase)","Dragon Instinct (Requiem)","Dragon Instinct (Resurrection)","Dragon Instinct (Rime)","Dragon Instinct (Rune)","Dragon Instinct (Sage)","Dragon Instinct (Stormcrown)","Dragon Instinct (Time)","Dragon Instinct (Sea)","Dragon Instinct (Sky)","Dragon Instinct (Sovereign)","Dragon Instinct (Umbral)","Dragon Instinct (Underworld)","Dragon Instinct (Vizier)","Dragon Instinct (Vorpal)","Dragon Instinct (Wailing)","Dragon Instinct (Whisper)","Dragon Instinct (Wish)","Dragon Instinct (Black)","Dragon Instinct (Blue)","Dragon Instinct (Brass)","Dragon Instinct (Bronze)","Dragon Instinct (Copper)","Dragon Instinct (Gold)","Dragon Instinct (Green)","Dragon Instinct (Silver)","Dragon Instinct (Red)","Dragon Instinct (White)","Giant Instinct","Spirit Instinct","Elemental Instinct (Air, Electricity)","Elemental Instinct (Air, Slashing)","Elemental Instinct (Earth, Bludgeoning)","Elemental Instinct (Earth, Piercing)","Elemental Instinct (Fire, Fire)","Elemental Instinct (Metal, Piercing)","Elemental Instinct (Metal, Slashing)","Elemental Instinct (Water, Bludgeoning)","Elemental Instinct (Water, Cold)","Elemental Instinct (Wood, Bludgeoning)","Elemental Instinct (Wood, Piercing)","Animal Instinct (Ankylosaurus)","Animal Instinct (Ant)","Animal Instinct (Ape)","Animal Instinct (Bat)","Animal Instinct (Bear)","Animal Instinct (Bird)","Animal Instinct (Brontosaurus)","Animal Instinct (Bull)","Animal Instinct (Cat)","Animal Instinct (Crab)","Animal Instinct (Crocodile)","Animal Instinct (Deer)","Animal Instinct (Frog)","Animal Instinct (Orca)","Animal Instinct (Scorpion)","Animal Instinct (Seal)","Animal Instinct (Shark)","Animal Instinct (Snake)","Animal Instinct (Spider)","Animal Instinct (Tyrannosaurus)","Animal Instinct (Wasp)","Animal Instinct (Wolf)","Superstition Instinct"],
     perceptionRank: 4,
     saves: { fortitude: 4, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -122,7 +122,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     defaultArmorId: 'hide',
     defaultShieldId: 'none',
     portraitColor: '#C4594B',
-    roleSummary: '12 HP/level bruiser with Remastered Free-Action Rage and massive melee damage.',
+    roleSummary: '12 HP/level bruiser with Quick-Tempered at initiative and powerful melee Rage.',
   },
   {
     name: 'Bard',
