@@ -1,6 +1,6 @@
 import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
-import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
+import { effectiveShieldWeapon, duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -316,6 +316,7 @@ export function getEffectiveAttackBonus(
   overrideAttacksThisTurn?: number,
   opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[] }
 ) {
+  weapon=effectiveShieldWeapon(attacker,weapon);
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&Boolean(target&&attacker.huntedPreyId===target.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
   const candidates:NumericModifier[]=[

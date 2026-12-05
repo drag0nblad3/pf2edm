@@ -11,7 +11,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, devotedGuardianRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -133,7 +133,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       return;
     }
     if(key==='lightning_swap'){setActionTab('strikes');return;}
-    if(key==='point_blank_stance'){
+    if(key==='everstand_stance'||key==='agile_shield_grip'){
+       if(canPay(activeCombatant,1))dispatchBoardTransaction(fighterShieldGripRequest('board:shield-grip:'+(++pilotSequence.current),activeCombatant.id,key==='everstand_stance'),boardStrikeGeometry());
+       return;
+     }
+     if(key==='point_blank_stance'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(pointBlankStanceRequest('board:point-blank:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }

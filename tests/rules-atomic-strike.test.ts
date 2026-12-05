@@ -1612,3 +1612,30 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
  const wardAfterOtherAction=previewBasicAction(interruptedWard.snapshot,wardRequest,geometry);
  assert.ok(wardAfterOtherAction.route==='resolver'&&!wardAfterOtherAction.result.allowed);
  console.log('Devoted Guardian: immediately after Raise, typed AC, adjacency and shield lifecycle.');
+
+ // Shield-grip mechanics derive weapon statistics from the currently held
+ // shield without changing its imported base profile.
+ import {fighterShieldGripRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {effectiveShieldHardness,effectiveShieldWeapon,availableHands as shieldGripHands,weaponReady as shieldGripReady} from '../src/lib/playerRules';
+ const shieldBoss={...sword,id:'boss',name:'Shield Boss',traits:[],damageDie:6};
+ const gripHero={...hero,heldWeaponHands:{},shieldHeld:true,freeHands:1,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},weapons:[shieldBoss],feats:[{...exactFeat,name:'Everstand Stance'},{...exactFeat,name:'Agile Shield Grip'}]};
+ const gripInit=initialCombatantSnapshot([gripHero,exactEnemy]);
+ assert.equal(shieldGripReady(gripHero,shieldBoss),true);
+ const stanceGrip=dispatchCombatAction(gripInit,fighterShieldGripRequest('everstand','hero',true),0,geometry,{next:()=>0.5});
+ assert.ok(stanceGrip.route.route==='resolver'&&stanceGrip.route.result.status==='completed',JSON.stringify(stanceGrip.route));
+ assert.equal(shieldGripHands(stanceGrip.snapshot.state[0]),0);
+ assert.equal(effectiveShieldHardness(stanceGrip.snapshot.state[0]),7);
+ assert.equal(effectiveShieldWeapon(stanceGrip.snapshot.state[0],shieldBoss).damageDie,8);
+ assert.equal(stanceGrip.snapshot.state[0].weapons[0].damageDie,6);
+ const brokenGrip=updateSnaggingFixture(stanceGrip.snapshot,s=>s.map(c=>c.id==='hero'?{...c,shield:{...gripHero.shield,currentHp:1}}:c));
+ assert.equal(effectiveShieldHardness(brokenGrip.state[0]),5);
+ assert.equal(shieldGripHands(brokenGrip.state[0]),1);
+ const agileGrip=dispatchCombatAction(gripInit,fighterShieldGripRequest('agile','hero',false),0,geometry,{next:()=>0.5});
+ assert.ok(agileGrip.route.route==='resolver'&&agileGrip.route.result.status==='completed',JSON.stringify(agileGrip.route));
+ const agileBoss=effectiveShieldWeapon(agileGrip.snapshot.state[0],shieldBoss);
+ assert.equal(agileBoss.damageDie,4);
+ assert.ok(agileBoss.traits.includes('agile'));
+ const normalGrip=dispatchCombatAction(agileGrip.snapshot,fighterShieldGripRequest('normal','hero',false),agileGrip.snapshot.revision,geometry,{next:()=>0.5});
+ assert.ok(normalGrip.route.route==='resolver'&&normalGrip.route.result.status==='completed');
+ assert.equal(effectiveShieldWeapon(normalGrip.snapshot.state[0],shieldBoss).damageDie,6);
+ console.log('Shield grip: hands, Hardness, damage dice, agile toggle and cleanup.');
