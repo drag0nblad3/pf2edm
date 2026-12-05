@@ -3,6 +3,8 @@ import type { Json, RuleContext, RuleRollScope, TraitDomain, TraitRef, TraitSets
 import type { RuntimeContext } from '../core/runtimeOwnership';
 import { combatConditionOptions } from './combatConditionProjection';
 import { creatureDistanceFt } from '../../combatEngine';
+import { normalizeTraits } from '../traits/traitRegistry';
+import { toCoreTraitRefs } from '../traits/coreProjection';
 
 /** A narrow adapter for a trusted transaction, never ActionRequest. Choices,
  * arbitrary user options, action aliases and source-specific facts are not
@@ -43,6 +45,11 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
   if(!selectors)return fail('Unsupported roll selector binding');
   const subject=actors.get(roll.subjectId)!;
   const opposing=roll.opposingId===undefined?undefined:actors.get(roll.opposingId);
+  const origin=actors.get(action.actorId)!;
+  // A save's subject is often the action target; for an attack it is the
+  // opponent. Multiple declared targets do not constitute one selected target.
+  const selectedTargets=[...new Set([roll.subjectId,roll.opposingId].filter((id):id is string=>id!==undefined&&action.targetIds.includes(id)))];
+  const actionTarget=selectedTargets.length===1?actors.get(selectedTargets[0]):undefined;
   const facts:Record<string,Json>=Object.create(null);
   const options=new Set<string>(),knownOptions=new Set<string>();
   const traits:Partial<Record<TraitDomain,readonly TraitRef[]>>={};
@@ -62,23 +69,35 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     traits.creature=subject.traits.map(id=>({id}));
     for(const t of subject.traits)setOption('creature:trait:'+t,true);
   }
-  if(Number.isSafeInteger(subject.level)&&subject.level>=-1)facts['self:level']=subject.level;
-  if(Number.isSafeInteger(subject.currentHp)&&subject.currentHp>=0)facts['self:hp:current']=subject.currentHp;
-  if(Number.isSafeInteger(subject.maxHp)&&subject.maxHp>0)facts['self:hp:max']=subject.maxHp;
-  if(opposing&&Number.isSafeInteger(opposing.level)&&opposing.level>=-1)facts['target:level']=opposing.level;
+  // Existing target:* means the opponent of THIS roll, not a sibling
+  // recipient. origin:* denotes the current action actor only; no persistent
+  // effect-source origin is inferred from it.
+  const actorFacts=(prefix:string,actor:Combatant)=>{
+    facts[prefix+':id']=actor.id;
+    if(Number.isSafeInteger(actor.level)&&actor.level>=-1)facts[prefix+':level']=actor.level;
+    if(Number.isSafeInteger(actor.currentHp)&&actor.currentHp>=0)facts[prefix+':hp:current']=actor.currentHp;
+    if(Number.isSafeInteger(actor.maxHp)&&actor.maxHp>0)facts[prefix+':hp:max']=actor.maxHp;
+  };
+  actorFacts('self',subject);
+  actorFacts('origin',origin);
+  if(opposing)actorFacts('target',opposing);
+  if(actionTarget)actorFacts('action-target',actionTarget);
   if(opposing&&[subject.x,subject.y,subject.zFt,opposing.x,opposing.y,opposing.zFt].every(Number.isFinite)){
     const distance=creatureDistanceFt(subject,opposing);
     if(Number.isFinite(distance)&&distance>=0)facts['target:distance']=distance;
   }
-  // Observer-specific conditions are not globally false when opponent is unknown.
-  // Canonical conditions only; the legacy list also carries spell-specific flags.
-  if(Array.isArray(subject.conditions)){
-    const active=new Set(combatConditionOptions(subject,roll.opposingId));
-    for(const name of conditionNames){
-      const key='self:condition:'+name;
-      if(roll.opposingId!==undefined||!subject.conditions.some(c=>c.vsId!==undefined))setOption(key,active.has(key));
-    }
-  }
+  // Conditions must be viewed from the correct opposite creature. Do not
+  // turn an unknown observer into a globally false condition. Preserve the
+  // existing bounded canonical option vocabulary; off-guard also depends on
+  // geometry and detection and is intentionally not claimed complete.
+  const conditionOptions=(prefix:string,actor:Combatant,observerId?:string)=>{
+    if(!Array.isArray(actor.conditions))return;
+    const active=new Set(combatConditionOptions(actor,observerId));
+    if(observerId===undefined&&actor.conditions.some(c=>c.vsId!==undefined))return;
+    for(const name of conditionNames)setOption(prefix+':condition:'+name,active.has('self:condition:'+name));
+  };
+  conditionOptions('self',subject,roll.opposingId);
+  if(opposing)conditionOptions('target',opposing,subject.id);
   if(input.weaponId!==undefined){
     if(roll.kind!=='attack'&&roll.kind!=='damage')return fail('Weapon not supported for this roll kind');
     const matches=subject.weapons.filter(w=>w.id===input.weaponId);
@@ -86,9 +105,17 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     const weapon=matches[0];
     // Native attack fields, not guessed from trait strings or inventory names.
     if(typeof weapon.isRanged==='boolean'){setOption('item:melee',!weapon.isRanged);setOption('item:ranged',weapon.isRanged);}
-    if(Array.isArray(weapon.traits)){
-      // Exact literal agile is already a native check. Parameterized or
-      // unknown traits are not treated as a complete weapon trait domain.
+    facts['item:instance-id']=weapon.id;
+    if(Array.isArray(weapon.traits)&&weapon.traits.every(t=>typeof t==='string')){
+      // Reuse the native trait vocabulary, including parameterized traits.
+      // An unresolved input must never authorize an absent trait predicate.
+      const normalized=normalizeTraits(weapon.traits,'weapon');
+      if(!normalized.conflicts.length&&normalized.inputs.every(t=>t.status==='recognized')){
+        const refs=toCoreTraitRefs(normalized);
+        setTraits('weapon',refs);
+        for(const t of refs)setOption('item:trait:'+t.id,true);
+      }
+      // Exact literal agile is already a native mechanical check.
       setOption('item:trait:agile',weapon.traits.some(t=>t.trim().toLowerCase()==='agile'));
     }
   }
