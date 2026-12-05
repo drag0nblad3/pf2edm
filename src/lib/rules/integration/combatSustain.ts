@@ -197,14 +197,19 @@ export function planLiveCompiledSustain(state:readonly Combatant[],ownerId:strin
 
 /** A fixed-duration effect can have a special Sustain benefit without a
  * renewable duration. Authorization uses the same effect lifecycle. */
+export function auraSustainBenefitAvailable(c:ConditionInstance,round:number):boolean{
+ const benefit=c.auraSustain;
+ return !!benefit&&(benefit.frequency==='each-action'||c.sustainedRound!==round)&&(benefit.maximumRadiusFt===undefined||benefit.maximumRadiusFt>(c.auraRadiusFt??0));
+}
 export function eligibleAuraSustain(caster:Combatant,name:ConditionName,round:number):ConditionInstance|undefined{
  if(caster.defeated||!Number.isSafeInteger(round))return;
  const choices=caster.conditions.filter(c=>c.name===name&&c.sourceId===caster.id&&c.auraSustain&&
   Number.isSafeInteger(c.auraSustain.expandFt)&&c.auraSustain.expandFt>0&&
   Number.isSafeInteger(c.durationRounds)&&(c.durationRounds??0)>0&&Number.isSafeInteger(c.auraRadiusFt)&&c.auraRadiusFt!>0&&
   (c.auraSustain.frequency===undefined||c.auraSustain.frequency==='once-per-round'||c.auraSustain.frequency==='each-action')&&
-  (c.auraSustain.frequency==='each-action'||c.sustainedRound!==round)&&
-  (c.auraSustain.maximumRadiusFt===undefined||Number.isSafeInteger(c.auraSustain.maximumRadiusFt)&&c.auraSustain.maximumRadiusFt>c.auraRadiusFt!)&&
+  (c.auraSustain.maximumRadiusFt===undefined||Number.isSafeInteger(c.auraSustain.maximumRadiusFt)&&c.auraSustain.maximumRadiusFt>=c.auraRadiusFt!)&&
+  (!c.sustainClock||!!conditionSustainClock(c))&&
+  (auraSustainBenefitAvailable(c,round)||conditionSustainClock(c)?.remainingEnds===1)&&
   (c.auraSustain.save===undefined||c.auraSustain.save==='will'&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0));
  return choices.length===1?choices[0]:undefined;
 }
@@ -222,10 +227,11 @@ export function refreshAuraSustain(state:readonly Combatant[],sourceId:string,na
  if(!result.ok)return null;
  if(result.removed.length)return state.map(c=>c.id===sourceId?reconcileCombatTemporaryHp({...c,conditions:c.conditions.filter(k=>k!==selected)}):c);
  if(!result.specialSustain)return null;
- if(selected.auraSustain!.save==='will'&&!affectedIds)return null;
+ const benefitAvailable=auraSustainBenefitAvailable(selected,round);
+ if(benefitAvailable&&selected.auraSustain!.save==='will'&&!affectedIds)return null;
  const renewed=result.active[0].duration;
  const base=renewed.kind==='sustained-turn'?writeConditionSustainClock(selected,{ownerId:renewed.ownerId,remainingEnds:renewed.remainingEnds,maximumStartsRemaining:renewed.maximumStartsRemaining}):selected;
- return state.map(c=>c.id===sourceId?{...c,conditions:c.conditions.map(k=>k===selected?{...base,auraRadiusFt:expandedAuraRadius(base),sustainedRound:round,affectedIds:affectedIds??k.affectedIds}:k)}:c);
+ return state.map(c=>c.id===sourceId?{...c,conditions:c.conditions.map(k=>k===selected?{...base,...(benefitAvailable?{auraRadiusFt:expandedAuraRadius(base),sustainedRound:round,affectedIds:affectedIds??k.affectedIds}:{})}:k)}:c);
 }
 export function planAuraSustain(state:readonly Combatant[],sourceId:string,turnOwnerId:string,name:ConditionName,round:number,affectedIds?:string[],outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
  const debit=planSustainDebit(state,sourceId,turnOwnerId);
