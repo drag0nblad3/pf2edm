@@ -28,6 +28,7 @@ export type ConditionName =
   | 'Sure Strike'
   | 'Panache'
   | 'Raging'
+  | 'Moment of Clarity'
   | 'Flying'
   | 'Hunted Prey'
   | 'Exploited Vulnerability'
@@ -383,7 +384,10 @@ export interface Combatant {
   kineticAuraActive?: boolean;
   rageTempHp?: boolean;
   rageTempCooldown?: number;
-  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
+  rageSecondWind?:boolean;
+  witnessedSpellcasters?:Record<string,number>;
+  superstitionHealCooldown?:number;
+  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental';
   rageDamageType?: string;
   heavyArmor?: boolean;
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */

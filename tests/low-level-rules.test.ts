@@ -129,3 +129,89 @@ assert.equal(availableHands(noShield),1);const bowAndSword={...noShield,...equip
 const bowOnly={...bowAndSword,...equipWeapon(bowAndSword,sword,false)};assert.equal(weaponReady(bowOnly,bow),true);
 assert.equal(initialHeldEquipment([great],true).shieldHeld,false);assert.equal(canDualWield(great),false);assert.equal(canDualWield({...sword,traits:['two-hand d10']}),true);
 assert.equal(canReloadWeapon(bowAndSword,bow),false);
+
+// Barbarian level 1–3: explicit Rage choice and paid Moment of Clarity.
+import * as barbarianRules from '../src/lib/playerRules';
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Diabolic)'), 'fire');
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Omen)'), 'mental');
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct'), undefined);
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Omen and Horned)'), undefined);
+assert.deepEqual(barbarianRules.rageDamageProfile(1,'Dragon Instinct (Empyreal)',false,'dragon','spirit'),{damage:4,damageType:'spirit'});
+assert.deepEqual(barbarianRules.rageDamageProfile(3,'Dragon Instinct (Diabolic)',true,'dragon','fire'),{damage:2,damageType:'fire'});
+assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'}]},['concentrate'],'cast-a-spell'),false);
+assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'}]},['concentrate'],'seek'),true);
+assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'}]},['concentrate','rage'],'moment-of-clarity'),true);
+assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'},{name:'Moment of Clarity'}]},['concentrate'],'cast-a-spell'),true);
+assert.equal(barbarianRules.canDemoralizeWhileRaging({className:'Barbarian',level:1,conditions:[{name:'Raging'},{name:'Moment of Clarity'}],feats:[]}),true);
+assert.equal(classifyImportedFeat('Moment of Clarity','Class',1).combatActionKey,'moment_of_clarity');
+
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Rime)'), 'cold');
+assert.equal(barbarianRules.recordedElementalRageType('Elemental Instinct (Air, Slashing)'), 'slashing');
+assert.equal(barbarianRules.recordedElementalRageType('Elemental Instinct (Fire, Cold)'), undefined);
+assert.deepEqual(barbarianRules.rageDamageProfile(3,'Elemental Instinct (Water, Cold)',true,'elemental','cold'),{damage:2,damageType:'cold'});
+const barbarianActor={side:'pc' as const,className:'Barbarian',level:2,feats:[classifyImportedFeat('Acute Vision','Class',1),classifyImportedFeat('Furious Finish','Class',2)],conditions:[{name:'Raging' as const,durationRounds:7}],vision:'normal' as const};
+assert.equal(barbarianRules.effectiveRageVision(barbarianActor),'darkvision');
+assert.equal(barbarianRules.effectiveRageVision({...barbarianActor,conditions:[]}),'normal');
+assert.equal(barbarianRules.furiousFinishBonus(barbarianActor),7);
+assert.equal(classifyImportedFeat('Furious Finish','Class',2).combatActionKey,'furious_finish');
+
+const spiritActor={side:'pc' as const,className:'Barbarian',playerSubclass:'Spirit Instinct',rageDamageMode:'spirit' as const,conditions:[{name:'Raging' as const}]};
+const spiritWeapon={isRanged:false} as import('../src/types/pf2e').WeaponAttack;
+assert.equal(barbarianRules.spiritRageGhostTouch(spiritActor,spiritWeapon),true);
+assert.equal(barbarianRules.spiritRageGhostTouch({...spiritActor,conditions:[]},spiritWeapon),false);
+assert.equal(barbarianRules.spiritRageGhostTouch(spiritActor,{...spiritWeapon,isRanged:true}),false);
+
+const giantActor={side:'pc' as const,className:'Barbarian',playerSubclass:'Giant Instinct',playerSpecials:[]};
+assert.equal(barbarianRules.titanMaulerWeapon(giantActor,{...spiritWeapon,titanMaulerOversized:true}),true);
+assert.equal(barbarianRules.titanMaulerWeapon(giantActor,spiritWeapon),false);
+assert.equal(barbarianRules.titanMaulerWeapon({...giantActor,playerSubclass:'Fury Instinct'},{...spiritWeapon,titanMaulerOversized:true}),false);
+import {projectCombatConditions as projectBarbarianConditions} from '../src/lib/rules/integration/combatConditionProjection';
+const titanWeapon={...spiritWeapon,id:'titan-weapon',titanMaulerOversized:true as const};
+assert.equal(projectBarbarianConditions({...giantActor,weapons:[titanWeapon],conditions:[],heldWeaponHands:{'titan-weapon':2}}).some(c=>c.name==='clumsy'&&c.value===1),true);
+assert.equal(projectBarbarianConditions({...giantActor,weapons:[titanWeapon],conditions:[],heldWeaponHands:{}}).some(c=>c.name==='clumsy'),false);
+
+import {bestialRageWeapons,bestialWeaponAvailable,recordedAnimalInstinct} from '../src/lib/rules/integration/bestialRage';
+assert.equal(recordedAnimalInstinct('Animal Instinct (Bear)'), 'bear');
+assert.equal(recordedAnimalInstinct('Animal Instinct (Unknown)'), undefined);
+const bestial=bestialRageWeapons({className:'Barbarian',subclass:'Animal Instinct (Bear)',specials:[],weapons:[],attributes:{str:4,dex:1,con:3,int:0,wis:0,cha:0},level:1});
+assert.deepEqual(bestial.map(w=>[w.damageDie,w.damageType,w.attackBonus]),[[10,'piercing',7],[6,'slashing',7]]);
+assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[]},bestial[0]),false);
+assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[{name:'Raging'}]},bestial[0]),true);
+assert.equal(bestialWeaponAvailable({className:'Barbarian',playerSubclass:'Animal Instinct (Bear)',conditions:[{name:'Raging'}]},{...bestial[0],bestialRageAttack:undefined,traits:[]}),false);
+
+const windActor={...barbarianActor,conditions:[],rageTempCooldown:3,feats:[classifyImportedFeat('Second Wind','Class',2)]};
+assert.equal(barbarianRules.canSecondWind(windActor),true);
+assert.equal(barbarianRules.canSecondWind({...windActor,rageTempCooldown:0}),false);
+assert.equal(barbarianRules.canSecondWind({...windActor,conditions:[{name:'Fatigued'}]}),false);
+const rageFatigue=barbarianRules.applyRageFatigue([]);
+assert.equal(rageFatigue[0].sourceId,barbarianRules.rageFatigueSource);
+assert.deepEqual(barbarianRules.recoverRageFatigue(rageFatigue,false),[]);
+assert.deepEqual(barbarianRules.recoverRageFatigue(rageFatigue,true),[{name:'Fatigued'}]);
+assert.deepEqual(barbarianRules.recoverRageFatigue([{name:'Fatigued'}],false),[{name:'Fatigued'}]);
+
+const dragonFeatActor={...barbarianActor,playerSubclass:'Dragon Instinct (Diabolic)',playerSpecials:[],feats:[classifyImportedFeat('Draconic Arrogance','Class',1)]};
+assert.equal(barbarianRules.barbarianEffectSaveBonus(dragonFeatActor,['emotion']),2);
+assert.equal(barbarianRules.barbarianEffectSaveBonus(dragonFeatActor,['fear']),0);
+assert.equal(barbarianRules.barbarianEffectSaveBonus({...dragonFeatActor,conditions:[]},['emotion']),0);
+const superstitionActor={...dragonFeatActor,playerSubclass:'Superstition Instinct',feats:[]};
+assert.equal(barbarianRules.barbarianEffectSaveBonus(superstitionActor,[],true),2);
+assert.equal(barbarianRules.barbarianEffectSaveBonus(superstitionActor,[],false),0);
+const adrenalineActor={...barbarianActor,feats:[classifyImportedFeat('Adrenaline Rush','Class',1)]};
+assert.equal(barbarianRules.adrenalineRushBonus(adrenalineActor,'athletics','escape'),1);
+assert.equal(barbarianRules.adrenalineRushBonus(adrenalineActor,'acrobatics','escape'),0);
+assert.equal(barbarianRules.adrenalineRushBonus(adrenalineActor,'athletics','climb'),0);
+assert.deepEqual(['criticalFailure','failure','success','criticalSuccess'].map(d=>barbarianRules.shakeItOffReduction(d as import('../src/types/pf2e').DegreeOfSuccess)),[0,1,2,3]);
+assert.equal(classifyImportedFeat('Shake it Off','Class',2).combatActionKey,'shake_it_off');
+
+assert.equal(barbarianRules.rageDamageProfile(1,'Superstition Instinct',false).damage,3);
+assert.equal(barbarianRules.rageDamageProfile(3,'Superstition Instinct',false,undefined,undefined,true).damage,4);
+assert.equal(barbarianRules.witnessedSpellcaster({witnessedSpellcasters:{mage:1}},'mage',600),true);
+assert.equal(barbarianRules.witnessedSpellcaster({witnessedSpellcasters:{mage:1}},'mage',601),false);
+assert.equal(barbarianRules.superstitionRageHealing({...superstitionActor,tempHp:0},6),6);
+assert.equal(barbarianRules.superstitionRageHealing({...superstitionActor,tempHp:0,superstitionHealCooldown:1},6),0);
+
+assert.deepEqual(barbarianRules.elementalEvolutionOptions('Elemental Instinct (Air, Slashing)'),['electricity','cold']);
+assert.deepEqual(barbarianRules.elementalEvolutionOptions('Elemental Instinct (Fire, Fire)'),['cold']);
+assert.deepEqual(barbarianRules.elementalRageChoices({...barbarianActor,playerSubclass:'Elemental Instinct (Air, Slashing)',feats:[{...classifyImportedFeat('Elemental Evolution','Class',2),extra:'cold'}]}),['slashing','cold']);
+assert.deepEqual(barbarianRules.elementalRageChoices({...barbarianActor,playerSubclass:'Elemental Instinct (Air, Slashing)',feats:[{...classifyImportedFeat('Elemental Evolution','Class',2),extra:'acid'}]}),['slashing']);
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Omen) Time Sense'),'mental');

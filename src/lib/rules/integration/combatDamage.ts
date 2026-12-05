@@ -1,5 +1,6 @@
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
+import {applyRageFatigue} from '../../playerRules';
 import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
@@ -120,11 +121,12 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       tempHp: newHp===0&&c.rageTempHp?0:newTemp,
       rageTempHp:newHp>0&&c.rageTempHp,
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
+      rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
       currentHp: newHp,
       reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
       actionsRemaining: nextActions,
-      conditions: nextConditions,
+      conditions: newHp===0&&c.rageSecondWind&&hasCondition(c,'Raging')?applyRageFatigue(nextConditions):nextConditions,
       defeated,
     };
   });

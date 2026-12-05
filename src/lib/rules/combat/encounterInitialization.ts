@@ -5,6 +5,7 @@ import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState, expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../imports/wornItemModifiers';
 import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
+import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
 import { lookupEquipmentByName } from '../../equipmentCompendium';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
@@ -274,6 +275,8 @@ export function initializeEncounterWithExploration(
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
+    const bestial=bestialRageWeapons(pc);
+    playerWeapons.push(...bestial);
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
     combatants.push({
       id: `comb-pc-${pc.id}`,
