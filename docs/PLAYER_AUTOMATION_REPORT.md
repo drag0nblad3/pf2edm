@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`88831521ad`](https://github.com/drag0nblad3/pf2edm/commit/88831521ad8bf4a8ae6a7bb09303d9fdd6b9bf4e). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`9948db0310`](https://github.com/drag0nblad3/pf2edm/commit/9948db0310ea12395c5f4ee4a7b35c676f044a76). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -204,6 +204,65 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - registered-stance: 6
 - scoped-spell-evidence: 34
 - structured-dedication: 60
+
+## Mechanical dependency priorities (independent of coverage status)
+
+Explicit requirements: 67 / 4609 source rows. Requirements not declared are review gaps, not proof of absent mechanics. Provisional declarations are incomplete. Counts rank low-level dependency opportunities; do not sum them into coverage totals.
+
+| Concept | Stage | Reviewed sources | Provisional sources | Low-level sources |
+|---|---|---:|---:|---:|
+| modifier.proficiency | implemented | 0 | 19 | 19 |
+| damage.weapon | implemented | 0 | 8 | 8 |
+| effect.check-modifier | integrated | 0 | 8 | 8 |
+| modifier.typed-stacking | implemented | 0 | 8 | 8 |
+| resource.frequency | implemented | 0 | 8 | 8 |
+| effect.duration | implemented | 0 | 7 | 7 |
+| action.strike | implemented | 0 | 5 | 5 |
+| check.degree-adjustment | implemented | 0 | 5 | 5 |
+| check.roll | implemented | 0 | 5 | 5 |
+| condition.apply | integrated | 0 | 5 | 5 |
+| movement.ground-plan | integrated | 0 | 5 | 5 |
+| action.reaction-window | defined | 0 | 4 | 4 |
+| action.reaction-debit | integrated | 0 | 3 | 3 |
+| equipment.hands | implemented | 0 | 3 | 3 |
+| target.reach | implemented | 0 | 3 | 3 |
+| action.balance | defined | 0 | 2 | 2 |
+| action.spend | integrated | 0 | 2 | 2 |
+| action.subordinate | defined | 0 | 2 | 2 |
+| check.degree | implemented | 0 | 2 | 2 |
+| check.fortune-misfortune | implemented | 0 | 2 | 2 |
+| damage.iwr | integrated | 0 | 2 | 2 |
+| detection.observer-state | integrated | 0 | 2 | 2 |
+| downtime.crafting | defined | 0 | 2 | 2 |
+| movement.forced | integrated | 0 | 2 | 2 |
+| movement.squeeze | defined | 0 | 2 | 2 |
+| sense.precise-imprecise | defined | 0 | 2 | 2 |
+| spell.cast | defined | 0 | 2 | 2 |
+| vitality.healing | integrated | 0 | 2 | 2 |
+| action.aid | defined | 0 | 1 | 1 |
+| action.demoralize | defined | 0 | 1 | 1 |
+| action.disarm | defined | 0 | 1 | 1 |
+| action.grapple | defined | 0 | 1 | 1 |
+| action.recall-knowledge | defined | 0 | 1 | 1 |
+| action.shove | defined | 0 | 1 | 1 |
+| action.treat-wounds | defined | 0 | 1 | 1 |
+| action.trip | defined | 0 | 1 | 1 |
+| action.tumble-through | defined | 0 | 1 | 1 |
+| check.secret | integrated | 0 | 1 | 1 |
+| condition.escape | integrated | 0 | 1 | 1 |
+| condition.frightened-decay | integrated | 0 | 1 | 1 |
+| condition.modifiers | implemented | 0 | 1 | 1 |
+| condition.value | implemented | 0 | 1 | 1 |
+| damage.basic-save | implemented | 0 | 1 | 1 |
+| damage.combat-application | implemented | 0 | 1 | 1 |
+| damage.massive | integrated | 0 | 1 | 1 |
+| damage.persistent-apply | implemented | 0 | 1 | 1 |
+| damage.persistent-tick | integrated | 0 | 1 | 1 |
+| detection.seek | implemented | 0 | 1 | 1 |
+| detection.sneak | implemented | 0 | 1 | 1 |
+| effect.aura | defined | 0 | 1 | 1 |
+
+The JSON report includes every declared dependency and source identity. No mechanical inventory entry overrides player automation classifications.
 
 ## Reviewed options and remaining work
 | Option | Category | Status | Evidence / limitation | Verification |
