@@ -34,7 +34,6 @@ export const BUILDER_CLASSES: ClassOption[] = [
     autoSkills: ['religion', 'medicine'],
     tradition: 'divine',
     castingType: 'prepared',
-    defaultFocusSpells: ['Fire Ray'],
     autoFeats: ['Shield Block'],
     recommendedFeats: ['Healing Hands', 'Battle Medicine', 'Reach Spell', 'Toughness', 'Familiar'],
     defaultWeaponId: 'scimitar',

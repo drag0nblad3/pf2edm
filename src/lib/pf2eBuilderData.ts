@@ -70,6 +70,8 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
+  /** A chosen primary deity domain, bound only during approved Font creation. */
+  clericDomain?: {deityId:string;domain:string};
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
