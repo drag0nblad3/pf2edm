@@ -516,15 +516,15 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   // Very Sneaky + Wildwood Halfling + Rock Runner terrain ignoring
   const sneakyGoblin = makePc('g-sneak', 'Goblin', 'Unbreakable Goblin', ['Very Sneaky'], { speedFt: 25 });
   assert.equal(verySneakyMaxDistance(sneakyGoblin, 25), 15);
-  assert.equal(ignoresAncestryTerrain(halfling, 'forest'), true);
-  assert.equal(ignoresAncestryTerrain(halfling, 'mountain'), false);
+  assert.equal(ignoresAncestryTerrain(halfling, {x:0,y:0,terrain:'difficult',ancestryTerrainCause:'foliage'}), true);
+  assert.equal(ignoresAncestryTerrain(halfling, {x:0,y:0,terrain:'difficult',ancestryTerrainCause:'stone'}), false);
   const rockDwarf = makePc('d-rock', 'Dwarf', 'Rock Dwarf', ['Rock Runner'], { speedFt: 20 });
-  assert.equal(ignoresAncestryTerrain(rockDwarf, 'mountain'), true);
-  assert.equal(ignoresAncestryTerrain(rockDwarf, 'underground'), true);
+  assert.equal(ignoresAncestryTerrain(rockDwarf, {x:0,y:0,terrain:'difficult',ancestryTerrainCause:'stone'}), true);
+  assert.equal(ignoresAncestryTerrain(rockDwarf, {x:0,y:0,terrain:'difficult',naturalTerrain:'underground'}), false, 'Biome alone does not establish stone');
   assert.equal(heritageAthleticsDegree(rockDwarf, 'balance', 'success', { stoneTerrain: true }), 'criticalSuccess');
 
   const mountainTiles = openTiles();
-  mountainTiles.set('3,2', { x: 3, y: 2, terrain: 'difficult', elevation: 0, cover: 'none' } as GridTile);
+  mountainTiles.set('3,2', { x: 3, y: 2, terrain: 'difficult', ancestryTerrainCause:'stone', elevation: 0, cover: 'none' } as GridTile);
   const mountainEnc = { ...encounter, theme: 'mountain' } as unknown as CombatEncounterData;
   const rockCells = computeReachableCells(rockDwarf, mountainEnc, mountainTiles, [rockDwarf], 'stride');
   assert.equal(rockCells.get('3,2')?.cost, 5, 'Rock Runner ignores nonmagical stone difficult terrain');
