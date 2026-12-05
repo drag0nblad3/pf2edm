@@ -23,14 +23,14 @@ function profile(a:Combatant,kind=MIST_CONSTRICT){
   if(!w||!reviewedGrabWeapon(a,w)||a.abilities?.filter(v=>v.name==='Worry').length!==1||!a.abilities.some(v=>v.name==='Worry'&&v.type==='manual'&&v.actions===1&&v.traits?.length===1&&v.traits[0]==='attack'&&v.description.replace(/\s+/g,' ')===worryText))return;
   return {delta:w.attackBonus-12,weaponId:w.id,die:10,bonus:2,dc:20,damageType:'piercing',attack:true};
  }
- const w=a.weapons.find(w=>w.id==='XUM2GwLpvy7pxzQZ');
+ const w=a.weapons?.find(w=>w.id==='XUM2GwLpvy7pxzQZ');
  if(!w||!reviewedGrabWeapon(a,w)||a.abilities?.filter(v=>v.name==='Constrict').length!==1||
  !a.abilities.some(v=>v.name==='Constrict'&&v.type==='manual'&&v.actions===1&&v.traits?.length===0&&v.description.replace(/\s+/g,' ')===text))return;
  return {delta:w.attackBonus-14,weaponId:w.id,die:8,bonus:4,dc:21,damageType:'bludgeoning',attack:false};
 }
 function plan(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,kind=MIST_CONSTRICT){
  const hold=reviewedHeldTarget(state,actorId,targetId,g),p=hold&&profile(hold.a,kind);
- if(!hold||!p||combatActionRestrictions(hold.a,{id:kind,traits:p.attack?['attack']:[]}).length)return;
+ if(!hold||!p||(p.attack&&hold.a.finisherUsed)||combatActionRestrictions(hold.a,{id:kind,traits:p.attack?['attack']:[]}).length)return;
  // Constrict is a non-attack basic save; do not route it through Strike/MAP.
  // Unsupported Champion damage-redirection windows remain manual.
  if(state.some(c=>c.side==='pc'&&c.hasChampionsReaction&&canOfferReaction(c)))return;
