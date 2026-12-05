@@ -222,3 +222,10 @@ assert.equal(alteredPack.baseDmg,7);
 assert.equal(alteredPack.precisionDmg,0);
 assert.deepEqual(alteredPack.extraPackets,[{type:'fire',amount:4,precision:4}]);
 assert.equal(plan(pack,weapon,false,false,packState).precisionDmg,4);
+
+// Exact action-local base dice overrides are consumed by the native Strike planner.
+const scopedDice=planStrikeDamage(hero,target,weapon,[hero,target],1,false,false,false,{tileMap:tiles,diceOverrides:[{id:'fixture:faces',priority:10,mode:'faces',value:12},{id:'fixture:count',priority:10,mode:'count',value:2}]},maxRoll);
+assert.equal(scopedDice.baseDmg,27);
+assert.deepEqual(scopedDice.weaponDiceOverrideIds,['fixture:count','fixture:faces']);
+assert.equal(planStrikeDamage(hero,target,weapon,[hero,target],1,false,false,false,{tileMap:tiles},maxRoll).baseDmg,11);
+assert.equal(weapon.damageDice,1);
