@@ -237,3 +237,26 @@ assert.equal(strikeDamageSource(ghostActor,{...claw,isRanged:true},{targetTraits
 assert.equal(strikeDamageSource(ghostActor,{...claw,isRanged:true,potency:1},{targetTraits:['incorporeal']})?.ghostTouch,true);
 assert.equal(strikeDamageSource(ghostActor,{...claw,isRanged:true},{targetTraits:['humanoid']}),undefined);
 console.log('Primary ancestry recovery, lineage, dying threshold and ranged source slices passed');
+
+import {callowMayOffGuard} from '../src/lib/rules/combat/statistics';
+import {expectedAncestryAuthority,ancestryAuthorityIssue} from '../src/lib/rules/integration/ancestryAuthority';
+const cuteSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Leshy',heritageName:'Leaf Leshy',selectedFeats:['Harmlessly Cute']});
+cuteSheet.explorationActivity='Deception Initiative (GM)';
+const cuteInit=initializeEncounterWithExploration([cuteSheet],encounter,[]);
+assert.equal(cuteInit.initiativeObservations[0].statistic,'deception');
+assert.equal(cuteInit.initiativeObservations[0].result.base,cuteSheet.skills.deception.modifier);
+assert.ok(cuteInit.initiativeObservations[0].result.trace.some(t=>t.modifier.source==='Harmlessly Cute'&&t.modifier.value===1));
+assert.equal(cuteInit.combatants[0].initiativeStatistic,'deception');
+const callow={...vampire,playerHeritage:'Changeling',initiativeStatistic:'deception' as const,firstRoundActive:true,feats:[owned('Callow May')]};
+const unacted={...breathEnemy,firstRoundActive:true,firstTurnStarted:false};
+assert.equal(callowMayOffGuard(callow,unacted),true);
+assert.equal(callowMayOffGuard(callow,{...unacted,firstTurnStarted:true}),false);
+assert.equal(callowMayOffGuard({...callow,initiativeStatistic:'stealth'},unacted),false);
+assert.equal(callowMayOffGuard({...callow,playerHeritage:'Dhampir'},unacted),false);
+const beastSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),heritageName:'Beastkin',versatileChoices:{inherentAnimal:'wolf'},selectedFeats:[]});
+const beastActor=initializeEncounterWithExploration([beastSheet],encounter,[]).combatants[0],beastAuthority=expectedAncestryAuthority([beastSheet]);
+assert.equal(ancestryAuthorityIssue(beastActor,beastAuthority),undefined);
+assert.equal(ancestryAuthorityIssue({...beastActor,versatileChoices:{inherentAnimal:'bear'}},beastAuthority),'Versatile choices differ from owning sheet');
+assert.equal(ancestryAuthorityIssue({...beastActor,dragonbloodBreathReadyRound:3},beastAuthority),'Invalid Dragonblood breath cooldown');
+assert.equal(ancestryAuthorityIssue({...vampire,beastkinForm:'hybrid'},expectedAncestryAuthority([dhampir])),'Invalid Beastkin form');
+console.log('Explicit Deception initiative and versatile checkpoint authority passed');

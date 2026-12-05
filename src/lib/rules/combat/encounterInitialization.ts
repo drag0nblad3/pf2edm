@@ -1,3 +1,4 @@
+import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
 import {resolveVersatileChoices,draconicResistance} from '../../versatileHeritageChoices';
 import {archiveAncestry} from '../../../data/characterBuilder/ancestryArchive';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
@@ -149,7 +150,8 @@ export function initializeEncounterWithExploration(
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
       initiativeStatistic=statistic;
       const die=rollD20();
-      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}],statistic);
+      const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
+      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[])],statistic);
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
@@ -160,7 +162,10 @@ export function initializeEncounterWithExploration(
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
-    if (activity === 'Avoid Notice') {
+    if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
+      rolledInitTotal=initiative(pc.skills.deception.modifier,initCircBonus,'deception');
+      explorationLogs.push({actorName:pc.name,summary:'Initiative · Deception (GM-approved)',detail:'Roll Deception for initiative; no Avoid Notice benefits.'});
+    } else if (activity === 'Avoid Notice') {
       initBaseMod = pc.skills?.stealth?.modifier ?? pc.perception;
       rolledInitTotal = initiative(initBaseMod,initCircBonus,typeof pc.skills?.stealth?.modifier==='number'?'stealth':'perception');
       avoidNoticeRolls.push({

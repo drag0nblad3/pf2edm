@@ -1,3 +1,4 @@
+import {resolveVersatileChoices,type VersatileChoices} from '../../versatileHeritageChoices';
 import type {CharacterSheet,Combatant} from '../../../types/pf2e';
 import {ancestryIdentity} from '../../ancestryFeatSlots';
 
@@ -9,7 +10,7 @@ const diehardGrants=[
  {ancestry:'skeleton',heritage:'sturdy skeleton',sourceId:'heritages:P8Rl3dUsq8AzXLHC'},
 ] as const;
 export type HeritageDiehardAcquisition={characterId:string;sourceId:string;kind:'heritage-diehard';featId?:string};
-type AuthorityActor=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'|'feats'|'daily'>;
+type AuthorityActor=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'|'feats'|'daily'|'versatileChoices'|'beastkinForm'|'dragonbloodBreathReadyRound'>;
 const GRIMSPAWN_SOURCE='feats:nyhQ9xB0rkoAoNbf';
 export function projectHeritageDiehard(sheet:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'>>):HeritageDiehardAcquisition|undefined{
  if(!sheet.id||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20)return undefined;
@@ -26,14 +27,15 @@ export function ownsHeritageDiehard(actor:Partial<AuthorityActor>):boolean{
  if(claim.sourceId===GRIMSPAWN_SOURCE)return ancestryIdentity(actor.playerHeritage)==='nephilim'&&!!claim.featId&&!!actor.feats?.some(f=>f.id===claim.featId&&f.name==='Grimspawn'&&f.category==='Ancestry'&&f.slot==='Ancestry Feat 1'&&f.level===1);
  return diehardGrants.some(r=>r.sourceId===claim.sourceId&&r.ancestry===ancestryIdentity(actor.playerAncestry!)&&r.heritage===ancestryIdentity(actor.playerHeritage!));
 }
-export type AncestryAuthority=ReadonlyMap<string,{characterId:string;ancestry:string;heritage:string;diehard?:HeritageDiehardAcquisition;ancestryFeatKeys:readonly string[]}>;
+export type AncestryAuthority=ReadonlyMap<string,{characterId:string;ancestry:string;heritage:string;diehard?:HeritageDiehardAcquisition;ancestryFeatKeys:readonly string[];versatileChoices?:VersatileChoices;beastkin?:boolean;breath?:boolean}>;
 export function expectedAncestryAuthority(party:readonly CharacterSheet[]):AncestryAuthority{
- return new Map(party.map(p=>['comb-pc-'+p.id,{characterId:p.id,ancestry:p.ancestry,heritage:p.heritage,diehard:projectHeritageDiehard(p),ancestryFeatKeys:(p.feats??[]).filter(f=>f.category==='Ancestry'&&!!f.slot).map(f=>JSON.stringify([f.name,f.slot,f.level])).sort()}]));
+ return new Map(party.map(p=>['comb-pc-'+p.id,{characterId:p.id,ancestry:p.ancestry,heritage:p.heritage,diehard:projectHeritageDiehard(p),versatileChoices:resolveVersatileChoices(p.heritage,p.feats??[],p.versatileChoices).choices,beastkin:ancestryIdentity(p.heritage)==='beastkin'&&!!resolveVersatileChoices(p.heritage,p.feats??[],p.versatileChoices).choices.inherentAnimal,breath:ancestryIdentity(p.heritage)==='dragonblood'&&!!resolveVersatileChoices(p.heritage,p.feats??[],p.versatileChoices).choices.exemplar&&p.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name==='Breath of the Dragon (Dragonblood)'&&f.level<=p.level),ancestryFeatKeys:(p.feats??[]).filter(f=>f.category==='Ancestry'&&!!f.slot).map(f=>JSON.stringify([f.name,f.slot,f.level])).sort()}]));
 }
 export function ancestryAuthorityIssue(actor:AuthorityActor,authority?:AncestryAuthority):string|undefined{
  const expected=authority?.get(actor.id);
  if(!expected){
   if(actor.heritageDiehard!==undefined)return 'Heritage Diehard requires authoritative character acquisition';
+  if(actor.beastkinForm!==undefined||actor.dragonbloodBreathReadyRound!==undefined||actor.versatileChoices&&Object.keys(actor.versatileChoices).length)return 'Versatile heritage state requires authoritative character acquisition';
   if(authority&&(actor.playerAncestry!==undefined||actor.playerHeritage!==undefined))return 'Foreign character ancestry identity';
   return;
  }
@@ -42,6 +44,15 @@ export function ancestryAuthorityIssue(actor:AuthorityActor,authority?:AncestryA
  // reviewed permanent grant, or claim a different identity.
  if(actor.playerAncestry!==undefined&&actor.playerAncestry!==expected.ancestry||actor.playerHeritage!==undefined&&actor.playerHeritage!==expected.heritage)return 'Ancestry identity differs from owning sheet';
  if(Boolean(actor.heritageDiehard)!==Boolean(expected.diehard))return 'Heritage Diehard acquisition differs from owning sheet';
+ // Older snapshots may omit unimplemented state. New explicit state may not
+ // invent choices, form ownership or a breath cooldown.
+ if(actor.versatileChoices!==undefined){
+  if(!actor.versatileChoices||typeof actor.versatileChoices!=='object'||Array.isArray(actor.versatileChoices))return 'Malformed versatile choices';
+  const pairs=(o:VersatileChoices)=>JSON.stringify(Object.entries(o).sort(([a],[b])=>a.localeCompare(b)));
+  if(pairs(actor.versatileChoices)!==pairs(expected.versatileChoices??{}))return 'Versatile choices differ from owning sheet';
+ }
+ if(actor.beastkinForm!==undefined&&(!expected.beastkin||!['hybrid','humanoid'].includes(actor.beastkinForm)))return 'Invalid Beastkin form';
+ if(actor.dragonbloodBreathReadyRound!==undefined&&(!expected.breath||!Number.isSafeInteger(actor.dragonbloodBreathReadyRound)||actor.dragonbloodBreathReadyRound<1))return 'Invalid Dragonblood breath cooldown';
  const tracked=new Set(['Halfling Luck',"Cat's Luck",'Orc Ferocity']);
  if(actor.daily?.ancestryUses&&(!Array.isArray(actor.daily.ancestryUses)||new Set(actor.daily.ancestryUses).size!==actor.daily.ancestryUses.length||actor.daily.ancestryUses.some(n=>!tracked.has(n))))return 'Invalid ancestry daily usage';
  if(actor.feats?.some(f=>tracked.has(f.name)&&f.category==='Ancestry'&&!!f.slot&&!expected.ancestryFeatKeys.includes(JSON.stringify([f.name,f.slot,f.level]))))return 'Foreign ancestry ability acquisition';
