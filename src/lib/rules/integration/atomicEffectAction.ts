@@ -9,6 +9,7 @@ import {validateCompiledActionState} from './liveCompiledEffects';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../../combatEngine';
+import {planSustainDebit} from './combatSustain';
 
 const source:RuleSource={id:'basic:effect-lifecycle',kind:'basic',name:'Effect lifecycle action'};
 const registry=new RuleRegistry();
@@ -29,6 +30,7 @@ export function effectLifecycleRequest(id:string,actorId:string,kind:'sustain'|'
 function makeResolver(request:ActionRequest,reviewed:ReviewedEffectActionBinding,clock:EffectActionClock){
  const binding=structuredClone(reviewed);
  const kind=request.actionId==='basic:sustain'?'sustain':'dismiss';
+ const debitFor=(state:readonly Combatant[])=>kind==='sustain'?planSustainDebit(state,request.actorId,clock.turnOwnerId):planCombatActionDebit(state,request.actorId,1,0,'basic:dismiss');
  const outcome:EffectActionRequest={effectId:binding.effectId,actorId:request.actorId,action:kind,outcome:'completed',nowSeconds:clock.nowSeconds,duringOwnerTurn:clock.turnOwnerId===binding.ownerId};
  const settle=(state:readonly Combatant[],status:'completed'|'disrupted')=>{
    const target=state.find(a=>a.id===binding.recipientId);
@@ -42,7 +44,7 @@ function makeResolver(request:ActionRequest,reviewed:ReviewedEffectActionBinding
    const ids=new Set(state.map(a=>a.id)),actor=state.find(a=>a.id===request.actorId),target=state.find(a=>a.id===binding.recipientId);
    if(ids.size!==state.length||!actor||!target?.compiledEffects||actor.id!==clock.turnOwnerId||actor.masterCombatantId||actor.companionKind||actor.mountedOnId||actor.mountedRiderId||state.some(a=>a.masterCombatantId===actor.id))return 'Invalid action owner or recipient';
    if(combatActionRestrictions(actor,{id:kind,traits:['concentrate'],relatedToFascination:false}).length||['Confused','Fleeing','Raging'].some(c=>hasCondition(actor,c as Parameters<typeof hasCondition>[1])))return 'Action restricted';
-   if(!planCombatActionDebit(state,actor.id,1))return 'Insufficient actions';
+   if(!debitFor(state))return 'Insufficient actions';
    const invalid=validateCompiledActionState(target.compiledEffects,target.id,ids);
    if(invalid)return invalid;
    const group=target.compiledEffects.groups.find(g=>g.id===binding.effectId);
@@ -60,7 +62,7 @@ function makeResolver(request:ActionRequest,reviewed:ReviewedEffectActionBinding
    },
    mutate:(state,c)=>{
      if(c.type==='effect-action.debit'){
-       const debit=planCombatActionDebit(state,request.actorId,1);
+       const debit=debitFor(state);
        if(!debit)throw Error('Unavailable effect action cost');
        return applyCombatActionDebit(state,debit);
      }
