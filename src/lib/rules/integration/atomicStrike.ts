@@ -9,7 +9,7 @@ import {revealWispShock} from './wispVisibility';
 import {reviewedGrabWeapon} from './monsterGrab';
 import {reviewedWolfJaws} from './packAnimals';
 import {reviewedBosunPike} from './bosunPike';
-import {getPf2eDistanceFt3D,creatureDistanceFt,withinCreatureReach,footprintsOverlap} from '../combat/gridGeometry';
+import {creatureSizeRank,getPf2eDistanceFt3D,creatureDistanceFt,withinCreatureReach,footprintsOverlap} from '../combat/gridGeometry';
 import {occupiedSquareKeys} from '../combat/areaGeometry';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import { recordWeaponAttempt, weaponTurnId } from './weaponHistory';
@@ -37,6 +37,15 @@ export const EXACTING_STRIKE='feat:exacting-strike';
 export const VICIOUS_SWING='feat:vicious-swing';
 export const INTIMIDATING_STRIKE='feat:intimidating-strike';
 export const SNAGGING_STRIKE='feat:snagging-strike';
+export const BRUTISH_SHOVE='feat:brutish-shove';
+export const DRAGGING_STRIKE='feat:dragging-strike';
+export function fighterManeuverStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined,id:string):boolean{
+ if(id!==BRUTISH_SHOVE&&id!==DRAGGING_STRIKE)return false;
+ const name=id===BRUTISH_SHOVE?'brutish shove':'dragging strike';
+ return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
+  (id!==BRUTISH_SHOVE||actor.heldWeaponHands?.[weapon.id]===2)&&
+  !!actor.feats?.some(f=>f.name.trim().toLowerCase()===name&&f.level<=actor.level);
+}
 export const COMBAT_GRAB='feat:combat-grab';
 export function combatGrabAvailable(actor:Combatant,target:Combatant|undefined,weapon:WeaponAttack|undefined):boolean{
  return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
@@ -102,6 +111,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
  if(isSedacthyJaws(w.id)&&!reviewedSedacthyJaws(a,w))return ['Exact Sedacthy Jaws source unavailable'];
  if(actionId===LUNGE_STRIKE&&(mode!=='ordinary'||!lungeStrikeAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Lunge requires an acquired feat and a wielded melee weapon on own turn'];
+ if((actionId===BRUTISH_SHOVE||actionId===DRAGGING_STRIKE)&&(mode!=='ordinary'||!fighterManeuverStrikeAvailable(a,w,actionId)||geometry.turnOwnerId!==a.id))return ['Requires acquired Press feat, prior attack and eligible melee weapon grip on own turn'];
  if(actionId===COMBAT_GRAB&&(mode!=='ordinary'||!combatGrabAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Grab requires acquired Press feat, prior attack, melee weapon, free hand, target in hand reach and no existing hold'];
  if(actionId===ASSISTING_SHOT&&(mode!=='ordinary'||!assistingShotAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Assisting Shot requires an acquired Press feat, prior attack and ranged weapon on own turn'];
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,actionId===LUNGE_STRIKE?5:0);
@@ -332,7 +342,20 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction'});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
- if(hit){
+ // Failure effects are not contingent on target size; successful effects
+  // require a target no larger than the attacker. Never apply on crit failure.
+  if((instance.actionId===BRUTISH_SHOVE||instance.actionId===DRAGGING_STRIKE)&&
+     (check.degree==='failure'||(hit&&creatureSizeRank(target.size)<=creatureSizeRank(attacker.size)))){
+    const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,fighterPressOffGuard:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'end'};
+    if(!explicitConditionImmunity(target,condition)){
+      const rider:StateChange={id:instance.id+':press-off-guard',type:'strike.condition',entityId:targetId,source:{id:instance.actionId,kind:'feat',name:instance.actionId===BRUTISH_SHOVE?'Brutish Shove':'Dragging Strike'},data:{condition:json(condition)}};
+      working=applyStrikeChange(working,rider);changes.push(rider);
+      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
+    }
+    // Optional movement deliberately remains adjudicated; do not silently
+    // shove/pull a creature or charge another action for the optional rider.
+  }
+  if(hit){
    const critical=check.degree==='criticalSuccess';
    const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:{})},roll);
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});

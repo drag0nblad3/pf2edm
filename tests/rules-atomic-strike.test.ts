@@ -1522,3 +1522,28 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
    assert.ok(preview.route==='resolver'&&!preview.result.allowed);
  }
  console.log('Combat Grab: Press, one Strike, source hold, reserved hand, expiry and Escape cleanup.');
+
+ // Brutish Shove and Dragging Strike: the common Press check and distinct
+ // failure rider; optional reposition is not part of this native slice.
+ import {fighterManeuverStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+ for(const mode of ['brutish','dragging'] as const){
+   const name=mode==='brutish'?'Brutish Shove':'Dragging Strike';
+   const pressHero={...hero,level:2,size:'Medium' as const,attacksThisTurn:1,heldWeaponHands:{sword:2},freeHands:0,feats:[{...exactFeat,name,level:2}],weapons:[{...sword,attackBonus:15}]};
+   for(const [nat,size,want] of [[1,'Medium',false],[3,'Medium',true],[3,'Large',true],[10,'Medium',true],[10,'Large',false],[20,'Medium',true]] as const){
+     const foe={...exactEnemy,size,conditions:[{name:'Off-Guard' as const,vsId:'unrelated'}]};
+     let rolls=0;
+     const result=dispatchCombatAction(initialCombatantSnapshot([pressHero,foe]),fighterManeuverStrikeRequest('press-'+mode+'-'+nat+'-'+size,'hero','enemy','sword',mode),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+     assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+     assert.equal(result.snapshot.state[0].actionsRemaining,2);
+     assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+     assert.equal(result.snapshot.state[1].conditions.some(c=>c.fighterPressOffGuard),want);
+     const expired=tickSnaggingFixture(result.snapshot.state,['hero'],'end').combatants;
+     assert.equal(expired[1].conditions.some(c=>c.fighterPressOffGuard),false);
+     assert.equal(expired[1].conditions.some(c=>c.vsId==='unrelated'),true);
+   }
+   for(const patch of [{attacksThisTurn:0},{feats:[]},...(mode==='brutish'?[{heldWeaponHands:{sword:1}}]:[])]){
+     const preview=previewBasicAction(initialCombatantSnapshot([{...pressHero,...patch},exactEnemy]),fighterManeuverStrikeRequest('press-invalid','hero','enemy','sword',mode),geometry);
+     assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+   }
+ }
+ console.log('Fighter Press strikes: size-gated hits, failure effects, grip requirement and independent expiry.');
