@@ -24,6 +24,26 @@ for(const name of Object.keys(DEDICATION_CANTRIP_PROFILES)){
    assert.equal(preparesFromFullList(caster,'Cleric'),!!p.fullList);
  }
 }
+for(const name of ['Witch Dedication','Sorcerer Dedication']){
+ const missing=dedicationCantripSelections([pick(name)])[0];
+ assert.ok(missing,name);assert.equal(missing.complete,false);assert.deepEqual(missing.options,[]);
+ assert.equal(dedicationCantripProfile(name),undefined);
+ for(const tradition of ['arcane','divine','occult','primal'] as const){
+   const traditions={[missing.key]:tradition};
+   const selection=dedicationCantripSelections([pick(name)],{},traditions)[0];
+   assert.equal(selection.profile.tradition,tradition);
+   assert.ok(selection.options.length>=2);
+   const choices={[selection.key]:selection.options.slice(0,2)};
+   const [caster]=projectDedicationCantrips([pick(name)],choices,2,attrs,2,traditions);
+   assert.ok(caster);assert.equal(caster.tradition,tradition);assert.ok(dedicationPoolValid(caster));
+   assert.equal(caster.ability,name==='Witch Dedication'?'int':'cha');
+   assert.equal(buildCastOptions({level:2,spellcasters:[caster]}).length,name==='Witch Dedication'?1:2);
+   assert.equal(projectDedicationCantrips([pick(name)],choices,2,attrs,2).length,0);
+   assert.equal(dedicationPoolValid({...caster,archetypeCantripPool:{...caster.archetypeCantripPool!,tradition:undefined}}),false);
+   assert.equal(dedicationPoolValid({...caster,tradition:tradition==='arcane'?'divine':'arcane'}),false);
+   if(name==='Witch Dedication')assert.equal(ensurePreparedSlots({...caster,preparedCantrips:undefined}).preparedCantrips?.length,1);
+ }
+}
 const wizard=dedicationCantripSelections([pick('Wizard Dedication')])[0];
 const draft={...createRecommendedDraft('Fighter',2),selectedFeats:[],freeBoostsLvl1:['str','dex','int','wis'] as const,ancestryFreeBoosts:['str','int'] as const,freeArchetypeFeats:['Wizard Dedication'],dedicationCantripChoices:{[wizard.key]:wizard.options.slice(0,4)}};
 const pc=buildCharacterSheetFromDraft({...draft,freeBoostsLvl1:[...draft.freeBoostsLvl1],ancestryFreeBoosts:[...draft.ancestryFreeBoosts]});

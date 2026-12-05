@@ -28,7 +28,7 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
 import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
-import { dedicationCantripSelections, projectDedicationCantrips, type DedicationCantripChoices } from './dedicationSpellcasting';
+import { dedicationCantripSelections, projectDedicationCantrips, type DedicationCantripChoices, type DedicationTraditionChoices } from './dedicationSpellcasting';
 import { projectDedicationGrants, dedicationArmorRanks, earlyArmorRanks, dedicationWeaponRank, type DedicationSkillChoices } from './dedicationGrants';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -73,6 +73,7 @@ export interface CharacterBuilderDraft {
   /** Explicit native dedication replacement/choice skills, separate from base training. */
   dedicationSkillChoices?: DedicationSkillChoices;
   dedicationCantripChoices?: DedicationCantripChoices;
+  dedicationTraditionChoices?: DedicationTraditionChoices;
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
   primaryWeaponId: string;
@@ -195,7 +196,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
   };
   const audit=auditArchetypeSlots(draft,contextAt);
   const grants=projectDedicationGrants(audit.accepted,contextAt(draft.level).skills,draft.level,draft.dedicationSkillChoices);
-  return {...audit,grants,cantripSelections:dedicationCantripSelections(audit.accepted,draft.dedicationCantripChoices)};
+  return {...audit,grants,cantripSelections:dedicationCantripSelections(audit.accepted,draft.dedicationCantripChoices,draft.dedicationTraditionChoices)};
 }
 
 export function createRecommendedDraft(className = 'Fighter', level = 2): CharacterBuilderDraft {
@@ -491,7 +492,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     });
   }
 
-  spellcasters.push(...projectDedicationCantrips(archetypeAudit.accepted,draft.dedicationCantripChoices??{},lvl,mods,tradition&&cls.castingType?spellProf:2));
+  spellcasters.push(...projectDedicationCantrips(archetypeAudit.accepted,draft.dedicationCantripChoices??{},lvl,mods,tradition&&cls.castingType?spellProf:2,draft.dedicationTraditionChoices));
 
   if (cls.defaultFocusSpells?.length) {
     for (const fs of cls.defaultFocusSpells) {
