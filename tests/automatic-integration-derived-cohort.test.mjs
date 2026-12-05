@@ -7,6 +7,7 @@ import {readPack} from '../scripts/foundry-subclass-resource-review.mjs';
 import {bindReviewedDerivedRoots} from '../src/lib/rules/core/reviewedDerivedRoots';
 import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
 import {projectOwnedActorPreparation} from '../src/lib/rules/core/ownedActorPreparation';
+import {projectOwnedMartialProficiency,observeProjectedWeaponAttackBonus} from '../src/lib/rules/core/ownedMartialProficiency';
 import {adjustedSpeed} from '../src/lib/rules/effects/movement';
 import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
 import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey} from '../src/lib/rules/integration/persistedFeatSources';
@@ -164,7 +165,41 @@ for(const d of floors)for(const scenario of d.scenarios){
   }
   assert.ok(project([normal[0],normal[0]]).issues.length);
   assert.ok(project(normal,{...base,provenance:'baked'}).issues.length);
+  assert.ok(project([speed(0,'fly',{fact:'speed:land'})],base,{...scope,context:{...scope.context,facts:{'speed:land':25}}}).issues.length);
   const {swim,...incomplete}=base.speeds;assert.ok(project(normal,{...base,speeds:incomplete}).issues.length);
+ }
+
+
+ // Linked and predicate-defined martial proficiency. Fixture scopes are not
+ // published acquisition proofs; explicitly test native per-item bonus parity.
+ {
+  const source={id:'fixture:martial',name:'Fixture',kind:'feat',origin:'fixture'},revision='fixture',ownerId='martial:owner';
+  const actorScope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:martial',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+  const base={ownerId,itemId:'fixture:weapon',provenance:'fresh-native',level:3,kind:'attack',category:'advanced',categoryRanks:{simple:4,martial:4,advanced:0,unarmed:2},nativeSpecificRank:0};
+  const itemScope=(b=base,opts=['item:trait:agile'])=>({...actorScope,itemInstanceId:b.itemId,knownOptions:['item:trait:agile'],context:{...actorScope.context,options:opts}});
+  const row=(order,more={})=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},ownership:'disjoint',kind:'attack',slug:'fixture-rank-'+order,priority:9,order,definition:{option:'item:trait:agile'},...more});
+  const project=(rs,b=base,s=itemScope(b))=>projectOwnedMartialProficiency(b,actorScope,s,rs);
+  const linked=row(0,{sameAs:'martial',maxRank:2}),fixed=row(1,{value:3});
+  const p=project([linked,fixed]);assert.deepEqual(p.issues,[]);assert.equal(p.nativeRank,0);assert.equal(p.rank,6);assert.equal(p.bonus,9);
+  assert.equal(project([linked]).rank,2);assert.equal(project([row(3,{sameAs:'advanced'})]).rank,0);
+  assert.equal(project([row(4)]).rank,2);assert.equal(project([linked,fixed],base,itemScope(base,[])).rank,0);
+  assert.equal(project([fixed],{...base,itemId:'fixture:sibling'},itemScope({...base,itemId:'fixture:sibling'},[])).rank,0);
+  assert.equal(observeProjectedWeaponAttackBonus(p,{id:base.itemId,weaponCategory:'advanced',attackBonus:4},4),13);
+  assert.equal(observeProjectedWeaponAttackBonus(p,{id:base.itemId,weaponCategory:'advanced',attackBonus:6},4),undefined);
+  assert.equal(project([linked,fixed],{...base,nativeSpecificRank:8}).rank,8);
+  const same=row(2,{slug:fixed.slug,value:1});
+  assert.equal(project([fixed,same]).rank,2);assert.deepEqual(project([same,fixed]),project([fixed,same]));
+  const inactive={...fixed,stamp:{...fixed.stamp,acquisition:{...fixed.stamp.acquisition,activation:'inactive'}}};
+  assert.equal(project([inactive]).rank,0);assert.equal(project([]).rank,0);
+  const armor={...base,kind:'defense',category:'heavy',categoryRanks:{unarmored:2,light:4,medium:0,heavy:0}};
+  assert.equal(project([row(0,{kind:'defense',sameAs:'light'})],armor,itemScope(armor)).rank,4);
+  for(const bad of [row(3,{sameAs:'heavy'}),row(3,{value:5}),row(3,{slug:'advanced'}),row(3,{definition:{not:{option:'unknown'}}}),row(3,{predicate:{not:{option:'unknown'}}})]){
+   const result=project([fixed,bad]);assert.ok(result.issues.length);assert.equal(result.rank,undefined);assert.deepEqual(result.trace,[]);
+  }
+  assert.ok(project([fixed],base,{...itemScope(),itemInstanceId:'other'}).issues.length);
+  assert.ok(project([fixed],{...base,provenance:'baked'}).issues.length);
+  assert.ok(project([fixed,{...same,priority:fixed.priority,order:fixed.order}]).issues.length);
+  assert.ok(project([fixed,{...same,ownership:'native-owned'}]).issues.length);
  }
 
 assert.ok(cases>0&&realBases>0&&roundTrips>0);

@@ -124,7 +124,8 @@ export function projectOwnedActorPreparation(base:FreshActorPreparation,scope:Ru
    // Only literal or explicitly resolved static contextual numbers are
    // accepted by the caller; cross-speed final-stat dependencies are not
    // a supported contribution shape.
-   const r=numeric(row.value,bound);
+   const staticFacts=Object.fromEntries(Object.entries(bound.context.facts).filter(([k])=>k==='self:level'));
+   const r=numeric(row.value,{...bound,context:{...bound.context,facts:staticFacts}});
    if(!r.ok||!Number.isFinite(r.value)||r.value<0||!distance(Math.trunc(r.value))){
     fail('invalid-preparation-operand',id,'Invalid base Speed');continue;
    }
