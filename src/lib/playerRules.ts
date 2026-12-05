@@ -8,6 +8,7 @@ import { spendAction, recoverActions } from './rules/resolution/resources';
 import type { ConditionEffect } from './rules/effects/conditions';
 import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess, SkillKey} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
+import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
  return option.usable&&!s.manualOnly&&s.isSpellAttack===true&&s.targetType==='singleEnemy'&&!!s.damageFormula&&(s.actions===1||s.actions===2)&&option.kind!=='innate';
@@ -492,15 +493,12 @@ export function championReactionInRange(allyDistance:number,foeDistance:number,a
 
 export function weaponHands(w:WeaponAttack):0|1|2{
  if(w.traits.some(t=>t.toLowerCase()==='unarmed'))return 0;
- if(w.handsRequired!==undefined)return w.handsRequired;
- if(w.group==='bow')return 1;
- if(w.group==='crossbow'||w.group==='polearm'||/\b(greatsword|greataxe|maul|guisarme|halberd|longspear|greatpick|greatclub|scythe|glaive|heavy crossbow)\b/i.test(w.name))return 2;
- return 1;
+ return w.handsRequired??weaponUsageHands(w)?.held??1;
 }
-export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??(w.group==='bow'?2:weaponHands(w));}
-/** A shield boss or spikes occupies the shield's hand, not a second weapon slot. */
+export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??weaponUsageHands(w)?.attack??weaponHands(w);}
+/** A shield attachment uses the shield's hand rather than another slot. */
 export function isShieldAttachment(w:WeaponAttack):boolean{
- return !w.isRanged&&['shield boss','shield spikes'].includes(w.name.trim().toLowerCase());
+ return weaponAttachedToShield(w);
 }
 export const EVERSTAND_STANCE='feat:everstand-stance';
 export function everstandGrip(actor:Pick<Combatant,'stanceState'|'shieldHeld'>):boolean{
