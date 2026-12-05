@@ -266,7 +266,7 @@ function validContributionPayload(row:RuntimeContribution):boolean {
   const payload:unknown=row.payload;
   if(!isRecord(payload))return false;
   if(row.kind==='modifier'){
-    return Object.keys(payload).length===2&&['status','item','circumstance','untyped','proficiency'].includes(String(payload.type))&&
+    return Object.keys(payload).length===2&&typeof payload.type==='string'&&['status','item','circumstance','untyped','proficiency'].includes(payload.type)&&
       (typeof payload.value==='number'?Number.isSafeInteger(payload.value):isRecord(payload.value)&&isJson(payload.value));
   }
   if(row.kind==='roll-option'){

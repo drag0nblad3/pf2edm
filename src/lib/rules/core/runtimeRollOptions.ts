@@ -42,8 +42,8 @@ export function rollOptionOutputs(row:RollOptionPayload):readonly string[]|undef
   if(!valid(row.option)||!['constant','explicit'].includes(row.toggle))return;
   if(row.suboptions===undefined)return [row.option];
   if(row.toggle!=='explicit'||!Array.isArray(row.suboptions)||!row.suboptions.length||
-    row.suboptions.length>128||!row.suboptions.every(s=>s&&literalSuboption(s.value)&&
-      (s.predicate===undefined||isPredicate(s.predicate)))||
+    row.suboptions.length>128||!Array.from(row.suboptions).every(s=>s&&literalSuboption(s.value)&&
+      Object.keys(s).every(k=>['value','predicate'].includes(k))&&(s.predicate===undefined||isPredicate(s.predicate)))||
     new Set(row.suboptions.map(s=>s.value)).size!==row.suboptions.length)return;
   return [row.option,...row.suboptions.map(s=>row.option+':'+s.value)];
 }
