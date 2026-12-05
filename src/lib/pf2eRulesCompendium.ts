@@ -75,7 +75,13 @@ function normalizedIndex<T extends {n:string;rm:number;sourceId?:string}>(record
   return out;
 }
 const FEATS = normalizedIndex(featsData as unknown as Record<string, CompendiumFeat>,featLinks.matches);
-const SPELLS = normalizedIndex(spellsData as unknown as Record<string, CompendiumSpell>,spellLinks.matches);
+const correctedSpellRecords=Object.fromEntries(Object.entries(spellsData as unknown as Record<string,CompendiumSpell>).map(([key,record])=>{
+  const correction=(spellLinks.corrections as unknown as Record<string,{sourceId:string;hi:CompendiumSpell['hi']|null}>)[key];
+  if(!Object.hasOwn(spellLinks.corrections,key)||!correction)return [key,record];
+  const {hi:old,...rest}=record;
+  return [key,{...rest,sourceId:correction.sourceId,...(correction.hi===null?{}:{hi:correction.hi})}];
+}));
+const SPELLS = normalizedIndex(correctedSpellRecords,spellLinks.matches);
 
 /** Lower-cases, unifies apostrophes/dashes and trims a rules name for lookup. */
 export function normalizeRulesName(name: string): string {
