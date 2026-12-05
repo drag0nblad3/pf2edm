@@ -6,6 +6,7 @@ import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
+import { refocusCursebound } from '../oracleClass';
 import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
@@ -106,6 +107,16 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
         for (const p of vialers) next[p.id] = regainVials(prev[p.id]) ?? prev[p.id];
         return next;
       });
+    }
+    // Refocus reduces the oracle's cursebound condition by 1 (the only way to reduce it).
+    const cursed = party.filter((p) => p.id !== busyPcId && p.focusPointsMax > 0 && (partyConditions[p.id] ?? []).some((c) => c.name === 'Cursebound'));
+    if (cursed.length) {
+      setPartyConditions((prev) => {
+        const next = { ...prev };
+        for (const p of cursed) next[p.id] = refocusCursebound({ conditions: prev[p.id] ?? [] }).conditions;
+        return next;
+      });
+      notes.push(`${cursed.map((p) => p.name).join(', ')} ease${cursed.length === 1 ? 's' : ''} their curse (cursebound −1)`);
     }
     const healed = party.filter(
       (p) =>

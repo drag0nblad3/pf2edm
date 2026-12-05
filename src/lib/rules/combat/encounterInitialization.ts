@@ -31,6 +31,9 @@ import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/toke
 import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySize } from './gridGeometry';
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
+import { advancedAlchemyConsumables } from '../../alchemistClass';
+import { ensureDailyResources } from '../../dailyResources';
+import { applyOracularWarning } from '../integration/oracleActions';
 
 export interface EncounterInitResult {
   combatants: Combatant[];
@@ -73,6 +76,8 @@ export function initializeEncounterWithExploration(
   const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
   const eidolonArmor=expectedEidolonArmor(party);
   party=party.map(projectWornItemStatistics);
+  // An alchemist who hasn't recorded daily preparations yet starts with today's vials and Advanced Alchemy batch.
+  party=party.map(pc=>pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)});
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
   let combatants: Combatant[] = [];
@@ -347,7 +352,8 @@ export function initializeEncounterWithExploration(
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
-      consumables: pc.consumables.map((c) => ({ ...c })),
+      consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
+      formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
       hasNimbleDodge: pc.hasNimbleDodge,
@@ -495,6 +501,15 @@ export function initializeEncounterWithExploration(
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes);
   combatants = restoreMonsterHunterRewards(combatants);
   combatants = applyPostSpawnExploration(combatants, party, encounter, avoidNoticeRolls, explorationLogs);
+
+  // Oracular Warning: the oracle chose (at daily preparations) to warn allies whenever initiative is rolled.
+  for (const pc of party) {
+    if (!pc.daily?.oracularWarning) continue;
+    const warned = applyOracularWarning(combatants, `comb-pc-${pc.id}`);
+    if (!warned.ok) continue;
+    combatants = warned.state;
+    explorationLogs.push({ actorName: pc.name, summary: 'Oracular Warning (cursebound)', detail: warned.detail });
+  }
 
   combatants.sort((a, b) => {
     if (b.initiative !== a.initiative) return b.initiative - a.initiative;

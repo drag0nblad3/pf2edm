@@ -1,0 +1,91 @@
+import React, { useState } from 'react';
+import type { Combatant } from '../types/pf2e';
+import { ALCHEMIST_RESEARCH_FIELDS, bestItemForFormula } from '../lib/alchemistClass';
+import { combatResearchField, hasQuickAlchemy, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
+import { curseboundValue, maxCursebound, oracleCurseMystery } from '../lib/oracleClass';
+
+const norm = (s: string) => s.trim().toLowerCase();
+const owns = (a: Combatant, name: string) => (a.feats ?? []).some(f => norm(f.name) === norm(name));
+const btn = 'px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold bg-[#62C38E]/20 text-[#62C38E] hover:bg-[#62C38E] hover:text-[#11141B] disabled:opacity-35 cursor-pointer';
+const sel = 'min-h-[30px] rounded bg-[#0B0D12] border border-white/10 text-[11px] text-[#F3F4F6] px-1';
+
+export interface AlchemistOracleHandlers {
+  onQuickAlchemy: (choice: QuickAlchemyChoice) => void;
+  onQuickBomber: (choice: QuickAlchemyChoice) => void;
+  onVialHeal: (itemId: string) => void;
+  onImproviseAdmixture: () => void;
+  onNudgeTheScales: () => void;
+  onWhispersOfWeakness: () => void;
+}
+
+/** Combat controls for alchemist Quick Alchemy and oracle cursebound feats. Every
+ * button dispatches a rules-engine plan; nothing here resolves effects itself. */
+export const AlchemistOracleActions: React.FC<{ actor: Combatant; actionsRemaining: number; hasTarget: boolean } & AlchemistOracleHandlers> = ({
+  actor, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness,
+}) => {
+  const field = combatResearchField(actor);
+  const types = field ? ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes : ['acid'];
+  const [damageType, setDamageType] = useState(types[0]);
+  const formulas = (actor.formulaBook ?? []).filter(f => bestItemForFormula(f, actor.level));
+  const [formula, setFormula] = useState('');
+  const chosen = formula && formulas.includes(formula) ? formula : formulas[0];
+  const vials = actor.daily?.vials;
+  const quick = hasQuickAlchemy(actor);
+  const healVials = field === 'Chirurgeon' ? (actor.consumables ?? []).filter(i => i.versatileVial && i.quantity > i.usedThisSession) : [];
+  const mystery = oracleCurseMystery(actor);
+  const cb = curseboundValue(actor);
+  const cbMax = maxCursebound(actor.level);
+  const none = actionsRemaining < 1;
+  if (!quick && !mystery) return null;
+  return (
+    <div className="space-y-1.5">
+      {quick && (
+        <div className="px-2.5 py-2 rounded-lg bg-[#11141B] border border-[#62C38E]/30 text-xs space-y-1.5" data-testid="quick-alchemy-panel">
+          <div className="font-semibold text-[#F3F4F6]">
+            Quick Alchemy (1◆){vials && <> · vials <span className="font-mono text-[#62C38E]">{vials.current}/{vials.max}</span></>}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {types.length > 1 && (
+              <select aria-label="Vial damage type" className={sel} value={damageType} onChange={e => setDamageType(e.target.value)}>
+                {types.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            )}
+            <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType })}>Quick Vial</button>
+            {owns(actor, 'Quick Bomber') && (
+              <button type="button" className={btn} disabled={none || !hasTarget} onClick={() => onQuickBomber({ mode: 'quick-vial', damageType })}>Quick Bomber</button>
+            )}
+          </div>
+          {formulas.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select aria-label="Formula" className={sel + ' flex-1 min-w-0'} value={chosen} onChange={e => setFormula(e.target.value)}>
+                {formulas.map(f => <option key={f} value={f}>{f}</option>)}
+              </select>
+              <button type="button" className={btn} disabled={none || !vials || vials.current < 1} onClick={() => chosen && onQuickAlchemy({ mode: 'consumable', formula: chosen })}>Create (1 vial)</button>
+            </div>
+          )}
+          {owns(actor, 'Improvise Admixture') && vials && (
+            <button type="button" className={btn} disabled={none || vials.current >= vials.max || Boolean(actor.daily?.improviseAdmixtureUsed)} onClick={onImproviseAdmixture}>
+              Improvise Admixture{actor.daily?.improviseAdmixtureUsed ? ' (used today)' : ''}
+            </button>
+          )}
+          {healVials.map(v => (
+            <button key={v.id} type="button" className={btn} disabled={none} onClick={() => onVialHeal(v.id)}>Heal with {v.name}</button>
+          ))}
+          <div className="text-[10px] text-[#9CA3AF]">Throw bombs and vials from Tactics (Supplies &amp; Consumables). A Quick Vial is potent until the end of this turn.</div>
+        </div>
+      )}
+      {mystery && (
+        <div className="px-2.5 py-2 rounded-lg bg-[#11141B] border border-[#9DB4FF]/30 text-xs space-y-1.5" data-testid="oracle-curse-panel">
+          <div className="font-semibold text-[#F3F4F6]">
+            {mystery} curse · cursebound <span className="font-mono text-[#9DB4FF]">{cb}/{cbMax}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {owns(actor, 'Nudge the Scales') && <button type="button" className={btn} disabled={none || cb >= cbMax} onClick={onNudgeTheScales}>Nudge the Scales</button>}
+            {owns(actor, 'Whispers of Weakness') && <button type="button" className={btn} disabled={none || cb >= cbMax || !hasTarget} onClick={onWhispersOfWeakness}>Whispers of Weakness</button>}
+          </div>
+          <div className="text-[10px] text-[#9CA3AF]">Cursebound abilities raise your curse; Refocus lowers it by 1.</div>
+        </div>
+      )}
+    </div>
+  );
+};
