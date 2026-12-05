@@ -83,5 +83,5 @@ export function createClockworkDefenseHandler(g:StrikeGeometry):EffectHandler<Co
  };
  return {type:ACTIVATE_DEFENSES,validate(state,i){return valid(state,i.action.context.actorId,i.action.context.targetIds[0])?[]:[{code:'clockwork-defense-unavailable',ruleId:ACTIVATE_DEFENSES,message:'Reviewed soldier on its turn, adjacent recipient and no extended plate required',source}];},
  begin(state,i){const id=i.action.context.actorId,p=valid(state,id,i.action.context.targetIds[0]);if(!p)throw Error('Clockwork defense unavailable');
- return {status:'continue',changes:[{id:i.occurrenceId+':plate',type:'clockwork.defense',entityId:id,source,data:p.t.id===id?{}:{targetId:p.t.id}}],events:[],trace:[{phase:'effect',ruleId:ACTIVATE_DEFENSES,outcome:'applied',detail:'+2 circumstance AC until next source turn or separation',source}]};}};
+ return {status:'continue',changes:[{id:i.occurrenceId+':plate',type:'clockwork.defense',entityId:id,source,data:{targetId:p.t.id}}],events:[],trace:[{phase:'effect',ruleId:ACTIVATE_DEFENSES,outcome:'applied',detail:'+2 circumstance AC until next source turn or separation',source}]};}};
 }
