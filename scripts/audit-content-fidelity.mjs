@@ -108,7 +108,7 @@ export function auditDataset(name,data,sourceRows,revision,snapshotRevision){
      result.ruleElements=Array.isArray(chosen.system.rules)?chosen.system.rules.length:0;
      result.embeddedItems=chosen.items?.length??0;
      result.sourceIdentityNameMatches=chosen.name===label;
-     if(cfg.project)result.projectionMatches=equal(cfg.project(chosen),r);
+     if(cfg.project){const expected=cfg.project(chosen);const {sourceId,...display}=r;result.projectionMatches=equal(expected,cfg.id?r:display);}
      for(const [field,status] of Object.entries(result.fields))inc(fieldCounts,field+':'+status);
    }
    results.push(result);

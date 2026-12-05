@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'scripts/audit-content-fidelity.mjs'
+      - 'scripts/build-mechanical-source-index.mjs'
+      - 'tests/mechanical-source-index.test.mjs'
+      - 'tests/compact-source-identity.test.mjs'
       - 'scripts/build-creature-fidelity-candidate.mjs'
       - 'scripts/build-pf2e-*.mjs'
       - 'scripts/foundry-compact-feat-projection.mjs'
@@ -28,12 +31,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/content-fidelity.test.mjs tests/bestiary-generator.test.mjs
+      - run: node --test tests/content-fidelity.test.mjs tests/bestiary-generator.test.mjs tests/mechanical-source-index.test.mjs tests/compact-source-identity.test.mjs
       - run: node scripts/audit-content-fidelity.mjs content-fidelity.json
       - run: node scripts/build-creature-fidelity-candidate.mjs creatures-candidate.json
+      - run: node scripts/build-mechanical-source-index.mjs data/pf2e-source mechanical-source-index.json
       - uses: actions/upload-artifact@v4
         with:
           name: content-fidelity
           path: |
             content-fidelity.json
             creatures-candidate.json
+            mechanical-source-index.json
