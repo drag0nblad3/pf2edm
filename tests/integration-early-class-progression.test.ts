@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
+import { resolveCastVariant, availableCastCosts } from '../src/lib/rules/integration/spellCastVariants';
+import { resolveSpellSaveOutcome, validateSpellSaveOutcomes } from '../src/lib/rules/integration/spellSaveOutcomes';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {parsePathbuilderJson, sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -406,4 +409,32 @@ for(const [sub,skill,feat,spells,kind] of [
  if(kind){assert.equal(pc.companions?.[0].kind,kind);assert.ok(!pc.companions?.[0].isMature);}
  assert.equal(pc.spellcasters[0].slotsMax[1],level===1?2:3);
  assert.equal(pc.spellcasters[0].slotsMax[2]??0,level===3?2:0);
+}
+
+// Order spells: exact low-rank formulas, save degrees and action variants.
+for(const level of [1,2,3]){
+ const rank=Math.ceil(level/2);
+ const tempest=resolveSpellEntry('Tempest Surge',1,'focus',level,true);
+ assert.equal(tempest.damageFormula,rank+'d12');
+ assert.equal(tempest.saveType,'reflex');
+ assert.equal(validateSpellSaveOutcomes(tempest,level),undefined);
+ for(const [degree,amount,clumsy] of [['criticalSuccess',0,false],['success',6,false],['failure',12,true],['criticalFailure',24,true]] as const){
+   const result=resolveSpellSaveOutcome(tempest,degree,[{amount:12,type:'electricity'}],{casterId:'druid',targetId:'foe',casterLevel:level});
+   assert.equal(result.packets.reduce((n,p)=>n+p.amount,0),amount);
+   assert.equal(result.conditions.length,clumsy?1:0);
+   if(clumsy){assert.equal(result.conditions[0].name,'Clumsy');assert.equal(result.conditions[0].value,2);assert.equal(result.conditions[0].expiresOnId,'druid');}
+ }
+ const heal=resolveSpellEntry('Heal Animal',1,'focus',level,true);
+ assert.deepEqual(availableCastCosts(heal,level),[1,2]);
+ const touch=resolveCastVariant(heal,1,level),ranged=resolveCastVariant(heal,2,level);
+ assert.ok(touch.ok&&ranged.ok);
+ assert.equal(touch.spell.rangeFt,5);assert.equal(touch.spell.healFormula,rank+'d8');
+ assert.equal(ranged.spell.rangeFt,30);assert.equal(ranged.spell.healFormula,rank+'d8+'+rank*8);
+ assert.equal(resolveCastVariant(heal,3,level).ok,false);
+ for(const n of ['Cornucopia','Untamed Shift','Untamed Form','Wildfire','Crushing Ground','Rising Surf']){
+   const manual=resolveSpellEntry(n,1,'focus',level,true);
+   assert.equal(manual.manualOnly,true,n);
+   assert.equal(manual.damageFormula,undefined,n);
+   assert.equal(manual.healFormula,undefined,n);
+ }
 }
