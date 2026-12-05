@@ -135,7 +135,7 @@ assert.deepEqual(choicesAt(1).alternatives.map(c=>c.value),[fleet]);
 assert.deepEqual(choicesAt(3).alternatives.map(c=>c.value),[paragon,fleet]);
 assert.deepEqual(choicesAt(3,{...query,candidates:[...query.candidates].reverse()}),choicesAt(3));
 assert.deepEqual(choicesAt(1,{...query,categories:['skill'],anyTraits:['fortune'],excludedTraits:['ancestry']}).alternatives.map(c=>c.value),[assurance]);
-assert.equal(choicesAt(1,{...query,excludedTraits:['general']}).issues[0].code,'empty-catalog-choice');
+assert.deepEqual(choicesAt(1,{...query,excludedTraits:['general']}),{alternatives:[],issues:[]});
 assert.equal(choicesAt(1,{...query,revision:'stale'}).issues[0].code,'stale-catalog-choice');
 assert.equal(choicesAt(1,{...query,candidates:[...query.candidates,{target:target(fleet)}]}).issues[0].code,'unsupported-catalog-filter');
 assert.equal(choicesAt(1,{...query,candidates:[{target:target('feats:NotInTheArchive')}]}).issues[0].code,'unresolved-catalog-candidate');

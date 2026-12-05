@@ -88,6 +88,6 @@ export const resolveReviewedFeatCatalogChoice:ReviewedCatalogChoiceResolver=(fil
     (filter.rarities&&!filter.rarities.includes((feat.ra??'common') as NonNullable<ReviewedFeatCatalogFilter['rarities']>[number])))continue;
   alternatives.push({value:id,target:candidate.target,...(candidate.predicate!==undefined?{predicate:candidate.predicate}:{})});
  }
- if(!alternatives.length)return fail('empty-catalog-choice','No reviewed local candidate satisfies current filters');
+ // Known empty differs from an unsupported or incomplete query.
  return {alternatives:alternatives.sort((a,b)=>String(a.value).localeCompare(String(b.value))),issues:[]};
 };

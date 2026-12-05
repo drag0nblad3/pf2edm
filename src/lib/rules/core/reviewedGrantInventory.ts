@@ -37,6 +37,8 @@ export type ReviewedChoiceDefinition = {
  readonly occurrenceId:string;
  readonly rawFingerprint:string;
  readonly flag:string;
+ readonly predicate?:Predicate;
+ readonly allowNoSelection?:boolean;
 } & (
  | {readonly alternatives:readonly ReviewedChoiceAlternative[];readonly catalogFilter?:never}
  | {readonly catalogFilter:ReviewedFeatCatalogFilter;readonly alternatives?:never}
@@ -114,8 +116,8 @@ function graphKind(source:RuleSource):GrantSource['kind']|undefined{
   default:return undefined;
  }
 }
-function validAlternatives(value:unknown):value is readonly ReviewedChoiceAlternative[]{
- if(!Array.isArray(value)||!value.length||value.length>4096)return false;
+function validAlternatives(value:unknown,allowEmpty=false):value is readonly ReviewedChoiceAlternative[]{
+ if(!Array.isArray(value)||(!allowEmpty&&!value.length)||value.length>4096)return false;
  const seen=new Set<string>();
  for(const v of value as unknown[]){
   if(!isRecord(v)||Object.keys(v).some(k=>!['value','target','predicate'].includes(k))||!scalar(v.value)||
@@ -198,12 +200,9 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    if(isRoot&&preset.length){
     fail('grant-cycle',id,'A grant cannot preselect choices on its own acquired root');break;
    }
-   if(!isRoot&&doc.choices.length&&!preset.length){
-    fail('nested-choice-unsupported',id,'Granted source requires explicit reviewed preselections');break;
-   }
-   if(isRoot?(rootChoices.length!==doc.choices.length||!unique(rootChoices.map(c=>c.occurrenceId))):
-      (preset.length!==doc.choices.length||preset.some(p=>!doc.choices.some(c=>c.flag===p.flag)))){
-    fail('incomplete-grant-choices',id,'Every choice requires one exact confirmed selection');break;
+   if(isRoot?(!unique(rootChoices.map(c=>c.occurrenceId))||rootChoices.some(c=>!doc.choices.some(d=>d.occurrenceId===c.occurrenceId))):
+      preset.some(p=>!doc.choices.some(c=>c.flag===p.flag))){
+    fail('incomplete-grant-choices',id,'Duplicate or unbound reviewed selection');break;
    }
    const resolved=new Map<string,ReviewedGrantTarget|undefined>();
    const selections:ReviewedGrantSelection[]=[];
@@ -211,7 +210,9 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
     const selected=isRoot?rootChoices.find(c=>c.occurrenceId===choice.occurrenceId):undefined;
     const preselected=isRoot?undefined:preset.find(c=>c.flag===choice.flag);
     if(!occurrence(choice.occurrenceId,id)||!hash(choice.rawFingerprint)||
-      (isRoot?(!selected||selected.documentId!==id||selected.rawFingerprint!==choice.rawFingerprint):!preselected)){
+      (choice.allowNoSelection!==undefined&&typeof choice.allowNoSelection!=='boolean')||
+      (choice.predicate!==undefined&&!isPredicate(choice.predicate))||
+      (selected!==undefined&&(selected.documentId!==id||selected.rawFingerprint!==choice.rawFingerprint||!scalar(selected.value)))){
      fail('invalid-grant-choice',choice.occurrenceId,'Exact reviewed choice definition and decision required');continue;
     }
     let alternatives=choice.alternatives;
@@ -223,11 +224,18 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
      if(result.issues.length){issues.push(...result.issues);continue;}
      alternatives=result.alternatives;
     }
-    if(!validAlternatives(alternatives)){
-     fail('invalid-grant-choice',choice.occurrenceId,'Exact reviewed choice definition and decision required');continue;
+    if(!validAlternatives(alternatives,choice.catalogFilter!==undefined)){
+     fail('invalid-grant-choice',choice.occurrenceId,'Exact reviewed choice alternatives required');continue;
+    }
+    const active=applies(choice.predicate,doc.source,choice.occurrenceId);
+    if(active!==true)continue;
+    if(!selected&&!preselected){
+     if(choice.allowNoSelection===true)continue;
+     fail(isRoot?'incomplete-grant-choices':'nested-choice-unsupported',choice.occurrenceId,
+      'Active required choice has no confirmed selection');continue;
     }
     const value=selected?.value??preselected?.value;
-    const match=alternatives.find((v:ReviewedChoiceAlternative)=>v.value===value);
+    const match=alternatives.find(v=>v.value===value);
     if(!match){fail('invalid-grant-choice-value',choice.occurrenceId,'Selection is not a currently eligible exact alternative');continue;}
     const eligible=applies(match.predicate,doc.source,choice.occurrenceId);
     if(eligible===undefined)continue;
@@ -244,17 +252,23 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
       (edge.predicate!==undefined&&!isPredicate(edge.predicate))){
      fail('unsupported-grant-edge',edge.occurrenceId,'Only reviewed literal, level/predicate-gated derived grants supported');continue;
     }
+    const choiceId='choiceOccurrenceId'in edge.target?edge.target.choiceOccurrenceId:undefined;
+    if(choiceId!==undefined&&!doc.choices.some(c=>c.occurrenceId===choiceId)){
+     fail('unbound-grant-target',edge.occurrenceId,'Referenced choice occurrence does not exist on this item');continue;
+    }
+    // Validate direct literal provenance even for an inactive grant. A
+    // suppressed choice-dependent edge need not manufacture a target.
+    const active=level>=edge.minLevel?applies(edge.predicate,doc.source,edge.occurrenceId):false;
+    if(choiceId!==undefined&&active!==true)continue;
     const target='choiceOccurrenceId'in edge.target?resolved.get(edge.target.choiceOccurrenceId):edge.target;
     if(!target||!validTarget(target)){
-     fail('unbound-grant-target',edge.occurrenceId,'Pinned direct target or selected exact reference required');continue;
+     fail('unbound-grant-target',edge.occurrenceId,'Active grant requires a pinned direct target or selected exact reference');continue;
     }
     const targetDoc=byId.get(target.documentId);
     if(!targetDoc||targetDoc.fingerprint!==target.fingerprint||targetDoc.revision!==stamp.revision){
      fail('stale-grant-target',edge.occurrenceId,'Target revision or fingerprint mismatch');continue;
     }
-    if(level>=edge.minLevel){
-     const active=applies(edge.predicate,doc.source,edge.occurrenceId);
-     if(active!==true)continue;
+    if(active===true){
      if(edges.some(e=>e.targetId===target.documentId)){
       fail('duplicate-grant-target',edge.occurrenceId,'Multiple same-parent grant occurrences require explicit semantics');continue;
      }
