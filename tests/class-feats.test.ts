@@ -244,3 +244,9 @@ const linguist=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',
 assert.ok(linguist.languages.includes('Draconic'));
 assert.equal(new Set(linguist.languages).size,linguist.languages.length);
 console.log('Additional ancestry language selection passed.');
+
+// Caveclimber grants the feat without prerequisites or a feat slot.
+const caveclimber=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Caveclimber Kobold',selectedFeats:[]});
+assert.equal(caveclimber.feats.find(f=>f.name==='Combat Climber')?.slot,'Heritage grant');
+assert.deepEqual(fixedHeritageFeats('Human','Caveclimber Kobold'),[]);
+console.log('Caveclimber heritage acquisition passed.');
