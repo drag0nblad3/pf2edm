@@ -273,3 +273,18 @@ assert.equal(abilityResourceIssue(usedRecharge,'owner','a',scopedFrequency,{enco
 assert.equal(abilityResourceCheckpointIssue(usedRecharge,'owner',3,'fixture'),'Ability resource debit is after the checkpoint round');
 assert.equal(abilityResourceCheckpointIssue(usedRecharge,'owner',4,'other'),'Ability resource encounter differs from authoritative checkpoint');
 assert.equal(abilityResourceCheckpointIssue(JSON.parse(JSON.stringify(usedRecharge)),'owner',4,'fixture'),undefined);
+
+// An explicit lower-pool choice must remain bound to the observed pool.
+import {selectCombatTemporaryHp,grantSustainedTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const poolChoice={expectedAmount:7,expectedSource:'source:one',choice:'replace' as const};
+assert.equal(selectCombatTemporaryHp(firstPool,3,'source:two',poolChoice).tempHp,3);
+assert.equal(selectCombatTemporaryHp(firstPool,9,'source:two',{...poolChoice,choice:'keep'}),firstPool);
+assert.throws(()=>selectCombatTemporaryHp(settleCombatTemporaryHp(firstPool,6),3,'source:two',poolChoice),/stale/);
+assert.throws(()=>selectCombatTemporaryHp(grantCombatTemporaryHp(firstPool,7,'other',true),3,'source:two',poolChoice),/stale/);
+const refreshGrant={...dismissGrant,value:3,sustainBenefit:'refresh-temporary-hp' as const};
+assert.equal(grantSustainedTemporaryHp(firstPool,refreshGrant),firstPool);
+const lowerRefresh=grantSustainedTemporaryHp(firstPool,refreshGrant,poolChoice);
+assert.equal(lowerRefresh.tempHp,3);
+assert.equal(lowerRefresh.temporaryHpExpiresWith?.applicationId,refreshGrant.applicationId);
+assert.equal(expireCombatTemporaryHp(lowerRefresh,'source:one'),lowerRefresh);
+assert.equal(grantSustainedTemporaryHp(firstPool,refreshGrant,{...poolChoice,choice:'keep'}),firstPool);
