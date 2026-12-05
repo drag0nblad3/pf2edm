@@ -149,6 +149,8 @@ export interface MapLightSource {
   x: number;
   y: number;
   brightRadiusFt: number;
+  /** Magical aura bright light ignores intervening cover. */
+  unoccludedBright?: true;
   dimRadiusFt: number;
   label?: string;
   attachedToCombatantId?: string;
@@ -407,8 +409,22 @@ export interface Combatant {
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
+  /** First implement selection and its held equipment identity. */
+  thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
+  thaumaturgeImplementWeaponId?: string;
+  thaumaturgeWandType?: 'cold'|'electricity'|'fire';
+  wandBoostReadyRound?: number;
+  lanternLit?: boolean;
+  /** Encounter-local chalice frequency and last successful drink. */
+  chaliceUsedRound?: number;
+  chaliceLastDrinkRound?: number;
+  chaliceDrained?: boolean;
+  /** Temporary HP granted by a particular chalice, expiring at its owner's next turn end. */
+  chaliceTempHp?: {sourceId:string;turnEndsRemaining:1|2};
   exploitRound?: number;
-  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal'};
+  diverseLorePending?: {targetId:string;occurrenceId:string};
+  exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};
+  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};
   /** A spellshape must be immediately followed by the spell it modifies. */
   reachSpellPending?: boolean;
   actionsRemaining: number;

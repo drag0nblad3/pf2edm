@@ -1,5 +1,6 @@
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
+import { implementsEmpowerment } from './thaumaturge';
 import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -75,6 +76,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
+    const empowerment=implementsEmpowerment(attacker,weapon);
+    baseDmg+=empowerment;
     // Rage: +2 on melee Strikes, halved for agile attacks.
     const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&rageAppliesToWeapon(attacker,weapon)?rageDamageProfile(attacker.level,rageInstinctText(attacker),isAgile,titanMaulerWeapon(attacker,weapon)?'giant':attacker.rageDamageMode==='giant'?'normal':attacker.rageDamageMode,attacker.rageDamageType,witnessedSpellcaster(attacker,target.id,round)):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=weapon.bestialRageAttack&&attacker.level>=7?(isAgile?Math.floor((attacker.level>=15?12:5)/2):attacker.level>=15?12:5):rageProfile.damage;
@@ -142,6 +145,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${isCrit?' (doubled on critical hit)':''}`);
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
     if(championSpirit){extraPackets.push({amount:championSpirit*(isCrit?2:1),type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
