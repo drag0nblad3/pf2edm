@@ -225,7 +225,9 @@
     "integrationEvidence": [
       "src/lib/rules/integration/witchHexEffects.ts: shared debit",
       "src/lib/rules/integration/boardSpellEntry.ts: fixed aura benefit",
-      "src/components/TacticalCombatBoard.tsx: generic action plan and spell-only free Sustain selection"
+      "src/components/TacticalCombatBoard.tsx: generic action plan and spell-only free Sustain selection",
+      "src/lib/rules/integration/atomicEffectAction.ts: same canonical payment, including restricted Quickened actions",
+      "src/components/TacticalCombatBoard.tsx: compiled and native Sustain and Cackle"
     ]
   },
   {
@@ -696,7 +698,9 @@
       "src/lib/rules/integration/classStanceActions.ts: stance-entry grant",
       "src/lib/rules/combat/conditionState.ts: reconcile condition-bound pool expiration",
       "src/lib/rules/combat/conditionState.ts: reconcileReachBoundConditions expires selected grant after reach removal",
-      "src/lib/rules/integration/conditionRecoveryActions.ts: removal through Escape or Retch expires only the bound grant"
+      "src/lib/rules/integration/conditionRecoveryActions.ts: removal through Escape or Retch expires only the bound grant",
+      "src/lib/rules/integration/combatTemporaryHp.ts: selected pool source-turn expiry",
+      "src/lib/rules/combat/conditionState.ts: start boundary expiry"
     ]
   },
   {
@@ -793,6 +797,20 @@
     "testCandidate": "tests/rules-effects.test.ts"
   },
   {
+    "id": "effect.compiled-sustain",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/liveCompiledEffects.ts",
+      "symbol": "settleLiveCompiledLifecycle"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: bounded compiled effect selection and payment",
+      "src/lib/rules/integration/atomicEffectAction.ts: same lifecycle settlement",
+      "src/lib/rules/integration/witchHexEffects.ts: free Cackle of compiled spell effects"
+    ]
+  },
+  {
     "id": "effect.counteract",
     "stage": "implemented",
     "implementation": {
@@ -803,7 +821,17 @@
   },
   {
     "id": "effect.dismiss",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "planNativeEffectLifecycle"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: explicit source-permitted native Dismiss choice",
+      "src/lib/rules/integration/spellSaveOutcomes.ts: validate declared source permission",
+      "src/lib/rules/integration/atomicEffectAction.ts: reviewed compiled Dismiss"
+    ]
   },
   {
     "id": "effect.duration",
@@ -854,12 +882,30 @@
   },
   {
     "id": "effect.sustain-clock",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/durations.ts",
       "symbol": "renewSustainedDuration"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/effects/effectActions.ts: elapsed and encounter-bound lifecycle settlement",
+      "src/lib/rules/integration/combatSustain.ts: native condition and summon clock renewal",
+      "src/lib/rules/integration/liveCompiledEffects.ts: bounded live compiled effect activation"
+    ]
+  },
+  {
+    "id": "effect.sustain-disruption",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatSustain.ts",
+      "symbol": "endSustainApplication"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatSustain.ts: explicit trusted disrupted outcome removes exact native application",
+      "src/lib/rules/integration/liveCompiledEffects.ts: compiled group cleanup on disrupted outcome"
+    ]
   },
   {
     "id": "effect.sustain-special-benefit",
@@ -870,7 +916,24 @@
     },
     "testCandidate": "tests/campaign-pack-modularity.test.ts",
     "integrationEvidence": [
-      "src/components/TacticalCombatBoard.tsx: declared aura expansion"
+      "src/components/TacticalCombatBoard.tsx: declared aura expansion",
+      "src/lib/rules/integration/combatSustain.ts: shared aura settlement, independent frequency and radius caps",
+      "src/lib/rules/integration/witchHexEffects.ts: free Cackle aura renewal",
+      "src/lib/rules/integration/combatTemporaryHp.ts: source-declared pool refresh"
+    ]
+  },
+  {
+    "id": "effect.sustain-temporary-hp",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatTemporaryHp.ts",
+      "symbol": "grantSustainedTemporaryHp"
+    },
+    "testCandidate": "tests/class-feats.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/bardHymn.ts: initial source-declared temporary HP",
+      "src/lib/rules/integration/combatSustain.ts: shared renewal benefit",
+      "src/lib/rules/combat/conditionState.ts: source turn and condition expiry"
     ]
   },
   {
