@@ -11,6 +11,92 @@ import { instantiateCreature } from '../../../lib/bestiary';
 
 const arodenBeaconMap = FUTURE_SESSION_BATTLEMAPS.arodenBeaconMap;
 const arodenVaultMap = FUTURE_SESSION_BATTLEMAPS.arodenVaultMap;
+const sluiceGateGearworksMap = FUTURE_SESSION_BATTLEMAPS.sluiceGateGearworksMap;
+
+/**
+ * 24x32 (3:4 portrait) Aroden's Arch Inner Beacon Gearworks Landing & Iris-Doors Flip-Mat.
+ * Aligned to sluice_gate_gearworks artwork (24 columns x 32 rows).
+ */
+function buildSluiceGateGearworksFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // Central octagonal carved marble deck (+2.5 ft, x=4..19, y=8..22)
+  const isOctagonDeck = (x: number, y: number) =>
+    x >= 4 && x <= 19 && y >= 8 && y <= 22 && Math.abs(x - 11.5) + Math.abs(y - 15.5) <= 10.5;
+  // East stone causeway bridge entering the chamber (x=18..23, y=14..17)
+  const isEastBridge = (x: number, y: number) => x >= 18 && x <= 23 && y >= 14 && y <= 17;
+  // Southern gearworks marble floor apron (x=9..23, y=22..31)
+  const isSouthGearworksDeck = (x: number, y: number) => x >= 9 && x <= 23 && y >= 22 && y <= 31;
+
+  // Curved northern & western subterranean bulkhead walls with twin bronze iris-doors
+  for (let y = 0; y <= 31; y++) {
+    for (let x = 0; x <= 23; x++) {
+      if (isEastBridge(x, y) || isSouthGearworksDeck(x, y) || isOctagonDeck(x, y)) continue;
+      const dx = x - 11.5;
+      const dy = y - 14.5;
+      const dist = Math.hypot(dx, dy);
+      if ((y <= 14 && dist > 11.2) || (y > 14 && x <= 8 && dist > 11.8)) {
+        add({ x, y, terrain: 'wall', blocksLight: true, label: 'Submerged Azlanti Bulkhead Wall' });
+      }
+    }
+  }
+
+  // Central glowing Azlanti cyan crystal conduit core (x=10..13, y=14..17)
+  for (const [cx, cy] of [
+    [11, 15], [12, 15], [11, 16], [12, 16],
+  ] as Array<[number, number]>) {
+    add({ x: cx, y: cy, terrain: 'cover', elevationFt: 2.5, blocksLight: false, label: 'Glowing Azlanti Beacon Crystal Core' });
+  }
+
+  // Exposed interlocking bronze clockwork gears beneath open floor grating (Difficult Terrain, x=12..19, y=18..28)
+  for (let x = 12; x <= 19; x++) {
+    for (let y = 18; y <= 28; y++) {
+      if (x === 19 && y <= 20) continue;
+      add({ x, y, terrain: 'difficult', elevationFt: 2.5, label: 'Grinding Bronze Clockwork Gears (+2.5 ft)' });
+    }
+  }
+
+  // Pressurized brass steam-manifold vents along the lower-left and lower-right gear pit (Hazard)
+  for (const [hx, hy] of [
+    [11, 24], [11, 26], [21, 23],
+  ] as Array<[number, number]>) {
+    add({
+      x: hx,
+      y: hy,
+      terrain: 'hazard',
+      hazardDC: 22,
+      hazardDamage: '2d6 bludgeoning',
+      label: 'Pressurized Steam-Manifold Vent',
+    });
+  }
+
+  // Walkable raised central octagonal deck (+2.5 ft), east causeway bridge, and southern gearworks deck
+  for (let y = 0; y <= 31; y++) {
+    for (let x = 0; x <= 23; x++) {
+      if (isEastBridge(x, y)) {
+        add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'East Stone Causeway Landing (+2.5 ft)' });
+      } else if (isOctagonDeck(x, y) || isSouthGearworksDeck(x, y)) {
+        add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Azlanti Gearworks Marble Deck (+2.5 ft)' });
+      }
+    }
+  }
+
+  // Surrounding circular recessed seawater sluice channel (Water)
+  for (let y = 0; y <= 31; y++) {
+    for (let x = 0; x <= 23; x++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Recessed Seawater Sluice Channel' });
+    }
+  }
+
+  return tiles;
+}
 
 /**
  * 24x32 (3:4 portrait) Sunken Beacon of Aroden's Arch Outer Ring Flip-Mat.
@@ -277,7 +363,7 @@ const RAW_BEACON_PATROL_ENCOUNTER: CombatEncounterData = {
       spawnX: 11,
       spawnY: 11,
       template: 'weak',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.waterElemental,
       tokenColor: '#0284c7',
       conditionalFlag: 's7_gear_vent_jammed',
       spawnOnlyIfFlag: false,
@@ -347,15 +433,15 @@ const RAW_GUARDIAN_SOLO_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'Twin bronze iris-doors groan open around the central gear-pit—and a towering First Age guardian clad in verdigris bronze and sacred coral steps onto the deck alone! Saltwater cascades from its articulated shoulders as runes flare across its chest-plate, barring the spiral stair down to the submerged Relay Vault.',
+    'Twin bronze iris-doors groan open around the central gear-pit—and a colossal First Age guardian clad in verdigris bronze and sacred coral steps onto the deck alone! Saltwater cascades from its articulated shoulders as runes flare across its chest-plate, barring the spiral stair down to the submerged Relay Vault.',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'bright',
   lightSources: [
     { id: 'ls-s7-solo-core', x: 11, y: 15, brightRadiusFt: 35, dimRadiusFt: 70, label: 'Blazing Azlanti Beacon Core' },
   ],
-  backgroundMapUrl: arodenBeaconMap,
-  terrainTiles: buildArodenBeaconFlipMatTiles(),
+  backgroundMapUrl: sluiceGateGearworksMap,
+  terrainTiles: buildSluiceGateGearworksFlipMatTiles(),
   pcSpawns: [
     { x: 18, y: 15 },
     { x: 19, y: 16 },
@@ -403,6 +489,7 @@ const RAW_GUARDIAN_SOLO_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:HZHEXtTSAxAC01N4',
       id: 's7-solo-clockwork-golem',
       name: 'Aroden’s Arch Clockwork Golem',
+      size: 'Huge',
       spawnX: 10,
       spawnY: 12,
       portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkEnforcer,

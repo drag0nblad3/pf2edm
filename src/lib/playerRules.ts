@@ -1,4 +1,5 @@
 import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
+import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
 import { spendAction, recoverActions } from './rules/resolution/resources';
@@ -11,6 +12,27 @@ export function eligibleSpellstrike(option:CastOption):boolean{
 }
 export function devisedForTarget(actor:Pick<Combatant,'devisedTargetId'|'devisedRoll'>,id:string):number|undefined{
  return actor.devisedTargetId===id&&typeof actor.devisedRoll==='number'?actor.devisedRoll:undefined;
+}
+/** Monastic Weaponry (feats:YW4FdWgzTwRFneFF): the generic unarmed
+ * requirement of Flurry accepts melee monk weapons. Specific stance attack
+ * requirements are intentionally not widened by this helper. */
+export function monkFlurryWeaponEligible(actor:Pick<Combatant,'className'|'level'|'feats'>,weapon:WeaponAttack):boolean{
+ if(weapon.isRanged)return false;
+ const traits=weapon.traits.map(t=>t.trim().toLowerCase());
+ return traits.includes('unarmed')||traits.includes('monk')&&actor.className?.trim().toLowerCase()==='monk'&&
+  !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='monastic weaponry'&&f.level<=actor.level);
+}
+/** Dueling Parry, feats:n7nQQR940OvFbw7T. Requires explicit held inventory. */
+export function duelingParryWeapon(actor:Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>):WeaponAttack|undefined{
+ if(!actor.heldWeaponHands||actor.shieldHeld||actor.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return;
+ const held=Object.entries(actor.heldWeaponHands).filter(([,n])=>n!==0);
+ if(held.length!==1||held[0][1]!==1)return;
+ const weapon=actor.weapons.find(w=>w.id===held[0][0]);
+ return weapon&&!weapon.isRanged&&weaponHands(weapon)===1?weapon:undefined;
+}
+export function duelingParryBonus(actor:Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>):number{
+ const weapon=duelingParryWeapon(actor);
+ return weapon&&actor.conditions.some(c=>c.name==='Dueling Parry'&&c.weaponId===weapon.id)?2:0;
 }
 export function canDualWield(w:WeaponAttack):boolean{
  return !w.isRanged&&weaponHands(w)===1&&!w.traits.some(t=>/unarmed/i.test(t));
@@ -84,7 +106,58 @@ export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|
  const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon))return 0;
  const base=weapon.attackAttribute??(weapon.isRanged?'dex':weapon.traits.some(t=>t.toLowerCase()==='finesse')&&a.dex>a.str?'dex':'str');return a.int-a[base];
 }
+/** Mastermind racket, class-features:RyOkmu0W9svavuAB. Independent owner/target
+ * clocks mean a shorter later success never truncates an earlier critical success. */
+const mastermindSource='class-features:RyOkmu0W9svavuAB';
+const mastermindActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&actor.playerSubclass?.trim().toLowerCase()==='mastermind';
+const mastermindScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:mastermindSource,option:critical?'mastermind-critical':'mastermind-success'});
+export function recordMastermindIdentification(actor:Combatant,targetId:string,degree:DegreeOfSuccess|undefined):Combatant{
+ if(!mastermindActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
+ const critical=degree==='criticalSuccess';
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],mastermindScope(actor,targetId,critical),{kind:'turns',actorId:actor.id,boundary:'start',remaining:critical?10:1})};
+}
+/** Outwit edge, class-features:NBHyoTrI8q62uDsU; the observed opponent must be the current prey. */
+export function outwitAgainst(actor:Combatant,targetId:string|undefined):boolean{
+ return !!targetId&&actor.side==='pc'&&actor.className?.trim().toLowerCase()==='ranger'&&actor.rangerEdge==='outwit'&&actor.huntedPreyId===targetId;
+}
+export function outwitSkillBonus(actor:Combatant,targetId:string|undefined,skill:string,recall=false):number{
+ return outwitAgainst(actor,targetId)&&(recall||['deception','intimidation','stealth'].includes(skill))?2:0;
+}
+export function mastermindOffGuard(actor:Combatant,targetId:string):boolean{
+ return mastermindActive(actor)&&[false,true].some(critical=>hasScopedEffect(actor.sourceScopedEffects??[],mastermindScope(actor,targetId,critical)));
+}
 export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
+type ClassFeatActor=Pick<Combatant,'side'|'className'|'level'|'feats'>;
+function acquiredClassFeat(actor:ClassFeatActor,className:string,name:string,level:number){
+ return actor.side==='pc'&&actor.className?.trim().toLowerCase()===className&&actor.level>=level&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=actor.level);
+}
+/** The active attack must be ranged; carrying a throwable melee weapon isn't enough. */
+export function isThrownStrike(weapon:WeaponAttack):boolean{
+ return weapon.isRanged&&weapon.traits.some(t=>/^thrown(?:(?:-|\s+)\d+(?:\s*(?:ft\.?|feet))?)?$/i.test(t.trim()));
+}
+/** feats:5pGMffGKkBTZKvjw (Raging Thrower), no effect on non-thrown ranged weapons. */
+export function rageAppliesToWeapon(actor:ClassFeatActor,weapon:WeaponAttack):boolean{
+ return !weapon.isRanged||isThrownStrike(weapon)&&acquiredClassFeat(actor,'barbarian','raging thrower',1);
+}
+/** feats:OiY0L3WvjwlQQ4iG (Strong Arm). A numeric thrown trait establishes the
+ * unmodified increment; a differing explicit imported range stays authoritative. */
+export function strikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):number|undefined{
+ const base=weapon.rangeIncrementFt;
+ if(!isThrownStrike(weapon)||!acquiredClassFeat(actor,'rogue','strong arm',2))return base;
+ const trait=weapon.traits.map(t=>t.trim().match(/^thrown(?:-|\s+)(\d+)(?:\s*(?:ft\.?|feet))?$/i)).find(Boolean);
+ const explicit=trait?Number(trait[1]):undefined;
+ return explicit!==undefined&&explicit>0&&base===explicit?base+10:base;
+}
+/** feats:qgNc5XwjsaWET0Op (Flying Blade); Precise Strike only on an actual
+ * agile/finesse attack, and only within the first increment for thrown attacks. */
+export function preciseStrikeWeaponEligible(actor:ClassFeatActor,weapon:WeaponAttack,distanceFt:number):boolean{
+ if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='swashbuckler'||!weapon.traits.some(t=>/^(agile|finesse)$/i.test(t.trim())))return false;
+ if(!weapon.isRanged)return true;
+ const increment=strikeRangeIncrement(actor,weapon);
+ return isThrownStrike(weapon)&&acquiredClassFeat(actor,'swashbuckler','flying blade',1)&&
+  typeof increment==='number'&&increment>0&&Number.isFinite(distanceFt)&&distanceFt>=0&&distanceFt<=increment;
+}
 export function panacheAfterBravado(conditions:ConditionInstance[],degree:DegreeOfSuccess,actorId:string):ConditionInstance[]{
  if(degree==='criticalFailure')return conditions;
  const existing=conditions.find(c=>c.name==='Panache');
@@ -131,6 +204,22 @@ export function rageDamageProfile(level:number,instinct:string,agile:boolean,mod
  else if(s.includes('dragon')&&mode==='dragon'&&type){damage=level>=15?16:level>=7?8:4;damageType=type;}
  else if(s.includes('giant')&&mode==='giant'){damage=level>=15?18:level>=7?10:6;}
  return {damage:agile?Math.floor(damage/2):damage,damageType};
+}
+/** Raging Intimidation (feats:XseJI9XhKNtZN8pv, Player Core 2).
+ * The rage trait on Demoralize comes from this acquired class feat, while
+ * the Intimidating Glare grant additionally requires trained Intimidation. */
+export function hasRagingIntimidation(actor:Pick<Combatant,'className'|'level'|'feats'>):boolean{
+ return actor.className?.trim().toLowerCase()==='barbarian'&&!!actor.feats?.some(f=>
+   f.name.trim().toLowerCase()==='raging intimidation'&&f.category==='Class'&&f.level<=actor.level);
+}
+export function ragingIntimidationGrantsGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
+ return hasRagingIntimidation(actor)&&(actor.skillRanks?.intimidation??0)>=2;
+}
+export function canDemoralizeWhileRaging(actor:Pick<Combatant,'conditions'|'className'|'level'|'feats'>):boolean{
+ return !actor.conditions.some(c=>c.name==='Raging')||hasRagingIntimidation(actor);
+}
+export function demoralizeHasIntimidatingGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
+ return ragingIntimidationGrantsGlare(actor)||!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating glare'&&f.level<=actor.level);
 }
 export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
 export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}

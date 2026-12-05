@@ -18,7 +18,14 @@ for(const encounter of STANDALONE_ENCOUNTERS)encounters.set(encounter.id,encount
 assert.ok(encounters.size>=27);
 const roster=createStarterRoster();
 const parties=[roster.slice(0,4),roster.slice(0,6)];
-let configurations=0,placements=0,largePlacements=0;
+const resized=new Map<string, {size:'Large'|'Huge';width:number}>([
+  ['clockwork-warden',{size:'Large',width:2}],
+  ['s2-cellar-shadow-boss',{size:'Large',width:2}],
+  ['s6-boss-reef-krooth',{size:'Huge',width:3}],
+  ['s7-solo-clockwork-golem',{size:'Huge',width:3}],
+]);
+const verifiedResizes=new Set<string>();
+let configurations=0,placements=0,largePlacements=0,hugePlacements=0;
 const moved=new Map<string,{encounter:string;enemy:string;size:string;from:string;to:string}>();
 for(const encounter of encounters.values()){
   const tiles=buildTileMap(encounter.terrainTiles);
@@ -46,6 +53,16 @@ for(const encounter of encounters.values()){
           if(size)assert.equal(actor.size,size);
         }
         if(footprintWidth(actor)>1)largePlacements++;
+        if(actor.size==='Huge')hugePlacements++;
+        const resizedSpec=resized.get(stat.id);
+        if(resizedSpec){
+          assert.equal(stat.size,resizedSpec.size,stat.id+' authored size');
+          assert.equal(actor.size,resizedSpec.size,stat.id+' runtime size');
+          assert.equal(footprintWidth(actor),resizedSpec.width,stat.id+' runtime footprint');
+          assert.equal(actor.x,stat.spawnX,stat.id+' must retain authored X');
+          assert.equal(actor.y,stat.spawnY,stat.id+' must retain authored Y');
+          verifiedResizes.add(stat.id);
+        }
         if(actor.x!==stat.spawnX||actor.y!==stat.spawnY){
           const key=encounter.id+':'+stat.id+':'+actor.x+','+actor.y;
           moved.set(key,{encounter:encounter.id,enemy:stat.name,size:actor.size??'Medium',from:stat.spawnX+','+stat.spawnY,to:actor.x+','+actor.y});
@@ -55,5 +72,7 @@ for(const encounter of encounters.values()){
   }
 }
 assert.ok(largePlacements>0,'Campaign must exercise larger published creatures');
-console.log(JSON.stringify({encounters:encounters.size,configurations,placements,largePlacements,relocated:[...moved.values()]},null,2));
+assert.equal(verifiedResizes.size,resized.size,'All four size variants must be exercised');
+assert.ok(hugePlacements>0,'Campaign must exercise Huge creatures');
+console.log(JSON.stringify({encounters:encounters.size,configurations,placements,largePlacements,hugePlacements,verifiedResizes:[...verifiedResizes],relocated:[...moved.values()]},null,2));
 console.log('All authored and standalone encounter spawn footprints are legal across conditional enemy rosters and two party sizes.');

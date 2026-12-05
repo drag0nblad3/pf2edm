@@ -3,9 +3,11 @@ import {assuranceResult} from '../exploration/medicineFeats';
 import {loreAssuranceResult} from '../exploration/skillTrainingFeats';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import {evaluateCheckDegree} from '../resolution/checks';
-import { formatMod, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
+import { ALL_SKILLS, formatMod, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
 import { getEnemyKnowledge } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
+import { outwitSkillBonus } from '../../playerRules';
+import { resolveCombatSkillCheck } from './statistics';
 
 export interface RecallQuestionSpec {
   key: RecallQuestionKey;
@@ -102,10 +104,22 @@ export function getRecallEscalationInfo(intel: EnemyKnowledge): {
  * Evaluates all legal Recall Knowledge skills & Lores for a PC against a specific enemy,
  * applying PF2e Remastered Lore DC reductions (Specific -5, Unspecific -2) and Outwit Ranger +2 circ!
  */
+export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
+  // Investigator progression edge lqbki, class-features:DZWQspPi4IkfXV2E.
+  // An explicit untrained rank and a known unmodified ability base are needed.
+  // Do not add the full level to an opaque or already-bonused imported total.
+  if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='investigator'||
+     !Number.isSafeInteger(actor.level)||actor.level<3||actor.skillRanks?.[skill]!==0)return 0;
+  const ability=ALL_SKILLS.find(s=>s.key===skill)?.ability;
+  const base=actor.skills[skill];
+  if(!ability||!Number.isSafeInteger(base)||base!==actor.playerAttributes?.[ability])return 0;
+  return actor.level;
+}
+
 export function getRecallSkillOptions(actor: Combatant, target: Combatant): RecallSkillOption[] {
   const options: RecallSkillOption[] = [];
   const outwitBonus =
-    actor.rangerEdge === 'outwit' && actor.huntedPreyId === target.id ? 2 : 0;
+    outwitSkillBonus(actor,target.id,'recall-knowledge',true);
 
   const coreSkills: SkillKey[] =
     target.recallKnowledgeSkills && target.recallKnowledgeSkills.length > 0
@@ -113,14 +127,15 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
       : ['arcana', 'society'];
 
   for (const sk of coreSkills) {
-    const baseMod = actor.skills[sk] ?? 0;
-    const mod = baseMod + outwitBonus + (actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,actor.skillRanks?.[sk],baseMod,actor.playerAttributes):0);
+    const keen = keenRecollectionBonus(actor,sk);
+    const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,actor.skillRanks?.[sk],actor.skills[sk],actor.playerAttributes):0;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'proficiency',value:Math.max(keen,improvised)}]).total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
       modifier: mod,
       dcAdjustment: 0,
-      notes: outwitBonus > 0 ? '+2 Outwit Prey' : undefined,
+      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':''].filter(Boolean).join(' · ')||undefined,
     });
   }
 
@@ -205,6 +220,8 @@ export interface RecallResolutionResult {
   visiblyFailed: boolean;
   /** Raw secret roll + DC + true outcome, for DM Mode only */
   gmDetail?: string;
+  /** Internal settled degree; undefined when no check was made. Never display in player logs. */
+  settledDegree?: DegreeOfSuccess;
 }
 
 export function resolveOrganizedPlayRecallKnowledge(
@@ -214,9 +231,9 @@ export function resolveOrganizedPlayRecallKnowledge(
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption
 ): RecallResolutionResult {
-  const gm: { detail?: string } = {};
+  const gm: { detail?: string; degree?: DegreeOfSuccess } = {};
   const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm);
-  return { ...res, gmDetail: gm.detail };
+  return { ...res, gmDetail: gm.detail, settledDegree: gm.degree };
 }
 
 function resolveRecallKnowledgeInner(
@@ -225,7 +242,7 @@ function resolveRecallKnowledgeInner(
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  gm: { detail?: string }
+  gm: { detail?: string; degree?: DegreeOfSuccess }
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(currentIntel);
@@ -261,6 +278,7 @@ function resolveRecallKnowledgeInner(
   const fixed=skillOption.fixedTotal;
   const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,dc):undefined;
   const degree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,dc);
+  gm.degree=degree;
   gm.detail = `${skillOption.label}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+dc+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
   }`;

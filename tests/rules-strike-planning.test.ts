@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack } from '../src/types/pf2e';
 import { validateStrike, rollStrikeCheck } from '../src/lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
+import { resolveSeekPerception } from '../src/lib/rules/combat/statistics';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import { rollFormula } from '../src/lib/pf2eRules';
 const weapon={id:'sword',name:'Sword',attackBonus:9,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as WeaponAttack;
@@ -39,6 +40,44 @@ const fakeAgile=planStrikeDamage(sneaky,target,{...weapon,traits:['not-agile']},
 assert.equal(fakeAgile.precisionDmg,0);
 const damaged=applyCombatDamage(state,{targetId:target.id,rawDamage:hit.baseDmg,damageType:weapon.damageType},actor.id,()=>{throw Error('unexpected roll')});
 assert.equal(damaged.state[1].currentHp,13);assert.equal(target.currentHp,20);
+// Exact class-feat ownership and actual thrown attack mode, not name guesses.
+const thrown:WeaponAttack={...weapon,isRanged:true,rangeIncrementFt:10,traits:['Thrown 10 ft','Finesse']};
+const bow:WeaponAttack={...thrown,traits:['Finesse']};
+const classFeat=(name:string,level:number)=>({id:name,name,level,category:'Class' as const,summary:'',ruleStatus:'resolved' as const});
+const raging:Combatant={...actor,className:'Barbarian',conditions:[{name:'Raging'}],feats:[classFeat('Raging Thrower',1)]};
+const planned=(a:Combatant,w:WeaponAttack,t:Combatant=target,crit=false)=>planStrikeDamage(a,t,w,[a,t],1,crit,false,false,undefined,()=>4);
+assert.equal(planned(raging,thrown).baseDmg,9);
+assert.equal(planned(raging,thrown,target,true).baseDmg,18);
+assert.equal(planned(raging,{...thrown,traits:[...thrown.traits,'Agile']}).baseDmg,8);
+assert.equal(planned(raging,bow).baseDmg,7);
+assert.equal(planned({...raging,feats:[]},thrown).baseDmg,7);
+assert.equal(planned({...raging,conditions:[]},thrown).baseDmg,7);
+assert.equal(planned({...raging,className:'Fighter'},thrown).baseDmg,7);
+const arm:Combatant={...actor,className:'Rogue',level:2,feats:[classFeat('Strong Arm',2)]};
+const twentyFt={...target,x:4},seventyFt={...target,x:14};
+assert.equal(getEffectiveAttackBonus(arm,thrown,twentyFt,0).bonus,9);
+assert.equal(getEffectiveAttackBonus({...arm,level:1},thrown,twentyFt,0).bonus,7);
+assert.equal(getEffectiveAttackBonus(arm,bow,twentyFt,0).bonus,7);
+assert.equal(validateStrike(arm,seventyFt,thrown,[arm,seventyFt],tiles,1,true).allowed,true);
+assert.equal(validateStrike({...arm,feats:[]},seventyFt,thrown,[arm,seventyFt],tiles,1,true).allowed,false);
+assert.equal(getEffectiveAttackBonus(arm,{...thrown,rangeIncrementFt:20},{...target,x:6},0).bonus,7); // opaque already-adjusted range
+const blade:Combatant={...actor,className:'Swashbuckler',feats:[classFeat('Flying Blade',1)]};
+assert.equal(planned(blade,thrown).precisionDmg,2);
+assert.equal(planned(blade,thrown,{...target,x:2},true).precisionDmg,4);
+assert.equal(planned(blade,thrown,{...target,x:3}).precisionDmg,0);
+assert.equal(planned(blade,bow).precisionDmg,0);
+assert.equal(planned(blade,{...thrown,traits:['Thrown 10 ft']}).precisionDmg,0);
+assert.equal(planned({...blade,feats:[]},thrown).precisionDmg,0);
+assert.equal(planned({...blade,feats:[]},agile).precisionDmg,2);
+// Hunt Prey applies only to the designated creature, and only within the second increment.
+const preyRanger:Combatant={...actor,className:'Ranger',huntedPreyId:target.id,perception:6};
+assert.equal(getEffectiveAttackBonus(preyRanger,bow,twentyFt,0).bonus,9);
+assert.equal(getEffectiveAttackBonus(preyRanger,bow,{...target,x:5},0).bonus,5);
+assert.equal(getEffectiveAttackBonus(preyRanger,bow,{...twentyFt,id:'other'},0).bonus,7);
+assert.equal(getEffectiveAttackBonus({...preyRanger,className:'Fighter'},bow,twentyFt,0).bonus,7);
+assert.equal(resolveSeekPerception(preyRanger,target.id).total,8);
+assert.equal(resolveSeekPerception(preyRanger,'other').total,6);
+assert.equal(resolveSeekPerception({...preyRanger,className:'Fighter'},target.id).total,6);
 console.log('Shared Strike preflight, injected attack and damage planning passed.');
 
 const stacked={...actor,conditions:[{name:'Prone' as const},{name:'Frightened' as const,value:2},{name:'Enfeebled' as const,value:3},{name:'Stupefied' as const,value:1},{name:'Aided' as const,value:2},{name:'Guidance' as const},{name:'Guidance Armed' as const},{name:'Courageous' as const}]};

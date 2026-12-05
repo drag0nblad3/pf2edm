@@ -7,6 +7,7 @@ import { lowerFrightened, playerTurnActions, playerRecoveryDC } from '../../play
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
 import { settleDyingRecovery } from './dyingState';
+import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -46,8 +47,12 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             toY: unit.y,
             color: pCol.primary,
             secondaryColor: pCol.secondary,
+            damageType: pType,
+            affectedCells: cellsForCombatant(unit),
+            animationMode: 'shrink',
+            diceCount: Math.max(1, countFormulaDice(tick.formula)),
           },
-          780
+          860
         );
         applyDamageToCombatant(unit.id, pdmg, pType, false, 'Persistent Damage');
         const flat = tick.recovery.natural;
@@ -147,6 +152,9 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     setCombatants((prev) => {
       const mapped = prev.map((c, idx) => {
         let updated = c;
+        if(c.firstRoundActive===true&&wrapped)updated={...updated,firstRoundActive:false};
+        if(c.firstTurnStarted===false&&(c.id===nextActor.id||c.masterCombatantId===nextActor.id))
+          updated={...updated,firstTurnStarted:true};
 
         // Expire unsustained summons
         if (unsustainedIds.has(c.id)) {

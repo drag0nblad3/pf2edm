@@ -1,9 +1,11 @@
+import {kroothRoot} from './rules/integration/krooth';
+import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
-import {makeDockhandBottle,DOCKHAND_BOTTLE_ID} from './rules/integration/dockhandBottle';
+import {makeDockhandBottle,DOCKHAND_BOTTLE_ID,makeOrcJavelin,ORC_JAVELIN_ID,makeScavengerDagger,SCAVENGER_DAGGER_ID,SCAVENGER_ROOT} from './rules/integration/dockhandBottle';
 import {dockhandRootId} from './rules/integration/dockhandSwig';
 import {publishedEnemyCantrip} from './monsterSpells';
-import {publishedMonsterSaveSource} from './rules/imports/monsterSaveModifiers';
+import {publishedMonsterSaveSource,orcScrapperRootId} from './rules/imports/monsterSaveModifiers';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf2e';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
@@ -25,7 +27,7 @@ export function searchCreatures(o:{query?:string;minLevel?:number;maxLevel?:numb
  const q=o.query?.trim().toLowerCase();
  return creatures.filter(c=>(o.minLevel===undefined||c.level>=o.minLevel)&&(o.maxLevel===undefined||c.level<=o.maxLevel)&&(!o.trait||c.traits.includes(o.trait.toLowerCase()))&&(!q||[c.name,c.source,...c.traits].some(v=>v.toLowerCase().includes(q)))).slice(0,o.limit??creatures.length);
 }
-export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;spawnElevationFt?:number;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite'}
+export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;size?:EnemyStatblock['size'];spawnElevationFt?:number;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite'}
 function knowledgeSkills(traits:string[]):SkillKey[]{
  const s=new Set<SkillKey>();
  for(const t of traits){
@@ -45,13 +47,17 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
  const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
  if(c.id===dockhandRootId&&!weapons.some(w=>w.id===DOCKHAND_BOTTLE_ID))weapons.push(makeDockhandBottle());
+ if(c.id===orcScrapperRootId&&!weapons.some(w=>w.id===ORC_JAVELIN_ID))weapons.push(makeOrcJavelin());
+ if(c.id===SCAVENGER_ROOT&&!weapons.some(w=>w.id===SCAVENGER_DAGGER_ID))weapons.push(makeScavengerDagger());
+ const jaws=makeSedacthyJaws(c.id);
+ if(jaws&&!weapons.some(w=>w.id===jaws.id))weapons.push(jaws);
  const rarity=c.rarity==='uncommon'?2:c.rarity==='rare'?5:c.rarity==='unique'?10:0;
  const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:c.notes.filter(n=>n!=='Large creature footprint requires adjudication.'),
-  level:c.level,size:normalizeCreatureSize(c.size),traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
+  level:c.level,size:ref.size??normalizeCreatureSize(c.size),traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',
   saves:{...c.saves},skills:{...c.skills},weaknesses:c.weaknesses.map(x=>({...x})),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],
   weapons,abilities:[...c.abilities.map(a=>({name:a.name,publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))],
-  hasReactiveStrike:c.abilities.some(a=>['reactive-strike','attack-of-opportunity'].includes(a.slug??'')||/^(reactive strike|attack of opportunity)$/i.test(a.name)),
+  hasReactiveStrike:c.abilities.some(a=>c.id===kroothRoot&&a.name==='Reactive Strike (Tail Only)'&&a.action==='reaction'&&a.text==='[Reference: ReactiveStrike]'||['reactive-strike','attack-of-opportunity'].includes(a.slug??'')||/^(reactive strike|attack of opportunity)$/i.test(a.name)),
   recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',
   spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
  return applySubtierTemplate(enemy,ref.template??'none');

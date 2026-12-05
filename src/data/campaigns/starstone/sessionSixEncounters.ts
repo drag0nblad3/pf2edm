@@ -14,6 +14,90 @@ import { instantiateCreature } from '../../../lib/bestiary';
 
 const fogfenMarshMap = FUTURE_SESSION_BATTLEMAPS.fogfenMarshMap;
 const otariReefMap = FUTURE_SESSION_BATTLEMAPS.otariReefMap;
+const highTideReefMap = FUTURE_SESSION_BATTLEMAPS.highTideReefMap;
+
+/**
+ * 24x32 (3:4 portrait) High Tide Otari Reef Flooded Sea-Cave Mouth & Wrecked Sloop Flip-Mat.
+ * Aligned to high_tide_reef artwork (24 columns x 32 rows).
+ */
+function buildHighTideReefFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // West & East sea-cavern limestone walls
+  for (let y = 0; y <= 31; y++) {
+    const westWallX = y <= 5 ? 6 : y <= 14 ? 4 : y <= 23 ? 3 : 4;
+    for (let x = 0; x <= westWallX; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Barnacled Sea-Cave Wall' });
+    }
+    const eastWallX = y <= 5 ? 17 : y <= 16 ? 20 : y <= 22 ? 21 : 20;
+    for (let x = eastWallX; x <= 23; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Barnacled Sea-Cave Wall' });
+    }
+  }
+  // Southern cavern boundary ridge (y=30..31)
+  for (let x = 0; x <= 23; x++) {
+    add({ x, y: 30, terrain: 'wall', blocksLight: true, label: 'Cavern Back Wall' });
+    add({ x, y: 31, terrain: 'wall', blocksLight: true, label: 'Cavern Back Wall' });
+  }
+
+  // Wrecked Pathfinder survey sloop deck & snapped mainmast spar (x=14..19, y=6..13)
+  add({ x: 16, y: 11, terrain: 'cover', elevationFt: 2.5, blocksLight: false, label: 'Snapped Oak Mainmast & Boom' });
+  add({ x: 15, y: 12, terrain: 'cover', elevationFt: 2.5, blocksLight: false, label: 'Tangled Sloop Rigging' });
+  for (let x = 15; x <= 19; x++) {
+    for (let y = 7; y <= 12; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Wrecked Survey Sloop Deck (+2.5 ft)' });
+    }
+  }
+
+  // West & East jutting reef rock fingers (+2.5 ft walkable ledges framing the surge mouth)
+  for (let x = 5; x <= 9; x++) {
+    for (let y = 16; y <= 22; y++) {
+      if (x === 9 && y >= 19) continue;
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Tidal Reef Rock Shelf (+2.5 ft)' });
+    }
+  }
+  for (let x = 14; x <= 19; x++) {
+    for (let y = 16; y <= 22; y++) {
+      if (x === 14 && y >= 20) continue;
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Tidal Reef Rock Shelf (+2.5 ft)' });
+    }
+  }
+
+  // Jagged reef boulders & glowing coral clusters (Cover)
+  for (const [cx, cy, label] of [
+    [7, 9, 'Jagged Reef Spire'], [8, 9, 'Jagged Reef Spire'],
+    [14, 7, 'Reef Shoal Outcrop'], [14, 8, 'Reef Shoal Outcrop'],
+    [5, 19, 'Bioluminescent Coral Cluster'],
+    [19, 18, 'Bioluminescent Coral Cluster'],
+    [10, 28, 'Cavern Boulder'], [11, 28, 'Cavern Boulder'],
+  ] as Array<[number, number, string]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label });
+  }
+
+  // Churning high-tide ocean surge channel (Water, y=0..22)
+  for (let y = 0; y <= 22; y++) {
+    for (let x = 4; x <= 20; x++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'High-Tide Sea-Cave Surge Channel' });
+    }
+  }
+
+  // Tidal shore pools & slick kelp boulders along the southern crescent beach (Difficult Terrain)
+  for (const [dx, dy, label] of [
+    [6, 24, 'Tidal Sand Pool'], [6, 25, 'Tidal Sand Pool'],
+    [13, 25, 'Tidal Sand Pool'], [14, 25, 'Tidal Sand Pool'], [16, 26, 'Tidal Sand Pool'],
+  ] as Array<[number, number, string]>) {
+    add({ x: dx, y: dy, terrain: 'difficult', elevationFt: 0, label });
+  }
+
+  return tiles;
+}
 
 /**
  * 24x32 (3:4 portrait) Otari Coast Fogfen Salt-Marsh & Sinking Boardwalk Flip-Mat.
@@ -212,7 +296,7 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
       name: 'Fogfen Mist Stalker (West)',
       spawnX: 9,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.mistStalker,
       tokenColor: '#0f766e',
       falseRecallFact: 'Mist stalkers are mindless illusions that disperse instantly when struck by a bright torch.',
     }),
@@ -222,7 +306,7 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
       name: 'Fogfen Mist Stalker (East)',
       spawnX: 14,
       spawnY: 16,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.mistStalker,
       tokenColor: '#0f766e',
       conditionalFlag: 's6_gozren_blessing',
       spawnOnlyIfFlag: false,
@@ -301,7 +385,7 @@ const RAW_SEA_DEVIL_CLAIM_ENCOUNTER: CombatEncounterData = {
       name: 'Sedacthy Reef-Speaker',
       spawnX: 11,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.seaDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.seaDevilSpeaker,
       tokenColor: '#0f766e',
       falseRecallFact: 'Sedacthy speakers are deaf out of water and cannot coordinate attacks or use sonic cries.',
     }),
@@ -373,7 +457,7 @@ const RAW_APEX_PREDATOR_ENCOUNTER: CombatEncounterData = {
   severity: 'Severe',
   xpReward: 120,
   description:
-    'The spring tide roars through the sea-arch, churning the cavern into white foam—and riding the flood alone comes the undisputed sovereign of Otari’s reefs! Old Saltjaw, a scarred, iron-jawed apex krooth, lunges straight out of the surging channel with venomous thrashing tail!',
+    'The spring tide roars through the sea-arch, churning the cavern into white foam—and riding the flood alone comes the undisputed sovereign of Otari’s reefs! Old Saltjaw, a colossal, scarred, iron-jawed apex krooth, lunges straight out of the surging channel with venomous thrashing tail!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -382,8 +466,8 @@ const RAW_APEX_PREDATOR_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s6-apex-2', x: 16, y: 20, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Glowing Reef Coral' },
     { id: 'ls-s6-apex-3', x: 11, y: 27, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Corin’s Rescue Signal Flare' },
   ],
-  backgroundMapUrl: otariReefMap,
-  terrainTiles: buildOtariReefCaveFlipMatTiles(),
+  backgroundMapUrl: highTideReefMap,
+  terrainTiles: buildHighTideReefFlipMatTiles(),
   pcSpawns: [
     { x: 8, y: 25 },
     { x: 10, y: 27 },
@@ -431,6 +515,7 @@ const RAW_APEX_PREDATOR_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core:f15mNNhOT3aq66VQ',
       id: 's6-boss-reef-krooth',
       name: 'Old Saltjaw (Apex Brine Reef Krooth)',
+      size: 'Huge',
       spawnX: 11,
       spawnY: 9,
       template: 'elite',

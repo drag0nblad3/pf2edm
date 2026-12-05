@@ -34,6 +34,7 @@ export type ConditionName =
   | 'Wounded'
   | 'Persistent Damage'
   | 'Shield Raised'
+  | 'Dueling Parry'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -73,6 +74,8 @@ export type ConditionName =
   | 'Baned'
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
+  | 'Krooth Pain Frenzy'
+  | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
   | 'Reinforced'
@@ -92,6 +95,8 @@ export interface ConditionInstance {
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
   sourceId?: string;
+  /** Exact Giant Moray Eel hold strengthened by Pharyngeal Jaws. */
+  pharyngealJaws?: true;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
@@ -317,6 +322,10 @@ export interface Combatant {
   speedFt: number;
   perception: number;
   initiative: number;
+  /** Actual initiative statistic and encounter-local first-round lifecycle. Missing on old snapshots means unknown. */
+  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'other';
+  firstRoundActive?: boolean;
+  firstTurnStarted?: boolean;
   saves: Record<SaveKey, number>;
   /** Encounter-only verified worn item IDs and included resilient tier. */
   wornSaveState?: WornSaveState;
@@ -375,6 +384,8 @@ export interface Combatant {
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
   rageDamageType?: string;
   heavyArmor?: boolean;
+  /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
+  nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
@@ -578,6 +589,7 @@ export interface PendingReaction {
   attackTotal?: number;
   targetAC?: number;
   isCrit?: boolean;
+  diceCount?: number;
   degree?: DegreeOfSuccess;
   attackSummary?: string;
   /** Precision part of incomingDamage (ignored by precision-immune targets). */

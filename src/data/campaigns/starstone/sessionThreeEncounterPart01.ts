@@ -13,6 +13,7 @@ import {
 
 export const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
 export const puddlesBondedYardMap = FUTURE_SESSION_BATTLEMAPS.puddlesBondedYardMap;
+const smugglerPierMap = FUTURE_SESSION_BATTLEMAPS.smugglerPierMap;
 const clockworkQuarterMap = FUTURE_SESSION_BATTLEMAPS.clockworkQuarterMap;
 const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
@@ -217,6 +218,91 @@ export function buildPuddlesTransferFlipMatTiles(): GridTile[] {
 }
 
 /**
+ * 24x32 (3:4 portrait) Puddles Nightfall Smuggler's Pier & Moored Skiff Flip-Mat.
+ * Aligned to smuggler_pier_battlemap artwork (24 columns x 32 rows).
+ */
+function buildSmugglerPierFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // Moored hooded smuggler skiff deck (open walkable deck surrounded by canal water, x=4..7, y=10..21)
+  for (let x = 4; x <= 7; x++) {
+    for (let y = 10; y <= 21; y++) {
+      if ((y === 10 || y === 21) && (x === 4 || x === 7)) continue;
+      add({ x, y, terrain: 'open', elevationFt: 0, label: 'Moored Smuggler Skiff' });
+    }
+  }
+  // Wet boarding gangplank connecting skiff to pier edge (x=8..10, y=15..16)
+  for (let x = 8; x <= 10; x++) {
+    add({ x, y: 15, terrain: 'open', elevationFt: 0, label: 'Wet Boarding Plank' });
+    add({ x, y: 16, terrain: 'open', elevationFt: 0, label: 'Wet Boarding Plank' });
+  }
+
+  // Western Puddles harbor canal water (x=0..8, excluding skiff & gangplank)
+  for (let x = 0; x <= 8; x++) {
+    for (let y = 0; y < 32; y++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Rain-Lashed Puddles Canal' });
+    }
+  }
+  // Southern harbor water edge (y=30..31)
+  for (let x = 9; x < 24; x++) {
+    add({ x, y: 30, terrain: 'water', elevationFt: -2.5, label: 'Rain-Lashed Puddles Canal' });
+    add({ x, y: 31, terrain: 'water', elevationFt: -2.5, label: 'Rain-Lashed Puddles Canal' });
+  }
+
+  // NE waterfront warehouse timber facade overhang
+  for (let y = 0; y <= 9; y++) {
+    const startX = Math.min(23, 17 + Math.floor(y * 0.7));
+    for (let x = startX; x <= 23; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Transfer House Waterfront Wall' });
+    }
+  }
+
+  // Loading crane, stacked cargo crates & tarred barrels (Low Cover +2 AC)
+  for (const [cx, cy, label] of [
+    [11, 0, 'Pier Cargo Crate'], [12, 0, 'Pier Cargo Crate'],
+    [14, 1, 'Tarred Salt Barrels'], [15, 2, 'Tarred Salt Barrels'],
+    [10, 8, 'Pier Cargo Crate'], [11, 8, 'Pier Cargo Crate'], [12, 8, 'Pier Cargo Crate'],
+    [10, 9, 'Pier Cargo Crate'], [11, 9, 'Pier Cargo Crate'],
+    [11, 10, 'Timber Loading Crane'], [12, 10, 'Timber Loading Crane'], [13, 10, 'Timber Loading Crane'],
+    [14, 11, 'Pier Cargo Crate'], [15, 11, 'Pier Cargo Crate'],
+    [13, 12, 'Pier Cargo Crate'], [14, 12, 'Pier Cargo Crate'],
+    [21, 10, 'Warehouse Cargo Stack'], [22, 10, 'Warehouse Cargo Stack'],
+    [21, 11, 'Warehouse Cargo Stack'], [22, 11, 'Warehouse Cargo Stack'],
+    [22, 13, 'Dock Barrel Stack'], [23, 13, 'Dock Barrel Stack'],
+    [12, 19, 'Smuggled Cargo Crates'], [13, 19, 'Smuggled Cargo Crates'], [14, 19, 'Smuggled Cargo Crates'], [15, 19, 'Smuggled Cargo Crates'],
+    [12, 20, 'Smuggled Cargo Crates'], [13, 20, 'Smuggled Cargo Crates'], [14, 20, 'Smuggled Cargo Crates'], [15, 20, 'Smuggled Cargo Crates'],
+    [12, 21, 'Smuggled Cargo Crates'], [13, 21, 'Smuggled Cargo Crates'], [14, 21, 'Smuggled Cargo Crates'],
+    [20, 19, 'Pier Cargo Crate'], [21, 19, 'Pier Cargo Crate'], [22, 19, 'Pier Cargo Crate'],
+    [21, 20, 'Dock Barrel Stack'], [22, 20, 'Dock Barrel Stack'], [23, 20, 'Dock Barrel Stack'],
+    [21, 22, 'Pier Cargo Crate'], [22, 22, 'Pier Cargo Crate'], [23, 22, 'Pier Cargo Crate'],
+    [21, 23, 'Dock Barrel Stack'], [22, 23, 'Dock Barrel Stack'],
+    [16, 28, 'Pier Cargo Crate'], [17, 28, 'Pier Cargo Crate'], [18, 28, 'Pier Cargo Crate'],
+  ] as Array<[number, number, string]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label, ...(label.includes('Crate') ? { objectKind: 'crate' as const } : {}) });
+  }
+
+  // Rain puddles, coiled hawsers & tangled fishing nets (Difficult Terrain)
+  for (const [rx, ry, label] of [
+    [12, 5, 'Rain-Slick Pier Puddle'], [13, 5, 'Rain-Slick Pier Puddle'], [14, 5, 'Rain-Slick Pier Puddle'],
+    [18, 9, 'Rain-Slick Pier Puddle'], [19, 9, 'Rain-Slick Pier Puddle'],
+    [12, 15, 'Rain-Slick Pier Puddle'], [13, 15, 'Rain-Slick Pier Puddle'], [14, 15, 'Rain-Slick Pier Puddle'],
+    [18, 23, 'Rain-Slick Pier Puddle'], [19, 23, 'Rain-Slick Pier Puddle'], [18, 24, 'Rain-Slick Pier Puddle'],
+    [20, 27, 'Tangled Cargo Nets'], [21, 27, 'Tangled Cargo Nets'], [22, 27, 'Tangled Cargo Nets'],
+  ] as Array<[number, number, string]>) {
+    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label });
+  }
+
+  return tiles;
+}
+
+/**
  * Encounter 1 (Pre-Heist Sabotage Raid — Optional Moderate Solo Mini-Boss, 80 XP for Level 3 PCs):
  * Clockwork Quarter Pyrite Foundry Raid (1x L5 Alkenstar Prototype Stalker Automaton [80] = 80 XP).
  */
@@ -295,17 +381,16 @@ export const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'dim',
   lightSources: [
-    { id: 'pt-l1', x: 10, y: 14, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Office Brazier Glow' },
-    { id: 'pt-l2', x: 20, y: 21, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Warehouse Oil Lantern' },
-    { id: 'pt-l3', x: 11, y: 3, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Upper Loft Lantern' },
+    { id: 'pt-l1', x: 16, y: 3, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Loading Bay Oil Lantern' },
+    { id: 'pt-l2', x: 21, y: 8, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Warehouse Corner Lantern' },
   ],
-  backgroundMapUrl: puddlesTransferMap,
-  terrainTiles: buildPuddlesTransferFlipMatTiles(),
+  backgroundMapUrl: smugglerPierMap,
+  terrainTiles: buildSmugglerPierFlipMatTiles(),
   pcSpawns: [
-    { x: 11, y: 29 },
-    { x: 13, y: 29 },
-    { x: 15, y: 29 },
-    { x: 17, y: 29 },
+    { x: 11, y: 28 },
+    { x: 13, y: 28 },
+    { x: 14, y: 28 },
+    { x: 15, y: 28 },
   ],
   lootDrops: [
     {
@@ -345,10 +430,10 @@ export const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
     {
       id: 'obj-s3-cut-mooring',
       title: 'Cut the Smuggler Skiff’s Mooring Line',
-      description: 'Reach the wet boarding plank (5, 17) before Round 4 and sever the skiff’s hawser so Vexen’s escape boat drifts out on the tide.',
+      description: 'Reach the wet boarding plank (9, 16) before Round 4 and sever the skiff’s hawser so Vexen’s escape boat drifts out on the tide.',
       kind: 'interact_check',
-      x: 5,
-      y: 17,
+      x: 9,
+      y: 16,
       requiredSuccesses: 1,
       maxRound: 3,
       actions: 1,
@@ -365,10 +450,10 @@ export const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'s3-pier-enforcer-captain',name:'Aspis Pier Watch-Bosun',spawnX:7,spawnY:20,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#9E3D32'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s3-pier-guard-1',name:'Aspis Wharf Watchman',spawnX:10,spawnY:21,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisAgent,tokenColor:'#5B6E8C'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-1',name:'Smuggler Skiff Hand (West)',spawnX:3,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-2',name:'Smuggler Skiff Hand (East)',spawnX:13,spawnY:19,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'s3-pier-enforcer-captain',name:'Aspis Pier Watch-Bosun',spawnX:11,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#9E3D32'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s3-pier-guard-1',name:'Aspis Wharf Watchman',spawnX:10,spawnY:22,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisAgent,tokenColor:'#5B6E8C'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-1',name:'Smuggler Skiff Hand (West)',spawnX:5,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-2',name:'Smuggler Skiff Hand (East)',spawnX:17,spawnY:19,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
   ],
 };
 
