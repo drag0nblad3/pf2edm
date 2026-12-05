@@ -1,3 +1,4 @@
+import {unseenStateFor} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
 import { hasActionGrant } from '../imports/actionGrants';
 import { scopedModifierValue } from '../imports/scopedModifiers';
@@ -75,9 +76,8 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  }
  if(trigger.data.window==='cringe'){
    const lights=combatLightsForState(geometry.lightSources,state);
-   const defenderSees=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,lights,geometry.darknessZones);
    const attackerSees=getTargetVisibilityState(a,t,geometry.encounter,geometry.tileMap,lights,geometry.darknessZones);
-   const aware=defenderSees.state!=='undetected'&&!hasCondition(a,'Blinded')&&attackerSees.state!=='undetected'&&attackerSees.state!=='hidden';
+   const aware=unseenStateFor(a,t)!=='undetected'&&!hasCondition(a,'Blinded')&&attackerSees.state!=='hidden';
    if(cringeEligible(t,a,trigger.data.critical===true,Number(trigger.data.amount),aware))
      choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
  }
