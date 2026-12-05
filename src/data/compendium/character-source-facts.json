@@ -13,7 +13,20 @@
         "fey",
         "humanoid",
         "nymph"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey"
+      ],
+      "additionalLanguages": [
+        "elven",
+        "empyrean",
+        "gnomish",
+        "muan",
+        "sakvroth",
+        "thalassic"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:0oPpqBNToAOSSjK1",
@@ -26,7 +39,20 @@
       "traits": [
         "fey",
         "gremlin"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "gnomish",
+        "goblin",
+        "jotun",
+        "kholo",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:18xDKYPDBLEv2myX",
@@ -39,7 +65,20 @@
       "traits": [
         "humanoid",
         "tengu"
-      ]
+      ],
+      "languages": [
+        "common",
+        "tengu"
+      ],
+      "additionalLanguages": [
+        "dwarven",
+        "elven",
+        "fey",
+        "gnomish",
+        "goblin",
+        "halfling"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:3wQ49DoWFYQgVsq6",
@@ -53,7 +92,19 @@
         "beast",
         "humanoid",
         "minotaur"
-      ]
+      ],
+      "languages": [
+        "common",
+        "jotun"
+      ],
+      "additionalLanguages": [
+        "cyclops",
+        "dwarven",
+        "fey",
+        "petran",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:4BL5wf1VF9feC2rY",
@@ -66,7 +117,19 @@
       "traits": [
         "humanoid",
         "kitsune"
-      ]
+      ],
+      "languages": [
+        "common"
+      ],
+      "additionalLanguages": [
+        "dwarven",
+        "elven",
+        "fey",
+        "gnomish",
+        "goblin",
+        "halfling"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:58rL5sg2y4arW1i5",
@@ -79,7 +142,13 @@
       "traits": [
         "skeleton",
         "undead"
-      ]
+      ],
+      "languages": [
+        "common",
+        "necril"
+      ],
+      "additionalLanguages": [],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:6F2fSFC1Eo1JdpY4",
@@ -92,7 +161,19 @@
       "traits": [
         "construct",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "dwarven",
+        "elven",
+        "fey",
+        "gnomish",
+        "goblin"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:7mpMGhVoaPANJnZ8",
@@ -105,7 +186,21 @@
       "traits": [
         "humanoid",
         "sarangay"
-      ]
+      ],
+      "languages": [
+        "common"
+      ],
+      "additionalLanguages": [
+        "empyrean",
+        "fey",
+        "nagaji",
+        "petran",
+        "pyric",
+        "sussuran",
+        "thalassic",
+        "yaksha"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:7oQxL6wgsokD3QXG",
@@ -118,7 +213,22 @@
       "traits": [
         "humanoid",
         "kobold"
-      ]
+      ],
+      "languages": [
+        "common",
+        "sakvroth"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "diabolic",
+        "draconic",
+        "dwarven",
+        "empyrean",
+        "fey",
+        "gnomish",
+        "petran"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:8FpI46oVxYVku04u",
@@ -132,7 +242,22 @@
         "humanoid",
         "shadow",
         "wayang"
-      ]
+      ],
+      "languages": [
+        "common",
+        "shadowtongue",
+        "wayang"
+      ],
+      "additionalLanguages": [
+        "dziriak",
+        "diabolic",
+        "minaten",
+        "nagaji",
+        "thalassic",
+        "vudrani",
+        "yaksha"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:972EkpJOPv9KkQIW",
@@ -145,7 +270,22 @@
       "traits": [
         "catfolk",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "amurrun",
+        "common"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "elven",
+        "fey",
+        "gnomish",
+        "goblin",
+        "halfling",
+        "iruxi",
+        "jotun"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:ALOmLePjbc37ca3Y",
@@ -158,7 +298,17 @@
       "traits": [
         "humanoid",
         "surki"
-      ]
+      ],
+      "languages": [
+        "common",
+        "surki"
+      ],
+      "additionalLanguages": [
+        "elven",
+        "fey",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:B5Ewz31nJBOzHSMg",
@@ -170,7 +320,13 @@
       "vision": "darkvision",
       "traits": [
         "dragon"
-      ]
+      ],
+      "languages": [
+        "common",
+        "draconic"
+      ],
+      "additionalLanguages": [],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:BYj5ZvlXZdpaEgA6",
@@ -183,7 +339,20 @@
       "traits": [
         "dwarf",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "dwarven"
+      ],
+      "additionalLanguages": [
+        "gnomish",
+        "goblin",
+        "jotun",
+        "orcish",
+        "petran",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:c4secsSNG2AO7I5i",
@@ -196,7 +365,22 @@
       "traits": [
         "goloma",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "goloma",
+        "mwangi"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "chthonian",
+        "draconic",
+        "elven",
+        "fey",
+        "halfling",
+        "necril",
+        "orcish"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:cdhgByGG1WtuaK73",
@@ -209,7 +393,20 @@
       "traits": [
         "leshy",
         "plant"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "elven",
+        "gnomish",
+        "goblin",
+        "halfling",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:Cg1AMgp3zrGmimWd",
@@ -223,7 +420,18 @@
         "amphibious",
         "athamaru",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "thalassic"
+      ],
+      "additionalLanguages": [
+        "alghollthu",
+        "azlanti",
+        "fey",
+        "tien"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:cLtOGIkuSSa4UDHY",
@@ -236,7 +444,19 @@
       "traits": [
         "humanoid",
         "vanara"
-      ]
+      ],
+      "languages": [
+        "common",
+        "vanara"
+      ],
+      "additionalLanguages": [
+        "diabolic",
+        "elven",
+        "fey",
+        "gnomish",
+        "goblin"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:CYlfsYLJcBOgqKtD",
@@ -249,7 +469,21 @@
       "traits": [
         "gnome",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey",
+        "gnomish"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "dwarven",
+        "elven",
+        "goblin",
+        "jotun",
+        "orcish"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:dnk0Rf7AUmyR5b8z",
@@ -262,7 +496,22 @@
       "traits": [
         "humanoid",
         "yaoguai"
-      ]
+      ],
+      "languages": [
+        "common"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "draconic",
+        "elven",
+        "fey",
+        "kitsune",
+        "nagaji",
+        "sakvroth",
+        "tengu",
+        "ysoki"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:dw2K1AJR9mQ25nDP",
@@ -275,7 +524,18 @@
       "traits": [
         "humanoid",
         "kashrishi"
-      ]
+      ],
+      "languages": [
+        "common"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "empyrean",
+        "fey",
+        "petran",
+        "thalassic"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:FUqZRllwn6kmFA8K",
@@ -289,7 +549,19 @@
         "amphibious",
         "humanoid",
         "merfolk"
-      ]
+      ],
+      "languages": [
+        "common",
+        "thalassic"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "azlanti",
+        "draconic",
+        "elven",
+        "fey"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:FXlXmNBFiiz9oasi",
@@ -302,7 +574,19 @@
       "traits": [
         "aberration",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "draconic",
+        "dwarven",
+        "elven",
+        "goblin",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:gayvFCiQcGNCA7aM",
@@ -316,7 +600,21 @@
         "giant",
         "humanoid",
         "jotunborn"
-      ]
+      ],
+      "languages": [
+        "common",
+        "jotun"
+      ],
+      "additionalLanguages": [
+        "cyclops",
+        "dwarven",
+        "empyrean",
+        "fey",
+        "orcish",
+        "petran",
+        "shadowtongue"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:GfLwE884NoRC7cRi",
@@ -329,7 +627,20 @@
       "traits": [
         "android",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "androffan",
+        "common"
+      ],
+      "additionalLanguages": [
+        "chthonian",
+        "draconic",
+        "dwarven",
+        "empyrean",
+        "sakvroth",
+        "utopian"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:GFOgV3MzWkYwJoJW",
@@ -342,7 +653,12 @@
       "traits": [
         "awakened-animal",
         "beast"
-      ]
+      ],
+      "languages": [
+        "common"
+      ],
+      "additionalLanguages": [],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:GgZAHbrjnzWOZy2v",
@@ -355,7 +671,18 @@
       "traits": [
         "halfling",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "halfling"
+      ],
+      "additionalLanguages": [
+        "dwarven",
+        "elven",
+        "gnomish",
+        "goblin"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:GJL7lFWn1NibsHYg",
@@ -368,7 +695,13 @@
       "traits": [
         "bugbear",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "goblin"
+      ],
+      "additionalLanguages": [],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:GXcC6oVa5quzgNHD",
@@ -381,7 +714,18 @@
       "traits": [
         "humanoid",
         "strix"
-      ]
+      ],
+      "languages": [
+        "common",
+        "strix"
+      ],
+      "additionalLanguages": [
+        "diabolic",
+        "draconic",
+        "gnomish",
+        "jotun"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:hIA3qiUsxvLZXrFP",
@@ -394,7 +738,19 @@
       "traits": [
         "fetchling",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "shadowtongue"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "draconic",
+        "dziriak",
+        "necril",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:HWEgF7Gmoq55VhTL",
@@ -407,7 +763,21 @@
       "traits": [
         "humanoid",
         "lizardfolk"
-      ]
+      ],
+      "languages": [
+        "common",
+        "iruxi"
+      ],
+      "additionalLanguages": [
+        "amurrun",
+        "boggard",
+        "draconic",
+        "elven",
+        "fey",
+        "jotun",
+        "thalassic"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:hXM5jXezIki1cMI2",
@@ -420,7 +790,21 @@
       "traits": [
         "humanoid",
         "tripkee"
-      ]
+      ],
+      "languages": [
+        "common",
+        "tripkee"
+      ],
+      "additionalLanguages": [
+        "boggard",
+        "chthonian",
+        "draconic",
+        "elven",
+        "fey",
+        "iruxi",
+        "thalassic"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:IiG7DgeLWYrSNXuX",
@@ -433,7 +817,12 @@
       "traits": [
         "human",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common"
+      ],
+      "additionalLanguages": [],
+      "additionalLanguageCount": 1
     },
     {
       "id": "ancestries:J7T7bDLaQGoY1sMF",
@@ -446,7 +835,23 @@
       "traits": [
         "humanoid",
         "nagaji"
-      ]
+      ],
+      "languages": [
+        "common",
+        "nagaji"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "amurrun",
+        "draconic",
+        "empyrean",
+        "shadowtongue",
+        "tengu",
+        "thalassic",
+        "sakvroth",
+        "vanara"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:k3zyr6du4gV0Ftuh",
@@ -459,7 +864,21 @@
       "traits": [
         "spirit",
         "yaksha"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey",
+        "yaksha"
+      ],
+      "additionalLanguages": [
+        "diabolic",
+        "empyrean",
+        "nagaji",
+        "tang",
+        "tengu",
+        "vudrani"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:kYsBAJ103T44agJF",
@@ -472,7 +891,24 @@
       "traits": [
         "automaton",
         "construct"
-      ]
+      ],
+      "languages": [
+        "common",
+        "utopian"
+      ],
+      "additionalLanguages": [
+        "chthonian",
+        "diabolic",
+        "dwarven",
+        "elven",
+        "empyrean",
+        "jistkan",
+        "petran",
+        "pyric",
+        "sussuran",
+        "thalassic"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:l7vjMIbPAUvEIosU",
@@ -485,7 +921,23 @@
       "traits": [
         "humanoid",
         "samsaran"
-      ]
+      ],
+      "languages": [
+        "common",
+        "samsaran"
+      ],
+      "additionalLanguages": [
+        "chthonian",
+        "empyrean",
+        "jotun",
+        "petran",
+        "pyric",
+        "sussuran",
+        "thalassic",
+        "diabolic",
+        "draconic"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:lSGWXjcbOa6O5fTx",
@@ -498,7 +950,18 @@
       "traits": [
         "humanoid",
         "orc"
-      ]
+      ],
+      "languages": [
+        "common",
+        "orcish"
+      ],
+      "additionalLanguages": [
+        "goblin",
+        "jotun",
+        "petran",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:P6PcVnCkh4XMdefw",
@@ -511,7 +974,23 @@
       "traits": [
         "humanoid",
         "ratfolk"
-      ]
+      ],
+      "languages": [
+        "common",
+        "ysoki"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "draconic",
+        "dwarven",
+        "gnomish",
+        "goblin",
+        "halfling",
+        "kholo",
+        "orcish",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:PgKmsA2aKdbLU6O0",
@@ -524,7 +1003,21 @@
       "traits": [
         "elf",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "elven"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "empyrean",
+        "fey",
+        "gnomish",
+        "goblin",
+        "kholo",
+        "orcish"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:pILFsoGsUQkVF5dZ",
@@ -537,7 +1030,20 @@
       "traits": [
         "humanoid",
         "tanuki"
-      ]
+      ],
+      "languages": [
+        "common",
+        "tanuki"
+      ],
+      "additionalLanguages": [
+        "elven",
+        "fey",
+        "gnomish",
+        "goblin",
+        "kitsune",
+        "tengu"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:piNLXUrm9iaGqD2i",
@@ -550,7 +1056,20 @@
       "traits": [
         "hobgoblin",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "goblin"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "dwarven",
+        "halfling",
+        "jotun",
+        "kholo",
+        "orcish"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:pJkQlFTvpQ5GjZ5e",
@@ -564,7 +1083,21 @@
         "beast",
         "centaur",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey"
+      ],
+      "additionalLanguages": [
+        "arboreal",
+        "cyclops",
+        "dwarven",
+        "elven",
+        "gnomish",
+        "halfling",
+        "jotun"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:q6rsqYARyOGXZA8F",
@@ -577,7 +1110,19 @@
       "traits": [
         "humanoid",
         "shoony"
-      ]
+      ],
+      "languages": [
+        "common",
+        "shoony"
+      ],
+      "additionalLanguages": [
+        "dwarven",
+        "gnomish",
+        "goblin",
+        "halfling",
+        "petran"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:qnKZt0oYS6nVYBfN",
@@ -591,7 +1136,19 @@
         "faun",
         "fey",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey"
+      ],
+      "additionalLanguages": [
+        "elven",
+        "gnomish",
+        "goblin",
+        "halfling",
+        "jotun"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:sQfjTMDaZbT9DThq",
@@ -604,7 +1161,20 @@
       "traits": [
         "goblin",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "common",
+        "goblin"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "dwarven",
+        "gnomish",
+        "halfling",
+        "kholo",
+        "orcish"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:TQEqWqc7BYiadUdY",
@@ -617,7 +1187,20 @@
       "traits": [
         "anadi",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "anadi",
+        "mwangi"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "elven",
+        "fey",
+        "iruxi",
+        "kholo",
+        "orcish"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:TRqoeYfGAFjQbviF",
@@ -630,7 +1213,20 @@
       "traits": [
         "fey",
         "sprite"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "elven",
+        "empyrean",
+        "gnomish",
+        "goblin",
+        "jotun"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:tSurOqRcfumadTfr",
@@ -644,7 +1240,19 @@
         "ghoran",
         "humanoid",
         "plant"
-      ]
+      ],
+      "languages": [
+        "common",
+        "fey"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "draconic",
+        "elven",
+        "gnomish",
+        "jotun"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:tZn4qIHCUA6wCdnI",
@@ -658,7 +1266,20 @@
         "aeon",
         "conrasu",
         "plant"
-      ]
+      ],
+      "languages": [
+        "mwangi",
+        "rasu"
+      ],
+      "additionalLanguages": [
+        "elven",
+        "empyrean",
+        "fey",
+        "iruxi",
+        "petran",
+        "utopian"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:u1VJEXsVlmh3Fyx0",
@@ -671,7 +1292,21 @@
       "traits": [
         "humanoid",
         "vishkanya"
-      ]
+      ],
+      "languages": [
+        "common",
+        "vishkanyan"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "draconic",
+        "elven",
+        "goblin",
+        "thalassic",
+        "sakvroth",
+        "vanara"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:vxbQ1Yw4qwgjTzqo",
@@ -684,7 +1319,20 @@
       "traits": [
         "humanoid",
         "kholo"
-      ]
+      ],
+      "languages": [
+        "common",
+        "kholo"
+      ],
+      "additionalLanguages": [
+        "draconic",
+        "elven",
+        "fey",
+        "iruxi",
+        "necril",
+        "orcish"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:x1YinOddgUxwOLqP",
@@ -697,7 +1345,25 @@
       "traits": [
         "humanoid",
         "shisk"
-      ]
+      ],
+      "languages": [
+        "mwangi",
+        "shisk"
+      ],
+      "additionalLanguages": [
+        "common",
+        "draconic",
+        "dwarven",
+        "elven",
+        "fey",
+        "gnomish",
+        "goblin",
+        "halfling",
+        "jotun",
+        "orcish",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     },
     {
       "id": "ancestries:yFoojz6q3ZjvceFw",
@@ -711,7 +1377,20 @@
         "amphibious",
         "azarketi",
         "humanoid"
-      ]
+      ],
+      "languages": [
+        "alghollthu",
+        "common"
+      ],
+      "additionalLanguages": [
+        "aklo",
+        "azlanti",
+        "draconic",
+        "elven",
+        "thalassic",
+        "sakvroth"
+      ],
+      "additionalLanguageCount": 0
     }
   ],
   "classes": [
@@ -4929,6 +5608,7 @@
       "ancestry": "surki",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -4937,6 +5617,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -4945,6 +5626,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -4953,6 +5635,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -4961,6 +5644,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -4969,6 +5653,7 @@
       "ancestry": "awakened-animal",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -4977,6 +5662,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -4985,6 +5671,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -4993,6 +5680,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5003,6 +5691,7 @@
         "nephilim"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -5022,6 +5711,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5030,6 +5720,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5038,6 +5729,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5046,6 +5738,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5054,6 +5747,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5062,6 +5756,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5070,6 +5765,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5078,6 +5774,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5086,6 +5783,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5094,6 +5792,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5102,6 +5801,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5110,6 +5810,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5118,6 +5819,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5126,6 +5828,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5134,6 +5837,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5142,6 +5846,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5150,6 +5855,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5158,6 +5864,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5168,6 +5875,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5176,6 +5884,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5184,6 +5893,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5194,6 +5904,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5204,6 +5915,7 @@
         "amphibious"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5214,6 +5926,7 @@
         "sprite"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5222,6 +5935,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5230,6 +5944,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -5245,6 +5960,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5253,6 +5969,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -5266,6 +5983,7 @@
       "ancestry": "ghoran",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5274,6 +5992,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5282,6 +6001,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5290,6 +6010,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5298,6 +6019,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5306,6 +6028,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5314,6 +6037,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -5327,6 +6051,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5335,6 +6060,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5343,6 +6069,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5351,6 +6078,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5359,6 +6087,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5367,6 +6096,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -5380,6 +6110,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5388,6 +6119,7 @@
       "ancestry": "dragonet",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5398,6 +6130,7 @@
         "gnome"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5406,6 +6139,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5416,6 +6150,7 @@
         "oni"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5424,6 +6159,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5432,6 +6168,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -5445,6 +6182,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5455,6 +6193,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5463,6 +6202,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5473,6 +6213,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5481,6 +6222,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5489,6 +6231,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5497,6 +6240,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5505,6 +6249,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5513,6 +6258,7 @@
       "ancestry": "surki",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5521,6 +6267,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5529,6 +6276,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5537,6 +6285,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5545,6 +6294,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5555,6 +6305,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5563,6 +6314,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5571,6 +6323,7 @@
       "ancestry": "ghoran",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5579,6 +6332,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5587,6 +6341,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5595,6 +6350,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5603,6 +6359,7 @@
       "ancestry": "awakened-animal",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5613,6 +6370,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5621,6 +6379,7 @@
       "ancestry": "vanara",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5631,6 +6390,7 @@
         "dragonblood"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5639,6 +6399,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5647,6 +6408,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -5660,6 +6422,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5670,6 +6433,7 @@
         "poppet"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5678,6 +6442,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5686,6 +6451,7 @@
       "ancestry": "vanara",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5694,6 +6460,7 @@
       "ancestry": "ghoran",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5704,6 +6471,7 @@
         "nagaji"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5712,6 +6480,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5720,6 +6489,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5730,6 +6500,7 @@
         "leshy"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5738,6 +6509,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5746,6 +6518,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5754,6 +6527,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5762,6 +6536,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5770,6 +6545,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5778,6 +6554,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -5791,6 +6568,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5799,6 +6577,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5807,6 +6586,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5815,6 +6595,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5823,6 +6604,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5831,6 +6613,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5839,6 +6622,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5847,6 +6631,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5857,6 +6642,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5865,6 +6651,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5875,6 +6662,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5885,6 +6673,7 @@
         "lizardfolk"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5893,6 +6682,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5901,6 +6691,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5909,6 +6700,7 @@
       "ancestry": "dragonet",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5917,6 +6709,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5927,6 +6720,7 @@
         "changeling"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -5946,6 +6740,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5954,6 +6749,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5962,6 +6758,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5970,6 +6767,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5978,6 +6776,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5986,6 +6785,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -5994,6 +6794,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6002,6 +6803,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6010,6 +6812,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6018,6 +6821,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6026,6 +6830,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6036,6 +6841,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6044,6 +6850,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6052,6 +6859,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6060,6 +6868,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6068,6 +6877,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6076,6 +6886,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6086,6 +6897,7 @@
         "leshy"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6096,6 +6908,7 @@
         "kobold"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6106,6 +6919,7 @@
         "sylph"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -6125,6 +6939,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6135,6 +6950,7 @@
         "talos"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6145,6 +6961,7 @@
         "beastkin"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6155,6 +6972,7 @@
         "goblin"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6163,6 +6981,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6171,6 +6990,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6181,6 +7001,7 @@
         "reflection"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6189,6 +7010,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6200,6 +7022,7 @@
         "undine"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6208,6 +7031,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6216,6 +7040,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6226,6 +7051,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6234,6 +7060,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6242,6 +7069,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6252,6 +7080,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6260,6 +7089,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6268,6 +7098,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6276,6 +7107,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6284,6 +7116,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6292,6 +7125,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6300,6 +7134,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6310,6 +7145,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6318,6 +7154,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6326,6 +7163,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6334,6 +7172,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6344,6 +7183,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6352,6 +7192,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 2,
       "senses": []
     },
     {
@@ -6360,6 +7201,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6368,6 +7210,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6376,6 +7219,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6384,6 +7228,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6394,6 +7239,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6402,6 +7248,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6410,6 +7257,7 @@
       "ancestry": "shoony",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6420,6 +7268,7 @@
         "oread"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -6439,6 +7288,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6449,6 +7299,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6457,6 +7308,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6465,6 +7317,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6473,6 +7326,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6483,6 +7337,7 @@
         "ardande"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -6502,6 +7357,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6510,6 +7366,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6518,6 +7375,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6528,6 +7386,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6536,6 +7395,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -6549,6 +7409,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6557,6 +7418,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6565,6 +7427,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6573,6 +7436,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6581,6 +7445,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6589,6 +7454,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6597,6 +7463,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6605,6 +7472,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6613,6 +7481,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6623,6 +7492,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6631,6 +7501,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6639,6 +7510,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6647,6 +7519,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6655,6 +7528,7 @@
       "ancestry": "vanara",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6663,6 +7537,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6671,6 +7546,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6679,6 +7555,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6687,6 +7564,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6697,6 +7575,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6705,6 +7584,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6715,6 +7595,7 @@
         "sprite"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6723,6 +7604,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6731,6 +7613,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6739,6 +7622,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6747,6 +7631,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6755,6 +7640,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6763,6 +7649,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6771,6 +7658,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6779,6 +7667,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6787,6 +7676,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6795,6 +7685,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6803,6 +7694,7 @@
       "ancestry": "shoony",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6811,6 +7703,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6819,6 +7712,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6829,6 +7723,7 @@
         "sarangay"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6837,6 +7732,7 @@
       "ancestry": "shoony",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6847,6 +7743,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6855,6 +7752,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6863,6 +7761,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6871,6 +7770,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6879,6 +7779,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6887,6 +7788,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6895,6 +7797,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6903,6 +7806,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6911,6 +7815,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6924,6 +7829,7 @@
         "elf",
         "aiuvarin"
       ],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -6937,6 +7843,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6945,6 +7852,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -6958,6 +7866,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6968,6 +7877,7 @@
         "samsaran"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6976,6 +7886,7 @@
       "ancestry": "awakened-animal",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6984,6 +7895,7 @@
       "ancestry": "vanara",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -6992,6 +7904,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7000,6 +7913,7 @@
       "ancestry": "elf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7008,6 +7922,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7016,6 +7931,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7024,6 +7940,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7032,6 +7949,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7040,6 +7958,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7050,6 +7969,7 @@
         "lizardfolk"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7058,6 +7978,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7066,6 +7987,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7074,6 +7996,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7082,6 +8005,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7090,6 +8014,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7098,6 +8023,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7106,6 +8032,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7114,6 +8041,7 @@
       "ancestry": "kashrishi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7122,6 +8050,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7132,6 +8061,7 @@
         "fadrim"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -7151,6 +8081,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7159,6 +8090,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7167,6 +8099,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7175,6 +8108,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7183,6 +8117,7 @@
       "ancestry": "merfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7193,6 +8128,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7201,6 +8137,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7211,6 +8148,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7219,6 +8157,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7227,6 +8166,7 @@
       "ancestry": "surki",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7235,6 +8175,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7243,6 +8184,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7251,6 +8193,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7261,6 +8204,7 @@
         "amphibious"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7269,6 +8213,7 @@
       "ancestry": "awakened-animal",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7277,6 +8222,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7285,6 +8231,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7293,6 +8240,7 @@
       "ancestry": "bugbear",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7301,6 +8249,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7312,6 +8261,7 @@
         "suli"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -7331,6 +8281,7 @@
       "ancestry": "hobgoblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7339,6 +8290,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7349,6 +8301,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7357,6 +8310,7 @@
       "ancestry": "strix",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7365,6 +8319,7 @@
       "ancestry": "dragonet",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7373,6 +8328,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7381,6 +8337,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7389,6 +8346,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7397,6 +8355,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7407,6 +8366,7 @@
         "kitsune"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7415,6 +8375,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7423,6 +8384,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -7438,6 +8400,7 @@
         "kobold"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7446,6 +8409,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7456,6 +8420,7 @@
         "naari"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7464,6 +8429,7 @@
       "ancestry": "jotunborn",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7472,6 +8438,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7480,6 +8447,7 @@
       "ancestry": "catfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7488,6 +8456,7 @@
       "ancestry": "nagaji",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7501,6 +8470,7 @@
         "dromaar",
         "orc"
       ],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -7514,6 +8484,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7522,6 +8493,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7532,6 +8504,7 @@
         "sprite"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7540,6 +8513,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7548,6 +8522,7 @@
       "ancestry": "minotaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7556,6 +8531,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7564,6 +8540,7 @@
       "ancestry": "ratfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7574,6 +8551,7 @@
         "dhampir"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
@@ -7595,6 +8573,7 @@
         "tanuki"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7603,6 +8582,7 @@
       "ancestry": "kholo",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7611,6 +8591,7 @@
       "ancestry": "goblin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7619,6 +8600,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7627,6 +8609,7 @@
       "ancestry": "fleshwarp",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7635,6 +8618,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7643,6 +8627,7 @@
       "ancestry": "shisk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7651,6 +8636,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7659,6 +8645,7 @@
       "ancestry": "android",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7669,6 +8656,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7677,6 +8665,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7685,6 +8674,7 @@
       "ancestry": "ghoran",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7693,6 +8683,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7701,6 +8692,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7709,6 +8701,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7717,6 +8710,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7725,6 +8719,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7733,6 +8728,7 @@
       "ancestry": "lizardfolk",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7741,6 +8737,7 @@
       "ancestry": "poppet",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7749,6 +8746,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7757,6 +8755,7 @@
       "ancestry": "skeleton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7768,6 +8767,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7776,6 +8776,7 @@
       "ancestry": "tengu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7784,6 +8785,7 @@
       "ancestry": "fetchling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7792,6 +8794,7 @@
       "ancestry": "kitsune",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7800,6 +8803,7 @@
       "ancestry": "orc",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7808,6 +8812,7 @@
       "ancestry": "leshy",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7816,6 +8821,7 @@
       "ancestry": "anadi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7826,6 +8832,7 @@
         "sprite"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7834,6 +8841,7 @@
       "ancestry": "surki",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7842,6 +8850,7 @@
       "ancestry": "goloma",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7850,6 +8859,7 @@
       "ancestry": "tripkee",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7858,6 +8868,7 @@
       "ancestry": "gnome",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7866,6 +8877,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7874,6 +8886,7 @@
       "ancestry": "halfling",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7882,6 +8895,7 @@
       "ancestry": "gremlin",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7892,6 +8906,7 @@
         "fey"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7900,6 +8915,7 @@
       "ancestry": "automaton",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7908,6 +8924,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7918,6 +8935,7 @@
         "yaoguai"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7926,6 +8944,7 @@
       "ancestry": "athamaru",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7934,6 +8953,7 @@
       "ancestry": "dwarf",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7942,6 +8962,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7952,6 +8973,7 @@
         "yaksha"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -7965,6 +8987,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7973,6 +8996,7 @@
       "ancestry": "conrasu",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7981,6 +9005,7 @@
       "ancestry": "vishkanya",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7989,6 +9014,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -7999,6 +9025,7 @@
         "wayang"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -8007,6 +9034,7 @@
       "ancestry": "centaur",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -8015,6 +9043,7 @@
       "ancestry": "nymph",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -8023,6 +9052,7 @@
       "ancestry": "shoony",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -8031,6 +9061,7 @@
       "ancestry": "sprite",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -8039,6 +9070,7 @@
       "ancestry": "azarketi",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "darkvision",
@@ -8052,6 +9084,7 @@
       "ancestry": "faun",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -8060,6 +9093,7 @@
       "ancestry": "human",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -8068,6 +9102,7 @@
       "ancestry": "kobold",
       "traits": [],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": []
     },
     {
@@ -8078,6 +9113,7 @@
         "duskwalker"
       ],
       "countsAs": [],
+      "extraLanguageCount": 0,
       "senses": [
         {
           "selector": "low-light-vision",
