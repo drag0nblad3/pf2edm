@@ -12,6 +12,7 @@ import { runningReloadRequest } from './basicCombatActions';
 import type { LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
+import {jumpCells,chooseJumpLanding,longJumpDistance} from '../combat/jumping';
 import {assuranceResult,resolveSkillAssurance} from '../exploration/medicineFeats';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -58,7 +59,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       setMoveMode('none');
       return;
     }
-    const cellInfo = reachableCells.get(tileKey(x, y));
+    let cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
     if(assuranceChoice){
       const skill=moveMode==='climb'?'athletics':'acrobatics';
@@ -89,6 +90,23 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       if(!p.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:'Running Reload unavailable',detail:p.reason});return;}
       if(dispatchBoardTransaction(runningReloadRequest('board:running-reload:'+(++pilotSequence.current),activeCombatant.id,reloadMoveChoice.weaponId,mode,x,y),geometry))setMoveMode('none');
       return;
+    }
+    if(moveMode==='leap'||moveMode==='quick_jump'){
+      // Revalidate geometry against live actors, not the highlighted preview.
+      const cells=jumpCells(activeCombatant,moveMode,boardStrikeGeometry().encounter,tileMap,combatants);
+      const requested=cells.get(tileKey(x,y));
+      if(!requested){setMoveMode('none');return;}
+      if(moveMode==='quick_jump'){
+        const mod=resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'rolled-skill').total;
+        const nat=rollD20(),total=nat+mod,degree=evaluateDegreeOfSuccess(nat,total,15);
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+        spendActions(activeCombatant.id,1);
+        const landing=chooseJumpLanding(cells,requested,longJumpDistance(activeCombatant,total,degree));
+        if(degree==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Quick Jump · Long Jump',detail:`Athletics ${total} vs DC 15 → ${degreeLabel(degree)}; ${landing?landing.cell.cost:0} ft.`,degree});
+        if(!landing){triggerReactiveStrikes(activeCombatant,activeCombatant,'jump','departure');setMoveMode('none');return;}
+        [x,y]=landing.key.split(',').map(Number);cellInfo=landing.cell;
+      }else cellInfo=requested;
     }
     const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
 
@@ -172,14 +190,14 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
         detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${rollDetail} vs DC 15).`,
         degree: deg,
       });
-    } else {
+    } else if(moveMode!=='quick_jump') {
       const cost = 1;
       spendActions(activeCombatant.id, cost,0,moveMode==='stride'?'stride':'ordinary');
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
         action:
-          moveMode === 'step'
+          moveMode === 'leap'?'Leap':moveMode === 'step'
             ? 'Step'
             : moveMode === 'fly'
             ? 'Fly'

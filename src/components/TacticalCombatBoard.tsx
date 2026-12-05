@@ -7,6 +7,7 @@ import { executeBoardConsumable } from '../lib/rules/integration/boardConsumable
 import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
 import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
 import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
+import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
 import { executeBoardMovement } from '../lib/rules/integration/boardMovementActions';
 import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
 import { createBoardCheckActions, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
@@ -3847,7 +3848,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl';
+    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump';
     label: string;
     shortDesc: string;
     rules: string;
@@ -3882,6 +3883,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       shortDesc: 'Scale +7.5ft',
       rules: 'Scale steep ledges or +7.5 ft elevation drops using Athletics.',
     },
+    {
+      mode:'leap',label:'Leap',shortDesc:activeCombatant?horizontalLeapDistance(activeCombatant)+' ft':'Horizontal',rules:'Jump horizontally in a straight line without an Athletics check. This board supports level-ground trajectories.'
+    },
+    {mode:'quick_jump',label:'Quick Jump',shortDesc:'Long Jump · 1 action',rules:'Long Jump without a running start. Athletics DC 15; distance depends on result. Critical failure lands Prone.'},
     {
       mode: 'fly',
       label: 'Fly',
@@ -5217,7 +5222,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl').map((m) => (
+                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
