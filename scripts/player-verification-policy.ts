@@ -36,9 +36,9 @@ export function planBatch(candidates:Candidate[],state:State,shared:string,day:s
  return {chosen,classified,pending:[...pending].filter(id=>candidates.some(c=>c.id===id)).sort()};
 }
 export const requiredDimensions=['acquisition','eligibility','cost','resolution','degrees','duration','ownership','negative','persistence','variants','interactions'] as const;
-export type FullCase={id:string;sourceDigest:string;test:string;dependencies:string[];review:string;dimensions:Record<string,string>};
+export type FullCase={id:string;sourceDigest:string;archiveSourceId:string;archiveDigest:string;coverage:'scoped'|'whole';test:string;dependencies:string[];review:string;dimensions:Record<string,string>};
 export function validateFullCase(c:FullCase){
- if(!c.id||!/^[a-f0-9]{64}$/.test(c.sourceDigest)||!/^tests\/player-verification\/[a-z0-9_-]+\.test\.ts$/.test(c.test)||!c.review?.trim()||!Array.isArray(c.dependencies)||!c.dependencies.length||c.dependencies.some(p=>!/^src\/[\w./-]+$/.test(p)||p.split('/').includes('..')))throw Error('Invalid full case '+c.id);
+ if(!c.id||!/^[a-f0-9]{64}$/.test(c.sourceDigest)||!/^[a-f0-9]{64}$/.test(c.archiveDigest)||typeof c.archiveSourceId!=='string'||!c.archiveSourceId.includes(':')||!['scoped','whole'].includes(c.coverage)||!/^tests\/player-verification\/[a-z0-9_-]+\.test\.ts$/.test(c.test)||!c.review?.trim()||!Array.isArray(c.dependencies)||!c.dependencies.length||c.dependencies.some(p=>!/^src\/[\w./-]+$/.test(p)||p.split('/').includes('..')))throw Error('Invalid full case '+c.id);
  for(const d of requiredDimensions)if(typeof c.dimensions?.[d]!=='string'||!c.dimensions[d].trim())throw Error('Missing dimension '+d+' for '+c.id);
 }
 
@@ -49,4 +49,13 @@ export function validateFullCase(c:FullCase){
  * invalidation remains the conservative fallback for undeclared dependencies. */
 export function declaredConceptStamp<T>(ids:readonly string[],lookup:(id:string)=>T|undefined){
  return [...new Set(ids)].sort().map(id=>[id,lookup(id)??null] as const);
+}
+
+
+/** A dedicated test can still be a bounded mechanical slice. Match both
+ * the reviewed raw archive record and the playable projection; never promote
+ * a scoped pass to a whole-entry pass merely because the suite is unique. */
+export function dedicatedCaseDisposition(c:FullCase,sourceDigest:string,archiveSource?:{id:string;digest:string}){
+ if(!archiveSource||c.sourceDigest!==sourceDigest||c.archiveSourceId!==archiveSource.id||c.archiveDigest!==archiveSource.digest)return 'source-review-required';
+ return c.coverage==='whole'?'reviewed-case-pass':'dedicated-scoped-pass-needs-case';
 }
