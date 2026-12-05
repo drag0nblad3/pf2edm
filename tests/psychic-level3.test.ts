@@ -103,3 +103,23 @@ assert.equal(l3.spellcasters[0].spells.filter(s=>s.rank===2&&!s.isCantrip).lengt
 assert.equal(l3.spellcasters[0].signatureSpells?.length,2);
 assert.equal(l3.focusPointsCurrent,0);
 assert.equal(buildCastOptions(l3).filter(o=>o.psiAmp).length,3);
+
+import {ownedPsycheAction,planPsycheAction,expireRestoreMind,recallsTeachings} from '../src/lib/rules/integration/psychicActions';
+import {getEffectiveSave} from '../src/lib/rules/combat/statistics';
+const threats={...active,actionsRemaining:3,playerSpecials:['Precise Discipline'],feats:[]};
+assert.equal(ownedPsycheAction(threats),'Calculate Threats');
+const calculated=planPsycheAction([threats],threats.id,threats.id,'Calculate Threats',new Map());
+assert.ok(calculated.ok);
+if(calculated.ok){assert.equal(calculated.state[0].actionsRemaining,2);assert.equal(getEffectiveSave(calculated.state[0],'reflex'),getEffectiveSave(threats,'reflex')+2);}
+assert.equal(planPsycheAction([threats],threats.id,'other','Calculate Threats',new Map()).ok,false);
+assert.equal(planPsycheAction([threats],threats.id,threats.id,'Fade Into Daydreams',new Map()).ok,false);
+assert.equal(planPsycheAction([{...threats,psychicPsyche:undefined}],threats.id,threats.id,'Calculate Threats',new Map()).ok,false);
+const emotional={...threats,playerSpecials:['Emotional Acceptance'],languages:['Common']};
+const ally={...actor,id:'ally',x:emotional.x+1,y:emotional.y,currentHp:1,languages:['Common'],conditions:[]};
+const restored=planPsycheAction([emotional,ally],emotional.id,emotional.id,'Restore the Mind',new Map(),ally.id,'heal');
+assert.ok(restored.ok);
+if(restored.ok){assert.equal(restored.state[1].currentHp,Math.min(ally.maxHp,1+2+2*emotional.level));assert.equal(planPsycheAction(restored.state,emotional.id,emotional.id,'Restore the Mind',new Map(),ally.id,'heal').ok,false);}
+const mental=planPsycheAction([emotional,ally],emotional.id,emotional.id,'Restore the Mind',new Map(),ally.id,'mental');
+assert.ok(mental.ok);if(mental.ok){assert.ok(mental.state[1].conditions.some(c=>c.name==='Restore the Mind'));assert.ok(!expireRestoreMind([{...mental.state[0],psychicPsyche:undefined},mental.state[1]])[1].conditions.some(c=>c.name==='Restore the Mind'));}
+const lore={...emotional,playerSpecials:['Gathered Lore']};
+const recalled=planPsycheAction([lore,ally],lore.id,lore.id,'Recall the Teachings',new Map());assert.ok(recalled.ok);if(recalled.ok)assert.ok(recallsTeachings(recalled.state[0],ally));

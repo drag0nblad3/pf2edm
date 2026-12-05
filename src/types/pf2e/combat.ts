@@ -77,6 +77,11 @@ export type ConditionName =
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
+  | 'Calculate Threats'
+  | 'Fade Into Daydreams'
+  | 'Recall the Teachings'
+  | 'Restore the Mind'
+  | 'Restore the Mind Immunity'
   | 'Reinforced'
   | 'Enlarged'
   | 'Shrunken';
