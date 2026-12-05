@@ -85,7 +85,7 @@ interface BoardClassContext {
   round: number;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
   setActionQuery: (query: ActionListQuery) => void;
-  setActionTab: (tab: 'spells') => void;
+  setActionTab: (tab: 'spells'|'strikes') => void;
   setVulnerabilityChoice: (choice: VulnerabilityChoice | null) => void;
   spawnVfx: (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
 }
@@ -127,6 +127,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(key==='lightning_swap'){setActionTab('strikes');return;}
     if(key==='point_blank_stance'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(pointBlankStanceRequest('board:point-blank:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
