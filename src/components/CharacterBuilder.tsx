@@ -36,7 +36,13 @@ import {
   createRecommendedDraft,
   resolveClassTradition,
   builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
+  INITIAL_WARDEN_SPELLS,
+  rangerWardenChoiceCount,
+  selectedRangerWardenSpells,
+  rangerAnimalCompanionGranted,
+  rangerFavoredTerrainGranted,
 } from '../lib/pf2eBuilderData';
+import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
 import type { DedicationResult } from '../lib/archetypeDedications';
@@ -370,6 +376,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     if(ancestryAudit.unmatched.length){setFeatError('No eligible ancestry feat slot for: '+ancestryAudit.unmatched.join(', '));setStep(3);return;}
     if(draft.className==='Wizard'&&(!draft.wizardThesis||draft.wizardThesis==='Experimental Spellshaping'&&!wizardThesisFeatGrant('Wizard',draft.wizardThesis,draft.wizardExperimentalFeat))){setFeatError('Choose an arcane thesis and its required feat.');setStep(2);return;}
     if(draft.className==='Wizard'&&slotAudit.unmatched.length){setFeatError('No eligible wizard class feat slot for: '+slotAudit.unmatched.join(', '));setStep(3);return;}
+    if(rangerFavoredTerrainGranted(draft)&&!validRangerTerrain(draft.rangerFavoredTerrain)){setFeatError('Choose a favored terrain.');setStep(4);return;}
+    if(selectedRangerWardenSpells(draft).length!==rangerWardenChoiceCount(draft)){setFeatError('Choose one distinct initial warden spell for each Initiate Warden feat.');setStep(4);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
@@ -565,6 +573,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               </div>
 
               {/* Story Identity Fields (woven into campaign dialogues & recaps) */}
+              {draft.className==='Ranger' && draft.level>=3 && <label className="block text-xs text-[#B4BAC6]">Level 3 skill increase
+                <select value={draft.rangerLevelThreeSkill??'survival'} onChange={e=>setDraft(prev=>({...prev,rangerLevelThreeSkill:e.target.value as SkillKey}))} className="block w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                  {ALL_SKILLS.map(sk=><option key={sk.key} value={sk.key}>{sk.label} — {lockedSkills.has(sk.key)||draft.trainedSkills.includes(sk.key)?'Expert':'Trained'}</option>)}
+                </select>
+              </label>}
               <div className="pt-2 border-t border-white/10 space-y-2.5">
                 <div className="text-xs font-semibold text-[#E5B85C]">
                   Appearance &amp; Story Identity (Woven into Chronicle Scenes)
@@ -1284,6 +1297,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   {domainOptions.map(o=><option key={o.domain} value={o.domain}>{o.domain} — {o.spell}</option>)}
                 </select>
               </label>}
+              {rangerFavoredTerrainGranted(draft)&&(
+ <label className="block text-sm text-[#E5B85C]">Favored terrain
+ <select value={draft.rangerFavoredTerrain??''} onChange={e=>{const v=e.target.value;setDraft(prev=>({...prev,rangerFavoredTerrain:validRangerTerrain(v)?v:undefined}));}} className="block w-full mt-1 min-h-[44px] bg-[#11141B] rounded border border-white/15 text-[#F3F4F6] px-2">
+ <option value="">Choose terrain</option>{RANGER_FAVORED_TERRAINS.map(t=><option key={t} value={t}>{t.charAt(0).toUpperCase()+t.slice(1)}</option>)}
+ </select><span className="text-xs text-[#B4BAC6]">Ignore matching nonmagical difficult terrain on classified maps.</span></label>
+ )}
+ {draft.className==='Ranger' && rangerWardenChoiceCount(draft)>0 && (
+                <div className="pt-3 border-t border-white/10 space-y-2">
+                  <p className="text-xs font-semibold text-[#E5B85C]">Initial warden spells ({selectedRangerWardenSpells(draft).length}/{rangerWardenChoiceCount(draft)})</p>
+                  <p className="text-xs text-[#9CA3AF]">Primal focus spells use Wisdom; effects currently require adjudication.</p>
+                  <div className="flex flex-wrap gap-2">{INITIAL_WARDEN_SPELLS.map(name => <button key={name} type="button" aria-pressed={selectedRangerWardenSpells(draft).includes(name)} className={`px-3 py-2 border rounded text-xs ${selectedRangerWardenSpells(draft).includes(name)?'border-[#E5B85C] text-[#E5B85C]':'border-white/15 text-[#B4BAC6]'}`} onClick={()=>setDraft(prev=>({...prev,rangerWardenSpells:toggleInList(selectedRangerWardenSpells(prev),name,rangerWardenChoiceCount(prev))}))}>{name}</button>)}</div>
+                  {rangerWardenChoiceCount(draft)<3 && (()=>{const repeated={...draft,selectedFeats:[...draft.selectedFeats,'Initiate Warden']};return rangerWardenChoiceCount(repeated)>rangerWardenChoiceCount(draft)&&!auditClassFeatSlots(repeated).unmatched.length;})() && <button type="button" className="text-xs text-[#E5B85C] underline" onClick={()=>setDraft(prev=>({...prev,selectedFeats:[...prev.selectedFeats,'Initiate Warden']}))}>Take Initiate Warden again using a spare class feat slot</button>}
+                  {rangerWardenChoiceCount(draft)>1 && <button type="button" className="block text-xs text-[#B4BAC6] underline" onClick={()=>setDraft(prev=>{const i=prev.selectedFeats.lastIndexOf('Initiate Warden');const next={...prev,selectedFeats:prev.selectedFeats.filter((_,index)=>index!==i)};return {...next,rangerWardenSpells:selectedRangerWardenSpells(next)};})}>Remove one repeated Initiate Warden feat</button>}
+                </div>
+              )}
               {/* Tradition Spell Picker (if spellcaster) */}
               {tradition && selectedClass.castingType && (
                 <div className="pt-3 border-t border-white/10 space-y-3">
@@ -1393,18 +1421,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion}
-                    disabled={Boolean(order&&draft.level<=3)}
+                    checked={rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)}
+                    disabled={rangerAnimalCompanionGranted(draft)||Boolean(order&&draft.level<=3)}
                     onChange={(e) => setDraft({ ...draft, attachCompanion: e.target.checked })}
                   />
                   <span>Include Animal Companion, Summoner Eidolon, or Familiar</span>
                 </label>
 
-                {(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion) && (
+                {(rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     <select
-                      value={companionKind}
-                      disabled={Boolean(druidCompanionKind)}
+                      value={rangerAnimalCompanionGranted(draft)?'animal_companion':companionKind}
+                      disabled={rangerAnimalCompanionGranted(draft)||Boolean(druidCompanionKind)}
                       onChange={(e) => {
                         const k = e.target.value as CompanionKind;
                         setDraft((prev) => ({
@@ -1420,12 +1448,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       }}
                       className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                     >
-                      <option value="animal_companion">Animal Companion</option>
+                      <option value="animal_companion" disabled={draft.className==='Ranger'&&draft.level<=3&&!rangerAnimalCompanionGranted(draft)}>Animal Companion</option>
                       <option value="eidolon" disabled={draft.className !== 'Summoner'}>Summoner Eidolon</option>
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
-                    {(companionKind !== 'familiar'||secondCompanion) && (
+                    {(rangerAnimalCompanionGranted(draft)||companionKind !== 'familiar'||secondCompanion) && (
                       <select
                         value={companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
                         disabled={companionKind === 'eidolon'}
@@ -1455,13 +1483,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     />
 
                     {secondCompanion&&<input type="text" value={draft.druidSecondCompanionName??''} onChange={e=>setDraft({...draft,druidSecondCompanionName:e.target.value})} placeholder="Second companion name" className="px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"/>}
-                    {(companionKind === 'animal_companion'||secondCompanion) && (
+                    {(rangerAnimalCompanionGranted(draft)||companionKind === 'animal_companion'||secondCompanion) && (
                       <div className="sm:col-span-3 flex flex-wrap gap-4 text-xs text-[#B4BAC6] pt-1">
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={order&&draft.level<=3?false:draft.companionMature}
-                            disabled={Boolean(order&&draft.level<=3)}
+                            checked={(order||draft.className==='Ranger')&&draft.level<=3?false:draft.companionMature}
+                            disabled={Boolean((order||draft.className==='Ranger')&&draft.level<=3)}
                             onChange={(e) => setDraft({ ...draft, companionMature: e.target.checked })}
                           />
                           <span>Mature Companion (1 free Stride/Strike if not Commanded)</span>
@@ -1469,7 +1497,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={draft.companionMount}
+                            checked={rangerAnimalCompanionGranted(draft)?(ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===draft.companionSubtype)?.isMount??false):draft.companionMount}
+                            disabled={rangerAnimalCompanionGranted(draft)}
                             onChange={(e) => setDraft({ ...draft, companionMount: e.target.checked })}
                           />
                           <span>Mount Trait (Rideable in Combat)</span>

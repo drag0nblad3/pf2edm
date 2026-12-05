@@ -488,7 +488,9 @@ export function rescaleCompanionToLevel(
   comp: CompanionProfile,
   newMasterLevel: number,
   newMasterMaxHp: number,
-  newMasterAc: number
+  newMasterAc: number,
+  /** Caller can prohibit implicit maturity when a feat governs progression. */
+  matureAtLevelFour = true
 ): CompanionProfile {
   const rebuilt =
     comp.kind === 'eidolon'
@@ -497,7 +499,7 @@ export function rescaleCompanionToLevel(
       ? createFamiliar(newMasterLevel, newMasterAc, comp.name)
       : createAnimalCompanion(comp.subtype, newMasterLevel, {
           name: comp.name,
-          isMature: comp.isMature || newMasterLevel >= 4,
+          isMature: comp.isMature || (matureAtLevelFour&&newMasterLevel >= 4),
           isMount: comp.isMount,
         });
   return {

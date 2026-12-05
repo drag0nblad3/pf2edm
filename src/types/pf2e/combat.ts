@@ -1,6 +1,6 @@
 import type { CompiledEffectDefinition, CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../../lib/rules/effects/sourceScopedEffects';
-import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, DegreeOfSuccess, VisionType, LightLevel, ExplorationActivity } from './core';
+import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, DegreeOfSuccess, VisionType, LightLevel, ExplorationActivity, RangerTerrain } from './core';
 import type { DamageComponent, DamagePacket, TurnWeaponAttempt, WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
 import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, SupportEffectKey, ChampionBlessing } from './characters';
@@ -84,6 +84,11 @@ export type ConditionName =
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
+  | 'Diversion Alert'
+  | 'Monster Hunter'
+  | 'Monster Warden'
+  | 'Gravity Weapon'
+  | 'Magic Hide'
   | 'Reinforced'
   | 'Enlarged'
   | 'Shrunken'
@@ -136,6 +141,8 @@ export interface GridTile {
   x: number;
   y: number;
   terrain: TerrainType;
+  /** Explicitly authored nonmagical natural terrain classification. */
+  naturalTerrain?: RangerTerrain;
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
@@ -197,6 +204,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** Optional stable identity of the same individual across encounters; not a creature type or compendium id. */
+  campaignCreatureId?: string;
   size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
   spaceSquares?: number;
   /** Set when a Weak or Elite template is already baked into this statblock (it is never applied twice). */
@@ -336,6 +345,8 @@ export interface Combatant {
   orcFerocityChoice?: boolean;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
+  /** Stable encounter instance or explicitly authored campaign creature identity. */
+  monsterHunterCreatureKey?: string;
   monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
   name: string;
@@ -397,7 +408,10 @@ export interface Combatant {
   sneakAttackDice: number;
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  rangerFavoredTerrain?: RangerTerrain;
   huntedPreyId?: string;
+  /** Individual creature IDs already assessed for Monster Hunter in this encounter. */
+  monsterHunterGrantedIds?: string[];
   devisedRoll?: number | null;
   devisedTargetId?: string;
   devisedThisTurn?: boolean;
@@ -523,6 +537,8 @@ export interface Combatant {
   voidHealing?: boolean;
   /** Optional for older saves: no fabricated history from MAP. */
   weaponAttemptsThisTurn?: TurnWeaponAttempt[];
+  /** First weapon Strike each encounter round, including a miss or reaction. */
+  lastWeaponStrikeRound?: number;
   /** Legacy target history; weapon traits use weaponAttemptsThisTurn. */
   targetsAttackedThisTurn?: string[];
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */

@@ -10,6 +10,7 @@ import {
   ImportedFeat,
   PfsFaction,
   ProficiencyRank,
+  RangerTerrain,
   SaveKey,
   ShieldProfile,
   SkillKey,
@@ -40,6 +41,7 @@ import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, re
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
+import {validRangerTerrain} from './rules/integration/rangerTerrain';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 
@@ -94,6 +96,11 @@ export interface CharacterBuilderDraft {
   rogueSkillIncreases?: (SkillKey|'')[];
   selectedFeats: string[];
   elementalEvolutionDamage?:string;
+  /** Ranger level-three skill increase: train an untrained skill or become expert in a trained skill. */
+  rangerLevelThreeSkill?: SkillKey;
+  /** Distinct initial warden spells, one per allocated Initiate Warden feat. */
+  rangerWardenSpells?: string[];
+  rangerFavoredTerrain?: RangerTerrain;
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
@@ -186,6 +193,27 @@ export function rogueSkillRanksThrough(draft:CharacterBuilderDraft,throughLevel:
   if(key&&ALL_SKILLS.some(s=>s.key===key)&&ranks[key]<cap)ranks[key]=(ranks[key]+2) as ProficiencyRank;
  }
  return ranks;
+}
+/** The allocated Ranger class feat grants a young animal companion; the
+ * optional companion form is not an independent source of class benefits. */
+export function rangerAnimalCompanionGranted(draft:CharacterBuilderDraft):boolean{
+ if(draft.className!=='Ranger')return false;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return draft.selectedFeats.some((name,i)=>assigned.has(i)&&/^animal companion(?: \(ranger\))?$/i.test(name.trim()));
+}
+export function rangerFavoredTerrainGranted(draft:CharacterBuilderDraft):boolean{
+ if(draft.className!=='Ranger'||draft.level<2)return false;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return draft.selectedFeats.some((name,i)=>assigned.has(i)&&canonicalFeatName(name)==='favored terrain');
+}
+export const INITIAL_WARDEN_SPELLS = ['Gravity Weapon', 'Heal Companion', 'Magic Hide'] as const;
+export function rangerWardenChoiceCount(draft: CharacterBuilderDraft): number {
+  if (draft.className !== 'Ranger') return 0;
+  const assigned = auditClassFeatSlots(draft).assigned;
+  return Math.min(3, draft.selectedFeats.filter((name,index) => canonicalFeatName(name)==='initiate warden' && assigned.has(index)).length);
+}
+export function selectedRangerWardenSpells(draft: CharacterBuilderDraft): string[] {
+  return [...new Set(draft.rangerWardenSpells ?? [])].filter(name => INITIAL_WARDEN_SPELLS.some(spell=>spell===name)).slice(0,rangerWardenChoiceCount(draft));
 }
 
 export function resolveClassTradition(
@@ -360,11 +388,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const seen = new Set<string>();
   const addFeat = (name: string, category: ImportedFeat['category'], level: number, slot?: string) => {
     if (!name) return;
-    const key = canonicalFeatName(name);
+    const canonical = canonicalFeatName(name);
+    const key = cls.name==='Ranger' && canonical==='initiate warden' && slot ? `${canonical}:${slot}` : canonical;
     if (seen.has(key)) return;
     seen.add(key);
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
-    feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
+    const classified=classifyImportedFeat(name, category, level);
+    feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
   const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
@@ -435,6 +465,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : kind==='ancestry' ? ancestryAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if((kind==='general'||kind==='ancestry')&&!assigned)continue;
     if(cls.name==='Wizard'&&kind==='class'&&!assigned)continue;
+    if(cls.name==='Ranger'&&kind==='class'&&!assigned)continue;
     if(order&&lvl<=3&&kind==='class'){
       const key=canonicalFeatName(name);
       // Fixed order grants cannot be purchased independently of membership.
@@ -480,7 +511,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
   const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl,ancestrySkills.locked,builderFreeSkillBudget(draft,mods.int)+training.replacements):undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
-  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],lvl>=5&&ancestrySkills.heritageChoice===sk.key?4:0) : baseTrained.has(sk.key) ? (lvl >= 5&&ancestrySkills.heritageChoice===sk.key||lvl >= 3 && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
+  for (const sk of ALL_SKILLS) {
+    const isTrained=baseTrained.has(sk.key);
+    const heritageExpert=lvl>=5&&ancestrySkills.heritageChoice===sk.key;
+    const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
+    baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
+      : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
+      : isTrained ? (heritageExpert||lvl >= 3 && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
+  }
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
     className: cls.name,
@@ -817,15 +855,30 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Untamed Form itself grants an order spell, unlike the other order feats.
   if(exploration?.order.feat==='Untamed Form'&&!focusSpells.some(f=>f.name.toLowerCase()==='untamed form')) focusSpells.push(resolveSpellEntry('Untamed Form',1,'focus',lvl,true));
 
+  const wardenSpells = selectedRangerWardenSpells(draft);
+  for (const name of wardenSpells) {
+    if(!focusSpells.some(s=>s.name.toLowerCase()===name.toLowerCase()))focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
+  }
+  if (wardenSpells.length) {
+    spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+  }
+  const focusPool = (order||cls.name==='Ranger') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
   // The initial order grants a companion even when the generic optional toggle is off.
   // Do not turn an order grant into a different creature via stale draft fields.
   const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
   const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
-  if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
+  const rangerCompanion=rangerAnimalCompanionGranted(draft);
+  if(rangerCompanion){
+    companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
+      name:draft.companionName,
+      isMature:lvl>=6&&feats.some(f=>f.category==='Class'&&/^mature animal companion(?: \(ranger\))?$/i.test(f.name.trim()))
+    }));
+  }else if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
     companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
-  }else if (attachCompanion&&cls.name!=='Wizard') {
+  }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
     if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
       const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
@@ -953,8 +1006,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: order ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0,
-    focusPointsCurrent: order ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0,
+    focusPointsMax: focusPool,
+    focusPointsCurrent: focusPool,
     focusSpells,
     rituals: [],
     feats,
@@ -973,6 +1026,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     hasBravery: cls.name === 'Fighter' && lvl >= 3,
     sneakAttackDice,
     rangerEdge,
+    rangerFavoredTerrain:rangerFavoredTerrainGranted(draft)&&validRangerTerrain(draft.rangerFavoredTerrain)?draft.rangerFavoredTerrain:undefined,
     explorationActivity: cls.name === 'Rogue' ? 'Avoid Notice' : cls.name === 'Wizard' ? 'Detect Magic' : 'Scout',
     heroPoints: 1,
     physicalDescription:

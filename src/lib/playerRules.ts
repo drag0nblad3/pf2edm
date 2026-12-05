@@ -137,9 +137,33 @@ export function recordMastermindIdentification(actor:Combatant,targetId:string,d
  const critical=degree==='criticalSuccess';
  return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],mastermindScope(actor,targetId,critical),{kind:'turns',actorId:actor.id,boundary:'start',remaining:critical?10:1})};
 }
+/** Hunt Prey ownership is either the ranger or a linked animal companion
+ * explicitly granted the prey and edge by that ranger's class feat. */
+export function rangerPreyActive(actor:Combatant,targetId:string|undefined):boolean{
+ return !!targetId&&actor.side==='pc'&&actor.huntedPreyId===targetId&&
+  (actor.className?.trim().toLowerCase()==='ranger'||!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='hunt prey')|| // Ranger/Bounty Hunter Dedication
+   actor.companionKind==='animal_companion'&&!!actor.masterCombatantId&&!!actor.rangerEdge);
+}
+export function designateRangerPrey(state:readonly Combatant[],ownerId:string,targetId:string):Combatant[]{
+ const owner=state.find(c=>c.id===ownerId),target=state.find(c=>c.id===targetId);
+ if(!owner||owner.side!=='pc'||owner.className?.trim().toLowerCase()!=='ranger'||!target||target.side!=='enemy'||target.defeated)return [...state];
+ const share=owner.feats?.some(f=>f.category==='Class'&&/^animal companion(?: \(ranger\))?$/i.test(f.name.trim())&&f.level<=owner.level);
+ return state.map(c=>c.id===owner.id?{...c,huntedPreyId:target.id}:
+  c.side==='pc'&&c.masterCombatantId===owner.id&&c.companionKind==='animal_companion'?
+   {...c,huntedPreyId:share?target.id:undefined,rangerEdge:share?owner.rangerEdge:undefined}:c);
+}
+/** Monster Hunter is an acquired ranger class feat, not a generic Hunt Prey benefit. */
+export function hasRangerMonsterHunter(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.className?.trim().toLowerCase()==='ranger'&&actor.level>=1&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='monster hunter'&&f.level<=actor.level);
+}
+export function hasRangerMonsterWarden(actor:Combatant):boolean{
+ return hasRangerMonsterHunter(actor)&&actor.level>=2&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='monster warden'&&f.level<=actor.level);
+}
 /** Outwit edge, class-features:NBHyoTrI8q62uDsU; the observed opponent must be the current prey. */
 export function outwitAgainst(actor:Combatant,targetId:string|undefined):boolean{
- return !!targetId&&actor.side==='pc'&&actor.className?.trim().toLowerCase()==='ranger'&&actor.rangerEdge==='outwit'&&actor.huntedPreyId===targetId;
+ return actor.rangerEdge==='outwit'&&rangerPreyActive(actor,targetId);
 }
 export function outwitSkillBonus(actor:Combatant,targetId:string|undefined,skill:string,recall=false):number{
  return outwitAgainst(actor,targetId)&&(recall||['deception','intimidation','stealth'].includes(skill))?2:0;

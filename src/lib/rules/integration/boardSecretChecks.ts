@@ -1,18 +1,20 @@
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
 import { getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
-import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
+import { addOrUpdateCondition, hasCondition, removeCondition, cannotAct, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {canConcentrateWhileRaging} from '../../playerRules';
 import {resolveSeekPerception} from '../combat/statistics';
-import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem} from '../../playerRules';
+import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
+import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter} from './monsterHunter';
 import { playSfx } from '../../sfx';
 
 interface BoardSecretContext {
   activeCombatant: Combatant | null | undefined;
   activeActionsRemaining: number;
   recallModalTargetId: string | null;
+  huntRecallActorId?: string;
   combatants: Combatant[];
   tileMap: Map<string,GridTile>;
   setRecallModalTargetId: (id: string | null) => void;
@@ -25,14 +27,15 @@ interface BoardSecretContext {
 }
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
-export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget }: BoardSecretContext) {
+export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget }: BoardSecretContext) {
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
-    skillOption: RecallSkillOption
+    skillOption: RecallSkillOption,
+    toldIds:readonly string[]=[]
   ) => {
     const offer=activeCombatant?.combatAssessmentOffer;
-    if (!activeCombatant || activeCombatant.side !== 'pc' || (!offer&&activeActionsRemaining < 1)) {
+    if (!activeCombatant || activeCombatant.side !== 'pc' || cannotAct(activeCombatant)||pendingHeroReroll) {
       setRecallModalTargetId(null);
       return;
     }
@@ -41,10 +44,14 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     );
     setRecallModalTargetId(null);
     if (!target||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'recall-knowledge')) return;
-    const currentOption=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants).find(option=>option.id===skillOption.id);
-    if(!currentOption)return;
+    // Only the one modal opened by a paid Hunt Prey (or a Combat Assessment offer) can waive the check cost.
+    const free=!offer&&huntRecallActorId!==undefined;
+    if(free&&(huntRecallActorId!==activeCombatant.id||!hasRangerMonsterHunter(activeCombatant)||!rangerPreyActive(activeCombatant,target.id)))return;
+    if(!offer&&!free&&activeActionsRemaining<1)return;
+    const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants).find(option=>option.id===skillOption.id);
+    if(!currentSkill)return;
 
-    if(!offer)spendActions(activeCombatant.id, 1);
+    if(!offer&&!free)spendActions(activeCombatant.id, 1);
     playSfx('click');
 
     const res = resolveOrganizedPlayRecallKnowledge(
@@ -52,27 +59,31 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       target,
       primaryQuestion,
       bonusQuestion,
-      currentOption
+      currentSkill
     );
 
     setCombatants((prev) =>
-      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;return offer?{...next,combatAssessmentOffer:undefined}:next})(),target.id,res.settledDegree):c)
+      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;return offer?{...next,combatAssessmentOffer:undefined}:next})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
 
+    const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!alreadyGrantedMonsterHunter(activeCombatant,target);
+    const recipients=combatants.filter(c=>canTellMonsterHunter(activeCombatant,c)&&(c.id===activeCombatant.id||toldIds.includes(c.id)));
+    const reward=eligible?' Monster Hunter: '+recipients.map(c=>c.name).join(', ')+' gain +1 to their next attack roll against this prey.'+
+       (hasRangerMonsterWarden(activeCombatant)?' Monster Warden: +2 to their next AC or save against it.':''):'';
     showResultBanner({
       actorName: activeCombatant.name,
-      actionName: `Recall Knowledge (${skillOption.label})`,
+      actionName: `Recall Knowledge (${currentSkill.label}${free?' · Hunt Prey':''})`,
       headline: res.visiblyFailed
         ? `No New Insight on ${target.name}`
         : `Recalled Lore on ${target.name}`,
-      detail: res.logText,
+      detail: res.logText+reward,
       tone: 'info',
     });
     pushLog({
       actorName: activeCombatant.name,
       side: 'pc',
-      action: `Recall Knowledge (${skillOption.label} · Secret)`,
-      detail: res.logText,
+      action: `Recall Knowledge (${currentSkill.label} · Secret${free?' · Hunt Prey':''})`,
+      detail: res.logText+reward,
       isSecret: true,
       gmDetail: res.gmDetail,
     });

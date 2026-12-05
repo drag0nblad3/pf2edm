@@ -480,7 +480,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   // 9. Rescale Animal Companions, Eidolons & Familiars to new level!
   const updatedCompanions = pc.companions?.map((comp) =>
-    rescaleCompanionToLevel(comp, toLevel, newMaxHp, newAc)
+    rescaleCompanionToLevel(comp, toLevel, newMaxHp, newAc, pc.className.toLowerCase()!=='ranger')
   );
   if (updatedCompanions && updatedCompanions.length > 0) {
     highlights.push(`Companion(s) Scaled to Lvl ${toLevel}`);

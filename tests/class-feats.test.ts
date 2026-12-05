@@ -345,3 +345,55 @@ for(const draft of [{...obsessionDraft,gnomeObsessionLore:undefined},{...obsessi
 const backgroundLore=obsessed.lores.find(l=>l.name!=='Clockwork Lore')!.name;
 assert.equal(buildCharacterSheetFromDraft({...obsessionDraft,gnomeObsessionLore:backgroundLore}).feats.some(f=>f.slot==='Gnome Obsession grant'),false);
 console.log('Gnome Obsession choice, grants, Assurance and level advancement passed.');
+// Initiate Warden: allocated, distinct focus choices, Wisdom casting, no rank slots.
+const ranger = createRecommendedDraft('Ranger', 3);
+const warden = buildCharacterSheetFromDraft({...ranger,selectedFeats:['Initiate Warden','Initiate Warden'],rangerWardenSpells:['Gravity Weapon','Magic Hide','Gravity Weapon','Fireball']});
+assert.deepEqual(warden.focusSpells.map(sp=>sp.name),['Gravity Weapon','Magic Hide']);
+assert.equal(warden.focusPointsMax,2);
+assert.equal(warden.focusPointsCurrent,2);
+assert.equal(warden.spellcasters[0]?.ability,'wis');
+assert.equal(warden.spellcasters[0]?.spellDC,10+warden.attributes.wis+3+2);
+assert.deepEqual(warden.spellcasters[0]?.slotsMax,{});
+assert.ok(warden.focusSpells.every(sp=>sp.isFocus&&sp.rank===2));
+assert.equal(warden.focusSpells.find(sp=>sp.name==='Gravity Weapon')?.ruleStatus,'automated');
+assert.equal(warden.focusSpells.find(sp=>sp.name==='Magic Hide')?.ruleStatus,'automated');
+assert.equal(warden.feats.filter(f=>f.name==='Initiate Warden').length,2);
+const unownedWarden=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerWardenSpells:['Gravity Weapon']});
+assert.equal(unownedWarden.focusSpells.length,0);
+const firstWarden=buildCharacterSheetFromDraft({...ranger,level:1,selectedFeats:['Initiate Warden','Initiate Warden'],rangerWardenSpells:['Gravity Weapon','Magic Hide']});
+assert.equal(firstWarden.focusPointsMax,1);
+assert.equal(firstWarden.feats.filter(f=>f.name==='Initiate Warden').length,1);
+console.log('Ranger warden focus acquisition regressions passed.');
+
+const rangerSkills=buildCharacterSheetFromDraft({...ranger,rangerLevelThreeSkill:'nature'});
+assert.equal(rangerSkills.skills.nature.profRank,4);
+assert.equal(rangerSkills.skills.survival.profRank,2);
+const trainedNew=buildCharacterSheetFromDraft({...ranger,trainedSkills:[],rangerLevelThreeSkill:'arcana'});
+assert.equal(trainedNew.skills.arcana.profRank,2);
+assert.equal(trainedNew.skills.nature.profRank,2);
+const levelOneSkills=buildCharacterSheetFromDraft({...ranger,level:1,rangerLevelThreeSkill:'nature'});
+assert.equal(levelOneSkills.skills.nature.profRank,2);
+
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {resolveCastVariant,availableCastCosts} from '../src/lib/rules/integration/spellCastVariants';
+const healCompanion=resolveSpellEntry('Heal Companion',1,'primal',3,true);
+assert.deepEqual(availableCastCosts(healCompanion,3),[1,2]);
+const touchCompanion=resolveCastVariant(healCompanion,1,3);
+const rangedCompanion=resolveCastVariant(healCompanion,2,3);
+assert.ok(touchCompanion.ok&&touchCompanion.spell.healFormula==='2d10'&&touchCompanion.spell.rangeFt===5);
+assert.ok(rangedCompanion.ok&&rangedCompanion.spell.healFormula==='2d10+16'&&rangedCompanion.spell.rangeFt===30);
+assert.ok(touchCompanion.ok&&!touchCompanion.spell.traits?.includes('concentrate'));
+assert.ok(rangedCompanion.ok&&rangedCompanion.spell.traits?.includes('concentrate'));
+assert.equal(resolveCastVariant(healCompanion,3,3).ok,false);
+
+const ownedRangerCompanion=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Animal Companion (Ranger)'],attachCompanion:false,companionMature:true,companionMount:true,companionSubtype:'Wolf'});
+assert.equal(ownedRangerCompanion.companions?.length,1);
+assert.equal(ownedRangerCompanion.companions?.[0].isMature,false);
+assert.equal(ownedRangerCompanion.companions?.[0].isMount,false);
+const unownedRangerCompanion=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],attachCompanion:true,companionKind:'animal_companion'});
+assert.equal(unownedRangerCompanion.companions?.length??0,0);
+
+const favoredRanger=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'});
+assert.equal(favoredRanger.rangerFavoredTerrain,'forest');
+assert.equal(buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);
+assert.equal(buildCharacterSheetFromDraft({...ranger,level:1,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);
