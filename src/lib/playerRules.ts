@@ -229,6 +229,10 @@ export function demoralizeHasIntimidatingGlare(actor:Pick<Combatant,'className'|
 }
 export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
 export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}
+/** The check benefit is single-use; the prohibition on Striking lasts until the next turn. */
+export function consumeSkillStratagem<T extends Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>>(actor:T,targetId:string):T{
+ return activeSkillStratagem(actor,targetId)?{...actor,devisedRoll:null}:actor;
+}
 
 /** Circumstance bonuses do not stack. */
 export function additionalCircumstanceBonus(existing:number,offered:number){return Math.max(0,offered-existing);}
