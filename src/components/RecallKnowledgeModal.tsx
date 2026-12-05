@@ -169,7 +169,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
                 </div>
               </div>
 
-              {etudeOptions.length>0&&<label className="block text-xs text-[#D1D5DB]">Loremaster’s Etude (reaction + 1 Focus Point)
+              {etudeOptions.length>0&&<label className="block text-xs text-[#D1D5DB]">Loremaster’s Etude (free action + 1 Focus Point)
                 <select className="block w-full bg-[#11141B] border border-white/15 rounded px-3 py-2 mt-1" value={etudeCasterId} onChange={e=>setEtudeCasterId(e.target.value)}>
                   <option value="">Do not use fortune</option>{etudeOptions.map(c=><option value={c.id} key={c.id}>{c.name} — roll twice, keep higher</option>)}
                 </select>

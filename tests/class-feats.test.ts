@@ -212,7 +212,8 @@ const etudeSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',
 const etudeActor={...bardActor,id:'etude',className:'Bard',side:'pc',level:2,focusSpells:etudeSheet.focusSpells,focusPointsCurrent:etudeSheet.focusPointsCurrent,feats:etudeSheet.feats,reactionAvailable:true,defeated:false,x:0,y:0,zFt:0,weapons:[]} as Combatant;
 const etudePlan=planLoremasterEtude(etudeActor,etudeActor,[etudeActor],new Map());
 assert.equal(etudePlan?.resources.focusPointsCurrent,(etudeActor.focusPointsCurrent??0)-1);
-assert.equal(planLoremasterEtude({...etudeActor,reactionAvailable:false},etudeActor,[etudeActor],new Map()),undefined);
+assert.ok(planLoremasterEtude({...etudeActor,reactionAvailable:false},etudeActor,[etudeActor],new Map()));
+assert.equal(etudePlan?.spell.actions,'free');
 assert.equal(planLoremasterEtude({...etudeActor,compositionUsedThisTurn:true},etudeActor,[etudeActor],new Map()),undefined);
 const fortuneDice=[3,17];
 assert.equal(rollSecretCheck(5,20,true,()=>fortuneDice.shift()!).natural,17);
@@ -269,3 +270,18 @@ assert.equal(betterCounterResult(saved,{natural:14,total:21},(nat,total)=>evalua
 assert.equal(betterCounterResult({...saved,degree:'success' as const},{natural:1,total:11},(nat,total)=>evaluateDegreeOfSuccess(nat,total,20)).degree,'success');
 
 import { evaluateDegreeOfSuccess } from '../src/lib/pf2eRules';
+
+const multiDraft={...createRecommendedDraft('Bard',2),subclassName:'Warrior Muse',selectedFeats:['Multifarious Muse'],bardAdditionalMuse:'Maestro Muse',selectedRank1Spells:['Force Barrage','Phantom Pain','Sure Strike']};
+const multi=buildCharacterSheetFromDraft(multiDraft);
+assert.ok(multi.feats.some(f=>f.name==='Lingering Composition'&&f.slot==='Multifarious Muse grant'));
+assert.ok(multi.specials.includes('Maestro Muse'));
+assert.ok(multi.focusSpells.some(s=>s.name==='Lingering Composition'));
+assert.equal(multi.focusPointsMax,2);
+assert.ok(multi.spellcasters[0].spells.some(s=>s.name==='Fear'));
+assert.ok(!multi.spellcasters[0].spells.some(s=>s.name==='Soothe'));
+const multiEnigma=buildCharacterSheetFromDraft({...multiDraft,bardAdditionalMuse:'Enigma Muse'});
+assert.ok(multiEnigma.lores.some(l=>l.name==='Bardic Lore'));
+assert.ok(multiEnigma.feats.some(f=>f.name==='Bardic Lore'));
+const invalidMulti=buildCharacterSheetFromDraft({...multiDraft,selectedFeats:[]});
+assert.ok(!invalidMulti.specials.includes('Maestro Muse'));
+assert.ok(!invalidMulti.focusSpells.some(s=>s.name==='Lingering Composition'));

@@ -22,14 +22,19 @@ export function bardRepertoireChoices(names:readonly string[],level:number,rank:
   }
   return chosen.slice(0,bardRankChoiceLimit(level,rank));
 }
-export function bardFocusGrants(muse:string,level:number,feats:readonly ImportedFeat[]):{name:string;cantrip:boolean}[] {
+export function resolveAdditionalMuse(primary:string,choice:string|undefined,level:number,feats:readonly ImportedFeat[]):string|undefined{
+ if(level<2||!choice||normalizeRulesName(choice)===normalizeRulesName(primary)||!bardMuseSpell(choice))return;
+ return feats.some(f=>f.category==='Class'&&f.level<=level&&!!f.slot&&normalizeRulesName(f.name)==='multifarious muse')?choice:undefined;
+}
+export function bardFocusGrants(muse:string,level:number,feats:readonly ImportedFeat[],additionalMuse?:string):{name:string;cantrip:boolean}[] {
   const out=[{name:'Courageous Anthem',cantrip:true},{name:'Counter Performance',cantrip:false}];
   const has=(name:string)=>feats.some(f=>f.category==='Class'&&!!f.slot&&f.level<=level&&normalizeRulesName(f.name)===normalizeRulesName(name));
-  if(muse.trim().toLowerCase()==='maestro muse')out.push({name:'Lingering Composition',cantrip:false});
+  const hasMuse=(name:string)=>[muse,additionalMuse??''].some(s=>normalizeRulesName(s)===name);
+  if(hasMuse('maestro muse'))out.push({name:'Lingering Composition',cantrip:false});
   if(has('Hymn of Healing'))out.push({name:'Hymn of Healing',cantrip:false});
-  if(level>=2&&muse.trim().toLowerCase()==='enigma muse'&&has("Loremaster's Etude"))out.push({name:"Loremaster's Etude",cantrip:false});
-  if(level>=2&&muse.trim().toLowerCase()==='warrior muse'&&has('Song of Strength'))out.push({name:'Song of Strength',cantrip:true});
-  if(level>=2&&muse.trim().toLowerCase()==='maestro muse'&&has('Uplifting Overture'))out.push({name:'Uplifting Overture',cantrip:true});
+  if(level>=2&&hasMuse('enigma muse')&&has("Loremaster's Etude"))out.push({name:"Loremaster's Etude",cantrip:false});
+  if(level>=2&&hasMuse('warrior muse')&&has('Song of Strength'))out.push({name:'Song of Strength',cantrip:true});
+  if(level>=2&&hasMuse('maestro muse')&&has('Uplifting Overture'))out.push({name:'Uplifting Overture',cantrip:true});
   return out;
 }
 export function bardSignatureSpells(spells:readonly SpellEntry[],level:number,choices?:Record<number,string>):string[]{
