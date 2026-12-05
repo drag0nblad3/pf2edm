@@ -250,3 +250,26 @@ const caveclimber=buildCharacterSheetFromDraft({...createRecommendedDraft('Fight
 assert.equal(caveclimber.feats.find(f=>f.name==='Combat Climber')?.slot,'Heritage grant');
 assert.deepEqual(fixedHeritageFeats('Human','Caveclimber Kobold'),[]);
 console.log('Caveclimber heritage acquisition passed.');
+
+import {gnomeObsessionAssurance,normalizeObsessionLore} from '../src/lib/ancestryFeatEffects';
+const obsessionDraft={...createRecommendedDraft('Fighter',2),ancestryName:'Gnome',heritageName:'Umbral Gnome',selectedFeats:['Gnome Obsession'],gnomeObsessionLore:'Clockwork'};
+const obsessed=buildCharacterSheetFromDraft(obsessionDraft);
+assert.equal(obsessed.feats.find(f=>f.name==='Gnome Obsession')?.extra,'Clockwork Lore');
+assert.deepEqual(obsessed.feats.filter(f=>f.slot==='Gnome Obsession grant').map(f=>[f.name,f.extra]),[['Additional Lore','Clockwork Lore'],['Assurance','Clockwork Lore']]);
+assert.equal(obsessed.lores.find(l=>l.name==='Clockwork Lore')?.profRank,2);
+assert.equal(gnomeObsessionAssurance(obsessed.feats,obsessed.lores,2,'Clockwork'),14);
+assert.equal(gnomeObsessionAssurance(obsessed.feats,obsessed.lores,2,'Other'),undefined);
+const grownObsession=applyPf2eLevelUp(obsessed);
+assert.equal(grownObsession.lores.find(l=>l.name==='Clockwork Lore')?.profRank,4);
+assert.equal(gnomeObsessionAssurance(grownObsession.feats,grownObsession.lores,3,'Clockwork Lore'),17);
+assert.equal(normalizeObsessionLore('Athletics'),undefined);
+assert.equal(normalizeObsessionLore('Lore'),undefined);
+assert.equal(normalizeObsessionLore('  Clockwork  Lore '),'Clockwork Lore');
+for(const draft of [{...obsessionDraft,gnomeObsessionLore:undefined},{...obsessionDraft,selectedFeats:[]},{...obsessionDraft,ancestryName:'Human',heritageName:'Versatile Human'}]){
+ const sheet=buildCharacterSheetFromDraft(draft);
+ assert.equal(sheet.feats.some(f=>f.slot==='Gnome Obsession grant'),false);
+ assert.equal(sheet.lores.some(l=>l.name==='Clockwork Lore'),false);
+}
+const backgroundLore=obsessed.lores.find(l=>l.name!=='Clockwork Lore')!.name;
+assert.equal(buildCharacterSheetFromDraft({...obsessionDraft,gnomeObsessionLore:backgroundLore}).feats.some(f=>f.slot==='Gnome Obsession grant'),false);
+console.log('Gnome Obsession choice, grants, Assurance and level advancement passed.');

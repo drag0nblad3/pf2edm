@@ -9,6 +9,32 @@ import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from '.
  * approval is inferred from a display name on an arbitrary imported sheet. */
 export const hasNativeAncestryFeat=(feats:readonly ImportedFeat[],name:string)=>
   feats.some(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)===normalizeRulesName(name));
+/** A player-defined Lore subcategory; not a substitute for another ordinary skill.
+ * Topic breadth is adjudicated by the GM. The chosen string is persisted on
+ * the ancestry acquisition so advancement does not need a transient draft. */
+export function normalizeObsessionLore(choice?:string):string|undefined{
+ if(typeof choice!=='string')return undefined;
+ const topic=choice.trim().replace(/\s+/g,' ').replace(/\s+Lore$/i,'').trim();
+ if(!topic||topic.length>60||/^lore$/i.test(topic)||ALL_SKILLS.some(s=>normalizeRulesName(s.label)===normalizeRulesName(topic)||s.key===normalizeRulesName(topic)))return undefined;
+ return topic+' Lore';
+}
+export function resolveGnomeObsession(feats:readonly ImportedFeat[],choice:string|undefined,existingLore:readonly string[]):string|undefined{
+ if(!hasNativeAncestryFeat(feats,'Gnome Obsession'))return undefined;
+ const name=normalizeObsessionLore(choice);
+ return name&&!existingLore.some(l=>normalizeRulesName(l)===normalizeRulesName(name))?name:undefined;
+}
+/** Explicit opt-in Assurance result, excluding ability and other modifiers.
+ * A live Lore check caller must choose this instead of rolling; it is not a
+ * global minimum or a bonus to ordinary skill checks. */
+export function gnomeObsessionAssurance(feats:readonly ImportedFeat[],lores:readonly {name:string;profRank:ProficiencyRank}[],level:number,topic:string):number|undefined{
+ const name=normalizeObsessionLore(topic);
+ const root=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)==='gnome obsession');
+ const key=normalizeRulesName(name??'');
+ if(!name||!root||normalizeRulesName(root.extra??'')!==key||!Number.isSafeInteger(level)||level<1||level>20)return undefined;
+ if(!feats.some(f=>f.slot==='Gnome Obsession grant'&&normalizeRulesName(f.name)==='assurance'&&normalizeRulesName(f.extra??'')===key))return undefined;
+ const lore=lores.find(l=>normalizeRulesName(l.name)===key);
+ return lore&&[2,4,6,8].includes(lore.profRank)?10+level+lore.profRank:undefined;
+}
 const loreRows:readonly {feat:string;name:string;skills:readonly SkillKey[]}[]=[
   {feat:'Dwarven Lore',name:'Dwarf Lore',skills:['crafting','religion']},
   {feat:'Elven Lore',name:'Elf Lore',skills:['arcana','nature']},
@@ -21,7 +47,11 @@ const loreRows:readonly {feat:string;name:string;skills:readonly SkillKey[]}[]=[
 ];
 export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,int:number){
   const profRank:ProficiencyRank=level>=15?8:level>=7?6:level>=3?4:2;
-  return loreRows.filter(r=>hasNativeAncestryFeat(feats,r.feat)).map(r=>({...r,profRank,modifier:int+level+profRank}));
+  const rows=loreRows.filter(r=>hasNativeAncestryFeat(feats,r.feat)).map(r=>({...r,profRank,modifier:int+level+profRank}));
+  const obsession=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)==='gnome obsession');
+  const name=normalizeObsessionLore(obsession?.extra);
+  if(name)rows.push({feat:'Gnome Obsession',name,skills:[],profRank,modifier:int+level+profRank});
+  return rows;
 }
 export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[]){
  const locked=new Set(base);

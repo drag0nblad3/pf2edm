@@ -142,6 +142,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const heritageCantrips=useMemo(()=>heritageTradition?heritageCantripOptions(heritageTradition):[],[heritageTradition]);
   const activeAncestryMagic=ancestryMagicFeats.filter(n=>hasNativeAncestryFeat(livePreview.feats,n));
   const generalTrainingActive=hasNativeAncestryFeat(livePreview.feats,'General Training');
+  const obsessionActive=hasNativeAncestryFeat(livePreview.feats,'Gnome Obsession');
   const trainingOptions=generalTrainingActive?generalTrainingOptions(livePreview.feats.filter(f=>f.slot!=='General Training grant').map(f=>f.name)):[];
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const training=useMemo(()=>ancestryTrainingPlan([...selectedClass.autoSkills,selectedBackground.trainedSkill],fixedHeritageSkills(draft.ancestryName,draft.heritageName),livePreview.feats),[selectedClass,selectedBackground,draft.ancestryName,draft.heritageName,livePreview.feats]);
@@ -163,6 +164,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageMagic: prev.heritageMagic,
       ancestryMagicChoices: prev.ancestryMagicChoices,
       generalTrainingChoice: prev.generalTrainingChoice,
+      gnomeObsessionLore: prev.gnomeObsessionLore,
       heritageSkillChoice: prev.heritageSkillChoice,
       naturalSkillChoices: prev.naturalSkillChoices,
       additionalLanguages: prev.additionalLanguages,
@@ -187,6 +189,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageMagic: undefined,
       ancestryMagicChoices: undefined,
       generalTrainingChoice: undefined,
+      gnomeObsessionLore: undefined,
       heritageSkillChoice: undefined,
       naturalSkillChoices: undefined,
       additionalLanguages: undefined,
@@ -320,6 +323,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const handleFinish = () => {
     if(!languagePlan.complete){setFeatError('Choose additional starting languages.');setStep(1);return;}
     if(!ancestrySkills.complete){setFeatError('Choose all distinct ancestry-granted skills.');setStep(3);return;}
+    if(obsessionActive&&!livePreview.feats.some(f=>f.slot==='Gnome Obsession grant')){setFeatError('Choose a new Lore subcategory for Gnome Obsession.');setStep(3);return;}
     if(generalTrainingActive&&!livePreview.feats.some(f=>f.slot==='General Training grant')){setFeatError('Choose an eligible General Training bonus feat.');setStep(3);return;}
     if(activeAncestryMagic.some(n=>!livePreview.spellcasters.some(sc=>sc.name===n+' (Innate)'))){setFeatError('Choose an eligible ancestry feat cantrip.');setStep(3);return;}
     if(extraTrainedCount>maxExtraTrainedSkills){setFeatError('Remove excess free skill training choices.');setStep(3);return;}
@@ -894,6 +898,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.generalTrainingChoice??''} onChange={e=>setDraft(prev=>({...prev,generalTrainingChoice:e.target.value}))}>
                     <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{f.n}</option>)}
                   </select>
+                </label>}
+                {obsessionActive&&<label className="block text-xs text-[#B4BAC6]">Gnome Obsession — new Lore topic
+                  <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.gnomeObsessionLore??''}
+                    onChange={e=>setDraft(prev=>({...prev,gnomeObsessionLore:e.target.value}))} maxLength={65} placeholder="e.g. Clockwork Lore" />
+                  <span className="block mt-1">Grants Additional Lore and Assurance for this topic. Choose a new, GM-approved Lore subcategory; Assurance and one-day retraining require adjudication.</span>
                 </label>}
                 {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate cantrip
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.ancestryMagicChoices?.[n]??''} onChange={e=>setDraft(prev=>({...prev,ancestryMagicChoices:{...prev.ancestryMagicChoices,[n]:e.target.value}}))}>
