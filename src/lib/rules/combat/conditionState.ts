@@ -7,7 +7,7 @@ import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
 import { advanceDuration } from '../effects/durations';
 import { advanceScopedEffects } from '../effects/sourceScopedEffects';
 import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
-import { withinCreatureReach } from './gridGeometry';
+import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
   return c.conditions.some((cond) => cond.name === name);
@@ -47,7 +47,7 @@ export function addOrUpdateCondition(
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
     (!!c.endsOutsideSourceHandReach===!!incoming.endsOutsideSourceHandReach) &&
     (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard) &&
-    (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||incoming.name==='Assisting Shot')||c.sourceId===incoming.sourceId);
+    (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||incoming.name==='Assisting Shot'||incoming.name==='Devoted Guardian')||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -65,6 +65,10 @@ export function addOrUpdateCondition(
 /** Source-bound conditions expire permanently at the first movement that
  * breaks reach; keep unrelated applications of the same condition intact. */
 export function conditionWithinSourceReach(owner:Combatant,condition:ConditionInstance,state:readonly Combatant[]):boolean{
+ if(condition.name==='Devoted Guardian'){
+   const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
+   return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
+ }
  if(!condition.endsOutsideSourceHandReach)return true;
  const source=state.find(c=>c.id===condition.sourceId);
  return !!source&&!source.defeated&&(!condition.combatGrabHold||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,meleeReachFt(source));
