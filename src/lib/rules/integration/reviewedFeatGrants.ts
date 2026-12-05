@@ -4,6 +4,7 @@ import { applyReviewedChoices, collectReviewedChoices, type ReviewedChoiceDecisi
 import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantInventory } from '../core/reviewedGrantInventory';
 import type { RuleIssue } from '../core/contracts';
 import type { RuntimeContext } from '../core/runtimeOwnership';
+import { resolveReviewedFeatCatalogChoice } from './reviewedCatalogChoices';
 
 /** One read-only acquisition adapter for the actual completed sheet or
  * combatant feat snapshot. A missing or stale choice blocks all dependent
@@ -15,7 +16,7 @@ export function collectReviewedFeatGrants(owner:{id:string;sourceCharacterId?:st
  if(stamped.issues.length)return {grants:[],issues:stamped.issues};
  const selected=collectReviewedChoices(owner,approved,decisions);
  if(selected.issues.length)return {grants:[],issues:selected.issues};
- return projectReviewedGrantInventory(owner.id,owner.level,stamped.sources,selected.choices,catalog,scope);
+ return projectReviewedGrantInventory(owner.id,owner.level,stamped.sources,selected.choices,catalog,scope,resolveReviewedFeatCatalogChoice);
 }
 
 export type ReviewedFeatGrantTransaction =

@@ -13,12 +13,36 @@ export interface ReviewedGrantTarget {
  readonly referenceId:string;
  readonly identity:'exact-id'|'reviewed-name'|'upstream-compiled-name';
 }
-export interface ReviewedChoiceDefinition {
+export interface ReviewedChoiceAlternative {
+ readonly value:FeatRuleChoice['value'];
+ readonly target?:ReviewedGrantTarget;
+ readonly predicate?:Predicate;
+}
+/** This is a bounded reviewed cohort, not a search over every source printing.
+ * The compiler supplies exact candidate identities; only the native local
+ * adapter may supply their matching typed metadata. */
+export interface ReviewedFeatCatalogFilter {
+ readonly kind:'reviewed-feat-cohort';
+ readonly revision:string;
+ readonly candidates:readonly {target:ReviewedGrantTarget;predicate?:Predicate}[];
+ readonly categories?:readonly string[];
+ readonly allTraits?:readonly string[];
+ readonly anyTraits?:readonly string[];
+ readonly excludedTraits?:readonly string[];
+ readonly rarities?:readonly ('common'|'uncommon'|'rare'|'unique')[];
+ readonly minLevel?:number;
+ readonly maxLevel?:number|'actor-level';
+}
+export type ReviewedChoiceDefinition = {
  readonly occurrenceId:string;
  readonly rawFingerprint:string;
  readonly flag:string;
- readonly alternatives:readonly {value:FeatRuleChoice['value'];target?:ReviewedGrantTarget;predicate?:Predicate}[];
-}
+} & (
+ | {readonly alternatives:readonly ReviewedChoiceAlternative[];readonly catalogFilter?:never}
+ | {readonly catalogFilter:ReviewedFeatCatalogFilter;readonly alternatives?:never}
+);
+export type ReviewedCatalogChoiceResolver = (filter:ReviewedFeatCatalogFilter,level:number,revision:string,occurrenceId:string)=>
+ {readonly alternatives:readonly ReviewedChoiceAlternative[];readonly issues:readonly RuleIssue[]};
 /** Literal, reviewed same-item ChoiceSet flag and value from a granting edge.
  * Dynamic injections and arbitrary Foundry queries are not supported here. */
 export interface ReviewedGrantPreselection {
@@ -84,7 +108,7 @@ const validEdgeTarget=(target:ReviewedGrantEdge['target'])=>isRecord(target)&&
  * until their last path disappears. No mutations, grants to inventory, or
  * activation; unresolved dependencies block the whole projection. */
 export function projectReviewedGrantInventory(ownerId:string,level:number,roots:readonly StampedRuntimeSource[],
- choices:readonly AcquiredChoice[],catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext):ReviewedGrantInventory{
+ choices:readonly AcquiredChoice[],catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext,resolveCatalogChoice?:ReviewedCatalogChoiceResolver):ReviewedGrantInventory{
  const issues:RuleIssue[]=[];
  const fail=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
  const reject=():ReviewedGrantInventory=>({grants:[],issues});
@@ -161,16 +185,28 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    for(const choice of doc.choices){
     const selected=isRoot?rootChoices.find(c=>c.occurrenceId===choice.occurrenceId):undefined;
     const preselected=isRoot?undefined:preset.find(c=>c.flag===choice.flag);
-    if(!occurrence(choice.occurrenceId,id)||!hash(choice.rawFingerprint)||!Array.isArray(choice.alternatives)||!choice.alternatives.length||
-      Array.from(choice.alternatives).some((v:ReviewedChoiceDefinition['alternatives'][number])=>!v||!scalar(v.value)||
-        v.target!==undefined&&!validTarget(v.target)||v.predicate!==undefined&&!isPredicate(v.predicate))||
-      new Set(choice.alternatives.map((v:ReviewedChoiceDefinition['alternatives'][number])=>JSON.stringify(v.value))).size!==choice.alternatives.length||
+    if(!occurrence(choice.occurrenceId,id)||!hash(choice.rawFingerprint)||
       (isRoot?(!selected||selected.documentId!==id||selected.rawFingerprint!==choice.rawFingerprint):!preselected)){
      fail('invalid-grant-choice',choice.occurrenceId,'Exact reviewed choice definition and decision required');continue;
     }
+    let alternatives=choice.alternatives;
+    if(choice.catalogFilter!==undefined){
+     if(alternatives!==undefined||!resolveCatalogChoice){
+      fail('unbound-catalog-choice',choice.occurrenceId,'Catalog choice needs its exclusive local reviewed resolver');continue;
+     }
+     const result=resolveCatalogChoice(choice.catalogFilter,level,doc.revision,choice.occurrenceId);
+     if(result.issues.length){issues.push(...result.issues);continue;}
+     alternatives=result.alternatives;
+    }
+    if(!Array.isArray(alternatives)||!alternatives.length||
+      Array.from(alternatives).some((v:ReviewedChoiceAlternative)=>!v||!scalar(v.value)||
+        v.target!==undefined&&!validTarget(v.target)||v.predicate!==undefined&&!isPredicate(v.predicate))||
+      new Set(alternatives.map((v:ReviewedChoiceAlternative)=>JSON.stringify(v.value))).size!==alternatives.length){
+     fail('invalid-grant-choice',choice.occurrenceId,'Exact reviewed choice definition and decision required');continue;
+    }
     const value=selected?.value??preselected?.value;
-    const match=choice.alternatives.find((v:ReviewedChoiceDefinition['alternatives'][number])=>v.value===value);
-    if(!match){fail('invalid-grant-choice-value',choice.occurrenceId,'Selection is not an explicit alternative');continue;}
+    const match=alternatives.find((v:ReviewedChoiceAlternative)=>v.value===value);
+    if(!match){fail('invalid-grant-choice-value',choice.occurrenceId,'Selection is not a currently eligible exact alternative');continue;}
     const eligible=applies(match.predicate,doc.source,choice.occurrenceId);
     if(eligible===undefined)continue;
     if(!eligible){fail('ineligible-grant-choice',choice.occurrenceId,'Selected alternative no longer meets its reviewed predicate');continue;}
