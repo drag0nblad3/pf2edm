@@ -103,8 +103,9 @@ export function settleLinkedVitality(state:readonly Combatant[],targetId:string,
   if(a.id!==partner||settled.currentHp===target.currentHp)return a;
   const hp=Math.min(a.currentHp,settled.currentHp);
   if(hp>0)return {...a,currentHp:hp};
-  const defeated=a.companionKind==='eidolon'||settled.defeated||a.defeated;
-  const conditions=defeated?a.conditions:addOrUpdateCondition(addOrUpdateCondition(addOrUpdateCondition(a.conditions,{name:'Unconscious'}),{name:'Prone'}),{name:'Dying',value:dyingAfterDamage(a,false).value});
+  const dying=dyingAfterDamage(a,false);
+  const defeated=a.companionKind==='eidolon'||settled.defeated||a.defeated||dying.dead;
+  const conditions=defeated?a.conditions:addOrUpdateCondition(addOrUpdateCondition(addOrUpdateCondition(a.conditions,{name:'Unconscious'}),{name:'Prone'}),{name:'Dying',value:dying.value});
   return {...a,currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
  });
 }

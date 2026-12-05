@@ -129,3 +129,19 @@ assert.equal(applySpellOutcomeConditions(pc,[{name:'Doomed',value:4}]).defeated,
 const linkedDrain=settleLinkedVitality([pc,eidolon],pc.id,a=>applySpellOutcomeConditions(a,[{name:'Drained',value:2}]));
 assert.deepEqual(linkedDrain.map(a=>a.currentHp),[10,10]);
 assert.equal(getConditionValue(linkedDrain[1],'Drained'),0);
+
+import {applyCombatConditionGrants,settleCombatConditionGrants,clearCombatConditions} from '../src/lib/rules/integration/combatConditionGrants';
+const ownedDrain={sourceId:'hazard',applicationId:'grant:1'};
+const grantDrained=settleCombatConditionGrants([pc,eidolon],pc.id,[condition('Drained',2)],ownedDrain);
+assert.equal(grantDrained[0].conditions[0].applicationId,'grant:1');
+assert.equal(grantDrained[0].conditions[0].sourceId,'hazard');
+assert.deepEqual(grantDrained.map(a=>a.currentHp),[10,10]);
+assert.equal(getConditionValue(grantDrained[1],'Drained'),0);
+const clearedDrain=clearCombatConditions(grantDrained,pc.id,['Drained']);
+assert.equal(getConditionValue(clearedDrain[0],'Drained'),0);
+assert.equal(clearedDrain[0].currentHp,10);
+const immuneDrain={...pc,immunities:['drained']};
+assert.equal(applyCombatConditionGrants(immuneDrain,[condition('Drained',2)],ownedDrain),immuneDrain);
+const separateGrant=applyCombatConditionGrants(grantDrained[0],[condition('Drained',1)],{...ownedDrain,applicationId:'grant:2'});
+assert.equal(separateGrant.conditions.length,2);
+assert.equal(separateGrant.currentHp,10);

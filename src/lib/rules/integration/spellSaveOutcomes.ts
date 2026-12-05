@@ -1,7 +1,6 @@
-import {settleVitalityConditions} from './dyingState';
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
 import {explicitConditionImmunity} from './creatureImmunity';
-import {addOrUpdateCondition} from '../../combatEngine';
 import {scaleBasicPackets} from '../../spellEffects';
 import {scaleDamage} from '../resolution/damage';
 import {effectiveSpellRank,validateSpellSaveModifiers} from './spellChecks';
@@ -117,11 +116,11 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
    conditions:withRecoveryDC(legacyConditions(spell,degree,rank,context),context.spellDC),
    persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
 }
-/** Apply the same existing condition settlement policy, including Bravery,
- * once to the target. Source-grouped condition lifetimes remain future work. */
+/** Spell-specific compatibility mapping belongs here; generic grants own
+ * immunity, stacking, vitality and source-owned pool consequences. */
 export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[]):Combatant{
  if(!conditions.length)return target;
- return settleVitalityConditions(target,conditions.reduce((active,condition)=>explicitConditionImmunity(target,condition)||(condition.name==='Evil Eye'&&explicitConditionImmunity(target,{name:'Sickened',value:1}))?active:addOrUpdateCondition(active,condition,target.hasBravery),target.conditions));
+ return applyCombatConditionGrants(target,conditions.filter(condition=>condition.name!=='Evil Eye'||!explicitConditionImmunity(target,{name:'Sickened',value:1})));
 }
 
 /** Amped Daze explicitly applies its weakness before initial damage. Keep this

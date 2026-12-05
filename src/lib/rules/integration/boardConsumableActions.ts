@@ -1,8 +1,10 @@
+import {settleCombatConditionGrants,clearCombatConditions} from './combatConditionGrants';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, FloatingText, GridTile, PendingHeroReroll, WeaponAttack } from '../../../types/pf2e';
 import { burnItSpellBonus } from '../../spellEffects';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
-import { getPf2eDistanceFt3D, getEffectiveAttackBonus, getEffectiveAC, addOrUpdateCondition, removeCondition } from '../../combatEngine';
+import { getPf2eDistanceFt3D, getEffectiveAttackBonus, getEffectiveAC } from '../../combatEngine';
 import { rollD20, rollFormula, evaluateDegreeOfSuccess, formatMod, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import { cellsForCombatant, countFormulaDice, effectiveVfxDiceCount } from '../combat/attackVfx';
@@ -41,7 +43,7 @@ export function presentBombPlan(ctx: BombPresentationContext, actor: Combatant, 
   }
   if (plan.condition) {
     const { targetId, condition } = plan.condition;
-    ctx.setCombatants(prev => prev.map(c => c.id === targetId ? { ...c, conditions: addOrUpdateCondition(c.conditions, condition) } : c));
+    ctx.setCombatants(prev => settleCombatConditionGrants(prev,targetId,[condition],{sourceId:actor.id,applicationId:condition.applicationId??'bomb-rider'}));
     notes.push(`${condition.name}`);
   }
   playSfx(degree === 'criticalSuccess' ? 'crit' : degree === 'success' ? 'hit' : 'miss');
@@ -240,23 +242,14 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
             isCrit ? 860 : 780
           );
           applyDamageToCombatant(target.id, totalDmg, dType, isCrit, item.name,{attackerId:activeCombatant.id,criticalAttack:isCrit});
-          setCombatants((prev) =>
-            prev.map((c) => {
-              if (c.id !== target.id) return c;
-              let nextConds = c.conditions;
-              if (item.persistentDamage) {
-                nextConds = addOrUpdateCondition(nextConds, {
-                  name: 'Persistent Damage',
-                  damageFormula: burnIt && item.persistentDamage.type.toLowerCase() === 'fire' ? `${item.persistentDamage.formula}+1` : item.persistentDamage.formula,
-                  damageType: item.persistentDamage.type,
-                });
-              }
-              if (item.appliesConditionToTarget) {
-                nextConds = addOrUpdateCondition(nextConds, item.appliesConditionToTarget);
-              }
-              return { ...c, conditions: nextConds };
-            })
-          );
+          const grants:import('../../../types/pf2e').ConditionInstance[]=[];
+          if(item.persistentDamage)grants.push({
+            name:'Persistent Damage',
+            damageFormula:burnIt&&item.persistentDamage.type.toLowerCase()==='fire'?`${item.persistentDamage.formula}+1`:item.persistentDamage.formula,
+            damageType:item.persistentDamage.type
+          });
+          if(item.appliesConditionToTarget)grants.push(item.appliesConditionToTarget);
+          setCombatants(prev=>settleCombatConditionGrants(prev,target.id,grants,{sourceId:activeCombatant.id,applicationId:'item:'+item.id+':'+item.usedThisSession}));
           playSfx(isCrit ? 'crit' : 'hit');
           showResultBanner({
             actorName: activeCombatant.name,
@@ -348,32 +341,18 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
       }
 
       if (item.removesConditions && item.removesConditions.length > 0) {
-        setCombatants((prev) =>
-          prev.map((c) => {
-            if (c.id !== activeCombatant.id) return c;
-            let nextConds = c.conditions;
-            for (const condName of item.removesConditions!) {
-              nextConds = removeCondition(nextConds, condName);
-            }
-            return { ...c, conditions: nextConds };
-          })
-        );
+        setCombatants(prev=>clearCombatConditions(prev,activeCombatant.id,item.removesConditions!));
         effects.push(`Cleared ${item.removesConditions.join('/')}`);
       }
 
       if (item.appliesConditionToSelf) {
         const cond = item.appliesConditionToSelf;
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  tempHp: item.category === 'talisman' ? Math.max(c.tempHp, 5) : c.tempHp,
-                  conditions: addOrUpdateCondition(c.conditions, cond),
-                }
-              : c
-          )
-        );
+        setCombatants(prev=>{
+          const origin={sourceId:activeCombatant.id,applicationId:'item:'+item.id+':'+item.usedThisSession};
+          const next=settleCombatConditionGrants(prev,activeCombatant.id,[cond],origin);
+          // Preserve the existing authored consumable behavior for this migration.
+          return next.map(c=>c.id===activeCombatant.id&&item.category==='talisman'?grantCombatTemporaryHp(c,5,origin.applicationId):c);
+        });
         spawnFloat(activeCombatant.x, activeCombatant.y, cond.name, 'condition');
         spawnVfx(
           {
@@ -392,13 +371,7 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
 
       if (item.partyBuffCondition) {
         const cond = item.partyBuffCondition;
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.side === 'pc' && !c.defeated
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, cond) }
-              : c
-          )
-        );
+        setCombatants(prev=>prev.filter(c=>c.side==='pc'&&!c.defeated).reduce((state,c)=>settleCombatConditionGrants(state,c.id,[cond],{sourceId:activeCombatant.id,applicationId:'item:'+item.id+':'+item.usedThisSession}),prev));
         spawnVfx(
           {
             kind: 'buff_aura',
