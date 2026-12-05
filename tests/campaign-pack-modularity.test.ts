@@ -288,3 +288,18 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
  make(caster.id).sustainAura(state[0],'Bless Aura');
  assert.equal(updates,1);
 }
+
+{
+ const {planAuraSustain}=await import('../src/lib/rules/integration/combatSustain');
+ const caster={id:'aura',side:'pc',defeated:false,conditions:[{name:'Bless Aura',sourceId:'aura',durationRounds:7,auraRadiusFt:15,auraSustain:{expandFt:10},sustainedRound:1}],actionsRemaining:3,quickenedAction:false,attacksThisTurn:0,weapons:[]} as unknown as import('../src/types/pf2e').Combatant;
+ const next=planAuraSustain([caster],caster.id,caster.id,'Bless Aura',2);
+ assert.ok(next);
+ assert.equal(next[0].conditions[0].durationRounds,7);
+ assert.equal(next[0].conditions[0].auraRadiusFt,25);
+ assert.equal(next[0].actionsRemaining,2);
+ assert.equal(planAuraSustain(next,caster.id,caster.id,'Bless Aura',2),null);
+ const broken=planAuraSustain([caster],caster.id,caster.id,'Bless Aura',2,undefined,'disrupted');
+ assert.ok(broken);
+ assert.equal(broken[0].conditions.length,0);
+ assert.equal(broken[0].actionsRemaining,2);
+}
