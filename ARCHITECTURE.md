@@ -12,7 +12,7 @@ This is a navigation map, not a second rules specification. Read relevant contra
 | Verification | `tests/`, diagnostics, evidence scripts and workflows; [verification contract](docs/RULES_ENGINE_VERIFICATION.md), [automatic verification](docs/AUTOMATIC_INTEGRATION_VERIFICATION.md) | D |
 | Builds and integration | `.github/workflows/`, package.json, bun.lock, Vite/PWA; [PWA](docs/PWA.md) | Coordinator |
 
-Role letters refer to the **current** A–D automatic integration fleet; the older A–H foundational plan is historical. Assign explicit path ownership per PR. Cross-cutting changes require a coordinated slice, not parallel competing edits. Check current PRs before claiming any shared file.
+The table describes subsystem boundaries; its original A–D role letters refer to the earlier automatic integration fleet. For the current [Foundry compatibility workstream](docs/FOUNDRY_COMPATIBILITY_EXECUTION_PLAN.md), A owns runtime context/dispatch, B compiler and inventory, C acquisition, D actor/item derived properties, E check/damage resolution, F persistent lifecycle, G independent verification, and the Director shared wiring and CI. [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) records the common baseline. Assign explicit path ownership per PR. Cross-cutting changes require a coordinated slice, not parallel competing edits. Check current PRs before claiming any shared file.
 
 ## Boundaries
 - UI collects choices and displays state; rules own legality, effects and transactions. AI/simulator share those rules where applicable.

@@ -1,6 +1,7 @@
 name: Pinned rules agent integration
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'src/lib/rules/core/**'
       - 'tests/rules-core-integration.fixture.mjs'
@@ -14,8 +15,14 @@ on:
       - '.github/workflows/rules-core-integration.yml'
 permissions:
   contents: read
+# Superseded PR runs only; push, schedule and manual runs retain their identity.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   pinned-contracts:
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
