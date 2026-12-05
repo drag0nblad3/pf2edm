@@ -38,7 +38,11 @@ const noWeapon=dispatchCombatAction(init,strikeRequest('bad','hero','enemy','unk
 assert.equal(noWeapon.snapshot.revision,0);
 const unsupported=initialCombatantSnapshot([{...hero,hasCritSpecialization:true},enemy]);
 assert.equal(dispatchCombatAction(unsupported,request,0,geometry,new SeededRandom(42)).snapshot.revision,0);
-const haste=initialCombatantSnapshot([{...hero,quickenedAction:true,actionsRemaining:0},enemy]);
+const haste=initialCombatantSnapshot([{...hero,quickenedAction:true,actionsRemaining:0,conditions:[{name:'Quickened',sourceId:'test-grant',extraActions:['strike','stride']}]},enemy]);
+for(const conditions of [[],[{name:'Quickened',sourceId:'test-grant',extraActions:['stride']}]] as Combatant['conditions'][]){
+ const denied=dispatchCombatAction(initialCombatantSnapshot([{...hero,quickenedAction:true,actionsRemaining:0,conditions},enemy]),request,0,geometry,new SeededRandom(42));
+ assert.equal(denied.snapshot.revision,0);
+}
 const quick=dispatchCombatAction(haste,request,0,geometry,new SeededRandom(42));
 assert.equal(quick.snapshot.state.find(c=>c.id==='hero')?.quickenedAction,false);
 assert.equal(quick.snapshot.state.find(c=>c.id==='hero')?.actionsRemaining,0);

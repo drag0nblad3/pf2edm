@@ -154,7 +154,7 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   if (names.has('paralyzed') && id !== 'recall-knowledge' && !action.mentalOnly) block('paralyzed', 'Only mental actions');
   if (names.has('restrained') && (trait('attack') || trait('manipulate')) && !['escape','force-open-bonds'].includes(id)) block('restrained', 'Attack or manipulate prohibited');
   if (names.has('immobilized') && trait('move') && id !== 'escape') block('immobilized', 'Move actions prohibited');
-  if (names.has('prone') && trait('move') && !['crawl','stand'].includes(action.id)) block('prone', 'Only Crawl and Stand move actions');
+  if (names.has('prone') && trait('move') && !['crawl','stand'].includes(id)) block('prone', 'Only Crawl and Stand move actions');
   if (names.has('fascinated') && trait('concentrate') && action.relatedToFascination === false) block('fascinated', 'Concentrate unrelated to fascination');
   if (names.has('confused') && id==='reaction') block('confused','Cannot use reactions');
   if (names.has('sickened') && action.willinglyIngests) block('sickened', 'Cannot willingly ingest');
