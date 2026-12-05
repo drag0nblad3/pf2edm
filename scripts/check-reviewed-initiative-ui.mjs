@@ -20,6 +20,14 @@ try{
  await page.getByRole('button',{name:'Build Character',exact:true}).click();
  await page.getByPlaceholder(/e\.g\. Kaelen of Absalom/).fill(name);
  await page.getByText('Starting Level (1–20)',{exact:true}).locator('..').locator('select').selectOption('3');
+ // Ancestry extra languages are a required builder choice; pick distinct ones in order.
+ for(let i=0;i<8;i++){
+  const label=page.getByText(/^Languages — \d+\/\d+ extra choices$/);
+  if(!await label.count())break;
+  const m=(await label.textContent())?.match(/(\d+)\/(\d+)/);
+  if(!m||m[1]===m[2])break;
+  await label.locator('..').locator('button').nth(i).click();
+ }
  await page.getByRole('button',{name:'3. Skills & Feats',exact:true}).click();
  await page.getByLabel(/General Feat 3 — exact reviewed source/).selectOption(documentId);
  await page.getByRole('button',{name:'5. Review',exact:true}).click();
