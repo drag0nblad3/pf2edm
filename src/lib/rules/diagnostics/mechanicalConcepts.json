@@ -957,21 +957,29 @@
   },
   {
     "id": "vitality.doomed",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/vitality.ts",
       "symbol": "setDoomed"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: settleVitalityConditions",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: settleLinkedVitality"
+    ]
   },
   {
     "id": "vitality.drained",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/vitality.ts",
       "symbol": "setDrained"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: settleVitalityConditions",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: settleLinkedVitality"
+    ]
   },
   {
     "id": "vitality.dying-damage",

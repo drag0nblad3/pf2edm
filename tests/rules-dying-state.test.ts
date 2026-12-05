@@ -114,3 +114,18 @@ assert.equal(healedDying.state[0].currentHp,5);
 assert.equal(getConditionValue(healedDying.state[0],'Wounded'),2);
 assert.equal(healedDying.recoveredFromDying,true);
 assert.equal(applyCombatHealing([{...pc,currentHp:5,conditions:[condition('Drained',2)]}],'hero',20).state[0].currentHp,10);
+
+import {settleVitalityConditions,settleLinkedVitality} from '../src/lib/rules/integration/dyingState';
+import {applySpellOutcomeConditions} from '../src/lib/rules/integration/spellSaveOutcomes';
+const drainedOne=applySpellOutcomeConditions({...pc,level:2,tempHp:5},[{name:'Drained',value:1,sourceId:'a'}]);
+assert.equal(drainedOne.currentHp,10);assert.equal(drainedOne.tempHp,5);
+const overlap=applySpellOutcomeConditions(drainedOne,[{name:'Drained',value:1,sourceId:'b'}]);
+assert.equal(overlap.currentHp,10);assert.equal(overlap.conditions.length,2);
+const strongerDrain=applySpellOutcomeConditions(overlap,[{name:'Drained',value:2,sourceId:'b'}]);
+assert.equal(strongerDrain.currentHp,8);
+assert.equal(settleVitalityConditions(strongerDrain,[]).currentHp,8);
+assert.equal(applySpellOutcomeConditions(dying(3),[{name:'Doomed',value:1}]).defeated,true);
+assert.equal(applySpellOutcomeConditions(pc,[{name:'Doomed',value:4}]).defeated,true);
+const linkedDrain=settleLinkedVitality([pc,eidolon],pc.id,a=>applySpellOutcomeConditions(a,[{name:'Drained',value:2}]));
+assert.deepEqual(linkedDrain.map(a=>a.currentHp),[10,10]);
+assert.equal(getConditionValue(linkedDrain[1],'Drained'),0);
