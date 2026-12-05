@@ -450,6 +450,20 @@
     "testCandidate": "tests/rules-effects.test.ts"
   },
   {
+    "id": "condition.refresh-policy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/conditionState.ts",
+      "symbol": "addOrUpdateCondition"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: validates and materializes explicit refresh policy",
+      "src/lib/compendium/spellRules.ts: source-authored recast policy",
+      "src/lib/rules/integration/witchHexEffects.ts: source-authored direct effect refresh policy"
+    ]
+  },
+  {
     "id": "condition.restrictions",
     "stage": "integrated",
     "implementation": {
@@ -500,6 +514,20 @@
     "integrationEvidence": [
       "src/lib/rules/integration/basicCombatActions.ts: condition.stand transaction",
       "src/lib/rules/integration/conditionRecoveryActions.ts: settleStandConditions"
+    ]
+  },
+  {
+    "id": "condition.sustain-grant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/witchHexEffects.ts",
+      "symbol": "sustainHexChoices"
+    },
+    "testCandidate": "tests/integration-early-witch.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: validate and materialize declared sustain clock",
+      "src/lib/rules/integration/witchHexEffects.ts: same unique source selection and renewal for Sustain and Cackle",
+      "src/components/TacticalCombatBoard.tsx: source-defined Witch sustain choices and canonical action payment"
     ]
   },
   {
