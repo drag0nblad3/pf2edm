@@ -203,6 +203,7 @@ import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeCondi
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
+import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
 import { isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
@@ -2572,7 +2573,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    */
   const handleTacticalSkill = (
     kind: 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
-    repositionKey?:string
+    repositionKey?:string,
+    choosePerformance=false
   ) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
@@ -2853,8 +2855,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const mapPenalty = isAttackManeuver
       ? computeMAP(activeCombatant.attacksThisTurn, traitWeapon?.traits ?? [], isFlurryTarget)
       : 0;
-    const maneuverSkill: SkillKey =
-      kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
+    const ordinarySkill: SkillKey = kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
+    const maneuverSkill=bardSkillForAction(activeCombatant,kind,ordinarySkill,choosePerformance);
     const aidRes = resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
@@ -2883,7 +2885,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     );
 
     const skillMap = {
-      demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
+      demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
       trip: { dc: resolveAthleticsDefenseDC(target,'reflex'), stat: 'reflex' as const, label: 'Trip' },
       shove: { dc: resolveAthleticsDefenseDC(target,'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
       reposition:{dc:resolveAthleticsDefenseDC(target,'fortitude'),stat:'fortitude' as const,label:'Reposition'},
@@ -5866,6 +5868,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 );
                               })}
                             </div>
+
+                            {ownsBardFeat(activeCombatant,'Versatile Performance')&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
 
                             {/* Consumables */}
                             {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (

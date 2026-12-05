@@ -256,10 +256,11 @@ export function checkFeatEligibility(
     }
   }
 
+  const prerequisiteContext=kind==='skill'&&ctx.owned.has('versatile performance')?{...ctx,skills:{...ctx.skills,...Object.fromEntries((['deception','diplomacy','intimidation'] as const).map(sk=>[sk,Math.max(ctx.skills[sk]??0,ctx.skills.performance??0)]))} as CharacterFilterContext['skills']}:ctx;
   if (f.pre) {
     for (const clause of f.pre.split(/;\s*/)) {
       if (!clause.trim()) continue;
-      const res = prereqClauseStatus(clause, ctx);
+      const res = prereqClauseStatus(clause, prerequisiteContext);
       if (res.met === false) reasons.push(`Needs ${res.label}`);
       else if (res.met === null) unknown.push(res.label);
     }
