@@ -385,6 +385,7 @@ export interface Combatant {
   /** First implement selection and its held equipment identity. */
   thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
   thaumaturgeImplementWeaponId?: string;
+  thaumaturgeWandType?: 'cold'|'electricity'|'fire';
   exploitRound?: number;
   exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};
   /** A spellshape must be immediately followed by the spell it modifies. */
