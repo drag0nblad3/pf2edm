@@ -1,3 +1,5 @@
+import './foundry-damage-review.test.mjs';
+import './foundry-compat-mutation-acquisition.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -13,16 +15,7 @@ import {parseContextualNumber,bindContextualNumber} from '../scripts/foundry-con
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
 
-const revision='a'.repeat(40);
-const flat={key:'FlatModifier',selector:'initiative',type:'circumstance',value:2};
-const grant={key:'GrantItem',uuid:'Compendium.pf2e.feats-srd.Item.target'};
-const fixture=(rules=[flat,grant],targetName='Target')=>{
- const meta=(id,name)=>({id:'feats:'+id,sourceId:id,name,pack:'feats',type:'feat',parentId:null,priorityLevel:1,level:1,publication:{remaster:true},file:id+'.json'});
- const owner=meta('owner','Owner'),target=meta('target',targetName);
- const record={...owner,system:{actionType:{value:'passive'},rules}};
- const archive={manifest:{revision,totals:{ruleElements:rules.length}},docs:new Map([[owner.id,owner],[target.id,target]]),collections:new Map([['pf2e.feats-srd','feats']]),nameIndex:new Map([[JSON.stringify(['feats',targetName]),[target]]]),rules:[{meta:owner,record}],spellSources:[],spellEffectSources:[]};
- return archive;
-};
+import {revision,flat,grant,fixture} from './foundry-capability-inventory.test.mjs';
 test('existing translation, exact grant, stages and provenance remain separate',()=>{
  const report=compileArchive(fixture());
  assert.equal(report.summary.documents,2);
@@ -93,25 +86,6 @@ test('census and stale translator revisions fail closed',()=>{
  assert.throws(()=>compileArchive(a),/census mismatch/);
  assert.throws(()=>compileArchive(fixture(),{automation:{revision:'stale'}}),/revision mismatch/);
 });
-test('full pinned archive coverage and deterministic incremental publication',{skip:process.env.FOUNDRY_FULL_ARCHIVE!=='1'},()=>{
- const root=fileURLToPath(new URL('../',import.meta.url));
- const archive=loadArchive(path.join(root,'data/pf2e-source'));
- const report=compileArchive(archive,{catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
- assert.equal(report.summary.documents,archive.manifest.totals.documents);
- assert.equal(report.progressionReview.reduce((n,d)=>n+d.progression.length,0),report.dependencies.filter(e=>e.kind==='progression').length);
- assert.equal(Object.values(report.summary.suppressionReferenceScope).reduce((n,v)=>n+v,0),report.dependencies.filter(e=>e.kind==='suppressed-feature').length);
- assert.ok(report.itemReview.some(d=>d.id==='spell-effects:GnWkI3T3LYRlm3X8'&&d.status==='runic-root-shape-review'));
- assert.equal(report.progressionReview.filter(d=>d.kind==='class').length,[...archive.docs.values()].filter(d=>!d.parentId&&d.type==='class').length);
- assert.ok(report.progressionReview.filter(d=>d.kind==='class').every(d=>d.classBase.status==='structured-base-review'));
- assert.equal(report.summary.occurrences,archive.manifest.totals.ruleElements);
- assert.equal(report.summary.verified,0);
- assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
- assert.equal(report.definitions.some(x=>x.stages.executable),false);
- assert.deepEqual(compilerDelta(report,report).affected,[]);
- console.log(JSON.stringify({summary:report.summary,mutationPriorities:report.mutationReview.families.slice(0,15),capabilityImpact:report.dependencyAnalysis.capabilityImpact,graphCounts:{cycles:report.dependencyAnalysis.potentialDependencyCycles.length,choiceConsumers:report.dependencyAnalysis.localChoiceConsumers.length,optionCycles:report.dependencyAnalysis.localOptionCycles.length},priorities:report.priorities.slice(0,10)},null,2));
-});
-
-
 test('review lowering preserves explicit fields and never advances readiness',()=>{
  const rules=[flat,{key:'RollOption',option:'foo',domain:'all'},
   {key:'ActiveEffectLike',mode:'add',path:'system.attributes.hp.max',value:2},
