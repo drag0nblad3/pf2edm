@@ -1,0 +1,35 @@
+name: Content import fidelity
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-content-fidelity.mjs'
+      - 'scripts/build-pf2e-*.mjs'
+      - 'scripts/foundry-compact-feat-projection.mjs'
+      - 'data/pf2e-source/**'
+      - 'src/data/compendium/**'
+      - 'tests/content-fidelity.test.mjs'
+      - '.github/workflows/content-fidelity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit-content-fidelity.mjs'
+      - 'scripts/build-pf2e-*.mjs'
+      - 'data/pf2e-source/**'
+      - 'src/data/compendium/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fidelity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/content-fidelity.test.mjs tests/bestiary-generator.test.mjs
+      - run: node scripts/audit-content-fidelity.mjs content-fidelity.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: content-fidelity
+          path: content-fidelity.json
