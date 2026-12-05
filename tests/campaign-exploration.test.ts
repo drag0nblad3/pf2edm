@@ -36,3 +36,14 @@ assert.equal(squeezeEligibility({...gymnast,size:'Large'},narrow).ok,false);
 assert.equal(squeezeEligibility(gymnast,{...narrow,minimumRank:6}).ok,false);
 assert.equal(explorationLock(scene,result,{x:stuck}),'Free the stuck Pathfinder before leaving this scene.');
 console.log('Authored Squeeze passage, skill gates, crossing time, and stuck recovery passed');
+
+import {hasRangerAnimalEmpathy} from '../src/lib/campaignExploration';
+const animalHotspot:ExplorationHotspot={id:'heron',label:'Heron',description:'Simple request',skill:'diplomacy',dc:21,animalEmpathy:{action:'simple-request',minutes:1},alternateLore:{names:['Azlanti'],dc:1},outcomes:{success:'The heron returns to its perch.',failure:'The heron flies away.'}};
+const empathic={...a,level:2,className:'Ranger',skills:{...a.skills,diplomacy:{modifier:5}},feats:[{id:'animal-empathy',name:'Animal Empathy (Ranger)',category:'Class',level:2}]} as unknown as CharacterSheet;
+const charismatic={...b,level:3,className:'Fighter',skills:{...b.skills,diplomacy:{modifier:20}}} as CharacterSheet;
+assert.equal(hasRangerAnimalEmpathy(empathic),true);
+assert.equal(resolveExplorationCheck(animalHotspot,[empathic,charismatic],'auto')?.actor.id,empathic.id);
+assert.equal(resolveExplorationCheck(animalHotspot,[empathic,charismatic],charismatic.id),undefined);
+assert.equal(resolveExplorationCheck(animalHotspot,[{...empathic,level:1}],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...animalHotspot,animalEmpathy:{action:'simple-request',minutes:0}},[empathic],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...animalHotspot,skill:'nature'},[empathic],'auto'),undefined);
