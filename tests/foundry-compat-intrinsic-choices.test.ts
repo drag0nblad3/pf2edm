@@ -67,3 +67,7 @@ assert.deepEqual(projected.issues,[]);
 assert.equal(projected.grants[0].acquisition.ownerId,actor.id);
 assert.deepEqual(projected.grants[0].paths,applied.inventory.grants[0].paths);
 console.log('Intrinsic choices: atomic independent review, exact saved hints, rebuild, retraining and encounter identity');
+
+assert.ok(collectReviewedCharacterGrants(applied.sheet,{...actor,playerAncestry:'Elf'},[],[],approved,catalog,undefined,decisions).issues.some(i=>i.code==='invalid-intrinsic-owner'));
+assert.ok(collectReviewedCharacterGrants(applied.sheet,{...actor,playerHeritage:'Ambitious Human'},[],[],approved,catalog,undefined,decisions).issues.some(i=>i.code==='invalid-intrinsic-owner'));
+assert.ok(collectReviewedCharacterGrants(applied.sheet,{...actor,playerSubclass:'Different subclass'},[],[],approved,catalog,undefined,decisions).issues.some(i=>i.code==='invalid-intrinsic-owner'));

@@ -20,7 +20,10 @@ export interface ReviewedIntrinsicAcquisition {
  readonly revision:string;
  readonly fingerprint:string;
 }
-export type IntrinsicGrantOwner={readonly id:string;readonly sourceCharacterId?:string;readonly level:number;readonly className?:string};
+export type IntrinsicGrantOwner={
+ readonly id:string;readonly sourceCharacterId?:string;readonly level:number;readonly className?:string;
+ readonly playerAncestry?:string;readonly playerHeritage?:string;readonly playerSubclass?:string;
+};
 export type IntrinsicGrantInventory={readonly sources:readonly StampedRuntimeSource[];readonly issues:readonly RuleIssue[]};
 const nonempty=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const hash=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -44,8 +47,8 @@ function selectedSourceId(sheet:CharacterSheet,slot:IntrinsicGrantSlot):string|u
  return heritages.length===1?heritages[0].sourceId:undefined;
 }
 /** Recompute fixed intrinsic roots from the authoritative character sheet.
- * Encounter use requires a matching native parent sheet and current level;
- * combatants do not currently persist all ancestry/heritage selection data.
+ * Encounter use requires the matching authoritative parent sheet and current
+ * native selection snapshot; persisted choice hints live on the sheet.
  * The catalog projector still validates the complete reviewed document
  * inventory and rejects missing root choices. */
 export function collectReviewedIntrinsicGrantSources(sheet:CharacterSheet,owner:IntrinsicGrantOwner,
@@ -56,7 +59,9 @@ export function collectReviewedIntrinsicGrantSources(sheet:CharacterSheet,owner:
  if(!relevant.length)return {sources,issues};
  if(!nonempty(sheet.id)||!nonempty(owner.id)||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20||
     owner.level!==sheet.level||owner.className!==sheet.className||
-    (owner.sourceCharacterId===undefined?owner.id!==sheet.id:owner.sourceCharacterId!==sheet.id)){
+    (owner.sourceCharacterId===undefined?owner.id!==sheet.id:
+     owner.sourceCharacterId!==sheet.id||owner.playerAncestry!==sheet.ancestry||owner.playerHeritage!==sheet.heritage||
+     (owner.playerSubclass??null)!==(sheet.subclass??null))){
   fail('invalid-intrinsic-owner',sheet.id,'Authoritative matching character selection and current encounter level required');
   return {sources:[],issues};
  }
