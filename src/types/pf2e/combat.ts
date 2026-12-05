@@ -769,6 +769,8 @@ export interface PendingReaction {
   persistentOnHit?: DamageComponent[];
   /** Exact persistent damage applications awaiting post-damage recovery. */
   persistentRecovery?: readonly ConditionInstance[];
+  /** Landing consequences belong to the settled damage, not preview. */
+  fallingDamage?: boolean;
   damageType?: string;
   attackTotal?: number;
   targetAC?: number;

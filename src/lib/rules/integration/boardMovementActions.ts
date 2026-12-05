@@ -43,7 +43,7 @@ interface BoardMovementContext {
   combatants: Combatant[];
   setCombatants: CombatantUpdater;
   spendActions: SpendActions;
-  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string) => number;
+  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string, extra?:{falling?:boolean}) => number;
   triggerUnitSlide: (ids: string[], fromX: number, fromY: number, toX: number, toY: number, side: Combatant['side']) => number;
   encounterLevel: number;
   triggerReactiveStrikes: (actor: Combatant, from: { x: number; y: number; zFt: number }, reason: string, phase: LegacyTriggerPhase) => void;
@@ -221,13 +221,12 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     if (cellInfo.dropFt && cellInfo.dropFt >= 5 && moveMode !== 'fly') {
       const fallDmg = ancestryFallingDamage(activeCombatant,cellInfo.dropFt);
       if (fallDmg > 0) {
-        applyDamageToCombatant(activeCombatant.id, fallDmg, 'bludgeoning', false, 'Falling');
-        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
+        applyDamageToCombatant(activeCombatant.id,fallDmg,'bludgeoning',false,'Falling',{falling:true});
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Drop',
-          detail: `Dropped ${cellInfo.dropFt} ft and took ${fallDmg} falling damage.`,
+          detail: `Dropped ${cellInfo.dropFt} ft with ${fallDmg} raw falling damage.`,
         });
       }
     }

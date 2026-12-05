@@ -849,7 +849,18 @@
   },
   {
     "id": "movement.fall",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/movement.ts",
+      "symbol": "fallingDamage"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/pf2eRules.ts: delegates fall distance calculation",
+      "src/lib/rules/integration/boardMovementActions.ts: landing damage event",
+      "src/components/TacticalCombatBoard.tsx: shove fall damage event",
+      "src/lib/rules/integration/combatDamage.ts: applies prone only after actual mitigation"
+    ]
   },
   {
     "id": "movement.footprint",
