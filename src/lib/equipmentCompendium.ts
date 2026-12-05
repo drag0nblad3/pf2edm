@@ -22,3 +22,53 @@ export function searchEquipment(opts:{query?:string;type?:string;maxLevel?:numbe
 export function equipmentPrice(e:EquipmentRecord){
  return Object.entries(e.price).filter(([,v])=>v!==0).map(([k,v])=>v+' '+k).join(' ')+(e.pricePer>1?' / '+e.pricePer:'');
 }
+
+/** Resolve external equipment references once, at the import boundary. An explicit
+ * identity is authoritative: do not fall back to a different item if it fails. */
+export function resolveEquipmentReference(id:unknown, labels:unknown[], type?:string):EquipmentRecord|undefined{
+ if(typeof id==='string'&&id.trim()){
+  const source=lookupEquipment(id);
+  return source&&(!type||source.type===type)?source:undefined;
+ }
+ for(const label of labels){
+  if(typeof label!=='string'||!label.trim())continue;
+  const candidates=all.filter(e=>(!type||e.type===type)&&normalize(e.n)===normalize(label));
+  const preferred=candidates.filter(e=>e.rm);
+  const matches=preferred.length?preferred:candidates;
+  if(matches.length===1)return matches[0];
+  if(matches.length>1)return undefined;
+ }
+ return undefined;
+}
+export function equipmentUnitPrice(e:EquipmentRecord|undefined):number|undefined{
+ if(!e||typeof e.priceGp!=='number'||!Number.isFinite(e.priceGp)||e.priceGp<0||!Number.isFinite(e.pricePer)||e.pricePer<=0)return undefined;
+ return e.priceGp/e.pricePer;
+}
+export function equipmentMerchantType(e:EquipmentRecord):string{
+ if(e.type==='consumable')return e.t.includes('bomb')?'bomb':e.category||'other consumable';
+ if(e.type==='equipment'){
+  if(e.usage?.startsWith('etched-onto-')||e.t.includes('rune'))return 'rune';
+  if(e.t.includes('wand'))return 'wand';
+  if(e.t.includes('staff'))return 'staff';
+  if(e.t.includes('invested'))return 'worn magic';
+ }
+ return e.type;
+}
+/** Convert Foundry trait slugs to the existing engine's spaced trait syntax.
+ * Identity comes from the record, never from the weapon display name. */
+export function equipmentWeaponTraits(e:EquipmentRecord|undefined):string[]{
+ return e?.t.map(t=>t.replace(/-/g,' '))??[];
+}
+export function equipmentWeaponRange(e:EquipmentRecord|undefined):number|undefined{
+ const range=e?.stats.range;
+ return typeof range==='number'&&Number.isFinite(range)&&range>0?range:undefined;
+}
+export function equipmentWeaponReload(e:EquipmentRecord|undefined):number|undefined{
+ if(!e)return undefined;
+ const reload=e.stats.reload as {value?:unknown}|undefined;
+ const value=reload?.value;
+ if(value===null||value==='-')return 0;
+ if(typeof value==='number'&&Number.isInteger(value)&&value>=0)return value;
+ if(typeof value==='string'&&/^\d+$/.test(value))return Number(value);
+ return undefined;
+}
