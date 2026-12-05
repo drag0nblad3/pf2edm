@@ -649,3 +649,19 @@ assert.equal(applySaveFeatures(waveActor,'will','success',{traits:['emotion','fe
 const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
 assert.equal(bonus(wrongCold,'will',['emotion']),0);
 assert.equal(inheritedEffectSaveDegree(wrongCold,'will','success',['emotion']).degree,'success');
+
+// Well-Versed: actual effect traits, typed stacking, no static DC changes.
+const versed=owner('Well-Versed');
+for(const save of ['fortitude','reflex','will'] as const){
+ for(const trait of ['auditory','illusion','linguistic','sonic','visual']){
+  assert.equal(bonus(versed,save,[trait]),1);
+  assert.equal(inheritedEffectSaveModifiers(versed,save,[trait]).issues.length,0);
+ }
+ assert.equal(bonus(versed,save,['mental']),0);
+ assert.equal(bonus(versed,save),0);
+ assert.equal(bonus(versed,save,['auditory','visual']),1);
+ const defender={...pc,feats:versed.feats} as unknown as Combatant;
+ assert.equal(getEffectiveSave(defender,save),pc.saves[save]);
+ assert.equal(resolveEffectSave(defender,save,['sonic']).total,pc.saves[save]+1);
+ assert.equal(resolveEffectSave(defender,save,['sonic'],[{source:'other',type:'circumstance',value:2}]).total,pc.saves[save]+2);
+}
