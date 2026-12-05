@@ -495,7 +495,7 @@ export function weaponHands(w:WeaponAttack):0|1|2{
  if(w.traits.some(t=>t.toLowerCase()==='unarmed'))return 0;
  return w.handsRequired??weaponUsageHands(w)?.held??1;
 }
-export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??weaponUsageHands(w)?.attack??weaponHands(w);}
+export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??(w.traits.some(t=>t.toLowerCase()==='unarmed')?0:weaponUsageHands(w)?.attack??weaponHands(w));}
 /** A shield attachment uses the shield's hand rather than another slot. */
 export function isShieldAttachment(w:WeaponAttack):boolean{
  return weaponAttachedToShield(w);
