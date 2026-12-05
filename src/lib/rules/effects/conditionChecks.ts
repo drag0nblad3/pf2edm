@@ -8,9 +8,10 @@ function combine(checks:readonly {dc:number;source:string}[],secret=false):FlatC
  * a shared consequence; targeting a creature is a separate consequence. */
 export function actionDisruption(effects:readonly ConditionEffect[],action:ConditionAction & {castsSpell?:boolean}):FlatCheckRequirement|null {
   const names=effectiveConditions(effects);
+  const traits=new Set(action.traits.map(t=>t.trim().toLowerCase()));
   const checks:{dc:number;source:string}[]=[];
-  if(names.has('grabbed')&&action.traits.includes('manipulate'))checks.push({dc:5,source:'grabbed'});
-  if(names.has('deafened')&&action.traits.includes('auditory'))checks.push({dc:5,source:'deafened'});
+  if(names.has('grabbed')&&traits.has('manipulate'))checks.push({dc:5,source:'grabbed'});
+  if(names.has('deafened')&&traits.has('auditory'))checks.push({dc:5,source:'deafened'});
   const stupefied=conditionValue(effects,'stupefied');
   if(action.castsSpell&&stupefied)checks.push({dc:5+stupefied,source:'stupefied'});
   return combine(checks);

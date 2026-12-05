@@ -16,6 +16,8 @@ export interface ConditionEffect {
   frightenedFloor?: number;
   /** Original effect DC for condition-specific recovery (e.g. retching). */
   recoveryDC?: number;
+  /** Source-owned check contributions; expire with this application. */
+  checkModifiers?: readonly EffectCheckModifier[];
   damage?: { type: string; formula: string; min: number; max: number };
 }
 
@@ -89,6 +91,19 @@ export interface ConditionCheck {
   againstActorId?: string;
 }
 export interface ConditionModifier { source: string; type: 'status' | 'circumstance'; value: number }
+export interface EffectCheckModifier {
+  kind: ConditionCheck['kind'];
+  selector: NonNullable<ConditionCheck['selector']>;
+  attribute?: ConditionCheck['attribute'];
+  type: ConditionModifier['type'];
+  value: number;
+}
+export function effectCheckModifiers(effects: readonly ConditionEffect[], check: ConditionCheck): ConditionModifier[] {
+  return effects.flatMap(effect => {
+    if (effect.againstActorId !== undefined && effect.againstActorId !== check.againstActorId) return [];
+    return (effect.checkModifiers ?? []).filter(m => m.kind === check.kind && m.selector === check.selector && (m.attribute === undefined || m.attribute === check.attribute)).map(m => ({source:effect.name,type:m.type,value:m.value}));
+  });
+}
 
 /** Return candidates, not a stacked total. Agent C owns numerical stacking. */
 export function conditionModifiers(effects: readonly ConditionEffect[], check: ConditionCheck): ConditionModifier[] {
@@ -98,9 +113,7 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
     if (value > 0) out.push({ source, type, value: -value });
   };
   const v = (name: string) => conditionValue(effects, name, check.againstActorId);
-  if (names.has('distracting-feint') && check.kind==='check' && (check.selector==='perception'||check.selector==='reflex')) add('distracting-feint',2,'circumstance');
-  if (names.has('catfolk-dance') && check.kind==='check' && check.selector==='reflex') add('catfolk-dance',2,'circumstance');
-  if (names.has('goblin-song') && check.kind==='check' && (check.selector==='perception' || (check.selector==='save' && check.attribute==='wis'))) add('goblin-song',1,'status');
+  out.push(...effectCheckModifiers(effects,check));
   if (check.kind !== 'damage') {
     add('frightened', v('frightened')); add('sickened', v('sickened'));
     if (check.attribute === 'dex' || check.selector === 'ac' || check.selector === 'reflex') {
@@ -124,6 +137,8 @@ export interface ConditionAction {
   id: string;
   traits: readonly string[];
   mentalOnly?: boolean;
+  /** Reaction timing is distinct from the action's mechanical ID. */
+  reaction?: boolean;
   willinglyIngests?: boolean;
   relatedToFascination?: boolean;
 }
@@ -134,13 +149,16 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   const names = effectiveConditions(effects);
   const out: ConditionRestriction[] = [];
   const block = (condition: string, reason: string) => out.push({ condition, reason });
-  const trait = (name: string) => action.traits.includes(name);
+  const id=action.id.trim().toLowerCase().replace(/^basic:/,'');
+  const traits=new Set(action.traits.map(t=>t.trim().toLowerCase()));
+  const trait = (name: string) => traits.has(name);
   for (const name of ['unconscious','dying','petrified','stunned']) if (names.has(name)) block(name, 'Cannot act');
-  if (names.has('paralyzed') && action.id !== 'recall-knowledge' && !action.mentalOnly) block('paralyzed', 'Only mental actions');
-  if (names.has('restrained') && (trait('attack') || trait('manipulate')) && !['escape','force-open-bonds'].includes(action.id)) block('restrained', 'Attack or manipulate prohibited');
-  if (names.has('immobilized') && trait('move') && action.id !== 'escape') block('immobilized', 'Move actions prohibited');
-  if (names.has('prone') && trait('move') && !['crawl','stand'].includes(action.id)) block('prone', 'Only Crawl and Stand move actions');
+  if (names.has('paralyzed') && id !== 'recall-knowledge' && !action.mentalOnly) block('paralyzed', 'Only mental actions');
+  if (names.has('restrained') && (trait('attack') || trait('manipulate')) && !['escape','force-open-bonds'].includes(id)) block('restrained', 'Attack or manipulate prohibited');
+  if (names.has('immobilized') && trait('move') && id !== 'escape') block('immobilized', 'Move actions prohibited');
+  if (names.has('prone') && trait('move') && !['crawl','stand'].includes(id)) block('prone', 'Only Crawl and Stand move actions');
   if (names.has('fascinated') && trait('concentrate') && action.relatedToFascination === false) block('fascinated', 'Concentrate unrelated to fascination');
+  if (names.has('confused') && (action.reaction||id==='reaction')) block('confused','Cannot use reactions');
   if (names.has('sickened') && action.willinglyIngests) block('sickened', 'Cannot willingly ingest');
   return out;
 }

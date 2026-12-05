@@ -96,3 +96,45 @@ assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,distanceFt:65,dc:17},unde
 assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:27},undefined,undefined,true),{ok:true,crossed:false,stuck:true,minutes:1,degree:'criticalFailure',total:17});
 assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:17},stuck,undefined,true),{ok:true,crossed:false,stuck:false,minutes:1,degree:'success',total:17});
 console.log('Quick Squeeze: round-rate crossing, conservative session time and unchanged stuck checks passed.');
+
+const hiddenA={...h,isSecret:true,dc:30,alternateLore:{names:['Azlanti'],dc:1}};
+const hiddenB={...hiddenA,dc:1,alternateLore:{names:['Azlanti'],dc:30}};
+assert.equal(resolveExplorationCheck(hiddenA,[a,b],'auto')?.actor.id,'a');
+assert.equal(resolveExplorationCheck(hiddenB,[a,b],'auto')?.actor.id,'a');
+assert.equal(resolveExplorationAssurance(animalHotspot,[assured,empathic],'auto'),undefined);
+
+import {settleDowntimeActivity} from '../src/lib/campaignDowntime';
+const budgetCampaign={...campaign,roster:[a],treasuryGp:0,downtimeLog:[]};
+const firedJob={id:'job-1',timestamp:'2026-01-01T00:00:00Z',afterSessionNumber:4,characterId:a.id,characterName:'A',activityType:'earn_income' as const,daysSpent:1,summary:'Fired',goldDeltaGp:0};
+const afterJob=settleDowntimeActivity(budgetCampaign,firedJob,0);
+assert.equal(getDowntimeBudget(afterJob,afterJob.roster[0]).remaining,11);
+assert.equal(afterJob.roster[0].downtimeCompletedSession,undefined);
+assert.equal(settleDowntimeActivity(afterJob,firedJob,1),afterJob);
+assert.equal(settleDowntimeActivity(afterJob,{...firedJob,id:'job-2',daysSpent:12},1),afterJob);
+const laterJob={...firedJob,id:'job-3',daysSpent:3,goldDeltaGp:1.2};
+assert.equal(settleDowntimeActivity(afterJob,laterJob,0),afterJob);
+const afterLaterJob=settleDowntimeActivity(afterJob,laterJob,1);
+assert.equal(afterLaterJob.treasuryGp,1.2);
+assert.equal(getDowntimeBudget(afterLaterJob,afterLaterJob.roster[0]).remaining,8);
+const project={...firedJob,id:'project',activityType:'downtime_project' as const,daysSpent:8};
+const exhausted=settleDowntimeActivity(afterLaterJob,project,4);
+assert.equal(exhausted.roster[0].downtimeCompletedSession,4);
+assert.equal(getDowntimeBudget(exhausted,exhausted.roster[0]).remaining,0);
+
+import {resolveExplorationAttempt,requiresExplorationCheck} from '../src/lib/campaignExploration';
+assert.equal(requiresExplorationCheck(h),true);
+assert.equal(resolveExplorationAttempt(h,undefined,()=>{throw Error('Missing check rolled');}),undefined);
+const downActor={...a,currentHp:0};
+assert.equal(resolveExplorationCheck(h,[downActor],'auto'),undefined);
+const check=resolveExplorationCheck(h,[a],'auto')!;
+const failedAttempt=resolveExplorationAttempt(h,check,()=>1)!;
+assert.equal(failedAttempt.succeeded,false);
+assert.notEqual(failedAttempt.narrative,h.outcomes.success);
+const successAttempt=resolveExplorationAttempt(h,check,()=>20)!;
+assert.equal(successAttempt.succeeded,true);
+assert.equal(successAttempt.narrative,h.outcomes.success);
+const fixedAttempt=resolveExplorationAttempt(h,check,()=>{throw Error('Fixed check rolled');},18)!;
+assert.equal(fixedAttempt.succeeded,true);
+assert.equal(fixedAttempt.check?.total,18);
+assert.equal(commitHotspotResult(scene,result,h,'overwrite'),result);
+assert.equal(commitHotspotResult(scene,result,other,'bypass'),result);

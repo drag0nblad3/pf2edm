@@ -8,7 +8,16 @@
     "marker": "twinParryBonus",
     "note": "Native action and typed AC; expires and invalidates on loss of equipment.",
     "test": "tests/level4-class-feats.test.ts",
-    "testMarker": "Twin Parry"
+    "testMarker": "Twin Parry",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.spend",
+        "equipment.hands",
+        "modifier.typed-stacking",
+        "effect.duration"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -19,7 +28,13 @@
     "marker": "strikeRangeIncrement",
     "note": "Shared range increment affects range penalties and maximum range.",
     "test": "tests/level4-class-feats.test.ts",
-    "testMarker": "Far Shot"
+    "testMarker": "Far Shot",
+    "mechanicalRequirements": {
+      "rules": [
+        "target.range-increment"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -30,7 +45,14 @@
     "marker": "dreadStrikerOffGuard",
     "note": "Shared attacker-specific off-guard against frightened targets.",
     "test": "tests/level4-class-feats.test.ts",
-    "testMarker": "Dread Striker"
+    "testMarker": "Dread Striker",
+    "mechanicalRequirements": {
+      "rules": [
+        "condition.value",
+        "condition.modifiers"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -41,7 +63,17 @@
     "marker": "classStanceDefinitions",
     "note": "Native stance, attack, Fortitude bonus and poison resistance; imported attack and venomous trait coverage not established.",
     "test": "tests/level4-class-feats.test.ts",
-    "testMarker": "Cobra Stance"
+    "testMarker": "Cobra Stance",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.spend",
+        "action.strike",
+        "damage.iwr",
+        "modifier.typed-stacking",
+        "effect.duration"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -52,7 +84,18 @@
     "marker": "lunge_strike",
     "note": "Native extended-reach Strike; maneuver alternatives manual.",
     "test": "tests/rules-atomic-strike.test.ts",
-    "testMarker": "Lunge"
+    "testMarker": "Lunge",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.strike",
+        "target.reach",
+        "action.grapple",
+        "action.shove",
+        "action.trip",
+        "action.disarm"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -61,7 +104,15 @@
     "status": "partial",
     "path": "src/lib/compendium/characterRules.ts",
     "marker": "brutish_shove",
-    "note": "Strike and off-guard implemented; optional forced displacement manual."
+    "note": "Strike and off-guard implemented; optional forced displacement manual.",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.strike",
+        "condition.apply",
+        "movement.forced"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -70,7 +121,16 @@
     "status": "partial",
     "path": "src/lib/compendium/characterRules.ts",
     "marker": "dragging_strike",
-    "note": "Strike and off-guard implemented; optional pull and follow manual."
+    "note": "Strike and off-guard implemented; optional pull and follow manual.",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.strike",
+        "condition.apply",
+        "movement.forced",
+        "action.move"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -79,7 +139,16 @@
     "status": "partial",
     "path": "src/lib/compendium/characterRules.ts",
     "marker": "combat_grab",
-    "note": "Native hold; overlapping holds and broader Escape integration remain partial."
+    "note": "Native hold; overlapping holds and broader Escape integration remain partial.",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.strike",
+        "condition.apply",
+        "condition.escape",
+        "equipment.hands"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -88,7 +157,15 @@
     "status": "partial",
     "path": "src/lib/compendium/characterRules.ts",
     "marker": "assisting_shot",
-    "note": "Native Strike follow-up modifier; other attack routes not fully migrated."
+    "note": "Native Strike follow-up modifier; other attack routes not fully migrated.",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.strike",
+        "effect.check-modifier",
+        "effect.duration"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -97,7 +174,15 @@
     "status": "unimplemented",
     "path": "docs/LOW_LEVEL_BARBARIAN_HANDOFF.md",
     "marker": "No Escape",
-    "note": "Reactive pursuit requires a movement trigger and legal reaction path."
+    "note": "Reactive pursuit requires a movement trigger and legal reaction path.",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.reaction-window",
+        "action.reaction-debit",
+        "movement.ground-plan"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -106,7 +191,14 @@
     "status": "unimplemented",
     "path": "docs/LOW_LEVEL_BARBARIAN_HANDOFF.md",
     "marker": "Bashing Charge",
-    "note": "Destructible obstacles and composite movement require new mechanics."
+    "note": "Destructible obstacles and composite movement require new mechanics.",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.subordinate",
+        "movement.ground-plan"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -115,7 +207,14 @@
     "status": "unimplemented",
     "path": "docs/LOW_LEVEL_BARBARIAN_HANDOFF.md",
     "marker": "Acute Scent",
-    "note": "Imprecise scent detection not implemented in reviewed handoff."
+    "note": "Imprecise scent detection not implemented in reviewed handoff.",
+    "mechanicalRequirements": {
+      "rules": [
+        "sense.precise-imprecise",
+        "detection.observer-state"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -135,7 +234,15 @@
     "marker": "medicHealingBonus",
     "note": "Healing and immunity override implemented; hourly master cooldown approximated by encounter.",
     "test": "tests/archetype-dedications.test.ts",
-    "testMarker": "Medic Dedication"
+    "testMarker": "Medic Dedication",
+    "mechanicalRequirements": {
+      "rules": [
+        "vitality.healing",
+        "resource.frequency",
+        "action.treat-wounds"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -146,7 +253,15 @@
     "marker": "dedicationRageAcModifier",
     "note": "Rage base damage and AC penalty integrated; instinct anathema contextual.",
     "test": "tests/archetype-dedications.test.ts",
-    "testMarker": "Barbarian Dedication"
+    "testMarker": "Barbarian Dedication",
+    "mechanicalRequirements": {
+      "rules": [
+        "damage.weapon",
+        "modifier.typed-stacking",
+        "effect.duration"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -155,7 +270,14 @@
     "status": "partial",
     "path": "src/lib/rules/integration/dedicationCombatEffects.ts",
     "marker": "withMarshalAura",
-    "note": "Position-derived fear save aura; whole entry not exhaustively verified."
+    "note": "Position-derived fear save aura; whole entry not exhaustively verified.",
+    "mechanicalRequirements": {
+      "rules": [
+        "effect.aura",
+        "effect.check-modifier"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "spell",
@@ -220,7 +342,15 @@
     "marker": "gravity weapon",
     "note": "First weapon Strike ledger and spell effect; full cast routes not established.",
     "test": "tests/rules-atomic-strike.test.ts",
-    "testMarker": "Gravity Weapon"
+    "testMarker": "Gravity Weapon",
+    "mechanicalRequirements": {
+      "rules": [
+        "damage.weapon",
+        "effect.duration",
+        "resource.frequency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "spell",
@@ -229,7 +359,15 @@
     "status": "partial",
     "path": "src/lib/compendium/spellRules.ts",
     "marker": "tempest surge",
-    "note": "Explicit four-degree outcomes; full variant/ownership coverage not established."
+    "note": "Explicit four-degree outcomes; full variant/ownership coverage not established.",
+    "mechanicalRequirements": {
+      "rules": [
+        "damage.basic-save",
+        "condition.apply",
+        "spell.cast"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "spell",
@@ -238,7 +376,15 @@
     "status": "partial",
     "path": "src/lib/compendium/spellRules.ts",
     "marker": "heal animal",
-    "note": "One/two-action heal variants; complete targeting/cast paths not established."
+    "note": "One/two-action heal variants; complete targeting/cast paths not established.",
+    "mechanicalRequirements": {
+      "rules": [
+        "vitality.healing",
+        "target.reach",
+        "spell.cast"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -249,7 +395,17 @@
     "marker": "createGoblinSongHandler",
     "note": "Resolver check, target scaling, condition, immunity and expiration. Full cross-session immunity and alternate checks not certified.",
     "test": "tests/player-verification/goblin-song.test.ts",
-    "testMarker": "Goblin Song"
+    "testMarker": "Goblin Song",
+    "mechanicalRequirements": {
+      "rules": [
+        "check.roll",
+        "check.degree",
+        "condition.apply",
+        "effect.duration",
+        "resource.frequency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -260,7 +416,16 @@
     "marker": "createCatfolkDanceHandler",
     "note": "Adjacent target check, typed Reflex penalty and critical off-guard; persistence and overlapping effects need review.",
     "test": "tests/player-verification/catfolk-dance.test.ts",
-    "testMarker": "Catfolk Dance"
+    "testMarker": "Catfolk Dance",
+    "mechanicalRequirements": {
+      "rules": [
+        "check.roll",
+        "check.degree",
+        "condition.apply",
+        "effect.check-modifier"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -271,7 +436,16 @@
     "marker": "createGraspingReachHandler",
     "note": "Grip toggle, reach and damage die, equipment invalidation; manipulate reaction and all alternate weapon routes need review.",
     "test": "tests/player-verification/grasping-reach.test.ts",
-    "testMarker": "Grasping Reach"
+    "testMarker": "Grasping Reach",
+    "mechanicalRequirements": {
+      "rules": [
+        "equipment.hands",
+        "target.reach",
+        "damage.weapon",
+        "action.reaction-window"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -282,7 +456,16 @@
     "marker": "createScamperHandler",
     "note": "Composed Stride, adjacency, Speed and Reactive Strike modifier; all movement variants need review.",
     "test": "tests/player-verification/scamper.test.ts",
-    "testMarker": "Scamper"
+    "testMarker": "Scamper",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.subordinate",
+        "movement.ground-plan",
+        "action.reaction-window",
+        "effect.check-modifier"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -293,7 +476,16 @@
     "marker": "cringeEligible",
     "note": "Critical Strike reaction and reduction; 24-hour immunity persistence needs review.",
     "test": "tests/player-verification/cringe.test.ts",
-    "testMarker": "Cringe"
+    "testMarker": "Cringe",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.reaction-debit",
+        "action.reaction-window",
+        "damage.combat-application",
+        "resource.frequency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -304,7 +496,13 @@
     "marker": "titanSlingerApplies",
     "note": "Sling-group damage die against Large+ targets; critical and imported weapon variants need review.",
     "test": "tests/player-verification/titan-slinger.test.ts",
-    "testMarker": "Titan Slinger"
+    "testMarker": "Titan Slinger",
+    "mechanicalRequirements": {
+      "rules": [
+        "damage.weapon"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -315,7 +513,16 @@
     "marker": "burnItAlchemicalFireBonus",
     "note": "Fire spell, persistent fire and alchemical Strike slice; live Strike scaling consumes explicit source item level, with minimum fallback for unknown levels. Equipment-catalog projection, import format parity and all persistent/status stacking remain open.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Burn It!"
+    "testMarker": "Burn It!",
+    "mechanicalRequirements": {
+      "rules": [
+        "damage.weapon",
+        "damage.persistent-apply",
+        "damage.persistent-tick",
+        "modifier.typed-stacking"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -326,7 +533,15 @@
     "marker": "verySneakyMaxDistance",
     "note": "Sneak distance increase; chained Sneak visibility exception remains open.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Very Sneaky"
+    "testMarker": "Very Sneaky",
+    "mechanicalRequirements": {
+      "rules": [
+        "detection.sneak",
+        "movement.ground-plan",
+        "detection.observer-state"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -337,7 +552,14 @@
     "marker": "ignoresAncestryTerrain",
     "note": "Explicit stone terrain and Balance slice; map authoring and off-guard exception need review.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Rock Runner"
+    "testMarker": "Rock Runner",
+    "mechanicalRequirements": {
+      "rules": [
+        "movement.difficult-terrain",
+        "action.balance"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -348,7 +570,14 @@
     "marker": "ancestryFeatSaveDegree",
     "note": "Fear save degrees with Dragonscaled heritage; Demoralize helper requires live-call verification.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Dragon's Presence"
+    "testMarker": "Dragon's Presence",
+    "mechanicalRequirements": {
+      "rules": [
+        "check.degree-adjustment",
+        "action.demoralize"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -359,7 +588,14 @@
     "marker": "unwaveringMienDuration",
     "note": "Sleep degree and mental-duration helper; live duration choice and all saves need review.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Unwavering Mien"
+    "testMarker": "Unwavering Mien",
+    "mechanicalRequirements": {
+      "rules": [
+        "check.degree-adjustment",
+        "effect.duration"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -370,7 +606,14 @@
     "marker": "feyFellowshipModifiers",
     "note": "Perception and saves against explicitly identified fey; social action remains manual.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Fey Fellowship"
+    "testMarker": "Fey Fellowship",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.typed-stacking",
+        "check.roll"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -381,7 +624,14 @@
     "marker": "ancestryFeatBonusGrants",
     "note": "Shameless Request grant; Deception initiative helper and social skill feat need verification.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Harmlessly Cute"
+    "testMarker": "Harmlessly Cute",
+    "mechanicalRequirements": {
+      "rules": [
+        "check.roll",
+        "modifier.typed-stacking"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -403,7 +653,14 @@
     "marker": "ancestryTrainingRows",
     "note": "Crafting training and Snare Crafting grant; uncommon formula access and acquisition prerequisite unresolved.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Snare Setter"
+    "testMarker": "Snare Setter",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency",
+        "downtime.crafting"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -414,7 +671,15 @@
     "marker": "ancestryTrainingRows",
     "note": "Crafting training and Specialty Crafting fallback; unusual stonework detection remains open.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Stonemason's Eye"
+    "testMarker": "Stonemason's Eye",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency",
+        "downtime.crafting",
+        "detection.seek"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -458,7 +723,14 @@
     "marker": "resolveAncestryVision",
     "note": "Vision projection; full source eligibility and import parity need review.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Orc Sight"
+    "testMarker": "Orc Sight",
+    "mechanicalRequirements": {
+      "rules": [
+        "sense.illumination",
+        "sense.precise-imprecise"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -469,7 +741,13 @@
     "marker": "ancestryLoreGrants",
     "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Dwarven Lore"
+    "testMarker": "Dwarven Lore",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -480,7 +758,13 @@
     "marker": "ancestryLoreGrants",
     "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Elven Lore"
+    "testMarker": "Elven Lore",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -491,7 +775,13 @@
     "marker": "ancestryLoreGrants",
     "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Goblin Lore"
+    "testMarker": "Goblin Lore",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -502,7 +792,13 @@
     "marker": "ancestryLoreGrants",
     "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Halfling Lore"
+    "testMarker": "Halfling Lore",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -513,7 +809,13 @@
     "marker": "ancestryLoreGrants",
     "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Orc Lore"
+    "testMarker": "Orc Lore",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -524,7 +826,13 @@
     "marker": "ancestryLoreGrants",
     "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Catfolk Lore"
+    "testMarker": "Catfolk Lore",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -535,7 +843,13 @@
     "marker": "ancestryLoreGrants",
     "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Kobold Lore"
+    "testMarker": "Kobold Lore",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -546,7 +860,13 @@
     "marker": "ancestryLoreGrants",
     "note": "Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Leshy Lore"
+    "testMarker": "Leshy Lore",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -557,7 +877,13 @@
     "marker": "nativeFamiliarCategory",
     "note": "Native weapon category and rank projection; access and imported totals remain open.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Elven Weapon Familiarity"
+    "testMarker": "Elven Weapon Familiarity",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -568,7 +894,13 @@
     "marker": "nativeFamiliarCategory",
     "note": "Native weapon category and rank projection; access and imported totals remain open.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Dwarven Weapon Familiarity"
+    "testMarker": "Dwarven Weapon Familiarity",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -579,7 +911,13 @@
     "marker": "nativeFamiliarCategory",
     "note": "Native weapon category and rank projection; access and imported totals remain open.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Gnome Weapon Familiarity"
+    "testMarker": "Gnome Weapon Familiarity",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -590,7 +928,13 @@
     "marker": "nativeFamiliarCategory",
     "note": "Native weapon category and rank projection; access and imported totals remain open.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Goblin Weapon Familiarity"
+    "testMarker": "Goblin Weapon Familiarity",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -601,7 +945,13 @@
     "marker": "nativeFamiliarCategory",
     "note": "Native weapon category and rank projection; access and imported totals remain open.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Halfling Weapon Familiarity"
+    "testMarker": "Halfling Weapon Familiarity",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -612,7 +962,13 @@
     "marker": "nativeFamiliarCategory",
     "note": "Native weapon category and rank projection; access and imported totals remain open.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Orc Weapon Familiarity"
+    "testMarker": "Orc Weapon Familiarity",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -623,7 +979,13 @@
     "marker": "nativeFamiliarCategory",
     "note": "Native weapon category and rank projection; access and imported totals remain open.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Catfolk Weapon Familiarity"
+    "testMarker": "Catfolk Weapon Familiarity",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -634,7 +996,13 @@
     "marker": "nativeFamiliarCategory",
     "note": "Native weapon category and rank projection; access and imported totals remain open.",
     "test": "tests/ancestry-passive-batch.test.ts",
-    "testMarker": "Kobold Weapon Familiarity"
+    "testMarker": "Kobold Weapon Familiarity",
+    "mechanicalRequirements": {
+      "rules": [
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -729,7 +1097,13 @@
     "status": "partial",
     "path": "src/lib/ancestryFeatEffects.ts",
     "marker": "ancestryFrightenedReduction",
-    "note": "Frightened decay helper; encounter variants need testing."
+    "note": "Frightened decay helper; encounter variants need testing.",
+    "mechanicalRequirements": {
+      "rules": [
+        "condition.frightened-decay"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -738,7 +1112,14 @@
     "status": "partial",
     "path": "src/lib/ancestryFeatEffects.ts",
     "marker": "ancestrySpeedPenalties",
-    "note": "Nonarmor speed penalty reduction; armor and selection not complete."
+    "note": "Nonarmor speed penalty reduction; armor and selection not complete.",
+    "mechanicalRequirements": {
+      "rules": [
+        "equipment.armor-penalty",
+        "movement.ground-plan"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -747,7 +1128,14 @@
     "status": "partial",
     "path": "src/lib/ancestryReactions.ts",
     "marker": "ancestryLuckOptions",
-    "note": "Daily fortune choice; alternate check routes and day settlement need verification."
+    "note": "Daily fortune choice; alternate check routes and day settlement need verification.",
+    "mechanicalRequirements": {
+      "rules": [
+        "check.fortune-misfortune",
+        "resource.frequency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -756,7 +1144,14 @@
     "status": "partial",
     "path": "src/lib/ancestryReactions.ts",
     "marker": "ancestryLuckOptions",
-    "note": "Daily fortune choice; alternate check routes and day settlement need verification."
+    "note": "Daily fortune choice; alternate check routes and day settlement need verification.",
+    "mechanicalRequirements": {
+      "rules": [
+        "check.fortune-misfortune",
+        "resource.frequency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -767,7 +1162,16 @@
     "marker": "orcFerocityEligible",
     "note": "Transactional damage survival and daily use; alternate damage routes unverified.",
     "test": "tests/rules-atomic-strike.test.ts",
-    "testMarker": "Orc Ferocity"
+    "testMarker": "Orc Ferocity",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.reaction-debit",
+        "damage.massive",
+        "vitality.dying-damage",
+        "resource.frequency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -776,7 +1180,13 @@
     "status": "partial",
     "path": "src/lib/pf2eBuilderData.ts",
     "marker": "Iron Fists",
-    "note": "Native fist trait mutation; imported and alternate unarmed attacks need review."
+    "note": "Native fist trait mutation; imported and alternate unarmed attacks need review.",
+    "mechanicalRequirements": {
+      "rules": [
+        "damage.weapon"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -785,7 +1195,15 @@
     "status": "partial",
     "path": "src/lib/ancestryHeritageRules.ts",
     "marker": "ownsSureFeet",
-    "note": "Climb and Balance degree/off-guard helpers; live contexts need review."
+    "note": "Climb and Balance degree/off-guard helpers; live contexts need review.",
+    "mechanicalRequirements": {
+      "rules": [
+        "movement.climb",
+        "action.balance",
+        "check.degree-adjustment"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -796,7 +1214,14 @@
     "marker": "ancestryTrainingRows",
     "note": "Native Acrobatics grant and duplicate replacement; reviewed contextual Tumble Through bonus. Exact heritage acquisition now tested.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Bouncy Goblin"
+    "testMarker": "Bouncy Goblin",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.tumble-through",
+        "modifier.typed-stacking"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -807,7 +1232,14 @@
     "marker": "ancestryTrainingRows",
     "note": "Native Acrobatics grant and duplicate replacement; Squeeze outcome and forced movement DC still manual.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Extra Squishy"
+    "testMarker": "Extra Squishy",
+    "mechanicalRequirements": {
+      "rules": [
+        "movement.squeeze",
+        "movement.forced"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -818,7 +1250,14 @@
     "marker": "ancestryTrainingRows",
     "note": "Native Crafting grant and Crafter's Appraisal grant; Recall Knowledge and Identify Magic routes require review.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Eye for Treasure"
+    "testMarker": "Eye for Treasure",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.recall-knowledge",
+        "modifier.proficiency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -829,7 +1268,13 @@
     "marker": "ancestryFixedBonusGrants",
     "note": "Grants Quick Squeeze without requiring Acrobatics training; Squeeze resolution remains manual.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Slither"
+    "testMarker": "Slither",
+    "mechanicalRequirements": {
+      "rules": [
+        "movement.squeeze"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -840,7 +1285,13 @@
     "marker": "ancestrySourceCheckModifiers",
     "note": "Typed Perception and save bonus against explicit dragon source; immediate Make an Impression social route not implemented.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Draconic Sycophant"
+    "testMarker": "Draconic Sycophant",
+    "mechanicalRequirements": {
+      "rules": [
+        "effect.check-modifier"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -851,7 +1302,15 @@
     "marker": "ancestryIllusionModifiers",
     "note": "Explicit illusion Perception/Will check adapter; automatic secret disbelief trigger and all callers not verified.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Illusion Sense"
+    "testMarker": "Illusion Sense",
+    "mechanicalRequirements": {
+      "rules": [
+        "check.secret",
+        "check.roll",
+        "effect.check-modifier"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -862,7 +1321,14 @@
     "marker": "feats:AogIo1gHLdz7DyHx",
     "note": "Existing compiled emotion save bonus and degree adjustment; regression added against live save path.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Forlorn"
+    "testMarker": "Forlorn",
+    "mechanicalRequirements": {
+      "rules": [
+        "effect.check-modifier",
+        "check.degree-adjustment"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -873,7 +1339,14 @@
     "marker": "feats:1RygexXEjCKuR3Ps",
     "note": "Existing compiled emotion save bonus and degree adjustment; regression added against live save path.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Undaunted"
+    "testMarker": "Undaunted",
+    "mechanicalRequirements": {
+      "rules": [
+        "effect.check-modifier",
+        "check.degree-adjustment"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -884,7 +1357,14 @@
     "marker": "feats:lwLcUHQMOqfaNND4",
     "note": "Existing compiled typed Aid bonus; actual skill-check regression added; other Aid paths need whole-entry review.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Cooperative Nature"
+    "testMarker": "Cooperative Nature",
+    "mechanicalRequirements": {
+      "rules": [
+        "action.aid",
+        "modifier.typed-stacking"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -895,7 +1375,14 @@
     "marker": "recordMountainRetaliation",
     "note": "Existing trait-scoped Strike damage and retaliation mark; live damage regression added; complete triggering paths need review.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Mountain Strategy"
+    "testMarker": "Mountain Strategy",
+    "mechanicalRequirements": {
+      "rules": [
+        "damage.weapon",
+        "resource.frequency"
+      ],
+      "reviewed": false
+    }
   },
   {
     "kind": "feat",
@@ -906,6 +1393,13 @@
     "marker": "feats:ng9H9flz4H6agiiV",
     "note": "Existing compiled demon-target damage scaling; sin vulnerability secondary clause remains open.",
     "test": "tests/level1-ancestry-rules.test.ts",
-    "testMarker": "Demonbane Warrior"
+    "testMarker": "Demonbane Warrior",
+    "mechanicalRequirements": {
+      "rules": [
+        "damage.weapon",
+        "damage.iwr"
+      ],
+      "reviewed": false
+    }
   }
 ]

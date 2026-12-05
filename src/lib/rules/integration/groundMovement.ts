@@ -27,8 +27,9 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   const cells=mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state):computeReachableCells(actor,encounter,tileMap,[...state],mode);
   const cell=cells.get(tileKey(x,y));
   if(!cell)return {route:'rejected',reason:'Destination is not reachable'};
-  // A hidden mover's detection change (Stride reveals; Step doesn't) is handled by the legacy path.
-  if(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))return {route:'legacy',reason:'Stealth movement requires detection handling'};
+  // Step preserves observer state and provokes no movement reactions; other
+  // hidden movement still needs the explicit detection transition.
+  if(mode!=='step'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected')))return {route:'legacy',reason:'Stealth movement requires detection handling'};
   if(actor.mountedRiderId||hasCondition(actor,'Flying')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused'))
     return {route:mode==='fly'?'rejected':'legacy',reason:'Special movement requires legacy handling'};
   if(cell.dropFt||cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');}))

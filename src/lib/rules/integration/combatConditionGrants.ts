@@ -1,0 +1,33 @@
+import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
+import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
+import {explicitConditionImmunity} from './creatureImmunity';
+import {settleVitalityConditions,settleLinkedVitality} from './dyingState';
+import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
+
+export interface ConditionGrantOrigin {sourceId:string;applicationId:string}
+/** Apply list consequences exactly once. Callers that change conditions on
+ * a recipient should not reproduce HP-cap or temporary-HP expiration rules. */
+export function settleCombatConditionList(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant):Combatant{
+ return reconcileCombatTemporaryHp(settleVitalityConditions(actor,conditions,peer));
+}
+/** Generic recipient grants. The optional origin identifies a specific
+ * source application; existing explicit source information takes precedence.
+ * Whole-effect trait immunity remains an action-level preflight. */
+export function applyCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant):Combatant{
+ if(!grants.length||actor.defeated)return actor;
+ let conditions=actor.conditions;
+ for(const grant of grants){
+   if(explicitConditionImmunity(actor,grant))continue;
+   const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
+   conditions=addOrUpdateCondition(conditions,owned,actor.hasBravery);
+ }
+ return conditions===actor.conditions?actor:settleCombatConditionList(actor,conditions,peer);
+}
+export function settleCombatConditionGrants(state:readonly Combatant[],targetId:string,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin):Combatant[]{
+ return settleLinkedVitality(state,targetId,(actor,peer)=>applyCombatConditionGrants(actor,grants,origin,peer));
+}
+/** A universal condition removal clears every source. Source-specific
+ * expiry instead uses the live record's source and application identity. */
+export function clearCombatConditions(state:readonly Combatant[],targetId:string,names:readonly ConditionName[]):Combatant[]{
+ return settleLinkedVitality(state,targetId,(actor,peer)=>settleCombatConditionList(actor,names.reduce((conditions,name)=>removeCondition(conditions,name),actor.conditions),peer));
+}

@@ -1,3 +1,5 @@
+import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
+import {isMassiveDamage,effectiveMaxHp} from './rules/effects/vitality';
 import type {Combatant,DailyResources,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
 import {hasNativeAncestryFeat,ownsAncestryFeat} from './ancestryFeatEffects';
 import {hasActorHeritage} from './ancestryHeritageRules';
@@ -11,7 +13,7 @@ export type LuckContext={kind:'skill';skill:SkillKey}|{kind:'save';save:SaveKey}
 const failed=(d:DegreeOfSuccess)=>d==='failure'||d==='criticalFailure';
 const order:Record<DegreeOfSuccess,number>={criticalFailure:0,failure:1,success:2,criticalSuccess:3};
 const reactionBlockedConditions=new Set(['Unconscious','Dying','Paralyzed','Petrified','Confused','Stunned']);
-const canSpendAncestryReaction=(actor:Combatant)=>actor.reactionAvailable&&!actor.defeated&&!actor.conditions.some(c=>reactionBlockedConditions.has(c.name));
+const canSpendAncestryReaction=combatReactionEligible;
 export function ownsAncestryAbility(actor:Combatant,name:AncestryDailyUse):boolean{
  const trait=name==='Halfling Luck'?'halfling':name==="Cat's Luck"?'catfolk':'orc';
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.id==='comb-pc-'+actor.sourceCharacterId&&
@@ -37,9 +39,9 @@ export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second
 /** Damage must already include IWR, and temporary HP absorbs it first.
  * A lethal threshold (including Doomed/Wounded) never offers Ferocity. */
 export function orcFerocityEligible(actor:Combatant,damage:number,critical:boolean,nonlethal=false):boolean{
- return ownsAncestryAbility(actor,'Orc Ferocity')&&actor.reactionAvailable&&!actor.defeated&&actor.currentHp>0&&
-  !actor.daily?.ancestryUses?.includes('Orc Ferocity')&&!actor.conditions.some(c=>reactionBlockedConditions.has(c.name))&&
-  Number.isFinite(damage)&&damage>=actor.currentHp+actor.tempHp&&damage<actor.maxHp*2&&
+ return ownsAncestryAbility(actor,'Orc Ferocity')&&combatReactionEligible(actor)&&actor.currentHp>0&&
+  !actor.daily?.ancestryUses?.includes('Orc Ferocity')&&
+  Number.isSafeInteger(damage)&&damage>=actor.currentHp+actor.tempHp&&!isMassiveDamage(damage,effectiveMaxHp(actor.maxHp,Math.max(0,...actor.conditions.filter(c=>c.name==='Drained').map(c=>c.value??1)),actor.level??1))&&
   (nonlethal||!dyingAfterDamage(actor,critical).dead);
 }
 
@@ -63,7 +65,7 @@ export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly stri
 }
 export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:AncestryMagicSaveReaction,traits?:readonly string[],isSpell=false):{actor:Combatant;modifier:NumericModifier}{
  if(!ancestryMagicSaveReactions(actor,traits,isSpell).includes(reaction))throw Error(`${reaction} reaction is not eligible`);
- return {actor:{...actor,reactionAvailable:false},modifier:{source:`reaction:${reaction}`,type:'circumstance',value:1}};
+ return {actor:spendCombatReaction(actor),modifier:{source:`reaction:${reaction}`,type:'circumstance',value:1}};
 }
 
 /** Cringe (feats:WoKiYMCXV27szBdy, Kobold L1 ↺, traits: emotion, kobold, mental, visual):

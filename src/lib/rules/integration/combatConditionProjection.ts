@@ -18,6 +18,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
    duration:{kind:'until-removed'},
    ...(c.value===undefined?{}:{value:c.value}),
    ...(c.vsId===undefined?{}:{againstActorId:c.vsId}),
+   ...(c.checkModifiers?{checkModifiers:c.checkModifiers}:{}),
  }));
  // The source effect makes the recipient off-guard for its entire clock.
  // Do not create a second independently expiring Off-Guard condition.
@@ -35,7 +36,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
  * Conditions with an observer-specific scope must not become global. */
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction):ConditionRestriction[]{
  if(actor.defeated)return [{condition:'defeated',reason:'Cannot act'}];
- if(action.id==='reaction'&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
+ if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  return conditionRestrictions(projectCombatConditions(actor),action);
 }
 
@@ -43,4 +44,14 @@ export function combatActionRestrictions(actor:ActingOwner,action:ConditionActio
  * Scope to the observer only when the consumer has an actual opponent. */
 export function combatConditionOptions(actor:ConditionOwner,againstActorId?:string):string[]{
  return [...effectiveConditions(projectCombatConditions(actor),againstActorId)].sort().map(name=>'self:condition:'+name);
+}
+
+/** Traits of the board's basic skill-action choices. Aid is context-dependent. */
+export type TacticalSkillKind='demoralize'|'trip'|'shove'|'reposition'|'grapple'|'disarm'|'feint'|'escape'|'aid'|'take_cover'|'regrip';
+export function tacticalSkillAction(kind:TacticalSkillKind):ConditionAction{
+ const traits:readonly string[]=kind==='demoralize'?['concentrate','auditory','emotion','fear','mental']:
+   kind==='feint'?['mental']:
+   kind==='regrip'?['manipulate']:
+   ['trip','shove','reposition','grapple','disarm','escape'].includes(kind)?['attack']:[];
+ return {id:kind==='take_cover'?'take-cover':kind,traits};
 }

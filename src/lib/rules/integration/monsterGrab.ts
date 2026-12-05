@@ -125,7 +125,7 @@ export function applyMonsterGrab(state:readonly Combatant[],change:StateChange):
  const old=ownHold(a,t);
  if(d.renew?(!old||d.degree!=='success'):!!old||a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit?.weaponId!==w.id)throw Error('Stale Grab occurrence');
  const success=d.degree==='success'||d.degree==='criticalSuccess';
- const condition:ConditionInstance={name:old?.name??(d.degree==='criticalSuccess'?'Restrained':'Grabbed'),sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end',...(old&&pharyngealJawsBonus(a,t)===2?{pharyngealJaws:true as const}:{})};
+ const condition:ConditionInstance={name:old?.name??(d.degree==='criticalSuccess'?'Restrained':'Grabbed'),sourceId:a.id,holdingReachFt:meleeReachFt(a,w),durationRounds:2,expiresOnId:a.id,expiresAt:'end',...(old&&pharyngealJawsBonus(a,t)===2?{pharyngealJaws:true as const}:{})};
  return state.map(c=>c.id===a.id?{...c,lastStrikeHit:undefined}:c.id===t.id&&success?{...c,conditions:[...c.conditions.filter(v=>v!==old),condition]}:c);
 }
 export function createMonsterGrabHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{

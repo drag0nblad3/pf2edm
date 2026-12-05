@@ -30,7 +30,7 @@ assert.equal(hit.state[0].currentHp,10);
 assert.equal(hit.state[1].currentHp,10);
 const confused=[{...base,conditions:[{name:'Confused' as const}]}];
 let rolls=0;
-const recovered=applyCombatDamage(confused,input,'hero',sides=>{assert.equal(sides,20);rolls++;return 11});
+const recovered=applyCombatDamage(confused,{...input,extra:{strike:true}},'hero',sides=>{assert.equal(sides,20);rolls++;return 11});
 assert.equal(rolls,1);
 assert.equal(recovered.state[0].conditions.length,0);
 const resistant=[{...base,resistances:[{type:'slashing',value:2}]}];
@@ -133,3 +133,90 @@ assert.deepEqual(panicTheDeadConditions({...panicCaster,feats:[]},mindlessUndead
 // Defeated sparse combatants in the generic damage adapter are not reviewed holders.
 const sparseEnemy={...base,side:'enemy' as const,id:'sparse-enemy'};
 assert.ok(applyCombatDamage([sparseEnemy],{targetId:sparseEnemy.id,rawDamage:100,damageType:'force'},'owner',noRoll).state[0].defeated);
+
+const massiveTarget={...base,tempHp:0};
+const massive=applyCombatDamage([massiveTarget],{...input,rawDamage:24},'hero',noRoll).state[0];
+assert.equal(massive.defeated,true);assert.equal(massive.currentHp,0);
+assert.equal(massive.conditions.some(c=>c.name==='Dying'),false);
+const justBelow=applyCombatDamage([massiveTarget],{...input,rawDamage:23},'hero',noRoll).state[0];
+assert.equal(justBelow.defeated,false);assert.ok(justBelow.conditions.some(c=>c.name==='Dying'));
+const mitigatedMassive=applyCombatDamage([{...massiveTarget,resistances:[{type:'slashing',value:2}]}],{...input,rawDamage:24},'hero',noRoll).state[0];
+assert.equal(mitigatedMassive.defeated,false);
+assert.equal(applyCombatDamage(confused,input,'hero',noRoll).state[0].conditions.some(c=>c.name==='Confused'),true);
+assert.equal(applyCombatDamage([{...confused[0],tempHp:10}],{...input,extra:{spell:true}},'hero',()=>11).state[0].conditions.some(c=>c.name==='Confused'),false);
+
+import {grantCombatTemporaryHp,expireCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const ownedPool=grantCombatTemporaryHp({...base,tempHp:0},8,'grant:a');
+assert.equal(grantCombatTemporaryHp(ownedPool,4,'grant:b'),ownedPool);
+const replacedPool=grantCombatTemporaryHp(ownedPool,10,'grant:b');
+assert.equal(expireCombatTemporaryHp(replacedPool,'grant:a'),replacedPool);
+const damagedPool=applyCombatDamage([replacedPool],input,'hero',noRoll).state[0];
+assert.equal(damagedPool.tempHp,5);assert.equal(damagedPool.temporaryHpSource,'grant:b');
+assert.equal(expireCombatTemporaryHp(damagedPool,'grant:b').tempHp,0);
+assert.equal(applyCombatDamage([damagedPool],input,'hero',noRoll).state[0].temporaryHpSource,undefined);
+const separatePool={...base,id:'eidolon',companionKind:'eidolon' as const,masterCombatantId:'hero',tempHp:9,temporaryHpSource:'grant:other'};
+const separateHit=applyCombatDamage([replacedPool,separatePool],input,'hero',noRoll).state;
+assert.equal(separateHit[1].tempHp,9);assert.equal(separateHit[1].temporaryHpSource,'grant:other');
+
+import {reconcileCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const boundCondition={name:'Familiar Restored Spirit' as const,sourceId:'a',durationRounds:1};
+const boundPool=grantCombatTemporaryHp({...base,tempHp:0,conditions:[boundCondition]},6,'grant:condition',true,{name:boundCondition.name,sourceId:'a'});
+assert.equal(reconcileCombatTemporaryHp(boundPool),boundPool);
+assert.equal(reconcileCombatTemporaryHp({...boundPool,conditions:[{...boundCondition,sourceId:'b'}]}).tempHp,0);
+const newerPool=grantCombatTemporaryHp(boundPool,7,'grant:newer');
+assert.equal(reconcileCombatTemporaryHp({...newerPool,conditions:[]}).tempHp,7);
+assert.equal(newerPool.temporaryHpExpiresWith,undefined);
+
+import {planPersistentDamageBatch,settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
+const multiPersistent=[p('fire','2'),p('bleed','3')];
+const ticking={...base,currentHp:0,tempHp:0,conditions:[{name:'Dying' as const,value:1},{name:'Unconscious' as const},...multiPersistent]};
+const batch=planPersistentDamageBatch(ticking.conditions,noRoll);
+assert.deepEqual(batch.map(t=>[t.type,t.rawDamage]),[['fire',2],['bleed',3]]);
+const recoveryRolls=[15,14];
+const ticked=applyCombatDamage([ticking],{targetId:base.id,rawDamage:5,damageType:'fire',extra:{packets:batch.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:batch.map(t=>t.condition)}},base.id,sides=>{assert.equal(sides,20);return recoveryRolls.shift()!;});
+assert.equal(ticked.state[0].conditions.find(c=>c.name==='Dying')?.value,2);
+assert.deepEqual(ticked.state[0].conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageType),['bleed']);
+assert.deepEqual(ticked.persistentRecovery?.map(r=>[r.type,r.recovery.success]),[['fire',true],['bleed',false]]);
+assert.equal(recoveryRolls.length,0);
+const replacement={...base,conditions:[{...multiPersistent[0],sourceId:'new',damageFormula:'4'}]};
+assert.equal(settlePersistentRecovery(replacement,[multiPersistent[0]],noRoll).actor.conditions.length,1);
+
+import {fallingDamage} from '../src/lib/rules/effects/movement';
+assert.equal(fallingDamage(5),0);
+assert.equal(fallingDamage(6),3);
+assert.equal(fallingDamage(2000),750);
+assert.equal(fallingDamage(30,25),0);
+const falling={targetId:'hero',rawDamage:5,damageType:'bludgeoning',extra:{falling:true}};
+assert.equal(applyCombatDamage([base],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),true);
+assert.equal(applyCombatDamage([{...base,resistances:[{type:'bludgeoning',value:5}]}],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),false);
+assert.equal(applyCombatDamage([{...base,tempHp:10}],falling,'hero',noRoll).state[0].conditions.some(c=>c.name==='Prone'),true);
+
+import {reconcileReachBoundConditions} from '../src/lib/rules/combat/conditionState';
+const reachGrant={name:'Clumsy' as const,value:1,sourceId:'missing-source',applicationId:'reach-a',endsOutsideSourceHandReach:true};
+const reachPool=grantCombatTemporaryHp({...base,tempHp:0,conditions:[reachGrant,{...reachGrant,applicationId:'independent',endsOutsideSourceHandReach:false}]},6,'grant:reach-a',true,{name:reachGrant.name,sourceId:reachGrant.sourceId,applicationId:reachGrant.applicationId});
+const reachExpired=reconcileReachBoundConditions([reachPool])[0];
+assert.equal(reachExpired.tempHp,0);
+assert.equal(reachExpired.temporaryHpSource,undefined);
+assert.equal(reachExpired.conditions.length,1);
+assert.equal(reachExpired.conditions[0].applicationId,'independent');
+assert.equal(reconcileReachBoundConditions([grantCombatTemporaryHp(reachPool,9,'other-grant')])[0].tempHp,9);
+
+// Both lethal and nonlethal first knockouts settle resources and initiative.
+const nonlethalHit=applyCombatDamage(initial,{...input,rawDamage:15,extra:{nonlethal:true}},'owner',noRoll);
+assert.equal(nonlethalHit.state[0].id,'hero');
+assert.equal(nonlethalHit.initiativeShift?.actorId,'hero');
+assert.equal(nonlethalHit.state[0].currentHp,0);
+assert.equal(nonlethalHit.state[0].defeated,false);
+assert.equal(nonlethalHit.state[0].reactionAvailable,false);
+assert.equal(nonlethalHit.state[0].conditions.some(c=>c.name==='Dying'),false);
+assert.ok(nonlethalHit.state[0].conditions.some(c=>c.name==='Unconscious'));
+assert.equal(crit.state[0].reactionAvailable,false);
+const healedKnockout=applyCombatHealing(nonlethalHit.state,'hero',1);
+assert.equal(healedKnockout.state[0].currentHp,1);
+assert.equal(healedKnockout.state[0].conditions.some(c=>c.name==='Wounded'),false);
+const inactivePeer={...linked[1],currentHp:0,defeated:true};
+const inactiveHit=applyCombatDamage([base,inactivePeer],input,'hero',noRoll);
+assert.equal(inactiveHit.state[0].currentHp,10);
+assert.equal(inactiveHit.state[1],inactivePeer);
+const unevenHit=applyCombatDamage([base,{...linked[1],currentHp:8}],input,'hero',noRoll);
+assert.deepEqual(unevenHit.state.map(c=>c.currentHp),[6,6]);

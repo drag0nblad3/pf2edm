@@ -38,7 +38,11 @@ const noWeapon=dispatchCombatAction(init,strikeRequest('bad','hero','enemy','unk
 assert.equal(noWeapon.snapshot.revision,0);
 const unsupported=initialCombatantSnapshot([{...hero,hasCritSpecialization:true},enemy]);
 assert.equal(dispatchCombatAction(unsupported,request,0,geometry,new SeededRandom(42)).snapshot.revision,0);
-const haste=initialCombatantSnapshot([{...hero,quickenedAction:true,actionsRemaining:0},enemy]);
+const haste=initialCombatantSnapshot([{...hero,quickenedAction:true,actionsRemaining:0,conditions:[{name:'Quickened',sourceId:'test-grant',extraActions:['strike','stride']}]},enemy]);
+for(const conditions of [[],[{name:'Quickened',sourceId:'test-grant',extraActions:['stride']}]] as Combatant['conditions'][]){
+ const denied=dispatchCombatAction(initialCombatantSnapshot([{...hero,quickenedAction:true,actionsRemaining:0,conditions},enemy]),request,0,geometry,new SeededRandom(42));
+ assert.equal(denied.snapshot.revision,0);
+}
 const quick=dispatchCombatAction(haste,request,0,geometry,new SeededRandom(42));
 assert.equal(quick.snapshot.state.find(c=>c.id==='hero')?.quickenedAction,false);
 assert.equal(quick.snapshot.state.find(c=>c.id==='hero')?.actionsRemaining,0);
@@ -1101,6 +1105,12 @@ const sustainNext=advanceCompiledEffects(sustainActive,{kind:'turn',actorId:live
 const sustainActors=initialCombatantSnapshot([{...liveHero,compiledEffects:sustainNext,actionsRemaining:3},liveEnemy]);
 assert.equal(validateCompiledActionState(sustainNext,liveHero.id,new Set([liveHero.id,liveEnemy.id])),undefined);
 assert.ok(validateLiveCompiledEffects(sustainNext,liveHero.id,new Set([liveHero.id,liveEnemy.id])));
+const liveSustained=applyLiveCompiledEffect([{...liveHero,actionsRemaining:3},liveEnemy],sustainedDef,{id:'live-sustain',originId:liveHero.id,recipientId:liveHero.id,encounterId:'fixture',turnOwnerId:liveHero.id});
+assert.equal(validateLiveCompiledEffects(liveSustained[0].compiledEffects!,liveHero.id,new Set([liveHero.id,liveEnemy.id])),undefined);
+assert.equal(liveSustained[0].compiledEffects?.groups[0].duration.kind,'sustained-turn');
+const liveSustainReady=tickConditionDurations(liveSustained,[liveHero.id],'end').combatants;
+assert.equal(liveSustainReady[0].compiledEffects?.groups[0].duration.kind,'sustained-turn');
+assert.equal(tickConditionDurations(liveSustainReady,[liveHero.id],'end').combatants[0].compiledEffects,undefined);
 const sustainBinding={effectId:sustainActivation.id,ownerId:liveHero.id,recipientId:liveHero.id,sourceId:sustainedDef.source.id,dismissActors:[liveHero.id]};
 const sustainRequest=effectLifecycleRequest('sustain-action',liveHero.id,'sustain',liveHero.id,sustainActivation.id);
 const sustainClock={turnOwnerId:liveHero.id,nowSeconds:106};
@@ -1108,6 +1118,11 @@ assert.ok(previewEffectLifecycleAction(sustainActors,sustainRequest,sustainBindi
 const sustainResult=executeEffectLifecycleAction(sustainActors,sustainRequest,sustainBinding,sustainClock,0,{next:()=>{throw Error('Sustain must not roll');}});
 assert.equal(sustainResult.status,'completed');
 assert.equal(sustainResult.snapshot.state[0].actionsRemaining,2);
+const quickSustainActors=initialCombatantSnapshot(sustainActors.state.map(c=>c.id===liveHero.id?{...c,actionsRemaining:0,quickenedAction:true,conditions:[...c.conditions,{name:'Quickened' as const,extraActions:['sustain']}]}:c));
+const quickSustainResult=executeEffectLifecycleAction(quickSustainActors,{...sustainRequest,id:'quick-sustain'},sustainBinding,sustainClock,0,{next:()=>{throw Error('Sustain must not roll');}});
+assert.equal(quickSustainResult.status,'completed');
+assert.equal(quickSustainResult.snapshot.state[0].quickenedAction,false);
+assert.equal(quickSustainResult.snapshot.state[0].actionsRemaining,0);
 assert.deepEqual(sustainResult.snapshot.state[0].compiledEffects?.groups[0].duration,{kind:'sustained',actorId:liveHero.id,remaining:2,expiresAtSeconds:160});
 assert.equal(executeEffectLifecycleAction(sustainResult.snapshot,sustainRequest,sustainBinding,sustainClock,0,{next:()=>{throw Error('Replay');}}).status,'replayed');
 assert.equal(previewEffectLifecycleAction(sustainActors,sustainRequest,{...sustainBinding,sourceId:'foreign'},sustainClock).allowed,false);
@@ -1234,7 +1249,13 @@ assert.equal(knocked.currentHp,0);
 assert.equal(knocked.conditions.some(c=>c.name==='Dying'),false);
 assert.ok(knocked.conditions.some(c=>c.name==='Unconscious'));
 assert.equal(knocked.defeated,false);
-assert.equal(koResult.initiativeShift,undefined);
+// Player Core p. 410: any primary-PC knockout at 0 HP relocates initiative,
+// including a nonlethal knockout that never applies Dying.
+assert.equal(koResult.initiativeShift?.actorId,ko.id);
+assert.equal(koResult.initiativeShift?.ownerIndex,1);
+assert.equal(koResult.state[0].id,ko.id);
+assert.equal(koResult.state[1].id,bosun.id);
+assert.equal(knocked.reactionAvailable,false);
 console.log('Bosun conditional second Strike, deferred MAP and nonlethal knockout passed.');
 
 import {bosunCommandRequest,chooseBosunCommand} from '../src/lib/rules/integration/bosunCommand';
@@ -1782,3 +1803,27 @@ assert.equal(diversionAlertDC(distractionDone.snapshot.state[1],hero.id),20);
 assert.equal(diversionAlertDC(distractionDone.snapshot.state[1],'another-actor'),16);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([speakingAce,{...speakingEnemy,languages:['Draconic']}]),distractionRequest,0,geometry,new SeededRandom(42)).snapshot.revision,0);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([speakingAce,{...speakingEnemy,conditions:[{name:'Deafened'}]}]),distractionRequest,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+
+// Native board compiled Sustain and the atomic lifecycle resolver share settlement.
+import {compiledSustainChoices,planLiveCompiledSustain} from '../src/lib/rules/integration/combatSustain';
+const liveSustainChoice=compiledSustainChoices(liveSustainReady,liveHero.id)[0];
+assert.ok(liveSustainChoice);
+const liveSustainPaid=planLiveCompiledSustain(liveSustainReady,liveHero.id,liveHero.id,liveSustainChoice);
+assert.ok(liveSustainPaid);
+assert.equal(liveSustainPaid[0].actionsRemaining,2);
+assert.equal(compiledSustainChoices(liveSustainPaid,liveHero.id).length,0);
+const liveSustainBroken=planLiveCompiledSustain(liveSustainReady,liveHero.id,liveHero.id,liveSustainChoice,'disrupted');
+assert.ok(liveSustainBroken);
+assert.equal(liveSustainBroken[0].compiledEffects,undefined);
+const liveAtomicSustain=executeEffectLifecycleAction(initialCombatantSnapshot(liveSustainReady),effectLifecycleRequest('live-atomic-sustain',liveHero.id,'sustain',liveHero.id,liveSustainChoice.groupId),{effectId:liveSustainChoice.groupId,ownerId:liveHero.id,recipientId:liveHero.id,sourceId:liveSustainChoice.sourceId},{turnOwnerId:liveHero.id},0,{next:()=>{throw Error('Unexpected roll');}});
+assert.equal(liveAtomicSustain.status,'completed');
+assert.deepEqual(liveAtomicSustain.snapshot.state,liveSustainPaid);
+
+import {planCompiledCackle} from '../src/lib/rules/integration/witchHexEffects';
+const liveCackleSpell={id:'cackle-fixture',name:'Cackle',isFocus:true,isCantrip:false,actions:'free',traits:['concentrate','hex']} as import('../src/types/pf2e').SpellEntry;
+const liveCackleState=liveSustainReady.map(c=>c.id===liveHero.id?{...c,focusSpells:[liveCackleSpell],focusPointsCurrent:1,hexCastThisTurn:false,actionsRemaining:0}:c);
+const liveCackleResult=planCompiledCackle(liveCackleState,liveHero.id,liveHero.id,liveSustainChoice,20);
+assert.ok(liveCackleResult&&!liveCackleResult.disrupted);
+assert.equal(liveCackleResult.state[0].focusPointsCurrent,0);
+assert.equal(liveCackleResult.state[0].actionsRemaining,0);
+assert.equal(compiledSustainChoices(liveCackleResult.state,liveHero.id).length,0);

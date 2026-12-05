@@ -11,7 +11,7 @@ export interface Vitality {
   dead: boolean;
 }
 function amount(n:number) { if (!Number.isSafeInteger(n)||n<0) throw new Error('Invalid vitality amount'); return n; }
-export function deathThreshold(v:Vitality, base=4) { return Math.max(1,base-v.doomed); }
+export function deathThreshold(v:Pick<Vitality,'doomed'>, base=4) { return Math.max(1,base-v.doomed); }
 function checkDeath(v:Vitality, base=4):Vitality {
   return v.dying>=deathThreshold(v,base) || v.doomed>=base ? {...v,dead:true} : v;
 }
@@ -29,11 +29,10 @@ export function loseHp(v:Vitality, damage:number, critical=false, lethal=true, b
   amount(damage);
   if(v.dead||damage===0)return v;
   const absorbed=Math.min(v.temporaryHp,damage), loss=damage-absorbed;
-  const next={...v,temporaryHp:v.temporaryHp-absorbed,hp:Math.max(0,v.hp-loss)};
+  const temporaryHp=v.temporaryHp-absorbed;
+  const next={...v,temporaryHp,temporarySource:temporaryHp>0?v.temporarySource:undefined,hp:Math.max(0,v.hp-loss)};
   if(loss===0||next.hp>0)return next;
-  if(v.dying>0) return checkDeath({...next,dying:v.dying+(critical?2:1)},baseDeath);
-  if(!lethal)return next;
-  return checkDeath({...next,dying:(critical?2:1)+v.wounded},baseDeath);
+  return settleZeroHpDamage(next,critical,lethal,baseDeath);
 }
 export function recoveryDC(v:Vitality):number|null {return v.dead||v.dying===0?null:10+v.dying;}
 export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4):Vitality {
@@ -41,6 +40,10 @@ export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4):Vitali
   const delta=degree==='criticalSuccess'?-2:degree==='success'?-1:degree==='failure'?1:2;
   const dying=Math.max(0,v.dying+delta);
   return checkDeath({...v,dying,wounded:v.wounded+Number(dying===0)},baseDeath);
+}
+/** Heroic recovery removes Dying without changing Wounded or restoring HP. */
+export function stabilizeVitality(v:Vitality):Vitality{
+ return v.dead||v.dying===0?v:{...v,dying:0};
 }
 export function healHp(v:Vitality, healing:number):Vitality {
   amount(healing);if(v.dead||healing===0)return v;
@@ -69,7 +72,27 @@ export function clearWounded(v:Vitality, event:{kind:'treat-wounds';hpRestored:n
 }
 /** Full night's rest reduces drained and doomed. Normal rest healing and
  * wounded clearance depend on caller ordering and are not implied. */
-export function finishRest(v:Vitality,level:number):Vitality {
+export function finishRest(v:Vitality,level:number,baseDeath=4,reduction=1):Vitality {
+  amount(reduction);
   if(v.dead)return v;
-  return setDoomed(setDrained(v,Math.max(0,v.drained-1),level),Math.max(0,v.doomed-1));
+  return setDoomed(setDrained(v,Math.max(0,v.drained-reduction),level),Math.max(0,v.doomed-reduction),baseDeath);
+}
+
+/** Damage that reaches zero HP (or damages an already dying creature). */
+export function settleZeroHpDamage(v:Vitality,critical=false,lethal=true,baseDeath=4):Vitality{
+ if(v.dead)return v;
+ if(v.dying>0)return checkDeath({...v,dying:v.dying+(critical?2:1)},baseDeath);
+ if(!lethal)return v;
+ return checkDeath({...v,dying:(critical?2:1)+v.wounded},baseDeath);
+}
+/** Maximum stored without Drained; effective maximum is derived once. */
+export function effectiveMaxHp(base:number,drained:number,level:number):number{
+ return Math.max(0,base-drained*Math.max(1,level));
+}
+
+/** Massive damage is measured against maximum HP, not remaining HP. The
+ * supplied amount is the resolved damage from one event, after mitigation. */
+export function isMassiveDamage(damage:number,maxHp:number):boolean{
+ amount(damage);amount(maxHp);
+ return maxHp>0&&damage>=2*maxHp;
 }

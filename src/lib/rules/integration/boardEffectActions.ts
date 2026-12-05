@@ -1,5 +1,6 @@
+import {combatReactionEligible} from './combatReactionDebit';
 import {phaseFamiliarCandidate} from './witchHexEffects';
-import type { Combatant, GridTile, CombatLogEntry, DamagePacket, DamageComponent, FloatingText, PendingReaction } from '../../../types/pf2e';
+import type { Combatant, GridTile, CombatLogEntry, DamagePacket, DamageComponent, ConditionInstance, FloatingText, PendingReaction } from '../../../types/pf2e';
 import type { CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import type { DamageSourceContext } from '../imports/monsterDamageDefenses';
 import type { PlayerActionKind } from '../../playerRules';
@@ -40,14 +41,14 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { spell?: boolean; precision?: number; attackerId?: string; physicalAttack?: boolean; strike?:boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; nonlethal?:boolean; damageSource?:DamageSourceContext;reactionResistance?:number;reactionDamageIncrease?:number; phaseFamiliarResistance?:number; defensiveReactionResolved?:boolean }
+    extra?: { spell?: boolean; precision?: number; attackerId?: string; physicalAttack?: boolean; strike?:boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; persistentRecovery?:readonly ConditionInstance[]; falling?:boolean; magical?:boolean; criticalAttack?:boolean; nonlethal?:boolean; damageSource?:DamageSourceContext;reactionResistance?:number;reactionDamageIncrease?:number; phaseFamiliarResistance?:number; defensiveReactionResolved?:boolean }
   ): number => {
     const receiver=combatants.find(c=>c.id===targetId);
     const phase=!extra?.defensiveReactionResolved&&rawDamage>0?phaseFamiliarCandidate(combatants,targetId):undefined;
     if(phase&&receiver){
-      setPendingReaction({type:'phase_familiar',reactorId:phase.caster.id,allyProtectedId:targetId,triggerActorId:extra?.attackerId??activeCombatant?.id??targetId,triggerActionLabel:sourceName+' would damage '+receiver.name,incomingDamage:rawDamage,damagePackets:extra?.packets,persistentOnHit:extra?.persistent,precisionDamage:extra?.precision,damageType,isCrit,magicalDamage:extra?.magical,criticalAttack:extra?.criticalAttack,nonlethalDamage:extra?.nonlethal,phaseFamiliarDamage:true});return 0;
+      setPendingReaction({type:'phase_familiar',reactorId:phase.caster.id,allyProtectedId:targetId,triggerActorId:extra?.attackerId??activeCombatant?.id??targetId,triggerActionLabel:sourceName+' would damage '+receiver.name,incomingDamage:rawDamage,damagePackets:extra?.packets,persistentOnHit:extra?.persistent,persistentRecovery:extra?.persistentRecovery,fallingDamage:extra?.falling,precisionDamage:extra?.precision,damageType,isCrit,magicalDamage:extra?.magical,criticalAttack:extra?.criticalAttack,nonlethalDamage:extra?.nonlethal,phaseFamiliarDamage:true});return 0;
     }
-    if(!extra?.defensiveReactionResolved&&extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
+    if(!extra?.defensiveReactionResolved&&extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&combatReactionEligible(receiver)&&hasCondition(receiver,'Magic Shield')){
       setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true,criticalAttack:extra.criticalAttack});return 0;
     }
     let finalApplied=0;
@@ -57,6 +58,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     const damageDice:{sides:number;value:number}[]=[];
     const ownerId=combatants[turnIndexRef.current]?.id;
     let armorPresentationQueued=false;
+    let persistentPresentationQueued=false;
     let defenseOverlayQueued=false;
     setCombatants(prev=>{
       const victim=prev.find(c=>c.id===targetId);
@@ -96,6 +98,16 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
         const tag=mitigation.weaknesses.length?' (WEAK +'+mitigation.weaknesses.reduce((n,w)=>n+w.value,0)+')':
           mitigation.resistances.length?' (RESIST)':'';
         spawnFloat(target.x,target.y,'-'+damage+tag,isCrit?'crit':'hit');
+      }
+      if(result.persistentRecovery?.length&&!persistentPresentationQueued){
+        persistentPresentationQueued=true;
+        const checks=result.persistentRecovery;
+        queueMicrotask(()=>{
+          for(const {type,recovery} of checks){
+            if(recovery.success)spawnFloat(target.x,target.y,'RECOVERED!','heal');
+            setLogs(logs=>[...logs,{id:'log-persistent-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),round,actorName:target.name,side:target.side,action:'Persistent '+type+' recovery',detail:`Flat check ${recovery.natural} vs DC ${recovery.dc}: ${recovery.success?'Stopped':'Continues'}.`}]);
+          }
+        });
       }
       if(result.boneArmor&&!armorPresentationQueued){
         armorPresentationQueued=true;

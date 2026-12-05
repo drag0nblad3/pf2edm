@@ -1,3 +1,4 @@
+import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {witchConditionValue} from './witchHexEffects';
 import {psycheDamageBonus} from './psychicPsyche';
 import {combatLightsForState} from './wispAbilities';
@@ -72,12 +73,12 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  const vis=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
  if(vis.state==='hidden')return 'Hidden/undetected target selection not migrated';
 }
-function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number){
+function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number,applicationId:string){
  const caster=actorFor(state,casterId)!;
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
  const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent)};
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
- const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
+ const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
  return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;
@@ -102,7 +103,9 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(!selection||!spell||action.costs.length!==1||action.costs[0].amount!==selection.actionCost)throw Error('Invalid cast payment');
      return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
    },
+   finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
    mutate:(state,change)=>{
+     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
      if(!spell||!selection)throw Error('Spell definition unavailable');
      if(change.type==='spell.debit'){
        const result=planSpellCastDebit(state,selection,spell);
@@ -119,7 +122,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
          const n=tape.shift();
          if(n===undefined||n<1||n>sides||!Number.isInteger(n))throw Error('Invalid recovery die');
          return n;
-       },Number(change.data.dc));
+       },Number(change.data.dc),request.id);
        if(tape.length)throw Error('Unused recovery dice');
        const target=actorFor(state,change.entityId)!;
        const save=spell.saveType!;
@@ -151,7 +154,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const batch=composeSaveBatch(state,caster.id,[{id:target.id,coverBonus:0}],{
        check:(_snapshot,origin,recipient,_plan,die)=>({kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc)}),
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
-       settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die,dc)
+       settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id)
      },roll);
      const entry=batch.entries[0];
      if(!entry||entry.kind!=='resolved')throw Error('Expected direct save outcome');

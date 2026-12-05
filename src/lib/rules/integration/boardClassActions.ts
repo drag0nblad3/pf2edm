@@ -1,3 +1,4 @@
+import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import { exploitRequest } from './thaumaturgeActions';
 import { isClassStance, stanceStrikeProblem } from '../../earlyClassFeatures';
 import { classStanceRequest } from './classStanceActions';
@@ -138,7 +139,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const rageTemp=(actor.rageTempCooldown??0)>0&&!secondWind?0:Math.max(0,actor.level+(actor.conMod??0));
     const healing=superstitionRageHealing(actor,rageTemp);
     if(!free)spendActions(actor.id,1);
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,currentHp:Math.min(c.maxHp,c.currentHp+healing),superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,hymnTempHpSourceId:rageTemp>0&&rageTemp>=c.tempHp?undefined:c.hymnTempHpSourceId,conditions:addOrUpdateCondition(rageTemp>0&&rageTemp>=c.tempHp?removeCondition(c.conditions,'Familiar Restored Spirit'):c.conditions,{name:'Raging',durationRounds:10,expiresAt:'start'})}:c));
+    setCombatants(prev=>prev.map(c=>{
+      if(c.id!==actor.id)return c;
+      const raging={name:'Raging' as const,durationRounds:10,expiresAt:'start' as const};
+      const accept=rageTemp>0&&rageTemp>=c.tempHp;
+      const next=accept?{...grantCombatTemporaryHp(c,rageTemp,'rage:'+c.id,true,{name:raging.name}),rageTempHp:true}:c;
+      return {...next,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,currentHp:Math.min(c.maxHp,c.currentHp+healing),superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown,conditions:addOrUpdateCondition(c.conditions,raging)};
+    }));
     setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'+(healing?' Superstitious Resilience heals '+healing+' HP.':'')});
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
@@ -256,7 +263,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       const weapon=activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
       if(!weapon)return;
       if(executeStrike(activeCombatant,target,weapon,{actionCost:1,furiousFinish:true,skipHeroPrompt:true,labelOverride:'Furious Finish'})){
-        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,tempHp:c.rageTempHp?0:c.tempHp,rageTempHp:false,rageTempCooldown:10,rageSecondWind:false,conditions:applyRageFatigue(removeCondition(removeCondition(c.conditions,'Raging'),'Moment of Clarity'))}:c));
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...expireCombatTemporaryHp(c,'rage:'+c.id),rageTempHp:false,rageTempCooldown:10,rageSecondWind:false,conditions:applyRageFatigue(removeCondition(removeCondition(c.conditions,'Raging'),'Moment of Clarity'))}:c));
         pushLog({actorName:activeCombatant.name,side:'pc',action:'Furious Finish',detail:'Rage ends; Fatigued until 10 minutes of rest.'});
       }
       return;

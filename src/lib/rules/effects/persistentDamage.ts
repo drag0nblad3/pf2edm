@@ -1,3 +1,4 @@
+import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import type { ConditionEffect } from './conditions';
 
 type Persistent = ConditionEffect & { damage: NonNullable<ConditionEffect['damage']> };
@@ -37,14 +38,13 @@ export function rollPersistentDamage(effects: readonly ConditionEffect[], rollFo
     return { effectId: e.id, damageType: e.damage.type, amount };
   });
 }
-export function recoverPersistentDamage(effects: readonly ConditionEffect[], ticks: readonly PersistentDamageTick[], rollD20: () => number, dc = 15): { active: ConditionEffect[]; recovered: string[] } {
+export function rollPersistentRecovery(dc:number,roll:DieRoller){return resolveFlatCheck(dc,roll);}
+export function recoverPersistentDamage(effects: readonly ConditionEffect[], ticks: readonly PersistentDamageTick[], rollD20: () => number, dc: number|((type:string)=>number) = 15): { active: ConditionEffect[]; recovered: string[] } {
   const ids = new Set(ticks.map(t => t.effectId));
   const recovered: string[] = [];
   for (const e of effects.filter(isPersistent)) {
     if (!ids.has(e.id)) continue;
-    const roll = rollD20();
-    if (!Number.isInteger(roll) || roll < 1 || roll > 20) throw new Error('Invalid flat check roll');
-    if (roll >= dc) recovered.push(e.id);
+    if (rollPersistentRecovery(typeof dc==='function'?dc(e.damage.type):dc,rollD20).success) recovered.push(e.id);
   }
   return { active: effects.filter(e => !recovered.includes(e.id)), recovered };
 }

@@ -1,3 +1,4 @@
+import {combatReactionEligible} from './rules/integration/combatReactionDebit';
 import {inheritedResistance,resistanceActorOptions} from './rules/imports/inheritedResistance';
 import { exploitChoices, personalAntithesisAmount, ammunitionThaumaturgy } from './rules/integration/thaumaturge';
 import { bestialWeaponAvailable } from './rules/integration/bestialRage';
@@ -91,7 +92,7 @@ export function effectiveRunicWeapon(w:WeaponAttack,rank:number):WeaponAttack{
  return {...w,potency:Math.max(existing,potency),attackBonus:w.attackBonus+Math.max(0,potency-existing),damageDice:Math.max(w.damageDice,dice)};
 }
 
-export type PlayerActionKind='ordinary'|'stride'|'strike';
+export type PlayerActionKind=string;
 export function playerTurnActions(stunned:number,slowed:number,quickened:boolean,helpless=false){
  if(helpless)return {regular:0,quickened:false};
  const effects:ConditionEffect[]=[];
@@ -104,9 +105,10 @@ export function playerTurnActions(stunned:number,slowed:number,quickened:boolean
 }
 /** Compatibility projection for the existing restricted Haste and Act Together
  * flags. Shared resource engine owns payment; no separate arithmetic. */
-export function playerActionPayment(regular:number,quickened:boolean,tandem:boolean,cost:number,kind:PlayerActionKind='ordinary'){
+export function playerActionPayment(regular:number,quickened:boolean,tandem:boolean,cost:number,kind:PlayerActionKind='ordinary',allowed:readonly string[]|null=[]){
  if(!Number.isSafeInteger(cost)||cost<0||cost>3||!Number.isSafeInteger(regular)||regular<0)return null;
- const useQuickened=cost===1&&quickened&&(kind==='stride'||kind==='strike');
+ const actionId=kind.startsWith('basic:')?kind.slice(6):kind;
+ const useQuickened=cost===1&&quickened&&(allowed===null||(kind!=='ordinary'&&(allowed.includes(actionId)||allowed.includes(kind))));
  const useTandem=!useQuickened&&cost===1&&tandem;
  const extra=useQuickened||useTandem;
  const paid=spendAction({regular,quickened:extra?1:0,quickenedActions:extra?[kind]:[],reactionAvailable:false},kind,cost as 0|1|2|3);
@@ -223,7 +225,7 @@ export function recordScoundrelFeint(actor:Combatant,targetId:string,degree:Degr
 export function applyDistractingFeint(actor:Combatant,target:Combatant,degree:DegreeOfSuccess):Combatant{
  if(!scoundrelActive(actor)||!acquiredClassFeat(actor,'rogue','distracting feint',2)||actor.id===target.id||(degree!=='success'&&degree!=='criticalSuccess'))return target;
  const conditions=target.conditions.filter(c=>c.name!=='Distracting Feint'||c.sourceId!==actor.id);
- return {...target,conditions:[...conditions,{name:'Distracting Feint',sourceId:actor.id,expiresOnId:actor.id,expiresAt:'end',durationRounds:2}]};
+ return {...target,conditions:[...conditions,{name:'Distracting Feint',checkModifiers:[{kind:'check',selector:'perception',type:'circumstance',value:-2},{kind:'check',selector:'reflex',type:'circumstance',value:-2}],sourceId:actor.id,expiresOnId:actor.id,expiresAt:'end',durationRounds:2}]};
 }
 export function scoundrelFeintOffGuard(targetId:string,attacker:Combatant,combatants:readonly Combatant[]):boolean{
  if(targetId===attacker.id)return false;
@@ -489,7 +491,7 @@ export function consumeSkillStratagem<T extends Pick<Combatant,'stratagemMode'|'
 
 /** Circumstance bonuses do not stack. */
 export function additionalCircumstanceBonus(existing:number,offered:number){return Math.max(0,offered-existing);}
-export function canOfferReaction(c:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>){return c.reactionAvailable&&!combatActionRestrictions(c,{id:'reaction',traits:[]}).length;}
+export function canOfferReaction(c:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>){return combatReactionEligible(c);}
 export function championReactionInRange(allyDistance:number,foeDistance:number,allyBlocked:boolean,foeBlocked:boolean){return allyDistance<=15&&foeDistance<=15&&!allyBlocked&&!foeBlocked;}
 
 export function weaponHands(w:WeaponAttack):0|1|2{

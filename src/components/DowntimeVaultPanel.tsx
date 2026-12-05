@@ -176,7 +176,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   const highestPartyLevel = Math.max(...activeParty.map((p) => p.level), 1);
   const alreadyDidDowntime =
-    selectedDtPc != null && selectedDtPc.downtimeCompletedSession === latestSessionNum;
+    selectedDtPc != null && latestSessionNum>0 && remainingDays===0;
 
   const activeSkillKey: IncomeSkill | undefined = trainedSkills.some((s) => s.key === dtSkill)
     ? dtSkill
@@ -357,7 +357,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               {activeParty.map((pc) => (
                 <option key={pc.id} value={pc.id}>
                   {pc.name} (Lvl {pc.level})
-                  {pc.downtimeCompletedSession === latestSessionNum ? ' · Done' : ''}
+                  {latestSessionNum>0&&getDowntimeBudget(campaign,pc).remaining===0 ? ' · Done' : ''}
                 </option>
               ))}
             </select>

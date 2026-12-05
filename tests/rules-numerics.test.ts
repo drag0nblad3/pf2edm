@@ -254,3 +254,8 @@ assert.throws(() => groupSharedPoolDamage([shared[0],{...shared[0],id:'new'}]));
 assert.deepEqual(splitDamageTransfer(10,4),{ original:10,retained:6,transferred:4 });
 assert.throws(() => splitDamageTransfer(3,4));
 console.log('Rules Agent C numerical regression tests passed.');
+
+import {rollSecretCheck} from '../src/lib/pf2eRules';
+const secretDice=[2,18];
+assert.deepEqual(rollSecretCheck(4,20,true,()=>secretDice.shift()!),{natural:18,modifier:4,total:22,dc:20,degree:'success'});
+assert.throws(()=>rollSecretCheck(4,20,false,()=>21));

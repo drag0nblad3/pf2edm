@@ -449,3 +449,49 @@ assert.equal(planAfflictionBoundary(strongReview,{kind:'expose',instanceId:'new'
 assert.equal(planAfflictionBoundary(strongReview,{kind:'repeat-poison',nowSeconds:3,occurrence:strongBoundary.occurrence},[],'success',[strongDwarf]).next?.lifecycle.stage,4);
 assert.equal(planAfflictionBoundary(strongReview,{...strongBoundary,occurrence:{...strongBoundary.occurrence,lifecycle:{...strongState,stage:2}}},[],'success',[strongDwarf]).reason,'recovered');
 console.log('Strong-Blooded Dwarf poison recovery and recipient authority regressions passed.');
+
+import {stabilizeVitality} from '../src/lib/rules/effects/vitality';
+assert.equal(loseHp(temp,2).temporarySource,'a');
+assert.equal(loseHp(temp,5).temporarySource,undefined);
+const heroStabilized=stabilizeVitality(dying);
+assert.equal(heroStabilized.dying,0);
+assert.equal(heroStabilized.hp,dying.hp);
+assert.equal(heroStabilized.wounded,dying.wounded);
+const alreadyDead={...dying,dead:true};
+assert.equal(stabilizeVitality(alreadyDead),alreadyDead);
+
+import {startTurnSustainClock,advanceTurnSustainClock,renewTurnSustainClock} from '../src/lib/rules/effects/durations';
+const clockStart=(actorId:string)=>({kind:'turn' as const,actorId,boundary:'start' as const});
+let bounded=startTurnSustainClock('caster',4);
+assert.equal(advanceTurnSustainClock(bounded,end('other')),bounded);
+bounded=advanceTurnSustainClock(bounded,end('caster'))!;
+assert.deepEqual(bounded,{ownerId:'caster',remainingEnds:1,maximumStartsRemaining:4});
+assert.equal(advanceTurnSustainClock(bounded,end('caster')),null,'missed renewal');
+for(let remaining=3;remaining>=1;remaining--){
+ bounded=advanceTurnSustainClock(bounded,clockStart('caster'))!;
+ assert.equal(bounded.maximumStartsRemaining,remaining);
+ assert.equal(renewTurnSustainClock(bounded,'another'),null);
+ bounded=renewTurnSustainClock(bounded,'caster')!;
+ assert.equal(bounded.maximumStartsRemaining,remaining,'renewal must not extend the cap');
+ assert.equal(renewTurnSustainClock(bounded,'caster'),bounded);
+ bounded=advanceTurnSustainClock(bounded,end('caster'))!;
+}
+assert.equal(advanceTurnSustainClock(bounded,clockStart('caster')),null,'expire at start following final usable round');
+assert.throws(()=>startTurnSustainClock('caster',0));
+
+// Turn-capped native effects share the compiled lifecycle settlement; elapsed
+// effects still refuse requests without an authoritative time.
+const boundedGroup={id:'native-cast',ownerId:'caster',sourceId:'spell-source',members:[member],duration:{kind:'sustained-turn' as const,ownerId:'caster',remainingEnds:1 as const,maximumStartsRemaining:3}};
+const boundedRequest:EffectActionRequest={effectId:boundedGroup.id,actorId:'caster',action:'sustain',outcome:'completed',duringOwnerTurn:true};
+const boundedBinding={effectId:boundedGroup.id,ownerId:'caster',dismissActors:['caster']};
+const boundedRenew=settleGroupedEffectAction([boundedGroup],boundedRequest,boundedBinding);
+assert.ok(boundedRenew.ok);
+if(boundedRenew.ok){
+ assert.deepEqual(boundedRenew.active[0].duration,{...boundedGroup.duration,remainingEnds:2});
+ assert.equal(advanceEffectGroups(boundedRenew.active,end('caster')).active.length,1);
+}
+assert.equal(settleGroupedEffectAction([boundedGroup],{...boundedRequest,actorId:'other'},boundedBinding).ok,false);
+const boundedBreak=settleGroupedEffectAction([boundedGroup],{...boundedRequest,outcome:'disrupted'},boundedBinding);
+assert.ok(boundedBreak.ok);
+if(boundedBreak.ok)assert.equal(boundedBreak.cleanup[0].reason,'disrupted');
+assert.equal(settleEffectAction(active,{...request,nowSeconds:undefined},binding).ok,false);

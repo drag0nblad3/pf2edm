@@ -8,7 +8,8 @@ export type EffectDuration =
   | { kind: 'elapsed'; expiresAtSeconds: number }
   | { kind: 'encounter'; encounterId: string }
   | { kind: 'daily-preparations'; actorId: string }
-  | SustainedDuration;
+  | SustainedDuration
+  | TurnSustainedDuration;
 /** Remaster sustained duration. Turn expiry and absolute game-time cap
  * are independent; neither renewal nor a repeated Sustain resets the cap. */
 export interface SustainedDuration {
@@ -17,6 +18,8 @@ export interface SustainedDuration {
   remaining:1|2;
   expiresAtSeconds:number;
 }
+/** Encounter-only duration; no fabricated elapsed timestamp. */
+export interface TurnSustainedDuration extends TurnSustainClock { kind:'sustained-turn' }
 export type DurationEvent =
   | { kind: 'turn'; actorId: string; boundary: Boundary }
   | { kind: 'time'; nowSeconds: number }
@@ -33,6 +36,10 @@ export function advanceDuration(duration: EffectDuration, event: DurationEvent):
       if(event.kind==='time'&&event.nowSeconds>=duration.expiresAtSeconds)return null;
       if(event.kind!=='turn'||event.actorId!==duration.actorId||event.boundary!=='end')return duration;
       return duration.remaining===1?null:{...duration,remaining:1};
+    case 'sustained-turn': {
+      const clock=advanceTurnSustainClock(duration,event);
+      return clock?clock===duration?duration:{...clock,kind:'sustained-turn'}:null;
+    }
     case 'elapsed':
       return event.kind === 'time' && event.nowSeconds >= duration.expiresAtSeconds ? null : duration;
     case 'encounter':
@@ -68,6 +75,7 @@ export function isValidEffectDuration(duration:unknown):duration is EffectDurati
   case 'elapsed':return validTime(d.expiresAtSeconds);
   case 'encounter':return validId(d.encounterId);
   case 'daily-preparations':return validId(d.actorId);
+  case 'sustained-turn':return validTurnSustainClock(d as unknown as TurnSustainClock);
   case 'sustained':return validId(d.actorId)&&(d.remaining===1||d.remaining===2)&&validTime(d.expiresAtSeconds);
   default:return false;
  }
@@ -85,4 +93,60 @@ export function startSustainedDuration(actorId:string,nowSeconds:number,duringOw
 export function renewSustainedDuration(duration:SustainedDuration,actorId:string,nowSeconds:number,duringOwnerTurn:boolean):SustainedDuration|null{
  if(!isValidEffectDuration(duration)||duration.kind!=='sustained'||duration.actorId!==actorId||!validTime(nowSeconds)||duringOwnerTurn!==true||nowSeconds>=duration.expiresAtSeconds)return null;
  return duration.remaining===2?duration:{...duration,remaining:2};
+}
+
+/** Encounter-local adapter for content with a declared round cap. This is
+ * separate from the elapsed-time clock: a caller without an authoritative
+ * elapsed clock must not manufacture timestamps. The renewal window advances
+ * at owner end; the round cap advances at subsequent owner starts. Renewal
+ * never resets the maximum, including on the final usable turn. */
+export interface TurnSustainClock {
+ ownerId:string;
+ remainingEnds:1|2;
+ maximumStartsRemaining:number;
+}
+export function validTurnSustainClock(clock:TurnSustainClock):boolean{
+ return !!clock&&validId(clock.ownerId)&&(clock.remainingEnds===1||clock.remainingEnds===2)&&
+  Number.isSafeInteger(clock.maximumStartsRemaining)&&clock.maximumStartsRemaining>0;
+}
+export function startTurnSustainClock(ownerId:string,maximumStarts:number,duringOwnerTurn=true):TurnSustainClock{
+ const clock:TurnSustainClock={ownerId,remainingEnds:duringOwnerTurn?2:1,maximumStartsRemaining:maximumStarts};
+ if(!validTurnSustainClock(clock))throw Error('Invalid turn sustain clock');
+ return clock;
+}
+export function advanceTurnSustainClock(clock:TurnSustainClock,event:DurationEvent):TurnSustainClock|null{
+ if(!validTurnSustainClock(clock))return null;
+ const window=advanceDuration({kind:'turns',actorId:clock.ownerId,boundary:'end',remaining:clock.remainingEnds},event);
+ const cap=advanceDuration({kind:'turns',actorId:clock.ownerId,boundary:'start',remaining:clock.maximumStartsRemaining},event);
+ if(!window||!cap||window.kind!=='turns'||cap.kind!=='turns')return null;
+ if(window.remaining===clock.remainingEnds&&cap.remaining===clock.maximumStartsRemaining)return clock;
+ return {...clock,remainingEnds:window.remaining as 1|2,maximumStartsRemaining:cap.remaining};
+}
+/** The final capped turn cannot be extended beyond the cap. An idempotent
+ * duration renewal is distinct from any special benefit or cost. */
+export function renewTurnSustainClock(clock:TurnSustainClock,ownerId:string):TurnSustainClock|null{
+ if(!validTurnSustainClock(clock)||clock.ownerId!==ownerId)return null;
+ return clock.remainingEnds===2?clock:{...clock,remainingEnds:2};
+}
+
+/** Shared condition clock projection. The generic clock is authoritative; the
+ * older content adapters retain their existing counters until migrated. */
+export function hasConditionSustainClock(c:import('../../../types/pf2e').ConditionInstance):boolean{
+ return c.sustainClock!==undefined||c.hexSustainRemaining!==undefined||c.hymnRoundsRemaining!==undefined;
+}
+export function conditionSustainClock(c:import('../../../types/pf2e').ConditionInstance):TurnSustainClock|undefined{
+ if(c.sustainClock!==undefined){
+  const clock=c.sustainClock;
+  return validTurnSustainClock(clock)&&c.sourceId===clock.ownerId&&c.expiresOnId===clock.ownerId&&c.expiresAt==='end'&&c.durationRounds===clock.remainingEnds&&c.hexSustainRemaining===undefined&&c.hymnRoundsRemaining===undefined?clock:undefined;
+ }
+ const maximum=c.hexSustainRemaining??c.hymnRoundsRemaining;
+ if(maximum===undefined||(c.hexSustainRemaining!==undefined&&c.hymnRoundsRemaining!==undefined)||!c.sourceId||c.expiresOnId!==c.sourceId||c.expiresAt!=='end'||(c.durationRounds!==1&&c.durationRounds!==2))return;
+ const clock:TurnSustainClock={ownerId:c.sourceId,remainingEnds:c.durationRounds,maximumStartsRemaining:maximum};
+ return validTurnSustainClock(clock)?clock:undefined;
+}
+export function writeConditionSustainClock(c:import('../../../types/pf2e').ConditionInstance,clock:TurnSustainClock):import('../../../types/pf2e').ConditionInstance{
+ return {...c,durationRounds:clock.remainingEnds,
+  ...(c.sustainClock!==undefined?{sustainClock:clock}:{}),
+  ...(c.hexSustainRemaining!==undefined?{hexSustainRemaining:clock.maximumStartsRemaining,hexSustainedThisTurn:clock.remainingEnds===2}:{}),
+  ...(c.hymnRoundsRemaining!==undefined?{hymnRoundsRemaining:clock.maximumStartsRemaining,hymnSustainedThisTurn:clock.remainingEnds===2}:{})};
 }

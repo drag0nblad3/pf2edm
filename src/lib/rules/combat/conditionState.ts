@@ -1,3 +1,5 @@
+import {reconcileCombatTemporaryHp,expireCombatTemporaryHpAtStart} from '../integration/combatTemporaryHp';
+import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';
 import {graspingReachWeaponEligible} from '../../ancestryFeatEffects';
 import {reconcileFighterStance} from '../integration/fighterStances';
@@ -5,7 +7,9 @@ import type { Combatant, ConditionInstance, ConditionName } from '../../../types
 import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
 import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
-import { advanceDuration } from '../effects/durations';
+import { reduceCondition,type ConditionEffect } from '../effects/conditions';
+import { recoverActions } from '../resolution/resources';
+import { advanceDuration,advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,hasConditionSustainClock } from '../effects/durations';
 import { advanceScopedEffects } from '../effects/sourceScopedEffects';
 import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
 import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
@@ -18,15 +22,12 @@ export function hasCondition(c: Combatant, name: ConditionName): boolean {
 export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
   const wisp=wispUnseenFor(c,observer);
   if(wisp)return wisp;
-  const applies = (name: ConditionName) => c.conditions.some((k) => k.name === name && (!k.vsId || k.vsId === observer.id));
-  if (applies('Undetected')) return 'undetected';
-  if (applies('Hidden')) return 'hidden';
-  return null;
+  const detection=detectionFor(c.conditions,observer.id);
+  return detection==='observed'?null:detection;
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
-  const found = c.conditions.find((cond) => cond.name === name);
-  return found?.value ?? (found ? 1 : 0);
+  return Math.max(0,...c.conditions.filter(cond=>cond.name===name).map(cond=>cond.value??1));
 }
 
 export function addOrUpdateCondition(
@@ -42,20 +43,24 @@ export function addOrUpdateCondition(
     if (effectiveValue === 0) return conditions;
   }
 
-  // Off-Guard against one creature (Feint) is tracked per creature.
+  // All declared sources occupy independent slots, regardless of content name.
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (incoming.name!=='Sickened'||(c.sourceId===incoming.sourceId&&c.spellDC===incoming.spellDC)) &&
+    c.sourceId===incoming.sourceId &&
+    c.applicationId===incoming.applicationId &&
+    (incoming.name!=='Quickened'||(c.sourceId===incoming.sourceId&&JSON.stringify(c.extraActions)===JSON.stringify(incoming.extraActions))) &&
     (!!c.endsOutsideSourceHandReach===!!incoming.endsOutsideSourceHandReach) &&
-    (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard) &&
-    (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||['Assisting Shot','Devoted Guardian','Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name))||c.sourceId===incoming.sourceId);
+    (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard);
 
   const existing = conditions.find(sameSlot);
   // A weaker Sickened application must not replace the stronger application's recovery DC.
-  // Independent/equal-strength conflicting sources still need the source-aware ledger.
+  // Different sources or recovery DCs occupy independent Sickened slots.
   if(incoming.name==='Sickened'&&existing&&typeof effectiveValue==='number'&&(existing.value??1)>effectiveValue)return conditions;
+  if(effectiveValue===0)return conditions;
   const next = conditions.filter((c) => !sameSlot(c));
-  if (existing && !['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
+  if (existing && incoming.refreshValue!=='replace' && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
       value: Math.max(existing.value, effectiveValue),
@@ -75,9 +80,9 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
    return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
  }
- if(!condition.endsOutsideSourceHandReach)return true;
+ if(!condition.endsOutsideSourceHandReach&&condition.holdingReachFt===undefined)return true;
  const source=state.find(c=>c.id===condition.sourceId);
- return !!source&&!source.defeated&&(!condition.combatGrabHold||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,meleeReachFt(source));
+ return !!source&&!source.defeated&&(!(condition.combatGrabHold||condition.holdingReachFt!==undefined)||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,condition.holdingReachFt??meleeReachFt(source));
 }
 export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;
@@ -86,7 +91,7 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
    const base=conditions.length===c.conditions.length?c:{...c,conditions};
    const graspingValid=!base.graspingReachWeaponId||base.weapons.some(w=>w.id===base.graspingReachWeaponId&&graspingReachWeaponEligible(base,w));
    const withReach=graspingValid?base:{...base,graspingReachWeaponId:undefined};
-   const nextActor=reconcileFighterStance(withReach);
+   const nextActor=reconcileCombatTemporaryHp(reconcileFighterStance(withReach));
    if(nextActor===c)return c;
    changed=true;return nextActor;
  });
@@ -108,6 +113,11 @@ export function removeCondition(conditions: ConditionInstance[], name: Condition
   return conditions.filter((c) => c.name !== name);
 }
 
+/** Remove a single declared grant without deleting another actor's contribution. */
+export function removeLiveConditionSource(conditions:readonly ConditionInstance[], name:ConditionName, sourceId:string, applicationId?:string):ConditionInstance[]{
+ return conditions.filter(c=>!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId)));
+}
+
 /**
  * Counts down condition durations for the turn that is starting or ending.
  * A condition counts down on the turn of `expiresOnId` (default: its owner) at `expiresAt`
@@ -126,11 +136,16 @@ export function tickConditionDurations(
     const conds: ConditionInstance[] = [];
     for (const original of c.conditions) {
       let cond=original;
-      if(cond.hexSustainRemaining!==undefined&&cond.expiresOnId&&owners.has(cond.expiresOnId)){
-        changed=true;
-        if(phase==='start')cond={...cond,hexSustainedThisTurn:false};
-        else if(cond.hexSustainRemaining<=1){expired.push({combatantId:c.id,name:cond.name});continue;}
-        else cond={...cond,hexSustainRemaining:cond.hexSustainRemaining-1};
+      // Sustained applications own both the short renewal window and the cap.
+      // Do not also advance the ordinary duration or tick a second counter.
+      if(hasConditionSustainClock(cond)){
+        const clock=conditionSustainClock(cond);
+        if(!clock){changed=true;expired.push({combatantId:c.id,name:cond.name});continue;}
+        const remaining=owners.has(clock.ownerId)?advanceTurnSustainClock(clock,{kind:'turn',actorId:clock.ownerId,boundary:phase}):clock;
+        if(!remaining){changed=true;expired.push({combatantId:c.id,name:cond.name});continue;}
+        if(remaining!==clock){changed=true;cond=writeConditionSustainClock(cond,remaining);}
+        conds.push(cond);
+        continue;
       }
       if (typeof cond.durationRounds !== 'number') {
         conds.push(cond);
@@ -157,7 +172,8 @@ export function tickConditionDurations(
     const suppressAura=c.hasChampionsReaction&&!c.championAuraSuppressed&&c.conditions.some(x=>x.name==='Unconscious');
     const updated=changed||suppressAura ? { ...c, conditions: conds, ...(suppressAura?{championAuraSuppressed:true}:{}), ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
     const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
-    return tickLiveCompiledEffects(nextActor,turnOwnerIds,phase);
+    const ticked=tickLiveCompiledEffects(nextActor,turnOwnerIds,phase);
+    return reconcileCombatTemporaryHp(phase==='start'?expireCombatTemporaryHpAtStart(ticked,turnOwnerIds):ticked);
   });
   const restored=[...next];
   for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);
@@ -173,4 +189,46 @@ export function cannotAct(c: Combatant): boolean {
     hasCondition(c, 'Paralyzed') ||
     hasCondition(c, 'Petrified')
   );
+}
+
+/** Project only the applications relevant to numeric reduction; preserve the
+ * original live records and clocks when applying the shared result. */
+export function reduceLiveCondition(conditions:readonly ConditionInstance[],name:ConditionName,amount:number):ConditionInstance[]{
+ const canonical=name.toLowerCase().replace(/\s+/g,'-');
+ const effects:ConditionEffect[]=conditions.flatMap((c,i)=>c.name===name?[{id:String(i),name:canonical,sourceId:c.sourceId??'unattributed',value:c.value??1,duration:{kind:'until-removed' as const}}]:[]);
+ const values=new Map(reduceCondition(effects,canonical,amount).map(e=>[e.id,e.value]));
+ return conditions.flatMap((c,i)=>c.name!==name?[c]:values.has(String(i))?[{...c,value:values.get(String(i))}]:[]);
+}
+/** One action budget for every combatant. Permissions belong to each grant. */
+export function recoverLiveTurnActions(conditions:readonly ConditionInstance[],helpless=false){
+ const effects:ConditionEffect[]=conditions.flatMap((c,i)=>{
+  if(c.name!=='Slowed'&&c.name!=='Stunned'&&c.name!=='Quickened')return [];
+  return [{id:String(i),name:c.name.toLowerCase(),sourceId:c.sourceId??'unattributed',duration:{kind:'until-removed' as const},...(c.name==='Quickened'?{extraActions:c.extraActions}:{value:c.value})}];
+ });
+ const recovered=recoverActions(effects);
+ return {regular:helpless?0:recovered.pool.regular,quickened:!helpless&&recovered.pool.quickened===1,lostToStun:recovered.lostToStun,conditions:conditions.flatMap((c,i)=>{
+  if(c.name!=='Stunned')return [c];
+  const remaining=recovered.effects.find(e=>e.id===String(i));
+  return remaining?[{...c,value:remaining.value}]:[];
+ })};
+}
+
+/** Read live grants at payment time so an expired source cannot authorize an action. */
+export function liveQuickenedActions(conditions:readonly ConditionInstance[]):readonly string[]|null{
+ const grants=conditions.filter(c=>c.name==='Quickened');
+ return grants.some(c=>c.extraActions===null)?null:[...new Set(grants.flatMap(c=>c.extraActions??[]))];
+}
+
+/** Refresh the reaction pool from the post-expiration state. Linked units
+ * do not inherit a primary actor's three-action budget. */
+export function recoverLiveReaction(actor:Combatant):boolean{
+ return !actor.innateSlow&&!actor.isSummoned&&!['minion','familiar','animal_companion'].includes(actor.companionKind??'')&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused');
+}
+
+/** Called after end/start expiration, from the actual state being committed. */
+export function recoverLiveActorTurn(actor:Combatant):Combatant{
+ const helpless=cannotAct(actor);
+ const result=recoverLiveTurnActions(actor.conditions,helpless);
+ const recovered={...actor,conditions:result.conditions,actionsRemaining:result.regular,quickenedAction:result.quickened};
+ return {...recovered,reactionAvailable:recoverLiveReaction(recovered)};
 }

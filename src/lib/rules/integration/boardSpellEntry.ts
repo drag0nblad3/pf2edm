@@ -1,7 +1,10 @@
-import type { Combatant, CombatLogEntry, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
+import type { Combatant, CombatLogEntry, ConditionName, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { eligibleSpellstrike, withinSpellAura, baneAffected } from '../../playerRules';
 import {spellEffectImmunity} from './spellDisruption';
+import {planSustainDebit,eligibleAuraSustain,planAuraSustain,expandedAuraRadius,auraSustainBenefitAvailable} from './combatSustain';
+import {planAuraCackle} from './witchHexEffects';
+import {openWitchPatronTrigger} from './witchPatronEffects';
 import {hasReviewedWispImmunity} from './wispSpellImmunity';
 import type { CastOption } from '../../spellcasting';
 import { planCastResources, type CastSelection } from './spellCastResources';
@@ -137,6 +140,7 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
 
 interface BoardAuraContext {
   combatants: Combatant[];
+  turnOwnerId?:string;
   tileMap: Map<string, GridTile>;
   pushLog: PushLog;
   round: number;
@@ -146,21 +150,44 @@ interface BoardAuraContext {
 }
 
 /** Preserve legacy aura save and sustain behavior in a shared action adapter. */
-export function createBoardAuraActions({ combatants, tileMap, pushLog, round, canPay, spendActions, setCombatants }: BoardAuraContext) {
+export function createBoardAuraActions({ combatants, turnOwnerId, tileMap, pushLog, round, setCombatants }: BoardAuraContext) {
   const rollBaneSaves=(caster:Combatant,radius:number,dc:number,previous:string[])=>{
-    const results=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&!previous.includes(c.id)&&!hasReviewedWispImmunity(c)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
+    const results=combatants.filter(c=>(c.side==='enemy')!==(caster.side==='enemy')&&!c.defeated&&!previous.includes(c.id)&&!hasReviewedWispImmunity(c)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
       const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(c,'will'),dc);
       pushLog({actorName:caster.name,side:'pc',action:'Bane',detail:c.name+' — '+degreeLabel(deg),degree:deg});return {id:c.id,failed:deg==='failure'||deg==='criticalFailure'};
     });return baneAffected(previous,results);
   };
-  const sustainAura=(caster:Combatant,name:'Bless Aura'|'Bane Aura')=>{
-    const aura=caster.conditions.find(c=>c.name===name);
-    if(!aura||aura.sustainedRound===round||!canPay(caster,1))return;
-    const radius=(aura.auraRadiusFt??(name==='Bless Aura'?15:10))+10;
-    const affected=name==='Bane Aura'?rollBaneSaves(caster,radius,aura.spellDC??0,aura.affectedIds??[]):undefined;
-    spendActions(caster.id,1);
-    setCombatants(prev=>prev.map(c=>c.id===caster.id?{...c,conditions:c.conditions.map(k=>k.name===name?{...k,auraRadiusFt:radius,sustainedRound:round,affectedIds:affected}:k)}:c));
-    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:'Aura expands to '+radius+' ft.'});
+  const eligibleAura=(caster:Combatant,name:ConditionName)=>eligibleAuraSustain(caster,name,round);
+  const canSustainAura=(caster:Combatant,name:ConditionName)=>!!turnOwnerId&&!!eligibleAura(caster,name)&&!!planSustainDebit(combatants,caster.id,turnOwnerId);
+  const sustainAura=(caster:Combatant,name:ConditionName)=>{
+    const aura=eligibleAura(caster,name);
+    if(!aura||!turnOwnerId||!canSustainAura(caster,name))return;
+    const expands=auraSustainBenefitAvailable(aura,round);
+    const radius=expands?expandedAuraRadius(aura):aura.auraRadiusFt!;
+    const affected=expands&&aura.auraSustain!.save==='will'?rollBaneSaves(caster,radius,aura.spellDC!,aura.affectedIds??[]):aura.affectedIds;
+    setCombatants(prev=>{
+      const live=prev.find(c=>c.id===caster.id),selected=live&&eligibleAura(live,name);
+      if(!selected||JSON.stringify(selected)!==JSON.stringify(aura))return prev;
+      return planAuraSustain(prev,caster.id,turnOwnerId,name,round,affected)??prev;
+    });
+    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:expands?'Aura expands to '+radius+' ft.':'Aura duration renewed.'});
   };
-  return { rollBaneSaves, sustainAura };
+  const cackleAura=(caster:Combatant,name:ConditionName,natural:number)=>{
+    const aura=eligibleAura(caster,name);
+    if(!aura||!turnOwnerId)return;
+    // Preflight without rolling any aura saves. A disrupted cast never grants the benefit.
+    const preview=planAuraCackle(combatants,caster.id,turnOwnerId,name,round,natural,aura.affectedIds??[]);
+    if(!preview)return;
+    const expands=auraSustainBenefitAvailable(aura,round);
+    const radius=expands?expandedAuraRadius(aura):aura.auraRadiusFt!;
+    const affected=!preview.disrupted&&expands&&aura.auraSustain!.save==='will'?rollBaneSaves(caster,radius,aura.spellDC!,aura.affectedIds??[]):aura.affectedIds??[];
+    setCombatants(prev=>{
+      const live=prev.find(c=>c.id===caster.id),selected=live&&eligibleAura(live,name);
+      if(!selected||JSON.stringify(selected)!==JSON.stringify(aura))return prev;
+      const result=planAuraCackle(prev,caster.id,turnOwnerId,name,round,natural,affected);
+      return result?result.disrupted?result.state:openWitchPatronTrigger(result.state,caster.id,round):prev;
+    });
+    pushLog({actorName:caster.name,side:'pc',action:'Cackle',detail:preview.disrupted?'Hex disrupted; Focus Point spent.':expands?'Aura expands to '+radius+' ft.':'Aura duration renewed.'});
+  };
+  return { rollBaneSaves, sustainAura,canSustainAura,cackleAura };
 }

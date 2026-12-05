@@ -289,7 +289,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: effRank >= 6 ? 'multiEnemy' : 'singleEnemy', ...(effRank >= 6 ? { targetCount: { min: 1, max: 10 } } : {}), rangeFt: 30, saveType: 'fortitude', conditionApplied: { name: 'Slowed', value: 1, durationRounds: 10, onSuccess: true }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
   }
   if (norm === 'haste') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10 }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
+    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10, extraActions:['stride','strike'] }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
   if (norm === 'grease' || norm === 'command') {
     return { ...base, actions: 2, targetType: 'utility', rangeFt: 30, manualOnly: true, ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Requires manual adjudication of the chosen effect and saving throw.' };
@@ -309,8 +309,8 @@ export function resolveSpellEntry(
       saveOutcomes:{
         criticalSuccess:{damageMultiplier:0,conditions:[]},
         success:{damageMultiplier:0.5,conditions:[]},
-        failure:{damageMultiplier:1,conditions:[{name:'Clinging Ice',value:5,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
-        criticalFailure:{damageMultiplier:2,conditions:[{name:'Clinging Ice',value:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+        failure:{damageMultiplier:1,conditions:[{name:'Clinging Ice',value:5,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+        criticalFailure:{damageMultiplier:2,conditions:[{name:'Clinging Ice',value:10,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
       }};
   }
   if(isFocus&&norm==='stoke the heart'){
@@ -326,8 +326,8 @@ export function resolveSpellEntry(
   if (isFocus&&norm==='evil eye') {
     return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','curse','hex','manipulate','witch'],description:compendiumHit?.d??'Sickened on a failed Will save; sustaining maintains the recovery restriction while the caster can see the target.',saveOutcomes:{
       criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},
-      failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:1},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
-      criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:1},{name:'Evil Eye',refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Evil Eye',refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
     }};
   }
   if (norm === 'evil eye') {
