@@ -1818,3 +1818,12 @@ assert.equal(liveSustainBroken[0].compiledEffects,undefined);
 const liveAtomicSustain=executeEffectLifecycleAction(initialCombatantSnapshot(liveSustainReady),effectLifecycleRequest('live-atomic-sustain',liveHero.id,'sustain',liveHero.id,liveSustainChoice.groupId),{effectId:liveSustainChoice.groupId,ownerId:liveHero.id,recipientId:liveHero.id,sourceId:liveSustainChoice.sourceId},{turnOwnerId:liveHero.id},0,{next:()=>{throw Error('Unexpected roll');}});
 assert.equal(liveAtomicSustain.status,'completed');
 assert.deepEqual(liveAtomicSustain.snapshot.state,liveSustainPaid);
+
+import {planCompiledCackle} from '../src/lib/rules/integration/witchHexEffects';
+const liveCackleSpell={id:'cackle-fixture',name:'Cackle',isFocus:true,isCantrip:false,actions:'free',traits:['concentrate','hex']} as import('../src/types/pf2e').SpellEntry;
+const liveCackleState=liveSustainReady.map(c=>c.id===liveHero.id?{...c,focusSpells:[liveCackleSpell],focusPointsCurrent:1,hexCastThisTurn:false,actionsRemaining:0}:c);
+const liveCackleResult=planCompiledCackle(liveCackleState,liveHero.id,liveHero.id,liveSustainChoice,20);
+assert.ok(liveCackleResult&&!liveCackleResult.disrupted);
+assert.equal(liveCackleResult.state[0].focusPointsCurrent,0);
+assert.equal(liveCackleResult.state[0].actionsRemaining,0);
+assert.equal(compiledSustainChoices(liveCackleResult.state,liveHero.id).length,0);
