@@ -407,3 +407,25 @@ console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous 
  feintCrit=tickConditionDurations([feintCrit],[scoundrel.id],'end').combatants[0];
  assert.equal(feintAC(feintCrit,feintAlly,false),false);
  console.log('Scoundrel Feint: melee-only, independent source/target clocks and critical ally coverage passed.');
+
+ // Regression using actual native builder racket labels and combat initialization.
+ import {rogueSneakAttackWeaponEligible} from '../src/lib/rules/integration/sneakAttack';
+ for(const level of [1,2,3]){
+  const nativeRogue=(racket:string,armorId='breastplate')=>{
+   const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Rogue',level),subclassName:racket,primaryWeaponId:'scimitar',armorId,selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+   const actor=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc');
+   assert.ok(actor);return {sheet,actor};
+  };
+  const nativeRuffian=nativeRogue('Ruffian Racket'),nativeThief=nativeRogue('Thief Racket');
+  const scimitar=nativeRuffian.actor.weapons[0];
+  assert.equal(scimitar.weaponCategory,'martial');
+  assert.equal(rogueSneakAttackWeaponEligible(nativeRuffian.actor,scimitar,6),true);
+  assert.equal(rogueSneakAttackWeaponEligible(nativeThief.actor,scimitar,6),false);
+  assert.equal(nativeRuffian.sheet.ac-nativeThief.sheet.ac,level+2);
+  assert.equal(nativeRogue('Ruffian Racket','full_plate').sheet.ac,nativeRogue('Thief Racket','full_plate').sheet.ac);
+  const nativeMind=nativeRogue('Mastermind Racket').actor;
+  assert.equal(mastermindOffGuard(recordMastermindIdentification(nativeMind,feintTarget.id,'success'),feintTarget.id),true);
+  const nativeScoundrel=nativeRogue('Scoundrel Racket').actor;
+  assert.notEqual(recordScoundrelFeint(nativeScoundrel,feintTarget.id,'success'),nativeScoundrel);
+ }
+ console.log('Native Rogue racket labels, category projection, medium armor and scoped feature activation passed.');
