@@ -21,7 +21,8 @@ import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
 import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
-import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifier } from '../resolution/modifiers';
+import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
+import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifierAdjustment, type NumericModifier } from '../resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from '../integration/combatConditionProjection';
 import { effectiveConditions,conditionModifiers } from '../effects/conditions';
@@ -430,7 +431,7 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
 
 /** The base save already includes sheet/item/proficiency statistics; add only
  * current encounter effects and explicitly provided situational candidates. */
-export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[]){
+export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[]){
  const worn=wornSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
    ...worn.candidates,
@@ -444,16 +445,16 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    {source:'Cobra Stance',type:'circumstance',value:save==='fortitude'?stanceFortitudeBonus(c):0},
    ...oracleCurseSaveModifiers(c,save),
    ...extra,
- ]);
- return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,wornIssues:worn.issues};
+ ],adjustments);
+ return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues};
 }
 
 /** Only actual saves against a known effect receive effect-specific feat
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
-export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[]){
+export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits,adjustments);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 
@@ -461,18 +462,18 @@ export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',t
 /** Resolve an actual effect save, preserving the unmodified roll degree for
  * deductions and applying inherited degree features only once. No trait
  * inference from a creature, damage type, condition name or effect prose. */
-export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[]){
+export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[]}={}){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
  const result=resolveEffectSave(c,save,normalized,[...extra,
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
- ],originTraits);
+ ],originTraits,contributions.modifierAdjustments);
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});
- return {...result,natural,rollTotal,dc,rawDegree,degree};
+ return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
 }
 
 /** Player Core: a weapon with the nonlethal trait deals nonlethal damage.
