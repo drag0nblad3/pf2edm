@@ -32,6 +32,26 @@ export function reviewedGrabWeapon(a:Combatant,w:WeaponAttack):boolean{
  a.abilities?.filter(v=>v.name==='Grab').length===1&&a.abilities.some(v=>v.name==='Grab'&&v.type==='manual'&&v.actions===1&&v.traits?.length===0&&v.description==='Published rule (manual unless separately automated): [Reference: Grab]')&&
  a.weapons.filter(v=>v.id===w.id).length===1&&w.name===p.name&&!w.isRanged&&w.reachFt===p.reach&&w.reload===0&&[-2,0,2].includes(delta)&&w.damageBonus===p.bonus+delta&&w.damageDice===p.dice&&w.damageDie===p.die&&w.damageType===p.type&&w.traits.length===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&(w.id==='16mvgME2H3Zp8aMW'?w.attackEffects?.length===2&&w.attackEffects.includes('grab')&&w.attackEffects.includes('knockdown'):w.attackEffects?.length===1&&w.attackEffects[0]==='grab')&&!w.propertyRunes.length&&w.damageComponents?.length===1&&w.damageComponents[0].formula===p.dice+'d'+p.die+'+'+p.bonus&&w.damageComponents[0].type===p.type&&!w.damageComponents[0].category;
 }
+export const MORAY_JAWS='QUcIjJglRfQBcSRB';
+const pharyngealText="Published rule (manual unless separately automated): Requirements The giant moray eel has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] in its jaws Effect The giant moray eel uses its second set of jaws to pull the prey into its gullet. The eel deals @Damage[(1d6+4)[piercing]] damage to the grabbed creature and gains a +2 circumstance bonus to its Swallow Whole attempts and to the DC for the creature to [[/act escape]]. This effect ends if the target Escapes or the giant moray eel Swallows it Whole.";
+/** Pinned Monster Core occurrence sIfVG6GaZyAaZ3xW. */
+export function reviewedMorayPharyngealJaws(a:Combatant):WeaponAttack|undefined{
+ const w=a.weapons?.find(v=>v.id===MORAY_JAWS);
+ return w&&reviewedGrabWeapon(a,w)&&a.abilities?.filter(v=>v.name==='Pharyngeal Jaws').length===1&&a.abilities.some(v=>v.name==='Pharyngeal Jaws'&&v.type==='manual'&&v.actions===2&&v.traits?.length===0&&v.description.replace(/\s+/g,' ')===pharyngealText)?w:undefined;
+}
+export function pharyngealJawsBonus(a:Combatant|undefined,t:Combatant):number{
+ if(!a||a.defeated||a.currentHp<=0||!reviewedMorayPharyngealJaws(a)||t.side==='enemy')return 0;
+ const rows=t.conditions?.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===a.id);
+ return rows?.length===1&&rows[0].pharyngealJaws===true&&rows[0].expiresOnId===a.id&&rows[0].expiresAt==='end'&&[1,2].includes(rows[0].durationRounds??0)?2:0;
+}
+/** Validate persisted marker ownership; duration is the underlying hold clock. */
+export function pharyngealJawsCheckpointIssue(state:readonly Combatant[]):string|undefined{
+ for(const t of state)for(const c of t.conditions??[]){
+  if(c.pharyngealJaws===undefined)continue;
+  const a=state.find(v=>v.id===c.sourceId);
+  if(c.pharyngealJaws!==true||(c.name!=='Grabbed'&&c.name!=='Restrained')||pharyngealJawsBonus(a,t)!==2)return 'Invalid Pharyngeal Jaws hold';
+ }
+}
 const held=(c:Combatant)=>c.conditions.filter(v=>v.name==='Grabbed'||v.name==='Restrained');
 const ownHold=(a:Combatant,t:Combatant)=>held(t).find(v=>v.sourceId===a.id);
 /** Incapacitated/dead reviewed holders cannot maintain their grip. Only
@@ -105,7 +125,7 @@ export function applyMonsterGrab(state:readonly Combatant[],change:StateChange):
  const old=ownHold(a,t);
  if(d.renew?(!old||d.degree!=='success'):!!old||a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit?.weaponId!==w.id)throw Error('Stale Grab occurrence');
  const success=d.degree==='success'||d.degree==='criticalSuccess';
- const condition:ConditionInstance={name:old?.name??(d.degree==='criticalSuccess'?'Restrained':'Grabbed'),sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'};
+ const condition:ConditionInstance={name:old?.name??(d.degree==='criticalSuccess'?'Restrained':'Grabbed'),sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end',...(old&&pharyngealJawsBonus(a,t)===2?{pharyngealJaws:true as const}:{})};
  return state.map(c=>c.id===a.id?{...c,lastStrikeHit:undefined}:c.id===t.id&&success?{...c,conditions:[...c.conditions.filter(v=>v!==old),condition]}:c);
 }
 export function createMonsterGrabHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
