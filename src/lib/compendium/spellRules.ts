@@ -95,7 +95,7 @@ export function resolveSpellEntry(
 
   // Remastered Cantrips
   // These published cantrips have explicit, source-gated save profiles.
-  if (compendiumHit && rank === 0 && ['daze','frostbite','electric arc'].includes(norm)) {
+  if (compendiumHit && rank === 0 && ['daze','frostbite','electric arc','caustic blast'].includes(norm)) {
     const reviewed = spellFromCompendium(compendiumHit, base, effRank);
     if (reviewed.saveOutcomes) return reviewed;
   }
@@ -162,6 +162,10 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Frightened', value: 2, onSuccess: true }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
   }
   if (norm === 'breathe fire' || norm === 'burning hands') {
+    if (norm === 'breathe fire' && compendiumHit) {
+      const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+      if (reviewed.saveOutcomes) return reviewed;
+    }
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `15-ft cone blast dealing ${effRank * 2}d6 fire damage (basic Reflex).` };
   }
   if (norm === 'chilling spray') {
