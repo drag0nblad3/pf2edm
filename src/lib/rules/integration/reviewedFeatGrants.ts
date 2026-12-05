@@ -4,19 +4,40 @@ import { applyReviewedChoices, collectReviewedChoices, type ReviewedChoiceDecisi
 import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantInventory } from '../core/reviewedGrantInventory';
 import type { RuleIssue } from '../core/contracts';
 import type { RuntimeContext } from '../core/runtimeOwnership';
+import type { StampedRuntimeSource } from '../core/reviewedRollProjection';
+import { collectReviewedIntrinsicGrantSources, type ReviewedIntrinsicAcquisition, type IntrinsicGrantOwner } from './reviewedIntrinsicGrants';
 import { resolveReviewedFeatCatalogChoice } from './reviewedCatalogChoices';
 
 /** One read-only acquisition adapter for the actual completed sheet or
  * combatant feat snapshot. A missing or stale choice blocks all dependent
  * grants; never infer a grant from a saved document ID or display name. */
-export function collectReviewedFeatGrants(owner:{id:string;sourceCharacterId?:string;level:number;feats?:readonly ImportedFeat[]},
+type GrantOwner=IntrinsicGrantOwner&{feats?:readonly ImportedFeat[]};
+function collectWithIntrinsic(owner:GrantOwner,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
- catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext):ReviewedGrantInventory{
+ catalog:readonly ReviewedGrantDocument[],scope:RuntimeContext|undefined,intrinsic:readonly StampedRuntimeSource[]):ReviewedGrantInventory{
  const stamped=collectStampedFeatSources(owner,approved);
  if(stamped.issues.length)return {grants:[],issues:stamped.issues};
  const selected=collectReviewedChoices(owner,approved,decisions);
  if(selected.issues.length)return {grants:[],issues:selected.issues};
- return projectReviewedGrantInventory(owner.id,owner.level,stamped.sources,selected.choices,catalog,scope,resolveReviewedFeatCatalogChoice);
+ return projectReviewedGrantInventory(owner.id,owner.level,[...stamped.sources,...intrinsic],selected.choices,catalog,scope,resolveReviewedFeatCatalogChoice);
+}
+
+export function collectReviewedFeatGrants(owner:GrantOwner,
+ approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
+ catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext):ReviewedGrantInventory{
+ return collectWithIntrinsic(owner,approved,decisions,catalog,scope,[]);
+}
+/** Combine trusted fixed intrinsic roots with exact persisted feat roots
+ * through the same graph and shared-target inventory. This is still a
+ * reviewed projection, not a second native class/ancestry progression
+ * implementation. Consumers must reconcile existing native mechanics. */
+export function collectReviewedCharacterGrants(sheet:CharacterSheet,owner:GrantOwner,
+ approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
+ intrinsicApprovals:readonly ReviewedIntrinsicAcquisition[],catalog:readonly ReviewedGrantDocument[],
+ scope?:RuntimeContext):ReviewedGrantInventory{
+ const intrinsic=collectReviewedIntrinsicGrantSources(sheet,owner,intrinsicApprovals);
+ if(intrinsic.issues.length)return {grants:[],issues:intrinsic.issues};
+ return collectWithIntrinsic(owner,approved,decisions,catalog,scope,intrinsic.sources);
 }
 
 export type ReviewedFeatGrantTransaction =

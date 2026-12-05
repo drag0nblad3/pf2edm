@@ -3,8 +3,9 @@ import type { ImportedFeat, CharacterSheet, CombatEncounterData } from '../src/t
 import type { RuleSource } from '../src/lib/rules/core/contracts';
 import { attachReviewedFeatSource, featSelectionKey, collectStampedFeatSources } from '../src/lib/rules/integration/persistedFeatSources';
 import { applyReviewedChoices, collectReviewedChoices, type ReviewedChoiceDecision } from '../src/lib/rules/integration/reviewedChoiceSelections';
-import { applyReviewedFeatGrantAcquisitions, collectReviewedFeatGrants } from '../src/lib/rules/integration/reviewedFeatGrants';
+import { applyReviewedFeatGrantAcquisitions, collectReviewedFeatGrants, collectReviewedCharacterGrants } from '../src/lib/rules/integration/reviewedFeatGrants';
 import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantTarget, type ReviewedGrantEdge, type ReviewedFeatCatalogFilter } from '../src/lib/rules/core/reviewedGrantInventory';
+import { collectReviewedIntrinsicGrantSources, intrinsicSelectionKey, type ReviewedIntrinsicAcquisition } from '../src/lib/rules/integration/reviewedIntrinsicGrants';
 import { resolveReviewedFeatCatalogChoice } from '../src/lib/rules/integration/reviewedCatalogChoices';
 import { createRecommendedDraft,buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { computePathbuilderUpdateMerge } from '../src/lib/pathbuilderParser';
@@ -131,7 +132,7 @@ const query:ReviewedFeatCatalogFilter={kind:'reviewed-feat-cohort',revision:pinn
 const choicesAt=(level:number,filter=query)=>resolveReviewedFeatCatalogChoice(filter,level,pinned,choiceId);
 assert.deepEqual(choicesAt(1).issues,[]);
 assert.deepEqual(choicesAt(1).alternatives.map(c=>c.value),[fleet]);
-assert.deepEqual(choicesAt(3).alternatives.map(c=>c.value),[fleet,paragon]);
+assert.deepEqual(choicesAt(3).alternatives.map(c=>c.value),[paragon,fleet]);
 assert.deepEqual(choicesAt(3,{...query,candidates:[...query.candidates].reverse()}),choicesAt(3));
 assert.deepEqual(choicesAt(1,{...query,categories:['skill'],anyTraits:['fortune'],excludedTraits:['ancestry']}).alternatives.map(c=>c.value),[assurance]);
 assert.equal(choicesAt(1,{...query,excludedTraits:['general']}).issues[0].code,'empty-catalog-choice');
@@ -162,3 +163,53 @@ const queryInputs=collectStampedFeatSources(queryTx.sheet,[queryApproval]);
 const querySelections=collectReviewedChoices(queryTx.sheet,[queryApproval],[queryDecision]);
 assert.ok(projectReviewedGrantInventory(querySheet.id,1,queryInputs.sources,querySelections.choices,queryCatalog).issues.some(i=>i.code==='unbound-catalog-choice'));
 console.log('Exact-ID local feat cohort filters: pinned metadata, level, traits, categories, stale and unsupported queries');
+
+// Fixed class, ancestry and heritage roots use independently reviewed exact
+// IDs and the actual native builder options. Synthetic graph edges only:
+// the native mechanics of the named roots are neither replaced nor certified.
+const intrinsicSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),ancestryName:'Human',heritageName:'Versatile Human'});
+const classId='classes:8zn3cD6GSmoo1LW4',ancestryId='ancestries:IiG7DgeLWYrSNXuX',heritageId='heritages:hFBwsVcSnNCJoimo';
+const fixedReview=(slot:ReviewedIntrinsicAcquisition['slot'],documentId:string):ReviewedIntrinsicAcquisition=>({
+ ownerId:intrinsicSheet.id,slot,documentId,revision:pinned,fingerprint,selectionKey:intrinsicSelectionKey(intrinsicSheet,slot)
+});
+const fixed=[fixedReview('class',classId),fixedReview('ancestry',ancestryId),fixedReview('heritage',heritageId)];
+const rootsFixed=collectReviewedIntrinsicGrantSources(intrinsicSheet,intrinsicSheet,fixed);
+assert.deepEqual(rootsFixed.issues,[]);
+assert.deepEqual(rootsFixed.sources.map(s=>s.acquisition.documentId).sort(),[ancestryId,classId,heritageId].sort());
+const classFeature='class-features:Fixture',ancestryFeature='ancestry-features:Fixture',actionId='actions:Fixture';
+const fixedNode=(id:string,kind:RuleSource['kind'],edges:ReviewedGrantDocument['edges']=[]):ReviewedGrantDocument=>({
+ ...node(id,edges),source:{...source(id),kind},revision:pinned
+});
+const fixedCatalog=[
+ fixedNode(classId,'class',[edge(classId,0,target(classFeature),2)]),
+ fixedNode(ancestryId,'ancestry',[edge(ancestryId,0,target(ancestryFeature))]),
+ fixedNode(heritageId,'ancestry',[edge(heritageId,0,target(ids.shared))]),
+ fixedNode(classFeature,'class',[edge(classFeature,0,target(ids.shared))]),
+ fixedNode(ancestryFeature,'ancestry',[edge(ancestryFeature,0,target(actionId))]),
+ fixedNode(actionId,'basic'),fixedNode(ids.shared,'feat')
+];
+const fixedProjection=collectReviewedCharacterGrants(intrinsicSheet,intrinsicSheet,[],[],fixed,fixedCatalog);
+assert.deepEqual(fixedProjection.issues,[]);
+assert.deepEqual(fixedProjection.grants.map(g=>g.acquisition.documentId).sort(),[classFeature,ancestryFeature,actionId,ids.shared].sort());
+assert.equal(fixedProjection.grants.find(g=>g.acquisition.documentId===ids.shared)?.paths.length,2);
+const down={...intrinsicSheet,level:1};
+const fixedLower=collectReviewedCharacterGrants(down,down,[],[],fixed,fixedCatalog);
+assert.deepEqual(fixedLower.issues,[]);
+assert.equal(fixedLower.grants.find(g=>g.acquisition.documentId===ids.shared)?.paths.length,1);
+assert.ok(!fixedLower.grants.some(g=>g.acquisition.documentId===classFeature));
+assert.equal(fixedLower.grants.find(g=>g.acquisition.documentId===ids.shared)?.acquisition.instanceId,fixedProjection.grants.find(g=>g.acquisition.documentId===ids.shared)?.acquisition.instanceId);
+const fixedReload=JSON.parse(JSON.stringify(intrinsicSheet)) as CharacterSheet;
+assert.deepEqual(collectReviewedCharacterGrants(fixedReload,fixedReload,[],[],fixed,fixedCatalog),fixedProjection);
+const fixedActor=initializeCombatants([intrinsicSheet],encounter,[]).find(c=>c.side==='pc')!;
+const actorProjection=collectReviewedCharacterGrants(intrinsicSheet,fixedActor,[],[],fixed,fixedCatalog);
+assert.deepEqual(actorProjection.issues,[]);
+assert.deepEqual(actorProjection.grants.map(g=>g.acquisition.documentId),fixedProjection.grants.map(g=>g.acquisition.documentId));
+assert.ok(actorProjection.grants.every(g=>g.acquisition.ownerId===fixedActor.id));
+assert.ok(collectReviewedCharacterGrants(intrinsicSheet,{...fixedActor,level:3},[],[],fixed,fixedCatalog).issues.some(i=>i.code==='invalid-intrinsic-owner'));
+assert.ok(collectReviewedCharacterGrants(intrinsicSheet,{...fixedActor,sourceCharacterId:'another'},[],[],fixed,fixedCatalog).issues.some(i=>i.code==='invalid-intrinsic-owner'));
+assert.ok(collectReviewedIntrinsicGrantSources(intrinsicSheet,intrinsicSheet,[...fixed,fixed[0]]).issues.some(i=>i.code==='invalid-intrinsic-review'));
+const wrongHeritage={...intrinsicSheet,heritage:'Ambitious Human'};
+assert.ok(collectReviewedCharacterGrants(wrongHeritage,wrongHeritage,[],[],fixed,fixedCatalog).issues.some(i=>i.code==='stale-intrinsic-selection'));
+assert.ok(collectReviewedIntrinsicGrantSources(intrinsicSheet,intrinsicSheet,[{...fixed[2],documentId:'heritages:qiYOFL32pzWFJcDG'}]).issues.some(i=>i.code==='stale-intrinsic-selection'));
+assert.deepEqual(collectReviewedCharacterGrants(intrinsicSheet,intrinsicSheet,[],[],[],fixedCatalog).grants,[]);
+console.log('Fixed intrinsic selection ownership: native builder, exact sources, level/reload and encounter identity');

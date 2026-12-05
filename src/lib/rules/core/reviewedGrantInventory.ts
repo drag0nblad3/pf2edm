@@ -102,6 +102,18 @@ const validTarget=(t:ReviewedGrantTarget)=>isRecord(t)&&text(t.documentId)&&hash
  ['exact-id','reviewed-name','upstream-compiled-name'].includes(t.identity);
 const validEdgeTarget=(target:ReviewedGrantEdge['target'])=>isRecord(target)&&
  ('choiceOccurrenceId'in target?Object.keys(target).length===1&&text(target.choiceOccurrenceId):validTarget(target));
+/** An ancestry or heritage is an ancestry-kind source; class features can
+ * be class-kind or feat-kind. Native action documents use the basic kind.
+ * Effects, physical inventory and spells need their own owner contracts. */
+function graphKind(source:RuleSource):GrantSource['kind']|undefined{
+ switch(source.kind){
+  case 'class':return 'class';
+  case 'feat':return 'feat';
+  case 'ancestry':return 'ancestry';
+  case 'basic':return source.id.startsWith('actions:')?'action':undefined;
+  default:return undefined;
+ }
+}
 function validAlternatives(value:unknown):value is readonly ReviewedChoiceAlternative[]{
  if(!Array.isArray(value)||!value.length||value.length>4096)return false;
  const seen=new Set<string>();
@@ -175,7 +187,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    const id=queue[i];if(graph.has(id))continue;
    const doc=byId.get(id);
    if(!doc||doc.revision!==stamp.revision||!hash(doc.fingerprint)||!text(doc.reviewId)||doc.inventoryComplete!==true||
-     !text(doc.source.origin)||!text(doc.source.name)||!['class','feat'].includes(doc.source.kind)||
+     !text(doc.source.origin)||!text(doc.source.name)||!graphKind(doc.source)||
      !Array.isArray(doc.edges)||!Array.isArray(doc.choices)||
      !unique([...doc.edges.map(e=>e.occurrenceId),...doc.choices.map(c=>c.occurrenceId)])||
      !unique(doc.choices.map(c=>c.flag))){
@@ -260,7 +272,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
      queue.push(target.documentId);
     }
    }
-   graph.set(id,{id,name:doc.source.name,source:doc.source,kind:doc.source.kind==='class'?'class':'feat',grants:edges});
+   graph.set(id,{id,name:doc.source.name,source:doc.source,kind:graphKind(doc.source)!,grants:edges});
    if(issues.length)break;
   }
   if(issues.length)continue;
