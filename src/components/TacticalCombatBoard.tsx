@@ -2777,7 +2777,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler
    */
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget });
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
+    hideShelterFrom:(actor,observer)=>getEffectiveAC(actor,observer,combatants,tileMap,{ranged:true}).coverBonus>=2||
+      getTargetVisibilityState(observer,actor,encounter,tileMap,lightSources,darknessZones).state!=='observed' });
 
   /**
    * PF2e Remastered Tactical Maneuvers & Skill Actions:
