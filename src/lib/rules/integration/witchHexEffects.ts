@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2
 import {applyCombatHealing} from './combatHealing';
 import {isLiving} from '../../spellEffects';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
+import {cannotAct,hasCondition} from '../../combatEngine';
 import {canOfferReaction} from '../../playerRules';
 import {rollSpellDisruption} from './spellDisruption';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -103,21 +103,4 @@ export function evilEyeSickenedFloor(state:readonly Combatant[],targetId:string,
  const target=state.find(c=>c.id===targetId);
  if(!target)return 0;
  return Number(target.conditions.some(k=>k.name==='Evil Eye'&&k.sourceId&&state.some(c=>c.id===k.sourceId&&!c.defeated&&!hasCondition(c,'Blinded')&&!hasCondition(c,'Unconscious')&&canSee(c,target))));
-}
-
-/** Recover from a known-DC Sickened effect. Unknown imported DCs remain manual.
- * A visible Evil Eye source sets the floor, not the duration of Sickened. */
-export function planRetch(state:readonly Combatant[],actorId:string,turnOwnerId:string,natural:number,canSee:(caster:Combatant,target:Combatant)=>boolean){
- const actor=state.find(c=>c.id===actorId);
- if(!actor||!(actorId===turnOwnerId||actor.masterCombatantId===turnOwnerId)||cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||combatActionRestrictions(actor,{id:'retch',traits:[]}).length||!Number.isInteger(natural)||natural<1||natural>20)return null;
- const sick=actor.conditions.find(k=>k.name==='Sickened');
- if(!sick||!Number.isSafeInteger(sick.spellDC)||sick.spellDC!<=0)return null;
- const floor=evilEyeSickenedFloor(state,actorId,canSee),value=sick.value??1;
- if(value<=floor)return null;
- const debit=planCombatActionDebit(state,actorId,1);
- if(!debit)return null;
- const check=resolveRolledEffectSave(actor,'fortitude',natural,sick.spellDC!);
- const remaining=Math.max(floor,value-(check.degree==='criticalSuccess'?2:check.degree==='success'?1:0));
- const next=applyCombatActionDebit(state,debit).map(c=>c.id!==actorId?c:{...c,conditions:c.conditions.flatMap(k=>k.name!=='Sickened'?[k]:remaining?[{...k,value:remaining}]:[])});
- return {state:next,degree:check.degree,remaining,dc:sick.spellDC};
 }

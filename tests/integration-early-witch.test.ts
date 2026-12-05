@@ -206,21 +206,22 @@ assert.equal(eyeExpired[1].conditions.find(c=>c.name==='Sickened')?.value,2);
 console.log('Evil Eye four-degree, separate condition lifetime and vision-floor regressions passed');
 
 
-import {planRetch} from '../src/lib/rules/integration/witchHexEffects';
+import {planRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
+const visibleRecoveryFloor=(state:readonly Combatant[],id:string)=>evilEyeSickenedFloor(state,id,()=>true);
 const recoveryOut=resolveSpellSaveOutcome(eye,'criticalFailure',[],{casterId:witch.id,casterLevel:3,targetId:foe.id,spellDC:15});
 const recoveryTarget=applySpellOutcomeConditions({...foe,actionsRemaining:3,conditions:[],saves:{...foe.saves,fortitude:20}},recoveryOut.conditions);
 const recoveryState=[witch,recoveryTarget];
-const recovery=planRetch(recoveryState,foe.id,foe.id,20,()=>true);
+const recovery=planRetch(recoveryState,foe.id,foe.id,20,visibleRecoveryFloor);
 assert.ok(recovery);
 assert.equal(recovery.remaining,1);
 assert.equal(recovery.state[1].actionsRemaining,2);
-assert.equal(planRetch(recovery.state,foe.id,foe.id,20,()=>true),null);
-const hiddenRecovery=planRetch(recovery.state,foe.id,foe.id,20,()=>false);
+assert.equal(planRetch(recovery.state,foe.id,foe.id,20,visibleRecoveryFloor),null);
+const hiddenRecovery=planRetch(recovery.state,foe.id,foe.id,20,()=>0);
 assert.ok(hiddenRecovery);
 assert.equal(hiddenRecovery.remaining,0);
 assert.equal(hiddenRecovery.state[1].conditions.some(k=>k.name==='Sickened'),false);
 assert.equal(hiddenRecovery.state[1].conditions.some(k=>k.name==='Evil Eye'),true);
-assert.equal(planRetch(recoveryState,foe.id,witch.id,20,()=>false),null);
+assert.equal(planRetch(recoveryState,foe.id,witch.id,20,()=>0),null);
 console.log('Known-DC Retch action and Evil Eye floor regressions passed');
 
  // Generic published spell -> settlement -> playable Retch, without a witch hex.
@@ -228,7 +229,7 @@ console.log('Known-DC Retch action and Evil Eye floor regressions passed');
    const spell=resolveSpellEntry(name,rank,focus?'focus':'arcane',3,focus);
    const out=resolveSpellSaveOutcome(spell,'criticalFailure',[],{casterId:witch.id,casterLevel:3,targetId:foe.id,spellDC:dc});
    const target=applySpellOutcomeConditions({...foe,actionsRemaining:3,conditions:[],saves:{...foe.saves,fortitude:20}},out.conditions);
-   const result=planRetch([witch,target],foe.id,foe.id,20,()=>true);
+   const result=planRetch([witch,target],foe.id,foe.id,20,visibleRecoveryFloor);
    assert.ok(result,name);
    assert.equal(result.dc,dc);
    assert.equal(result.remaining,0);

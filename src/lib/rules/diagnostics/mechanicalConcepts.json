@@ -105,7 +105,15 @@
   },
   {
     "id": "action.retch",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionRecoveryActions.ts",
+      "symbol": "planRetch"
+    },
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: canRetch / retch / enemy turn"
+    ],
+    "testCandidate": "tests/integration-early-witch.test.ts"
   },
   {
     "id": "action.shove",
