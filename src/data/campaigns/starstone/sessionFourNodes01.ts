@@ -201,9 +201,9 @@ export const nodes: Record<string, SessionNode> = {
     'node-s4-wolf-approach': {
       id:'node-s4-wolf-approach', type:'exploration', title:'The Displaced Pack',
       location:'Cairnlands · Sheltered shale gully', backdropUrl:cairnlandsWolfGullyMap,
-      narration:'Real wolves have been driven from the watch-road by the clockwork beasts. Their defensive posture tells you they are protecting an escape route. Choose one approach to avoid fighting them; a failed attempt leaves a dangerous confrontation.',
+      narration:'Real wolves have been driven from the watch-road by the clockwork beasts, and a cunning warg has joined their pack. The pack’s defensive posture tells you they are protecting an escape route. Choose one approach to avoid fighting them; a failed attempt leaves a dangerous confrontation.',
       hotspots:[
-        {id:'hs-s4-wolf-nature',label:'Read the pack’s signals and give it an escape lane',description:'Keep weapons lowered and guide the group away from the wolves’ retreat.',skill:'nature',dc:19,exclusiveGroup:'s4-wolf-route',setFlagOnSuccess:'s4_wolf_pack_avoided',outcomes:{success:'The wolves retreat along the unblocked slope; nobody is harmed.',failure:'The pack interprets the movement as a threat.'}},
+        {id:'hs-s4-wolf-nature',label:'Read the pack’s signals and give it an escape lane',description:'Keep weapons lowered and guide the group away from the wolves’ retreat.',skill:'nature',dc:19,exclusiveGroup:'s4-wolf-route',setFlagOnSuccess:'s4_wolf_pack_avoided',outcomes:{success:'The pack retreats along the unblocked slope; nobody is harmed.',failure:'The pack interprets the movement as a threat.'}},
         {id:'hs-s4-wolf-survival',label:'Lead the squad around the windward ridge',description:'Trace a safe route outside the pack’s defensive territory.',skill:'survival',dc:20,alternateLore:{names:['Scouting','Cairnlands'],dc:18},exclusiveGroup:'s4-wolf-route',setFlagOnSuccess:'s4_wolf_pack_avoided',outcomes:{success:'Your route leaves the wolves’ shelter untouched and reaches the far road.',failure:'The ridge collapses into scree; the pack closes the pass.'}},
       ],
       nextNodeId:'node-s4-wolf-gully', nextLabel:'Defend the party against the pack',

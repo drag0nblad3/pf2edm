@@ -366,8 +366,8 @@ export const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
 
 /**
  * Encounter 2 (Blown-Cover Pier Ambush — Moderate 90 XP base / 60 XP conditional for Level 3 PCs):
- * Puddles Smuggler Pier Ambush (L3 Pier Watch-Bosun [40] + L1 Watchman [20] + 2x L0 Skiff Hands [30] = 90 XP).
- * With s3_watch_warrant flag, Harbor Watch flares pin both skiff hands down = 60 XP (Conditional Low).
+ * Puddles Smuggler Pier Ambush (L3 Pier Watch-Bosun [40] + L1 Watchman [20] + L0 Skiff Hand and L0 Grindylow [30] = 90 XP).
+ * With s3_watch_warrant flag, Harbor Watch flares drive off the skiff hand and grindylow = 60 XP (Conditional Low).
  */
 export const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-pier-ambush',
@@ -376,7 +376,7 @@ export const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 90,
   description:
-    'Sheets of coastal rain lash the sunken pilings of Transfer House Four. A hooded skiff rocks beside the loading crane while Aspis Consortium dock guards fan across the wet timber boardwalk—determined to keep anyone from reaching the warehouse doors before the midnight barge clears the ledger!',
+    'Sheets of coastal rain lash the sunken pilings of Transfer House Four. A hooded skiff rocks beside the loading crane while Aspis Consortium dock guards and a hired grindylow fan across the wet timber boardwalk—determined to keep anyone from reaching the warehouse doors before the midnight barge clears the ledger!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -422,7 +422,7 @@ export const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
     {
       flag: 's3_watch_warrant',
-      description: 'Harbor Watch signal flares pin down the smuggler skiff hands before combat (drops fight to 60 XP) and grant +2 Party Initiative!',
+      description: 'Harbor Watch signal flares drive off the smuggler skiff hand and grindylow before combat (drops fight to 60 XP) and grant +2 Party Initiative!',
       effectType: 'pc_bonus_initiative',
     },
   ],
@@ -452,7 +452,7 @@ export const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
   enemies: [
     instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'s3-pier-enforcer-captain',name:'Aspis Pier Watch-Bosun',spawnX:11,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#9E3D32'}),
     instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s3-pier-guard-1',name:'Aspis Wharf Watchman',spawnX:10,spawnY:22,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisAgent,tokenColor:'#5B6E8C'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-1',name:'Smuggler Skiff Hand (West)',spawnX:5,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:sC4B1pjGrKFXhjOQ',id:'s3-pier-deckhand-1',name:'Smuggler’s Grindylow Lookout',spawnX:5,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.alghollthuMaster,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
     instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-2',name:'Smuggler Skiff Hand (East)',spawnX:17,spawnY:19,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
   ],
 };
