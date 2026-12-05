@@ -1,18 +1,22 @@
 import type { AttributeKey, VisionType } from '../types/pf2e';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
-import { ancestryIdentity, ancestrySourceFacts } from './characterSourceFacts';
+import { ancestryIdentity, ancestrySourceFacts, heritageSourceFacts } from './characterSourceFacts';
 export { ancestryIdentity } from './characterSourceFacts';
 
 const key = (value:string) => value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
-const versatile = new Set(['aiuvarin','dromaar','ardande','beastkin','changeling','dhampir','dragonblood','duskwalker','fadrim','hungerseed','naari','nephilim','oread','reflection','suli','sylph','talos','undine','aasimar','tiefling','ganzi','aphorite','ifrit']);
-
-/** Exact identity only: ordinary heritage names never confer another ancestry. */
+/** Resolve the heritage owner and unconditional ancestry access from published records.
+ * General actor traits (e.g. amphibious) do not themselves grant another ancestry's feats. */
 export function matchesAncestryFeat(traits:readonly string[], ancestry:string, heritage:string):boolean {
-  const a=ancestryIdentity(ancestry), h=ancestryIdentity(heritage);
+  const a=ancestryIdentity(ancestry);
+  const source=heritageSourceFacts(ancestry,heritage);
   const access=new Set([a]);
-  if(versatile.has(h))access.add(h);
-  if(h==='aiuvarin'||a==='aiuvarin'){access.add('elf');access.add('aiuvarin');}
-  if(h==='dromaar'||a==='dromaar'){access.add('orc');access.add('dromaar');}
+  if(source){
+    if(source.ancestry===null)access.add(ancestryIdentity(source.name));
+    for(const alias of source.countsAs)access.add(ancestryIdentity(alias));
+  }
+  // Some older sheets encode a versatile heritage as the ancestry itself.
+  const legacy=heritageSourceFacts('',ancestry);
+  if(legacy?.ancestry===null)for(const alias of legacy.countsAs)access.add(ancestryIdentity(alias));
   return traits.some(t=>access.has(ancestryIdentity(t)));
 }
 
@@ -133,43 +137,20 @@ const baseFacts: Record<string, {vision:VisionType;languages:readonly string[]}>
   "yaksha":{vision:"low-light",languages:["Common","Fey","Yaksha"]},
   "yaoguai":{vision:"normal",languages:["Common"]},
 };
-const heritageSight: readonly {name:string;ancestry:string|null;vision:VisionType|'upgrade'}[] = [
-  {"name":"abyssal merfolk","ancestry":"merfolk","vision":"darkvision"},
-  {"name":"aiuvarin","ancestry":null,"vision":"low-light"},
-  {"name":"ancient scale azarketi","ancestry":"azarketi","vision":"darkvision"},
-  {"name":"ardande","ancestry":null,"vision":"upgrade"},
-  {"name":"benthic athamaru","ancestry":"athamaru","vision":"darkvision"},
-  {"name":"cave kholo","ancestry":"kholo","vision":"darkvision"},
-  {"name":"cavern elf","ancestry":"elf","vision":"darkvision"},
-  {"name":"changeling","ancestry":null,"vision":"upgrade"},
-  {"name":"deep rat","ancestry":"ratfolk","vision":"darkvision"},
-  {"name":"deny the traitor's rebirth","ancestry":"yaksha","vision":"darkvision"},
-  {"name":"dhampir","ancestry":null,"vision":"upgrade"},
-  {"name":"dromaar","ancestry":null,"vision":"low-light"},
-  {"name":"duskwalker","ancestry":null,"vision":"upgrade"},
-  {"name":"fadrim","ancestry":null,"vision":"upgrade"},
-  {"name":"farsight goloma","ancestry":"goloma","vision":"low-light"},
-  {"name":"fungus leshy","ancestry":"leshy","vision":"darkvision"},
-  {"name":"nephilim","ancestry":null,"vision":"upgrade"},
-  {"name":"nightglider strix","ancestry":"strix","vision":"darkvision"},
-  {"name":"oread","ancestry":null,"vision":"upgrade"},
-  {"name":"suli","ancestry":null,"vision":"upgrade"},
-  {"name":"sylph","ancestry":null,"vision":"upgrade"},
-  {"name":"twilight halfling","ancestry":"halfling","vision":"low-light"},
-  {"name":"umbral gnome","ancestry":"gnome","vision":"darkvision"},
-];
 export function ancestryStartingLanguages(ancestry:string):string[]{
   return [...(baseFacts[ancestryIdentity(ancestry)]?.languages??['Common'])];
 }
 export function resolveAncestryVision(ancestry:string,heritage:string,features:readonly string[]=[],fallback:VisionType='normal'):VisionType{
-  const a=ancestryIdentity(ancestry), h=ancestryIdentity(heritage);
+  const a=ancestryIdentity(ancestry);
   const source=ancestrySourceFacts(a);
   const base:VisionType=source?.vision==='darkvision'?'darkvision':source?.vision==='low-light-vision'?'low-light':source?.vision==='normal'?'normal':baseFacts[a]?.vision??fallback;
   if(base==='darkvision')return base;
-  const row=heritageSight.find(r=>r.name===h&&(r.ancestry===null||r.ancestry===a));
+  const row=heritageSourceFacts(ancestry,heritage);
+  const senses=row?.senses.filter(rule=>rule.predicate.length===0||
+    (base==='low-light'&&rule.predicate.length===1&&rule.predicate[0]==='self:low-light-vision:from-ancestry'))??[];
   const names=new Set(features.map(key));
-  if(row?.vision==='darkvision'||(row?.vision==='upgrade'&&base==='low-light')||names.has('darkvision')||names.has('greater darkvision'))return 'darkvision';
-  if(base==='low-light'||row?.vision==='low-light'||row?.vision==='upgrade'||names.has('low light vision'))return 'low-light';
+  if(senses.some(r=>r.selector==='darkvision')||names.has('darkvision')||names.has('greater darkvision'))return 'darkvision';
+  if(base==='low-light'||senses.some(r=>r.selector==='low-light-vision')||names.has('low light vision'))return 'low-light';
   return base;
 }
 const attributes=new Set<AttributeKey>(['str','dex','con','int','wis','cha']);
