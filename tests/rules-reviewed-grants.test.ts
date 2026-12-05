@@ -4,7 +4,8 @@ import type { RuleSource } from '../src/lib/rules/core/contracts';
 import { attachReviewedFeatSource, featSelectionKey, collectStampedFeatSources } from '../src/lib/rules/integration/persistedFeatSources';
 import { applyReviewedChoices, collectReviewedChoices, type ReviewedChoiceDecision } from '../src/lib/rules/integration/reviewedChoiceSelections';
 import { applyReviewedFeatGrantAcquisitions, collectReviewedFeatGrants } from '../src/lib/rules/integration/reviewedFeatGrants';
-import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantTarget, type ReviewedGrantEdge } from '../src/lib/rules/core/reviewedGrantInventory';
+import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantTarget, type ReviewedGrantEdge, type ReviewedFeatCatalogFilter } from '../src/lib/rules/core/reviewedGrantInventory';
+import { resolveReviewedFeatCatalogChoice } from '../src/lib/rules/integration/reviewedCatalogChoices';
 import { createRecommendedDraft,buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { computePathbuilderUpdateMerge } from '../src/lib/pathbuilderParser';
 import { initializeCombatants } from '../src/lib/combatEngine';
@@ -119,3 +120,45 @@ const staleCycle=applyReviewedFeatGrantAcquisitions(validTx.sheet,approved,[deci
 assert.equal(staleCycle.ok,false);
 assert.equal(JSON.stringify(validTx.sheet),JSON.stringify(savedTx));
 console.log('Atomic reviewed grant acquisition and retraining: no partial hints or orphan grant paths');
+
+// A reviewed exact-ID cohort uses real compact feat metadata from the pinned
+// archive. The grant documents below are synthetic; they do NOT certify
+// the mechanics of any published feat.
+const pinned='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+const fleet='feats:Ux73dmoF8KnavyUD',paragon='feats:m7KjpkAAh9PptJsY',assurance='feats:W6Gl9ePmItfDHji0';
+const query:ReviewedFeatCatalogFilter={kind:'reviewed-feat-cohort',revision:pinned,candidates:[{target:target(paragon)},{target:target(fleet)},{target:target(assurance)}],
+ categories:['general'],allTraits:['general'],rarities:['common'],maxLevel:'actor-level'};
+const choicesAt=(level:number,filter=query)=>resolveReviewedFeatCatalogChoice(filter,level,pinned,choiceId);
+assert.deepEqual(choicesAt(1).issues,[]);
+assert.deepEqual(choicesAt(1).alternatives.map(c=>c.value),[fleet]);
+assert.deepEqual(choicesAt(3).alternatives.map(c=>c.value),[fleet,paragon]);
+assert.deepEqual(choicesAt(3,{...query,candidates:[...query.candidates].reverse()}),choicesAt(3));
+assert.deepEqual(choicesAt(1,{...query,categories:['skill'],anyTraits:['fortune'],excludedTraits:['ancestry']}).alternatives.map(c=>c.value),[assurance]);
+assert.equal(choicesAt(1,{...query,excludedTraits:['general']}).issues[0].code,'empty-catalog-choice');
+assert.equal(choicesAt(1,{...query,revision:'stale'}).issues[0].code,'stale-catalog-choice');
+assert.equal(choicesAt(1,{...query,candidates:[...query.candidates,{target:target(fleet)}]}).issues[0].code,'unsupported-catalog-filter');
+assert.equal(choicesAt(1,{...query,candidates:[{target:target('feats:NotInTheArchive')}]}).issues[0].code,'unresolved-catalog-candidate');
+assert.equal(choicesAt(1,{...query,candidates:[{target:{...target(fleet),identity:'reviewed-name'}}]}).issues[0].code,'unsupported-catalog-filter');
+assert.equal(choicesAt(1,{...query,filter:['item:trait:general']} as unknown as ReviewedFeatCatalogFilter).issues[0].code,'unsupported-catalog-filter');
+const catalogChoiceRoot={...node(ids.root,[edge(ids.root,1,{choiceOccurrenceId:choiceId})],[{
+ occurrenceId:choiceId,rawFingerprint,flag:'fixture-general-feat',catalogFilter:query
+}]),revision:pinned};
+const queryCatalog=[catalogChoiceRoot,...[fleet,paragon,assurance].map(id=>({...node(id),revision:pinned}))];
+const queryApproval={...approved[0],revision:pinned};
+const queryDecision:ReviewedChoiceDecision={...queryApproval,occurrenceId:choiceId,rawFingerprint,value:fleet};
+const querySheet={...draft,level:1,feats:[a]};
+const queryTx=applyReviewedFeatGrantAcquisitions(querySheet,[queryApproval],[queryDecision],queryCatalog);
+assert.ok(queryTx.ok);
+assert.deepEqual(queryTx.inventory.grants.map(g=>g.acquisition.documentId),[fleet]);
+const ineligible=applyReviewedFeatGrantAcquisitions(querySheet,[queryApproval],[{...queryDecision,value:paragon}],queryCatalog);
+assert.equal(ineligible.ok,false);
+const upper=applyReviewedFeatGrantAcquisitions({...querySheet,level:3},[queryApproval],[{...queryDecision,value:paragon}],queryCatalog);
+assert.ok(upper.ok);
+assert.deepEqual(upper.inventory.grants.map(g=>g.acquisition.documentId),[paragon]);
+const downlevel=collectReviewedFeatGrants({...upper.sheet,level:1},[queryApproval],[{...queryDecision,value:paragon}],queryCatalog);
+assert.deepEqual(downlevel.grants,[]);
+assert.ok(downlevel.issues.some(i=>i.code==='invalid-grant-choice-value'));
+const queryInputs=collectStampedFeatSources(queryTx.sheet,[queryApproval]);
+const querySelections=collectReviewedChoices(queryTx.sheet,[queryApproval],[queryDecision]);
+assert.ok(projectReviewedGrantInventory(querySheet.id,1,queryInputs.sources,querySelections.choices,queryCatalog).issues.some(i=>i.code==='unbound-catalog-choice'));
+console.log('Exact-ID local feat cohort filters: pinned metadata, level, traits, categories, stale and unsupported queries');
