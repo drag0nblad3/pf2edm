@@ -81,6 +81,12 @@ export function resolveSpellEntry(
       return {...identity,actions:1,targetType:'self',rangeFt:0,ruleStatus:'automated',conditionApplied:{name:'Gravity Weapon',durationRounds:10,expiresAt:'start'}};
     }
   }
+  // Reviewed variable-action sources take precedence over old cached summaries.
+  const variantHit=lookupCompendiumSpell(rawName);
+  if(variantHit&&variantHit.a==='1 to 3'){
+    const entry=spellFromCompendium(variantHit,{id,name:rawName,rank:isFocus&&rank!==0?effRank:rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isCantrip:rank===0,isInnate},effRank);
+    if(entry.rankProfiles&&!entry.manualOnly)return entry;
+  }
   const cache = loadResolvedRulesCache();
   const reviewedHex=isFocus&&['clinging ice','stoke the heart','life boost','evil eye','needle of vengeance','phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''));
   const cached = reviewedHex?undefined:cache.spells[norm];
