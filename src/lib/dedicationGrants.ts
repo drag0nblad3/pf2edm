@@ -4,6 +4,7 @@ import type { ArchetypePick } from './archetypeFeatSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName } from './rulesFilter';
 import { ALL_SKILLS } from './pf2eRules';
+import { dedicationCantripProfile, type DedicationTraditionChoices } from './dedicationSpellcasting';
 
 type SkillRanks = Partial<Record<SkillKey, ProficiencyRank>>;
 type ArmorCategory = ArmorCatalogItem['category'];
@@ -45,6 +46,7 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Rogue Dedication':{book:1,skills:[choose('stealth','thievery'),choose()],armor:'light',notes:'Skill feat choice, Surprise Attack and class DC pending.'},
   'Scroll Trickster Dedication':{book:2,feats:['Trick Magic Item'],notes:'Scroll-specific check modifiers pending.'},
   'Sentinel Dedication':{book:2,armor:'lightMedium',notes:'Armor proficiency progression beyond level 3 not certified.'},
+  'Witch Dedication':{book:1,notes:'Tradition skill and basic familiar modeled; familiar abilities and named patron choice pending.'},
   'Wizard Dedication':{book:1,skills:[train('arcana')],notes:'School choice pending; spellbook cantrip pool modeled separately.'},
   'Wrestler Dedication':{book:2,skills:[expert('athletics')],feats:['Titan Wrestler'],notes:'Nonlethal exception and Fortitude DC bonus pending.'},
   'Captivator Dedication':{book:'Pathfinder Impossible Magic',skills:[chooseImprove('deception','diplomacy')],notes:'Innate occult cantrip pool modeled separately.'},
@@ -74,7 +76,7 @@ export interface DedicationProjection {
   feats:{name:string;dedication:string;level:number}[];
   profiles:{name:string;profile:DedicationProfile}[];
 }
-export function projectDedicationGrants(picks:readonly ArchetypePick[], base:SkillRanks, level:number, selections:DedicationSkillChoices={}):DedicationProjection {
+export function projectDedicationGrants(picks:readonly ArchetypePick[], base:SkillRanks, level:number, selections:DedicationSkillChoices={},traditions:DedicationTraditionChoices={}):DedicationProjection {
   const skills={...base}, choices:DedicationSkillChoice[]=[], feats:DedicationProjection['feats']=[], profiles:DedicationProjection['profiles']=[];
   const set=(sk:SkillKey,rank:ProficiencyRank)=>{skills[sk]=Math.max(skills[sk]??0,rank) as ProficiencyRank;};
   for(const pick of picks) {
@@ -82,6 +84,9 @@ export function projectDedicationGrants(picks:readonly ArchetypePick[], base:Ski
     const name=lookupCompendiumFeat(pick.name)?.n??'', profile=dedicationProfile(name);
     if(!profile)continue;
     profiles.push({name,profile});
+    const tradition=name==='Witch Dedication'?dedicationCantripProfile(name,traditions[canonicalFeatName(name)])?.tradition:undefined;
+    const traditionSkill:Record<'arcane'|'divine'|'occult'|'primal',SkillKey>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
+    const skillGrants=tradition?[...(profile.skills??[]),train(traditionSkill[tradition])]:profile.skills??[];
     const chooseSkill=(id:string,options:SkillKey[],label:string,rank:(sk:SkillKey)=>ProficiencyRank)=>{
       const chosen=selections[id];
       const selected=options.includes(chosen)?chosen:undefined;
@@ -90,9 +95,9 @@ export function projectDedicationGrants(picks:readonly ArchetypePick[], base:Ski
     };
     // Reserve every mandatory fixed skill before offering replacement choices.
     // Otherwise a replacement could consume a later fixed grant and move the choice.
-    const reserved=new Set((profile.skills??[]).filter(g=>['train','trainFixed','expert','trainOrExpert'].includes(g.kind)).flatMap(g=>g.skills));
+    const reserved=new Set(skillGrants.filter(g=>['train','trainFixed','expert','trainOrExpert'].includes(g.kind)).flatMap(g=>g.skills));
     const available=()=>allSkillKeys.filter(sk=>!skills[sk]&&!reserved.has(sk));
-    for(const [i,grant] of (profile.skills??[]).entries()){
+    for(const [i,grant] of skillGrants.entries()){
       const id=canonicalFeatName(name)+':'+i;
       if(grant.kind==='expert'||grant.kind==='trainOrExpert'||grant.kind==='train'||grant.kind==='trainFixed'){
         for(const sk of grant.skills){
