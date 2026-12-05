@@ -2718,10 +2718,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const preview=settleRadialForcedMovement(pushPreviewState,activeCombatant.id,foe.id,movement,encounter,tileMap);
         pushPreviewState=preview.state;
         setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,foe.id,movement,encounter,tileMap).state);
-        pushNote=' · Push '+movement.feet+' ft (subject to obstacles)';
+        pushNote=' · '+(movement.direction==='toward'?'Pull':'Push')+' '+movement.feet+' ft (subject to obstacles)';
         if(preview.status==='manual'){
           pushNote+=' — GM: '+preview.reason;
-          setAdjNote(spell.name+' / '+foe.name+': push '+movement.feet+' ft; '+preview.reason);
+          setAdjNote(spell.name+' / '+foe.name+': '+(movement.direction==='toward'?'pull':'push')+' '+movement.feet+' ft; '+preview.reason);
           setShowAdjudicate(true);
         }
       }
@@ -4047,10 +4047,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   const preview=settleRadialForcedMovement(pushPreviewState,caster.id,pc.id,movement,encounter,tileMap);
                   pushPreviewState=preview.state;
                   setCombatants(prev=>settleRadialForcedMovement(prev,caster.id,pc.id,movement,encounter,tileMap).state);
-                  pushNote=' · Push '+movement.feet+' ft (subject to obstacles)';
+                  pushNote=' · '+(movement.direction==='toward'?'Pull':'Push')+' '+movement.feet+' ft (subject to obstacles)';
                   if(preview.status==='manual'){
                     pushNote+=' — GM: '+preview.reason;
-                    setAdjNote(spell.name+' / '+pc.name+': push '+movement.feet+' ft; '+preview.reason);
+                    setAdjNote(spell.name+' / '+pc.name+': '+(movement.direction==='toward'?'pull':'push')+' '+movement.feet+' ft; '+preview.reason);
                     setShowAdjudicate(true);
                   }
                 }
