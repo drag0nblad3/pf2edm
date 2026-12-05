@@ -26,5 +26,11 @@ try{
  }
  node('scripts/check-compendiums.mjs','--record-'+mode);
  if(creatures)node('scripts/build-creature-facts.mjs');
+ if(equipment)node('scripts/build-equipment-facts.mjs');
+ if(rules){
+   node('scripts/build-spell-facts.mjs');
+   node('scripts/build-feat-facts.mjs');
+   node('scripts/build-compact-source-links.mjs');
+ }
 }catch(e){console.error('Refresh failed. Restore partial generated changes from Git before retrying.');throw e;}
 finally{fs.rmSync(temp,{recursive:true,force:true});}

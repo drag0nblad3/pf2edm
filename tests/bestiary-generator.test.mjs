@@ -15,7 +15,7 @@ test('preserves all published attributes, alternate movement, languages and embe
  d.system.attributes.speed.otherSpeeds=[{type:'climb',value:20}];
  d.system.attributes.resistances=[{type:'physical',value:5,exceptions:['silver']}];
  d.items[0]._id='jaws';d.items[0].system.rules=[{key:'DamageDice',selector:'strike-damage',predicate:['target:trait:undead']}];
- const c=convert(d,'pack');
+ const c=convert(d,'pack',{includeRawRules:true});
  assert.deepEqual(c.attributes,{str:-2,dex:-1,con:0,int:1,wis:2,cha:3});
  assert.deepEqual(c.alternateSpeeds,[{type:'climb',value:20}]);
  assert.deepEqual(c.languages,['common']);assert.equal(c.intelligenceMod,1);
@@ -23,4 +23,5 @@ test('preserves all published attributes, alternate movement, languages and embe
  assert.deepEqual(c.rawRules.items[0].system.rules,d.items[0].system.rules);
  assert.equal(c.rawRules.system.details.publicNotes,undefined);
  assert.equal(d.system.details.publicNotes,'Excluded lore');
+ assert.equal(convert(d,'pack').rawRules,undefined);
 });

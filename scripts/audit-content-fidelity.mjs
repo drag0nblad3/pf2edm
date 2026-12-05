@@ -55,6 +55,8 @@ function fieldAudit(name,source,record){
  }
  if(name==='equipment.json')for(const k of statKeys)mapping[k]='stats.'+k;
  function walk(value,p){
+   const retained=get(record.sourceMechanics?.system,p);
+   if(retained!==undefined){out[p]=equal(retained,value)?'preserved':'different';return;}
    if(Object.hasOwn(mapping,p)){
      const v=get(record,mapping[p]);
      out[p]=v===undefined?'archive-only':equal(v,value)?'preserved':'different';
@@ -69,7 +71,7 @@ function fieldAudit(name,source,record){
  for(const k of Object.keys(source.system).sort(cmp))walk(source.system[k],k);
  if(source.items?.length)out['embeddedItems']='partial-or-derived';
  if(name==='creatures.json'&&record.rawRules){
-   const expected=convertCreature(doc(source),source.pack)?.rawRules;
+   const expected=convertCreature(doc(source),source.pack,{includeRawRules:true})?.rawRules;
    out['rawRules']=expected&&equal(expected,record.rawRules)?'preserved':'different';
  }
  return out;
@@ -111,7 +113,7 @@ export function auditDataset(name,data,sourceRows,revision,snapshotRevision){
      result.ruleElements=Array.isArray(chosen.system.rules)?chosen.system.rules.length:0;
      result.embeddedItems=chosen.items?.length??0;
      result.sourceIdentityNameMatches=chosen.name===label;
-     if(cfg.project){const expected=cfg.project(chosen);const {sourceId,...display}=r;result.projectionMatches=equal(expected,cfg.id?r:display);}
+     if(cfg.project){const expected=cfg.project(chosen);const {sourceId,sourceMechanics,...display}=r;result.projectionMatches=equal(expected,cfg.id?{...display,...(sourceId?{sourceId}:{})}:display);}
      for(const [field,status] of Object.entries(result.fields))inc(fieldCounts,field+':'+status);
    }
    results.push(result);
@@ -136,6 +138,77 @@ export function readSourcePacks(root,manifest,requested){
    if(count!==p.rootDocuments||count!==p.source.count)throw Error('Archive pack count '+pack);
  }
  return rows;
+}
+function readSupplement(compact,kind,revision){
+ const dir=path.join(compact,kind+'-facts'),result=new Map();
+ const pattern=new RegExp('^'+kind+'s?-\\d+\\.json
+ const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
+ const snapshots=JSON.parse(fs.readFileSync(path.join(compact,'snapshots.json'),'utf8'));
+ const sources=readSourcePacks(root,manifest,[...new Set(Object.values(datasets).flatMap(d=>d.packs))]);
+ const reports={};
+ for(const name of Object.keys(datasets)){
+   const bytes=fs.readFileSync(path.join(compact,name)),meta=snapshots.datasets[name];
+   if(hash(bytes)!==meta.sha256)throw Error('Snapshot integrity '+name);
+   const data=JSON.parse(bytes);
+   if((Array.isArray(data)?data.length:Object.keys(data).length)!==meta.count)throw Error('Snapshot count '+name);
+   let effective=data;
+   if(name==='creatures.json'){
+     const joined=new Map();
+     for(const pack of creaturePacks){
+       const shard=JSON.parse(fs.readFileSync(path.join(compact,'creature-facts',pack+'.json'),'utf8'));
+       if(shard.revision!==manifest.revision)throw Error('Creature facts revision mismatch');
+       for(const [id,facts] of Object.entries(shard.records)){if(joined.has(id))throw Error('Duplicate creature facts '+id);joined.set(id,facts);}
+     }
+     if(joined.size!==data.length||data.some(r=>!joined.has(r.id)))throw Error('Creature facts coverage mismatch');
+     effective=data.map(r=>({...r,...joined.get(r.id)}));
+   }
+   if(['feats.json','spells.json','equipment.json'].includes(name)){
+     const pack=name.replace('.json',''),kind=pack==='equipment'?pack:pack.slice(0,-1);
+     const mechanics=readSupplement(compact,kind,manifest.revision);
+     if(pack==='equipment'){
+       if(mechanics.size!==data.length||data.some(r=>!mechanics.has(r.id)))throw Error('Equipment mechanical supplement coverage mismatch');
+       effective=data.map(r=>({...r,sourceMechanics:mechanics.get(r.id)}));
+     }else{
+       const links=JSON.parse(fs.readFileSync(path.join(compact,pack+'-source-links.json'),'utf8'));
+       if(links.revision!==manifest.revision)throw Error('Source link revision mismatch '+pack);
+       effective=Object.fromEntries(Object.entries(data).map(([key,r])=>{
+         const id=r.sourceId??(Object.hasOwn(links.matches,key)?links.matches[key]:undefined);
+         if(!id)return [key,r];
+         if(!mechanics.has(id))throw Error('Missing linked mechanical source '+id);
+         let value={...r,sourceId:id,sourceMechanics:mechanics.get(id)};
+         if(links.corrections&&Object.hasOwn(links.corrections,key)){
+           const correction=links.corrections[key];
+           if(correction.sourceId!==id)throw Error('Heightening correction identity mismatch '+key);
+           if(correction.hi===null)delete value.hi;else value.hi=correction.hi;
+         }
+         return [key,value];
+       }));
+     }
+   }
+   reports[name]=auditDataset(name,effective,sources,manifest.revision,meta.upstreamRevision);
+ }
+ return {schemaVersion:1,sourceRevision:manifest.revision,archiveTotals:manifest.totals,datasets:reports,
+  otherPacks:manifest.packs.filter(p=>!Object.values(datasets).some(d=>d.packs.includes(p.pack))).map(p=>({pack:p.pack,roots:p.rootDocuments,documents:p.documents,ruleElements:p.ruleElements})),
+  limitations:['No name-based link is authoritative. No runtime automation is inferred. Archive-only is not necessarily a runtime defect: another catalog may preserve it. Eligibility is a projection-policy candidate, not an assertion of licensed availability. Unknown revision remains unknown.']};
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const root=fileURLToPath(new URL('../',import.meta.url));
+ const report=runAudit(path.join(root,'data/pf2e-source'),path.join(root,'src/data/compendium'));
+ fs.writeFileSync(process.argv[2]??'content-fidelity.json',JSON.stringify(report,null,2)+'\n');
+ console.log(JSON.stringify(Object.fromEntries(Object.entries(report.datasets).map(([k,v])=>[k,{...v.counts,revisionMatches:v.revisionMatches,sourceNotMatched:v.sourceCoverage.filter(x=>x.eligible&&x.status==='not-matched').length}])),null,2));
+}
+);
+ const files=fs.readdirSync(dir).filter(f=>pattern.test(f)).sort(cmp);
+ if(!files.length)throw Error('Missing mechanical supplement '+kind);
+ for(const f of files){
+   const shard=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'));
+   if(shard.revision!==revision)throw Error('Mechanical supplement revision mismatch '+f);
+   for(const [id,record] of Object.entries(shard.records)){
+     if(result.has(id))throw Error('Duplicate mechanical source '+id);
+     result.set(id,record);
+   }
+ }
+ return result;
 }
 export function runAudit(root,compact){
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
