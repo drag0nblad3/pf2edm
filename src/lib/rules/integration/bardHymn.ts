@@ -12,7 +12,7 @@ function grantHymnTemp(target:Combatant,sourceId:string,amount:number):Combatant
 }
 export function beginHymn(state:Combatant[],sourceId:string,targetId:string,rank:number):Combatant[]{
  if(!Number.isSafeInteger(rank)||rank<1||rank>10||!state.some(c=>c.id===sourceId&&!c.defeated))return state;
- return state.map(c=>c.id===targetId&&validTarget(c)?grantHymnTemp({...c,conditions:[...c.conditions.filter(k=>!hymn(k,sourceId)),{name:'Hymn of Healing',value:2*rank,sourceId,expiresOnId:sourceId,expiresAt:'end',durationRounds:2,sustainClock:startTurnSustainClock(sourceId,4),sustainBenefit:'refresh-temporary-hp'}]},sourceId,2*rank):c);
+ return state.map(c=>c.id===targetId&&validTarget(c)?grantHymnTemp({...c,conditions:[...c.conditions.filter(k=>!hymn(k,sourceId)),{name:'Hymn of Healing',value:2*rank,sourceId,expiresOnId:sourceId,expiresAt:'end',durationRounds:2,sustainClock:startTurnSustainClock(sourceId,4),sustainSourceKind:'spell',sustainBenefit:'refresh-temporary-hp'}]},sourceId,2*rank):c);
 }
 export function hymnSustainTarget(state:readonly Combatant[],sourceId:string):Combatant|undefined{
  const matches=sustainConditionChoices(state.filter(validTarget),sourceId,c=>hymn(c,sourceId)&&c.sustainBenefit==='refresh-temporary-hp');
