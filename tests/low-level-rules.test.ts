@@ -188,3 +188,17 @@ assert.equal(rageFatigue[0].sourceId,barbarianRules.rageFatigueSource);
 assert.deepEqual(barbarianRules.recoverRageFatigue(rageFatigue,false),[]);
 assert.deepEqual(barbarianRules.recoverRageFatigue(rageFatigue,true),[{name:'Fatigued'}]);
 assert.deepEqual(barbarianRules.recoverRageFatigue([{name:'Fatigued'}],false),[{name:'Fatigued'}]);
+
+const dragonFeatActor={...barbarianActor,playerSubclass:'Dragon Instinct (Diabolic)',playerSpecials:[],feats:[classifyImportedFeat('Draconic Arrogance','Class',1)]};
+assert.equal(barbarianRules.barbarianEffectSaveBonus(dragonFeatActor,['emotion']),2);
+assert.equal(barbarianRules.barbarianEffectSaveBonus(dragonFeatActor,['fear']),0);
+assert.equal(barbarianRules.barbarianEffectSaveBonus({...dragonFeatActor,conditions:[]},['emotion']),0);
+const superstitionActor={...dragonFeatActor,playerSubclass:'Superstition Instinct',feats:[]};
+assert.equal(barbarianRules.barbarianEffectSaveBonus(superstitionActor,[],true),2);
+assert.equal(barbarianRules.barbarianEffectSaveBonus(superstitionActor,[],false),0);
+const adrenalineActor={...barbarianActor,feats:[classifyImportedFeat('Adrenaline Rush','Class',1)]};
+assert.equal(barbarianRules.adrenalineRushBonus(adrenalineActor,'athletics','escape'),1);
+assert.equal(barbarianRules.adrenalineRushBonus(adrenalineActor,'acrobatics','escape'),0);
+assert.equal(barbarianRules.adrenalineRushBonus(adrenalineActor,'athletics','climb'),0);
+assert.deepEqual(['criticalFailure','failure','success','criticalSuccess'].map(d=>barbarianRules.shakeItOffReduction(d as import('../src/types/pf2e').DegreeOfSuccess)),[0,1,2,3]);
+assert.equal(classifyImportedFeat('Shake it Off','Class',2).combatActionKey,'shake_it_off');

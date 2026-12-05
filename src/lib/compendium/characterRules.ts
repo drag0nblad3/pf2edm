@@ -133,6 +133,10 @@ export function classifyImportedFeat(
   const cached = cache.feats[norm];
 
   // Explicit live executor takes priority over older generated cache metadata.
+  if (norm==='shake it off'&&category==='Class') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'While raging, reduce Frightened 1 and attempt to reduce Sickened using its original DC.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'shake_it_off',ruleStatus:'automated'};
+  }
   if (norm==='furious finish'&&category==='Class') {
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'Strike with a circumstance damage bonus equal to remaining Rage rounds, then end Rage and become Fatigued.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'furious_finish',ruleStatus:'automated'};

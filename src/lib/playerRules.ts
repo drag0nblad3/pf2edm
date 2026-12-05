@@ -270,6 +270,24 @@ export function titanMaulerWeapon(actor:Pick<Combatant,'side'|'className'|'playe
  return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&
   /giant instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&weapon.titanMaulerOversized===true;
 }
+export function superstitionInstinct(actor:Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'>>):boolean{
+ return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&/superstition instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '));
+}
+/** Only actual effect saves, not passive DCs, gain these status bonuses. */
+export function barbarianEffectSaveBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'|'playerSubclass'|'playerSpecials'>,traits:readonly string[]|undefined,spell=false):number{
+ if(!actor.conditions.some(c=>c.name==='Raging'))return 0;
+ const known=(traits??[]).map(t=>t.trim().toLowerCase());
+ if(superstitionInstinct(actor)&&(spell||known.some(t=>['magical','arcane','divine','occult','primal'].includes(t))))return 2;
+ if(hasBarbarianFeat(actor,'draconic arrogance')&&/dragon instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&known.includes('emotion'))return 2;
+ return 0;
+}
+export function adrenalineRushBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>,skill:string,action:string|undefined):number{
+ return skill==='athletics'&&['escape','force-open','lift-heavy-object'].includes(action??'')&&
+  actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'adrenaline rush')?1:0;
+}
+export function shakeItOffReduction(degree:DegreeOfSuccess):number{
+ return degree==='criticalSuccess'?3:degree==='success'?2:degree==='failure'?1:0;
+}
 export const rageFatigueSource='barbarian:rage-fatigue';
 export function applyRageFatigue(conditions:ConditionInstance[]):ConditionInstance[]{
  return conditions.some(c=>c.name==='Fatigued')?conditions:[...conditions,{name:'Fatigued',sourceId:rageFatigueSource}];

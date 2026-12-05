@@ -1,6 +1,6 @@
 import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {resolveRolledEffectSave} from '../../combatEngine';
-import {guidanceBonus} from '../../playerRules';
+import {guidanceBonus,barbarianEffectSaveBonus} from '../../playerRules';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import {combatConditionCandidates,combatStatusCandidates} from './combatConditionModifiers';
 import {applyDegreeAdjustments,evaluateCheckDegree,multipleAttackPenalty} from '../resolution/checks';
@@ -26,7 +26,7 @@ export function applySpellIncapacitation(spell:SpellRankSource,casterLevel:numbe
  * effects first, then the existing explicit Incapacitation ordering policy.
  * Preserve the raw roll degree for hidden enemy statistic deduction. */
 export function resolveSpellSave(caster:Pick<Combatant,'level'>,target:Combatant,spell:SpellRankSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,extra);
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)}]);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted};
 }
