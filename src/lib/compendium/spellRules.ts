@@ -29,7 +29,8 @@ export function resolveSpellEntry(
     return {id,name:rawName,rank:effRank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isInnate,isCantrip:false,actions:2,targetType:'singleAlly',rangeFt:30,description:hit?.d??'Change the size of a willing creature for 5 minutes.',sourceBook:hit?.src,ruleStatus:'automated',...sizeSpellPatch({name:rawName},effRank)};
   }
   const cache = loadResolvedRulesCache();
-  const cached = cache.spells[norm];
+  const reviewedHex=isFocus&&['clinging ice','stoke the heart','life boost','evil eye','needle of vengeance','phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''));
+  const cached = reviewedHex?undefined:cache.spells[norm];
   if (cached) {
     return {
       id,
@@ -205,6 +206,10 @@ export function resolveSpellEntry(
   }
   if (norm === 'heal animal') {
     return { ...base, actions: 'variable', targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: compendiumHit?.d??'Heal an animal companion: touch for 1 action or 30 ft and extra healing for 2 actions.' };
+  }
+  if(isFocus&&['phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''))){
+    const phase=norm==='phase familiar';
+    return {...base,actions:phase?'reaction':'free',targetType:'utility',rangeFt:0,manualOnly:true,ruleStatus:'resolved',traits:phase?['focus','hex','manipulate','witch']:norm==='cackle'?['concentrate','focus','hex','witch']:['focus','hex','witch'],description:compendiumHit?.d??rawName+' — use the dedicated combat control.'};
   }
   if(isFocus&&norm==='clinging ice'){
     return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'reflex',damageFormula:effRank+'d4',damageType:'cold',description:compendiumHit?.d??'Cold damage and a sustained Speed penalty.',
