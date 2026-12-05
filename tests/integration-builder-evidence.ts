@@ -8,11 +8,12 @@ export async function collectBuilderJourneys(docs:ReadonlyMap<string,{file:strin
  const {publishedStrikeChecks,publishedStrikeBlockers}=await import('./integration-published-strikes');
  const {overlapSpellCheck}=await import('./integration-overlapping-spells');
  const {wornOverlapChecks,wornOverlapBlockers}=await import('./integration-worn-statistic-ownership');
- for(const check of [...publishedPreparedSpellChecks,...publishedStrikeChecks,overlapSpellCheck,...wornOverlapChecks]){
+ const {cantripChecks,cantripBlockers}=await import('./integration-published-cantrips');
+ for(const check of [...publishedPreparedSpellChecks,...publishedStrikeChecks,overlapSpellCheck,...wornOverlapChecks,...cantripChecks]){
   assert.equal(docs.get(check.id)?.file,check.sourceFile);
   scopedChecks.push(check);
  }
- for(const blocker of [...publishedStrikeBlockers,...wornOverlapBlockers]){
+ for(const blocker of [...publishedStrikeBlockers,...wornOverlapBlockers,...cantripBlockers]){
   assert.equal(docs.get(blocker.id)?.file,blocker.sourceFile);
   blockedScopes.push(blocker);
  }
