@@ -4,7 +4,7 @@ import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry'
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
-import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement } from '../../playerRules';
+import { devisedForStrike, forensicMedicine, forensicMedicineHealing, knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement } from '../../playerRules';
 import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
@@ -187,7 +187,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       }
       const medicOverride = activeCombatant.battleMedicineUsedOn.includes(ally.id) && medicImmunityOverrideAvailable(activeCombatant);
       if (activeCombatant.battleMedicineUsedOn.includes(ally.id) && !medicOverride) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is already immune to your Battle Medicine today.` });
+        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is still immune to your Battle Medicine.` });
         return;
       }
       if(chosenMedicineDC===undefined){setMedicineChoice({actorId:activeCombatant.id,targetId:ally.id,feat});return;}
@@ -199,8 +199,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
       const medicBonus = medicHealingBonus(activeCombatant, tier.dc);
-      const heal =
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus + medicBonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus + medicBonus : 0;
+      const heal = forensicMedicineHealing(activeCombatant,
+        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus + medicBonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus + medicBonus : 0);
       if (heal > 0) healCombatant(ally.id, heal);
       let hurt = 0;
       if (deg === 'criticalFailure') {
@@ -220,7 +220,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}${medicBonus && heal > 0 ? ` (includes +${medicBonus} Medic)` : ''}. ${medicOverride ? 'Medic Dedication ignored their immunity.' : `${ally.name} is immune to this medic's Battle Medicine for a day.`}`,
+        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}${medicBonus && heal > 0 ? ` (includes +${medicBonus} Medic)` : ''}. ${medicOverride ? 'Medic Dedication ignored their immunity.' : `${ally.name} is immune to this medic's Battle Medicine for ${forensicMedicine(activeCombatant)?'1 hour':'a day'}.`}`,
         degree: deg,
       });
       return;
@@ -259,7 +259,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       let firstAttempt:TurnWeaponAttempt|undefined;
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},labelOverride:label+' (1st)'});
       if(!first)return false;
-      const secondActor={...consumeFeintAttackEffects(activeCombatant,target.id,!weapons[0].isRanged),weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
+      const secondActor={...consumeFeintAttackEffects(activeCombatant,target.id,!weapons[0].isRanged),weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?null:activeCombatant.devisedRoll,devisedTargetId:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?undefined:activeCombatant.devisedTargetId,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
       executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,criticalAttack:allCrit});}
       if(label!=='Double Slice')markFlourish();

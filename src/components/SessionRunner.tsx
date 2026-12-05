@@ -56,6 +56,8 @@ import {
   FATIGUE_WARNING_MINUTES,
   RestClock,
   advanceMinutes,
+  battleMedicineActive,
+  recordForensicMedicine,
   canTakeDailyRestNow,
   canTakeShortRestNow,
   formatClock,
@@ -2867,7 +2869,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 consumables: combinedConsumables,
                 heroPoints: partyHeroPoints[p.id] ?? 1,
                 persistentConditions: partyConditions[p.id] ?? [],
-                battleMedicineImmuneFrom: battleMedicineImmunity[p.id] ?? [],
+                battleMedicineImmuneFrom: (battleMedicineImmunity[p.id] ?? []).filter(medic=>battleMedicineActive(restClock,p.id,medic)),
                 shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp } : undefined,
               };
             })}
@@ -2940,6 +2942,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 }
               }
               advanceClockWithFatigue(10, `Combat: ${currentNode.encounter.title} (10 min).`);
+              if(payload.battleMedicineImmunity){const nextImmunity=payload.battleMedicineImmunity;setRestClock(clock=>recordForensicMedicine(clock,battleMedicineImmunity,nextImmunity,party,restClock.totalMinutes));}
               navigateToNode(currentNode.nextNodeId);
               const nextNode = session.nodes[currentNode.nextNodeId];
               const nextRules = nextNode ? resolveNodeRestRules(nextNode) : null;

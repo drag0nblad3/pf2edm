@@ -5,7 +5,8 @@ import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill,
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {resolveSeekPerception} from '../combat/statistics';
-import {recordMastermindIdentification} from '../../playerRules';
+import {getRecallSkillOptions} from '../combat/recallKnowledge';
+import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem} from '../../playerRules';
 import { playSfx } from '../../sfx';
 
 interface BoardSecretContext {
@@ -39,6 +40,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     );
     setRecallModalTargetId(null);
     if (!target) return;
+    const currentOption=getRecallSkillOptions(activeCombatant,target).find(option=>option.id===skillOption.id);
+    if(!currentOption)return;
 
     spendActions(activeCombatant.id, 1);
     playSfx('click');
@@ -48,11 +51,11 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       target,
       primaryQuestion,
       bonusQuestion,
-      skillOption
+      currentOption
     );
 
     setCombatants((prev) =>
-      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(c,target.id,res.settledDegree):c)
+      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(res.settledDegree?consumeSkillStratagem(c,target.id):c,target.id,res.settledDegree):c)
     );
 
     showResultBanner({
@@ -149,6 +152,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
             settleWispSeek(c,activeCombatant.id,degree):removeCondition(c.conditions,'Hidden')}:c));
         }
       }
+      const stratagemTarget=hiddenFoes.find(foe=>activeSkillStratagem(activeCombatant,foe.id));
+      if(stratagemTarget)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?consumeSkillStratagem(c,stratagemTarget.id):c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',

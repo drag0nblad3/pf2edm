@@ -59,6 +59,8 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  /** Explicit Empiricism methodology training; Arcana is the recommended default. */
+  investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
   keyAbility: AttributeKey;
   freeBoostsLvl1: AttributeKey[];
   freeBoostsLvl5: AttributeKey[];
@@ -132,7 +134,8 @@ function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]{
   case 'mastermind':racketSkills=['society',draft.rogueMastermindSkill&&ROGUE_MASTERMIND_SKILLS.includes(draft.rogueMastermindSkill)?draft.rogueMastermindSkill:'arcana'];break;
  }
  const order=druidOrder(cls.name,draft.subclassName);
- return [...cls.autoSkills,...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),bg.trainedSkill];
+ const method=investigatorMethodologySkill(cls.name,draft.subclassName,draft.investigatorMethodologySkill);
+ return [...cls.autoSkills,...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),bg.trainedSkill];
 }
 export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
  return new Set(builderLockedSkillGrants(draft));
@@ -144,7 +147,7 @@ export function builderFreeSkillBudget(draft:CharacterBuilderDraft,int:number):n
   const order=druidOrder(cls.name,draft.subclassName);
   const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
   const duplicateOrderSkill=order&&(cls.autoSkills.includes(order.skill)||bg.trainedSkill===order.skill);
-  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+skilledHuman+(duplicateOrderSkill?1:0));
+  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+skilledHuman+(duplicateOrderSkill?1:0)+(cls.name==='Investigator'?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
  }
  const grants=builderLockedSkillGrants(draft);
  return Math.max(0,7+int+grants.length-new Set(grants).size+skilledHuman);
@@ -230,6 +233,16 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
   return mods;
 }
 
+export function investigatorMethodologySkill(className:string,subclassName:string,choice?:CharacterBuilderDraft['investigatorMethodologySkill']):SkillKey|undefined {
+  if(className.toLowerCase()!=='investigator')return undefined;
+  switch(subclassName.toLowerCase()){
+    case 'empiricism': return choice&&(['arcana','crafting','occultism','society'] as string[]).includes(choice)?choice:'arcana';
+    case 'forensic medicine':return 'medicine';
+    case 'interrogation':return 'diplomacy';
+    case 'alchemical sciences':return 'crafting';
+    default:return undefined;
+  }
+}
 export function createRecommendedDraft(className = 'Fighter', level = 2): CharacterBuilderDraft {
   const cls = BUILDER_CLASSES.find((c) => c.name === className) ?? BUILDER_CLASSES[0];
   const key = cls.keyAbilities[0];
@@ -345,7 +358,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
-  if (lvl>=3&&cls.name==='Investigator') addFeat('Keen Recollection','Feature',3);
+  if (lvl>=3&&cls.name==='Investigator') {addFeat('Keen Recollection','Feature',3);addFeat('Skillful Lessons','Feature',3);}
   if (cls.name==='Swashbuckler') {
     for(const name of ['Panache','Precise Strike','Stylish Combatant',"Swashbuckler's Style"]) addFeat(name,'Feature',1);
     const styleFeat=swashbucklerStyle(draft.subclassName)?.feat;
@@ -356,7 +369,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
-  for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
+  for (const name of subclassFeatGrants(cls.name,draft.subclassName)) {
+    const kind=lookupCompendiumFeat(name);
+    addFeat(name,cls.name==='Investigator'&&kind&&featKind(kind)==='skill'?'Skill':'Feature',1,'Subclass grant');
+  }
   if(order){
     addFeat(draft.druidVoiceOfNature==='Plant Empathy'?'Plant Empathy':'Animal Empathy','Feature',1,'Voice of Nature grant');
     addFeat('Voice of Nature','Feature',1);
@@ -400,7 +416,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     });
   // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
   const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
-  const baseTrained = new Set<SkillKey>([...cls.autoSkills, ...swashbucklerStyleSkill(cls.name,draft.subclassName), ...(bloodline?.skills ?? []), bg.trainedSkill, ...draft.trainedSkills, ...(order?[order.skill]:[])]);
+  const baseTrained = new Set<SkillKey>([...builderLockedSkills(draft), ...draft.trainedSkills]);
   const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl):undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
   for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = rogueRanks?.[sk.key] ?? (baseTrained.has(sk.key) ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0);
