@@ -141,7 +141,20 @@ export function readSourcePacks(root,manifest,requested){
 }
 function readSupplement(compact,kind,revision){
  const dir=path.join(compact,kind+'-facts'),result=new Map();
- const pattern=new RegExp('^'+kind+'s?-\\d+\\.json
+ const pattern=new RegExp('^'+kind+'s?-\\d+\\.json$');
+ const files=fs.readdirSync(dir).filter(f=>pattern.test(f)).sort(cmp);
+ if(!files.length)throw Error('Missing mechanical supplement '+kind);
+ for(const f of files){
+   const shard=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'));
+   if(shard.revision!==revision)throw Error('Mechanical supplement revision mismatch '+f);
+   for(const [id,record] of Object.entries(shard.records)){
+     if(result.has(id))throw Error('Duplicate mechanical source '+id);
+     result.set(id,record);
+   }
+ }
+ return result;
+}
+export function runAudit(root,compact){
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
  const snapshots=JSON.parse(fs.readFileSync(path.join(compact,'snapshots.json'),'utf8'));
  const sources=readSourcePacks(root,manifest,[...new Set(Object.values(datasets).flatMap(d=>d.packs))]);
@@ -184,52 +197,6 @@ function readSupplement(compact,kind,revision){
          return [key,value];
        }));
      }
-   }
-   reports[name]=auditDataset(name,effective,sources,manifest.revision,meta.upstreamRevision);
- }
- return {schemaVersion:1,sourceRevision:manifest.revision,archiveTotals:manifest.totals,datasets:reports,
-  otherPacks:manifest.packs.filter(p=>!Object.values(datasets).some(d=>d.packs.includes(p.pack))).map(p=>({pack:p.pack,roots:p.rootDocuments,documents:p.documents,ruleElements:p.ruleElements})),
-  limitations:['No name-based link is authoritative. No runtime automation is inferred. Archive-only is not necessarily a runtime defect: another catalog may preserve it. Eligibility is a projection-policy candidate, not an assertion of licensed availability. Unknown revision remains unknown.']};
-}
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const root=fileURLToPath(new URL('../',import.meta.url));
- const report=runAudit(path.join(root,'data/pf2e-source'),path.join(root,'src/data/compendium'));
- fs.writeFileSync(process.argv[2]??'content-fidelity.json',JSON.stringify(report,null,2)+'\n');
- console.log(JSON.stringify(Object.fromEntries(Object.entries(report.datasets).map(([k,v])=>[k,{...v.counts,revisionMatches:v.revisionMatches,sourceNotMatched:v.sourceCoverage.filter(x=>x.eligible&&x.status==='not-matched').length}])),null,2));
-}
-);
- const files=fs.readdirSync(dir).filter(f=>pattern.test(f)).sort(cmp);
- if(!files.length)throw Error('Missing mechanical supplement '+kind);
- for(const f of files){
-   const shard=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'));
-   if(shard.revision!==revision)throw Error('Mechanical supplement revision mismatch '+f);
-   for(const [id,record] of Object.entries(shard.records)){
-     if(result.has(id))throw Error('Duplicate mechanical source '+id);
-     result.set(id,record);
-   }
- }
- return result;
-}
-export function runAudit(root,compact){
- const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
- const snapshots=JSON.parse(fs.readFileSync(path.join(compact,'snapshots.json'),'utf8'));
- const sources=readSourcePacks(root,manifest,[...new Set(Object.values(datasets).flatMap(d=>d.packs))]);
- const reports={};
- for(const name of Object.keys(datasets)){
-   const bytes=fs.readFileSync(path.join(compact,name)),meta=snapshots.datasets[name];
-   if(hash(bytes)!==meta.sha256)throw Error('Snapshot integrity '+name);
-   const data=JSON.parse(bytes);
-   if((Array.isArray(data)?data.length:Object.keys(data).length)!==meta.count)throw Error('Snapshot count '+name);
-   let effective=data;
-   if(name==='creatures.json'){
-     const joined=new Map();
-     for(const pack of creaturePacks){
-       const shard=JSON.parse(fs.readFileSync(path.join(compact,'creature-facts',pack+'.json'),'utf8'));
-       if(shard.revision!==manifest.revision)throw Error('Creature facts revision mismatch');
-       for(const [id,facts] of Object.entries(shard.records)){if(joined.has(id))throw Error('Duplicate creature facts '+id);joined.set(id,facts);}
-     }
-     if(joined.size!==data.length||data.some(r=>!joined.has(r.id)))throw Error('Creature facts coverage mismatch');
-     effective=data.map(r=>({...r,...joined.get(r.id)}));
    }
    reports[name]=auditDataset(name,effective,sources,manifest.revision,meta.upstreamRevision);
  }
