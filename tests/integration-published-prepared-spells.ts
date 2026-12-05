@@ -169,8 +169,75 @@ assert.equal(expiryChecks,18);
 console.log('Independent published prepared spell journeys: '+count+' native rank/level/degree transactions; '+expiryChecks+' application expiration journeys; no whole-entry certification.');
 
 
+// A ranked damage spell requires a level-five caster. Do not smuggle rank
+// three into the level 1–4 builder cohort or use a synthetic spellcaster.
+const agonyId='spells:nplNt08TvokZUxtR',agonyName='Agonizing Despair';
+const agonyRaw=source.find(r=>r.id===agonyId);
+assert.ok(agonyRaw);
+assert.equal(agonyRaw.publication.title,"Pathfinder Advanced Player's Guide");
+assert.equal(agonyRaw.system.level.value,3);
+assert.equal(agonyRaw.system.defense.save.statistic,'will');
+assert.equal(agonyRaw.system.damage['0'].formula,'4d6');
+assert.equal(agonyRaw.system.damage['0'].type,'mental');
+assert.equal(agonyRaw.system.heightening.damage['0'],'2d6');
+assert.equal(lookupCompendiumSpell(agonyName)?.sourceId,agonyId);
+for(const phrase of ['half damage','full damage','double damage','Frightened 1','Frightened 2','Frightened 3'])assert.ok(agonyRaw.system.description.value.includes(phrase));
+for(const level of [1,2,3,4]){
+ const draft=createRecommendedDraft('Wizard',level);
+ const illegal=buildCharacterSheetFromDraft({...draft,selectedRank3Spells:[agonyName],attachCompanion:false});
+ assert.ok(!illegal.spellcasters?.some(sc=>sc.spells.some(x=>x.name===agonyName)));
+}
+const agonyDraft=createRecommendedDraft('Wizard',5);
+const agonySheet=buildCharacterSheetFromDraft({...agonyDraft,selectedRank3Spells:[agonyName,...agonyDraft.selectedRank3Spells.filter(x=>x!==agonyName)],attachCompanion:false});
+const agonyParty=[JSON.parse(JSON.stringify(agonySheet)) as CharacterSheet];
+const agonyEncounter:CombatEncounterData={id:'g-published-rank-three',title:'Published rank three',subtitle:'Independent verification',description:'Ranked damage, conditions, and actual prepared resource',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[instantiateCreature({compendiumId:wolf.id,id:'agony-wolf',spawnX:3,spawnY:1})]};
+const agonyActors=initializeCombatants(agonyParty,agonyEncounter,[]);
+const agonyCaster=agonyActors.find(a=>a.side==='pc')!,agonyTarget=agonyActors.find(a=>a.side==='enemy')!;
+const agonyOption=buildCastOptions(agonyCaster).find(o=>o.spell.name===agonyName&&o.kind==='prepared'&&o.defaultRank===3&&!o.bondedRecall);
+assert.ok(agonyOption?.usable);
+assert.equal(reviewedAtomicDirectSaveSource(agonyOption.spell),agonyId);
+const agonyGeometry={encounter:agonyEncounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:agonyCaster.id};
+const agonyInitial=initialCombatantSnapshot(agonyActors);
+const agonyBefore=JSON.stringify(agonyInitial);
+const agonyDC=agonyCaster.spellcasters![agonyOption.casterIndex].spellDC;
+assert.ok(agonyTarget.currentHp>8,'Use a real target that survives minimum damage at all degrees');
+for(const [i,degree] of degrees.entries()){
+ const die=Array.from({length:20},(_,j)=>j+1).find(n=>expectedDegree(n,agonyTarget.saves.will,agonyDC)===degree);
+ assert.ok(die,'Actual Wolf cannot exercise '+degree+' for rank three');
+ const request=directSaveSpellRequest(agonyId+':'+degree,{actorId:agonyCaster.id,optionKey:agonyOption.key,rank:3,actionCost:2},agonyTarget.id);
+ assert.ok(previewDirectSaveSpell(agonyInitial,request,agonyGeometry).allowed);
+ let rolls=0;
+ const done=executeDirectSaveSpell(agonyInitial,request,0,agonyGeometry,{next:()=>rolls++===0?(die-.5)/20:0});
+ assert.equal(done.status,'completed',JSON.stringify(done));
+ assert.equal(rolls,5,'One save and exactly four minimum damage dice');
+ const caster=done.snapshot.state.find(a=>a.id===agonyCaster.id)!,target=done.snapshot.state.find(a=>a.id===agonyTarget.id)!;
+ const value=3-i;
+ assert.equal(target.currentHp,agonyTarget.currentHp-[8,4,2,0][i]);
+ assert.equal(target.conditions.find(k=>k.name==='Frightened')?.value,value||undefined);
+ assert.equal(caster.actionsRemaining,1);
+ assert.equal(caster.attacksThisTurn,0);
+ assert.equal(buildCastOptions(caster).find(o=>o.key===agonyOption.key)?.remaining??0,agonyOption.remaining-1);
+ assert.equal(done.snapshot.receipts[0].events.find(e=>e.type==='check.degree')?.data.degree,degree);
+ assert.equal(JSON.stringify(agonyInitial),agonyBefore);
+ // Actual board end-of-turn reduces Frightened, independent of who cast it.
+ let state=done.snapshot.state,turnIndex=state.findIndex(a=>a.id===agonyCaster.id),round=1;
+ const endTurn=()=>executeBoardTurnTransition({turnOwner:state[turnIndex],combatants:state,turnIndex,round,
+  setRound:update=>{round=update(round);},setCombatants:update=>{state=update(state);},setTurnIndex:i=>{turnIndex=i;},
+  applyDamageToCombatant:()=>{throw Error('Frightened itself must not deal damage');},
+  spawnVfx:()=>{},spawnFloat:()=>{},showResultBanner:()=>{},pushLog:()=>{}});
+ for(let remaining=value;remaining>0;remaining--){
+  endTurn();
+  assert.equal(state[turnIndex].id,agonyTarget.id);
+  assert.equal(state.find(a=>a.id===agonyTarget.id)!.conditions.find(k=>k.name==='Frightened')?.value,remaining);
+  endTurn();
+  assert.equal(state[turnIndex].id,agonyCaster.id);
+  assert.equal(state.find(a=>a.id===agonyTarget.id)!.conditions.find(k=>k.name==='Frightened')?.value,(remaining-1)||undefined);
+ }
+}
+console.log('Independent rank-three Agonizing Despair: four planned degree/damage and Frightened recovery journeys.');
+
 export const publishedPreparedSpellChecks=cases.map(c=>({
  id:c.id,sourceFile:source.find(r=>r.id===c.id)!.file,
  scope:'native-builder-prepared-spell-cast-and-turn-expiration',variants:[c.rank],
  test:'tests/integration-published-prepared-spells.ts'
-}));
+})).concat([{id:agonyId,sourceFile:agonyRaw.file,scope:'native-builder-prepared-spell-cast-and-turn-expiration',variants:[3],test:'tests/integration-published-prepared-spells.ts'}]);
