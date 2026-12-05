@@ -283,7 +283,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const updatedWeapons = pc.weapons.map((w) => {
     if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))){
       const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass);
-      const nextAttribute=w.isRanged||finesse&&baseAttrs.dex>baseAttrs.str?'dex':'str';
+      const nextAttribute:AttributeKey=w.isRanged||finesse&&baseAttrs.dex>baseAttrs.str?'dex':'str';
       const oldAttribute=w.attackAttribute??(w.isRanged||finesse&&pc.attributes.dex>pc.attributes.str?'dex':'str');
       const thief=pc.className==='Rogue'&&/thief/i.test(pc.subclass??'');
       const dmgAttr=thief&&finesse?'dex':'str';
@@ -405,7 +405,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       }
       if (toLevel === 3) highlights.push('Choose one signature spell per known spell rank');
     // Add curated signature spells when unlocking a new spell rank on odd levels
-    } else if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
+    } else if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) ) {
       const rank = highestUnlockedRank;
       const normalSlots = nextSlotsMax[rank] ?? 0;
       const knownAtRank = heightenedSpells.filter(sp => sp.rank === rank).length;
