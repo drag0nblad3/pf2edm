@@ -173,7 +173,11 @@ export interface ConditionInstance {
   /** Optional fixed-duration aura expansion, independent of duration renewal. */
   auraSustain?: {expandFt:number;save?:'will'};
   sustainedRound?: number;
-  /** Caster-end clock and once-per-turn Sustain state for witch hexes. */
+  /** Source-owned duration for generic sustained effects. */
+  sustainClock?: import('../../lib/rules/effects/durations').TurnSustainClock;
+  /** Source declaration: successful renewal triggers the witch hex patron benefit. */
+  sustainPatronTrigger?: true;
+  /** Existing source-specific projection for witch hexes. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;
   miseryExtended?: boolean;
