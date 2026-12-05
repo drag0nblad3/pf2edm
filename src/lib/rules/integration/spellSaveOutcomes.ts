@@ -5,6 +5,7 @@ import {explicitConditionImmunity} from './creatureImmunity';
 import {scaleBasicPackets} from '../../spellEffects';
 import {scaleDamage} from '../resolution/damage';
 import {effectiveSpellRank,validateSpellSaveModifiers} from './spellChecks';
+import {startTurnSustainClock} from '../effects/durations';
 
 const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure','criticalFailure'];
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -54,7 +55,7 @@ interface Context {casterId:string;casterLevel:number;targetId:string;spellDC?:n
 export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean;forcedMovement?:SpellForcedMovement}
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
  const {valuePerRank,expiresOn,sustainRounds,...condition}=def;
- return {...condition,...(sustainRounds!==undefined?{sourceId:context.casterId,hexSustainRemaining:sustainRounds,hexSustainedThisTurn:true}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
+ return {...condition,...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds)}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
 function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcome['damageMultiplier']):DamagePacket[]{
@@ -112,7 +113,7 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  const rank=effectiveSpellRank(spell,context.casterLevel);
  if(spell.saveOutcomes){
    const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank},true);
-   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC);
+   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC).map(c=>c.sustainClock&&spell.traits?.some(t=>t.toLowerCase()==='hex')?{...c,sustainPatronTrigger:true}:c);
    return outcome;
  }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
@@ -126,7 +127,7 @@ export function applySpellOutcomeConditions(target:Combatant,conditions:readonly
  const grants=conditions.filter(condition=>condition.name!=='Evil Eye'||!explicitConditionImmunity(target,{name:'Sickened',value:1})).map(condition=>{
    // Existing sustained effects are refreshed in the caster's explicit sustain slot.
    // Ordinary casts own independent applications, even when the caster is the same.
-   return origin&&condition.hexSustainRemaining===undefined?{...condition,sourceId:condition.sourceId??origin.sourceId,applicationId:condition.applicationId??origin.applicationId}:condition;
+   return origin&&condition.hexSustainRemaining===undefined&&!condition.sustainPatronTrigger?{...condition,sourceId:condition.sourceId??origin.sourceId,applicationId:condition.applicationId??origin.applicationId}:condition;
  });
  return applyCombatConditionGrants(target,grants,undefined,peer);
 }
