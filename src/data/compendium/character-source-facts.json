@@ -1,0 +1,1531 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "ancestries": [
+    {
+      "id": "ancestries:0Ifanej7hXhwNDEg",
+      "name": "Nymph",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "fey",
+        "humanoid",
+        "nymph"
+      ]
+    },
+    {
+      "id": "ancestries:0oPpqBNToAOSSjK1",
+      "name": "Gremlin",
+      "size": "tiny",
+      "hp": 6,
+      "speed": 20,
+      "reach": 0,
+      "vision": "darkvision",
+      "traits": [
+        "fey",
+        "gremlin"
+      ]
+    },
+    {
+      "id": "ancestries:18xDKYPDBLEv2myX",
+      "name": "Tengu",
+      "size": "med",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "tengu"
+      ]
+    },
+    {
+      "id": "ancestries:3wQ49DoWFYQgVsq6",
+      "name": "Minotaur",
+      "size": "lg",
+      "hp": 10,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "beast",
+        "humanoid",
+        "minotaur"
+      ]
+    },
+    {
+      "id": "ancestries:4BL5wf1VF9feC2rY",
+      "name": "Kitsune",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "kitsune"
+      ]
+    },
+    {
+      "id": "ancestries:58rL5sg2y4arW1i5",
+      "name": "Skeleton",
+      "size": "med",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "skeleton",
+        "undead"
+      ]
+    },
+    {
+      "id": "ancestries:6F2fSFC1Eo1JdpY4",
+      "name": "Poppet",
+      "size": "sm",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "construct",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:7mpMGhVoaPANJnZ8",
+      "name": "Sarangay",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "humanoid",
+        "sarangay"
+      ]
+    },
+    {
+      "id": "ancestries:7oQxL6wgsokD3QXG",
+      "name": "Kobold",
+      "size": "sm",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "humanoid",
+        "kobold"
+      ]
+    },
+    {
+      "id": "ancestries:8FpI46oVxYVku04u",
+      "name": "Wayang",
+      "size": "sm",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "humanoid",
+        "shadow",
+        "wayang"
+      ]
+    },
+    {
+      "id": "ancestries:972EkpJOPv9KkQIW",
+      "name": "Catfolk",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "catfolk",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:ALOmLePjbc37ca3Y",
+      "name": "Surki",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "humanoid",
+        "surki"
+      ]
+    },
+    {
+      "id": "ancestries:B5Ewz31nJBOzHSMg",
+      "name": "Dragonet",
+      "size": "tiny",
+      "hp": 8,
+      "speed": 20,
+      "reach": 0,
+      "vision": "darkvision",
+      "traits": [
+        "dragon"
+      ]
+    },
+    {
+      "id": "ancestries:BYj5ZvlXZdpaEgA6",
+      "name": "Dwarf",
+      "size": "med",
+      "hp": 10,
+      "speed": 20,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "dwarf",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:c4secsSNG2AO7I5i",
+      "name": "Goloma",
+      "size": "med",
+      "hp": 8,
+      "speed": 30,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "goloma",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:cdhgByGG1WtuaK73",
+      "name": "Leshy",
+      "size": "sm",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "leshy",
+        "plant"
+      ]
+    },
+    {
+      "id": "ancestries:Cg1AMgp3zrGmimWd",
+      "name": "Athamaru",
+      "size": "med",
+      "hp": 8,
+      "speed": 20,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "amphibious",
+        "athamaru",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:cLtOGIkuSSa4UDHY",
+      "name": "Vanara",
+      "size": "med",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "humanoid",
+        "vanara"
+      ]
+    },
+    {
+      "id": "ancestries:CYlfsYLJcBOgqKtD",
+      "name": "Gnome",
+      "size": "sm",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "gnome",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:dnk0Rf7AUmyR5b8z",
+      "name": "Yaoguai",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "humanoid",
+        "yaoguai"
+      ]
+    },
+    {
+      "id": "ancestries:dw2K1AJR9mQ25nDP",
+      "name": "Kashrishi",
+      "size": "sm",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "humanoid",
+        "kashrishi"
+      ]
+    },
+    {
+      "id": "ancestries:FUqZRllwn6kmFA8K",
+      "name": "Merfolk",
+      "size": "med",
+      "hp": 8,
+      "speed": 5,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "amphibious",
+        "humanoid",
+        "merfolk"
+      ]
+    },
+    {
+      "id": "ancestries:FXlXmNBFiiz9oasi",
+      "name": "Fleshwarp",
+      "size": "med",
+      "hp": 10,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "aberration",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:gayvFCiQcGNCA7aM",
+      "name": "Jotunborn",
+      "size": "lg",
+      "hp": 10,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "giant",
+        "humanoid",
+        "jotunborn"
+      ]
+    },
+    {
+      "id": "ancestries:GfLwE884NoRC7cRi",
+      "name": "Android",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "android",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:GFOgV3MzWkYwJoJW",
+      "name": "Awakened Animal",
+      "size": "med",
+      "hp": 6,
+      "speed": 5,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "awakened-animal",
+        "beast"
+      ]
+    },
+    {
+      "id": "ancestries:GgZAHbrjnzWOZy2v",
+      "name": "Halfling",
+      "size": "sm",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "halfling",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:GJL7lFWn1NibsHYg",
+      "name": "Bugbear",
+      "size": "med",
+      "hp": 10,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "bugbear",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:GXcC6oVa5quzgNHD",
+      "name": "Strix",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "strix"
+      ]
+    },
+    {
+      "id": "ancestries:hIA3qiUsxvLZXrFP",
+      "name": "Fetchling",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "fetchling",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:HWEgF7Gmoq55VhTL",
+      "name": "Lizardfolk",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "humanoid",
+        "lizardfolk"
+      ]
+    },
+    {
+      "id": "ancestries:hXM5jXezIki1cMI2",
+      "name": "Tripkee",
+      "size": "sm",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "tripkee"
+      ]
+    },
+    {
+      "id": "ancestries:IiG7DgeLWYrSNXuX",
+      "name": "Human",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "human",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:J7T7bDLaQGoY1sMF",
+      "name": "Nagaji",
+      "size": "med",
+      "hp": 10,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "nagaji"
+      ]
+    },
+    {
+      "id": "ancestries:k3zyr6du4gV0Ftuh",
+      "name": "Yaksha",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "spirit",
+        "yaksha"
+      ]
+    },
+    {
+      "id": "ancestries:kYsBAJ103T44agJF",
+      "name": "Automaton",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "automaton",
+        "construct"
+      ]
+    },
+    {
+      "id": "ancestries:l7vjMIbPAUvEIosU",
+      "name": "Samsaran",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "samsaran"
+      ]
+    },
+    {
+      "id": "ancestries:lSGWXjcbOa6O5fTx",
+      "name": "Orc",
+      "size": "med",
+      "hp": 10,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "humanoid",
+        "orc"
+      ]
+    },
+    {
+      "id": "ancestries:P6PcVnCkh4XMdefw",
+      "name": "Ratfolk",
+      "size": "sm",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "ratfolk"
+      ]
+    },
+    {
+      "id": "ancestries:PgKmsA2aKdbLU6O0",
+      "name": "Elf",
+      "size": "med",
+      "hp": 6,
+      "speed": 30,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "elf",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:pILFsoGsUQkVF5dZ",
+      "name": "Tanuki",
+      "size": "sm",
+      "hp": 10,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "humanoid",
+        "tanuki"
+      ]
+    },
+    {
+      "id": "ancestries:piNLXUrm9iaGqD2i",
+      "name": "Hobgoblin",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "hobgoblin",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:pJkQlFTvpQ5GjZ5e",
+      "name": "Centaur",
+      "size": "lg",
+      "hp": 8,
+      "speed": 30,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "beast",
+        "centaur",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:q6rsqYARyOGXZA8F",
+      "name": "Shoony",
+      "size": "sm",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "shoony"
+      ]
+    },
+    {
+      "id": "ancestries:qnKZt0oYS6nVYBfN",
+      "name": "Faun",
+      "size": "med",
+      "hp": 8,
+      "speed": 30,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "faun",
+        "fey",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:sQfjTMDaZbT9DThq",
+      "name": "Goblin",
+      "size": "sm",
+      "hp": 6,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "goblin",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:TQEqWqc7BYiadUdY",
+      "name": "Anadi",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "anadi",
+        "humanoid"
+      ]
+    },
+    {
+      "id": "ancestries:TRqoeYfGAFjQbviF",
+      "name": "Sprite",
+      "size": "tiny",
+      "hp": 6,
+      "speed": 20,
+      "reach": 0,
+      "vision": "low-light-vision",
+      "traits": [
+        "fey",
+        "sprite"
+      ]
+    },
+    {
+      "id": "ancestries:tSurOqRcfumadTfr",
+      "name": "Ghoran",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "ghoran",
+        "humanoid",
+        "plant"
+      ]
+    },
+    {
+      "id": "ancestries:tZn4qIHCUA6wCdnI",
+      "name": "Conrasu",
+      "size": "med",
+      "hp": 10,
+      "speed": 25,
+      "reach": 5,
+      "vision": "normal",
+      "traits": [
+        "aeon",
+        "conrasu",
+        "plant"
+      ]
+    },
+    {
+      "id": "ancestries:u1VJEXsVlmh3Fyx0",
+      "name": "Vishkanya",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "vishkanya"
+      ]
+    },
+    {
+      "id": "ancestries:vxbQ1Yw4qwgjTzqo",
+      "name": "Kholo",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "humanoid",
+        "kholo"
+      ]
+    },
+    {
+      "id": "ancestries:x1YinOddgUxwOLqP",
+      "name": "Shisk",
+      "size": "med",
+      "hp": 8,
+      "speed": 25,
+      "reach": 5,
+      "vision": "darkvision",
+      "traits": [
+        "humanoid",
+        "shisk"
+      ]
+    },
+    {
+      "id": "ancestries:yFoojz6q3ZjvceFw",
+      "name": "Azarketi",
+      "size": "med",
+      "hp": 8,
+      "speed": 20,
+      "reach": 5,
+      "vision": "low-light-vision",
+      "traits": [
+        "amphibious",
+        "azarketi",
+        "humanoid"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "id": "classes:15Yc1r6s9CEhSTMe",
+      "name": "Sorcerer",
+      "hp": 6,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 0,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:1L7geK3aoosye3Xj",
+      "name": "Guardian",
+      "hp": 12,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 1,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:30qVs46dVNflgQNx",
+      "name": "Inventor",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:3gweRQ5gn7szIWAv",
+      "name": "Bard",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:4wrSCyX6akmyo7Wj",
+      "name": "Investigator",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 2,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:5RK0O6eiijmC7NmA",
+      "name": "Runesmith",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:7s57JDCaiYYCAdFx",
+      "name": "Druid",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:8zn3cD6GSmoo1LW4",
+      "name": "Fighter",
+      "hp": 10,
+      "attacks": {
+        "advanced": 1,
+        "martial": 2,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 2,
+        "unarmed": 2
+      },
+      "defenses": {
+        "heavy": 1,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 2,
+        "will": 1
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:9KiqZVG9r5g8mC4V",
+      "name": "Animist",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:bYDXk9HUMKOuym9h",
+      "name": "Witch",
+      "hp": 6,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 0,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:EizrWvUPMS67Pahd",
+      "name": "Cleric",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "Deity's favored weapon",
+          "rank": 1
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 0,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:HQBA9Yx2s8ycvz3C",
+      "name": "Magus",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:Inq4gH3P5PYjSQbD",
+      "name": "Psychic",
+      "hp": 6,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 0,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:LO9STvskJemPkiAI",
+      "name": "Rogue",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 2,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:Oyee5Ds9uwYLEkD0",
+      "name": "Commander",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 1,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 2,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:pWHx4SXcft9O2udP",
+      "name": "Oracle",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:RggQN3bX5SEcsffR",
+      "name": "Kineticist",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 2,
+        "will": 1
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:RwjIZzIxzPpUglnK",
+      "name": "Wizard",
+      "hp": 6,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 0,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:uJ5aCzlw34GGdWjp",
+      "name": "Swashbuckler",
+      "hp": 10,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 1,
+        "reflex": 2,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:vZ0jL7pwthV2pm4A",
+      "name": "Exemplar",
+      "hp": 10,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:x0vpqoK830wozKMH",
+      "name": "Necromancer",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 1
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:x8iwnpdLbfcoZkHA",
+      "name": "Champion",
+      "hp": 10,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 1,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:XwfcJuskrhI9GIjX",
+      "name": "Alchemist",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "Alchemical Bombs",
+          "rank": 1
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 2,
+        "will": 1
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:Y5GsHqzCzJlKka6x",
+      "name": "Thaumaturge",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:YDRiP7uVvr9WRhOI",
+      "name": "Barbarian",
+      "hp": 12,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:Yix76sfxrIlltSTJ",
+      "name": "Ranger",
+      "hp": 10,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 2,
+        "will": 1
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:YPxpk9JbMnKjbNLc",
+      "name": "Monk",
+      "hp": 10,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 0,
+        "medium": 0,
+        "unarmored": 2
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 2,
+        "will": 2
+      },
+      "spellcasting": 0
+    },
+    {
+      "id": "classes:YtOm245r8GFSFYeD",
+      "name": "Summoner",
+      "hp": 10,
+      "attacks": {
+        "advanced": 0,
+        "martial": 0,
+        "other": {
+          "name": "",
+          "rank": 0
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 0,
+        "medium": 0,
+        "unarmored": 1
+      },
+      "perception": 1,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 1,
+        "will": 2
+      },
+      "spellcasting": 1
+    },
+    {
+      "id": "classes:Z9li154CPNmun29Q",
+      "name": "Gunslinger",
+      "hp": 8,
+      "attacks": {
+        "advanced": 0,
+        "martial": 1,
+        "other": {
+          "name": "Simple Firearms, Martial Firearms",
+          "rank": 2
+        },
+        "simple": 1,
+        "unarmed": 1
+      },
+      "defenses": {
+        "heavy": 0,
+        "light": 1,
+        "medium": 1,
+        "unarmored": 1
+      },
+      "perception": 2,
+      "savingThrows": {
+        "fortitude": 2,
+        "reflex": 2,
+        "will": 1
+      },
+      "spellcasting": 0
+    }
+  ]
+}
