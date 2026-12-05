@@ -196,6 +196,7 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
     {
       id: 's4-bastion-hound',
       name: 'Clockwork Siege-Hound',
+      size: 'Large',
       level: 4,
       traits: ['Clockwork', 'Construct', 'Mindless'],
       vision: 'darkvision',

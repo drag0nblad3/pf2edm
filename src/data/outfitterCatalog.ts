@@ -333,21 +333,19 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
  * Matches narrative loot drops (from exploration/combat) to a playable ConsumableItem
  * so recovered potions, bombs, talismans, and scrolls automatically become usable in combat!
  */
-export function matchLootToConsumable(lootName: string, idPrefix: string): ConsumableItem | null {
-  const lower = lootName.toLowerCase();
-  const qtyMatch = lootName.match(/[×x](\d+)/i);
-  const quantity = qtyMatch ? Math.max(1, parseInt(qtyMatch[1], 10)) : 1;
-
-  for (const entry of ABSALOM_OUTFITTER_CATALOG) {
-    const key = entry.name.toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
-    if (lower.includes(key)) {
-      return {
-        id: `${idPrefix}-${entry.catalogId}`,
-        quantity,
-        usedThisSession: 0,
-        ...entry.template,
-      };
-    }
-  }
-  return null;
+/** Resolve an authored supply by its exact catalog ID. Legacy loot labels can
+ * match an exact supply/template label; no partial name or rank guessing. */
+export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCatalogId?:string):ConsumableItem|null {
+  const normalize=(v:string)=>v.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
+  const suffix=lootName.match(/\s*\(?[×x]\s*(\d+)\)?\s*$/i);
+  const prefix=lootName.match(/^\s*(\d+)\s*[×x]\s+/i);
+  const quantity=Math.max(1,Number(suffix?.[1]??prefix?.[1]??1));
+  const label=normalize(lootName.replace(/\s*\(?[×x]\s*\d+\)?\s*$/i,'').replace(/^\s*\d+\s*[×x]\s+/i,''));
+  const matches=supplyCatalogId
+    ? ABSALOM_OUTFITTER_CATALOG.filter(e=>e.catalogId===supplyCatalogId)
+    : ABSALOM_OUTFITTER_CATALOG.filter(e=>[e.name,e.template.name].some(n=>normalize(n)===label));
+  // A bare or ambiguous name must not silently choose a scroll rank or potion tier.
+  if(matches.length!==1)return null;
+  const entry=matches[0];
+  return {id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
 }

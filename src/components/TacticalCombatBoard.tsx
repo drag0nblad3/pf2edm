@@ -1,6 +1,7 @@
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
+import { classCriticalEligibility } from '../lib/rules/integration/classCriticalPredicates';
 import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
 import {combatActionRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
@@ -28,7 +29,7 @@ import { executeBoardMovement } from '../lib/rules/integration/boardMovementActi
 import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
 import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
 import { buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid, type BoardMoveMode, type ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
-import { isBoardWallTile, planLegacyForcedMove, applyLegacyMovementPlacement } from '../lib/rules/combat/legacyBoardMovement';
+import { isBoardWallTile, planLegacyForcedMove, applyLegacyMovementPlacement, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
@@ -1506,7 +1507,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Critical specialization (only for creatures with the feature)
     let critSpecText = '';
-    const critSpecActive = criticalSpecializationActive(attacker,weapon);
+    const critSpecActive = criticalSpecializationActive(attacker,weapon,target,isOffGuard);
+    if (isCrit && !critSpecActive && attacker.criticalSpecializationFromClass && classCriticalEligibility(attacker,weapon,target,isOffGuard)===undefined) critSpecText = ' (Critical specialization: manual eligibility review.)';
     if (isCrit && critSpecActive) {
       const spec = getCritSpecDescription(weapon.group);
       if (spec.label) critSpecText = ` ${spec.label}`;
@@ -2663,6 +2665,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Area damage is rolled once and applied to every creature (each saves separately).
     const spellPackets=addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency,activeCombatant,spell.rank);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
+    let pushPreviewState=combatants;
     for (const foe of targets) {
       if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){spawnImmunityOverlay(foe);spawnFloat(foe.x,foe.y,'IMMUNE','miss');summaryParts.push(foe.name+': temporarily immune');continue;}
       const saveKey = spell.saveType ?? 'reflex';
@@ -2709,8 +2712,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         for(const condition of appliedConditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
         if(blockedConditionImmunity&&appliedConditions.length===0&&!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'IMMUNE','miss');
       }else if(!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'RESISTED','miss');
+      let pushNote='';
+      if(outcome.forcedMovement){
+        const movement=outcome.forcedMovement;
+        const preview=settleRadialForcedMovement(pushPreviewState,activeCombatant.id,foe.id,movement,encounter,tileMap);
+        pushPreviewState=preview.state;
+        setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,foe.id,movement,encounter,tileMap).state);
+        pushNote=' · Push '+movement.feet+' ft (subject to obstacles)';
+        if(preview.status==='manual'){
+          pushNote+=' — GM: '+preview.reason;
+          setAdjNote(spell.name+' / '+foe.name+': push '+movement.feet+' ft; '+preview.reason);
+          setShowAdjudicate(true);
+        }
+      }
       summaryParts.push(foe.name+': '+degreeLabel(deg)+(spellPackets.length||outcome.persistent.length?' ('+dmg+' dmg)':'')+
-        (outcome.conditions.length?' · '+outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)).join(', '):''));
+        (outcome.conditions.length?' · '+outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)).join(', '):'')+pushNote);
     }
     playSfx(hadCritFail ? 'crit' : 'hit');
     showResultBanner({
@@ -3981,6 +3997,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             }
             const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
             const notes:string[]=[];
+            let pushPreviewState= combatants;
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
             const caster=activeCombatant;
             const spellTasks:HeroCheckTask[]=[];
@@ -4024,7 +4041,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   if(conditions.some(condition=>Boolean(explicitConditionImmunity(pc,condition))))spawnImmunityOverlay(pc);
                   setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,conditions),spell,deg,caster.id,encounter.id):c));
                 }
-                notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)');
+                let pushNote='';
+                if(saveOutcome?.forcedMovement){
+                  const movement=saveOutcome.forcedMovement;
+                  const preview=settleRadialForcedMovement(pushPreviewState,caster.id,pc.id,movement,encounter,tileMap);
+                  pushPreviewState=preview.state;
+                  setCombatants(prev=>settleRadialForcedMovement(prev,caster.id,pc.id,movement,encounter,tileMap).state);
+                  pushNote=' · Push '+movement.feet+' ft (subject to obstacles)';
+                  if(preview.status==='manual'){
+                    pushNote+=' — GM: '+preview.reason;
+                    setAdjNote(spell.name+' / '+pc.name+': push '+movement.feet+' ft; '+preview.reason);
+                    setShowAdjudicate(true);
+                  }
+                }
+                notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)'+pushNote);
               };
               const nat=rollD20();
               // The caster's spell attack roll isn't the PC's check; a saving throw is, so it can be rerolled with a Hero Point.

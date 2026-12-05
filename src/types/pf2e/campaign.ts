@@ -72,6 +72,10 @@ export interface CampaignActPlan {
 }
 
 export interface CampaignVaultItem {
+  /** Explicit current rune inventory; an empty object means no fundamental runes remain. */
+  fundamentalRunes?: Partial<Record<'weapon_potency' | 'weapon_striking' | 'armor_potency' | 'armor_resilient', 0 | 1 | 2 | 3>>;
+  /** Structured carrier classification for custom or migrated vault items. */
+  runeCarrier?: 'weapon' | 'armor' | 'runestone';
   equipmentSourceId?: string;
   id: string;
   name: string;
