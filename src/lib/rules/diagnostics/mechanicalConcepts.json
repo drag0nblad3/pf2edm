@@ -604,12 +604,16 @@
   },
   {
     "id": "detection.observer-state",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/combat/stealthDetection.ts",
       "symbol": "detectionFor"
     },
-    "testCandidate": "tests/stealth-detection.test.ts"
+    "testCandidate": "tests/stealth-detection.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/conditionState.ts: unseenStateFor delegates to detectionFor",
+      "src/lib/rules/integration/boardMovementActions.ts: observer-specific movement outcome"
+    ]
   },
   {
     "id": "detection.seek",
@@ -805,12 +809,16 @@
   },
   {
     "id": "movement.ground-plan",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/groundMovement.ts",
       "symbol": "planGroundMovement"
     },
-    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatActions.ts: resolver preview and execution",
+      "src/lib/rules/integration/groundMovement.ts: preserves detection for Step"
+    ]
   },
   {
     "id": "movement.leap",
@@ -922,12 +930,15 @@
   },
   {
     "id": "target.flat-check",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/conditionChecks.ts",
       "symbol": "targetingRequirement"
     },
-    "testCandidate": "tests/rules-effects-checks.test.ts"
+    "testCandidate": "tests/rules-effects-checks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/visibility.ts: getTargetVisibilityState uses shared targeting DC, retaining geometry and ancestry modifiers"
+    ]
   },
   {
     "id": "target.line-of-effect",
