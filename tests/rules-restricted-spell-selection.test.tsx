@@ -119,3 +119,13 @@ const cloister2Sheet=cloister2Member.character,cloister3Sheet=applyPf2eLevelUp(c
 assert.equal(cloister3Sheet.saves.fortitude-cloister2Sheet.saves.fortitude,3);
 assert.equal(cloister3Sheet.weapons[0].attackBonus-cloister2Sheet.weapons[0].attackBonus,1);
 assert.equal(cloister3Sheet.weapons[1].attackBonus-cloister2Sheet.weapons[1].attackBonus,0);
+
+const heavyWar={...createRecommendedDraft('Cleric',2),selectedFeats:[],armorId:'full_plate'};
+const untrainedHeavy=buildCharacterSheetFromDraft(heavyWar);
+const trainedHeavy=buildCharacterSheetFromDraft({...heavyWar,selectedFeats:["Warpriest's Armor"]});
+assert.equal(trainedHeavy.ac-untrainedHeavy.ac,4);
+const heavyCloister={...heavyWar,subclassName:'Cloistered Cleric'};
+assert.equal(buildCharacterSheetFromDraft({...heavyCloister,selectedFeats:["Warpriest's Armor"]}).ac,buildCharacterSheetFromDraft(heavyCloister).ac);
+const invalidDeadly=createRestrictedSpellRosterMember(campaign,{...war2,selectedFeats:['Deadly Simplicity']},war2Pick,a=>a);
+assert.ok(invalidDeadly.ok);
+assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
