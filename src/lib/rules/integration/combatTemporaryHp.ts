@@ -32,13 +32,30 @@ export function reconcileCombatTemporaryHp<T extends Pool & Pick<Combatant,'cond
 export function expireCombatTemporaryHpAtStart<T extends Pool>(actor:T,ownerIds:readonly string[]):T{
  return actor.temporaryHpSource&&actor.temporaryHpExpiresAtStartOf&&ownerIds.includes(actor.temporaryHpExpiresAtStartOf)?expireCombatTemporaryHp(actor,actor.temporaryHpSource):actor;
 }
+/** A recorded pool selection is bound to the current recipient pool. A stale
+ * selection must not silently overwrite a different source or remaining HP.
+ * The transaction caller owns the prompt and authorization of the grant. */
+export interface TemporaryHpSelection {
+ expectedAmount:number;
+ expectedSource?:string;
+ choice:'keep'|'replace';
+}
+export function selectCombatTemporaryHp<T extends Pool>(actor:T,amount:number,source:string,selection:TemporaryHpSelection,expiresWith?:Combatant['temporaryHpExpiresWith'],expiresAtStartOf?:string):T{
+ if(selection.expectedAmount!==actor.tempHp||selection.expectedSource!==actor.temporaryHpSource)
+  throw Error('Temporary HP selection is stale');
+ if(selection.choice!=='keep'&&selection.choice!=='replace')throw Error('Invalid temporary HP selection');
+ return grantCombatTemporaryHp(actor,amount,source,selection.choice==='replace',expiresWith,expiresAtStartOf);
+}
+
 /** A source-declared benefit may refresh a pool without changing the effect's
  * maximum duration. Condition removal and the next source start both expire it. */
-export function grantSustainedTemporaryHp(actor:Combatant,condition:import('../../../types/pf2e').ConditionInstance):Combatant{
+export function grantSustainedTemporaryHp(actor:Combatant,condition:import('../../../types/pf2e').ConditionInstance,selection?:TemporaryHpSelection):Combatant{
  const amount=condition.value??0,owner=condition.sourceId;
- if(condition.sustainBenefit!=='refresh-temporary-hp'||!owner||!Number.isSafeInteger(amount)||amount<=0||amount<actor.tempHp)return actor;
+ if(condition.sustainBenefit!=='refresh-temporary-hp'||!owner||!Number.isSafeInteger(amount)||amount<=0 )return actor;
  const source=JSON.stringify(['sustain-temp',owner,condition.name,condition.applicationId??null]);
- return grantCombatTemporaryHp(actor,amount,source,true,{name:condition.name,sourceId:owner,applicationId:condition.applicationId},owner);
+ const expiresWith={name:condition.name,sourceId:owner,applicationId:condition.applicationId};
+ if(selection)return selectCombatTemporaryHp(actor,amount,source,selection,expiresWith,owner);
+ return grantCombatTemporaryHp(actor,amount,source,amount>=actor.tempHp,expiresWith,owner);
 }
 
 /** Legacy chalice grants already carry their exact owner and turn-end clock.
