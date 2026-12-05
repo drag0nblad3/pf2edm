@@ -1,3 +1,4 @@
+import {closePsychicWindow,reconcilePsychicUnconscious,startPsychicTurn} from './psychicPsyche';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
@@ -225,7 +226,9 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       return startTick.combatants.map(c=>{
         if(c.side!=='pc')return c;
-        if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
+        if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
+        c=reconcilePsychicUnconscious(c);
+        if(c.id===nextActor.id)c=startPsychicTurn(c);
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         return {...c,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};

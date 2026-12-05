@@ -1,3 +1,4 @@
+import {recordPsychicCast} from './psychicPsyche';
 import type {CastKind} from '../../spellcasting';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {planCastExecution,type CastExecutionSelection} from './spellCastResources';
@@ -29,6 +30,6 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  if(!debit)return {ok:false,reason:'Action resources unavailable'};
  // Apply both changes to a new state, without mutating the source. MAP is
  // charged at the spell attack attempt, not merely starting a spell.
- const next=applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?{...c,...plan.resources}:c);
+ const next=applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?recordPsychicCast({...c,...plan.resources}):c);
  return {ok:true,spell,state:next,casterIndex:plan.option.casterIndex,castKind:plan.option.kind};
 }
