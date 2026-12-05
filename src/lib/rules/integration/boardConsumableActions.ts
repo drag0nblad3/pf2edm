@@ -1,4 +1,5 @@
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, FloatingText, GridTile, PendingHeroReroll, WeaponAttack } from '../../../types/pf2e';
+import { burnItSpellBonus } from '../../spellEffects';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getPf2eDistanceFt3D, getEffectiveAttackBonus, getEffectiveAC, addOrUpdateCondition, removeCondition } from '../../combatEngine';
@@ -143,7 +144,10 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
         const bombAcNote = recordEnemyAcDeduction(target, nat, total, deg, effAcInfo.ac);
         const isHit = deg === 'success' || deg === 'criticalSuccess';
         const isCrit = deg === 'criticalSuccess';
-        const baseRoll = rollFormula(item.damageFormula).total;
+        // Burn It!: fire alchemical items gain a status bonus of a quarter of the
+        // item level (minimum +1). Consumables carry no level, so the minimum applies.
+        const burnIt = burnItSpellBonus(activeCombatant, 0, [{ type: dType, amount: 1 }]);
+        const baseRoll = rollFormula(item.damageFormula).total + burnIt;
         const splash = item.splashDamage ?? 0;
 
         setCombatants((prev) =>
@@ -178,7 +182,7 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
               if (item.persistentDamage) {
                 nextConds = addOrUpdateCondition(nextConds, {
                   name: 'Persistent Damage',
-                  damageFormula: item.persistentDamage.formula,
+                  damageFormula: burnIt && item.persistentDamage.type.toLowerCase() === 'fire' ? `${item.persistentDamage.formula}+1` : item.persistentDamage.formula,
                   damageType: item.persistentDamage.type,
                 });
               }
