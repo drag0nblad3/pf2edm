@@ -49,6 +49,7 @@ const statKeys=new Set(['damage','acBonus','dexCap','checkPenalty','speedPenalty
 function fieldAudit(name,source,record){
  const out={};
  const mapping={...paths[name]};
+ if(name==='creatures.json')for(const k of ['str','dex','con','int','wis','cha'])if(k!=='int')mapping['abilities.'+k+'.mod']='attributes.'+k;
  if(name==='equipment.json')for(const k of statKeys)mapping[k]='stats.'+k;
  function walk(value,p){
    if(Object.hasOwn(mapping,p)){
@@ -64,6 +65,10 @@ function fieldAudit(name,source,record){
  }
  for(const k of Object.keys(source.system).sort(cmp))walk(source.system[k],k);
  if(source.items?.length)out['embeddedItems']='partial-or-derived';
+ if(name==='creatures.json'&&record.rawRules){
+   const expected=convertCreature(doc(source),source.pack)?.rawRules;
+   out['rawRules']=expected&&equal(expected,record.rawRules)?'preserved':'different';
+ }
  return out;
 }
 export function auditDataset(name,data,sourceRows,revision,snapshotRevision){
@@ -73,7 +78,7 @@ export function auditDataset(name,data,sourceRows,revision,snapshotRevision){
  const byId=new Map(source.map(r=>[r.id,r])),byName=new Map();
  if(byId.size!==source.length)throw Error('Duplicate archive identity in '+name);
  for(const r of source){const key=nameKey(r.name),xs=byName.get(key)??[];xs.push(r);byName.set(key,xs);}
- const linked=new Set(),candidateIds=new Set(),counts={},fieldCounts={},results=[];
+ const linked=new Set(),candidateIds=new Set(),ambiguousIds=new Set(),counts={},fieldCounts={},results=[];
  for(const [key,r] of rows){
    const label=r.n??r.name,book=r.src??r.source;
    let matches=[],method;
@@ -91,7 +96,7 @@ export function auditDataset(name,data,sourceRows,revision,snapshotRevision){
      method='name-publication-review';
    }
    const candidates=matches.map(x=>x.id).sort(cmp);
-   for(const id of candidates)candidateIds.add(id);
+   for(const id of candidates)(matches.length>1?ambiguousIds:candidateIds).add(id);
    const chosen=matches.length===1?matches[0]:null;
    const status=!chosen?(matches.length?'ambiguous':'unmatched'):method==='id'?'id-linked':'candidate-only';
    inc(counts,status);
@@ -108,7 +113,7 @@ export function auditDataset(name,data,sourceRows,revision,snapshotRevision){
    }
    results.push(result);
  }
- const sourceCoverage=source.map(r=>({id:r.id,name:r.name,eligible:!!cfg.eligible(r),status:linked.has(r.id)?'id-linked':candidateIds.has(r.id)?'candidate-only':'not-matched'})).sort((a,b)=>cmp(a.id,b.id));
+ const sourceCoverage=source.map(r=>({id:r.id,name:r.name,eligible:!!cfg.eligible(r),status:linked.has(r.id)?'id-linked':candidateIds.has(r.id)?'candidate-only':ambiguousIds.has(r.id)?'ambiguous':'not-matched'})).sort((a,b)=>cmp(a.id,b.id));
  return {revision,snapshotRevision:snapshotRevision??null,revisionMatches:snapshotRevision===revision,counts,fieldCounts,records:results,sourceCoverage};
 }
 export function readSourcePacks(root,manifest,requested){
