@@ -138,6 +138,10 @@ export interface ConditionInstance {
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
   sourceId?: string;
+  /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
+  applicationId?: string;
+  /** Explicit refresh policy for a repeated application; default keeps the higher value. */
+  refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
   endsOutsideSourceHandReach?: boolean;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */

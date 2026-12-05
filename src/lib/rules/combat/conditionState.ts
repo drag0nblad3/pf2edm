@@ -43,23 +43,24 @@ export function addOrUpdateCondition(
     if (effectiveValue === 0) return conditions;
   }
 
-  // Off-Guard against one creature (Feint) is tracked per creature.
+  // All declared sources occupy independent slots, regardless of content name.
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
     (incoming.name!=='Sickened'||(c.sourceId===incoming.sourceId&&c.spellDC===incoming.spellDC)) &&
-    (!['Drained','Doomed'].includes(incoming.name)||c.sourceId===incoming.sourceId) &&
+    c.sourceId===incoming.sourceId &&
+    c.applicationId===incoming.applicationId &&
     (incoming.name!=='Quickened'||(c.sourceId===incoming.sourceId&&JSON.stringify(c.extraActions)===JSON.stringify(incoming.extraActions))) &&
     (!!c.endsOutsideSourceHandReach===!!incoming.endsOutsideSourceHandReach) &&
-    (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard) &&
-    (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||['Assisting Shot','Devoted Guardian','Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name))||c.sourceId===incoming.sourceId);
+    (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard);
 
   const existing = conditions.find(sameSlot);
   // A weaker Sickened application must not replace the stronger application's recovery DC.
   // Different sources or recovery DCs occupy independent Sickened slots.
   if(incoming.name==='Sickened'&&existing&&typeof effectiveValue==='number'&&(existing.value??1)>effectiveValue)return conditions;
+  if(effectiveValue===0)return conditions;
   const next = conditions.filter((c) => !sameSlot(c));
-  if (existing && !['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
+  if (existing && incoming.refreshValue!=='replace' && !['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
       value: Math.max(existing.value, effectiveValue),
@@ -110,6 +111,11 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
 }
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
   return conditions.filter((c) => c.name !== name);
+}
+
+/** Remove a single declared grant without deleting another actor's contribution. */
+export function removeLiveConditionSource(conditions:readonly ConditionInstance[], name:ConditionName, sourceId:string, applicationId?:string):ConditionInstance[]{
+ return conditions.filter(c=>!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId)));
 }
 
 /**
