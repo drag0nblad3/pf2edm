@@ -398,13 +398,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   addFeat(bg.bonusFeat, 'Skill', 1);
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
-  const exploration=druidExploration(draft,slotAudit);
-  if(exploration) addFeat(exploration.order.feat,'Feature',2,'Order Explorer grant');
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
   // An invalid ancestry selection must not unlock a bonus class feat slot.
   const slotAudit = auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)});
+  const exploration=druidExploration(draft,slotAudit);
+  if(exploration) addFeat(exploration.order.feat,'Feature',2,'Order Explorer grant');
   for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
