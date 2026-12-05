@@ -47,7 +47,7 @@ export function convert(d,pack){
     else if(item.type==='spellcastingEntry')notes.push('Manual spellcasting: '+item.name+' (DC '+(x.spelldc?.dc??'?')+', attack '+(x.spelldc?.value??'?')+').');
   }
   if(abilities.some(x=>!['reactive-strike','attack-of-opportunity'].includes(x.slug)))notes.push('Special abilities are reference-only; manual adjudication required.');
-  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,hp,ac,speed,perception,saves,skills,senses,weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
+  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,intelligenceMod:finite(s.abilities?.int?.mod)?s.abilities.int.mod:undefined,hp,ac,speed,perception,saves,skills,senses,weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?walk(p):e.name.endsWith('.json')&&!e.name.startsWith('_')?[p]:[];});}
 export function build(dir){

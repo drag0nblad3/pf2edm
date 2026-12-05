@@ -135,6 +135,7 @@ const STARTING_STIPEND_GP = 24;
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
 import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
 import {hasRestrictedSpellCandidate} from '../lib/rules/integration/restrictedSpellAuthority';
+import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 
 interface SessionRunnerProps {
   campaign: CampaignState;
@@ -295,6 +296,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   const [creatureTemplatesByNode, setCreatureTemplatesByNode] = useState<Record<string, Record<string, 'none' | 'weak' | 'elite'>>>(
     () => savedProgress?.creatureTemplatesByNode ?? {}
   );
+  const [enemyDifficulty, setEnemyDifficulty] = useState<EnemyDifficulty | undefined>(() => savedProgress?.enemyDifficulty);
   const [partyShieldHp, setPartyShieldHp] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.currentHp]));
     return savedProgress?.partyShieldHp ? { ...defaults, ...savedProgress.partyShieldHp } : defaults;
@@ -461,6 +463,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         battleMedicineImmunity,
         partyShieldHp,
         creatureTemplatesByNode,
+        enemyDifficulty,
         restClock,
         shortRestsAtNode,
         hotspotResults,
@@ -507,6 +510,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     battleMedicineImmunity,
     partyShieldHp,
     creatureTemplatesByNode,
+    enemyDifficulty,
     restClock,
     shortRestsAtNode,
     hotspotResults,
@@ -2901,6 +2905,20 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           sceneKey={currentNode.id}
           onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}
         >
+          <DmOnly label="Enemy tactics" className="mb-2">
+            <label className="inline-flex flex-wrap items-center gap-2">
+              <span>How cleverly enemies fight (on top of each creature's own Intelligence; mindless creatures stay mindless).</span>
+              <select
+                value={enemyDifficulty ?? currentNode.encounter.enemyDifficulty ?? 'standard'}
+                onChange={(e) => setEnemyDifficulty(e.target.value as EnemyDifficulty)}
+                className="bg-[#11141B] border border-white/15 rounded px-1 py-0.5"
+              >
+                {ENEMY_DIFFICULTIES.map((d) => (
+                  <option key={d.value} value={d.value} title={d.hint}>{d.label}</option>
+                ))}
+              </select>
+            </label>
+          </DmOnly>
           <DmOnly label="Weak / Elite" className="mb-2">
             <div className="space-y-1">
               <div>GM Core templates are per creature. Changing one restarts the encounter; existing saved combat progress requires explicit discard confirmation.</div>
@@ -2937,7 +2955,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           <TacticalCombatBoard
             key={currentNode.id + ':' + JSON.stringify(Object.entries(creatureTemplatesByNode[currentNode.id] ?? {}).sort())}
             checkpointKey={sessionProgressKey(campaign.id,session.id)+':combat:'+encodeURIComponent(currentNode.id)+':v'+(session.schemaVersion??0)}
-            encounter={{ ...currentNode.encounter, creatureTemplates: creatureTemplatesByNode[currentNode.id] }}
+            encounter={{ ...currentNode.encounter, creatureTemplates: creatureTemplatesByNode[currentNode.id], enemyDifficulty: enemyDifficulty ?? currentNode.encounter.enemyDifficulty }}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
             party={party.map((p) => {
