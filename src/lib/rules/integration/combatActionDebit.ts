@@ -5,7 +5,7 @@ import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
 
 export interface CombatActionDebit {
  actorId:string;ownerId:string;regularCost:number;useQuickened:boolean;useTandem:boolean;mapIds:readonly string[];
- cost:number;addAttacks:number;
+ cost:number;addAttacks:number;kind:PlayerActionKind;
 }
 /** A single payment plan for legacy and resolver commands. MAP advances for
  * the shared mount/eidolon group, but only when the caller authorizes it. */
@@ -22,11 +22,14 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  else for(const c of state)if(c.companionKind==='eidolon'&&c.masterCombatantId===actor.id)mapIds.add(c.id);
  const mounted=actor.mountedOnId??actor.mountedRiderId;
  if(mounted)mapIds.add(mounted);
- return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks};
+ return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind};
 }
 export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatActionDebit):Combatant[]{
+ const actor=state.find(c=>c.id===debit.actorId);
  const owner=state.find(c=>c.id===debit.ownerId);
- if(!owner||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
+ if(!actor||!owner||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
+ if((actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id)!==debit.ownerId)throw Error('Action owner changed');
+ if(debit.useQuickened&&!playerActionPayment(0,!!actor.quickenedAction,false,debit.cost,debit.kind,liveQuickenedActions(actor.conditions))?.useQuickened)throw Error('Quickened permission changed');
  return state.map(c=>{
   let next=c;
   if(c.id===debit.actorId){
