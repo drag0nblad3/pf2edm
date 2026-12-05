@@ -38,7 +38,15 @@
   },
   {
     "id": "action.escape",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionRecoveryActions.ts",
+      "symbol": "settleEscapeConditions"
+    },
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: player and enemy Escape settlement",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: escapeChoices / settleEscapeConditions"
+    ]
   },
   {
     "id": "action.feint",
@@ -311,12 +319,16 @@
   },
   {
     "id": "condition.escape",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/recovery.ts",
       "symbol": "resolveEscape"
     },
-    "testCandidate": "tests/rules-effects-recovery.test.ts"
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalCombatBoard.tsx: player and enemy Escape settlement",
+      "src/lib/rules/integration/conditionRecoveryActions.ts: escapeChoices / settleEscapeConditions"
+    ]
   },
   {
     "id": "condition.fascinated-break",

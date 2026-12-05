@@ -48,3 +48,13 @@ const after=advanceRecharge(recharge,4);
 assert.equal(rechargeReady(after,'breath:a'),false);
 assert.equal(rechargeReady(advanceRecharge(after,5),'breath:a'),true);
 console.log('Agent D recovery fixtures passed');
+
+import {escapeChoices,settleEscapeConditions} from '../src/lib/rules/integration/conditionRecoveryActions';
+import type {Combatant} from '../src/types/pf2e';
+const holdA={name:'Grabbed' as const,sourceId:'a',spellDC:18};
+const holdB={name:'Immobilized' as const,sourceId:'b',spellDC:21};
+const escapeActor={id:'victim',conditions:[holdA,holdB]} as Combatant;
+assert.deepEqual(escapeChoices(escapeActor,[],()=>99).map(c=>c.dc),[18,21]);
+assert.deepEqual(settleEscapeConditions(escapeActor,holdA,'success').conditions,[holdB]);
+assert.equal(settleEscapeConditions(escapeActor,holdA,'criticalFailure').escapeLockedThisTurn,true);
+assert.deepEqual(escapeChoices({...escapeActor,conditions:[{name:'Grabbed'}]},[],()=>99),[]);

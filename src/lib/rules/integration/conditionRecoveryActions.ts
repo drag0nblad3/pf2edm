@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {sickenedRecovery,resolveRetch,resolveStand} from '../effects/recovery';
+import {sickenedRecovery,resolveRetch,resolveStand,resolveEscape} from '../effects/recovery';
 import type {ConditionEffect} from '../effects/conditions';
 
 /** Use the same pure recovery operation for the live action, retaining all
@@ -41,4 +41,28 @@ export function planRetch(state:readonly Combatant[],actorId:string,turnOwnerId:
    return value?[{...k,value}]:[];
  })});
  return {state:next,degree:check.degree,remaining,dc:plan.dc};
+}
+
+/** A restraint is selected by its live source, never by proximity to another
+ * creature. Unknown DCs require adjudication rather than an invented value. */
+export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly Combatant[],
+  sourceDC:(source:Combatant,target:Pick<Combatant,'conditions'>)=>number){
+ return actor.conditions.flatMap((c,index)=>{
+   if(!['Grabbed','Restrained','Immobilized'].includes(c.name))return [];
+   const source=state.find(x=>x.id===c.sourceId&&!x.defeated);
+   const dc=c.spellDC??(source?sourceDC(source,actor):undefined);
+   if(dc===undefined||!Number.isSafeInteger(dc)||dc<=0)return [];
+   return [{condition:c,index,dc}];
+ });
+}
+export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree):Combatant{
+ const index=actor.conditions.indexOf(selected);
+ // Replayed state can contain new object references: match a unique exact record.
+ const matches=actor.conditions.flatMap((c,i)=>c===selected||JSON.stringify(c)===JSON.stringify(selected)?[i]:[]);
+ const chosen=index>=0?index:matches.length===1?matches[0]:-1;
+ if(chosen<0)return actor;
+ const effects:ConditionEffect[]=actor.conditions.map((c,i)=>({id:String(i),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
+ const result=resolveEscape(effects,[String(chosen)],degree);
+ const remaining=new Set(result.effects.map(c=>c.id));
+ return {...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})};
 }
