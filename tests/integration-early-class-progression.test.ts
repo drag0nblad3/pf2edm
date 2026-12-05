@@ -429,3 +429,31 @@ console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous 
   assert.notEqual(recordScoundrelFeint(nativeScoundrel,feintTarget.id,'success'),nativeScoundrel);
  }
  console.log('Native Rogue racket labels, category projection, medium armor and scoped feature activation passed.');
+
+ // Native Rogue skill grants and explicit increase history (not arbitrary
+ // expert ranks from the generic class-auto-skill shortcut).
+ import {builderLockedSkills,builderFreeSkillBudget,rogueKeyAbilities} from '../src/lib/pf2eBuilderData';
+ const rogueDraft={...createRecommendedDraft('Rogue',3),trainedSkills:[] as import('../src/types/pf2e').SkillKey[],rogueSkillIncreases:[] as import('../src/types/pf2e').SkillKey[],selectedFeats:[]};
+ for(const [racket,grants] of [['Thief Racket',['thievery']],['Ruffian Racket',['intimidation']],['Scoundrel Racket',['deception','diplomacy']],['Mastermind Racket',['society','religion']]] as const){
+  const draft={...rogueDraft,subclassName:racket,rogueMastermindSkill:'religion' as const};
+  const sheet=buildCharacterSheetFromDraft(draft);
+  assert.equal(sheet.skills.stealth.profRank,2);
+  for(const skill of grants)assert.equal(sheet.skills[skill].profRank,2);
+  assert.ok(grants.every(skill=>builderLockedSkills(draft).has(skill)));
+ }
+ const chosen={...rogueDraft,subclassName:'Thief Racket',rogueSkillIncreases:['stealth','stealth'] as const};
+ const oneUpgrade=buildCharacterSheetFromDraft({...chosen,rogueSkillIncreases:[...chosen.rogueSkillIncreases]});
+ assert.equal(oneUpgrade.skills.stealth.profRank,4);
+ assert.equal(oneUpgrade.skills.thievery.profRank,2);
+ const twoUpgrades=buildCharacterSheetFromDraft({...chosen,rogueSkillIncreases:['stealth','thievery']});
+ assert.equal(twoUpgrades.skills.stealth.profRank,4);
+ assert.equal(twoUpgrades.skills.thievery.profRank,4);
+ const untrainedUpgrade=buildCharacterSheetFromDraft({...rogueDraft,subclassName:'Thief Racket',rogueSkillIncreases:['occultism','occultism']});
+ assert.equal(untrainedUpgrade.skills.occultism.profRank,4);
+ assert.deepEqual(rogueKeyAbilities('Thief Racket'),['dex']);
+ assert.deepEqual(rogueKeyAbilities('Ruffian Racket'),['dex','str']);
+ assert.deepEqual(rogueKeyAbilities('Scoundrel Racket'),['dex','cha']);
+ assert.deepEqual(rogueKeyAbilities('Mastermind Racket'),['dex','int']);
+ assert.equal(buildCharacterSheetFromDraft({...rogueDraft,keyAbility:'str',subclassName:'Thief Racket'}).keyAbility,'dex');
+ assert.equal(builderFreeSkillBudget(rogueDraft,0)-builderFreeSkillBudget(rogueDraft,-1),1);
+ console.log('Native Rogue key ability, racket skill training and explicit skill increases passed.');
