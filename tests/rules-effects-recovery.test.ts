@@ -115,3 +115,21 @@ assert.deepEqual(planMidTurnStunSettlement([beforeStun],[gainedStun],'another',r
 assert.deepEqual(planMidTurnStunSettlement([gainedStun],[gainedStun],beforeStun.id,requestStun,sourceStun),[]);
 const timedStun={...beforeStun,conditions:[{name:'Stunned' as const,durationRounds:1}]};
 assert.equal(settleMidTurnStun(timedStun),timedStun);
+
+import {recoverLiveReaction} from '../src/lib/rules/combat/conditionState';
+import {planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+const payer={...turnActor,actionsRemaining:0,quickenedAction:true,attacksThisTurn:0,conditions:[hasteGrant,climbGrant]};
+const stepDebit=planCombatActionDebit([payer],payer.id,1,0,'basic:step');
+assert.ok(stepDebit);
+assert.equal(applyCombatActionDebit([payer],stepDebit)[0].quickenedAction,false);
+const expiredPermission={...payer,conditions:[hasteGrant]};
+assert.throws(()=>applyCombatActionDebit([expiredPermission],stepDebit),/Quickened permission changed/);
+assert.equal(expiredPermission.quickenedAction,true);
+const replacedPermission={...payer,conditions:[{...climbGrant,sourceId:'different-source'}]};
+assert.equal(applyCombatActionDebit([replacedPermission],stepDebit)[0].quickenedAction,false);
+const linkedReactor={...turnActor,masterCombatantId:'master',conditions:[{name:'Confused' as const,durationRounds:1,expiresOnId:'master',expiresAt:'start' as const}]};
+assert.equal(recoverLiveReaction(linkedReactor),false);
+const linkedAfter=tickConditionDurations([linkedReactor],['master'],'start').combatants[0];
+assert.equal(recoverLiveReaction(linkedAfter),true);
+assert.equal(recoverLiveReaction({...linkedAfter,conditions:[{name:'Stunned',durationRounds:2}]}),false);
+assert.equal(recoverLiveReaction({...linkedAfter,defeated:true}),false);
