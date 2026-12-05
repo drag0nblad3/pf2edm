@@ -31,3 +31,7 @@ All 2,036 archived spells, including rituals and alternate printings, now have a
 ## Adopted equipment source supplements
 
 All 4,274 playable equipment entries have a corresponding source-ID-keyed record containing structured fields not already projected into the compact database, including rule arrays, ammo compatibility, specific item data, embedded spells, staff data, crafting information, and preserved source references from enriched text. No previously projected values are replaced. `lookupEquipmentSourceMechanics` exposes these fields through the equipment module; the shared engine must still translate and bind them before activation. Full raw text and publication objects remain in the archive. `node scripts/build-equipment-facts.mjs --check` enforces exact parity.
+
+## Adopted feat supplements
+
+All 6,486 archived feats now have structured mechanics keyed by source ID, including original rules, prerequisites, action fields, frequency, self-effect UUIDs, subfeatures and acquisition restrictions. Basic display identity, level/category/traits, publication and full text remain in the source archive. The legacy display index has 6,422 unique name/publication review candidates; these are not proof of historical import identity. `node scripts/build-feat-facts.mjs --check` enforces exact parity.
