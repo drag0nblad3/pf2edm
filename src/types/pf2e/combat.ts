@@ -346,6 +346,8 @@ export interface Combatant {
   focusSpells?: SpellEntry[];
   /** Encounter-local Unleash Psyche opportunity and recovery clocks. */
   psychicPsyche?: import('../../lib/rules/integration/psychicPsyche').PsychicPsycheState;
+  /** Psi Burst frequency is once per encounter round, not per action. */
+  psychicPsiBurstRound?:number;
   daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
