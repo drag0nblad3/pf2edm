@@ -35,6 +35,8 @@ import {
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
+import type { DedicationResult } from '../lib/archetypeDedications';
+import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
@@ -128,7 +130,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     [selectedClass, draft.subclassName]
   );
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
-  const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
+  const [livePreview, dedicationPreview] = useMemo(() => {
+    let dedications: DedicationResult | undefined;
+    const sheet = buildCharacterSheetFromDraft(draft, undefined, (r) => { dedications = r; });
+    return [sheet, dedications] as const;
+  }, [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
   const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
@@ -946,6 +952,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     </>
                   )}
                 </div>
+              )}
+
+              {dedicationPreview && dedicationPreview.applied.length > 0 && (
+                <DedicationChoicesPanel
+                  result={dedicationPreview}
+                  choices={draft.dedicationChoices ?? {}}
+                  onChange={(dedicationChoices) => setDraft((prev) => ({ ...prev, dedicationChoices }))}
+                />
               )}
             </div>
           )}
