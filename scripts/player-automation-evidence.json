@@ -313,7 +313,7 @@
     "status": "partial",
     "path": "src/lib/ancestryFeatEffects.ts",
     "marker": "burnItAlchemicalFireBonus",
-    "note": "Minimum fire item bonus, persistent fire and spell damage slice; exact item-level provenance and all status stacking remain open.",
+    "note": "Fire spell, persistent fire and alchemical Strike slice; live Strike scaling consumes explicit source item level, with minimum fallback for unknown levels. Equipment-catalog projection, import format parity and all persistent/status stacking remain open.",
     "test": "tests/level1-ancestry-rules.test.ts",
     "testMarker": "Burn It!"
   },

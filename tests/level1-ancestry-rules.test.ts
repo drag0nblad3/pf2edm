@@ -513,6 +513,15 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   const bombDmg = planStrikeDamage(pyromancer, goblinFoe, alchFire, [pyromancer, goblinFoe], 1, false, false, false, {}, (sides) => sides);
   const nonGoblinBomb = planStrikeDamage({ ...pyromancer, playerAncestry: 'Human', playerHeritage: 'Versatile Human' }, goblinFoe, alchFire, [pyromancer, goblinFoe], 1, false, false, false, {}, (sides) => sides);
   assert.equal(bombDmg.baseDmg - nonGoblinBomb.baseDmg, 1, 'Burn It! adds status bonus to alchemical fire Strike');
+  const greaterBomb={...alchFire,sourceItemLevel:12};
+  const greaterDmg=planStrikeDamage(pyromancer,goblinFoe,greaterBomb,[pyromancer,goblinFoe],1,false,false,false,{},sides=>sides);
+  assert.equal(greaterDmg.baseDmg-nonGoblinBomb.baseDmg,3,'Burn It! uses explicit item level, not character level, in live Strike damage');
+  const invalidBomb={...alchFire,sourceItemLevel:NaN};
+  const invalidDmg=planStrikeDamage(pyromancer,goblinFoe,invalidBomb,[pyromancer,goblinFoe],1,false,false,false,{},sides=>sides);
+  assert.equal(invalidDmg.baseDmg-nonGoblinBomb.baseDmg,1,'Invalid or absent level retains minimum bonus');
+  const ordinaryFire={...greaterBomb,traits:['fire']};
+  const ordinaryDmg=planStrikeDamage(pyromancer,goblinFoe,ordinaryFire,[pyromancer,goblinFoe],1,false,false,false,{},sides=>sides);
+  assert.equal(ordinaryDmg.baseDmg-nonGoblinBomb.baseDmg,0,'Non-alchemical fire Strike does not qualify');
 
   // Very Sneaky + Wildwood Halfling + Rock Runner terrain ignoring
   const sneakyGoblin = makePc('g-sneak', 'Goblin', 'Unbreakable Goblin', ['Very Sneaky'], { speedFt: 25 });
