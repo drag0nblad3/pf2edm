@@ -13,7 +13,7 @@ import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, 
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
-import { lookupEquipmentByName } from '../../equipmentCompendium';
+import { lookupEquipmentByName, resolveEquipmentReference } from '../../equipmentCompendium';
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
@@ -266,7 +266,7 @@ export function initializeEncounterWithExploration(
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
     const playerWeapons=pc.weapons.map(w=>{
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
-      const item=lookupEquipmentByName(name),usage=item?.usage??'';
+      const item=resolveEquipmentReference(w.equipmentSourceId,[name],'weapon'),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
