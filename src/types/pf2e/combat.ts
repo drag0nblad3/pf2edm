@@ -145,13 +145,13 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
-  /** Explicit refresh policy for a repeated application; default keeps the higher value. */
+  /** Reapplication defaults to the higher value. */
   refreshValue?: 'replace' | 'maximum';
-  /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
+  /** Snagging Strike ends permanently outside source hand reach. */
   endsOutsideSourceHandReach?: boolean;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
-  /** Native Combat Grab occupies one of the source's hands while this record exists. */
+  /** Combat Grab occupies one source hand. */
   combatGrabHold?: boolean;
   /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
   fighterPressOffGuard?: boolean;
@@ -170,23 +170,20 @@ export interface ConditionInstance {
   damageFormula?: string;
   damageType?: string;
   auraRadiusFt?: number;
-  /** Optional fixed-duration aura expansion, independent of duration renewal. */
+  /** Fixed-duration aura expansion independent of renewal. */
   auraSustain?: {expandFt:number;save?:'will';frequency?:'once-per-round'|'each-action';maximumRadiusFt?:number};
   sustainedRound?: number;
   /** Source-owned duration for generic sustained effects. */
   sustainClock?: import('../../lib/rules/effects/durations').TurnSustainClock;
-  /** How this ongoing effect was created; a free Sustain a Spell is not a
-   * generic permission to Sustain a non-spell activity or item activation. */
+  /** Free Sustain a Spell applies only to spell effects. */
   sustainSourceKind?: 'spell'|'ability'|'activation';
-  /** Explicit permission to end this sustained application early. Source
-   * authorization ends the application; recipient authorization ends only
-   * that recipient's linked members. No implicit permission. */
+  /** Explicit Dismiss: source ends the application; recipient ends their own members. */
   dismissibleBy?: 'source'|'recipient'|'source-or-recipient';
-  /** Source declaration: successful renewal triggers the witch hex patron benefit. */
+  /** Renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
-  /** Optional additional effect resolved by a source adapter, not a plain renewal. */
+  /** Source-specific renewal benefit. */
   sustainBenefit?: 'refresh-temporary-hp';
-  /** Existing source-specific projection for witch hexes. */
+  /** Witch hex projection. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;
   miseryExtended?: boolean;

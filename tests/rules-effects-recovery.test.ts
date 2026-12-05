@@ -143,7 +143,7 @@ assert.equal(settleEscapeConditions(escapeBound,holdB,'success').tempHp,5);
  
 import {expireCombatTemporaryHp,settleCombatTemporaryHp,CHALICE_TEMP_HP_SOURCE} from '../src/lib/rules/integration/combatTemporaryHp';
 import {advanceInactiveTurnDurations} from '../src/lib/rules/integration/combatTurnSettlement';
-const emptyPool={...turnActor,id:'recipient',conditions:[],tempHp:0};
+const emptyPool:Combatant={...turnActor,id:'recipient',name:'Recipient',conditions:[],tempHp:0};
 const firstPool=grantCombatTemporaryHp(emptyPool,7,'source:one');
 assert.equal(grantCombatTemporaryHp(firstPool,3,'source:two',false),firstPool);
 const selectedPool=grantCombatTemporaryHp(firstPool,3,'source:two',true);
@@ -154,7 +154,7 @@ assert.equal(settleCombatTemporaryHp(selectedPool,0).temporaryHpSource,undefined
 assert.equal(expireCombatTemporaryHp(selectedPool,'source:two').tempHp,0);
 const giver={...emptyPool,id:'giver'};
 const chalice={...grantCombatTemporaryHp(emptyPool,5,CHALICE_TEMP_HP_SOURCE+':giver',true),chaliceTempHp:{sourceId:'giver',turnEndsRemaining:2 as const}};
-let lifecycle=[giver,chalice];
+let lifecycle:Combatant[]=[giver,chalice];
 lifecycle=tickConditionDurations(lifecycle,['recipient'],'end').combatants;
 assert.equal(lifecycle[1].chaliceTempHp?.turnEndsRemaining,2);
 lifecycle=tickConditionDurations(lifecycle,['giver'],'end').combatants;
