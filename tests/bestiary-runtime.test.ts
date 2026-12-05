@@ -251,3 +251,13 @@ const testDegree=(n:number)=>n>=10?'success' as const:n>=2?'failure' as const:'c
 assert.equal(selectAncestryLuckRoll('Halfling Luck',8,1,testDegree),1);
 assert.equal(selectAncestryLuckRoll("Cat's Luck",8,1,testDegree),8);
 assert.equal(selectAncestryLuckRoll("Cat's Luck",8,12,testDegree),12);
+
+import {ancestryFrightenedReduction,ancestrySpeedPenalties} from '../src/lib/ancestryFeatEffects';
+const dwarfFeatActor=(name:string)=>initializeCombatants([buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Dwarf',heritageName:'Rock Dwarf',selectedFeats:[name]})],fight([]),[]).find(c=>c.side==='pc')!;
+const doughty=dwarfFeatActor('Dwarven Doughtiness'),iron=dwarfFeatActor('Unburdened Iron');
+assert.equal(ancestryFrightenedReduction(doughty),2);
+assert.equal(ancestryFrightenedReduction(iron),1);
+assert.equal(ancestrySpeedPenalties(iron,[10,10]),15);
+assert.equal(ancestrySpeedPenalties(iron,[0,3]),0);
+assert.equal(ancestrySpeedPenalties(iron,[0,0]),0);
+assert.equal(ancestrySpeedPenalties({...iron,playerAncestry:'Human'},[10,10]),20);

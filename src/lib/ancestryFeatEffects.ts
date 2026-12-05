@@ -1,7 +1,7 @@
-import { ancestryIdentity } from './ancestryFeatSlots';
+import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile, WeaponGroup } from '../types/pf2e';
+import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile, WeaponGroup, Combatant } from '../types/pf2e';
 import { heritageCantripOptions, resolveHeritageMagic, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { resolveSpellEntry } from './pf2eCompendium';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -140,4 +140,19 @@ export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base
  if(natural)for(const key of choices.naturalSkillChoices??[]){if(naturalChoices.length>=2)break;const picked=take(key);if(picked)naturalChoices.push(picked);}
  return {locked,skilled,natural,heritageOptions,naturalOptions,heritageChoice,naturalChoices,
   complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)};
+}
+
+/** Require the native ancestry acquisition and its legal ancestry identity. */
+export function hasDwarfFeat(actor:Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'>,name:string):boolean{
+ return actor.side==='pc'&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat(['dwarf'],actor.playerAncestry,actor.playerHeritage)&&hasNativeAncestryFeat(actor.feats??[],name);
+}
+export function ancestryFrightenedReduction(actor:Combatant):number{
+ return hasDwarfFeat(actor,'Dwarven Doughtiness')?2:1;
+}
+/** Unburdened Iron reduces ONE nonarmor speed penalty by at most 5 ft.
+ * For the currently modeled penalties select the largest; ties are harmless.
+ * Armor Speed reduction is not currently modeled in the native builder. */
+export function ancestrySpeedPenalties(actor:Combatant,penalties:readonly number[]):number{
+ const valid=penalties.map(p=>Math.max(0,p));
+ return valid.reduce((n,p)=>n+p,0)-(hasDwarfFeat(actor,'Unburdened Iron')?Math.min(5,Math.max(0,...valid)):0);
 }
