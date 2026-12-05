@@ -198,7 +198,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets,addSorcerousPotency,sorcerousPotency } from '../lib/spellEffects';
+import { basicDamage, vitalSpellMode,vitalSpellDice,panicTheDeadConditions,rollSpellDamagePackets,scaleSpellAttackPackets,addSorcerousPotency,sorcerousPotency } from '../lib/spellEffects';
 import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
@@ -2041,8 +2041,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(['heal','harm','lay on hands'].includes(lowerSpellName)){
       const rank=Math.max(1,spell.rank),lay=lowerSpellName==='lay on hands',harm=lowerSpellName==='harm';
       const area=!lay&&cost===3;
-      const die=!harm&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='healing hands')?'d10':'d8';
-      const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`).total+potency;
+      const base=rollFormula(vitalSpellDice(activeCombatant,lowerSpellName,rank)).total+potency;
       const targets=area?combatants.filter(c=>!c.defeated&&creatureDistanceFt(activeCombatant,c)<=30&&!checkCreatureLine(activeCombatant,c,tileMap).blocked):chosenTarget?[chosenTarget]:[];
       const notes:string[]=[];
       const vitalDmgType = harm ? 'void' : 'vitality';
@@ -2065,6 +2064,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             applyDamageToCombatant(target.id,amount,vitalDmgType,deg==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id});
           }
           if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
+          const panic=panicTheDeadConditions(activeCombatant,target,lowerSpellName,deg);
+          const appliedPanic=panic.filter(c=>!explicitConditionImmunity(target,c));
+          if(appliedPanic.length){
+            setCombatants(prev=>prev.map(c=>c.id===target.id?applySpellOutcomeConditions(c,appliedPanic):c));
+            for(const condition of appliedPanic)spawnFloat(target.x,target.y,condition.name.toUpperCase()+(condition.value?' '+condition.value:''),'condition');
+            notes.push(target.name+': Panic the Dead — '+appliedPanic.map(c=>c.name+(c.value?' '+c.value:'')).join(', ')+(appliedPanic.some(c=>c.name==='Fleeing')?' (GM: adjudicate fleeing movement)':''));
+          }
           notes.push(target.name+' '+degreeLabel(deg)+' ('+amount+' damage)');
         }
       }

@@ -97,6 +97,39 @@ assert.throws(()=>applyCombatHealing(dyingState,dyingTarget.id,-1));
 assert.equal(applyCombatHealing(dyingState,'missing',5).state,dyingState);
 console.log('Shared combat healing: cap, Dying recovery, zero healing, dead targets, shared HP and immutability passed.');
 
+// Cleric vitality feat modifiers are shared by all action-cost variants, and
+// must not leak to a different spell, class, or unacquired future feat.
+import { vitalSpellDice, basicDamage } from '../src/lib/spellEffects';
+import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
+const clericHands={...base,className:'Cleric',level:3,feats:[classifyImportedFeat('Healing Hands','Class',2)]};
+for(const rank of [1,2,10]){
+ assert.equal(vitalSpellDice(clericHands,'Heal',rank),rank+'d10');
+ assert.equal(vitalSpellDice(clericHands,'Harm',rank),rank+'d8');
+ assert.equal(vitalSpellDice(clericHands,'Lay on Hands',rank),rank+'d6');
+ const harmful={...clericHands,feats:[classifyImportedFeat('Harming Hands','Class',2)]};
+ assert.equal(vitalSpellDice(harmful,'Harm',rank),rank+'d10');
+ assert.equal(vitalSpellDice(harmful,'Heal',rank),rank+'d8');
+ assert.equal(basicDamage(rollFormula(vitalSpellDice(harmful,'Harm',rank),s=>s).total,'success'),rank*5);
+}
+assert.equal(vitalSpellDice({...clericHands,level:1},'Heal',1),'1d8');
+assert.equal(vitalSpellDice({...clericHands,className:'Druid'},'Heal',1),'1d8');
+assert.equal(vitalSpellDice({...clericHands,feats:[classifyImportedFeat('Healing Hands','General',1)]},'Heal',1),'1d8');
+assert.equal(vitalSpellDice({...clericHands,feats:[]},'Heal',1),'1d8');
+assert.equal(classifyImportedFeat('Harming Hands','Class',2).ruleStatus,'automated');
+
+import {panicTheDeadConditions} from '../src/lib/spellEffects';
+const panicCaster={...clericHands,feats:[classifyImportedFeat('Panic the Dead','Class',2)]};
+const mindlessUndead={traits:['undead','mindless'],immunities:['mental']};
+assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Heal','failure'),[{name:'Frightened',value:1}]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Heal','criticalFailure'),[{name:'Frightened',value:1},{name:'Fleeing',durationRounds:1,expiresOnId:panicCaster.id,expiresAt:'start'}]);
+for(const degree of ['success','criticalSuccess'] as const)assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Heal',degree),[]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,{...mindlessUndead,immunities:['mental','fear']},'Heal','failure'),[]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,{traits:['undead'],immunities:['mental']},'Heal','failure'),[]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,{traits:[],immunities:[]},'Heal','failure'),[]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Harm','failure'),[]);
+assert.deepEqual(panicTheDeadConditions({...panicCaster,level:1},mindlessUndead,'Heal','failure'),[]);
+assert.deepEqual(panicTheDeadConditions({...panicCaster,feats:[]},mindlessUndead,'Heal','failure'),[]);
+
 // Defeated sparse combatants in the generic damage adapter are not reviewed holders.
 const sparseEnemy={...base,side:'enemy' as const,id:'sparse-enemy'};
 assert.ok(applyCombatDamage([sparseEnemy],{targetId:sparseEnemy.id,rawDamage:100,damageType:'force'},'owner',noRoll).state[0].defeated);

@@ -190,6 +190,7 @@ export function classifyImportedFeat(
     'mobility': { actions: 'passive', summary: 'Striding half your Speed or less does not trigger reactions.' },
     'bravery': { actions: 'passive', summary: '+1 status bonus vs fear; reduce Frightened value by 1.' },
     'healing hands': { actions: 'passive', summary: 'Your Heal spells roll d10s instead of d8s.' },
+    'harming hands': { actions: 'passive', summary: 'Your Harm spells roll d10s instead of d8s.' },
     'intimidating glare': { actions: 'passive', summary: 'Demoralize does not require sharing a language.' },
     'quick draw': { actions: 1, summary: 'Interact to draw a weapon and immediately Strike with it.' },
     'surprise attack': { actions: 'passive', summary: 'Foes who haven’t acted yet on Round 1 are Off-Guard to you.' },

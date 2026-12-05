@@ -77,6 +77,9 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
+  /** A chosen primary deity domain, bound only during approved Font creation. */
+  clericDomain?: {deityId:string;domain:string};
+  clericSanctification?: {deityId:string;choice:NonNullable<CharacterSheet['sanctification']>};
   /** Choices made for archetype dedications (option, skills, cantrips), keyed by dedication name. */
   dedicationChoices?: DedicationChoices;
   primaryWeaponId: string;
@@ -443,7 +446,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     (armor.category==='unarmored'||armor.category==='light'||
      armor.category==='medium'&&(rogueRacketName(draft.subclassName)==='ruffian'||feats.some(f=>f.name.toLowerCase()==='armor proficiency'))||
      armor.category==='heavy'&&rogueRacketName(draft.subclassName)==='ruffian'&&feats.some(f=>f.name.toLowerCase()==='armor proficiency')?2:0):undefined;
-  const classArmorProf = doctrineRanks?.armor[armor.category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  // Player Core Warpriest's Armor: trained in heavy armor at level 2.
+  // Bulk relief and later armor expertise need the inventory/advancement path.
+  const warpriestHeavy=cls.name==='Cleric'&&draft.subclassName==='Warpriest'&&lvl>=2&&
+    feats.some(f=>canonicalFeatName(f.name)==="warpriest's armor"&&f.category==='Class'&&!!f.slot&&f.level>=2&&f.level<=lvl);
+  const classArmorProf = armor.category==='heavy'&&warpriestHeavy?2:doctrineRanks?.armor[armor.category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
   // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
   const classTrainsArmor = armor.category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
     || !classArmorCats || classArmorCats.includes(armor.category);

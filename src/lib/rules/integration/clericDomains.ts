@@ -1,0 +1,143 @@
+import type {CharacterSheet,SpellcasterProfile,SkillKey} from '../../../types/pf2e';
+import type {CharacterBuilderDraft} from '../../pf2eBuilderData';
+import {lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
+import {resolveSpellEntry,classifyImportedFeat} from '../../pf2eCompendium';
+import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
+import {getClassWeaponRank} from '../../pf2eClassProgression';
+import {ALL_SKILLS} from '../../pf2eRules';
+
+/** Primary domains of the three pinned, independently approved Font providers.
+ * Source: deities-001.jsonl, revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
+ * Alternate domains and repeated Domain Initiate selections are separate. */
+const primary:Readonly<Record<string,readonly string[]>>={
+ 'deities:BNycwu3I21dTh4D9':['fire','healing','sun','truth'],
+ 'deities:QRkcFciCOmFoxF1B':['confidence','fire','trickery','tyranny'],
+ 'deities:9EKyWmjLUu42evxC':['destruction','knowledge','magic','protection'],
+};
+const initial:Readonly<Record<string,string>>={
+ confidence:'Veil of Confidence',destruction:'Cry of Destruction',fire:'Fire Ray',
+ healing:"Healer's Blessing",knowledge:'Scholarly Recollection',magic:"Magic's Vessel",
+ protection:"Protector's Sacrifice",sun:'Dazzling Flash',trickery:'Sudden Shift',
+ truth:'Word of Truth',tyranny:'Touch of Obedience',
+};
+export function clericDomainOptions(deityId:string):{domain:string;spell:string}[]{
+ return (primary[deityId]??[]).map(domain=>({domain,spell:initial[domain]}));
+}
+export function hasNativeDomainInitiate(sheet:CharacterSheet):boolean{
+ return sheet.source==='builder'&&sheet.className==='Cleric'&&sheet.feats.some(f=>
+  f.name.trim().toLowerCase()==='domain initiate'&&f.level>=1&&f.level<=sheet.level&&
+  (f.category==='Feature'&&f.slot==='Subclass grant'&&sheet.subclass==='Cloistered Cleric'||
+   f.category==='Class'&&!!f.slot&&!f.isFreeArchetype));
+}
+/** Called after independent Font/deity approval. A missing selection does not
+ * invent a domain; a stale or ineligible selection fails. */
+export function bindNativeClericDomain(sheet:CharacterSheet,deityId:string,choice:CharacterBuilderDraft['clericDomain']):CharacterSheet|undefined{
+ if(!choice)return sheet;
+ if(choice.deityId!==deityId||!hasNativeDomainInitiate(sheet))return;
+ const selected=clericDomainOptions(deityId).find(o=>o.domain===choice.domain);
+ if(!selected||!lookupCompendiumSpell(selected.spell)||sheet.focusSpells.length||sheet.focusPointsMax)return;
+ const spell=resolveSpellEntry(selected.spell,1,'divine',sheet.level,true);
+ if(!spell.isFocus||spell.ruleStatus==='custom')return;
+ return {...sheet,focusSpells:[spell],focusPointsMax:1,focusPointsCurrent:1,
+  specials:[...sheet.specials,'Domain: '+selected.domain]};
+}
+
+/** Deity-granted spells through rank two from the same pinned deity records.
+ * A future-rank grant is listed now, but cannot be prepared or cast without
+ * the ordinary slots of that rank. It does not create slots or Font uses. */
+const deitySpells:Readonly<Record<string,readonly {name:string;rank:number}[]>>={
+ 'deities:BNycwu3I21dTh4D9':[{name:'Breathe Fire',rank:1}],
+ 'deities:QRkcFciCOmFoxF1B':[{name:'Charm',rank:1}],
+ 'deities:9EKyWmjLUu42evxC':[{name:'Force Barrage',rank:1},{name:'Embed Message',rank:2}],
+};
+export function clericDeitySpells(deityId:string):readonly {name:string;rank:number}[]{
+ return deitySpells[deityId]??[];
+}
+/** Only bind after the existing approved, owner-specific Font choice. */
+export function bindClericDeitySpells(sc:SpellcasterProfile,level:number):SpellcasterProfile|undefined{
+ const a=sc.fontAcquisition;
+ if(!a||!Object.hasOwn(deitySpells,a.deityId)||sc.tradition!=='divine'||sc.castingType!=='prepared')return;
+ const spells=[...sc.spells];
+ for(const grant of clericDeitySpells(a.deityId)){
+  const hit=lookupCompendiumSpell(grant.name);
+  if(!hit||hit.r!==grant.rank||hit.fo||hit.t.includes('focus')||hit.t.includes('cantrip'))return;
+  if(spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(grant.name)&&s.rank===grant.rank&&!s.isFocus&&!s.isInnate))continue;
+  const spell=resolveSpellEntry(hit.n,grant.rank,'divine',level);
+  if(spell.ruleStatus==='custom')return;
+  spells.push(spell);
+ }
+ return {...sc,spells};
+}
+/** An approved cleric may prepare every common divine spell, not just
+ * initial picks. Independently granted deity spells and other explicitly
+ * known spells use the existing spell-list authority. */
+export function approvedClericPreparation(sc:SpellcasterProfile,name:string,rank:number):boolean{
+ if(!sc.fontAcquisition||sc.castingType!=='prepared'||sc.tradition!=='divine'||!Number.isSafeInteger(rank)||rank<0||rank>10||
+  (rank>0&&!(sc.slotsMax[rank]>0))||typeof name!=='string')return false;
+ const key=normalizeRulesName(name);
+ if(sc.spells.some(sp=>normalizeRulesName(sp.name)===key&&!sp.isFocus&&!sp.isInnate&&
+  (rank===0?sp.rank===0:sp.rank>0&&sp.rank<=rank)))return true;
+ const hit=lookupCompendiumSpell(name);
+ return !!hit&&normalizeRulesName(hit.n)===key&&hit.tr.includes('divine')&&(!hit.ra||hit.ra==='common')&&
+  !hit.fo&&!hit.t.includes('focus')&&(rank===0?hit.r===0||hit.t.includes('cantrip'):
+  hit.r>0&&hit.r<=rank&&!hit.t.includes('cantrip'));
+}
+
+type Sanctification=NonNullable<CharacterSheet['sanctification']>;
+type DeityBenefits={name:string;skill:SkillKey;weaponId:string;sanctification:readonly Sanctification[];required:boolean};
+const benefits:Readonly<Record<string,DeityBenefits>>={
+ 'deities:BNycwu3I21dTh4D9':{name:'Sarenrae',skill:'medicine',weaponId:'scimitar',sanctification:['None','Holy'],required:false},
+ 'deities:QRkcFciCOmFoxF1B':{name:'Asmodeus',skill:'deception',weaponId:'mace',sanctification:['Unholy'],required:true},
+ 'deities:9EKyWmjLUu42evxC':{name:'Nethys',skill:'arcana',weaponId:'staff',sanctification:['None','Holy','Unholy'],required:false},
+};
+export function clericDeityBenefits(deityId:string):DeityBenefits|undefined{return benefits[deityId];}
+/** Deity (Cleric), class-features:DutW12WMFPHBoLTH; First Doctrine
+ * (Warpriest), class-features:xxkszluN9icAiTO4. Only native equipped
+ * catalog IDs are adjusted, never a guessed imported weapon name. */
+export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:string,choice:CharacterBuilderDraft['clericSanctification']):CharacterSheet|undefined{
+ const deity=clericDeityBenefits(deityId),sc=sheet.spellcasters.find(s=>s.fontAcquisition?.deityId===deityId&&s.fontAcquisition.ownerId===sheet.id);
+ if(!deity||!sc||sheet.source!=='builder'||sheet.className!=='Cleric'||sheet.level<1||sheet.level>5)return;
+ if(choice&&choice.deityId!==deityId)return;
+ const sanctification=choice?.choice??(deity.required?deity.sanctification[0]:'None');
+ if(!deity.sanctification.includes(sanctification))return;
+ const item=WEAPON_CATALOG.find(w=>w.id===deity.weaponId);
+ if(!item)return;
+ const skill=sheet.skills[deity.skill],ability=ALL_SKILLS.find(s=>s.key===deity.skill)?.ability;
+ if(!ability||!skill)return;
+ const skills={...sheet.skills,[deity.skill]:skill.profRank>=2?skill:{profRank:2 as const,modifier:sheet.attributes[ability]+sheet.level+2}};
+ const deadly=sheet.subclass==='Warpriest'&&(item.category==='simple'||item.category==='unarmed');
+ const feats=[...sheet.feats];
+ if(deadly&&!feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity')){
+  feats.push({...classifyImportedFeat('Deadly Simplicity','Feature',1),slot:'Subclass grant'});
+ }
+ // Use the actual class/category baseline so training does not stack with
+ // the Warpriest's level-three martial training.
+ const rank=getClassWeaponRank(sheet.className,sheet.level,item.category,item.group,undefined,sheet.subclass);
+ const training=rank===0?sheet.level+2:0;
+ const hasDeadly=(item.category==='simple'||item.category==='unarmed')&&(deadly||feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity'&&f.category==='Class'&&!!f.slot&&f.level<=sheet.level));
+ const dieSteps=[4,6,8,10,12];
+ const weapons=sheet.weapons.map(w=>{
+  if(w.id!=='wpn-b-'+item.id)return w;
+  const i=dieSteps.indexOf(w.damageDie);
+  return {...w,attackBonus:w.attackBonus+training,
+   damageDie:hasDeadly&&i>=0?dieSteps[Math.min(i+1,dieSteps.length-1)]:w.damageDie};
+ });
+ return {...sheet,skills,weapons,feats,sanctification,specials:[...sheet.specials,'Deity: '+deity.name,'Favored Weapon: '+item.name]};
+}
+
+/** Exact catalog weapons in native level 1–3 Cleric builds. A favored weapon
+ * is trained from the beginning, and never gains the same training twice. */
+export function earlyClericWeaponProficiencyDelta(sheet:CharacterSheet,weaponId:string,toLevel:number):number|undefined{
+ if(sheet.source!=='builder'||sheet.className!=='Cleric'||!['Warpriest','Cloistered Cleric'].includes(sheet.subclass??'')||
+  sheet.level<1||toLevel!==sheet.level+1||toLevel>3)return;
+ const item=WEAPON_CATALOG.find(w=>'wpn-b-'+w.id===weaponId);
+ if(!item)return;
+ const acquisition=sheet.spellcasters.find(s=>s.fontAcquisition?.ownerId===sheet.id)?.fontAcquisition;
+ const favored=acquisition&&clericDeityBenefits(acquisition.deityId)?.weaponId===item.id;
+ const subtotal=(level:number)=>{
+  const baseline=getClassWeaponRank(sheet.className,level,item.category,item.group,undefined,sheet.subclass);
+  const rank=favored?Math.max(2,baseline):baseline;
+  return rank>0?level+rank:0;
+ };
+ return subtotal(toLevel)-subtotal(sheet.level);
+}

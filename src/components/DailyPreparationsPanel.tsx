@@ -10,6 +10,7 @@ import {
   slotRanks,
 } from '../lib/spellcasting';
 import { editLegacyFontChoice } from '../lib/rules/integration/fontChoice';
+import {clericDeitySpells,approvedClericPreparation} from '../lib/rules/integration/clericDomains';
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
@@ -122,6 +123,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       const list = sc.preparedCantrips ?? [];
       const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
       if (has) return { ...sc, preparedCantrips: list.filter((n) => normalizeRulesName(n) !== normalizeRulesName(name)) };
+      if(sc.fontAcquisition&&!approvedClericPreparation(sc,name,0))return sc;
       return { ...sc, preparedCantrips: list.length >= limit ? [...list.slice(1), name] : [...list, name] };
     });
 
@@ -436,6 +438,12 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 </div>
                 {editingSlot && editingSlot.pcId === pc.id && editingSlot.casterIndex === ci && editingSlot.rank === rank && (
                   fullList ? (
+                    <div className="space-y-2">
+                      {sc.fontAcquisition&&<div className="flex flex-wrap gap-1">
+                        {clericDeitySpells(sc.fontAcquisition.deityId).filter(g=>g.rank<=rank&&approvedClericPreparation(sc,g.name,rank)).map(g=>
+                          <button type="button" key={g.name} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
+                            onClick={()=>{setSlot(editingSlot,g.name);setEditingSlot(null);}}>Deity · {g.name} (rank {g.rank})</button>)}
+                      </div>}
                     <SpellBrowser
                       key={`${ci}-${rank}-${editingSlot.slot}`}
                       title={`Prepare a rank ${rank} slot`}
@@ -456,6 +464,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                       }}
                       onClose={() => setEditingSlot(null)}
                     />
+                    </div>
                   ) : (
                     <div className="rounded-md border border-white/15 bg-[#141822] p-2 space-y-1.5">
                       <div className="relative">
