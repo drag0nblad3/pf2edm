@@ -1,15 +1,16 @@
-import type { RuleIssue, RuleSource } from './contracts';
+import type { RuleIssue, RuleSource, RuleTrace } from './contracts';
 import { isPredicate } from './predicates';
-import { projectOwnedModifiers, reconcileOwnedStatistic, sourceOccurrenceId,
-  type ModifierProjection, type OwnedModifier, type RuntimeContext, type RuntimeSource, type SourceOccurrence, type StatisticBaseline, type StatisticReconciliation } from './runtimeOwnership';
-import { projectOwnedRollOptions, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
+import { reconcileOwnedStatistic, sourceOccurrenceId,
+  type RuntimeContribution, type ModifierProjection, type OwnedModifier, type RuntimeContext, type RuntimeSource, type SourceOccurrence, type StatisticBaseline, type StatisticReconciliation } from './runtimeOwnership';
+import { rollOptionOutputs, type RollOptionPayload, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
+import { projectBeforeRollContributions } from './beforeRollContributions';
 import type { NumericModifier } from '../resolution/modifiers';
 
 /** Agent B's exact native-shape-review handoff. The candidate is not an
  * activation decision and carries no runtime ownership. */
 export type NativeReviewHandoff =
  | {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly modifier:OwnedModifier['modifier'];readonly reviewRequired:readonly string[]}
- | {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly option:string;readonly selectors:readonly string[];readonly predicate?:OwnedRollOption['predicate'];readonly toggle:OwnedRollOption['toggle'];readonly reviewRequired:readonly string[]};
+ | (RollOptionPayload & {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly selectors:readonly string[];readonly predicate?:OwnedRollOption['predicate'];readonly reviewRequired:readonly string[];readonly completeOutputs?:readonly string[];readonly sourceSelectionHint?:string});
 export interface StampedRuntimeSource {
  readonly acquisition:RuntimeSource;
  readonly revision:string;
@@ -42,6 +43,8 @@ export interface ReviewedRollProjection {
  readonly scope:RuntimeContext;
  readonly projection:ModifierProjection;
  readonly nativeOwnedOccurrenceIds:readonly string[];
+ /** Preflight only; observed means deferred, not applied to gameplay. */
+ readonly deferredTrace?:readonly RuleTrace[];
 }
 const nonempty=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const hash=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -78,7 +81,15 @@ function validRoot(root:ReviewedStandaloneRoot):string|undefined{
        selectors.push(h.modifier.selector);
      }else{
        if(row.handoffs.length!==1||!nonempty(h.option)||!Array.isArray(h.selectors)||!h.selectors.length||!unique(h.selectors)||
-         !['constant','explicit'].includes(h.toggle)||(h.predicate!==undefined&&!isPredicate(h.predicate)))return 'Invalid roll option handoff';
+         !rollOptionOutputs(h)||(h.predicate!==undefined&&!isPredicate(h.predicate)))return 'Invalid roll option handoff';
+       // B's additive census is advisory, never a substitute for independently
+       // reviewed complete producer inventories or an explicit runtime toggle.
+       const outputs=rollOptionOutputs(h)!;
+       if(h.completeOutputs!==undefined&&(!Array.isArray(h.completeOutputs)||!unique(h.completeOutputs)||
+         h.completeOutputs.length!==outputs.length||outputs.some(output=>!h.completeOutputs!.includes(output))))
+         return 'Compiler output inventory mismatch';
+       if(h.sourceSelectionHint!==undefined&&(!h.suboptions||!h.suboptions.some(s=>s.value===h.sourceSelectionHint)))
+         return 'Invalid compiler selection hint';
      }
    }
    if(!unique(selectors))return 'Duplicate concrete modifier selector';
@@ -92,9 +103,10 @@ const issue=(code:string,ruleId:string,message:string):RuleIssue=>({code,ruleId,
 export function projectReviewedRoll(scope:RuntimeContext,acquisitions:readonly StampedRuntimeSource[],
  roots:readonly ReviewedStandaloneRoot[],producerInventory:readonly ReviewedProducerInventory[],
  toggles:readonly RuntimeToggle[]):ReviewedRollProjection{
- const issues:RuleIssue[]=[],nativeOwnedOccurrenceIds:string[]=[],modifiers:OwnedModifier[]=[],options:OwnedRollOption[]=[];
+ const issues:RuleIssue[]=[],nativeOwnedOccurrenceIds:string[]=[],options:OwnedRollOption[]=[],contributions:RuntimeContribution[]=[];
+ let deferredTrace:readonly RuleTrace[]|undefined;
  const fail=(code:string,id:string,message:string)=>issues.push(issue(code,id,message));
- const result=():ReviewedRollProjection=>({scope,projection:{candidates:[],issues},nativeOwnedOccurrenceIds:[]});
+ const result=():ReviewedRollProjection=>({scope,projection:{candidates:[],issues},nativeOwnedOccurrenceIds:[],...(deferredTrace?{deferredTrace}:{})});
  const subject=scope.context.roll?.subjectId,selector=scope.context.roll?.selector;
  if(!nonempty(subject)||!nonempty(selector)||!scope.selectors.includes(selector)){fail('unbound-roll',scope.context.actionId,'Trusted roll scope required');return result();}
  const seen=new Set<string>();
@@ -116,30 +128,40 @@ export function projectReviewedRoll(scope:RuntimeContext,acquisitions:readonly S
      }
      if(entry.disposition==='disabled')continue;
      for(const h of entry.handoffs){
+       const shared={phase:'before-roll' as const,priority:0,occurrence:{...h.occurrence,fingerprint:entry.rawFingerprint},
+         acquisition:a,ownership:'disjoint' as const};
        if('modifier'in h){
-         if(h.modifier.selector===selector)modifiers.push({occurrence:h.occurrence,acquisition:a,modifier:h.modifier,ownership:'disjoint'});
+         // The reviewed handoff authorizes a concrete roll selector only.
+         // Do not broaden review to other aliases merely because they match.
+         if(h.modifier.selector===selector){
+           contributions.push({...shared,kind:'modifier',scope:{domain:'roll',selectors:[h.modifier.selector],ownerRole:'subject'},
+             predicate:h.modifier.predicate,payload:{type:h.modifier.type,value:h.modifier.value}});
+         }
        }else if(h.selectors.some(s=>scope.selectors.includes(s))){
-         options.push({occurrence:h.occurrence,acquisition:a,option:h.option,selectors:h.selectors,predicate:h.predicate,toggle:h.toggle,ownership:'disjoint'});
+         options.push({occurrence:h.occurrence,acquisition:a,option:h.option,selectors:h.selectors,predicate:h.predicate,toggle:h.toggle,suboptions:h.suboptions,ownership:'disjoint'});
+         contributions.push({...shared,kind:'roll-option',scope:{domain:'roll',selectors:h.selectors,ownerRole:'subject'},
+           predicate:h.predicate,payload:{option:h.option,toggle:h.toggle,...(h.suboptions===undefined?{}:{suboptions:h.suboptions})}});
        }
      }
    }
  }
  if(!unique(producerInventory.map(p=>p.option)))fail('invalid-producer-inventory',scope.context.actionId,'Duplicate or malformed option inventory');
  for(const p of producerInventory){
-   const actual=options.filter(o=>o.option===p.option).map(o=>sourceOccurrenceId(o.occurrence,o.acquisition)).sort();
+   const actual=options.filter(o=>rollOptionOutputs(o)?.includes(p.option)).map(o=>sourceOccurrenceId(o.occurrence,o.acquisition)).sort();
    if(!unique(p.producerIds)||JSON.stringify([...p.producerIds].sort())!==JSON.stringify(actual)||
      (p.nativeCoverage==='known'?!scope.knownOptions.includes(p.option):
        p.nativeCoverage!=='no-native-producer'||scope.context.options.includes(p.option))){
      fail('incomplete-producer-inventory',p.option,'Producer occurrence census or native option coverage differs');
    }
  }
- if(options.some(o=>!producerInventory.some(p=>p.option===o.option)))fail('unreviewed-option-output',scope.context.actionId,'Option producer missing from reviewed census');
+ if(options.some(o=>rollOptionOutputs(o)?.some(output=>!producerInventory.some(p=>p.option===output))))fail('unreviewed-option-output',scope.context.actionId,'Option producer missing from reviewed census');
  if(issues.length)return result();
- const projected=projectOwnedRollOptions(scope,options,producerInventory.map(p=>p.option),toggles);
- if(projected.issues.length){issues.push(...projected.issues);return result();}
- const projection=projectOwnedModifiers(projected.scope,modifiers);
- if(projection.issues.length){issues.push(...projection.issues);return result();}
- return {scope:projected.scope,projection,nativeOwnedOccurrenceIds:nativeOwnedOccurrenceIds.sort()};
+ // Census includes inactive reviewed acquisitions; common preflight selects
+ // the actual phase/owner/item scope without granting compiler authority.
+ const projected=projectBeforeRollContributions(scope,contributions,producerInventory.map(p=>p.option),toggles);
+ deferredTrace=projected.deferredTrace;
+ if(projected.projection.issues.length){issues.push(...projected.projection.issues);return result();}
+ return {...projected,nativeOwnedOccurrenceIds:nativeOwnedOccurrenceIds.sort()};
 }
 /** Compare against the unchanged native resolution; never commit this total.
  * Native candidates must be the complete current trace (not winners only). */
