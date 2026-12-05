@@ -1105,6 +1105,12 @@ const sustainNext=advanceCompiledEffects(sustainActive,{kind:'turn',actorId:live
 const sustainActors=initialCombatantSnapshot([{...liveHero,compiledEffects:sustainNext,actionsRemaining:3},liveEnemy]);
 assert.equal(validateCompiledActionState(sustainNext,liveHero.id,new Set([liveHero.id,liveEnemy.id])),undefined);
 assert.ok(validateLiveCompiledEffects(sustainNext,liveHero.id,new Set([liveHero.id,liveEnemy.id])));
+const liveSustained=applyLiveCompiledEffect([{...liveHero,actionsRemaining:3},liveEnemy],sustainedDef,{id:'live-sustain',originId:liveHero.id,recipientId:liveHero.id,encounterId:'fixture',turnOwnerId:liveHero.id});
+assert.equal(validateLiveCompiledEffects(liveSustained[0].compiledEffects!,liveHero.id,new Set([liveHero.id,liveEnemy.id])),undefined);
+assert.equal(liveSustained[0].compiledEffects?.groups[0].duration.kind,'sustained-turn');
+const liveSustainReady=tickConditionDurations(liveSustained,[liveHero.id],'end').combatants;
+assert.equal(liveSustainReady[0].compiledEffects?.groups[0].duration.kind,'sustained-turn');
+assert.equal(tickConditionDurations(liveSustainReady,[liveHero.id],'end').combatants[0].compiledEffects,undefined);
 const sustainBinding={effectId:sustainActivation.id,ownerId:liveHero.id,recipientId:liveHero.id,sourceId:sustainedDef.source.id,dismissActors:[liveHero.id]};
 const sustainRequest=effectLifecycleRequest('sustain-action',liveHero.id,'sustain',liveHero.id,sustainActivation.id);
 const sustainClock={turnOwnerId:liveHero.id,nowSeconds:106};
@@ -1797,3 +1803,18 @@ assert.equal(diversionAlertDC(distractionDone.snapshot.state[1],hero.id),20);
 assert.equal(diversionAlertDC(distractionDone.snapshot.state[1],'another-actor'),16);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([speakingAce,{...speakingEnemy,languages:['Draconic']}]),distractionRequest,0,geometry,new SeededRandom(42)).snapshot.revision,0);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([speakingAce,{...speakingEnemy,conditions:[{name:'Deafened'}]}]),distractionRequest,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+
+// Native board compiled Sustain and the atomic lifecycle resolver share settlement.
+import {compiledSustainChoices,planLiveCompiledSustain} from '../src/lib/rules/integration/combatSustain';
+const liveSustainChoice=compiledSustainChoices(liveSustainReady,liveHero.id)[0];
+assert.ok(liveSustainChoice);
+const liveSustainPaid=planLiveCompiledSustain(liveSustainReady,liveHero.id,liveHero.id,liveSustainChoice);
+assert.ok(liveSustainPaid);
+assert.equal(liveSustainPaid[0].actionsRemaining,2);
+assert.equal(compiledSustainChoices(liveSustainPaid,liveHero.id).length,0);
+const liveSustainBroken=planLiveCompiledSustain(liveSustainReady,liveHero.id,liveHero.id,liveSustainChoice,'disrupted');
+assert.ok(liveSustainBroken);
+assert.equal(liveSustainBroken[0].compiledEffects,undefined);
+const liveAtomicSustain=executeEffectLifecycleAction(initialCombatantSnapshot(liveSustainReady),effectLifecycleRequest('live-atomic-sustain',liveHero.id,'sustain',liveHero.id,liveSustainChoice.groupId),{effectId:liveSustainChoice.groupId,ownerId:liveHero.id,recipientId:liveHero.id,sourceId:liveSustainChoice.sourceId},{turnOwnerId:liveHero.id},0,{next:()=>{throw Error('Unexpected roll');}});
+assert.equal(liveAtomicSustain.status,'completed');
+assert.deepEqual(liveAtomicSustain.snapshot.state,liveSustainPaid);
