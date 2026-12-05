@@ -271,3 +271,20 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(chosen, 'enemy');
   assert.equal(spent, 0);
 }
+
+// The fixed-duration special benefit is paid atomically and does not renew the clock.
+{
+ const {createBoardAuraActions}=await import('../src/lib/rules/integration/boardSpellEntry');
+ const caster={id:'aura-caster',side:'pc',defeated:false,conditions:[{name:'Bless Aura',sourceId:'aura-caster',durationRounds:7,auraRadiusFt:15,auraSustain:{expandFt:10},sustainedRound:1},{name:'Quickened',extraActions:['sustain']}],actionsRemaining:0,quickenedAction:true,attacksThisTurn:0,weapons:[]} as import('../src/types/pf2e').Combatant;
+ let state=[caster],updates=0;
+ const make=(owner:string)=>createBoardAuraActions({combatants:state,turnOwnerId:owner,tileMap:new Map(),pushLog:()=>{},round:2,canPay:()=>false,spendActions:()=>{throw Error('duplicate debit');},setCombatants:update=>{state=update(state);updates++;}});
+ assert.equal(make('another').canSustainAura(caster,'Bless Aura'),false);
+ assert.equal(make(caster.id).canSustainAura(caster,'Bless Aura'),true);
+ make(caster.id).sustainAura(caster,'Bless Aura');
+ assert.equal(state[0].quickenedAction,false);
+ assert.equal(state[0].conditions[0].durationRounds,7);
+ assert.equal(state[0].conditions[0].auraRadiusFt,25);
+ assert.equal(state[0].conditions[0].sustainedRound,2);
+ make(caster.id).sustainAura(state[0],'Bless Aura');
+ assert.equal(updates,1);
+}

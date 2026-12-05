@@ -624,3 +624,30 @@ if(bookOption){
  assert.equal(cast.ok,true);
  if(cast.ok)assert.equal(cast.resources.spellcasters?.[0].slotsUsed[2],1);
 }
+
+import {planSustainHymn} from '../src/lib/rules/integration/bardHymn';
+const quickHymn=nextSingerTurn.map(c=>c.id==='singer'?{...c,actionsRemaining:0,quickenedAction:true,conditions:[{name:'Quickened' as const,extraActions:['sustain']}]}:c);
+const paidHymn=planSustainHymn(quickHymn,'singer','singer');
+assert.ok(paidHymn);
+assert.equal(paidHymn[0].quickenedAction,false);
+assert.equal(paidHymn[0].actionsRemaining,0);
+assert.equal(paidHymn[1].tempHp,4);
+assert.equal(planSustainHymn(paidHymn,'singer','singer'),null);
+assert.equal(planSustainHymn(quickHymn,'singer','other'),null);
+let cappedHymn=beginHymn([{...hymnCaster,actionsRemaining:3},hymnTarget],'singer',hymnTarget.id,1);
+for(let round=1;round<=4;round++){
+ if(round>1){
+   cappedHymn=tickConditionDurations(cappedHymn,['singer'],'start').combatants;
+   cappedHymn=startHymnTurn(cappedHymn,['singer']).map(c=>c.id==='singer'?{...c,actionsRemaining:3}:c);
+   const renewedHymn=planSustainHymn(cappedHymn,'singer','singer');
+   assert.ok(renewedHymn);
+   cappedHymn=renewedHymn;
+ }
+ cappedHymn=tickConditionDurations(cappedHymn,['singer'],'end').combatants;
+ cappedHymn=startHymnTurn(cappedHymn,[hymnTarget.id]);
+ assert.equal(cappedHymn[1].currentHp,5+2*round);
+}
+cappedHymn=startHymnTurn(tickConditionDurations(cappedHymn,['singer'],'start').combatants,['singer']);
+assert.equal(cappedHymn[1].conditions.some(c=>c.name==='Hymn of Healing'),false);
+assert.equal(cappedHymn[1].tempHp,0);
+assert.equal(startHymnTurn(cappedHymn,[hymnTarget.id])[1].currentHp,13);
