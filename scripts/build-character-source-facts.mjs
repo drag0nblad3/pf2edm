@@ -5,7 +5,7 @@ const rows=(pack)=>read('data/pf2e-source/'+pack+'-001.jsonl').trim().split('\n'
 const byId=(a,b)=>a.id.localeCompare(b.id);
 const revision=JSON.parse(read('data/pf2e-source/manifest.json')).revision;
 const ancestries=rows('ancestries').map(r=>({id:r.id,name:r.name,size:r.system.size,hp:r.system.hp,speed:r.system.speed,reach:r.system.reach,vision:r.system.vision,traits:r.system.traits?.value??[]})).sort(byId);
-const classes=rows('classes').map(r=>({id:r.id,name:r.name,hp:r.system.hp,attacks:r.system.attacks,defenses:r.system.defenses,perception:r.system.perception,savingThrows:r.system.savingThrows,spellcasting:r.system.spellcasting})).sort(byId);
+const classes=rows('classes').map(r=>({id:r.id,name:r.name,hp:r.system.hp,attacks:r.system.attacks,defenses:r.system.defenses,perception:r.system.perception,savingThrows:r.system.savingThrows,spellcasting:r.system.spellcasting,grants:Object.entries(r.system.items??{}).map(([key,g])=>({key,name:g.name,level:g.level,uuid:g.uuid})).sort((a,b)=>a.key.localeCompare(b.key))})).sort(byId);
 const heritages=rows('heritages').map(r=>({
  id:r.id,name:r.name,ancestry:r.system.ancestry?.slug??null,
  traits:r.system.traits?.value??[],
