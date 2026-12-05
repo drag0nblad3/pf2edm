@@ -4,6 +4,7 @@ import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909
 import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
 import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
 import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.jpg';
+import npcDalenKorr from '../../../assets/images/npc_dalen_korr_1796209803344.jpg';
 
 export const nodes: Record<string, SessionNode> = {
     'node-masters-influence': {
@@ -369,7 +370,7 @@ export const nodes: Record<string, SessionNode> = {
           name: 'Dalen Korr',
           role: 'Cairnlands Quartermaster',
           appearance: 'Weathered leather duster, copper-rimmed compass, shrewd gaze.',
-          portraitUrl: undefined,
+          portraitUrl: npcDalenKorr,
           perceptionDC: 15,
           willDC: 15,
           discoverySkills: [

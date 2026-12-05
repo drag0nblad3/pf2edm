@@ -9,6 +9,7 @@ import { instantiateCreature } from '../../../lib/bestiary';
 import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
 
 const precipiceAlleyMap = FUTURE_SESSION_BATTLEMAPS.precipiceAlleyMap;
+const lanternAlleyMap = FUTURE_SESSION_BATTLEMAPS.lanternAlleyMap;
 export const precipiceTownhouseMap = FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap;
 const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
 
@@ -121,6 +122,80 @@ function buildPrecipiceAlleyFlipMatTiles(): GridTile[] {
 
   // Steaming Sewer Grate in the southern avenue
   add({ x: 7, y: 26, terrain: 'difficult', elevationFt: 0, label: 'Steaming Sewer Grate' });
+
+  return tiles;
+}
+
+/**
+ * 24x32 (3:4 portrait) Rain-Slick Precipice Lantern-Alley & Estate Gatehouse Flip-Mat.
+ * Aligned to lantern_alley_battlemap artwork (24 columns x 32 rows).
+ */
+function buildLanternAlleyFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // West slate-roofed tenements (north block y=0..13, south block y=17..31; cross-alley open y=14..16)
+  for (let x = 0; x <= 5; x++) {
+    for (let y = 0; y <= 13; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Slate-Roofed Tenement' });
+    }
+    for (let y = 17; y <= 31; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Chelish Rowhouse' });
+    }
+  }
+
+  // East slate-roofed tenements (north block y=0..14; cross-alley open y=15..17)
+  for (let x = 18; x <= 23; x++) {
+    for (let y = 0; y <= 14; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Shuttered Tenement' });
+    }
+  }
+
+  // SE wrought-iron estate gatehouse & courtyard fence (double gate open at x=18, y=23..26)
+  for (let x = 18; x <= 23; x++) {
+    add({ x, y: 18, terrain: 'wall', blocksLight: false, label: 'Wrought-Iron Estate Fence' });
+  }
+  for (let y = 19; y <= 31; y++) {
+    if (y >= 23 && y <= 26) continue;
+    add({ x: 18, y, terrain: 'wall', blocksLight: false, label: 'Wrought-Iron Estate Fence' });
+  }
+  for (let x = 21; x <= 23; x++) {
+    for (let y = 28; y <= 31; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Estate Gatehouse Wing' });
+    }
+  }
+
+  // Overturned wooden handcarts & sidewalk crate stacks (Low Cover +2 AC)
+  for (const [cx, cy, label] of [
+    [8, 6, 'Abandoned Handcart'], [9, 6, 'Abandoned Handcart'], [8, 7, 'Abandoned Handcart'], [9, 7, 'Abandoned Handcart'],
+    [16, 2, 'Merchant Crates & Barrels'], [17, 2, 'Merchant Crates & Barrels'],
+    [16, 3, 'Merchant Crates & Barrels'], [17, 3, 'Merchant Crates & Barrels'],
+    [17, 11, 'Stacked Provisions'], [17, 12, 'Stacked Provisions'], [17, 13, 'Stacked Provisions'],
+    [6, 19, 'Sidewalk Crates'], [6, 20, 'Sidewalk Crates'], [6, 21, 'Sidewalk Crates'],
+    [17, 19, 'Gatehouse Crate Stack'], [17, 20, 'Gatehouse Crate Stack'], [17, 21, 'Gatehouse Crate Stack'],
+    [8, 24, 'Overturned Handcart'], [9, 24, 'Overturned Handcart'], [8, 25, 'Overturned Handcart'], [9, 25, 'Overturned Handcart'],
+    [8, 28, 'Overturned Handcart'], [9, 28, 'Overturned Handcart'], [8, 29, 'Overturned Handcart'], [9, 29, 'Overturned Handcart'],
+    [17, 28, 'Sidewalk Barrels'], [17, 29, 'Sidewalk Barrels'], [17, 30, 'Sidewalk Barrels'],
+  ] as Array<[number, number, string]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label });
+  }
+
+  // Steaming sewer grates & rain-slick puddles (Difficult Terrain)
+  for (const [dx, dy, label] of [
+    [14, 3, 'North Storm Grate'],
+    [9, 15, 'Steaming Sewer Grate'],
+    [9, 16, 'Steaming Sewer Grate'],
+    [15, 7, 'Rain-Slick Gutter Puddle'],
+    [15, 22, 'Rain-Slick Gutter Puddle'],
+  ] as Array<[number, number, string]>) {
+    add({ x: dx, y: dy, terrain: 'difficult', elevationFt: 0, label });
+  }
 
   return tiles;
 }
@@ -299,18 +374,16 @@ const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'dark',
   lightSources: [
-    { id: 'la-l1', x: 5, y: 6, brightRadiusFt: 15, dimRadiusFt: 30, label: 'NW Corner Gas Lamp' },
-    { id: 'la-l2', x: 10, y: 6, brightRadiusFt: 15, dimRadiusFt: 30, label: 'North Avenue Lamp' },
-    { id: 'la-l3', x: 20, y: 6, brightRadiusFt: 15, dimRadiusFt: 30, label: 'NE Ruin Lamp' },
-    { id: 'la-l4', x: 5, y: 11, brightRadiusFt: 15, dimRadiusFt: 30, label: 'West Plaza Lamp' },
-    { id: 'la-l5', x: 20, y: 11, brightRadiusFt: 15, dimRadiusFt: 30, label: 'East Plaza Lamp' },
-    { id: 'la-l6', x: 5, y: 20, brightRadiusFt: 15, dimRadiusFt: 30, label: 'SW Alley Lamp' },
-    { id: 'la-l7', x: 10, y: 20, brightRadiusFt: 15, dimRadiusFt: 30, label: 'South Fountain Lamp' },
-    { id: 'la-l8', x: 20, y: 20, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Estate Gate Lamp' },
+    { id: 'la-l1', x: 8, y: 2, brightRadiusFt: 15, dimRadiusFt: 30, label: 'NW Avenue Gas Lamp' },
+    { id: 'la-l2', x: 15, y: 1, brightRadiusFt: 15, dimRadiusFt: 30, label: 'NE Avenue Gas Lamp' },
+    { id: 'la-l3', x: 15, y: 10, brightRadiusFt: 15, dimRadiusFt: 30, label: 'East Mid-Avenue Lamp' },
+    { id: 'la-l4', x: 15, y: 19, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Estate Gatehouse Lamp' },
+    { id: 'la-l5', x: 8, y: 22, brightRadiusFt: 15, dimRadiusFt: 30, label: 'SW Avenue Gas Lamp' },
+    { id: 'la-l6', x: 15, y: 30, brightRadiusFt: 15, dimRadiusFt: 30, label: 'South Avenue Lamp' },
   ],
   darknessZones: [],
-  backgroundMapUrl: precipiceAlleyMap,
-  terrainTiles: buildPrecipiceAlleyFlipMatTiles(),
+  backgroundMapUrl: lanternAlleyMap,
+  terrainTiles: buildLanternAlleyFlipMatTiles(),
   pcSpawns: [
     { x: 7, y: 5 },
     { x: 8, y: 5 },
@@ -356,8 +429,8 @@ const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-enforcer',name:'Puddles Street-Spotter Lead',spawnX:8,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#A8564B'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-spotter-2',name:'Alley Lantern-Runner',spawnX:10,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#9D4F5E',conditionalFlag:'s2_street_witnesses',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-enforcer',name:'Puddles Street-Spotter Lead',spawnX:8,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.halflingSmuggler,tokenColor:'#A8564B'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-spotter-2',name:'Alley Lantern-Runner',spawnX:10,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.halflingSmuggler,tokenColor:'#9D4F5E',conditionalFlag:'s2_street_witnesses',spawnOnlyIfFlag:false}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:KHTYbQgR5hnFZdGL',id:'s2-alley-hound-1',name:'Alley Guard Hound (West)',spawnX:6,spawnY:11,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff,tokenColor:'#B57A42'}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:KHTYbQgR5hnFZdGL',id:'s2-alley-hound-2',name:'Alley Guard Hound (East)',spawnX:12,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff,tokenColor:'#B57A42',conditionalFlag:'s2_street_witnesses',spawnOnlyIfFlag:false}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',id:'s2-alley-rat-1',name:'Gutter Plague Rat (North)',spawnX:15,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.giantRat,tokenColor:'#8A6240'}),
