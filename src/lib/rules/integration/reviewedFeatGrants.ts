@@ -1,11 +1,11 @@
 import type { CharacterSheet, ImportedFeat } from '../../../types/pf2e';
 import { applyReviewedFeatAcquisitions, collectStampedFeatSources, type ReviewedFeatAcquisition } from './persistedFeatSources';
-import { applyReviewedChoices, collectReviewedChoices, type ReviewedChoiceDecision } from './reviewedChoiceSelections';
+import { applyReviewedChoices, collectReviewedChoices, type ReviewedChoiceDecision, type AcquiredChoice } from './reviewedChoiceSelections';
 import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantInventory } from '../core/reviewedGrantInventory';
 import type { RuleIssue } from '../core/contracts';
 import type { RuntimeContext } from '../core/runtimeOwnership';
 import type { StampedRuntimeSource } from '../core/reviewedRollProjection';
-import { collectReviewedIntrinsicGrantSources, type ReviewedIntrinsicAcquisition, type IntrinsicGrantOwner } from './reviewedIntrinsicGrants';
+import { applyReviewedIntrinsicChoices, collectReviewedIntrinsicChoices, collectReviewedIntrinsicGrantSources, type ReviewedIntrinsicChoiceDecision, type ReviewedIntrinsicAcquisition, type IntrinsicGrantOwner } from './reviewedIntrinsicGrants';
 import { resolveReviewedFeatCatalogChoice } from './reviewedCatalogChoices';
 
 /** One read-only acquisition adapter for the actual completed sheet or
@@ -14,12 +14,12 @@ import { resolveReviewedFeatCatalogChoice } from './reviewedCatalogChoices';
 type GrantOwner=IntrinsicGrantOwner&{feats?:readonly ImportedFeat[]};
 function collectWithIntrinsic(owner:GrantOwner,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
- catalog:readonly ReviewedGrantDocument[],scope:RuntimeContext|undefined,intrinsic:readonly StampedRuntimeSource[]):ReviewedGrantInventory{
+ catalog:readonly ReviewedGrantDocument[],scope:RuntimeContext|undefined,intrinsic:readonly StampedRuntimeSource[],intrinsicChoices:readonly AcquiredChoice[]=[]):ReviewedGrantInventory{
  const stamped=collectStampedFeatSources(owner,approved);
  if(stamped.issues.length)return {grants:[],issues:stamped.issues};
  const selected=collectReviewedChoices(owner,approved,decisions);
  if(selected.issues.length)return {grants:[],issues:selected.issues};
- return projectReviewedGrantInventory(owner.id,owner.level,[...stamped.sources,...intrinsic],selected.choices,catalog,scope,resolveReviewedFeatCatalogChoice);
+ return projectReviewedGrantInventory(owner.id,owner.level,[...stamped.sources,...intrinsic],[...selected.choices,...intrinsicChoices],catalog,scope,resolveReviewedFeatCatalogChoice);
 }
 
 export function collectReviewedFeatGrants(owner:GrantOwner,
@@ -34,10 +34,12 @@ export function collectReviewedFeatGrants(owner:GrantOwner,
 export function collectReviewedCharacterGrants(sheet:CharacterSheet,owner:GrantOwner,
  approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
  intrinsicApprovals:readonly ReviewedIntrinsicAcquisition[],catalog:readonly ReviewedGrantDocument[],
- scope?:RuntimeContext):ReviewedGrantInventory{
+ scope?:RuntimeContext,intrinsicDecisions:readonly ReviewedIntrinsicChoiceDecision[]=[]):ReviewedGrantInventory{
  const intrinsic=collectReviewedIntrinsicGrantSources(sheet,owner,intrinsicApprovals);
  if(intrinsic.issues.length)return {grants:[],issues:intrinsic.issues};
- return collectWithIntrinsic(owner,approved,decisions,catalog,scope,intrinsic.sources);
+ const selected=collectReviewedIntrinsicChoices(sheet,owner,intrinsicApprovals,intrinsicDecisions);
+ if(selected.issues.length)return {grants:[],issues:selected.issues};
+ return collectWithIntrinsic(owner,approved,decisions,catalog,scope,intrinsic.sources,selected.choices);
 }
 
 export type ReviewedFeatGrantTransaction =
@@ -65,4 +67,21 @@ export function applyReviewedFeatGrantAcquisitions(sheet:CharacterSheet,
  const candidate={...acquired.sheet,feats:selected.feats};
  const inventory=collectReviewedFeatGrants(candidate,approved,decisions,catalog,scope);
  return inventory.issues.length?{ok:false,issues:inventory.issues}:{ok:true,sheet:candidate,inventory};
+}
+
+/** One transaction for native feat and fixed intrinsic selections. Both
+ * sets of independently reviewed decisions must settle against the complete
+ * graph before a candidate sheet is returned. No partial hint publication. */
+export function applyReviewedCharacterGrantAcquisitions(sheet:CharacterSheet,
+ approved:readonly ReviewedFeatAcquisition[],decisions:readonly ReviewedChoiceDecision[],
+ intrinsicApprovals:readonly ReviewedIntrinsicAcquisition[],intrinsicDecisions:readonly ReviewedIntrinsicChoiceDecision[],
+ catalog:readonly ReviewedGrantDocument[],scope?:RuntimeContext):ReviewedFeatGrantTransaction{
+ const acquired=applyReviewedFeatAcquisitions(sheet,approved);
+ if(!acquired.ok)return {ok:false,issues:acquired.issues};
+ const selected=applyReviewedChoices(acquired.sheet,approved,decisions);
+ if(!selected.ok)return {ok:false,issues:selected.issues};
+ const fixed=applyReviewedIntrinsicChoices({...acquired.sheet,feats:selected.feats},intrinsicApprovals,intrinsicDecisions);
+ if(!fixed.ok)return {ok:false,issues:fixed.issues};
+ const inventory=collectReviewedCharacterGrants(fixed.sheet,fixed.sheet,approved,decisions,intrinsicApprovals,catalog,scope,intrinsicDecisions);
+ return inventory.issues.length?{ok:false,issues:inventory.issues}:{ok:true,sheet:fixed.sheet,inventory};
 }

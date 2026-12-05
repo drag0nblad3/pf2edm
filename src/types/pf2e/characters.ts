@@ -8,6 +8,18 @@ export interface FeatRuleChoice {
   rawFingerprint:string;
   value:string|number|boolean;
 }
+export type IntrinsicGrantSlot='class'|'ancestry'|'heritage';
+/** Inert, owner-bound ChoiceSet decisions for an exact selected intrinsic
+ * source. A saved hint alone never establishes reviewed acquisition. */
+export interface IntrinsicGrantChoiceHint {
+  ownerId:string;
+  slot:IntrinsicGrantSlot;
+  selectionKey:string;
+  documentId:string;
+  revision:string;
+  fingerprint:string;
+  choices:FeatRuleChoice[];
+}
 export interface FeatSourceLink {
   acquisitionId:string;
   documentId:string;
@@ -259,6 +271,7 @@ export interface CharacterSheet {
   fighterWeaponGroup?: WeaponGroup;
   /** Inert builder selection hints; never sufficient to authorize a compiled rule. */
   generalFeatSourceChoices?: {slotLabel:string;documentId:string;revision:string}[];
+  intrinsicGrantChoices?: IntrinsicGrantChoiceHint[];
   level: number;
   xp: number;
   faction: PfsFaction;
