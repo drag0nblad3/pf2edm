@@ -26,7 +26,8 @@ import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
-import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -77,6 +78,7 @@ export interface CharacterBuilderDraft {
   selectedCantrips: string[];
   selectedRank1Spells: string[];
   selectedRank2Spells: string[];
+  bardSignatureChoices?: Record<number,string>;
   selectedRank3Spells: string[];
   selectedRank4Spells?: string[];
   selectedRank5Spells?: string[];
@@ -442,10 +444,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
     const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
     const cantripNames=[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
+    const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
+    const rank1=cls.name==='Bard'?bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell):draft.selectedRank1Spells;
+    const rank2=cls.name==='Bard'?bardRepertoireChoices(draft.selectedRank2Spells,lvl,2):draft.selectedRank2Spells;
     const spells: SpellEntry[] = [
       ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
-      ...draft.selectedRank1Spells.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
-      ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
+      ...rank1.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
+      ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
+      ...(maxRank >= 2 ? rank2.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
       ...(maxRank >= 4 ? (draft.selectedRank4Spells ?? []).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
       ...(maxRank >= 5 ? (draft.selectedRank5Spells ?? []).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
@@ -461,11 +467,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slotsMax,
       slotsUsed,
       spells,
+      ...(cls.name==='Bard'&&lvl>=3?{signatureSpells:bardSignatureSpells(spells,lvl,draft.bardSignatureChoices)}:{}),
       ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames}:{}),
     });
   }
 
-  if (cls.defaultFocusSpells?.length) {
+  if(cls.name==='Bard') {
+    for(const grant of bardFocusGrants(draft.subclassName,lvl,feats))
+      focusSpells.push(resolveSpellEntry(grant.name,grant.cantrip?0:1,'occult',lvl,true));
+  } else if (cls.defaultFocusSpells?.length) {
     for (const fs of cls.defaultFocusSpells) {
       focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
     }
@@ -566,12 +576,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     classDC,
     saves,
     skills,
-    lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 }],
+    lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 },
+      ...(cls.name==='Bard'&&draft.subclassName==='Enigma Muse'&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{name:'Bardic Lore',modifier:mods.int+lvl+2,profRank:2 as const}]:[])],
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: focusSpells.length > 0 ? 1 : 0,
-    focusPointsCurrent: focusSpells.length > 0 ? 1 : 0,
+    focusPointsMax: cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusSpells.length > 0 ? 1 : 0,
+    focusPointsCurrent: cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusSpells.length > 0 ? 1 : 0,
     focusSpells,
     rituals: [],
     feats,
