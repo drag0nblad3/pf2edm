@@ -97,8 +97,8 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
- if(s.state?.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected committed Ferocity choice');
  validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
+ if(s.state.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected committed Ferocity choice');
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
     !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
     !Array.isArray(value.logs)||!object(value.consumablesUsedByPc)||!Array.isArray(value.adjudicationNotes)||!['active','victory','defeat'].includes(value.outcome))throw Error('Malformed encounter metadata');
@@ -116,8 +116,8 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  const p=s.pending;
  if(p){
    if(p.request?.actionId===HEFT_CRATE||p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE))throw Error('Unsupported pending crate terrain');
-   if(p.workingState?.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected pending Ferocity choice');
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
+   if(p.workingState.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected pending Ferocity choice');
    for(const c of p.workingState){const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
    // No current pending action grants or changes an encounter creature root.
    // Reject a stamp appearing/disappearing between committed and working state.
