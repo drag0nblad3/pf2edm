@@ -1336,3 +1336,27 @@ assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastHero.id)?.spellcas
 assert.equal(armorCast.snapshot.receipts[0].events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,1);
 assert.equal(executeDirectSaveSpell(JSON.parse(JSON.stringify(armorCast.snapshot)),armorCastRequest,0,armorCastGeometry,{next:()=>{throw Error('Bone Armor duplicate replay rolled');}}).status,'replayed');
 console.log('Native direct save spell triggers Bone Armor in the same paid receipt and replays without rerolling.');
+
+ 
+// Vicious Swing uses the same resumable Strike transaction: one attack roll,
+// two MAP advances, additional weapon dice and the shared Flourish lock.
+import {viciousSwingRequest} from '../src/lib/rules/integration/basicCombatActions';
+const viciousFeat={...exactFeat,id:'vicious',name:'Vicious Swing',actions:2 as const};
+const viciousHero={...hero,className:'Fighter',feats:[viciousFeat],weapons:[{...sword,attackBonus:10}]};
+for(const [natural,expectedDegree,hpLoss] of [[1,'criticalFailure',0],[4,'failure',0],[10,'success',13],[20,'criticalSuccess',26]] as const){
+ const fixture=initialCombatantSnapshot([viciousHero,exactEnemy]);
+ let rolls=0;
+ const result=dispatchCombatAction(fixture,viciousSwingRequest('vicious-'+natural,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(result.snapshot.state[0].flourishUsed,true);
+ assert.equal(100-result.snapshot.state[1].currentHp,hpLoss);
+ assert.ok(result.snapshot.receipts[0].changes.some(c=>c.type==='strike.check'&&c.data.degree===expectedDegree));
+}
+for(const patch of [{feats:[]},{flourishUsed:true},{actionsRemaining:1,quickenedAction:true},{finisherUsed:true},{weapons:[{...sword,isRanged:true}]}]){
+ const fixture=initialCombatantSnapshot([{...viciousHero,...patch},exactEnemy]);
+ const p=previewBasicAction(fixture,viciousSwingRequest('vicious-illegal','hero','enemy','sword'),geometry);
+ assert.ok(p.route==='resolver'&&!p.result.allowed);
+}
+console.log('Vicious Swing: damage dice, degrees, shared Flourish and action debit regressions passed.');

@@ -11,7 +11,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, viciousSwingRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -259,8 +259,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(label!=='Double Slice')markFlourish();
       return true;
     };
-    if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
-      if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: activeCombatant.level >= 18 ? 3 : activeCombatant.level >= 10 ? 2 : 1, mapIncrement: 2, labelOverride: 'Vicious Swing' })&&flourish)markFlourish();
+    if (key === 'vicious_swing' && canPay(activeCombatant,2) && meleeWpn) {
+      dispatchBoardTransaction(viciousSwingRequest('board:vicious:'+(++pilotSequence.current),activeCombatant.id,target.id,meleeWpn.id),boardStrikeGeometry());
     } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
       // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
       const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w));
