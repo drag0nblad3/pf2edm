@@ -509,3 +509,30 @@ import {scoundrelStepOptions,settleScoundrelStep} from '../src/lib/rules/integra
  assert.equal(scoundrelStepOptions([actor],actor.id,{...geometry,tileMap:hazard}).some(p=>p.x===4&&p.y===1),false);
  console.log('Scoundrel free Step: held weapon, own turn, no resource debit, restrictions and supported destinations.');
 }
+
+import {recordBasicFeint,recordTumbleBehind,feintAttackOffGuard,consumeFeintAttackEffects} from '../src/lib/rules/integration/feintAttackEffects';
+{
+ const rogue:Combatant={...scoundrel,id:'feint-test',playerSubclass:'Thief',sourceScopedEffects:[],feats:[{id:'tumble-behind',name:'Tumble Behind',category:'Class',level:1,summary:'',ruleStatus:'resolved'}]};
+ const foe={...feintTarget,id:'feint-foe'};
+ const ally={...rogue,id:'ally'};
+ const basic=recordBasicFeint(rogue,foe.id,'success');
+ assert.equal(feintAttackOffGuard(foe,basic,true),true);
+ assert.equal(feintAttackOffGuard(foe,basic,false),false);
+ assert.equal(feintAttackOffGuard(foe,ally,true),false);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(basic,'other',true),true),true);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(basic,foe.id,false),true),true);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(basic,foe.id,true),true),false);
+ const crit=recordBasicFeint(basic,foe.id,'criticalSuccess');
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(crit,foe.id,true),true),true);
+ const fail=recordBasicFeint(rogue,foe.id,'criticalFailure');
+ assert.equal(feintAttackOffGuard(fail,foe,true),true);
+ assert.equal(feintAttackOffGuard(fail,foe,false),false);
+ const tumble=recordTumbleBehind(basic,foe.id,'success');
+ assert.equal(feintAttackOffGuard(foe,tumble,false),true);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(tumble,foe.id,false),true),true);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(tumble,'other',false),false),false);
+ assert.equal(feintAttackOffGuard(foe,recordTumbleBehind({...rogue,feats:[]},foe.id,'success'),false),false);
+ assert.equal(feintAttackOffGuard(foe,recordTumbleBehind(rogue,foe.id,'failure'),false),false);
+ assert.equal(feintAttackOffGuard(foe,tickConditionDurations([tumble],[rogue.id],'end').combatants[0],true),false);
+ console.log('Feint and Tumble Behind: distinct clocks, exact owner and target, melee versus ranged, independent consumption.');
+}
