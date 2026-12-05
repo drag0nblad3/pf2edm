@@ -116,3 +116,16 @@ assert.equal(vitalSpellDice({...clericHands,className:'Druid'},'Heal',1),'1d8');
 assert.equal(vitalSpellDice({...clericHands,feats:[classifyImportedFeat('Healing Hands','General',1)]},'Heal',1),'1d8');
 assert.equal(vitalSpellDice({...clericHands,feats:[]},'Heal',1),'1d8');
 assert.equal(classifyImportedFeat('Harming Hands','Class',2).ruleStatus,'automated');
+
+import {panicTheDeadConditions} from '../src/lib/spellEffects';
+const panicCaster={...clericHands,feats:[classifyImportedFeat('Panic the Dead','Class',2)]};
+const mindlessUndead={traits:['undead','mindless'],immunities:['mental']};
+assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Heal','failure'),[{name:'Frightened',value:1}]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Heal','criticalFailure'),[{name:'Frightened',value:1},{name:'Fleeing',durationRounds:1,expiresOnId:panicCaster.id,expiresAt:'start'}]);
+for(const degree of ['success','criticalSuccess'] as const)assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Heal',degree),[]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,{...mindlessUndead,immunities:['mental','fear']},'Heal','failure'),[]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,{traits:['undead'],immunities:['mental']},'Heal','failure'),[]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,{traits:[],immunities:[]},'Heal','failure'),[]);
+assert.deepEqual(panicTheDeadConditions(panicCaster,mindlessUndead,'Harm','failure'),[]);
+assert.deepEqual(panicTheDeadConditions({...panicCaster,level:1},mindlessUndead,'Heal','failure'),[]);
+assert.deepEqual(panicTheDeadConditions({...panicCaster,feats:[]},mindlessUndead,'Heal','failure'),[]);
