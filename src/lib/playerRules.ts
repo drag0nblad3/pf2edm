@@ -255,7 +255,7 @@ export function styleBravado(style:string,kind:string):boolean{
 /** Disarming Flair (Player Core 2): the existing Disarm check gains Bravado,
  * including the normal Stylish Combatant modifier and degree-based panache. */
 export function swashbucklerBravado(actor:ClassFeatActor&Pick<Combatant,'playerSubclass'|'playerSpecials'>,kind:string):boolean{
- if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='swashbuckler')return false;
+ if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='swashbuckler'&&!actor.feats?.some(f=>f.name.trim().toLowerCase()==='panache'))return false; // class, or Swashbuckler Dedication's Panache
  const action=kind.trim().toLowerCase().replace(/[ _]+/g,'-');
  return styleBravado([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '),action)||
   action==='disarm'&&acquiredClassFeat(actor,'swashbuckler','disarming flair',1);

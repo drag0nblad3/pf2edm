@@ -820,6 +820,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(cls.name === 'Fighter' ? ['Reactive Strike', 'Bravery'] : []),
     ...(cls.name === 'Barbarian' ? ['Rage'] : []),
     ...(cls.name === 'Summoner' ? ['Act Together', 'Share Senses'] : []),
+    // Dedication choices that combat reads from specials (style bravado, blast element).
+    ...dedications.applied.flatMap((a) => a.blocked || !a.option ? []
+      : a.def.className === 'Swashbuckler' ? [`Style: ${a.option.name}`]
+      : a.def.className === 'Kineticist' ? [`Element: ${a.option.name}`] : []),
   ];
 
   const sheet: CharacterSheet = applyClassSpellRules({

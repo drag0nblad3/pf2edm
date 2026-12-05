@@ -223,7 +223,7 @@ import {planCastResources,planCastExecution,type CastSelection} from '../lib/rul
 import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
 import { spendArchetypeItem, spendVial } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
-import { withMarshalAura } from '../lib/rules/integration/dedicationCombatEffects';
+import { withMarshalAura, stylishCombatantBonus } from '../lib/rules/integration/dedicationCombatEffects';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
 import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
@@ -2930,7 +2930,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
       {source:'aid',type:'circumstance',value:aidCircBonus},
-      {source:'stylish',type:'circumstance',value:bravado?stylishBonus(activeCombatant.level):0},
+      {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(activeCombatant,stylishBonus):0},
       {source:'Outwit',type:'circumstance',value:outwitSkillBonus(activeCombatant,target.id,maneuverSkill)},
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
