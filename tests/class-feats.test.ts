@@ -121,3 +121,11 @@ assert.equal(isBardComposition({name:'Courageous Anthem'}),true);
 assert.equal(isBardComposition({name:'Song of Strength',traits:['composition']}),true);
 assert.equal(isBardComposition({name:'Soothe',traits:['mental']}),false);
 console.log('Bard composition source clocks and typed stacking regressions passed.');
+
+import { lingeringCompositionOutcome, supportsLingeringComposition } from '../src/lib/rules/integration/bardComposition';
+assert.deepEqual([lingeringCompositionOutcome(20,10,[1,3],1).rounds,lingeringCompositionOutcome(12,10,[3],1).rounds,lingeringCompositionOutcome(2,1,[3],1).rounds],[4,3,1]);
+assert.equal(lingeringCompositionOutcome(2,1,[3],1).refund,true);
+assert.equal(lingeringCompositionOutcome(20,10,[1,3],1).refund,false);
+const maestro=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',1),subclassName:'Maestro Muse'});
+assert.equal(supportsLingeringComposition(buildCastOptions(maestro).find(o=>o.spell.name==='Courageous Anthem')!.spell),true);
+assert.equal(supportsLingeringComposition(buildCastOptions(maestro).find(o=>o.spell.name==='Lingering Composition')!.spell),false);
