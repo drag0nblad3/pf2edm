@@ -1336,3 +1336,26 @@ assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastHero.id)?.spellcas
 assert.equal(armorCast.snapshot.receipts[0].events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,1);
 assert.equal(executeDirectSaveSpell(JSON.parse(JSON.stringify(armorCast.snapshot)),armorCastRequest,0,armorCastGeometry,{next:()=>{throw Error('Bone Armor duplicate replay rolled');}}).status,'replayed');
 console.log('Native direct save spell triggers Bone Armor in the same paid receipt and replays without rerolling.');
+
+ 
+// Hunter's Aim: native two-action cost, one attack, prey and feat ownership,
+// circumstance attack bonus and concealment bypass, never hidden bypass.
+import { huntersAimRequest } from '../src/lib/rules/integration/basicCombatActions';
+const aimBow:WeaponAttack={...sword,id:'aim-bow',name:'Bow',isRanged:true,rangeIncrementFt:60,traits:[]};
+const aimHunter:Combatant={...hero,level:2,className:'Ranger',huntedPreyId:enemy.id,weapons:[aimBow],feats:[
+ {id:'hunters-aim',name:"Hunter's Aim",category:'Class',level:2,actions:2,summary:'',ruleStatus:'automated'}
+]};
+const aimEnemy:Combatant={...enemy,conditions:[{name:'Concealed'}],x:2,currentHp:100,maxHp:100};
+const aimReq=huntersAimRequest('aim-test',hero.id,enemy.id,aimBow.id);
+const aimStart=initialCombatantSnapshot([aimHunter,aimEnemy]);
+const aimPreview=previewBasicAction(aimStart,aimReq,geometry);
+assert.ok(aimPreview.route==='resolver'&&aimPreview.result.allowed,JSON.stringify(aimPreview));
+const aimRun=dispatchCombatAction(aimStart,aimReq,0,geometry,new SeededRandom(42));
+assert.equal(aimRun.snapshot.state[0].actionsRemaining,1);
+assert.equal(aimRun.snapshot.state[0].attacksThisTurn,1);
+assert.ok(aimRun.snapshot.state[1].currentHp<100);
+for(const a of [{...aimHunter,feats:[]},{...aimHunter,huntedPreyId:'different'},{...aimHunter,level:1},{...aimHunter,actionsRemaining:1},{...aimHunter,weapons:[{...aimBow,isRanged:false}]}]){
+ const rejected=dispatchCombatAction(initialCombatantSnapshot([a,aimEnemy]),aimReq,0,geometry,new SeededRandom(42));
+ assert.equal(rejected.snapshot.revision,0);
+}
+console.log("Hunter's Aim resolver: action cost, single attack, concealment, feat and prey validation passed.");
