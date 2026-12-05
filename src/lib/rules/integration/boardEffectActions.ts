@@ -1,3 +1,4 @@
+import {combatReactionEligible} from './combatReactionDebit';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import type { Combatant, GridTile, CombatLogEntry, DamagePacket, DamageComponent, ConditionInstance, FloatingText, PendingReaction } from '../../../types/pf2e';
 import type { CombatVfxEvent } from '../../../components/CombatVfxLayer';
@@ -47,7 +48,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     if(phase&&receiver){
       setPendingReaction({type:'phase_familiar',reactorId:phase.caster.id,allyProtectedId:targetId,triggerActorId:extra?.attackerId??activeCombatant?.id??targetId,triggerActionLabel:sourceName+' would damage '+receiver.name,incomingDamage:rawDamage,damagePackets:extra?.packets,persistentOnHit:extra?.persistent,persistentRecovery:extra?.persistentRecovery,precisionDamage:extra?.precision,damageType,isCrit,magicalDamage:extra?.magical,criticalAttack:extra?.criticalAttack,nonlethalDamage:extra?.nonlethal,phaseFamiliarDamage:true});return 0;
     }
-    if(!extra?.defensiveReactionResolved&&extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
+    if(!extra?.defensiveReactionResolved&&extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&combatReactionEligible(receiver)&&hasCondition(receiver,'Magic Shield')){
       setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true,criticalAttack:extra.criticalAttack});return 0;
     }
     let finalApplied=0;

@@ -36,7 +36,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
  * Conditions with an observer-specific scope must not become global. */
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction):ConditionRestriction[]{
  if(actor.defeated)return [{condition:'defeated',reason:'Cannot act'}];
- if(action.id==='reaction'&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
+ if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  return conditionRestrictions(projectCombatConditions(actor),action);
 }
 

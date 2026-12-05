@@ -44,3 +44,20 @@ const improvedRest=finishRest({...hp,drained:3,doomed:3},3,4,2);
 assert.equal(improvedRest.drained,1);
 assert.equal(improvedRest.doomed,1);
 assert.equal(improvedRest.maxHp,16);
+
+import {combatReactionEligible,spendCombatReaction} from '../src/lib/rules/integration/combatReactionDebit';
+import type {Combatant} from '../src/types/pf2e';
+const reactor={reactionAvailable:true,defeated:false,conditions:[]} as Combatant;
+const strikeReaction={id:'basic:strike',traits:['attack']};
+assert.equal(combatReactionEligible(reactor,strikeReaction),true);
+assert.equal(spendCombatReaction(reactor,strikeReaction).reactionAvailable,false);
+assert.equal(reactor.reactionAvailable,true);
+assert.throws(()=>spendCombatReaction({...reactor,reactionAvailable:false}));
+for(const name of ['Confused','Stunned','Unconscious','Paralyzed','Petrified'] as const){
+ const blocked={...reactor,conditions:[{name}]};
+ assert.equal(combatReactionEligible(blocked,strikeReaction),false,name);
+ assert.equal(combatReactionEligible(blocked,strikeReaction,true),false,name);
+}
+assert.equal(combatReactionEligible({...reactor,conditions:[{name:'Restrained'}]},strikeReaction),false);
+assert.equal(combatReactionEligible({...reactor,conditions:[{name:'Grabbed'}]},strikeReaction),true);
+assert.equal(combatReactionEligible({...reactor,reactionAvailable:false},strikeReaction,true),true);

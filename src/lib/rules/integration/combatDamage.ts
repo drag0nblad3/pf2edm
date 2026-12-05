@@ -1,3 +1,4 @@
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {settlePersistentRecovery} from './persistentDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
@@ -104,7 +105,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
   const massive=isMassiveDamage(dmg,effectiveMaxHp(target.maxHp,getConditionValue(target,'Drained'),target.level??1));
-  const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&target.reactionAvailable&&!cannotAct(target)&&!combatActionRestrictions(target,{id:'reaction',traits:[]}).length&&getConditionValue(target,'Wounded')<3;
+  const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
   if(extra?.orcFerocity===true&&!pcFerocity&&!massive)throw Error('Orc Ferocity no longer eligible');
   const anyFerocity=ferocity||pcFerocity;
@@ -270,8 +271,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  // allocation of any Hardness applied to a mixed physical damage packet.
  const definiteBludgeoning=bludgeoning-Math.max(0,result.total-dmg)>0;
  let boneArmor:DamageTransition['boneArmor'];
- if(armor&&reactor&&reactor.currentHp>0&&!reactor.defeated&&reactor.reactionAvailable&&!cannotAct(reactor)&&!combatActionRestrictions(reactor,{id:'reaction',traits:[]}).length&&definiteBludgeoning&&boneArmorPlanCurrent(reactor,updatedList,armor)){
-   updatedList=updatedList.map(c=>c.id===targetId?{...c,reactionAvailable:false}:c);
+ if(armor&&reactor&&reactor.currentHp>0&&!reactor.defeated&&combatReactionEligible(reactor)&&definiteBludgeoning&&boneArmorPlanCurrent(reactor,updatedList,armor)){
+   updatedList=updatedList.map(c=>c.id===targetId?spendCombatReaction(c):c);
    const dc=16+armor.delta,base=Math.max(0,roll(4)+roll(4)+armor.delta);
    boneArmor={actorId:targetId,hits:[]};
    for(const row of armor.targets){
