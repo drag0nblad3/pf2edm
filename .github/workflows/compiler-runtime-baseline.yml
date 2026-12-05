@@ -10,6 +10,11 @@ on:
       - 'src/lib/characterSync.ts'
       - 'scripts/foundry-*.mjs'
       - 'scripts/integration-compiler-crosscheck.mjs'
+      - 'scripts/integration-*.mjs'
+      - 'scripts/player-*.ts'
+      - 'tests/player-*.test.ts'
+      - 'scripts/run-foundry-worker-regressions.sh'
+      - 'tests/foundry-ci-policy.test.mjs'
       - 'tests/automatic-integration-*.mjs'
       - 'tests/automatic-integration-gate.test.ts'
       - '.github/workflows/compiler-runtime-baseline.yml'
@@ -33,13 +38,18 @@ on:
       - 'tests/rules-*.ts'
       - 'tests/integration-*'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'src/lib/rules/**'
       - 'src/types/pf2e.ts'
       - 'src/types/pf2e/**'
       - 'src/lib/characterSync.ts'
       - 'scripts/foundry-*.mjs'
-      - 'scripts/integration-compiler-crosscheck.mjs'
+      - 'scripts/integration-*.mjs'
+      - 'scripts/player-*.ts'
+      - 'tests/player-*.test.ts'
+      - 'scripts/run-foundry-worker-regressions.sh'
+      - 'tests/foundry-ci-policy.test.mjs'
       - 'tests/automatic-integration-*.mjs'
       - 'tests/automatic-integration-gate.test.ts'
       - '.github/workflows/compiler-runtime-baseline.yml'
@@ -62,6 +72,10 @@ on:
       - 'tests/source-databases.test.mjs'
       - 'tests/rules-*.ts'
       - 'tests/integration-*'
+# Only superseded PR revisions cancel; push/manual evidence remains independent.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -81,7 +95,20 @@ jobs:
         run: |
           echo "Tested checkout: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           node scripts/audit-source-size.mjs --check
+      - name: Focused worker draft regressions (not merge evidence)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref) }}
+        env:
+          WORKER_BRANCH: ${{ github.head_ref }}
+        run: |
+          echo "Verification tier: focused draft; full review gates deferred" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/run-foundry-worker-regressions.sh "$WORKER_BRANCH"
+      - name: Record full verification tier
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
+        run: echo "Verification tier: full compiler/runtime gate" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check CI tier routing policy
+        run: node --test tests/foundry-ci-policy.test.mjs
       - name: Exact checked-out compiler/runtime contract
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
         run: |
           bun test tests/automatic-integration-gate.test.ts
           bun tests/automatic-integration-handoff.test.mjs
@@ -107,11 +134,13 @@ jobs:
             done
           fi
       - name: Independent archive reconciliation and published-source shadow
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
         run: |
           node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
           node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" "$RUNNER_TEMP/crosscheck.json"
           bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.json"
       - name: Existing native ownership and transactions
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
         run: |
           bun tests/integration-monster-ownership-review.test.mjs
           bun tests/integration-worn-ownership-review.test.mjs
