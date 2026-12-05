@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {emptyState,planBatch,freshness,validateFullCase,declaredConceptStamp,type FullCase,type State,type Assessment} from './player-verification-policy';
+import {emptyState,planBatch,freshness,validateFullCase,declaredConceptStamp,dedicatedCaseDisposition,type FullCase,type State,type Assessment} from './player-verification-policy';
 import {probe} from './player-verification-probes';
 import {mechanicalIndex} from '../src/lib/rules/diagnostics/mechanicalConceptRegistry';
 import type {Row} from './player-automation-summary';
@@ -89,10 +89,11 @@ for(const chosen of plan.chosen){
   checks.push(...probe(row));
   if(row.review?.test){runTest(row.review.test);checks.push('scoped-suite:'+row.review.test);outcome='scoped-pass-needs-case';}
   if(c){
-   if(!row.archiveSource||c.sourceDigest!==chosen.fingerprint.source){
-    outcome='source-review-required';detail=!row.archiveSource?'No exact archived source identity; dedicated case needs source review.':'Published source or exact source fingerprint changed; dedicated case needs renewed review.';
+   const disposition=dedicatedCaseDisposition(c,chosen.fingerprint.source,row.archiveSource);
+   if(disposition==='source-review-required'){
+    outcome=disposition;detail=!row.archiveSource?'No exact archived source identity; dedicated case needs source review.':'Published source or exact source fingerprint changed; dedicated case needs renewed review.';
    }else{
-    runTest(c.test,true);checks.push('dedicated-case:'+c.test);outcome='reviewed-case-pass';
+    runTest(c.test,true);checks.push('dedicated-case:'+c.test);outcome=disposition;
    }
   }
  }catch(e){outcome='failed';detail=String(e).slice(0,500);}
@@ -133,7 +134,7 @@ const lines=['# Incremental player verification','',
  '## How to read this',
  '- A baseline pass checks real materialization or archive identity, not complete gameplay.',
  '- A scoped pass additionally reruns a linked regression suite.',
- '- A reviewed-case pass requires a unique dedicated test, reviewed source fingerprint and explicit coverage dimensions.',
+ '- A dedicated scoped pass has a unique source-reviewed fixture but does not certify the entire source. A reviewed-case pass requires explicit whole-source coverage, matching exact archive identity and fingerprint, and all coverage dimensions.',
  '- A shared-engine edit invalidates current results; scheduled batches restore freshness. Exact source edits and changed declared mechanical dependencies get priority on push.',
  '- Full cases are added in scripts/player-verification-cases.json. Failed checks remain visible in the state and report.',
  '',
