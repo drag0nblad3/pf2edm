@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { projectReviewedGrantInventory, type ReviewedGrantDocument, type ReviewedGrantEdge, type ReviewedGrantTarget } from '../src/lib/rules/core/reviewedGrantInventory';
 import type { StampedRuntimeSource } from '../src/lib/rules/core/reviewedRollProjection';
+import { diffReviewedGrantInventories } from '../src/lib/rules/core/reviewedGrantTransitions';
 import type { RuntimeContext } from '../src/lib/rules/core/runtimeOwnership';
 import type { AcquiredChoice } from '../src/lib/rules/integration/reviewedChoiceSelections';
 
@@ -119,3 +120,36 @@ const nestedOptional=document('child',[edge('child',1,target('leaf-b'))],[{
 const optionalGrant=document('root-a',[edge('root-a',0,target('child'))]);
 assert.deepEqual(ids(run(2,gatedRoots,[optionalGrant,nestedOptional,...leaves])),['child','leaf-b']);
 console.log('Conditional and optional ChoiceSet acquisition: no defaults or suppressed grant leaks');
+
+// Exact occurrence paths distinguish grantors from their shared derived item.
+const full=run(2,[root('root-a'),root('root-b')],catalog);
+const fullChild=full.grants.find(g=>g.acquisition.documentId==='child')!;
+const fullLeaf=full.grants.find(g=>g.acquisition.documentId==='leaf-a')!;
+assert.deepEqual(fullChild.paths.map(p=>p.occurrences),[['root-a/rule:0'],['root-b/rule:0']]);
+assert.deepEqual(fullLeaf.paths.map(p=>p.occurrences),[['root-a/rule:0','child/rule:1'],['root-b/rule:0','child/rule:1']]);
+const oneRoot=run(2,[root('root-b')],catalog);
+const delta=diffReviewedGrantInventories(owner,full,oneRoot);
+assert.deepEqual(delta.issues,[]);
+assert.deepEqual(delta.activated,[]);
+assert.deepEqual(delta.deactivated,[]);
+assert.deepEqual(delta.rebind,[]);
+assert.equal(delta.retained.length,2);
+assert.ok(delta.retained.every(r=>r.ownershipChanged));
+const lastPath=diffReviewedGrantInventories(owner,oneRoot,run(2,[],catalog));
+assert.deepEqual(lastPath.deactivated.map(g=>g.acquisition.documentId).sort(),['child','leaf-a']);
+const changedChoice=diffReviewedGrantInventories(owner,oneRoot,run(2,[root('root-b')],[a,disagree,child,...leaves]));
+assert.deepEqual(changedChoice.activated.map(g=>g.acquisition.documentId),['leaf-b']);
+assert.deepEqual(changedChoice.deactivated.map(g=>g.acquisition.documentId),['leaf-a']);
+assert.equal(changedChoice.rebind.length,1);
+assert.equal(changedChoice.rebind[0].reason,'choice-changed');
+assert.equal(changedChoice.rebind[0].before.acquisition.instanceId,changedChoice.rebind[0].after.acquisition.instanceId);
+const reversed=diffReviewedGrantInventories(owner,full,{...full,grants:[...full.grants].reverse().map(g=>({...g,paths:[...g.paths].reverse()}))});
+assert.ok(reversed.retained.every(r=>!r.ownershipChanged));
+const blocked=diffReviewedGrantInventories(owner,full,{grants:[],issues:[{code:'fixture',ruleId:'root-a',message:'blocked'}]});
+assert.equal(blocked.deactivated.length,0);
+assert.ok(blocked.issues.some(i=>i.code==='unresolved-grant-transition'));
+const foreign=diffReviewedGrantInventories('another',full,oneRoot);
+assert.ok(foreign.issues.some(i=>i.code==='invalid-grant-transition'));
+const forgedPath={...full,grants:[{...fullChild,paths:fullChild.paths.map(p=>({...p,occurrences:['wrong/rule:0']}))}]};
+assert.ok(diffReviewedGrantInventories(owner,forgedPath,oneRoot).issues.some(i=>i.code==='invalid-grant-transition'));
+console.log('Grant transition delta: exact ownership hops, last-path removal, choice rebind, blocked projection safety');
