@@ -71,6 +71,9 @@ export interface ReviewedGrantEdge {
  readonly occurrenceId:string;
  readonly rawFingerprint:string;
  readonly minLevel:number;
+ /** For non-rule progression entries only: exact compiler system.items
+  * relationship path and matching /progression:key identity. */
+ readonly sourcePath?:readonly ['system','items',string];
  /** Only derived, nonduplicate ownership is supported. Explicit manual
   * deletion, detachment, reassignment and copy semantics are not modeled. */
  readonly lifecycle:'derived-cascade-no-duplicates';
@@ -120,6 +123,23 @@ const validPreselections=(v:unknown):v is readonly ReviewedGrantPreselection[]=>
 const sortedPreselections=(v:readonly ReviewedGrantPreselection[])=>[...v].sort((a,b)=>a.flag.localeCompare(b.flag));
 const selectionKey=(v:readonly ReviewedGrantPreselection[])=>JSON.stringify(sortedPreselections(v).map(p=>[p.flag,p.value]));
 const occurrence=(id:string,doc:string)=>text(id)&&id.startsWith(doc+'/rule:')&&/^(0|[1-9][0-9]*)$/.test(id.slice(doc.length+6));
+const progressionKey=(key:unknown):key is string=>typeof key==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(key)&&!['__proto__','constructor','prototype'].includes(key);
+const progressionOwner=(doc:string)=>/^(classes|ancestries|heritages):[A-Za-z0-9]+$/.test(doc);
+export function validGrantPathOccurrence(id:string,doc:string):boolean{
+ if(occurrence(id,doc))return true;
+ const prefix=doc+'/progression:';
+ return text(id)&&progressionOwner(doc)&&id.startsWith(prefix)&&progressionKey(id.slice(prefix.length));
+}
+function validProgressionPath(edge:ReviewedGrantEdge,doc:RuleSource):boolean{
+ if(edge.sourcePath===undefined)return occurrence(edge.occurrenceId,doc.id);
+ const p=edge.sourcePath;
+ return Array.isArray(p)&&p.length===3&&p[0]==='system'&&p[1]==='items'&&progressionKey(p[2])&&
+  progressionOwner(doc.id)&&((doc.id.startsWith('classes:')&&doc.kind==='class')||(!doc.id.startsWith('classes:')&&doc.kind==='ancestry'))&&
+  edge.occurrenceId===doc.id+'/progression:'+p[2]&&
+  !('choiceOccurrenceId'in edge.target)&&edge.target.referenceId===edge.occurrenceId&&
+  /^(class-features|ancestry-features|feats):[A-Za-z0-9]+$/.test(edge.target.documentId)&&
+  edge.predicate===undefined&&edge.preselectChoices===undefined;
+}
 const onlyKeys=(value:unknown,keys:readonly string[]):boolean=>isRecord(value)&&Object.keys(value).every(k=>keys.includes(k));
 const validTarget=(t:ReviewedGrantTarget)=>onlyKeys(t,['documentId','fingerprint','referenceId','identity'])&&text(t.documentId)&&hash(t.fingerprint)&&text(t.referenceId)&&
  ['exact-id','reviewed-name','upstream-compiled-name'].includes(t.identity);
@@ -218,7 +238,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    if(!doc||doc.revision!==stamp.revision||!hash(doc.fingerprint)||!text(doc.reviewId)||doc.inventoryComplete!==true||
      !text(doc.source.origin)||!text(doc.source.name)||!graphKind(doc.source)||
      !Array.isArray(doc.edges)||!Array.isArray(doc.choices)||doc.edges.length>4096||doc.choices.length>4096||
-     Array.from(doc.edges).some(e=>!onlyKeys(e,['occurrenceId','rawFingerprint','minLevel','lifecycle','target','preselectChoices','predicate']))||
+     Array.from(doc.edges).some(e=>!onlyKeys(e,['occurrenceId','rawFingerprint','minLevel','lifecycle','target','preselectChoices','predicate','sourcePath']))||
      Array.from(doc.choices).some(c=>!onlyKeys(c,['occurrenceId','rawFingerprint','flag','predicate','allowNoSelection','alternatives','catalogFilter']))||
      !unique([...doc.edges.map(e=>e.occurrenceId),...doc.choices.map(c=>c.occurrenceId)])||
      !unique(doc.choices.map(c=>c.flag))){
@@ -276,8 +296,9 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    if(isRoot&&selections.length)rootSelections.push({stamp,selections});
    const edges:GrantSource['grants'][number][]=[];
    for(const edge of doc.edges){
-    if(!occurrence(edge.occurrenceId,id)||!hash(edge.rawFingerprint)||!Number.isSafeInteger(edge.minLevel)||edge.minLevel<0||
-      edge.lifecycle!=='derived-cascade-no-duplicates'||!validEdgeTarget(edge.target)||
+    if(!validEdgeTarget(edge.target)||!validProgressionPath(edge,doc.source)||!hash(edge.rawFingerprint)||
+      !Number.isSafeInteger(edge.minLevel)||edge.minLevel<0||edge.minLevel>20||
+      edge.lifecycle!=='derived-cascade-no-duplicates'||
       (edge.preselectChoices!==undefined&&!validPreselections(edge.preselectChoices))||
       (edge.predicate!==undefined&&!isPredicate(edge.predicate))){
      fail('unsupported-grant-edge',edge.occurrenceId,'Only reviewed literal, level/predicate-gated derived grants supported');continue;

@@ -217,3 +217,5 @@ console.log('Fixed intrinsic selection ownership: native builder, exact sources,
 import './foundry-compat-intrinsic-choices.test';
 
 import './foundry-compat-owned-choices.test';
+
+import './foundry-compat-progression.test';
