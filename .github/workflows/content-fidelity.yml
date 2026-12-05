@@ -10,6 +10,7 @@ on:
       - 'scripts/build-pf2e-*.mjs'
       - 'scripts/build-creature-facts.mjs'
       - 'scripts/build-spell-facts.mjs'
+      - 'scripts/build-equipment-facts.mjs'
       - 'scripts/foundry-compact-feat-projection.mjs'
       - 'data/pf2e-source/**'
       - 'src/data/compendium/**'
@@ -22,6 +23,7 @@ on:
       - 'scripts/build-pf2e-*.mjs'
       - 'scripts/build-creature-facts.mjs'
       - 'scripts/build-spell-facts.mjs'
+      - 'scripts/build-equipment-facts.mjs'
       - 'data/pf2e-source/**'
       - 'src/data/compendium/**'
   workflow_dispatch:
@@ -38,6 +40,7 @@ jobs:
       - run: node --test tests/content-fidelity.test.mjs tests/bestiary-generator.test.mjs tests/mechanical-source-index.test.mjs tests/compact-source-identity.test.mjs
       - run: node scripts/build-creature-facts.mjs --check
       - run: node scripts/build-spell-facts.mjs --check
+      - run: node scripts/build-equipment-facts.mjs --check
       - run: node scripts/audit-content-fidelity.mjs content-fidelity.json
       - run: node scripts/build-creature-fidelity-candidate.mjs creatures-candidate.json
       - run: node scripts/build-mechanical-source-index.mjs data/pf2e-source mechanical-source-index.json

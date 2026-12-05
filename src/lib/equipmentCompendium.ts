@@ -72,3 +72,5 @@ export function equipmentWeaponReload(e:EquipmentRecord|undefined):number|undefi
  if(typeof value==='string'&&/^\d+$/.test(value))return Number(value);
  return undefined;
 }
+
+export {lookupEquipmentSourceMechanics} from '../data/compendium/equipment-facts';

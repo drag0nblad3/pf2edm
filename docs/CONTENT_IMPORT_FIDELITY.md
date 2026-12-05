@@ -27,3 +27,7 @@ All 1,205 current creature IDs have a checked-in source-facts entry, joined into
 ## Adopted structured spell database
 
 All 2,036 archived spells, including rituals and alternate printings, now have a source-ID-keyed structured record. The sidecar retains every original system field except the top-level description (original enriched text remains in the archive). Damage IDs, variants, heightening, targeting, defenses, costs, duration, rules and ritual data are preserved without translating them to executable behavior. `lookupArchivedSpellMechanics` retrieves only an explicit source ID. The separate legacy candidate table records name/publication matches for review and must not authorize mechanics by itself. `node scripts/build-spell-facts.mjs --check` enforces exact source parity.
+
+## Adopted equipment source supplements
+
+All 4,274 playable equipment entries have a corresponding source-ID-keyed record containing structured fields not already projected into the compact database, including rule arrays, ammo compatibility, specific item data, embedded spells, staff data, crafting information, and preserved source references from enriched text. No previously projected values are replaced. `lookupEquipmentSourceMechanics` exposes these fields through the equipment module; the shared engine must still translate and bind them before activation. Full raw text and publication objects remain in the archive. `node scripts/build-equipment-facts.mjs --check` enforces exact parity.
