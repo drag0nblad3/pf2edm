@@ -1380,3 +1380,37 @@ for(const [natural,patch,frightened,hpLoss] of [
  assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Frightened')?.value??0,frightened);
 }
 console.log('Intimidating Strike: post-mitigation damage, fear immunity and Bravery regressions passed.');
+
+// Snagging Strike: source-scoped Off-Guard expires independently and never
+// reappears merely because a creature returns to hand reach.
+import {snaggingStrikeRequest,updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
+import {tickConditionDurations as tickSnaggingFixture} from '../src/lib/rules/combat/conditionState';
+const snagHero={...viciousHero,freeHands:1,feats:[{...exactFeat,id:'snagging',name:'Snagging Strike'}]};
+for(const natural of [4,10,20]){
+ const fixture=initialCombatantSnapshot([snagHero,exactEnemy]);
+ let rolls=0;
+ const result=dispatchCombatAction(fixture,snaggingStrikeRequest('snag-'+natural,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ const effect=result.snapshot.state[1].conditions.find(c=>c.endsOutsideSourceHandReach);
+ assert.equal(!!effect,natural!==4);
+ if(!effect)continue;
+ assert.equal(effect.expiresOnId,'hero');
+ assert.equal(tickSnaggingFixture(result.snapshot.state,['enemy'],'start').combatants[1].conditions.some(c=>c.endsOutsideSourceHandReach),true);
+ assert.equal(tickSnaggingFixture(result.snapshot.state,['hero'],'start').combatants[1].conditions.some(c=>c.endsOutsideSourceHandReach),false);
+ const moved=updateSnaggingFixture(result.snapshot,s=>s.map(c=>c.id==='enemy'?{...c,x:3,conditions:[...c.conditions,{name:'Off-Guard' as const}]}:c));
+ assert.equal(moved.state[1].conditions.some(c=>c.endsOutsideSourceHandReach),false);
+ assert.equal(moved.state[1].conditions.some(c=>c.name==='Off-Guard'),true);
+ const returned=updateSnaggingFixture(moved,s=>s.map(c=>c.id==='enemy'?{...c,x:1}:c));
+ assert.equal(returned.state[1].conditions.some(c=>c.endsOutsideSourceHandReach),false);
+}
+for(const patch of [{freeHands:0},{feats:[]}]){
+ const fixture=initialCombatantSnapshot([{...snagHero,...patch},exactEnemy]);
+ const p=previewBasicAction(fixture,snaggingStrikeRequest('snag-illegal','hero','enemy','sword'),geometry);
+ assert.ok(p.route==='resolver'&&!p.result.allowed);
+}
+const snagFar=initialCombatantSnapshot([{...snagHero,weapons:[{...sword,reachFt:10}]},{...exactEnemy,x:2}]);
+const snagFarPreview=previewBasicAction(snagFar,snaggingStrikeRequest('snag-far','hero','enemy','sword'),geometry);
+assert.ok(snagFarPreview.route==='resolver'&&!snagFarPreview.result.allowed);
+console.log('Snagging Strike: free hand, hand reach, source duration and permanent movement expiration regressions passed.');

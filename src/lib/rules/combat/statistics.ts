@@ -32,7 +32,7 @@ import {
 import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess, templateForCreature } from '../../pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
-import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
+import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct, conditionWithinSourceReach } from './conditionState';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
 
 type PenaltyTag=CombatPenaltyTag;
@@ -235,7 +235,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
     Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
   const flanked = attacker ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
-  const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
+  const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
   const offGuard=flanked||hidden||surprise||!!attacker&&mastermindOffGuard(attacker,target.id)||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
