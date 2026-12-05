@@ -16,6 +16,30 @@ const encounters=new Map<string,CombatEncounterData>();
 for(const session of [s1,s2,s3,s4,s5,s6,s7])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
 for(const encounter of STANDALONE_ENCOUNTERS)encounters.set(encounter.id,encounter);
 assert.ok(encounters.size>=27);
+
+ // Act I type diversity: preserve slot identities, levels, rewards and conditional spawns.
+const diversitySlots = [
+  ['enc-s2-precipice-fountain','s2-fountain-rat-1','pathfinder-monster-core:kkAllKGsVCZVGFpf','fey',-1,80,4,9,17],
+  ['enc-s3-pier-ambush','s3-pier-deckhand-1','pathfinder-monster-core:sC4B1pjGrKFXhjOQ','aberration',0,90,4,5,18],
+  ['enc-s3-bonded-yard','s3-bonded-crew-1','pathfinder-monster-core-2:5YmEdbkqk1IYWL7B','elemental',0,80,5,5,7],
+  ['enc-s4-wolf-gully','s4-gully-wolf','pathfinder-monster-core:x7Aa4Tvr9eBaHryF','beast',2,80,4,12,3],
+] as const;
+for (const [encounterId,id,root,trait,level,reward,count,x,y] of diversitySlots) {
+  const encounter=encounters.get(encounterId)!;
+  assert.ok(encounter,encounterId);
+  assert.equal(encounter.xpReward,reward);
+  assert.equal(encounter.enemies.length,count);
+  const enemy=encounter.enemies.find(e=>e.id===id)!;
+  assert.ok(enemy,id);
+  assert.equal(enemy.compendiumId,root);
+  assert.equal(enemy.level,level);
+  assert.ok(enemy.traits.includes(trait),id+' missing published type');
+  assert.equal(enemy.spawnX,x);
+  assert.equal(enemy.spawnY,y);
+  assert.equal(enemy.conditionalFlag,id==='s3-pier-deckhand-1'?'s3_watch_warrant':undefined);
+  if(id==='s3-pier-deckhand-1')assert.equal(enemy.spawnOnlyIfFlag,false);
+}
+
 const roster=createStarterRoster();
 const parties=[roster.slice(0,4),roster.slice(0,6)];
 const resized=new Map<string, {size:'Large'|'Huge';width:number}>([
