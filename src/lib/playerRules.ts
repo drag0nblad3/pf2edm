@@ -132,6 +132,14 @@ export function mastermindOffGuard(actor:Combatant,targetId:string):boolean{
 const scoundrelFeintSource='native:rogue-scoundrel-feint';
 const scoundrelActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&rogueRacketName(actor.playerSubclass)==='scoundrel';
 const scoundrelScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:scoundrelFeintSource,option:critical?'critical':'success'});
+/** The free Step requires an actually wielded agile or finesse melee weapon,
+ * not merely a carried weapon or a qualifying unarmed attack. Feint outcome
+ * is deliberately irrelevant to this separate remaster racket benefit. */
+export function scoundrelCanStepAfterFeint(actor:Combatant):boolean{
+ return scoundrelActive(actor)&&!actor.defeated&&!!actor.heldWeaponHands&&actor.weapons.some(w=>!w.isRanged&&
+  weaponHands(w)>0&&weaponReady(actor,w)&&(actor.heldWeaponHands?.[w.id]??0)>0&&
+  w.traits.some(t=>/^(agile|finesse)$/i.test(t.trim()))&&!w.traits.some(t=>/^unarmed$/i.test(t.trim())));
+}
 export function recordScoundrelFeint(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
  if(!scoundrelActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
  return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scoundrelScope(actor,targetId,degree==='criticalSuccess'),{kind:'turns',actorId:actor.id,boundary:'end',remaining:2})};

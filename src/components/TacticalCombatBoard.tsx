@@ -67,11 +67,11 @@ import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
-import { outwitSkillBonus, recordScoundrelFeint, applyDistractingFeint } from '../lib/playerRules';
+import { outwitSkillBonus, recordScoundrelFeint, applyDistractingFeint, scoundrelCanStepAfterFeint } from '../lib/playerRules';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
-import { planGroundMovement, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
+import { planGroundMovement, scoundrelStepOptions, settleScoundrelStep, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
@@ -323,6 +323,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
+  const [scoundrelStepDraft,setScoundrelStepDraft]=useState<{actorId:string;round:number;x:number;y:number}|null>(null);
   const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string}|null>(null);
   const [moveMode, setMoveMode] = useState<BoardMoveMode>('none');
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
@@ -3126,6 +3127,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spawnFloat(target.x, target.y, 'RESISTED', 'miss');
     }
 
+    if(kind==='feint'&&scoundrelCanStepAfterFeint(activeCombatant)&&turnOwner?.id===activeCombatant.id&&scoundrelStepOptions(storedCombatants,activeCombatant.id,boardStrikeGeometry()).length){
+      setMoveMode('none');
+      setScoundrelStepDraft({actorId:activeCombatant.id,round,x:activeCombatant.x,y:activeCombatant.y});
+    }
     const modNotes: string[] = [];
     if (mapPenalty !== 0) modNotes.push(`MAP ${mapPenalty}`);
     if (traitWeapon) modNotes.push(traitWeapon.name);
@@ -4188,7 +4193,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   return (
     <>
-    <div inert={!!resolverPending||checkpointBlocked} className="combat-workspace gap-1.5 select-none">
+    <div inert={!!resolverPending||checkpointBlocked||!!scoundrelStepDraft} className="combat-workspace gap-1.5 select-none">
       {checkpointWarning&&<div role="alert" className="text-xs text-amber-300 p-2 border border-amber-500/40 rounded">{checkpointWarning}</div>}
       {checkpointKey&&(pendingReaction||pendingHeroReroll)&&<div className="text-xs text-amber-300 p-1">Legacy decision: reloading restores the last stable encounter checkpoint.</div>}
       {/* Slim 1-Row Initiative Ribbon (Zero wrapping on phones; hold any chip to inspect!) */}
@@ -5955,6 +5960,32 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       })()}
     </div>
     {checkpointBlocked&&<div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[210] bg-black/75 flex items-center justify-center p-4"><div className="w-full max-w-sm rounded-xl p-4 bg-[#1A1F2B] border border-amber-500/60 space-y-3"><h2 className="font-semibold text-white">Encounter checkpoint cannot be restored</h2><p className="text-sm text-amber-200">{checkpointWarning}. Your saved encounter was not overwritten. Restart this encounter only if you intend to discard its saved combat progress.</p><button type="button" className="rounded bg-amber-500 text-black font-semibold px-3 py-2" onClick={()=>{try{if(checkpointKey)localStorage.removeItem(checkpointKey);setRestoration({status:'empty'});setCheckpointWarning('');}catch(e){setCheckpointWarning('Could not remove checkpoint: '+String(e));}}}>Discard checkpoint and restart encounter</button></div></div>}
+    {scoundrelStepDraft&&!resolverPending&&!checkpointBlocked&&(()=>{
+      const actor=storedCombatants.find(c=>c.id===scoundrelStepDraft.actorId);
+      const valid=actor&&turnOwner?.id===actor.id&&round===scoundrelStepDraft.round&&actor.x===scoundrelStepDraft.x&&actor.y===scoundrelStepDraft.y&&battleOutcome==='active';
+      const choices=valid?scoundrelStepOptions(storedCombatants,actor.id,boardStrikeGeometry()):[];
+      return <div role="dialog" aria-modal="true" aria-label="Scoundrel free Step" className="fixed inset-0 z-[200] bg-black/65 flex items-center justify-center p-3">
+        <div className="w-full max-w-sm rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-4 space-y-3">
+          <h2 className="text-sm font-bold text-[#E5B85C]">Scoundrel · Free Step</h2>
+          <p className="text-xs text-[#F3F4F6]">Immediately after Feint, choose a legal adjacent square or stay in place. No actions spent.</p>
+          <div className="grid grid-cols-3 gap-2">
+            {Array.from({length:9},(_,i)=>{
+              const x=scoundrelStepDraft.x+i%3-1,y=scoundrelStepDraft.y+Math.floor(i/3)-1;
+              const choice=choices.find(p=>p.x===x&&p.y===y);
+              return <button key={i} type="button" disabled={!choice} className="rounded px-2 py-3 text-xs border border-white/15 disabled:opacity-30 bg-[#11141B] text-white" onClick={()=>{
+                if(!actor||!choice||!valid)return;
+                const geometry=boardStrikeGeometry();
+                setScoundrelStepDraft(null);
+                triggerUnitSlide([actor.id],actor.x,actor.y,x,y,actor.side);
+                setCombatants(prev=>settleScoundrelStep(prev,actor.id,x,y,geometry));
+                pushLog({actorName:actor.name,side:'pc',action:'Scoundrel · Step (free)',detail:'Moved 5 ft after Feint.'});
+              }}>{i===4?'Current':choice?['↖','↑','↗','←','','→','↙','↓','↘'][i]+' ('+(x+1)+','+(y+1)+')':'—'}</button>;
+            })}
+          </div>
+          <button autoFocus type="button" className="w-full rounded px-3 py-2 bg-white/10 text-sm text-white" onClick={()=>setScoundrelStepDraft(null)}>Stay in place</button>
+        </div>
+      </div>;
+    })()}
     {resolverPending&&!checkpointBlocked&&(
       <div role="dialog" aria-modal="true" aria-label="Combat reaction" className="fixed inset-0 z-[200] bg-black/65 flex items-center justify-center p-3">
         <div className="w-full max-w-sm rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-4 shadow-2xl space-y-3">
