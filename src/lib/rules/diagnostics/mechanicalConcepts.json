@@ -185,12 +185,15 @@
   },
   {
     "id": "action.turn-budget",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/resolution/resources.ts",
       "symbol": "recoverActions"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: recoverLiveTurnActions"
+    ]
   },
   {
     "id": "affliction.exposure",
@@ -341,12 +344,15 @@
   },
   {
     "id": "condition.frightened-decay",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/conditions.ts",
       "symbol": "decayFrightened"
     },
-    "testCandidate": "tests/rules-effects.test.ts"
+    "testCandidate": "tests/rules-effects.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardTurnLifecycle.ts: reduceLiveCondition"
+    ]
   },
   {
     "id": "condition.inheritance",

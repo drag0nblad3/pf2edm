@@ -1,3 +1,4 @@
+import {recoverLiveTurnActions,reduceLiveCondition} from '../combat/conditionState';
 import {heldImplementBonus} from './thaumaturge';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
@@ -13,7 +14,7 @@ import type { CombatResultBanner, CombatVfxEvent } from '../../../components/Com
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdateCondition, tickConditionDurations } from '../../combatEngine';
 import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
-import { lowerFrightened, playerTurnActions, applyRageFatigue } from '../../playerRules';
+import { lowerFrightened, applyRageFatigue } from '../../playerRules';
 import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
@@ -130,14 +131,9 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
     const nextActor = applyLifeBoostAtTurnStart(combatants,startIds)[nextIdx];
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
-    const slowed = getConditionValue(nextActor, 'Slowed');
-    const stunned = getConditionValue(nextActor, 'Stunned');
-    const quickened = hasCondition(nextActor, 'Quickened') ? 1 : 0;
-    const regain = 3 + quickened;
     const helpless = cannotAct(nextActor);
-    const lostToStun = Math.min(regain, stunned);
-    const playerPool=playerTurnActions(stunned,slowed,!!quickened,helpless);
-    const baseActions = nextActor.side==='pc'?playerPool.regular:helpless ? 0 : Math.max(0, regain - Math.max(lostToStun, stunned > 0 ? 0 : slowed));
+    const playerPool=recoverLiveTurnActions(nextActor.conditions,helpless);
+    const baseActions=playerPool.regular;
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
 
     if (!helpless) {
@@ -183,8 +179,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const remaining=Math.max(0,fr-ancestryFrightenedReduction(updated));
-            const nextCond=remaining===0?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(removeCondition(updated.conditions,'Frightened'),{name:'Frightened',value:remaining});
+            const nextCond=reduceLiveCondition(updated.conditions,'Frightened',ancestryFrightenedReduction(updated));
             updated = { ...updated, conditions: nextCond };
           }
         }
@@ -192,14 +187,11 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         // Start of nextActor's turn
         if (idx === nextIdx) {
           let conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
-          if (stunned > 0) {
-            const left = stunned - lostToStun;
-            conds = left > 0 ? addOrUpdateCondition(removeCondition(conds, 'Stunned'), { name: 'Stunned', value: left }) : removeCondition(conds, 'Stunned');
-          }
+          conds=recoverLiveTurnActions(conds,helpless).conditions;
           return {
             ...updated,
             actionsRemaining: baseActions,
-            quickenedAction:updated.side==='pc'&&playerPool.quickened,
+            quickenedAction:playerPool.quickened,
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
             diagonalStepsThisTurn:0,

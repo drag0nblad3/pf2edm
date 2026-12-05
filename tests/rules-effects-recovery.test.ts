@@ -58,3 +58,13 @@ assert.deepEqual(escapeChoices(escapeActor,[],()=>99).map(c=>c.dc),[18,21]);
 assert.deepEqual(settleEscapeConditions(escapeActor,holdA,'success').conditions,[holdB]);
 assert.equal(settleEscapeConditions(escapeActor,holdA,'criticalFailure').escapeLockedThisTurn,true);
 assert.deepEqual(escapeChoices({...escapeActor,conditions:[{name:'Grabbed'}]},[],()=>99),[]);
+
+import {reduceLiveCondition,recoverLiveTurnActions} from '../src/lib/rules/combat/conditionState';
+const fearA={name:'Frightened' as const,value:3,sourceId:'a',durationRounds:2};
+const fearB={name:'Frightened' as const,value:2,sourceId:'b',durationRounds:1};
+assert.deepEqual(reduceLiveCondition([fearA,fearB],'Frightened',1),[{...fearA,value:2},{...fearB,value:1}]);
+const stunA={name:'Stunned' as const,value:1,sourceId:'a'};
+const slowB={name:'Slowed' as const,value:2,sourceId:'b'};
+assert.equal(recoverLiveTurnActions([stunA,slowB]).regular,1);
+assert.deepEqual(recoverLiveTurnActions([stunA,slowB]).conditions,[slowB]);
+assert.equal(recoverLiveTurnActions([{name:'Stunned'}]).regular,0);
