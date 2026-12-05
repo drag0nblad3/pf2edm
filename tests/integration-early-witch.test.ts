@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
 import {createRecommendedDraft,buildCharacterSheetFromDraft,recommendedWitchBook} from '../src/lib/pf2eBuilderData';
 import {WITCH_PATRONS,witchPatron,witchBasicLesson,witchFocusCapacity,witchHex} from '../src/lib/rules/integration/witchPatrons';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
