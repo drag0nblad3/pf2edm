@@ -1,3 +1,5 @@
+import {releaseDefeatedMonsterHolds} from './monsterGrab';
+import {triggerPainFrenzy} from './krooth';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
@@ -192,6 +194,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  if(source&&isCrit&&extra?.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
  }
+ if(isCrit&&extra?.criticalAttack===true&&dmg>0)updatedList=updatedList.map(c=>c.id===targetId?triggerPainFrenzy(c,turnOwnerId):c);
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
  // Require a definite positive bludgeoning remainder even under the worst
@@ -214,5 +217,5 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
    }
  }
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?{...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]}:c);
-  return {state:updatedList,damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
+ return {state:releaseDefeatedMonsterHolds(updatedList),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
 }

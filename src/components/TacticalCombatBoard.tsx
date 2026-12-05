@@ -32,11 +32,12 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
-import {clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
+import {ACTIVATE_DEFENSES,clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
-import {mistConstrictRequest} from '../lib/rules/integration/monsterConstrict';
-import {monsterGrabRequest} from '../lib/rules/integration/monsterGrab';
+import {MIST_CONSTRICT,WOLF_WORRY,mistConstrictRequest,wolfWorryRequest} from '../lib/rules/integration/monsterConstrict';
+import {MORAY_PHARYNGEAL_JAWS,morayJawsRequest} from '../lib/rules/integration/morayJaws';
+import {MONSTER_GRAB,monsterGrabRequest,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
 import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
 import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
@@ -684,6 +685,29 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       else if(receipt.request.actionId===PACK_SEEK){
         pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
+      }
+      else if(receipt.request.actionId===MONSTER_GRAB){
+        const result=receipt.changes.find(c=>c.type==='monster.grab');
+        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
+        const outcome=String(result?.data.degree??'unresolved'),renew=result?.data.renew===true;
+        const success=outcome==='success'||outcome==='criticalSuccess';
+        if(target&&success)spawnFloat(target.x,target.y,renew?'HOLD RENEWED':outcome==='criticalSuccess'?'RESTRAINED':'GRABBED','condition');
+        pushLog({actorName:actor.name,side:actor.side,action:'Grab (1◆)',detail:(target?.name??'Creature')+': '+(renew?'hold renewed without a check':outcome)+'.'});
+      }
+      else if([MIST_CONSTRICT,WOLF_WORRY,MORAY_PHARYNGEAL_JAWS].includes(receipt.request.actionId)){
+        const moray=receipt.request.actionId===MORAY_PHARYNGEAL_JAWS,worry=receipt.request.actionId===WOLF_WORRY;
+        const action=moray?'Pharyngeal Jaws (2◆)':worry?'Worry (1◆)':'Constrict (1◆)';
+        const damageType=moray||worry?'piercing':'bludgeoning';
+        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
+        const amount=Number(receipt.events.find(e=>e.type==='damage.after')?.data.amount??0);
+        const save=receipt.events.find(e=>e.type==='check.degree')?.data.degree;
+        if(target){const col=vfxColorForDamageType(damageType);spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType,affectedCells:cellsForCombatant(target),diceCount:1},760);spawnFloat(target.x,target.y,'-'+amount,amount?'hit':'miss');}
+        pushLog({actorName:actor.name,side:actor.side,action,detail:(target?.name??'Creature')+' takes '+amount+' '+damageType+' damage.'+(save?' Fortitude: '+String(save)+'.':'')+(moray&&target&&pharyngealJawsBonus(actor,target)?' Escape DC increases by 2 while held.':'')});
+      }
+      else if(receipt.request.actionId===ACTIVATE_DEFENSES){
+        const target=combatantSnapshot.state.find(c=>c.id===(receipt.request.targetIds[0]??actor.id));
+        if(target)spawnFloat(target.x,target.y,'+2 AC','condition');
+        pushLog({actorName:actor.name,side:actor.side,action:'Activate Defenses (1◆)',detail:(target?.name??actor.name)+' gains +2 circumstance AC until the source’s next turn or separation.'});
       }
       else if(receipt.request.actionId===WOLF_KNOCKDOWN){
         const result=receipt.changes.find(c=>c.type==='wolf.knockdown');
@@ -2657,7 +2681,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             creatureDistanceFt(activeCombatant,b)
         )[0];
       const escapeDc = grappler
-        ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
+        ? 10 + (grappler.skills.athletics ?? grappler.level + 6) + pharyngealJawsBonus(sourceGrappler,activeCombatant)
         : 15 + activeCombatant.level;
 
       const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
@@ -3535,6 +3559,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
         return;
       }
+      if(decision.type==='moray-jaws'&&decision.targetId){
+        if(!dispatchBoardTransaction(morayJawsRequest('board:moray-jaws:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='wolf-worry'&&decision.targetId){
+        if(!dispatchBoardTransaction(wolfWorryRequest('board:wolf-worry:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      }
       if(decision.type==='mist-constrict'&&decision.targetId){
         if(!dispatchBoardTransaction(mistConstrictRequest('board:mist-constrict:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
       }
@@ -3571,7 +3601,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='clockwork-defense'){
-         if(!dispatchBoardTransaction(clockworkDefenseRequest('board:clockwork-defense:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+         if(!dispatchBoardTransaction(clockworkDefenseRequest('board:clockwork-defense:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
        }
        if(decision.type==='pack-seek'){
         if(!dispatchBoardTransaction(packSeekRequest('board:pack-seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
