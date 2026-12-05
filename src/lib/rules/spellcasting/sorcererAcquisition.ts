@@ -109,3 +109,25 @@ export function sorcererSignatureSpells(spells: readonly SpellEntry[], level: nu
   }
   return [...selected.values()];
 }
+
+const elementalDamage: Record<string,string> = { air:'slashing', earth:'bludgeoning', fire:'fire', metal:'piercing', water:'bludgeoning', wood:'bludgeoning' };
+
+/** Elemental Toss is a one-action ranged spell attack. Resolve the damage
+ * type from the permanent influence, not from spell name or user input.
+ * Ambiguous old bloodlines remain manual, including legacy elemental casters.
+ * The separate Blood Magic rider still requires manual adjudication. */
+export function resolveElementalToss(spell: SpellEntry, className: string, subclass: string, level: number): SpellEntry {
+  if (key(spell.name) !== 'elemental toss' || !spell.isFocus || spell.isInnate) return spell;
+  const bloodline = sorcererBloodline(className, subclass);
+  const element = bloodline?.label.match(/^Elemental — (\w+) \(Primal\)$/)?.[1]?.toLowerCase();
+  const damageType = element ? elementalDamage[element] : undefined;
+  if (!element || !damageType) return {...spell, manualOnly:true, ruleStatus:'resolved'};
+  const rank = Math.max(1,Math.ceil(level/2));
+  return {...spell, rank, actions:1, targetType:'singleEnemy', rangeFt:30,
+    isSpellAttack:true, damageFormula:`${rank}d8`, damageType,
+    traits:['attack','focus','manipulate','sorcerer',element],
+    damageComponents:undefined, saveType:undefined, saveOutcomes:undefined, persistentDamage:undefined,
+    compiledEffect:undefined, rankProfiles:undefined, castVariants:undefined, conditionApplied:undefined,
+    manualOnly:false, ruleStatus:'automated',
+    description:`Ranged spell attack, ${rank}d8 ${damageType} damage (double on critical hit). Blood Magic rider requires manual adjudication.`};
+}
