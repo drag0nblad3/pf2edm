@@ -67,6 +67,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(!equipmentActionIds.includes(id))throw Error('Unknown equipment action');
  const selection=change.data.kind==='implement'?{kind:'implement' as const}:change.data.kind==='shield'?{kind:'shield' as const}:change.data.kind==='weapon'&&typeof change.data.weaponId==='string'?{kind:'weapon' as const,weaponId:change.data.weaponId}:null;
  if(!selection)throw Error('Invalid equipment selection');
+ if(selection.kind==='implement'&&id!=='basic:draw'&&id!=='basic:stow')throw Error('Invalid implement action');
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)throw Error('Missing equipment');
  if(id==='basic:reload'){
