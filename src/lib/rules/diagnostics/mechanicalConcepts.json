@@ -1032,11 +1032,14 @@
   },
   {
     "id": "vitality.rest",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/vitality.ts",
       "symbol": "finishRest"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rest-tracking.test.ts",
+    "integrationEvidence": [
+      "src/lib/campaigns/sessionRecovery.ts: settleNightlyVitality and restClearsWounded"
+    ]
   }
 ]
