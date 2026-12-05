@@ -6,7 +6,7 @@ import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, r
 import { familiarFocusAvailable, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
-import { assuranceResult, canUseRiskySurgery, godlessHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
+import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 type ByPc<T> = Record<string, T>;
@@ -128,25 +128,27 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const patients=[patient,...additionalPatients].map(p=>party.find(member=>member.id===p.id));
     if(!practitioner||patients.some(p=>!p))return;
     const targets=patients.filter((p):p is CharacterSheet=>!!p);
-    if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id)))return;
-    const rank = practitioner.skills?.medicine?.profRank ?? 0;
-    const mod = practitioner.skills?.medicine?.modifier ?? 0;
-    const fixed=assuranceResult(practitioner,'medicine',practitioner.level,rank);
-    if(mode==='assurance'&&fixed===undefined)return;
+    const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
+    const assured=mode==='assurance'||mode==='nature-assurance';
+    if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
+    const rank = practitioner.skills?.[skill]?.profRank ?? 0;
+    const mod = practitioner.skills?.[skill]?.modifier ?? 0;
+    const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
+    if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;
-    const tier=mode==='assurance'
+    const tier=assured
       ? ([{dc:15,bonus:0,rank:2},{dc:20,bonus:10,rank:4},{dc:30,bonus:30,rank:6},{dc:40,bonus:50,rank:8}].filter(t=>rank>=t.rank&&fixed!>=t.dc).pop()??{dc:15,bonus:0})
       : chooseMedicineTier(mod+(mode==='risky-surgery'?2:0),rank);
     // Surgery damage precedes treatment; Assurance consumes no d20.
     const surgeryDamage=mode==='risky-surgery'?rollFormula('1d8').total:0;
-    const check=treatWoundsDegree(mode,mod,tier.dc,mode==='assurance'?undefined:rollD20(),fixed);
+    const check=treatWoundsDegree(mode,mod,tier.dc,assured?undefined:rollD20(),fixed);
     const deg=check.degree;
     const results=targets.map(patient=>{
       let heal=0;
       if(deg==='criticalSuccess')heal=rollFormula('4d8').total+tier.bonus;
       else if(deg==='success')heal=rollFormula('2d8').total+tier.bonus;
       else if(deg==='criticalFailure')heal=-rollFormula('1d8').total;
-      heal+=godlessHealingBonus(patient,deg);
+      heal+=medicineHealingBonus(patient,deg);
       return {patient,heal};
     });
     const success=deg==='success'||deg==='criticalSuccess';
@@ -165,8 +167,8 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const immunity=treatWoundsImmunityMinutes(practitioner);
     const names=targets.map(p=>p.name).join(', ');
     const line=practitioner.name+' Treat Wounds'+(targets.length>1?' (Ward Medic)':'')+
-      (mode==='assurance'?' (Assurance)':mode==='risky-surgery'?' (Risky Surgery)':'')+' on '+names+
-      ' (Medicine '+check.total+' vs DC '+tier.dc+' → '+degreeLabel(deg)+'): '+
+      (assured?' (Assurance)':mode==='risky-surgery'?' (Risky Surgery)':'')+' on '+names+
+      ' ('+(skill==='nature'?'Nature':'Medicine')+' '+check.total+' vs DC '+tier.dc+' → '+degreeLabel(deg)+'): '+
       (surgeryDamage?'Surgery deals '+surgeryDamage+' slashing damage first; ':'')+
       results.map(({patient,heal})=>patient.name+' '+(heal>=0?'+':'')+heal+' HP').join('; ')+
       (success?', wounded removed':'')+'. Immunity '+immunity+' min from activity start.'+
