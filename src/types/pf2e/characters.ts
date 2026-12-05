@@ -104,6 +104,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Stable published equipment identity, independent of display name. */
+  equipmentSourceId?: string;
   id: string;
   name: string;
   quantity: number;
