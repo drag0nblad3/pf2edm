@@ -93,7 +93,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     }
     if(moveMode==='leap'||moveMode==='quick_jump'){
       // Revalidate geometry against live actors, not the highlighted preview.
-      const cells=jumpCells(activeCombatant,moveMode,boardStrikeGeometry().encounter,tileMap,combatants);
+      const cells=jumpCells(activeCombatant,moveMode,boardStrikeGeometry().encounter,tileMap,combatants,!!assuranceChoice);
       const requested=cells.get(tileKey(x,y));
       if(!requested){setMoveMode('none');return;}
       if(moveMode==='quick_jump'){
