@@ -18,6 +18,7 @@ import {
   createEidolon,
   acquireNativeEidolon,
   createFamiliar,
+  hasMatureCompanionFeat,
 } from '../pf2eCompanions';
 
 export function importCompanions(context: { build: Record<string, unknown>; className: string; classLower: string; level: number; maxHp: number; finalAc: number; report: CharacterImportReport; allFeatureLower: string[]; specials: string[]; }) {
@@ -43,9 +44,7 @@ export function importCompanions(context: { build: Record<string, unknown>; clas
         companions.push(
           createAnimalCompanion(pAnimal, level, {
             name: pName,
-            isMature:
-              level >= 4 &&
-              (Boolean(p.mature) || allFeatureLower.some((t) => t.includes('mature animal companion'))),
+            isMature: hasMatureCompanionFeat(allFeatureLower.map((name) => ({ name })), level),
             isMount: pAnimal.toLowerCase().includes('horse') || pAnimal.toLowerCase().includes('drake'),
           })
         );
@@ -73,7 +72,7 @@ export function importCompanions(context: { build: Record<string, unknown>; clas
     const isCavalier = allFeatureLower.some((t) => t.includes('cavalier'));
     companions.push(
       createAnimalCompanion(isCavalier ? 'Horse' : 'Wolf', level, {
-        isMature: level >= 4 && allFeatureLower.some((t) => t.includes('mature')),
+        isMature: hasMatureCompanionFeat(allFeatureLower.map((name) => ({ name })), level),
         isMount: isCavalier,
       })
     );

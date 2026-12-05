@@ -47,6 +47,7 @@ jobs:
           bun tests/iconic-level-plans.test.ts
           bun tests/low-level-rules.test.ts
           bun tests/early-class-features.test.ts
+          bun tests/level4-class-feats.test.ts
           bun tests/damage-packets.test.ts
           bun tests/rules-dying-state.test.ts
           bun tests/monster-rules.test.ts

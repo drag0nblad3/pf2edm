@@ -26,7 +26,7 @@ import {
 import { classifyImportedFeat, resolveSpellEntry } from '../pf2eCompendium';
 import { normalizeRulesName } from '../pf2eRulesCompendium';
 import { sorcererBloodline } from '../rules/spellcasting/sorcererAcquisition';
-import { rescaleCompanionToLevel } from '../pf2eCompanions';
+import { rescaleCompanionToLevel, hasMatureCompanionFeat } from '../pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus } from '../pf2eClassProgression';
 import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDomains';
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
@@ -500,7 +500,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   // 9. Rescale Animal Companions, Eidolons & Familiars to new level!
   const updatedCompanions = pc.companions?.map((comp) =>
-    rescaleCompanionToLevel(comp, toLevel, newMaxHp, newAc, pc.className.toLowerCase()!=='ranger')
+    rescaleCompanionToLevel(comp, toLevel, newMaxHp, newAc, hasMatureCompanionFeat(pc.feats, toLevel))
   );
   if (updatedCompanions && updatedCompanions.length > 0) {
     highlights.push(`Companion(s) Scaled to Lvl ${toLevel}`);
@@ -532,6 +532,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     companions: updatedCompanions,
   };
   const planned = applyIconicFeatPlan(leveled);
+  // A Mature ... Companion feat picked at this level matures the companion now.
+  if (hasMatureCompanionFeat(planned.character.feats, toLevel) && planned.character.companions?.some(c => c.kind === 'animal_companion' && !c.isMature))
+    planned.character = { ...planned.character, companions: planned.character.companions.map(c =>
+      c.kind === 'animal_companion' && !c.isMature ? rescaleCompanionToLevel(c, toLevel, newMaxHp, newAc, true) : c) };
   highlights.push(...planned.highlights);
   const updated = applyFamiliarAbilities(applyClassSpellRules(planned.character));
 
