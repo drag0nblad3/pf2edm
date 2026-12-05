@@ -120,3 +120,25 @@ export function renewTurnSustainClock(clock:TurnSustainClock,ownerId:string):Tur
  if(!validTurnSustainClock(clock)||clock.ownerId!==ownerId)return null;
  return clock.remainingEnds===2?clock:{...clock,remainingEnds:2};
 }
+
+/** Shared condition clock projection. The generic clock is authoritative; the
+ * older content adapters retain their existing counters until migrated. */
+export function hasConditionSustainClock(c:import('../../../types/pf2e').ConditionInstance):boolean{
+ return c.sustainClock!==undefined||c.hexSustainRemaining!==undefined||c.hymnRoundsRemaining!==undefined;
+}
+export function conditionSustainClock(c:import('../../../types/pf2e').ConditionInstance):TurnSustainClock|undefined{
+ if(c.sustainClock!==undefined){
+  const clock=c.sustainClock;
+  return validTurnSustainClock(clock)&&c.sourceId===clock.ownerId&&c.expiresOnId===clock.ownerId&&c.expiresAt==='end'&&c.durationRounds===clock.remainingEnds&&c.hexSustainRemaining===undefined&&c.hymnRoundsRemaining===undefined?clock:undefined;
+ }
+ const maximum=c.hexSustainRemaining??c.hymnRoundsRemaining;
+ if(maximum===undefined||(c.hexSustainRemaining!==undefined&&c.hymnRoundsRemaining!==undefined)||!c.sourceId||c.expiresOnId!==c.sourceId||c.expiresAt!=='end'||(c.durationRounds!==1&&c.durationRounds!==2))return;
+ const clock:TurnSustainClock={ownerId:c.sourceId,remainingEnds:c.durationRounds,maximumStartsRemaining:maximum};
+ return validTurnSustainClock(clock)?clock:undefined;
+}
+export function writeConditionSustainClock(c:import('../../../types/pf2e').ConditionInstance,clock:TurnSustainClock):import('../../../types/pf2e').ConditionInstance{
+ return {...c,durationRounds:clock.remainingEnds,
+  ...(c.sustainClock!==undefined?{sustainClock:clock}:{}),
+  ...(c.hexSustainRemaining!==undefined?{hexSustainRemaining:clock.maximumStartsRemaining,hexSustainedThisTurn:clock.remainingEnds===2}:{}),
+  ...(c.hymnRoundsRemaining!==undefined?{hymnRoundsRemaining:clock.maximumStartsRemaining,hymnSustainedThisTurn:clock.remainingEnds===2}:{})};
+}
