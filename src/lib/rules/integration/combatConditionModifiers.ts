@@ -45,6 +45,7 @@ export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-f
  if(tag==='attack'&&names.has('bosun-command-attack'))result.push({source:'bosun-command',type:'status',value:2});
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
+ if(tag==='save-fear'&&names.has('marshal-aura'))result.push({source:'marshal-aura',type:'status',value:1});
  return result;
 }
 export function combatStatusBonus(actor:Owner,tag:'attack'|'damage'|'save-fear'):number{

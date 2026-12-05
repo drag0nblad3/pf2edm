@@ -22,6 +22,8 @@ export interface DedicationChoice {
   tradition?: SpellTradition;
   ability?: AttributeKey;
   cantrips?: string[];
+  /** Bonus skill feat (Rogue Dedication). */
+  feat?: string;
 }
 export type DedicationChoices = Record<string, DedicationChoice>;
 
@@ -50,6 +52,8 @@ export interface AppliedDedication {
   option?: DedicationOption;
   skillPicks: DedicationSkillPick[];
   classDC?: { attribute: AttributeKey; dc: number };
+  /** Rogue Dedication: the chosen bonus skill feat, if valid. */
+  bonusSkillFeat?: string;
   /** Why the dedication does nothing (e.g. your own class's dedication). */
   blocked?: string;
 }
@@ -67,7 +71,7 @@ export interface DedicationResult {
   lethalUnarmed: boolean;
   familiarityGroups: Set<WeaponGroup>;
   twoHandedMeleeFamiliarity: boolean;
-  grants: { name: string; dedication: string; level: number }[];
+  grants: { name: string; dedication: string; level: number; category?: 'Skill' }[];
   focusSpells: { name: string; tradition: SpellTradition; ability: AttributeKey; dedication: string }[];
   spellcasting: DedicationSpellcastingResult[];
   companions: { kind: 'animal_companion' | 'mount' | 'familiar'; dedication: string }[];
@@ -89,6 +93,8 @@ export interface DedicationInput {
   hasSlotSpellcasting: boolean;
   choices?: DedicationChoices;
   cantripPool: (tradition: SpellTradition) => string[];
+  /** Validates a bonus skill feat choice; returns the canonical name or undefined. */
+  validSkillFeat?: (name: string) => string | undefined;
 }
 
 /** Armor categories each class trains at 1st level (Foundry class items). Clerics gain theirs from doctrine. */
@@ -233,6 +239,14 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
       result.grants.push({ name, dedication: def.name, level: feat.level });
       owned.add(name.toLowerCase());
     }
+    if (def.bonusSkillFeat && choice.feat) {
+      const bonus = input.validSkillFeat ? input.validSkillFeat(choice.feat) : choice.feat;
+      if (bonus && !owned.has(bonus.toLowerCase())) {
+        applied.bonusSkillFeat = bonus;
+        result.grants.push({ name: bonus, dedication: def.name, level: feat.level, category: 'Skill' });
+        owned.add(bonus.toLowerCase());
+      }
+    }
     if (def.focusSpells) for (const name of def.focusSpells.names)
       result.focusSpells.push({ name, tradition: def.focusSpells.tradition, ability: def.focusSpells.ability, dedication: def.name });
     if (def.companion && !(def.companion === 'familiar' && replaced.has('Familiar'))) {
@@ -282,6 +296,7 @@ export function dedicationExtra(a: AppliedDedication): string | undefined {
   const parts: string[] = [];
   if (a.option && a.def.option) parts.push(`${a.def.option.label}: ${a.option.name}`);
   if (a.skillPicks.length) parts.push(`Skills: ${a.skillPicks.map((p) => title(p.chosen)).join(', ')}`);
+  if (a.bonusSkillFeat) parts.push(`Skill feat: ${a.bonusSkillFeat}`);
   if (a.classDC) parts.push(`${a.def.className} class DC ${a.classDC.dc}`);
   return parts.length ? parts.join(' · ') : undefined;
 }

@@ -74,6 +74,7 @@ import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
 import { commitHotspotResult, explorationLock, resolveExplorationCheck } from '../lib/campaignExploration';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
+import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
   applySubtierTemplate,
@@ -1686,6 +1687,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                       Vials: {partyDaily[pc.id].vials!.current}/{partyDaily[pc.id].vials!.max}
                     </div>
                   )}
+                  <ArchetypeItemCounters daily={partyDaily[pc.id]} compact />
                   {familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day) &&
                     (partyFocus[pc.id] ?? pc.focusPointsMax) < pc.focusPointsMax && (
                       <button
