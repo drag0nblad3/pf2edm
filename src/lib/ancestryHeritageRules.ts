@@ -201,7 +201,12 @@ export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):N
 /** Pinned Vine Leshy (evXJISqyhl3fHE9u) and Caveclimber Kobold
  * (5A1wMPdzN1OWE4cY): only a successful Athletics check to Climb
  * improves. Other Athletics actions and all other degrees are unchanged. */
-export function heritageAthleticsDegree(actor:HeritageActor,action:string,degree:DegreeOfSuccess):DegreeOfSuccess{
- return action==='climb'&&degree==='success'&&
-  (hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold'))?'criticalSuccess':degree;
+export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combatant,'feats'|'level'>>,action:string,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return (action==='climb'||action==='balance')&&degree==='success'&&
+  (action==='climb'&&(hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold'))||ownsSureFeet(actor))?'criticalSuccess':degree;
+}
+/** Sure Feet (halfling): success to Balance or Climb becomes a critical
+ * success, and you aren't off-guard while Balancing or Climbing. */
+export function ownsSureFeet(actor:Partial<Pick<Combatant,'feats'|'level'>>):boolean{
+ return !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='sure feet'&&(actor.level===undefined||f.level<=actor.level));
 }

@@ -13,7 +13,7 @@ import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSi
 import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
-import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers } from '../../ancestryHeritageRules';
+import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, ownsSureFeet } from '../../ancestryHeritageRules';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
@@ -263,7 +263,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
-  const offGuard=flanked||hidden||surprise||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||names.has('off-guard')||names.has('climbing');
+  const offGuard=flanked||hidden||surprise||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 
