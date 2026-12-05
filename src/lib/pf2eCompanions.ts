@@ -485,10 +485,16 @@ export function createFamiliar(masterLevel: number, masterAc: number, name = 'Pi
  * Rescales an existing Animal Companion, Eidolon, or Familiar when its master levels up,
  * preserving identity (id, name, mount status, custom portrait).
  */
-/** Companions grow only when a feat says so: Mature Animal Companion (Druid 4 / Ranger 6),
- * Mature Beastmaster Companion, and similar "Mature ... Companion" feats. */
+/** Feats whose text makes a companion mature (pinned Foundry archive). Maturity is
+ * never granted by level alone; no class feature grants it. "Mature Animal Companion"
+ * is the pre-remaster name still found in older imports. */
+export const MATURE_COMPANION_FEATS: ReadonlySet<string> = new Set([
+  'mature animal companion (druid)', 'mature animal companion (ranger)', 'mature animal companion',
+  'mature beastmaster companion', 'mature dragon companion', 'mature trained companion', 'mature megafauna companion',
+  'impressive mount', 'impressive unicorn', 'loyal warhorse', 'battle-tested companion',
+]);
 export function hasMatureCompanionFeat(feats: readonly { name: string; level?: number }[] | undefined, masterLevel: number): boolean {
-  return !!feats?.some((f) => /^mature\b.*\bcompanion\b/i.test(f.name.trim()) && (f.level ?? 0) <= masterLevel);
+  return !!feats?.some((f) => MATURE_COMPANION_FEATS.has(f.name.trim().toLowerCase()) && (f.level ?? 0) <= masterLevel);
 }
 export function rescaleCompanionToLevel(
   comp: CompanionProfile,

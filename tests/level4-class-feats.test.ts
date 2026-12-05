@@ -100,3 +100,10 @@ while (lini.level < 4) {
 const liniFeat = hasMatureCompanionFeat(lini.feats, 4);
 assert.equal(liniFeat, true, 'Lini plan takes Mature Animal Companion (Druid) at 4');
 assert.equal(lini.companions?.[0].isMature, liniFeat, 'maturity follows the Mature Animal Companion feat');
+// Only the explicit granting feats count; other "companion" feats do not.
+import { MATURE_COMPANION_FEATS } from '../src/lib/pf2eCompanions';
+import { readFileSync as readArchive } from 'node:fs';
+const archiveNames = new Set(['feats-001', 'feats-002', 'feats-003'].flatMap(f => readArchive(`data/pf2e-source/${f}.jsonl`, 'utf8').trim().split('\n').map(l => (JSON.parse(l).name as string).toLowerCase())));
+for (const name of MATURE_COMPANION_FEATS) if (name !== 'mature animal companion') assert.ok(archiveNames.has(name), name + ' is in the archive');
+assert.equal(hasMatureCompanionFeat([{ name: 'Loyal Warhorse', level: 6 }], 6), true);
+assert.equal(hasMatureCompanionFeat([{ name: 'Incredible Companion (Druid)', level: 8 }], 8), false);
