@@ -5,12 +5,13 @@ import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {reviewedSedacthyJaws} from '../integration/sedacthy';
-import {clockworkDefenseIssue} from '../integration/clockworkSoldier';
+import {chooseClockworkDefense} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
-import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
-import {chooseMistConstrict} from '../integration/monsterConstrict';
+import {packTargetKnown,packSeekIssue,hasReviewedEnemySeek} from '../integration/packAnimalSeek';
+import {chooseMorayJaws} from '../integration/morayJaws';
+import {chooseMistConstrict,chooseWolfWorry} from '../integration/monsterConstrict';
 import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal} from '../integration/monsterGrab';
-import {hasReviewedPackScent,reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
+import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
 import type {GroundGeometry} from '../integration/groundMovement';
@@ -44,7 +45,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'mist-constrict' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   moveMode?:'stride'|'crawl';
   targetId?: string;
@@ -97,7 +98,7 @@ export function decideEnemyAction(
     (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
   );
   const livePcs=liveParty.filter(c=>packTargetKnown(enemy,c));
-  if(livePcs.length===0&&liveParty.length&&hasReviewedPackScent(enemy)&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
+  if(livePcs.length===0&&liveParty.length&&hasReviewedEnemySeek(enemy)&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
   if (livePcs.length === 0) return { type: 'end' };
   if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
 
@@ -133,6 +134,10 @@ export function decideEnemyAction(
       if(nativeGeometry?.strike&&reviewedGrabWeapon(enemy,lastWeapon)&&!monsterGrabIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike))return {type:'monster-grab',targetId:lastTarget.id};
     }else if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
+  const moray=nativeGeometry?.strike&&chooseMorayJaws(enemy,allCombatants,nativeGeometry.strike);
+  if(moray)return {type:'moray-jaws',targetId:moray};
+  const worry=nativeGeometry?.strike&&chooseWolfWorry(enemy,allCombatants,nativeGeometry.strike);
+  if(worry)return {type:'wolf-worry',targetId:worry};
   const constrict=nativeGeometry?.strike&&chooseMistConstrict(enemy,allCombatants,nativeGeometry.strike);
   if(constrict)return {type:'mist-constrict',targetId:constrict};
   // Authored construct mending is a tactical priority only when enough HP is missing.
@@ -206,7 +211,10 @@ export function decideEnemyAction(
     }
   }
 
-  if(nativeGeometry?.strike&&enemy.actionsRemaining>=1&&!clockworkDefenseIssue(enemy)&&(enemy.attacksThisTurn>=2||enemy.actionsRemaining===1&&distToNearest<=20))return {type:'clockwork-defense'};
+  if(nativeGeometry?.strike&&(enemy.attacksThisTurn>=2||enemy.actionsRemaining===1&&distToNearest<=20)){
+    const recipient=chooseClockworkDefense(enemy,allCombatants,nativeGeometry.strike);
+    if(recipient)return {type:'clockwork-defense',targetId:recipient};
+  }
   const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
   if(pounce)return {type:'astral-pounce',pounce};
 

@@ -13,6 +13,102 @@ import {
 import { instantiateCreature } from '../../../lib/bestiary';
 import { diobelCoveMap, salvageBrigDeckMap, buildDiobelCoveFlipMatTiles, buildSalvageBrigDeckFlipMatTiles, RAW_WHARF_SHAKEDOWN_ENCOUNTER, RAW_CUSTOMS_LOCKUP_ENCOUNTER } from './sessionFiveEncounterPart01';
 
+const signalCliffMap = FUTURE_SESSION_BATTLEMAPS.signalCliffMap;
+
+/**
+ * 24x32 (3:4 portrait) Diobel Signal Cliff Overlook & Anchorage Channel Flip-Mat.
+ * Aligned to signal_cliff_battlemap artwork (24 columns x 32 rows).
+ */
+function buildSignalCliffFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // Wooden smuggler jetty jutting out over the anchorage channel (x=3..10, y=14..16)
+  for (let x = 3; x <= 10; x++) {
+    for (let y = 14; y <= 16; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 0, label: 'Weathered Timber Cove Jetty' });
+    }
+  }
+
+  // Western anchorage channel water (x=0..9)
+  for (let y = 0; y <= 31; y++) {
+    const maxWaterX = y <= 13 ? 8 : y <= 24 ? 9 : 8;
+    for (let x = 0; x <= maxWaterX; x++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Diobel Anchorage Channel' });
+    }
+  }
+
+  // Carved limestone cliff steps rising from cove beach up to signal overlook
+  for (const [sx, sy, elev] of [
+    [14, 14, 2.5], [15, 14, 2.5], [14, 13, 2.5], [15, 13, 2.5],
+    [14, 12, 5], [15, 12, 5], [14, 11, 5], [15, 11, 5],
+    [14, 10, 7.5], [15, 10, 7.5], [14, 9, 7.5], [15, 9, 7.5],
+    [15, 8, 10], [15, 7, 10], [15, 6, 10],
+  ] as Array<[number, number, number]>) {
+    add({ x: sx, y: sy, terrain: 'open', elevationFt: elev, label: `Carved Cliff Steps (+${elev} ft)` });
+  }
+
+  // Elevated NE Limestone Signal Cliff Overlook (+10 ft; x=16..23, y=1..10)
+  // Shutter-lantern beacon tower & timber sniper barricades (Cover on +10 ft ledge)
+  for (const [cx, cy, label] of [
+    [18, 4, 'Brass Shutter-Lantern Beacon'], [19, 4, 'Brass Shutter-Lantern Beacon'], [20, 4, 'Brass Shutter-Lantern Beacon'],
+    [18, 5, 'Brass Shutter-Lantern Beacon'], [19, 5, 'Brass Shutter-Lantern Beacon'], [20, 5, 'Brass Shutter-Lantern Beacon'],
+    [17, 7, 'Timber Sniper Barricade'], [17, 8, 'Timber Sniper Barricade'],
+    [18, 9, 'Timber Sniper Barricade'], [19, 9, 'Timber Sniper Barricade'],
+    [20, 9, 'Timber Sniper Barricade'], [21, 9, 'Timber Sniper Barricade'],
+  ] as Array<[number, number, string]>) {
+    add({ x: cx, y: cy, terrain: 'cover', elevationFt: 10, blocksLight: false, label });
+  }
+  for (let x = 16; x <= 23; x++) {
+    for (let y = 0; y <= 10; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 10, label: 'Limestone Signal Cliff Ledge (+10 ft)' });
+    }
+  }
+
+  // Steep impassable limestone cliff faces flanking the stairs & SE cove wall
+  for (let y = 0; y <= 10; y++) {
+    for (let x = 11; x <= 13; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Sheer Limestone Cliff Face' });
+    }
+  }
+  for (let y = 11; y <= 15; y++) {
+    for (let x = 16; x <= 23; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Sheer Limestone Cliff Face' });
+    }
+  }
+  for (let y = 21; y <= 31; y++) {
+    for (let x = 21; x <= 23; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'SE Cove Cliff Bluff' });
+    }
+  }
+
+  // Cove driftwood logs, canvas cargo tents & smuggler crates (Cover)
+  for (const [cx, cy, label] of [
+    [13, 19, 'Beached Driftwood Log'], [14, 19, 'Beached Driftwood Log'],
+    [17, 17, 'Smuggler Cargo Stack'], [18, 17, 'Smuggler Cargo Stack'], [19, 18, 'Tarped Supply Tent'], [20, 18, 'Tarped Supply Tent'],
+    [17, 23, 'Beached Driftwood Log'], [18, 22, 'Beached Driftwood Log'],
+    [19, 23, 'Smuggler Crates'], [20, 23, 'Smuggler Crates'],
+    [17, 27, 'Tarped Supply Crates'], [18, 27, 'Tarped Supply Crates'], [16, 28, 'Salt-Brine Barrels'],
+  ] as Array<[number, number, string]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label });
+  }
+
+  // Tidal beach rock pools & wet shingle (Difficult Terrain)
+  for (const [dx, dy] of [
+    [12, 21], [13, 21], [12, 22], [13, 22], [16, 20], [14, 24], [11, 29], [12, 29],
+  ] as Array<[number, number]>) {
+    add({ x: dx, y: dy, terrain: 'difficult', elevationFt: 0, label: 'Slick Tidal Rock Pool' });
+  }
+
+  return tiles;
+}
+
 const RAW_COVE_AMBUSH_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s5-cove-ambush',
   title: 'Smuggler Cove Tide-Ambush',
@@ -56,7 +152,7 @@ const RAW_COVE_AMBUSH_ENCOUNTER: CombatEncounterData = {
       name: 'Prism-Stirred Living Waterfall',
       spawnX: 9,
       spawnY: 16,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.waterElemental,
       tokenColor: '#0284c7',
       falseRecallFact: 'Living waterfalls take double damage from fire spells and shatter immediately when struck by lightning.',
     }),
@@ -115,11 +211,11 @@ const RAW_COVE_PICKET_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'dim',
   lightSources: [
-    { id: 'ls-s5-picket-1', x: 19, y: 7, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Shutter-Lantern Beacon' },
-    { id: 'ls-s5-picket-2', x: 8, y: 16, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Jetty Mooring Lamp' },
+    { id: 'ls-s5-picket-1', x: 19, y: 5, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Shutter-Lantern Beacon' },
+    { id: 'ls-s5-picket-2', x: 4, y: 15, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Jetty Mooring Lamp' },
   ],
-  backgroundMapUrl: diobelCoveMap,
-  terrainTiles: buildDiobelCoveFlipMatTiles(),
+  backgroundMapUrl: signalCliffMap,
+  terrainTiles: buildSignalCliffFlipMatTiles(),
   pcSpawns: [
     { x: 11, y: 26 },
     { x: 13, y: 26 },
@@ -150,7 +246,7 @@ const RAW_COVE_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Chum-Fed Giant Moray Eel',
       spawnX: 6,
       spawnY: 19,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brinePredator,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.giantMorayEel,
       tokenColor: '#065f46',
       falseRecallFact: 'Giant moray eels have venomous bites but cannot grapple or swallow Medium-sized prey whole.',
     }),

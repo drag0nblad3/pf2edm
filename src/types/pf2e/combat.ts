@@ -77,6 +77,7 @@ export type ConditionName =
   | 'Baned'
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
+  | 'Krooth Pain Frenzy'
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
@@ -103,6 +104,8 @@ export interface ConditionInstance {
   aidSkill?: SkillKey;
   hymnRoundsRemaining?:number;
   hymnSustainedThisTurn?:boolean;
+  /** Exact Giant Moray Eel hold strengthened by Pharyngeal Jaws. */
+  pharyngealJaws?: true;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */

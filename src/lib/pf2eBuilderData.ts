@@ -29,6 +29,8 @@ import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
+import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -71,6 +73,8 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
+  /** Choices made for archetype dedications (option, skills, cantrips), keyed by dedication name. */
+  dedicationChoices?: DedicationChoices;
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
@@ -224,7 +228,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
 }
 
 export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
-  onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void): CharacterSheet {
+  onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void,
+  onDedications?: (result: DedicationResult)=>void): CharacterSheet {
   const lvl = Math.max(1, Math.min(20, draft.level));
   const prog = getClassProgressionProfile(draft.className);
   // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
@@ -299,6 +304,45 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       feat.isFreeArchetype = true;
       feats.push(feat);
     });
+  // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
+  const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
+  const baseTrained = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
+  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = baseTrained.has(sk.key) ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+  const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
+  const dedications = resolveDedications({
+    className: cls.name,
+    level: lvl,
+    feats: feats.filter((f) => f.category === 'Archetype' && findDedication(f.name)).map((f) => ({ name: f.name, level: f.level })),
+    baseSkillRanks,
+    attributes: mods,
+    classArmorRank: prog0Rank(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels),
+    owned: ownedBeforeDedications,
+    hasFamiliar: draft.attachCompanion && draft.companionKind === 'familiar',
+    hasSlotSpellcasting: Boolean(cls.castingType),
+    choices: draft.dedicationChoices,
+    cantripPool: (t) => SPELL_POOL_BY_TRADITION[t]?.cantrips ?? [],
+  });
+  onDedications?.(dedications);
+  for (const applied of dedications.applied) {
+    const feat = feats.find((f) => f.category === 'Archetype' && canonicalFeatName(f.name) === canonicalFeatName(applied.def.name));
+    if (!feat) continue;
+    const reminders = applied.blocked ? [] : applied.def.manual ?? [];
+    feat.summary = [applied.def.summary, ...reminders].join(' ');
+    feat.extra = dedicationExtra(applied);
+  }
+  for (const grant of dedications.grants) {
+    const key = canonicalFeatName(grant.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const granted = classifyImportedFeat(grant.name, 'Feature', grant.level);
+    const note = GRANTED_ABILITY_NOTES[grant.name];
+    feats.push({
+      ...granted,
+      ...(granted.ruleStatus === 'custom' && note ? { actions: note.actions, summary: note.summary, ruleStatus: 'resolved' as const } : {}),
+      slot: `Granted by ${grant.dedication}`,
+    });
+  }
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
   const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 
@@ -322,7 +366,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
-  const armorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  const classArmorCats = classArmorCategories(cls.name);
+  const classArmorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
+  const classTrainsArmor = armor.category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
+    || !classArmorCats || classArmorCats.includes(armor.category);
+  const armorProf = classTrainsArmor ? classArmorProf : (dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0);
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
@@ -347,7 +396,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
-    const weaponProf = getClassWeaponRank(cls.name, lvl, item.category, item.group, fighterWeaponGroup, draft.subclassName);
+    const profCategory = familiarCategory(dedications, item);
+    const classWeaponProf = getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName);
+    const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
     const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
@@ -377,7 +428,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
       attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
       damageDice: wpnDice,
-      damageDie: item.id==='fist'?getClassFistDie(cls.name):item.die,
+      damageDie: item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):item.die,
       damageBonus: dmgAttr + weaponSpecBonus,
       damageType: item.damageType,
       propertyRunes: [],
@@ -389,7 +440,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       // A baseline non-Monk fist is nonlethal. The existing Monk attack
       // represents a lethal Powerful Fist strike without a penalty; the
       // explicit attack-mode selector is a separate implementation.
-      traits: item.id==='fist'&&cls.name!=='Monk'?[...item.traits,'Nonlethal']:item.traits,
+      traits: item.id==='fist'&&cls.name!=='Monk'&&!dedications.lethalUnarmed?[...item.traits,'Nonlethal']:item.traits,
     };
   };
 
@@ -405,11 +456,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
-    const isTrained = trainedSet.has(sk.key);
-    const prof: ProficiencyRank = isTrained ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+    const prof: ProficiencyRank = dedications.skillRanks[sk.key] ?? 0;
     skills[sk.key] = {
       profRank: prof,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
@@ -488,6 +537,28 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
 
+  // Dedication spellcasting: cantrips only (Basic Spellcasting feats add slots later). Trained in spell attacks and DCs.
+  for (const sc of dedications.spellcasting) {
+    const mod = mods[sc.ability];
+    const prepared = sc.castingType === 'prepared' ? sc.cantrips.slice(0, sc.cantripsPrepared ?? sc.cantrips.length) : undefined;
+    spellcasters.push({
+      name: `${sc.className} Dedication (${sc.tradition[0].toUpperCase()}${sc.tradition.slice(1)})`,
+      tradition: sc.tradition,
+      castingType: sc.castingType,
+      ability: sc.ability,
+      attackBonus: mod + lvl + 2,
+      spellDC: 10 + mod + lvl + 2,
+      slotsMax: {},
+      slotsUsed: {},
+      spells: sc.cantrips.map((n) => resolveSpellEntry(n, 0, sc.tradition, lvl)),
+      ...(prepared ? { preparedCantrips: prepared } : {}),
+    });
+  }
+  for (const fs of dedications.focusSpells) {
+    if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
+    focusSpells.push(resolveSpellEntry(fs.name, Math.ceil(lvl / 2), fs.tradition, lvl, true));
+  }
+
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
   if (draft.attachCompanion) {
@@ -505,6 +576,18 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
           isMount: draft.companionMount,
         })
       );
+    }
+  }
+  for (const c of dedications.companions) {
+    if (c.kind === 'familiar') {
+      if (!companions.some((x) => x.kind === 'familiar')) companions.push(createFamiliar(lvl, ac, draft.companionKind === 'familiar' && draft.companionName ? draft.companionName : 'Pip'));
+    } else if (!companions.some((x) => x.kind === 'animal_companion')) {
+      // Dedication companions start young; Mature Animal Companion is a follow-up feat.
+      companions.push(createAnimalCompanion(draft.companionKind === 'animal_companion' ? draft.companionSubtype : 'Wolf', lvl, {
+        name: draft.companionKind === 'animal_companion' && draft.companionName ? draft.companionName : undefined,
+        isMature: false,
+        isMount: c.kind === 'mount',
+      }));
     }
   }
 
@@ -584,8 +667,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     classDC,
     saves,
     skills,
-    lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 },
-      ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{name:'Bardic Lore',modifier:mods.int+lvl+2,profRank:2 as const}]:[])],
+    lores: [...new Set([bg.loreName, ...dedications.lores.filter((l) => normalizeRulesName(l) !== normalizeRulesName(bg.loreName)),
+      ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?['Bardic Lore']:[])])]
+      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),
     weapons,
     shield,
     spellcasters,
@@ -595,7 +679,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : [])],
+    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : []), ...dedications.languages],
     equipment,
     consumables,
     companions,

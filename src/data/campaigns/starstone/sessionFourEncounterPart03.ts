@@ -11,8 +11,102 @@ import {
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import { instantiateCreature } from '../../../lib/bestiary';
-import { cairnlandsWatchroadMap, cairnlandsWolfGullyMap, buildCairnlandsWatchroadFlipMatTiles, RAW_RAIDER_CAMP_ENCOUNTER, RAW_CARAVAN_AMBUSH_ENCOUNTER } from './sessionFourEncounterPart01';
+import { cairnlandsWatchroadMap, cairnlandsWolfGullyMap, RAW_RAIDER_CAMP_ENCOUNTER, RAW_CARAVAN_AMBUSH_ENCOUNTER } from './sessionFourEncounterPart01';
 import { RAW_WATCHFORT_BREACH_ENCOUNTER } from './sessionFourEncounterPart02';
+
+const surveyStakeMap = FUTURE_SESSION_BATTLEMAPS.surveyStakeMap;
+
+/**
+ * 24x32 (3:4 portrait) First Age Watch-Fort Survey Pedestal Flip-Mat.
+ * Aligned to survey_stake_battlemap artwork (24 columns x 32 rows).
+ */
+function buildSurveyStakeFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // NW round bastion tower walls (interior x=4..6, y=3..5 open)
+  for (let x = 2; x <= 7; x++) {
+    for (let y = 1; y <= 6; y++) {
+      if (x >= 4 && x <= 6 && y >= 3 && y <= 5) continue;
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Ruined NW Bastion Tower' });
+    }
+  }
+  // NE octagonal bastion tower (ruined masonry)
+  for (let x = 17; x <= 22; x++) {
+    for (let y = 1; y <= 6; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Collapsed NE Watch-Tower' });
+    }
+  }
+  // North watch-fort curtain wall (breach open x=12..13)
+  for (let x = 8; x <= 16; x++) {
+    if (x === 12 || x === 13) continue;
+    add({ x, y: 3, terrain: 'wall', blocksLight: true, label: 'Crumbled Watch-Fort Wall' });
+    add({ x, y: 4, terrain: 'wall', blocksLight: true, label: 'Crumbled Watch-Fort Wall' });
+  }
+  // West watch-fort wall & ruined western gatehouse
+  for (let y = 7; y <= 21; y++) {
+    for (let x = 2; x <= 4; x++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Crumbled Watch-Fort Rampart' });
+    }
+  }
+  // SW round bastion tower walls (interior x=3..5, y=24..26 open)
+  for (let x = 1; x <= 7; x++) {
+    for (let y = 22; y <= 28; y++) {
+      if (x >= 3 && x <= 5 && y >= 24 && y <= 26) continue;
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Ruined SW Bastion Tower' });
+    }
+  }
+  // South curtain wall stub
+  for (let x = 8; x <= 12; x++) {
+    add({ x, y: 24, terrain: 'wall', blocksLight: true, label: 'Crumbled South Wall' });
+    add({ x, y: 25, terrain: 'wall', blocksLight: true, label: 'Crumbled South Wall' });
+  }
+
+  // First Age Brass Survey Stake & Harmonic Pedestal (Hazard at x=17..18, y=15..16)
+  for (const [hx, hy, label] of [
+    [17, 15, 'First Age Brass Survey Stake'],
+    [18, 15, 'First Age Brass Survey Stake'],
+    [17, 16, 'Harmonic Survey Pedestal'],
+    [18, 16, 'Harmonic Survey Pedestal'],
+  ] as Array<[number, number, string]>) {
+    add({ x: hx, y: hy, terrain: 'hazard', hazardDC: 20, hazardDamage: '2d6 sonic', label });
+  }
+
+  // Toppled sandstone columns, low curved parapet arcs & supply crates (Cover)
+  for (const [cx, cy, label] of [
+    [6, 11, 'Toppled Sandstone Column'], [7, 12, 'Toppled Sandstone Column'],
+    [10, 12, 'Toppled Sandstone Column'], [11, 11, 'Toppled Sandstone Column'],
+    [9, 15, 'Broken Courtyard Parapet'], [9, 16, 'Broken Courtyard Parapet'],
+    [12, 9, 'Curved Stone Parapet'], [13, 9, 'Curved Stone Parapet'], [14, 9, 'Curved Stone Parapet'], [15, 9, 'Curved Stone Parapet'],
+    [19, 10, 'Curved Stone Parapet'], [20, 11, 'Curved Stone Parapet'], [21, 12, 'Curved Stone Parapet'],
+    [11, 19, 'Curved Stone Parapet'], [12, 20, 'Curved Stone Parapet'], [13, 21, 'Curved Stone Parapet'],
+    [20, 20, 'Curved Stone Parapet'], [21, 19, 'Curved Stone Parapet'],
+    [5, 20, 'Survey Supply Crates'], [6, 20, 'Survey Supply Crates'],
+    [10, 23, 'Survey Supply Crates'], [11, 23, 'Survey Supply Crates'],
+    [15, 6, 'Aspis Supply Crates'], [16, 6, 'Aspis Supply Crates'],
+  ] as Array<[number, number, string]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label });
+  }
+
+  // Masonry rubble & southern highland shale ridges (Difficult Terrain)
+  for (const [dx, dy, label] of [
+    [7, 7, 'Fallen Masonry Rubble'], [8, 7, 'Fallen Masonry Rubble'],
+    [21, 7, 'Collapsed Tower Scree'], [22, 8, 'Collapsed Tower Scree'],
+    [14, 25, 'Broken Shale Ridge'], [15, 25, 'Broken Shale Ridge'],
+    [17, 24, 'Broken Shale Ridge'], [18, 24, 'Broken Shale Ridge'],
+    [20, 23, 'Broken Shale Ridge'], [21, 22, 'Broken Shale Ridge'],
+  ] as Array<[number, number, string]>) {
+    add({ x: dx, y: dy, terrain: 'difficult', elevationFt: 0, label });
+  }
+
+  return tiles;
+}
 
 const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s4-stake-climax',
@@ -25,8 +119,8 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'bright',
-  backgroundMapUrl: cairnlandsWatchroadMap,
-  terrainTiles: buildCairnlandsWatchroadFlipMatTiles(),
+  backgroundMapUrl: surveyStakeMap,
+  terrainTiles: buildSurveyStakeFlipMatTiles(),
   pcSpawns: [
     { x: 10, y: 15 },
     { x: 10, y: 17 },
