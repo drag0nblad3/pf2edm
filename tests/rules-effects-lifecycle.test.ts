@@ -459,3 +459,22 @@ assert.equal(heroStabilized.hp,dying.hp);
 assert.equal(heroStabilized.wounded,dying.wounded);
 const alreadyDead={...dying,dead:true};
 assert.equal(stabilizeVitality(alreadyDead),alreadyDead);
+
+import {startTurnSustainClock,advanceTurnSustainClock,renewTurnSustainClock} from '../src/lib/rules/effects/durations';
+const clockStart=(actorId:string)=>({kind:'turn' as const,actorId,boundary:'start' as const});
+let bounded=startTurnSustainClock('caster',4);
+assert.equal(advanceTurnSustainClock(bounded,end('other')),bounded);
+bounded=advanceTurnSustainClock(bounded,end('caster'))!;
+assert.deepEqual(bounded,{ownerId:'caster',remainingEnds:1,maximumStartsRemaining:4});
+assert.equal(advanceTurnSustainClock(bounded,end('caster')),null,'missed renewal');
+for(let remaining=3;remaining>=1;remaining--){
+ bounded=advanceTurnSustainClock(bounded,clockStart('caster'))!;
+ assert.equal(bounded.maximumStartsRemaining,remaining);
+ assert.equal(renewTurnSustainClock(bounded,'another'),null);
+ bounded=renewTurnSustainClock(bounded,'caster')!;
+ assert.equal(bounded.maximumStartsRemaining,remaining,'renewal must not extend the cap');
+ assert.equal(renewTurnSustainClock(bounded,'caster'),bounded);
+ bounded=advanceTurnSustainClock(bounded,end('caster'))!;
+}
+assert.equal(advanceTurnSustainClock(bounded,clockStart('caster')),null,'expire at start following final usable round');
+assert.throws(()=>startTurnSustainClock('caster',0));
