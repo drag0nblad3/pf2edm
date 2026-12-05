@@ -23,6 +23,17 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
   return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,true);
 }
 
+/** Crawl keeps the normal Prone requirement and uses the same adjusted land
+ * speed for preview and transaction planning. Rank-based improvements do not stack. */
+export function crawlDistance(actor:Combatant,speed:number):number{
+ if(speed<10)return 0;
+ const rank=actor.skillRanks?.acrobatics??0;
+ const owns=(name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
+ if(actor.level>=2&&rank>=4&&owns('nimble crawl'))return Math.floor(speed*(rank>=6?1:0.5)/5)*5;
+ if(actor.level>=3&&owns('skitter'))return Math.floor(speed/10)*5;
+ return 5;
+}
+
 /**
  * Dijkstra reachability supporting:
  * - 2.5-ft granular elevation deltas!
@@ -53,11 +64,11 @@ export function computeReachableCells(
   const baseSpeed = customSpeedFt ?? actor.speedFt;
   const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0)
     - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
-  if(speed===0&&mode!=='crawl')return new Map();
+  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
-    mode === 'step' || mode==='crawl'
+    mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
       ? 5
       : mode === 'climb'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
