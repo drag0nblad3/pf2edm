@@ -261,7 +261,8 @@ export function burnItAlchemicalFireBonus(actor:AncestryActor,weapon:Pick<Weapon
  if(!ownsAncestryFeat(actor,'goblin','Burn It!')||weapon.damageType.toLowerCase()!=='fire'||!weapon.traits.some(t=>normalizeRulesName(t)==='alchemical'))return 0;
  // Item level, not character level. The minimum is safe if an old import has
  // no item-level provenance; higher item-level scaling needs that provenance.
- return Math.max(1,Math.floor((itemLevel??0)/4));
+ const level=typeof itemLevel==='number'&&Number.isSafeInteger(itemLevel)&&itemLevel>=0?itemLevel:0;
+ return Math.max(1,Math.floor(level/4));
 }
 export function applyBurnItPersistentFire<T extends Pick<DamageComponent,'formula'|'type'>>(actor:AncestryActor,packets:readonly T[]):T[]{
  const eligible=ownsAncestryFeat(actor,'goblin','Burn It!');

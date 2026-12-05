@@ -19,6 +19,8 @@ export interface WeaponAttack {
   bestialRageAttack?:true;
   /** Explicitly closed source inventories; absent fields are unknown. */
   damageSourceInventory?: {materials?: string[]; propertyRunesKnown?: true};
+  /** Explicit item level from the originating equipment record/export, not actor level. */
+  sourceItemLevel?: number;
   /** Published additional strike damage and on-hit effect names. */
   damageComponents?: DamageComponent[];
   attackEffects?: string[];
