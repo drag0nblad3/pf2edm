@@ -213,10 +213,18 @@ export function advanceKnownDivineFont(previous: SpellcasterProfile, ordinary: S
     preparedSlots: nextSlots, slotsUsed: usedFromPrepared(nextSlots) };
 }
 
-/** How many cantrips a prepared caster prepares each day (5, +1 per Cantrip Connection). */
-export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>): number {
+/** Cantrip Expansion, feats:A7ofsoPva0UtjqrX, level 2.
+ * Main-class entitlement only. A multiclass spellcasting pool needs
+ * separate acquisition provenance rather than multiplying this grant. */
+export function cantripExpansionBonus(pc:Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>):number{
+ const eligible=['bard','cleric','magus','oracle','psychic','sorcerer','witch','wizard'];
+ return eligible.includes(pc.className?.trim().toLowerCase()??'')&&(pc.level??0)>=2&&
+  pc.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='cantrip expansion'&&f.level>=2&&f.level<=(pc.level??0))?2:0;
+}
+/** Prepared capacity plus separately acquired familiar benefit. */
+export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>&Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>): number {
   const fam = (pc.companions ?? []).find((c) => c.kind === 'familiar');
-  return 5 + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
+  return 5 + cantripExpansionBonus(pc) + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
 }
 
 export function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<number, number> = {}) {

@@ -184,7 +184,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     owned.length > 0 ||
     !!daily.vials ||
     commander;
-  const cantripMax = cantripLimit({ companions: draft.companions });
+  const cantripMax = cantripLimit({ companions: draft.companions, ...(draft.spellcasters.length===1?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
 
   return (
     <div className="rounded-xl bg-[#1A1F2B] border border-[#7C8CF0]/45 p-3 md:p-4 space-y-3">

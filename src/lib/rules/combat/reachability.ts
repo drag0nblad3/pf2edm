@@ -7,6 +7,7 @@ import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 import { isWall } from './visibility';
 
+import { hasReviewedRuggedTravel } from '../integration/ruggedTravel';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
@@ -34,6 +35,23 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
  * - Tumble Through (allows passing through enemy squares to end in an open square behind them)
  * - Flying ignores ground difficult terrain & elevation step penalties
  */
+/** Pinned class progression edges: Monk 8tl8t (Cq6NjvcKZOMySBVj),
+ * Barbarian iIH8y (fctFBBqWwwwdbgdx), both acquired at level 3.
+ * These are status bonuses, not additions to the persisted ancestry/Fleet base.
+ * Swashbuckler Vivacious Speed: edge 7g9e4 (class-features:8BOFeRE7ZfJ02N0O).
+ * Evaluate Rage and Panache on the live actor; half Vivacious Speed rounds down to 5 ft. */
+export function nativeClassLandSpeedBonus(actor:Combatant):number{
+  if(actor.side!=='pc'||!Number.isSafeInteger(actor.level)||actor.level<3)return 0;
+  if(actor.className==='Monk'&&actor.nativeClassLandSpeed==='unarmored-monk')
+    return 10+5*Math.floor((actor.level-3)/4);
+  if(actor.className==='Barbarian'&&actor.nativeClassLandSpeed==='barbarian')
+    return hasCondition(actor,'Raging')?10:5;
+  if(actor.className==='Swashbuckler'&&actor.nativeClassLandSpeed==='swashbuckler'){
+    const full=panacheSpeedBonus(actor.level);
+    return hasCondition(actor,'Panache')?full:5*Math.floor(full/10);
+  }
+  return 0;
+}
 export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
 export function computeReachableCells(
   actor: Combatant,
@@ -52,11 +70,13 @@ export function computeReachableCells(
   const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const baseSpeed = customSpeedFt ?? actor.speedFt;
-  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0)
+  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0,
+    customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0)
     - ancestrySpeedPenalties(actor,[hasCondition(actor,'Encumbered')?10:0,getConditionValue(actor,'Chilling Spray')]));
   if(speed===0&&mode!=='crawl')return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
+  const rugged = !isFlying && !blind && (mode==='step'||mode==='stride') && occupiedSquareKeys(actor).length===1 && hasReviewedRuggedTravel(actor);
   const maxCost =
     mode === 'step' || mode==='crawl'
       ? 5
@@ -75,7 +95,8 @@ export function computeReachableCells(
     }
   }
 
-  const stateKey=(key:string,diag:number,enemy?:string)=>JSON.stringify([key,diag%2,enemy??'']);
+  // The unused terrain allowance is part of path state, not a persistent resource.
+  const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false)=>JSON.stringify([key,diag%2,enemy??'',ruggedUsed]);
   const visited=new Map<string,number>();
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
@@ -86,8 +107,8 @@ export function computeReachableCells(
   visited.set(stateKey(startKey,initialDiagonalCount),0);
   bestCost.set(startKey, 0);
 
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0 },
+  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number; ruggedUsed:boolean }> = [
+    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0, ruggedUsed:false },
   ];
 
   const dirs = [
@@ -98,7 +119,7 @@ export function computeReachableCells(
   while (queue.length > 0) {
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
-    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed)))continue;
+    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed,curr.ruggedUsed)))continue;
     const currElev = getTileElevationFt(curr.x, curr.y, tileMap);
 
     for (const [dx, dy] of dirs) {
@@ -130,14 +151,19 @@ export function computeReachableCells(
       const isDiag = dx !== 0 && dy !== 0;
       const nextDiagCount = isDiag ? curr.diagCount + 1 : curr.diagCount;
       let moveCost = isDiag && nextDiagCount % 2 === 0 ? 10 : 5;
+      let ruggedUsed=curr.ruggedUsed;
 
       if (!isFlying) {
         if (tiles.some(t=>t?.terrain==='greater_difficult')) {
           if (mode === 'step') continue;
           moveCost += 10;
         } else if (tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='water') || blind) {
-          if (mode === 'step') continue;
-          moveCost += 5;
+          if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0){
+            ruggedUsed=true;
+          }else{
+            if (mode === 'step') continue;
+            moveCost += 5;
+          }
         } else if (enemyIdAtNext && mode === 'tumble') {
           // Tumble Through: the enemy's space is difficult terrain.
           moveCost += 5;
@@ -155,12 +181,12 @@ export function computeReachableCells(
       if (nextCost > maxCost) continue;
 
       const carryEnemy=curr.enemyPassed??enemyIdAtNext;
-      const key=stateKey(nk,nextDiagCount,carryEnemy);
+      const key=stateKey(nk,nextDiagCount,carryEnemy,ruggedUsed);
       if(nextCost>=(visited.get(key)??Infinity))continue;
       visited.set(key,nextCost);
       const dropFt=Math.max(curr.dropFt,!isFlying&&down<=-5?Math.abs(down):0);
       const path=[...curr.path,nk];
-      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt});
+      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt,ruggedUsed});
       if((mode!=='tumble'||carryEnemy)&&nextCost<(bestCost.get(nk)??Infinity)){
         bestCost.set(nk,nextCost);passedEnemy.set(nk,carryEnemy);
         if(dropFt)maxDropMap.set(nk,dropFt);else maxDropMap.delete(nk);

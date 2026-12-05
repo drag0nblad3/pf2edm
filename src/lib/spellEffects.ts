@@ -1,4 +1,21 @@
 import type { Combatant, DegreeOfSuccess, DamagePacket, SpellEntry } from '../types/pf2e';
+/** Sorcerous Potency: class-features:yBvGqA6Edp6ImaR3, class edge i4R73.
+ * Only a verified spell-slot cast, never cantrips, focus, staff or innate.
+ * Apply to initial damage/healing before degree scaling, once per recipient. */
+export function sorcerousPotency(actor:Pick<Combatant,'side'|'className'|'level'>,kind:string|undefined,rank:number):number{
+ return actor.side==='pc'&&actor.className?.trim().toLowerCase()==='sorcerer'&&actor.level>=1&&
+  (kind==='prepared'||kind==='spontaneous')&&Number.isSafeInteger(rank)&&rank>=1&&rank<=10?rank:0;
+}
+/** A single damage type has an unambiguous status bonus destination.
+ * Mixed damage requires a separate type-selection policy; precision alone
+ * and persistent damage are not eligible direct base packets here. */
+export function addSorcerousPotency(packets:readonly DamagePacket[],bonus:number):DamagePacket[]{
+ const result=packets.map(p=>({...p}));
+ if(!Number.isSafeInteger(bonus)||bonus<=0||new Set(result.map(p=>p.type)).size!==1)return result;
+ const base=result.find(p=>p.amount>(p.precision??0));
+ if(base)base.amount+=bonus;
+ return result;
+}
 export function basicDamage(amount:number,degree:DegreeOfSuccess):number {
  return degree==='criticalSuccess'?0:degree==='success'?Math.floor(amount/2):degree==='criticalFailure'?amount*2:amount;
 }

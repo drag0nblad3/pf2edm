@@ -1,11 +1,15 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import { meleeReachFt } from './sizeEffects';
-import { creatureDistanceFt, canStandInFootprint } from './gridGeometry';
+import { creatureDistanceFt, withinCreatureReach, canStandInFootprint } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
+import {reviewedSedacthyJaws} from '../integration/sedacthy';
+import {clockworkDefenseIssue} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
+import {chooseMistConstrict} from '../integration/monsterConstrict';
+import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal} from '../integration/monsterGrab';
 import {hasReviewedPackScent,reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
@@ -14,7 +18,7 @@ import {chooseAstralBlink} from '../integration/astralBlink';
 import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
-import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
+import {isReviewedThrownWeaponId,carriedMeleeReady,reviewedCarriedThrow,carriedThrowStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
 import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
 import {wispDarkState} from '../integration/wispVisibility';
@@ -40,7 +44,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'monster-grab' | 'mist-constrict' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   moveMode?:'stride'|'crawl';
   targetId?: string;
@@ -99,11 +103,11 @@ export function decideEnemyAction(
 
   // If Grabbed/Immobilized and ranged skirmisher (or no foe in melee reach), attempt Escape!
   if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
-    const meleeWep = enemy.weapons.find((w) => !w.isRanged);
+    const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w));
     const hasMeleeTarget =
       meleeWep &&
       livePcs.some(
-        (pc) => creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWep)
+        (pc) => withinCreatureReach(enemy,pc,meleeReachFt(enemy,meleeWep))
       );
     if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
       if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
@@ -119,12 +123,18 @@ export function decideEnemyAction(
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
+  const renewal=nativeGeometry?.strike&&chooseGrabRenewal(enemy,allCombatants,nativeGeometry.strike);
+  if(renewal)return {type:'monster-grab',targetId:renewal};
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
-  if(lastTarget&&lastWeapon&&creatureDistanceFt(enemy,lastTarget)<=meleeReachFt(enemy,lastWeapon)&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
+  if(lastTarget&&lastWeapon&&withinCreatureReach(enemy,lastTarget,meleeReachFt(enemy,lastWeapon))&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
-    if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
+    if(followup==='grab'&&isReviewedGrabWeapon(lastWeapon.id)){
+      if(nativeGeometry?.strike&&reviewedGrabWeapon(enemy,lastWeapon)&&!monsterGrabIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike))return {type:'monster-grab',targetId:lastTarget.id};
+    }else if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
+  const constrict=nativeGeometry?.strike&&chooseMistConstrict(enemy,allCombatants,nativeGeometry.strike);
+  if(constrict)return {type:'mist-constrict',targetId:constrict};
   // Authored construct mending is a tactical priority only when enough HP is missing.
   for(const [i,ab] of (enemy.abilities??[]).entries()) {
     if(ab.type!=='heal'||!ab.frequency||typeof ab.actions!=='number'||ab.actions>enemy.actionsRemaining)continue;
@@ -151,9 +161,9 @@ export function decideEnemyAction(
     }
   }
 
-  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
   const meleeWeapon = meleeWeapons[0];
-  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&w.id!==DOCKHAND_BOTTLE_ID&&w.id!==GUARD_CROSSBOW_ID);
+  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
   const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
 
@@ -185,7 +195,7 @@ export function decideEnemyAction(
   const pike=reviewedBosunPike(enemy);
   if(pike&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0){
     const fist=reviewedBosunFist(enemy);
-    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=pike.reachFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    const target=sortedByDist.find(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,pike))&&!checkCreatureLine(enemy,pc,tileMap,meleeReachFt(enemy,pike),true).blocked);
     if(target){
       // Prefer reposition against a flanked target; otherwise follow up with
       // the exact fist if supported. Board performs authoritative preflight.
@@ -196,14 +206,17 @@ export function decideEnemyAction(
     }
   }
 
+  if(nativeGeometry?.strike&&enemy.actionsRemaining>=1&&!clockworkDefenseIssue(enemy)&&(enemy.attacksThisTurn>=2||enemy.actionsRemaining===1&&distToNearest<=20))return {type:'clockwork-defense'};
   const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
   if(pounce)return {type:'astral-pounce',pounce};
 
+  const bleedingJaws=enemy.weapons.find(w=>reviewedSedacthyJaws(enemy,w));
+  if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=meleeReachFt(enemy,bleedingJaws)&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
   // Melee strike if within reach
   for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
-        creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWeapon) && !checkCreatureLine(enemy,pc,tileMap).blocked
+        withinCreatureReach(enemy,pc,meleeReachFt(enemy,meleeWeapon)) && !checkCreatureLine(enemy,pc,tileMap).blocked
     );
     if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
       const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
@@ -222,11 +235,11 @@ export function decideEnemyAction(
       if(!guardReloadIssue(enemy,allCombatants,clock,tileMap))return {type:'reload',weapon:crossbow};
     }
   }
-  const bottle=reviewedDockhandBottle(enemy);
+  const bottle=reviewedCarriedThrow(enemy);
   if(bottle&&round!==undefined&&enemy.attacksThisTurn<2&&!bottleRangedWindowUnsupported(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round};
-    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=30&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
-    if(target&&!bottleStockIssue(enemy,clock)){
+    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=bottle.rangeIncrementFt!*2&&!checkCreatureLine(enemy,pc,tileMap).blocked);
+    if(target&&!carriedThrowStockIssue(enemy,clock,bottle.id)){
       if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
       if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
     }
@@ -256,7 +269,7 @@ export function decideEnemyAction(
         const hasLos = !checkCreatureLine({...enemy,x:cx,y:cy,zFt:cz},nearestPc,tileMap).blocked;
         score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - 30);
       } else {
-        if (d <= reach) {
+        if (withinCreatureReach({...enemy,x:cx,y:cy,zFt:cz},nearestPc,reach)) {
           score += 50;
           const virtualEnemy = { ...enemy, x: cx, y: cy, zFt: cz };
           if (isFlankedBy(nearestPc, virtualEnemy, allCombatants)) {
@@ -275,7 +288,7 @@ export function decideEnemyAction(
       const currentScore =
         enemy.tactics === 'ranged_skirmisher' && rangedWeapon
           ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - 30)
-          : -distToNearest + (distToNearest <= reach ? 50 : 0);
+          : -distToNearest + (withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
       if (bestCell.score > currentScore + 2) {
         return { type: flight?'fly':'move', destX: bestCell.x, destY: bestCell.y };
       }
