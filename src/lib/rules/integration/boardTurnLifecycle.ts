@@ -23,7 +23,7 @@ import type {CombatDamageInput} from './combatDamage';
 import { startHymnTurn } from './bardHymn';
 import { expireQuickAlchemy } from './alchemistActions';
 import { oracleCurseFireDamage } from '../../oracleClass';
-import { settleDyingRecovery } from './dyingState';
+import { settleDyingRecovery,settleHeroicRecovery } from './dyingState';
 import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -266,19 +266,8 @@ interface BoardDyingContext {
 /** Recovery checks and Hero Point stabilization follow the existing turn pipeline. */
 export function executeBoardDyingRecovery({ activeCombatant, setCombatants, pushLog, handleEndTurn }: BoardDyingContext, spendHeroPoint: boolean): void {
     if (!activeCombatant || !hasCondition(activeCombatant, 'Dying')) return;
-    if (spendHeroPoint && activeCombatant.heroPoints > 0) {
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? {
-                ...c,
-                heroPoints: 0,
-                currentHp: 0,
-                conditions: removeCondition(c.conditions, 'Dying'),
-              }
-            : c
-        )
-      );
+    if (spendHeroPoint && settleHeroicRecovery(activeCombatant)) {
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleHeroicRecovery(c)??c:c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
