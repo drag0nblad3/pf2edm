@@ -31,6 +31,8 @@ export interface StrikeDamageOptions {
  tileMap?:Map<string,GridTile>;
  /** Trusted, action-local, exact rider-term changes only; never stored on an actor. */
  riderAlterations?:readonly DamageDiceAlteration[];
+ /** Trusted action-local base weapon dice overrides; never mutate equipment. */
+ diceOverrides?:readonly WeaponDiceOverride[];
  furiousFinish?:boolean;
  extraDice?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
@@ -57,7 +59,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // base damage remains authoritative when a legacy save has no grip data.
     const fatalDie=isCrit?profile.fatalDie:undefined;
     const deadlyDie=isCrit?profile.deadly?.sides:undefined;
-    const diceOverrides:WeaponDiceOverride[]=[];
+    const diceOverrides:WeaponDiceOverride[]=[...(options?.diceOverrides??[])];
     if(titanSlingerApplies(attacker,target,weapon))diceOverrides.push({id:'ancestry:die-upgrade',priority:0,mode:'upgrade'});
     if(graspingReachActive(attacker,weapon))diceOverrides.push({id:'ancestry:die-downgrade',priority:0,mode:'downgrade'});
     const baseProfile=resolveWeaponDice({count:weapon.damageDice,faces:profile.normalDie},isCrit,diceOverrides);
@@ -245,5 +247,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }
