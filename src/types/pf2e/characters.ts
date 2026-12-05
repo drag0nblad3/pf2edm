@@ -44,6 +44,7 @@ export interface ImportedFeat {
     | 'assisting_shot'
     | 'combat_grab'
     | 'brutish_shove'
+    | 'combat_assessment'
     | 'dragging_strike'
     | 'snagging_strike'
     | 'lunge_strike'

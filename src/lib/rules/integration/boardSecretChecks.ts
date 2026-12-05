@@ -1,6 +1,6 @@
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
-import { resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
+import { getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
 import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
@@ -30,17 +30,20 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     bonusQuestion: RecallQuestionKey | null,
     skillOption: RecallSkillOption
   ) => {
-    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) {
+    const offer=activeCombatant?.combatAssessmentOffer;
+    if (!activeCombatant || activeCombatant.side !== 'pc' || (!offer&&activeActionsRemaining < 1)) {
       setRecallModalTargetId(null);
       return;
     }
     const target = combatants.find(
-      (c) => c.id === recallModalTargetId && c.side === 'enemy' && !c.defeated
+      (c) => c.id === (offer?.targetId??recallModalTargetId) && c.side === 'enemy' && (!!offer||!c.defeated)
     );
     setRecallModalTargetId(null);
     if (!target) return;
 
-    spendActions(activeCombatant.id, 1);
+    const verifiedSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0).find(s=>s.id===skillOption.id);
+    if(!verifiedSkill)return;
+    if(!offer)spendActions(activeCombatant.id, 1);
     playSfx('click');
 
     const res = resolveOrganizedPlayRecallKnowledge(
@@ -48,11 +51,11 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       target,
       primaryQuestion,
       bonusQuestion,
-      skillOption
+      verifiedSkill
     );
 
     setCombatants((prev) =>
-      updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(c,target.id,res.settledDegree):c)
+      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification(offer?{...c,combatAssessmentOffer:undefined}:c,target.id,res.settledDegree):c)
     );
 
     showResultBanner({

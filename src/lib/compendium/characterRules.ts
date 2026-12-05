@@ -165,6 +165,7 @@ export function classifyImportedFeat(
     'point blank stance': { actions: 1, summary: 'While wielding a ranged weapon, ignore Volley penalties or gain +2 circumstance damage within the first increment with non-Volley weapons.', combatActionKey: 'point_blank_stance' },
     'lunge': { actions: 1, summary: 'Strike with a melee weapon at +5 ft reach. Disarm, Shove, and Trip alternatives require manual adjudication.', combatActionKey: 'lunge_strike' },
     'snagging strike': { actions: 1, summary: 'Strike with a free hand; on hit the target is Off-Guard until your next turn starts or it leaves hand reach.', combatActionKey: 'snagging_strike' },
+    'combat assessment': { actions: 1, summary: 'Melee Strike; on hit optionally Recall Knowledge for no extra action, with +2 circumstance on a critical hit. Target immunity is tracked for the current encounter only.', combatActionKey: 'combat_assessment' },
     'brutish shove': { actions: 1, summary: 'Press: Strike with a two-handed melee grip. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional free Shove/follow movement is manual.', combatActionKey: 'brutish_shove' },
     'dragging strike': { actions: 1, summary: 'Press: melee Strike. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional 5-ft pull/follow movement is manual.', combatActionKey: 'dragging_strike' },
     'combat grab': { actions: 1, summary: 'Press: melee Strike with a free hand; on hit, Grabbed until the end of your next turn or Escape. Native holds reserve a hand; overlapping existing holds require manual adjudication.', combatActionKey: 'combat_grab' },
@@ -224,7 +225,7 @@ export function classifyImportedFeat(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['lunge','assisting shot','combat grab','brutish shove','dragging strike'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['lunge','assisting shot','combat grab','brutish shove','dragging strike','combat assessment'].includes(norm)?'resolved':'automated',
     };
   }
 

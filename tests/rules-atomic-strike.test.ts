@@ -1547,3 +1547,20 @@ console.log('Point Blank Stance: action, shared lock, ranged benefits and loss o
    }
  }
  console.log('Fighter Press strikes: size-gated hits, failure effects, grip requirement and independent expiry.');
+
+ // Combat Assessment offers one immediate free secret check and tracks
+ // immunity for the encounter; only the board consumes the offer.
+ import {combatAssessmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+ const assessmentHero={...hero,feats:[{...exactFeat,id:'assessment',name:'Combat Assessment'}],weapons:[{...sword,attackBonus:10}]};
+ for(const [nat,bonus] of [[1,undefined],[4,undefined],[10,0],[20,2]] as const){
+   let rolls=0;
+   const result=dispatchCombatAction(initialCombatantSnapshot([assessmentHero,exactEnemy]),combatAssessmentRequest('assessment-'+nat,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+   assert.equal(result.snapshot.state[0].actionsRemaining,2);
+   assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+   assert.equal(result.snapshot.state[0].combatAssessmentOffer?.bonus,bonus);
+   assert.equal(result.snapshot.state[1].combatAssessmentUsed,true);
+   const repeat=previewBasicAction(result.snapshot,combatAssessmentRequest('assessment-repeat','hero','enemy','sword'),geometry);
+   assert.ok(repeat.route==='resolver'&&!repeat.result.allowed);
+ }
+ console.log('Combat Assessment: one Strike, success/critical free check, encounter immunity.');

@@ -452,6 +452,10 @@ export interface Combatant {
   freeHands?: number;
   /** Cached count derived from live Combat Grab condition records. */
   combatGrabHands?: number;
+  /** Single immediate optional Recall Knowledge, granted by a settled Combat Assessment Strike. */
+  combatAssessmentOffer?: {id:string;targetId:string;bonus:number};
+  /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
+  combatAssessmentUsed?: boolean;
   heldWeaponHands?:Record<string,number>;
   shieldHeld?:boolean;
   className?: string;
