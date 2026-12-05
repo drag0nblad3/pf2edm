@@ -1151,3 +1151,19 @@ for(const template of ['none','elite'] as const){
  assert.ok(strikePilotIssues([frenzy,p],a.id,p.id,tail.id,g.strike,'reaction',0).length);
 }
 console.log('Krooth Tail-only Reactive Strike, Pain Frenzy critical damage, typed bonuses, reaction suppression, template and expiry passed.');
+
+import {wolfWorryRequest,chooseWolfWorry} from '../src/lib/rules/integration/monsterConstrict';
+const worryWolf={...dire,attacksThisTurn:2,actionsRemaining:3};
+const worryPrey:Combatant={...direPrey,saves:{fortitude:0,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:dire.id,expiresOnId:dire.id,expiresAt:'end',durationRounds:2}]};
+assert.equal(chooseWolfWorry(worryWolf,[worryWolf,worryPrey],direG.strike),worryPrey.id);
+assert.equal(chooseWolfWorry(worryWolf,[worryWolf,{...worryPrey,conditions:[]}],direG.strike),undefined);
+assert.equal(decideEnemyAction(worryWolf,[worryWolf,worryPrey],direEncounter,packTiles,1,[],[],direG).type,'wolf-worry');
+const worryReq=wolfWorryRequest('dire-worry',dire.id,worryPrey.id);
+const worryResult=dispatchCombatAction(initialCombatantSnapshot([worryWolf,worryPrey]),worryReq,0,direG,{next:()=>0});
+assert.ok(worryResult.route.route==='resolver'&&worryResult.route.result.status==='completed',JSON.stringify(worryResult.route));
+assert.equal(worryResult.snapshot.state.find(c=>c.id===worryPrey.id)?.currentHp,94);
+assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.actionsRemaining,2);
+assert.equal(worryResult.snapshot.state.find(c=>c.id===dire.id)?.attacksThisTurn,3);
+assert.equal(worryResult.snapshot.state.find(c=>c.id===worryPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
+assert.deepEqual(dispatchCombatAction(worryResult.snapshot,worryReq,0,direG,{next:()=>0.99}).snapshot,worryResult.snapshot);
+console.log('Dire Wolf Worry: exact held target, fixed basic Fortitude save, attack trait and subsequent MAP, AI and duplicate receipt passed.');

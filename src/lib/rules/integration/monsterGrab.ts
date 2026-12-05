@@ -37,7 +37,7 @@ const ownHold=(a:Combatant,t:Combatant)=>held(t).find(v=>v.sourceId===a.id);
 /** Incapacitated/dead reviewed holders cannot maintain their grip. Only
  * remove conditions with the exact acquired holder's ID and hold clock. */
 export function releaseDefeatedMonsterHolds(state:Combatant[]):Combatant[]{
- const sources=new Set(state.filter(a=>(a.defeated||a.currentHp<=0)&&a.weapons.some(w=>reviewedGrabWeapon(a,w))).map(a=>a.id));
+ const sources=new Set(state.filter(a=>a.side==='enemy'&&(a.defeated||a.currentHp<=0)&&a.weapons?.some(w=>reviewedGrabWeapon(a,w))).map(a=>a.id));
  if(!sources.size)return state;
  return state.map(t=>{const conditions=t.conditions.filter(c=>!((c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId&&sources.has(c.sourceId)&&c.expiresOnId===c.sourceId&&c.expiresAt==='end'&&[1,2].includes(c.durationRounds??0)));return conditions.length===t.conditions.length?t:{...t,conditions};});
 }
