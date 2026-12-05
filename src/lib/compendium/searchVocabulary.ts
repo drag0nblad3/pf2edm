@@ -1,4 +1,4 @@
-import { CORE_FEAT_SOURCES } from '../pf2eRulesCompendium';
+import { CORE_FEAT_SOURCES } from './coreSources';
 
 /** Action cost buckets shared by feats, spells and combat actions. */
 export type ActionCostKey = '1' | '2' | '3' | 'r' | 'f' | 'p' | 'v';

@@ -181,8 +181,8 @@ export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean): 
   return filter ? all.filter(filter) : all;
 }
 
-/** The core rulebooks. The builder suggests only common feats from these unless the player asks for everything. */
-export const CORE_FEAT_SOURCES = new Set(['Pathfinder Player Core', 'Pathfinder Player Core 2']);
+import { CORE_FEAT_SOURCES } from './compendium/coreSources';
+export { CORE_FEAT_SOURCES };
 
 export function isCoreCommonFeat(f: CompendiumFeat): boolean {
   return CORE_FEAT_SOURCES.has(f.src) && !f.ra;
