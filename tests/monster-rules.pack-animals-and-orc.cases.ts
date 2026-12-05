@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import type {Combatant} from '../src/types/pf2e';
+import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
+import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,dockhandBottleDrawRequest,bottleDrawIssue} from '../src/lib/rules/integration/dockhandBottle';
+import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownRequest,wolfKnockdownIssue} from '../src/lib/rules/integration/packAnimals';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rules/integration/packAnimalSeek';
+import {hasReviewedRuggedTravel} from '../src/lib/rules/integration/ruggedTravel';
+import {computeReachableCells as ruggedCells} from '../src/lib/rules/combat/reachability';
+import {planGroundMovement as ruggedPlan} from '../src/lib/rules/integration/groundMovement';
+import {hasReviewedOrcFerocity,orcScrapperRootId} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {ORC_JAVELIN_ID,reviewedOrcJavelin,carriedThrowStockIssue} from '../src/lib/rules/integration/dockhandBottle';
+import { enemy, wolf, c, victim, state, encounter, wall, defenseEncounter, defenseActor, one, expected, ordinary } from './monster-rules.traits-defenses-and-source-facts.cases';
+import { bottleTarget, bottleGeometry, bottle } from './monster-rules.wisp-and-dockhand.cases';
+import { guardTarget, pounceEncounter, pounceG } from './monster-rules.guard-watcher-and-stalker.cases';
+
+
+export const packEncounter={...pounceEncounter,id:'pack-fight',ambientLight:'bright' as const};
+export const packTiles=buildTileMap([]);
+for(const animalName of ['Guard Dog','Wolf']){
+ const animal={...defenseActor(animalName),x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const prey={...guardTarget,x:2,y:1,zFt:0,currentHp:100,maxHp:100,reactionAvailable:false};
+ const jaw=animal.weapons[0];
+ const one={...animal,id:'pack-ally-1',x:2,y:2},two={...animal,id:'pack-ally-2',x:3,y:1};
+ assert.ok(reviewedPackAttack(animal),animalName);
+ assert.equal(reviewedPackAttack({...animal,monsterSaveRoot:undefined}),false);
+ const roll=()=>1;
+ const ordinary=planStrikeDamage(animal,prey,jaw,[animal,prey,one],1,false,false,false,{tileMap:packTiles},roll);
+ const packed=planStrikeDamage(animal,prey,jaw,[animal,prey,one,two],1,false,false,false,{tileMap:packTiles},roll);
+ assert.equal(packed.baseDmg-ordinary.baseDmg,1,animalName);
+ assert.equal(packed.precisionDmg,ordinary.precisionDmg);
+ const crit=planStrikeDamage(animal,prey,jaw,[animal,prey,one,two],1,true,false,false,{tileMap:packTiles},roll);
+ assert.equal(crit.baseDmg,2*packed.baseDmg);
+ const incapacitated={...two,conditions:[{name:'Unconscious' as const}]};
+ assert.equal(planStrikeDamage(animal,prey,jaw,[animal,prey,one,incapacitated],1,false,false,false,{tileMap:packTiles},roll).baseDmg,ordinary.baseDmg);
+ const stale={...animal,monsterSaveRoot:{...animal.monsterSaveRoot!,revision:'stale'}};
+ assert.equal(planStrikeDamage(stale,prey,jaw,[stale,prey,one,two],1,false,false,false,{tileMap:packTiles},roll).baseDmg,ordinary.baseDmg);
+ const g={encounter:packEncounter,tileMap:packTiles,strike:{...pounceG.strike,encounter:packEncounter,tileMap:packTiles,turnOwnerId:animal.id}};
+ const start=initialCombatantSnapshot([animal,prey,one,two]);
+ const bitten=dispatchCombatAction(start,{id:'bite-'+animalName,actorId:animal.id,actionId:'basic:strike',targetIds:[prey.id],choices:{weaponId:jaw.id}},0,g,{next:()=>0.99});
+ assert.ok(bitten.route.route==='resolver'&&bitten.route.result.status==='completed',JSON.stringify(bitten.route));
+ assert.equal(bitten.snapshot.state[0].actionsRemaining,2);
+ assert.equal(bitten.snapshot.state[0].attacksThisTurn,1);
+ if(animalName==='Wolf'){
+  assert.ok(reviewedWolfJaws(animal,jaw));
+  const after=bitten.snapshot.state.find(c=>c.id===animal.id)!;
+  assert.equal(after.lastStrikeHit?.targetId,prey.id);
+  assert.equal(wolfKnockdownIssue(bitten.snapshot.state,animal.id,prey.id,g.strike),undefined);
+  const bigger=bitten.snapshot.state.map(c=>c.id===prey.id?{...c,size:'Large' as const}:c);
+  assert.equal(wolfKnockdownIssue(bigger,animal.id,prey.id,g.strike),undefined,'Large adjacent victim within one size category');
+  assert.ok(wolfKnockdownIssue(bigger.map(c=>c.id===prey.id?{...c,size:'Huge' as const}:c),animal.id,prey.id,g.strike),'Too large for Trip');
+  const req=wolfKnockdownRequest('wolf-trip',animal.id,prey.id);
+  const tripped=dispatchCombatAction(bitten.snapshot,req,bitten.snapshot.revision,g,{next:()=>0.99});
+  assert.ok(tripped.route.route==='resolver'&&tripped.route.result.status==='completed',JSON.stringify(tripped.route));
+  const tripWolf=tripped.snapshot.state.find(c=>c.id===animal.id)!,tripPrey=tripped.snapshot.state.find(c=>c.id===prey.id)!;
+  assert.equal(tripWolf.actionsRemaining,1);
+  assert.equal(tripWolf.attacksThisTurn,1);
+  assert.equal(tripWolf.lastStrikeHit,undefined);
+  assert.ok(tripPrey.conditions.some(c=>c.name==='Prone'));
+  assert.equal(wolfKnockdownIssue(tripped.snapshot.state,animal.id,prey.id,g.strike)!==undefined,true);
+  assert.deepEqual(dispatchCombatAction(tripped.snapshot,req,bitten.snapshot.revision,g,{next:()=>0}).snapshot,tripped.snapshot);
+  const failure=dispatchCombatAction(JSON.parse(JSON.stringify(bitten.snapshot)),wolfKnockdownRequest('wolf-trip-fail',animal.id,prey.id),bitten.snapshot.revision,g,{next:()=>0});
+  assert.ok(failure.route.route==='resolver'&&failure.route.result.status==='completed');
+  assert.ok(failure.snapshot.state.find(c=>c.id===animal.id)?.conditions.some(c=>c.name==='Prone'));
+  assert.equal(failure.snapshot.state.find(c=>c.id===animal.id)?.attacksThisTurn,1);
+ }
+}
+console.log('Guard Dog and Wolf Pack Attack source, ordinary/critical damage, native bite and Wolf Knockdown passed.');
+
+for(const animalName of ['Guard Dog','Wolf']){
+ const seeker={...defenseActor(animalName),x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const otherObserver={...seeker,id:'other-observer',x:1,y:3};
+ const hiddenPrey:Combatant={...guardTarget,x:2,y:1,zFt:0,skills:{...guardTarget.skills,stealth:0},conditions:[{name:'Undetected',vsId:seeker.id},{name:'Undetected',vsId:otherObserver.id}]};
+ const state=[seeker,hiddenPrey,otherObserver];
+ const makeG=(dark:boolean)=>{const encounter={...packEncounter,ambientLight:dark?'dark' as const:'bright' as const};return {encounter,tileMap:packTiles,strike:{...pounceG.strike,encounter,tileMap:packTiles,lightSources:[],darknessZones:[],turnOwnerId:seeker.id}};};
+ const dark=makeG(true),bright=makeG(false);
+ assert.equal(packSeekCandidates(seeker,state,dark.strike)[0].precise,false);
+ assert.equal(packSeekCandidates(seeker,state,bright.strike)[0].precise,true);
+ assert.equal(packSeekCandidates(seeker,[seeker,{...hiddenPrey,x:6}],dark.strike).length,0);
+ assert.equal(packSeekCandidates(seeker,[seeker,{...hiddenPrey,x:3}],{...dark.strike,tileMap:buildTileMap([{x:2,y:1,terrain:'wall'}])}).length,0);
+ assert.equal(packTargetKnown(seeker,hiddenPrey),false);
+ assert.equal(decideEnemyAction(seeker,state,dark.encounter,packTiles,1,[],[],dark).type,'pack-seek');
+ for(const [g,expected] of [[dark,'Hidden'],[bright,undefined]] as const){
+  const init=initialCombatantSnapshot(state),request=packSeekRequest('seek-'+animalName+'-'+g.encounter.ambientLight,seeker.id);
+  let draws=0;
+  const settled=dispatchCombatAction(init,request,0,g,{next:()=>{draws++;return 0.99;}});
+  assert.ok(settled.route.route==='resolver'&&settled.route.result.status==='completed',JSON.stringify(settled.route));
+  assert.equal(draws,1);
+  assert.equal(settled.snapshot.state[0].actionsRemaining,2);
+  assert.equal(settled.snapshot.state[0].attacksThisTurn,0);
+  assert.equal(settled.snapshot.state[1].conditions.find(c=>c.vsId===seeker.id)?.name,expected);
+  assert.equal(settled.snapshot.state[1].conditions.find(c=>c.vsId===otherObserver.id)?.name,'Undetected');
+  assert.equal(packTargetKnown(seeker,settled.snapshot.state[1]),true);
+  assert.deepEqual(dispatchCombatAction(settled.snapshot,request,0,g,{next:()=>0}).snapshot,settled.snapshot);
+ }
+}
+console.log('Guard Dog and Wolf bounded scent Seek, vision, observer scope, range, walls, secret roll and AI passed.');
+
+
+export const ruggedFight={...defenseEncounter('Bone Scavenger'),id:'rugged-fight',gridWidth:6,gridHeight:1};
+const ruggedActor={...initializeCombatants([],ruggedFight,[]).find(c=>c.side==='enemy')!,x:0,y:0,zFt:0};
+const ruggedTiles=buildTileMap([{x:1,y:0,terrain:'difficult'},{x:2,y:0,terrain:'difficult'},{x:3,y:0,terrain:'difficult'}]);
+assert.ok(hasReviewedRuggedTravel(ruggedActor));
+assert.equal(hasReviewedRuggedTravel({...ruggedActor,monsterSaveRoot:undefined}),false);
+assert.equal(hasReviewedRuggedTravel({...ruggedActor,abilities:[...ruggedActor.abilities!,...ruggedActor.abilities!]}),false);
+const ruggedStride=ruggedCells(ruggedActor,ruggedFight,ruggedTiles,[ruggedActor],'stride');
+assert.equal(ruggedStride.get('1,0')?.cost,5);
+assert.equal(ruggedStride.get('2,0')?.cost,15);
+assert.equal(ruggedStride.get('3,0')?.cost,25);
+assert.equal(ruggedStride.has('4,0'),false);
+const ruggedStep=ruggedPlan([ruggedActor],ruggedActor.id,'step',1,0,{encounter:ruggedFight,tileMap:ruggedTiles});
+assert.equal(ruggedStep.route,'resolver');
+if(ruggedStep.route==='resolver'){assert.equal(ruggedStep.cost,5);assert.equal(ruggedStep.suppressReactions,true);}
+const ruggedMoved={...ruggedActor,x:1};
+assert.equal(ruggedCells(ruggedMoved,ruggedFight,ruggedTiles,[ruggedMoved],'step').get('2,0')?.cost,5);
+assert.equal(ruggedCells({...ruggedActor,monsterSaveRoot:undefined},ruggedFight,ruggedTiles,[ruggedActor],'step').size,0);
+assert.equal(ruggedCells(ruggedActor,ruggedFight,buildTileMap([{x:1,y:0,terrain:'greater_difficult'}]),[ruggedActor],'step').size,0);
+assert.equal(ruggedCells({...ruggedActor,conditions:[{name:'Blinded'}]},ruggedFight,ruggedTiles,[ruggedActor],'step').size,0);
+assert.equal(ruggedCells(JSON.parse(JSON.stringify(ruggedActor)),ruggedFight,ruggedTiles,[ruggedActor],'stride').get('3,0')?.cost,25);
+console.log('Bone Scavenger Rugged Travel source, movement costs, per-action reset and restore passed.');
+
+const orcFight={...defenseEncounter('Orc Scrapper'),id:'orc-ferocity-fight',enemies:[instantiateCreature({compendiumId:orcScrapperRootId,id:'orc-ferocity',spawnX:0,spawnY:0})]};
+const orc={...initializeCombatants([],orcFight,[]).find(c=>c.side==='enemy')!,reactionAvailable:true};
+assert.ok(hasReviewedOrcFerocity(orc));
+const orcHit=(actor:Combatant,amount:number,nonlethal=false)=>applyCombatDamage([actor],{targetId:actor.id,rawDamage:amount,damageType:'slashing',extra:{nonlethal}},undefined,()=>1).state.find(c=>c.id===actor.id)!;
+const wounded=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Wounded')?.value??0;
+const orcOrdinary=orcHit(orc,1);assert.equal(orcOrdinary.currentHp,orc.currentHp-1);assert.equal(orcOrdinary.reactionAvailable,true);assert.equal(wounded(orcOrdinary),0);
+let survivor=orc;
+for(let n=1;n<=3;n++){survivor=orcHit({...survivor,reactionAvailable:true},orc.maxHp);assert.equal(survivor.currentHp,1);assert.equal(survivor.defeated,false);assert.equal(survivor.reactionAvailable,false);assert.equal(wounded(survivor),n);survivor=JSON.parse(JSON.stringify(survivor));}
+assert.equal(orcHit({...survivor,reactionAvailable:true},orc.maxHp).defeated,true);
+const once=orcHit(orc,orc.maxHp);assert.equal(orcHit(once,orc.maxHp).defeated,true);
+assert.equal(orcHit({...orc,reactionAvailable:false},orc.maxHp).defeated,true);
+assert.equal(orcHit({...orc,conditions:[{name:'Stunned',value:1}]},orc.maxHp).defeated,true);
+assert.equal(orcHit({...orc,monsterSaveRoot:undefined},orc.maxHp).defeated,true);
+assert.equal(hasReviewedOrcFerocity({...orc,monsterSaveRoot:{...orc.monsterSaveRoot!,actorId:'foreign'}}),false);
+assert.equal(hasReviewedOrcFerocity({...orc,abilities:[...orc.abilities!,...orc.abilities!]}),false);
+assert.equal(hasReviewedOrcFerocity({...orc,abilities:orc.abilities!.map(a=>a.name==='Ferocity'?{...a,description:'altered'}:a)}),false);
+const nonlethalOrc=orcHit(orc,orc.maxHp,true);assert.equal(nonlethalOrc.currentHp,1);assert.equal(nonlethalOrc.reactionAvailable,false);assert.equal(nonlethalOrc.conditions.some(c=>c.name==='Unconscious'),false);
+// Damage at twice maximum HP kills outright, irrespective of Ferocity.
+const massiveOrc=orcHit(orc,2*orc.maxHp);
+assert.equal(massiveOrc.defeated,true);assert.equal(massiveOrc.currentHp,0);assert.equal(wounded(massiveOrc),0);
+console.log('Published Orc Scrapper Ferocity: exact source, damage trigger, reaction cost, Wounded cap, nonlethal and restore passed.');
+
+const javFight={...orcFight,gridWidth:40,gridHeight:2};
+const javActor={...initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!,x:0,y:0,zFt:0,actionsRemaining:3};
+const javTarget={...bottleTarget,x:6,y:0,zFt:0};
+const javGeometry={...bottleGeometry,encounter:javFight,strike:{...bottleGeometry.strike,encounter:javFight,turnOwnerId:javActor.id}};
+assert.equal(reviewedOrcJavelin(javActor)?.loaded,true);
+assert.equal(reviewedOrcJavelin({...javActor,monsterSaveRoot:undefined}),undefined);
+assert.equal(decideEnemyAction(javActor,[javActor,javTarget],javFight,javGeometry.tileMap,1).weapon?.id,ORC_JAVELIN_ID);
+let javSnapshot=initialCombatantSnapshot([javActor,javTarget]);
+for(let i=0;i<3;i++){
+ const g={...javGeometry,strike:{...javGeometry.strike,round:i+1}};
+ javSnapshot=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+ if(i>0){
+  assert.equal(decideEnemyAction(javSnapshot.state[0],javSnapshot.state,javFight,g.tileMap,i+1).type,'draw-bottle');
+  const draw=dispatchCombatAction(javSnapshot,dockhandBottleDrawRequest('jav-draw-'+i,javActor.id),0,g,{next:()=>0.5});
+  assert.ok(draw.route.route==='resolver'&&draw.route.result.status==='completed',JSON.stringify(draw.route));
+  assert.equal(draw.snapshot.state[0].actionsRemaining,2);javSnapshot=draw.snapshot;
+ }
+ const req=strikeRequest('jav-throw-'+i,javActor.id,javTarget.id,ORC_JAVELIN_ID);
+ const thrown=dispatchCombatAction(javSnapshot,req,javSnapshot.revision,g,{next:()=>0});
+ assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
+ assert.equal(thrown.snapshot.state[0].actionsRemaining,i===0?2:1);
+ assert.equal(thrown.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(reviewedOrcJavelin(thrown.snapshot.state[0])?.loaded,false);
+ assert.equal(thrown.snapshot.state[1].currentHp,javTarget.currentHp);
+ assert.deepEqual(dispatchCombatAction(thrown.snapshot,req,javSnapshot.revision,g,{next:()=>0}).snapshot,thrown.snapshot);
+ javSnapshot=JSON.parse(JSON.stringify(thrown.snapshot));
+}
+assert.ok(carriedThrowStockIssue(javSnapshot.state[0],{encounterId:javFight.id,round:4},ORC_JAVELIN_ID));
+const javEmpty=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+assert.equal(dispatchCombatAction(javEmpty,dockhandBottleDrawRequest('jav-empty',javActor.id),0,{...javGeometry,strike:{...javGeometry.strike,round:4}},{next:()=>0}).snapshot.revision,0);
+assert.equal(reviewedOrcJavelin(initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!)?.loaded,true);
+console.log('Orc Scrapper Javelin: held start, native draw/throw, three misses, replay, exhaustion and fresh combat passed.');

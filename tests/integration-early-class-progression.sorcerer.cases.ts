@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {cantripExpansionBonus,cantripLimit,buildCastOptions} from '../src/lib/spellcasting';
+import {SPELL_POOL_BY_TRADITION} from '../src/lib/pf2eBuilderData';
+import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftChoiceLimit } from '../src/lib/rules/spellcasting/sorcererAcquisition';
+import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
+import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
+import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
+import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier} from '../src/lib/rules/integration/sorcererBloodMagic';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import { rank, encounter, speedEncounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
+import { staff, fire } from './integration-early-class-progression.skill-and-class-feat-edges.cases';
+
+// Bloodline grants occupy a real repertoire entry, not an additional slot.
+assert.equal(sorcererBloodline('Wizard','Imperial Bloodline'),undefined);
+assert.equal(sorcererBloodline('Sorcerer','Elemental (Primal)'),undefined);
+assert.equal(sorcererBloodline('Sorcerer','Imperial Bloodline')?.gifts[1],'Force Barrage');
+for(const b of SORCERER_BLOODLINES) for(const level of [1,2,3]){
+ const draft=createRecommendedDraft('Sorcerer',level);
+ const pool=SPELL_POOL_BY_TRADITION[b.tradition];
+ const sheet=buildCharacterSheetFromDraft({...draft,subclassName:b.label,selectedFeats:[],trainedSkills:[],
+  selectedCantrips:[b.gifts[0],...pool.cantrips],selectedRank1Spells:[b.gifts[1],...pool.rank1],selectedRank2Spells:[b.gifts[2],...pool.rank2]});
+ const sc=sheet.spellcasters[0];
+ assert.equal(sc.tradition,b.tradition);
+ assert.deepEqual(sc.slotsMax,level===1?{1:3}:level===2?{1:4}:{1:4,2:3});
+ for(const skill of b.skills) assert.equal(sheet.skills[skill].profRank,2);
+ for(const rank of [0,1,2]){
+  const entries=sc.spells.filter(sp=>sp.rank===rank);
+  if(rank>Math.ceil(level/2)){assert.equal(entries.length,0);continue;}
+  assert.equal(entries.length,sorcererGiftChoiceLimit(level,rank)+1);
+  assert.equal(entries.filter(sp=>sp.name.toLowerCase()===b.gifts[rank].toLowerCase()).length,1);
+ }
+ assert.equal(sheet.focusPointsMax,1);
+ assert.equal(sheet.focusPointsCurrent,1);
+ assert.equal(sheet.focusSpells.length,1);
+ assert.equal(sheet.focusSpells[0].name.toLowerCase(),b.focus.toLowerCase());
+ assert.equal(buildCastOptions(sheet).filter(o=>o.kind==='focus').length,1);
+}
+console.log('Sorcerer bloodline acquisition: explicit variants, grants, capacity and focus resources passed.');
+
+// Signature choices are rank-specific, explicit, and tied to actual known spells.
+const signatureDraft = {...createRecommendedDraft('Sorcerer',3),subclassName:'Imperial (Arcane)',selectedFeats:[],
+ selectedRank1Spells:['Fear','Grease','Breathe Fire'],selectedRank2Spells:['Darkness','Acid Grip'],
+ sorcererSignatureChoices:{1:'Force Barrage',2:'Darkness',3:'Fireball'}};
+const signatureSheet = buildCharacterSheetFromDraft(signatureDraft);
+assert.deepEqual(signatureSheet.spellcasters[0].signatureSpells,['Force Barrage','Darkness']);
+const signatureOption = buildCastOptions(signatureSheet).find(o=>o.spell.name==='Force Barrage');
+assert.deepEqual(signatureOption?.ranks.map(r=>r.rank),[1,2]);
+assert.equal(signatureOption?.isSignature,true);
+assert.deepEqual(buildCastOptions(signatureSheet).find(o=>o.spell.name==='Fear')?.ranks.map(r=>r.rank),[1]);
+assert.equal(buildCharacterSheetFromDraft({...signatureDraft,level:2}).spellcasters[0].signatureSpells,undefined);
+assert.deepEqual(buildCharacterSheetFromDraft({...signatureDraft,sorcererSignatureChoices:{1:'Darkness',2:'Fear'}}).spellcasters[0].signatureSpells,[]);
+console.log('Sorcerer signature selection: rank, ownership, level gate, and higher-rank cast options passed.');
+
+// Campaign advancement grants the bloodline spell rather than unrelated
+// automatic repertoire choices; the player's elective choices stay pending.
+const lowSorcerer=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:'Imperial (Arcane)',selectedFeats:[],selectedRank1Spells:['Fear','Grease']});
+lowSorcerer.spellcasters[0].slotsUsed[1]=1;
+const midSorcerer=applyPf2eLevelUp(lowSorcerer);
+assert.equal(midSorcerer.level,2);
+assert.equal(midSorcerer.spellcasters[0].slotsMax[1],4);
+assert.equal(midSorcerer.spellcasters[0].slotsUsed[1],1);
+assert.equal(midSorcerer.spellcasters[0].spells.filter(s=>s.rank===1).length,3);
+const nextSorcerer=applyPf2eLevelUp(midSorcerer);
+assert.equal(nextSorcerer.level,3);
+assert.deepEqual(nextSorcerer.spellcasters[0].slotsMax,{1:4,2:3});
+assert.equal(nextSorcerer.spellcasters[0].spells.filter(s=>s.rank===2).length,1);
+assert.equal(nextSorcerer.spellcasters[0].spells.find(s=>s.rank===2)?.name,'Dispel Magic');
+assert.ok(nextSorcerer.feats.some(f=>f.name==='Signature Spells'&&f.level===3));
+assert.equal(nextSorcerer.spellcasters[0].slotsUsed[1],1);
+assert.equal(nextSorcerer.focusSpells[0].rank,2);
+const seoniSheet=createSeoni('2026-12-04T00:00:00Z');
+assert.equal(seoniSheet.spellcasters[0].spells.filter(s=>s.rank===0).length,7);
+assert.equal(seoniSheet.spellcasters[0].spells.filter(s=>s.rank===1).length,4);
+const nextSeoni=applyPf2eLevelUp(seoniSheet);
+assert.equal(nextSeoni.spellcasters[0].spells.filter(s=>s.rank===2).length,3);
+assert.ok(nextSeoni.spellcasters[0].spells.some(s=>s.rank===2&&s.name==='Dispel Magic'));
+console.log('Sorcerer progression: mandatory gift, retained expenditure, elective capacity and iconic repertoire passed.');
+
+// Real cast options and resource planning for the six explicit elemental influences.
+for(const [element,type] of [['Air','slashing'],['Earth','bludgeoning'],['Fire','fire'],['Metal','piercing'],['Water','bludgeoning'],['Wood','bludgeoning']]){
+ for(const level of [1,3]){
+  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',level),subclassName:`Elemental — ${element} (Primal)`,selectedFeats:[]});
+  const option=buildCastOptions(sheet).find(o=>o.kind==='focus')!;
+  assert.equal(option.spell.name,'Elemental Toss');
+  assert.equal(option.spell.actions,1);
+  assert.equal(option.spell.damageType,type);
+  assert.equal(option.spell.damageFormula,`${Math.ceil(level/2)}d8`);
+  assert.equal(option.spell.isSpellAttack,true);
+  assert.equal(option.spell.manualOnly,false);
+  const plan=planElementalToss(sheet,{actorId:sheet.id,optionKey:option.key,rank:Math.ceil(level/2),actionCost:1});
+  assert.ok(plan.ok);
+  if(plan.ok){assert.equal(plan.resources.focusPointsCurrent,0);assert.equal(plan.resources.spellcasters,undefined);}
+  assert.equal(planElementalToss({...sheet,focusPointsCurrent:0},{actorId:sheet.id,optionKey:option.key,rank:Math.ceil(level/2),actionCost:1}).ok,false);
+  assert.equal(buildCastOptions({...sheet,subclass:'Elemental (Primal)'}).find(o=>o.kind==='focus')?.spell.manualOnly,true);
+ }
+}
+console.log('Elemental Toss: six influences, rank scaling, resource debit and unknown influence passed.');
+
+const bloodSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',3),subclassName:'Aberrant (Occult)',selectedFeats:[]});
+const bloodOrigin=initializeCombatants([bloodSheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+const bloodTarget={...bloodOrigin,id:'blood-magic-target',side:'enemy' as const,compiledEffects:undefined};
+const bloodSpell=bloodOrigin.spellcasters![0].spells.find(s=>s.name==='Phantom Pain')!;
+const bloodCast={spell:bloodSpell,castKind:'spontaneous' as const,casterIndex:0};
+const bloodClock={encounterId:'blood-magic-encounter',turnOwnerId:bloodOrigin.id,applicationId:'blood-magic-cast-1'};
+assert.equal(bloodMagicEligible(bloodOrigin,bloodCast),true);
+assert.equal(bloodMagicEligible(bloodOrigin,{...bloodCast,castKind:'staff'}),false);
+assert.equal(bloodMagicEligible(bloodOrigin,{...bloodCast,spell:{...bloodSpell,isCantrip:true}}),false);
+assert.equal(bloodMagicChoices(bloodOrigin,bloodCast).length,2);
+const settleBlood=(degree:'success'|'failure',id='aberrant-target',completed=true)=>settleBloodMagicModifier([bloodOrigin,bloodTarget],bloodOrigin.id,bloodTarget.id,bloodCast,id,{kind:'save',degree,completed},bloodClock);
+assert.equal(liveCompiledModifiers(settleBlood('success')[1],'will').length,0);
+assert.equal(liveCompiledModifiers(settleBlood('failure')[1],'will')[0]?.value,-1);
+assert.equal(liveCompiledModifiers(settleBlood('failure','aberrant-target',false)[1],'will').length,0);
+assert.equal(liveCompiledModifiers(settleBlood('success','aberrant-self')[0],'will')[0]?.value,2);
+assert.equal(liveCompiledModifiers(settleBlood('failure','imperial-ac')[0],'ac').length,0);
+export const affected=settleBlood('failure')[1];
+assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(affected,[bloodTarget.id],'start'),'will').length,1);
+assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(affected,[bloodOrigin.id],'start'),'will').length,0);
+console.log('Blood Magic: authoritative spell kind, explicit choice, save outcome, disruption and origin expiry passed.');

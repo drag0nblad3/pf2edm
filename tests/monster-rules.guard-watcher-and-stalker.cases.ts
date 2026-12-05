@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
+import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {expectedMonsterSaveRoots,monsterSaveOwnershipIssue} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
+import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
+import {heftCrateRequest,planHeftCrate,chooseHeftCrate} from '../src/lib/rules/integration/dockhandHeftCrate';
+import {projectBattlefieldTiles,CRATE_TERRAIN_CHANGE} from '../src/lib/rules/integration/battlefieldObjects';
+import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadRequest,guardReloadIssue} from '../src/lib/rules/integration/guardWeapons';
+import {hasReviewedKeenEyes,keenEyesTargetDC,keenEyesSeekModifiers} from '../src/lib/rules/integration/keenEyes';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+import {npcCombatInventory,npcCombatStockIssue,npcStockKey,npcStockPolicy} from '../src/lib/rules/integration/npcCombatInventory';
+import {ownsAstralBlink,astralBlinkIssue,astralBlinkRequest,chooseAstralBlink} from '../src/lib/rules/integration/astralBlink';
+import {astralPounceRequest,astralPounceIssue,ownsAstralPounce,chooseAstralPounce} from '../src/lib/rules/integration/astralPounce';
+import { enemy, w, target, c, ready, state, encounter, wall, defenseEncounter, defenseActor, ordinary, settlement } from './monster-rules.traits-defenses-and-source-facts.cases';
+import { cooldown } from './monster-rules.shadow-and-wisp.cases';
+import { bottleEncounter, bottleTarget, bottleGeometry, bottle, emptyBottles, crateEncounter, crateActor, crateTarget, crateChoice, crateTiles, crateState, crateRestored, debris } from './monster-rules.wisp-and-dockhand.cases';
+
+
+const crateAuthority=expectedMonsterSaveRoots(crateEncounter.enemies);
+const checkpointCrateState=crateRestored.state.map(c=>({...c,wornSaveAcquisition:undefined,wornSkillState:undefined,eidolonWeaponLink:undefined}));
+const crateCheckpoint:EncounterCheckpoint={version:1,identity:'crate-checkpoint',snapshot:{...crateRestored,state:checkpointCrateState},ownerId:crateActor.id,round:1,sequence:1,presentedReceipts:1,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+const crateRaw=JSON.stringify(crateCheckpoint);
+assert.throws(()=>decodeEncounterCheckpoint(crateRaw,crateCheckpoint.identity,crateAuthority),/authoritative encounter map/);
+const loadedCrate=decodeEncounterCheckpoint(crateRaw,crateCheckpoint.identity,crateAuthority,undefined,undefined,undefined,undefined,undefined,crateEncounter);
+assert.equal(projectBattlefieldTiles(crateEncounter,loadedCrate.snapshot.receipts,loadedCrate.snapshot.state).get('3,1')?.terrain,'difficult');
+assert.throws(()=>decodeEncounterCheckpoint(crateRaw,crateCheckpoint.identity,crateAuthority,undefined,undefined,undefined,undefined,undefined,{...crateEncounter,terrainTiles:[]}),/crate terrain/);
+const movementTester={...crateTarget,x:4,y:1,actionsRemaining:3};
+assert.equal(computeReachableCells(movementTester,crateEncounter,debris,[movementTester],'stride').get('3,1')?.cost,10,'debris costs extra movement');
+assert.ok(chooseHeftCrate(crateActor,[crateActor,crateTarget],crateEncounter,crateTiles));
+
+const guardEncounter={...defenseEncounter('Guard'),gridWidth:30,gridHeight:2};
+const guardActor:Combatant={...defenseActor('Guard'),x:0,y:0,zFt:0,actionsRemaining:3};
+export const guardTarget:Combatant={...bottleTarget,x:4,y:0,zFt:0,ac:20,currentHp:100,maxHp:100,reactionAvailable:false};
+const guardGeometry={encounter:guardEncounter,tileMap:buildTileMap([]),strike:{...bottleGeometry.strike,encounter:guardEncounter,tileMap:buildTileMap([]),turnOwnerId:guardActor.id}};
+const guardBow=reviewedGuardCrossbow(guardActor)!;
+assert.ok(guardBow);
+assert.equal(guardBow.id,GUARD_CROSSBOW_ID);
+assert.equal(guardBow.loaded,true);
+assert.equal(reviewedGuardCrossbow({...guardActor,monsterSaveRoot:undefined}),undefined);
+assert.ok(guardActor.hasReactiveStrike);
+assert.equal(decideEnemyAction(guardActor,[guardActor,guardTarget],guardEncounter,guardGeometry.tileMap,1).weapon?.id,guardBow.id);
+assert.equal(decideEnemyAction(guardActor,[guardActor,{...guardTarget,x:1}],guardEncounter,guardGeometry.tileMap,1).weapon?.name,'Sap');
+let guardSnapshot=initialCombatantSnapshot([guardActor,guardTarget]);
+for(let n=0;n<10;n++){
+ const round=n+1,g={...guardGeometry,strike:{...guardGeometry.strike,round}};
+ guardSnapshot=initialCombatantSnapshot(guardSnapshot.state.map(c=>c.id===guardActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+ if(n>0){
+  assert.ok(strikePilotIssues(guardSnapshot.state,guardActor.id,guardTarget.id,guardBow.id,g.strike,'ordinary',1).length);
+  const reload=dispatchCombatAction(guardSnapshot,guardReloadRequest('guard-reload-'+n,guardActor.id),guardSnapshot.revision,g,{next:()=>0});
+  assert.ok(reload.route.route==='resolver'&&reload.route.result.status==='completed',JSON.stringify(reload.route));
+  assert.equal(reload.snapshot.state[0].actionsRemaining,2);
+  guardSnapshot=reload.snapshot;
+ }
+ const req=strikeRequest('guard-bolt-'+n,guardActor.id,guardTarget.id,guardBow.id);
+ const shot=dispatchCombatAction(guardSnapshot,req,guardSnapshot.revision,g,{next:()=>0});
+ assert.ok(shot.route.route==='resolver'&&shot.route.result.status==='completed',JSON.stringify(shot.route));
+ assert.equal(shot.snapshot.state[0].actionsRemaining,n===0?2:1);
+ assert.equal(shot.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(reviewedGuardCrossbow(shot.snapshot.state[0])?.loaded,false);
+ assert.equal(shot.snapshot.state[1].currentHp,100,'miss consumes bolt but deals no damage');
+ assert.deepEqual(dispatchCombatAction(shot.snapshot,req,guardSnapshot.revision,g,{next:()=>0.5}).snapshot,shot.snapshot);
+ guardSnapshot=JSON.parse(JSON.stringify(shot.snapshot));
+}
+const spentGuard=guardSnapshot.state[0],guardClock={encounterId:guardEncounter.id,round:11};
+assert.ok(guardBoltIssue(spentGuard,guardClock));
+assert.ok(guardReloadIssue(spentGuard,guardSnapshot.state,guardClock,guardGeometry.tileMap));
+assert.notEqual(decideEnemyAction({...spentGuard,actionsRemaining:3,attacksThisTurn:0},guardSnapshot.state,guardEncounter,guardGeometry.tileMap,11).weapon?.id,guardBow.id);
+console.log('Guard native crossbow, stronger melee choice, ten bolts, reload and restore passed.');
+
+export const watcherEncounter=defenseEncounter('Halfling Street Watcher');
+export const watcher={...defenseActor('Halfling Street Watcher'),x:0,y:0,zFt:0};
+const observedTarget:Combatant={...guardTarget,x:1,y:0,conditions:[]};
+assert.ok(hasReviewedKeenEyes(watcher));
+assert.equal(keenEyesTargetDC(watcher,5),3);
+assert.equal(keenEyesTargetDC(watcher,11),9);
+assert.equal(keenEyesTargetDC({...watcher,monsterSaveRoot:undefined},11),11);
+assert.equal(hasReviewedKeenEyes({...watcher,abilities:[...watcher.abilities!,...watcher.abilities!]}),false);
+for(const condition of ['Hidden','Undetected','Concealed'] as const){
+ const obscured:Combatant={...observedTarget,conditions:[{name:condition,vsId:watcher.id}]};
+ assert.equal(getTargetVisibilityState(watcher,obscured,watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,condition==='Concealed'?3:9);
+ assert.equal(getTargetVisibilityState({...watcher,monsterSaveRoot:undefined},obscured,watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,condition==='Concealed'?5:11);
+}
+assert.equal(getTargetVisibilityState(watcher,observedTarget,watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,0);
+assert.equal(getTargetVisibilityState({...watcher,conditions:[{name:'Dazzled'}]},observedTarget,watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,3);
+assert.deepEqual(keenEyesSeekModifiers(watcher,30,'undetected'),[{source:'keen-eyes',type:'circumstance',value:2}]);
+assert.deepEqual(keenEyesSeekModifiers(watcher,35,'hidden'),[]);
+assert.deepEqual(keenEyesSeekModifiers(watcher,5,'concealed'),[]);
+assert.deepEqual(keenEyesSeekModifiers({...watcher,monsterSaveRoot:undefined},5,'hidden'),[]);
+console.log('Keen Eyes source-owned targeting DCs and bounded Seek modifier passed.');
+
+// The lifted crate is absent before impact, not merely after damage settlement.
+const impactPlan=planHeftCrate(crateActor,crateState,crateEncounter,crateTiles,crateChoice)!;
+assert.equal(impactPlan.impactTiles.get('1,2')?.terrain,'open');
+assert.equal(impactPlan.impactTiles.get('3,2')?.terrain,undefined,'debris begins after impact');
+assert.equal(crateTiles.get('1,2')?.terrain,'cover','impact geometry must not mutate original map');
+
+// Spawn a second instance of the exact same source in the same encounter.
+// Each gets its own stock; no sharing and no alteration of the statblock.
+const twinFight={...bottleEncounter,enemies:[enemy('Dockhand'),{...enemy('Dockhand'),id:'dockhand-second',spawnX:4,spawnY:0}]};
+const twins=initializeCombatants([],twinFight,[]).filter(c=>c.side==='enemy');
+assert.equal(twins.length,2);
+assert.deepEqual(npcCombatInventory(twins[0],twinFight.id).map(i=>[i.id,i.remaining]),[['bottle',3],['whiskey',1]]);
+assert.deepEqual(npcCombatInventory(emptyBottles,bottleEncounter.id).map(i=>[i.id,i.remaining]),[['bottle',0],['whiskey',1]]);
+assert.deepEqual(npcCombatInventory(twins[1],twinFight.id).map(i=>[i.id,i.remaining]),[['bottle',3],['whiskey',1]]);
+assert.deepEqual(npcCombatInventory(spentGuard,guardEncounter.id).map(i=>[i.id,i.remaining,i.ready]),[['bolt',0,false]]);
+const newFight={...guardEncounter,id:'next-fight'};
+const freshGuard=initializeCombatants([],newFight,[]).find(c=>c.side==='enemy')!;
+assert.deepEqual(npcCombatInventory(freshGuard,newFight.id).map(i=>[i.id,i.remaining,i.ready]),[['bolt',10,true]]);
+assert.equal(freshGuard.abilityResources,undefined);
+assert.ok(npcCombatStockIssue(spentGuard,newFight.id,11));
+assert.ok(npcCombatStockIssue(spentGuard,guardEncounter.id,1));
+assert.ok(npcCombatStockIssue({...spentGuard,weapons:spentGuard.weapons.map(w=>w.id===guardBow.id?{...w,loaded:true}:w)},guardEncounter.id,11));
+assert.ok(npcCombatStockIssue({...spentGuard,monsterSaveRoot:undefined},guardEncounter.id,11));
+assert.equal(npcStockKey('bolt'),'pathfinder-npc-core:Aktz95gNNzfAiTzk/item:IHyqTYfxD95yGZQe');
+assert.deepEqual(npcStockPolicy('whiskey'),{kind:'scope',scope:'encounter',limit:1});
+assert.deepEqual(npcCombatInventory(JSON.parse(JSON.stringify(spentGuard)),guardEncounter.id),npcCombatInventory(spentGuard,guardEncounter.id));
+const guardSave:EncounterCheckpoint={...crateCheckpoint,identity:'guard-stock',snapshot:{...guardSnapshot,state:guardSnapshot.state.map(c=>({...c,wornSaveAcquisition:undefined,wornSkillState:undefined,eidolonWeaponLink:undefined}))},ownerId:spentGuard.id,round:11,presentedReceipts:0};
+const guardSaveRaw=JSON.stringify(guardSave),guardAuthority=expectedMonsterSaveRoots(guardEncounter.enemies);
+assert.equal(npcCombatInventory(decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,guardEncounter).snapshot.state[0],guardEncounter.id)[0].remaining,0);
+assert.throws(()=>decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,newFight),/another fight/);
+console.log('Encounter-only stock, independent owners, fresh battle, checkpoint and DM quantities passed.');
+
+const blinkEncounter={...defenseEncounter('Stalker Automaton'),id:'blink-fight',terrainTiles:[{x:2,y:1,terrain:'greater_difficult' as const}]};
+const blinkActor:Combatant={...defenseActor('Stalker Automaton'),x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+const blinkTarget:Combatant={...guardTarget,x:5,y:1,zFt:0,reactionAvailable:false};
+const blinkTiles=buildTileMap(blinkEncounter.terrainTiles);
+const blinkG={encounter:blinkEncounter,tileMap:blinkTiles,strike:{...bottleGeometry.strike,encounter:blinkEncounter,tileMap:blinkTiles,turnOwnerId:blinkActor.id}};
+const blinkState=[blinkActor,blinkTarget];
+assert.ok(ownsAstralBlink(blinkActor));
+assert.equal(ownsAstralBlink({...blinkActor,monsterSaveRoot:undefined}),false);
+assert.equal(astralBlinkIssue(blinkActor,blinkState,blinkG.strike,4,1),undefined);
+assert.ok(astralBlinkIssue(blinkActor,blinkState,blinkG.strike,5,1),'range and occupancy');
+assert.ok(astralBlinkIssue(blinkActor,[blinkActor,{...blinkTarget,x:4}],blinkG.strike,4,1),'occupied target');
+assert.ok(astralBlinkIssue(blinkActor,blinkState,{...blinkG.strike,tileMap:buildTileMap([{x:2,y:1,terrain:'wall'}])},4,1),'blocked sight');
+assert.ok(astralBlinkIssue(blinkActor,blinkState,{...blinkG.strike,tileMap:buildTileMap([{x:4,y:1,terrain:'hazard'}])},4,1),'unsupported landing');
+assert.ok(astralBlinkIssue({...blinkActor,conditions:[{name:'Blinded'}]},blinkState,blinkG.strike,4,1));
+assert.equal(chooseAstralBlink(blinkActor,blinkState,blinkG.strike,blinkTarget,new Map())?.x,4);
+const blinkInit=initialCombatantSnapshot(blinkState),blinkReq=astralBlinkRequest('blink-1',blinkActor.id,4,1);
+const blinked=dispatchCombatAction(blinkInit,blinkReq,0,blinkG,{next:()=>{throw Error('Blink must not roll');}});
+assert.ok(blinked.route.route==='resolver'&&blinked.route.result.status==='completed',JSON.stringify(blinked.route));
+assert.equal(blinked.snapshot.state[0].x,4);
+assert.equal(blinked.snapshot.state[0].actionsRemaining,2);
+assert.equal(blinked.snapshot.state[0].attacksThisTurn,0);
+assert.equal(blinked.snapshot.state[0].speedFt,blinkActor.speedFt,'teleport does not alter land speed');
+const blinkRestored=JSON.parse(JSON.stringify(blinked.snapshot)) as typeof blinked.snapshot;
+assert.equal(dispatchCombatAction(blinkRestored,astralBlinkRequest('blink-twice',blinkActor.id,3,1),blinkRestored.revision,blinkG,{next:()=>0}).snapshot.revision,blinkRestored.revision);
+const blinkAgain=dispatchCombatAction(blinkRestored,astralBlinkRequest('blink-next-round',blinkActor.id,3,1),blinkRestored.revision,{...blinkG,strike:{...blinkG.strike,round:2}},{next:()=>0});
+assert.ok(blinkAgain.route.route==='resolver'&&blinkAgain.route.result.status==='completed');
+assert.deepEqual(dispatchCombatAction(blinked.snapshot,blinkReq,0,blinkG,{next:()=>0}).snapshot,blinked.snapshot);
+console.log('Stalker Astral Blink native debit, sight, range, occupancy, cooldown, restore and AI planning passed.');
+
+export const pounceEncounter={...blinkEncounter,id:'pounce-fight',gridWidth:10,gridHeight:5,terrainTiles:[]};
+const pounceTiles=buildTileMap(pounceEncounter.terrainTiles);
+export const pounceG={encounter:pounceEncounter,tileMap:pounceTiles,strike:{...blinkG.strike,encounter:pounceEncounter,tileMap:pounceTiles,round:1,turnOwnerId:blinkActor.id}};
+const pounceActor={...blinkActor,x:1,y:1},pounceTarget={...blinkTarget,x:5,y:1,currentHp:100,maxHp:100};
+const pounceState=[pounceActor,pounceTarget];
+const pounceBase={actorId:pounceActor.id,targetId:pounceTarget.id,weaponId:'gCj4jckwLaBUrTPE',first:{x:4,y:1},second:{x:3,y:2}};
+assert.ok(ownsAstralPounce(pounceActor));
+assert.equal(ownsAstralPounce({...pounceActor,abilities:pounceActor.abilities?.filter(a=>a.name!=='Astral Pounce')}),false);
+for(const firstMode of ['blink','stride'] as const){
+ const selection={...pounceBase,firstMode};
+ assert.equal(astralPounceIssue(pounceState,selection,pounceG),undefined);
+ const start=initialCombatantSnapshot(pounceState),request=astralPounceRequest('pounce-'+firstMode,selection);
+ const result=dispatchCombatAction(start,request,0,pounceG,{next:()=>0.99});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(result.snapshot.state[0].x,3);
+ assert.equal(result.snapshot.state[0].y,2);
+ assert.ok(result.snapshot.state[1].currentHp<100);
+ const restored=JSON.parse(JSON.stringify(result.snapshot)) as typeof result.snapshot;
+ assert.ok(astralPounceIssue(restored.state,selection,pounceG),'shared Blink cooldown');
+ assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,pounceG,{next:()=>0}).snapshot,result.snapshot);
+}
+assert.ok(astralPounceIssue([{...pounceActor,conditions:[{name:'Hidden'}]},pounceTarget],{...pounceBase,firstMode:'blink'},pounceG));
+assert.ok(astralPounceIssue(pounceState,{...pounceBase,firstMode:'blink',second:{x:5,y:1}},pounceG));
+assert.ok(chooseAstralPounce(pounceActor,pounceState,pounceTarget,pounceG));
+console.log('Stalker Astral Pounce both movement orders, action/MAP debit, shared Blink cooldown and target validation passed.');

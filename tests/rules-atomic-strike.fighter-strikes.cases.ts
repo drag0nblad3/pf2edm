@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
+import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import {viciousSwingRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {intimidatingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {snaggingStrikeRequest,updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
+import {tickConditionDurations as tickSnaggingFixture} from '../src/lib/rules/combat/conditionState';
+import {lungeStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {pointBlankStanceRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {pointBlankActive,pointBlankDamage} from '../src/lib/rules/integration/fighterStances';
+import { sword, hero, enemy, geometry, preview, attack, debit, ranged } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { bow } from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-actions.cases';
+
+
+ 
+// Vicious Swing uses the same resumable Strike transaction: one attack roll,
+// two MAP advances, additional weapon dice and the shared Flourish lock.
+const viciousFeat={...exactFeat,id:'vicious',name:'Vicious Swing',actions:2 as const};
+const viciousHero={...hero,className:'Fighter',feats:[viciousFeat],weapons:[{...sword,attackBonus:10}]};
+for(const [natural,expectedDegree,hpLoss] of [[1,'criticalFailure',0],[4,'failure',0],[10,'success',13],[20,'criticalSuccess',26]] as const){
+ const fixture=initialCombatantSnapshot([viciousHero,exactEnemy]);
+ let rolls=0;
+ const result=dispatchCombatAction(fixture,viciousSwingRequest('vicious-'+natural,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(result.snapshot.state[0].flourishUsed,true);
+ assert.equal(100-result.snapshot.state[1].currentHp,hpLoss);
+ assert.ok(result.snapshot.receipts[0].changes.some(c=>c.type==='strike.check'&&c.data.degree===expectedDegree));
+}
+for(const patch of [{feats:[]},{flourishUsed:true},{actionsRemaining:1,quickenedAction:true},{finisherUsed:true},{weapons:[{...sword,isRanged:true}]}]){
+ const fixture=initialCombatantSnapshot([{...viciousHero,...patch},exactEnemy]);
+ const p=previewBasicAction(fixture,viciousSwingRequest('vicious-illegal','hero','enemy','sword'),geometry);
+ assert.ok(p.route==='resolver'&&!p.result.allowed);
+}
+console.log('Vicious Swing: damage dice, degrees, shared Flourish and action debit regressions passed.');
+
+// Intimidating Strike: fear follows actual post-mitigation damage, not
+// merely the attack degree. Immunities never erase the underlying Strike.
+const intimidateHero={...viciousHero,level:2,feats:[{...viciousFeat,id:'intimidating',name:'Intimidating Strike',level:2}]};
+for(const [natural,patch,frightened,hpLoss] of [
+ [4,{},0,0],[10,{},1,8],[20,{},2,16],
+ [10,{immunities:['mental']},0,8],[20,{immunities:['fear']},0,16],
+ [10,{immunities:['slashing']},0,0],[20,{hasBravery:true},1,16]
+] as const){
+ const fixture=initialCombatantSnapshot([intimidateHero,{...exactEnemy,...patch} as Combatant]);
+ let rolls=0;
+ const result=dispatchCombatAction(fixture,intimidatingStrikeRequest('intimidate-'+natural,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(100-result.snapshot.state[1].currentHp,hpLoss);
+ assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Frightened')?.value??0,frightened);
+}
+console.log('Intimidating Strike: post-mitigation damage, fear immunity and Bravery regressions passed.');
+
+// Snagging Strike: source-scoped Off-Guard expires independently and never
+// reappears merely because a creature returns to hand reach.
+const snagHero={...viciousHero,freeHands:1,feats:[{...exactFeat,id:'snagging',name:'Snagging Strike'}]};
+for(const natural of [4,10,20]){
+ const fixture=initialCombatantSnapshot([snagHero,exactEnemy]);
+ let rolls=0;
+ const result=dispatchCombatAction(fixture,snaggingStrikeRequest('snag-'+natural,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ const effect=result.snapshot.state[1].conditions.find(c=>c.endsOutsideSourceHandReach);
+ assert.equal(!!effect,natural!==4);
+ if(!effect)continue;
+ assert.equal(effect.expiresOnId,'hero');
+ assert.equal(tickSnaggingFixture(result.snapshot.state,['enemy'],'start').combatants[1].conditions.some(c=>c.endsOutsideSourceHandReach),true);
+ assert.equal(tickSnaggingFixture(result.snapshot.state,['hero'],'start').combatants[1].conditions.some(c=>c.endsOutsideSourceHandReach),false);
+ const moved=updateSnaggingFixture(result.snapshot,s=>s.map(c=>c.id==='enemy'?{...c,x:3,conditions:[...c.conditions,{name:'Off-Guard' as const}]}:c));
+ assert.equal(moved.state[1].conditions.some(c=>c.endsOutsideSourceHandReach),false);
+ assert.equal(moved.state[1].conditions.some(c=>c.name==='Off-Guard'),true);
+ const returned=updateSnaggingFixture(moved,s=>s.map(c=>c.id==='enemy'?{...c,x:1}:c));
+ assert.equal(returned.state[1].conditions.some(c=>c.endsOutsideSourceHandReach),false);
+}
+for(const patch of [{freeHands:0},{feats:[]}]){
+ const fixture=initialCombatantSnapshot([{...snagHero,...patch},exactEnemy]);
+ const p=previewBasicAction(fixture,snaggingStrikeRequest('snag-illegal','hero','enemy','sword'),geometry);
+ assert.ok(p.route==='resolver'&&!p.result.allowed);
+}
+const snagFar=initialCombatantSnapshot([{...snagHero,weapons:[{...sword,reachFt:10}]},{...exactEnemy,x:2}]);
+const snagFarPreview=previewBasicAction(snagFar,snaggingStrikeRequest('snag-far','hero','enemy','sword'),geometry);
+assert.ok(snagFarPreview.route==='resolver'&&!snagFarPreview.result.allowed);
+console.log('Snagging Strike: free hand, hand reach, source duration and permanent movement expiration regressions passed.');
+
+// Lunge: one-action Strike at weapon reach +5, without persistent reach changes.
+const lungeHero={...viciousHero,level:2,feats:[{...exactFeat,id:'lunge',name:'Lunge',level:2}]};
+const lungeEnemy={...exactEnemy,x:2};
+const lungeFixture=initialCombatantSnapshot([lungeHero,lungeEnemy]);
+const lungePreview=previewBasicAction(lungeFixture,lungeStrikeRequest('lunge-valid','hero','enemy','sword'),geometry);
+assert.ok(lungePreview.route==='resolver'&&lungePreview.result.allowed);
+let lungeRolls=0;
+const lunged=dispatchCombatAction(lungeFixture,lungeStrikeRequest('lunge-valid','hero','enemy','sword'),0,geometry,{next:()=>lungeRolls++===0?0.975:0.5});
+assert.ok(lunged.route.route==='resolver'&&lunged.route.result.status==='completed',JSON.stringify(lunged.route));
+assert.equal(lunged.snapshot.state[0].actionsRemaining,2);
+assert.equal(lunged.snapshot.state[0].attacksThisTurn,1);
+assert.equal(lunged.snapshot.state[0].weapons[0].reachFt,5);
+for(const state of [[{...lungeHero,feats:[]},lungeEnemy],[lungeHero,{...lungeEnemy,x:3}],[{...lungeHero,weapons:[{...sword,isRanged:true}]},lungeEnemy]]){
+ const preview=previewBasicAction(initialCombatantSnapshot(state),lungeStrikeRequest('lunge-invalid','hero','enemy','sword'),geometry);
+ assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+}
+console.log('Lunge Strike: temporary weapon reach, one action, feat and target validation passed.');
+
+// Point Blank Stance: actual held inventory, action cost, lock, two mutually exclusive benefits, and irreversible stance loss.
+const pointBow={...sword,id:'bow',name:'Bow',group:'bow' as const,isRanged:true,rangeIncrementFt:30,traits:['Volley 30']};
+const pointPlain={...pointBow,id:'plain',traits:[]};
+const pointHero={...viciousHero,feats:[{...exactFeat,id:'point',name:'Point Blank Stance'}],weapons:[pointBow,pointPlain],heldWeaponHands:{bow:1,plain:1}};
+const pointFixture=initialCombatantSnapshot([pointHero,exactEnemy]);
+const point=dispatchCombatAction(pointFixture,pointBlankStanceRequest('point-enter','hero'),0,geometry,{next:()=>0.5});
+assert.ok(point.route.route==='resolver'&&point.route.result.status==='completed',JSON.stringify(point.route));
+const pointActor=point.snapshot.state[0];
+assert.equal(pointActor.actionsRemaining,2);
+assert.equal(pointBlankActive(pointActor,pointBow),true);
+assert.equal(pointBlankDamage(pointActor,exactEnemy,pointBow),0);
+assert.equal(pointBlankDamage(pointActor,exactEnemy,pointPlain),2);
+const pointRepeat=previewBasicAction(point.snapshot,pointBlankStanceRequest('point-repeat','hero'),geometry);
+assert.ok(pointRepeat.route==='resolver'&&!pointRepeat.result.allowed);
+const pointDropped=updateSnaggingFixture(point.snapshot,s=>s.map(c=>c.id==='hero'?{...c,heldWeaponHands:{}}:c));
+assert.equal(pointDropped.state[0].stanceState?.active,undefined);
+const pointReheld=updateSnaggingFixture(pointDropped,s=>s.map(c=>c.id==='hero'?{...c,heldWeaponHands:{bow:1}}:c));
+assert.equal(pointBlankActive(pointReheld.state[0],pointBow),false);
+console.log('Point Blank Stance: action, shared lock, ranged benefits and loss of requirements passed.');
