@@ -1234,3 +1234,25 @@ const stepWithHold=dispatchCombatAction(placementSnapshot,moveRequest('wolf-move
 assert.ok(stepWithHold.route.route==='resolver'&&stepWithHold.route.result.status==='completed',JSON.stringify(stepWithHold.route));
 assert.ok(!ownsHold(stepWithHold.snapshot.state));assert.ok(foreignRemains(stepWithHold.snapshot.state));
 console.log('Reviewed holds: shared 10-foot reach, legacy displacement and unconsciousness, native Step release, foreign hold preservation passed.');
+
+// Exact Street Watcher uses a normal sight-based search and its printed
+// circumstance modifier, not the animals' imprecise scent.
+const keenSeeker:Combatant={...watcher,x:1,y:1,zFt:0,actionsRemaining:3,conditions:[],vision:'normal'};
+const keenPrey:Combatant={...guardTarget,id:'keen-seek-prey',x:2,y:1,zFt:0,conditions:[{name:'Undetected',vsId:keenSeeker.id},{name:'Undetected',vsId:'other-observer'}],skills:{...guardTarget.skills,stealth:keenSeeker.perception+1},currentHp:100,maxHp:100};
+const keenFight={...watcherEncounter,ambientLight:'bright' as const,gridWidth:8,gridHeight:8};
+const keenG={encounter:keenFight,tileMap:packTiles,strike:{...direG.strike,encounter:keenFight,tileMap:packTiles,turnOwnerId:keenSeeker.id,lightSources:[],darknessZones:[]}};
+assert.equal(packTargetKnown(keenSeeker,keenPrey),false);
+assert.equal(decideEnemyAction(keenSeeker,[keenSeeker,keenPrey],keenFight,packTiles,1,[],[],keenG).type,'pack-seek');
+assert.equal(packSeekCandidates(keenSeeker,[keenSeeker,keenPrey],keenG.strike)[0]?.precise,true);
+const keenDark={...keenG.strike,encounter:{...keenFight,ambientLight:'dark' as const}};
+assert.equal(packSeekCandidates(keenSeeker,[keenSeeker,keenPrey],keenDark).length,0);
+assert.equal(packSeekCandidates({...keenSeeker,monsterSaveRoot:undefined},[keenSeeker,keenPrey],keenG.strike).length,0);
+const keenReq=packSeekRequest('keen-seek',keenSeeker.id),keenInit=initialCombatantSnapshot([keenSeeker,keenPrey]);
+const keenResult=dispatchCombatAction(keenInit,keenReq,0,keenG,{next:()=>0.45});
+assert.ok(keenResult.route.route==='resolver'&&keenResult.route.result.status==='completed',JSON.stringify(keenResult.route));
+assert.equal(keenResult.snapshot.state.find(c=>c.id===keenSeeker.id)?.actionsRemaining,2);
+const keenDetected=keenResult.snapshot.state.find(c=>c.id===keenPrey.id)!;
+assert.equal(keenDetected.conditions.find(c=>c.vsId===keenSeeker.id)?.name,'Hidden');
+assert.equal(keenDetected.conditions.find(c=>c.vsId==='other-observer')?.name,'Undetected');
+assert.deepEqual(dispatchCombatAction(keenResult.snapshot,keenReq,0,keenG,{next:()=>0.99}).snapshot,keenResult.snapshot);
+console.log('Street Watcher native sight-based Seek, +2 circumstance threshold, darkness, AI and observer isolation passed.');
