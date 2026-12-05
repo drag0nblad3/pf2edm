@@ -202,3 +202,10 @@ assert.equal(barbarianRules.adrenalineRushBonus(adrenalineActor,'acrobatics','es
 assert.equal(barbarianRules.adrenalineRushBonus(adrenalineActor,'athletics','climb'),0);
 assert.deepEqual(['criticalFailure','failure','success','criticalSuccess'].map(d=>barbarianRules.shakeItOffReduction(d as import('../src/types/pf2e').DegreeOfSuccess)),[0,1,2,3]);
 assert.equal(classifyImportedFeat('Shake it Off','Class',2).combatActionKey,'shake_it_off');
+
+assert.equal(barbarianRules.rageDamageProfile(1,'Superstition Instinct',false).damage,3);
+assert.equal(barbarianRules.rageDamageProfile(3,'Superstition Instinct',false,undefined,undefined,true).damage,4);
+assert.equal(barbarianRules.witnessedSpellcaster({witnessedSpellcasters:{mage:1}},'mage',600),true);
+assert.equal(barbarianRules.witnessedSpellcaster({witnessedSpellcasters:{mage:1}},'mage',601),false);
+assert.equal(barbarianRules.superstitionRageHealing({...superstitionActor,tempHp:0},6),6);
+assert.equal(barbarianRules.superstitionRageHealing({...superstitionActor,tempHp:0,superstitionHealCooldown:1},6),0);

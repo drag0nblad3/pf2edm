@@ -15,7 +15,7 @@ import { isBoardWallTile, planLegacyForcedMove, applyLegacyMovementPlacement } f
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, canConcentrateWhileRaging, recordedDragonRageType, spiritRageGhostTouch, recordedElementalRageType, canSecondWind } from '../lib/playerRules';
+import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, canConcentrateWhileRaging, recordedDragonRageType, spiritRageGhostTouch, recordedElementalRageType, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
 import { recordWeaponAttempt, weaponTurnId } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
 import { suddenChargeRequest } from '../lib/rules/integration/basicCombatActions';
@@ -3649,7 +3649,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if(manipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
             const disruption=rollSpellDisruption(activeCombatant,spell,()=>rollD20());
             if(!disruption.success){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});return;}
-            const candidates=monsterSpellPlan.targets;
+            setCombatants(prev=>prev.map(observer=>recordSuperstitionWitness(observer,activeCombatant.id,round,
+               !checkCreatureLine(observer,activeCombatant,tileMap).blocked&&getTargetVisibilityState(observer,activeCombatant,encounter,tileMap,lightSources,darknessZones).state==='observed')));
+             const candidates=monsterSpellPlan.targets;
             const area=monsterSpellPlan.area;
             const enemySpellHasDamage = Boolean(spell.damageFormula || spell.damageComponents?.length || spell.damageType);
             const enemySpellBaseDice = enemySpellHasDamage ? countSpellDice(spell) : 1;

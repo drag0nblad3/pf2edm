@@ -14,7 +14,7 @@ import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnima
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon } from '../../playerRules';
+import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
@@ -67,7 +67,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     ]);
     baseDmg += damageModifiers.total;
     // Rage: +2 on melee Strikes, halved for agile attacks.
-    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&rageAppliesToWeapon(attacker,weapon)?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,titanMaulerWeapon(attacker,weapon)?'giant':attacker.rageDamageMode==='giant'?'normal':attacker.rageDamageMode,attacker.rageDamageType):undefined;
+    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&rageAppliesToWeapon(attacker,weapon)?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,titanMaulerWeapon(attacker,weapon)?'giant':attacker.rageDamageMode==='giant'?'normal':attacker.rageDamageMode,attacker.rageDamageType,witnessedSpellcaster(attacker,target.id,round)):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=weapon.bestialRageAttack&&attacker.level>=7?(isAgile?Math.floor((attacker.level>=15?12:5)/2):attacker.level>=15?12:5):rageProfile.damage;
     else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
     // Forceful participates in the same typed stack, based on this weapon's attempts.
