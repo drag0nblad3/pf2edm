@@ -28,6 +28,7 @@ import {
   SPELL_POOL_BY_TRADITION,
   WEAPON_CATALOG,
   buildCharacterSheetFromDraft,
+  auditDraftArchetypes,
   computeDraftAttributes,
   createRecommendedDraft,
   resolveClassTradition,
@@ -51,7 +52,6 @@ const SPELL_PICK_ROWS = [
 const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall', 'Intimidating Glare', 'Beastmaster Dedication'];
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
-const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
 
 import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
@@ -129,6 +129,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
+  const archetypeAudit = useMemo(() => auditDraftArchetypes(draft), [draft]);
   const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
@@ -210,6 +211,10 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const selectionIssue = (name: string) => {
     const hit = lookupCompendiumFeat(name);
     if (!hit) return null; // homebrew and unknown choices remain explicit manual choices
+    if (isArchetypeFeat(hit)) {
+      const audit=auditDraftArchetypes({...draft,selectedFeats:[...draft.selectedFeats,name]});
+      return audit.blocked.find(p=>p.route==='class'&&p.index===draft.selectedFeats.length)?.reasons.join('; ') ?? null;
+    }
     const eligibility = checkFeatEligibility(hit, builderCtx);
     return eligibility.status === 'blocked' ? eligibility.reasons.join('; ') : null;
   };
@@ -263,27 +268,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     if (!clean) return;
     const hit = lookupCompendiumFeat(clean);
     const name = hit?.n ?? clean;
-    const nextSlotLevel = (faFeats.length + 1) * 2;
     if (faFeats.length >= faSlots) {
       setFaError(`All ${faSlots} free archetype slots are used at level ${draft.level}.`);
       return;
     }
-    if (faFeats.length === 0 && !/\bdedication\b/i.test(name)) {
-      setFaError('Your first free archetype feat must be a dedication feat.');
-      return;
-    }
-    if (hit && hit.l > nextSlotLevel) {
-      setFaError(`${name} is a level ${hit.l} feat; this slot is level ${nextSlotLevel}.`);
-      return;
-    }
-    if (hit && !hit.t.includes('archetype')) {
-      setFaError(`${name} isn't an archetype feat.`);
-      return;
-    }
-    if (faFeats.some((f) => normalizeRulesName(f) === normalizeRulesName(name))) {
-      setFaError(`${name} is already chosen.`);
-      return;
-    }
+    const audit=auditDraftArchetypes({...draft,freeArchetypeFeats:[...faFeats,name]});
+    const issue=audit.blocked.find(p=>p.route==='free'&&p.index===faFeats.length);
+    if(issue){setFaError(issue.reasons.join('; '));return;}
     setFaError(null);
     setDraft((prev) => ({ ...prev, freeArchetypeFeats: [...faFeats, name] }));
     setFaInput('');
@@ -299,10 +290,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const handleFinish = () => {
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
+    if(archetypeAudit.blocked.length){setFeatError(archetypeAudit.blocked.map(p=>p.name+': '+p.reasons.join('; ')).join(' / '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
       const hit = lookupCompendiumFeat(name);
-      if (!hit) continue;
+      if (!hit || isArchetypeFeat(hit)) continue;
       const owned = new Set(builderCtx.owned);
       for (const entry of owned) {
         if (canonicalFeatName(entry) === canonicalFeatName(name)) owned.delete(entry);
@@ -824,6 +816,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 </div>
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
                 {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
+                {archetypeAudit.blocked.map(p=><p key={p.route+p.index} role="alert" className="text-xs text-[#E26A66]">{p.name}: {p.reasons.join('; ')}</p>)}
+                {archetypeAudit.review.map(p=><p key={p.route+p.index} className="text-xs text-[#E5B85C]">{p.name}: {p.reasons.join('; ')} (manual verification)</p>)}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
                 {/* Selected feats that aren't in the quick-pick list */}
                 {draft.selectedFeats.filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f)).length > 0 && (
@@ -907,15 +901,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             key={faFeats.length}
                             title={
                               faFeats.length === 0
-                                ? 'Free archetype: pick a dedication'
+                                ? 'Free archetype: level 2'
                                 : `Free archetype slot, level ${(faFeats.length + 1) * 2}`
                             }
                             context={builderCtx}
                             preset={{ kinds: ['archetype'], source: 'core', rarities: ['common'] }}
                             lockedKinds
                             slotLevel={(faFeats.length + 1) * 2}
-                            ignoreDedicationLock={faFeats.length === 0}
-                            poolFilter={faFeats.length === 0 ? isDedicationFeat : isArchetypeFeat}
+                            poolFilter={(f)=>isArchetypeFeat(f)&&f.c!=='skill'&&!f.t.includes('skill')}
                             pickedNames={faFeats}
                             onPick={(f) => handleAddFreeArchetypeFeat(f.n)}
                             onClose={() => setShowFaBrowser(false)}
@@ -932,7 +925,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             <Plus className="w-3.5 h-3.5" />
                             <span>
                               {faFeats.length === 0
-                                ? 'Choose a dedication'
+                                ? 'Choose a level 2 archetype feat'
                                 : `Choose the level ${(faFeats.length + 1) * 2} archetype feat`}
                             </span>
                           </button>

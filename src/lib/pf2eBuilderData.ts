@@ -26,7 +26,8 @@ import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
-import { canonicalFeatName, featKind } from './rulesFilter';
+import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
+import { auditArchetypeSlots } from './archetypeFeatSlots';
 
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -155,6 +156,35 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
   return mods;
 }
 
+/** Historical baseline available from a native draft. Archetype-derived choices
+ * are not inferred from names; unsupported prerequisites stay marked for review. */
+export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
+  const cls = BUILDER_CLASSES.find(c=>c.name===draft.className) ?? BUILDER_CLASSES[0];
+  const bg = BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
+  const anc = BUILDER_ANCESTRIES.find(a=>a.name===draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
+  const heritage = anc.heritages.find(h=>h.name===draft.heritageName) ?? anc.heritages[0];
+  const slots = auditClassFeatSlots(draft);
+  const contextAt = (level:number): CharacterFilterContext => {
+    const owned = new Set([bg.bonusFeat,draft.subclassName,...subclassFeatGrants(cls.name,draft.subclassName),
+      ...cls.autoFeats.filter(n=>n!=='Shield Block'&&(n!=='Bravery'||level>=3))].map(canonicalFeatName));
+    if(classGrantsShieldBlock(cls.name,level)||reviewedDoctrineShieldGrant(draft.className,draft.subclassName,level)) owned.add('shield block');
+    for(const [index,name] of draft.selectedFeats.entries()){
+      const hit=lookupCompendiumFeat(name);
+      if(!hit||featKind(hit)==='archetype'||hit.l>level)continue;
+      if(featKind(hit)==='class' && (!slots.assigned.has(index)||slots.assigned.get(index)!.level>level||!hit.t.includes(cls.name.toLowerCase())))continue;
+      owned.add(canonicalFeatName(name));
+    }
+    const trained = new Set([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]);
+    const skills: CharacterFilterContext['skills']={};
+    for(const sk of trained)skills[sk]=level>=3&&cls.autoSkills.includes(sk)?4:2;
+    return {level,className:cls.name,ancestry:anc.name,heritage:heritage.name,owned,skills,
+      lores:[{name:bg.loreName,rank:2}],attributes:computeDraftAttributes({...draft,level}),
+      vision:heritage.visionOverride??anc.vision,hasFocusPool:!!cls.defaultFocusSpells?.length,
+      hasSpellSlots:!!cls.castingType};
+  };
+  return auditArchetypeSlots(draft,contextAt);
+}
+
 export function createRecommendedDraft(className = 'Fighter', level = 2): CharacterBuilderDraft {
   const cls = BUILDER_CLASSES.find((c) => c.name === className) ?? BUILDER_CLASSES[0];
   const key = cls.keyAbilities[0];
@@ -256,6 +286,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
+  const archetypeAudit = auditDraftArchetypes(draft);
   for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
@@ -267,19 +298,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if(kind==='general'&&!assigned)continue;
+    if(kind==='archetype'&&!archetypeAudit.accepted.some(p=>p.route==='class'&&p.index===index))continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
-  // Free Archetype variant rule: slot N is gained at level 2N.
-  (draft.freeArchetypeFeats ?? [])
-    .slice(0, Math.floor(lvl / 2))
-    .forEach((fn, idx) => {
-      const slotLevel = (idx + 1) * 2;
-      const feat = classifyImportedFeat(fn, 'Archetype', slotLevel);
-      feat.id = `${feat.id}-fa${slotLevel}`;
-      feat.slot = `Free Archetype ${slotLevel}`;
-      feat.isFreeArchetype = true;
-      feats.push(feat);
-    });
+  // Free slots use the same validated acquisition history as ordinary archetype picks.
+  for (const pick of archetypeAudit.accepted.filter(p=>p.route==='free')) {
+    const name=lookupCompendiumFeat(pick.name)!.n;
+    if(seen.has(canonicalFeatName(name)))continue;
+    seen.add(canonicalFeatName(name));
+    const feat=classifyImportedFeat(name,'Archetype',pick.level);
+    feats.push({...feat,id:feat.id+'-fa'+pick.level,slot:pick.label,isFreeArchetype:true});
+  }
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
   const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 
