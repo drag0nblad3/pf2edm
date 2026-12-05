@@ -1,3 +1,4 @@
+import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,witchConditionValue} from '../lib/rules/integration/witchHexEffects';
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
@@ -1673,6 +1674,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     const potency=sorcerousPotency(activeCombatant,castPlan?.ok?castPlan.option.kind:undefined,spell.rank);
+    const damagePotency=Math.max(potency,witchConditionValue(activeCombatant,'Stoke the Heart'));
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
     if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&creatureDistanceFt(activeCombatant,c)<=spell.rangeFt&&!checkCreatureLine(activeCombatant,c,tileMap).blocked))return;
     if(lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
@@ -1713,6 +1715,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(['heal','harm','lay on hands'].includes(lowerSpellName)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3)){
       if(!chosenTarget||vitalSpellMode(lowerSpellName,chosenTarget,chosenTarget.side===activeCombatant.side)==='none')return;
     }
+    if(['life boost','stoke the heart'].includes(lowerSpellName)&&(!chosenTarget||chosenTarget.side!==activeCombatant.side))return;
     const runic=['runic weapon','magic weapon'].includes(lowerSpellName);
     if(runic){
       if(!chosenTarget||chosenTarget.side!=='pc')return;
@@ -1845,6 +1848,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants(prev=>applySizeSpellPlan(prev,plan));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:plan.changes.size?Array.from(plan.changes.entries()).map(([id,c])=>(combatants.find(t=>t.id===id)?.name??id)+' becomes '+c.size).join('; ')+' for 5 minutes.':'No effect on the selected size(s).'});
       return;
+    }
+    if(spell.isFocus&&chosenTarget&&['life boost','stoke the heart'].includes(lowerSpellName)){
+      const effect=lowerSpellName==='life boost'?lifeBoostCondition(effectiveSpellRank(spell,activeCombatant.level),activeCombatant.id):sustainedHexCondition('Stoke the Heart',2+Math.floor((effectiveSpellRank(spell,activeCombatant.level)-1)/2),activeCombatant.id);
+      if(spellEffectImmunity(chosenTarget,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' is immune.'});return;}
+      setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains '+effect.name+' '+effect.value+'.'});return;
     }
     if (spell.manualOnly) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Manual cast (${cost} actions spent; resources tracked). Apply published effects by adjudication: ${spell.description}` });
@@ -2023,7 +2032,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }else if(mode==='damage'){
           const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,spellDC);
           spawnSaveOverlay(target,deg,'fortitude');
-          const amount=basicDamage(base,deg);
+          const amount=basicDamage(base-potency+damagePotency,deg);
           if(amount>0){
             if(area) dealtVitalAreaDamage = true;
             else spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalFailure',diceCount:effectiveVfxDiceCount(rank,deg==='criticalFailure')},deg==='criticalFailure'?860:760);
@@ -2048,7 +2057,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const allocations=rollAllocatedProjectiles(projectileRule,projectileAllocations.allocations,f=>rollFormula(f).total);
       focusActionAndReturn([activeCombatant,...allocations.map(a=>a.target)],900);
       for(const {target,count,packet:rawPacket} of allocations){
-        const packet=addSorcerousPotency([rawPacket],potency)[0];
+        const packet=addSorcerousPotency([rawPacket],damagePotency)[0];
         const immunity=spellEffectImmunity(target,spell);
         if(immunity.length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
         const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
@@ -2073,7 +2082,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return;}
       let total = 0;
       for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
-      total+=potency;
+      total+=damagePotency;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       const forceCols = vfxColorForDamageType('force');
       spawnVfx(
@@ -2327,7 +2336,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const {total:atkMod,rollTotal:total,degree:deg,rawDegree,mapPenalty:spellMap}=attackOf(nat);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, rawDegree, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
-        const packets=scaleSpellAttackPackets(addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f).total),potency),deg);
+        const packets=scaleSpellAttackPackets(addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency),deg);
         const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
         const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
         const mainSpellType = resolveMainDamageType(spell.damageType ?? 'force', packets);
@@ -2440,7 +2449,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const spellPackets=addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f).total),potency);
+    const spellPackets=addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
       if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){spawnImmunityOverlay(foe);spawnFloat(foe.x,foe.y,'IMMUNE','miss');summaryParts.push(foe.name+': temporarily immune');continue;}
@@ -5117,6 +5126,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     {medicineChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 items-center text-xs text-[#86EFAC]">Battle Medicine: choose DC {medicineChoices(activeCombatant.skillRanks?.medicine??2).map(t=><button key={t.dc} type="button" className="px-2 py-1 border rounded border-[#62C38E]" onClick={()=>handleClassFeat(medicineChoice.feat,t.dc)}>DC {t.dc} (+{t.bonus} HP)</button>)}<button type="button" className="px-2 py-1 rounded bg-white/10" onClick={()=>setMedicineChoice(null)}>Cancel</button></div>}
                     {hasCondition(activeCombatant,'Guidance')&&<button type="button" className="px-2 py-1 rounded border border-[#62C38E]/60 text-xs text-[#86EFAC]" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:hasCondition(c,'Guidance Armed')?removeCondition(c.conditions,'Guidance Armed'):addOrUpdateCondition(c.conditions,{name:'Guidance Armed',durationRounds:1})}:c))}>{hasCondition(activeCombatant,'Guidance Armed')?'Guidance armed — tap to cancel':'Use Guidance on next attack / maneuver'}</button>}
                     {(['Bless Aura','Bane Aura'] as const).map(name=>activeCombatant.conditions.some(c=>c.name===name)&&<button key={name} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||activeCombatant.conditions.some(c=>c.name===name&&c.sustainedRound===round)} onClick={()=>sustainAura(activeCombatant,name)}>Sustain {name.replace(' Aura','')} (+10 ft)</button>)}
+                    {sustainHexChoices(combatants,activeCombatant.id).map(choice=><button key={choice.name+choice.targetId} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
+                      if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
+                      if(!planSustainHex(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name))return;
+                      setCombatants(prev=>planSustainHex(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name)??prev);
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+choice.name,detail:choice.targetName+' remains affected.'});
+                    }}>Sustain {choice.name} · {choice.targetName} (1◆)</button>)}
                     {(activeSummary.persistentDamages.length > 0 || activeSummary.statBadges.length > 0) && (
                       <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                         {activeSummary.persistentDamages.map((pd) => (
