@@ -16,7 +16,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -30,7 +30,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  // Existing exploit routing remains with the legacy resolver until migrated.
  const reviewed=!exploit?resolveReviewedMonsterDamage(target,packets,context):undefined;
  if(reviewed)return reviewed;
- const psychic=temporaryPsychicDefenses(target.conditions);
+ const psychic=temporaryPsychicDefenses(target.conditions,target);
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
  const mitigatedPackets:DamagePacket[]=[];
  let total=0,appliedExploit=false;

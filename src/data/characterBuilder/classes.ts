@@ -392,7 +392,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     tradition: 'occult',
     castingType: 'spontaneous',
     autoFeats: ['Psychic Spellcasting', 'Spell Repertoire', 'Psi Cantrips and Amps', 'Unleash Psyche', 'Subconscious Mind', 'Conscious Mind'],
-    recommendedFeats: ['Cantrip Expansion', 'Toughness'],
+    recommendedFeats: ['Cantrip Expansion', 'Psi Burst', 'Mental Buffer', 'Psychic Rapport', 'Mental Balm', 'Warp Space', 'Ancestral Mind', 'Counter Thought', 'Toughness'],
     defaultWeaponId: 'staff',
     defaultArmorId: 'explorers_clothing',
     defaultShieldId: 'none',

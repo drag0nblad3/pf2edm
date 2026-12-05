@@ -17,7 +17,7 @@ export const reviewedMonsterDamageRows=rows;
  * actually inherent in a direct spell effect. */
 export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
- Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>;
+ Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
 const materialTokens=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped']);
@@ -70,7 +70,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  });
  const immuneTypes=[...new Set([...(target.immunities??[]).map(canonical).filter(t=>supportedSelector(t)),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
  const immunities=immuneTypes.map((t,i)=>{const id=defenseId('immune',i);labels.set(id,t);return {id,require:[materialTokens.has(t)?sourceTag(t):selector(t)]};});
- const psychic=temporaryPsychicDefenses(target.conditions);
+ const psychic=temporaryPsychicDefenses(target.conditions,target);
  const weaknesses=valued('weakness',[...simpleWeak,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const resistances=valued('resistance',[...simpleRes,...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}))]);
  if(!suppress){

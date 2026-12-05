@@ -146,3 +146,18 @@ const settled=settleSaveOutcome([actor,foe],dazed,{originId:actor.id,targetId:fo
 assert.equal(settled.damage,5);
 assert.equal(settled.state[1].currentHp,15);
 assert.equal(getEffectiveSave(settled.state[1],'will'),getEffectiveSave(foe,'will')-1);
+
+import {mentalBufferResistance,planPsiBurst} from '../src/lib/rules/integration/psychicFeats';
+const bufferSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),selectedFeats:['Mental Buffer']});
+const bufferActor=initializeCombatants([bufferSheet],encounter,[]).find(c=>c.side==='pc')!;
+assert.ok(bufferActor.feats?.some(f=>f.name==='Mental Buffer'&&f.category==='Class'));
+assert.equal(mentalBufferResistance(bufferActor),1);
+const unleashedBuffer={...bufferActor,psychicPsyche:active.psychicPsyche};
+assert.equal(mentalBufferResistance(unleashedBuffer),3);
+assert.equal(resolveDamagePackets(unleashedBuffer,[{type:'mental',amount:7}]).total,4);
+assert.equal(resolveDamagePackets(unleashedBuffer,[{type:'force',amount:7}]).total,7);
+const burstSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),selectedFeats:['Psi Burst']});
+const burstActor={...initializeCombatants([burstSheet],encounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,psychicPsyche:active.psychicPsyche};
+const burst=planPsiBurst([burstActor,foe],burstActor.id,foe.id,burstActor.id,1,'mental',encounter,new Map());
+assert.ok(burst);if(burst){assert.equal(burst.save,'will');assert.equal(burst.dice,2);assert.equal(burst.state[0].actionsRemaining,2);assert.equal(planPsiBurst(burst.state,burstActor.id,foe.id,burstActor.id,1,'bludgeoning',encounter,new Map()),undefined);}
+assert.equal(planPsiBurst([{...burstActor,psychicPsyche:undefined},foe],burstActor.id,foe.id,burstActor.id,1,'mental',encounter,new Map()),undefined);

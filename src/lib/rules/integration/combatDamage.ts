@@ -50,7 +50,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
   const blocked=extra?.blockHardness!==undefined&&physical>0?resolveShieldBlock({blockableDamage:physical,otherDamage:result.total-physical,hardness:extra.blockHardness}):undefined;
   const dmg=blocked?.creatureDamage??result.total;
-  const psychicDefenses=temporaryPsychicDefenses(target.conditions);
+  const psychicDefenses=temporaryPsychicDefenses(target.conditions,target);
   // Temporary sources are not evidence of an inherent monster statistic.
   const triggeredWeaknesses = result.weaknesses.filter(w=>!psychicDefenses.weaknesses.some(d=>d.type===w.type&&d.value>=w.value));
   const triggeredResistances = result.resistances.filter(r=>!psychicDefenses.resistances.some(d=>d.type===r.type&&d.value>=r.value));
