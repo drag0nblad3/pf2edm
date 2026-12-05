@@ -213,3 +213,5 @@ assert.ok(collectReviewedCharacterGrants(wrongHeritage,wrongHeritage,[],[],fixed
 assert.ok(collectReviewedIntrinsicGrantSources(intrinsicSheet,intrinsicSheet,[{...fixed[2],documentId:'heritages:qiYOFL32pzWFJcDG'}]).issues.some(i=>i.code==='stale-intrinsic-selection'));
 assert.deepEqual(collectReviewedCharacterGrants(intrinsicSheet,intrinsicSheet,[],[],[],fixedCatalog).grants,[]);
 console.log('Fixed intrinsic selection ownership: native builder, exact sources, level/reload and encounter identity');
+
+import './foundry-compat-intrinsic-choices.test';

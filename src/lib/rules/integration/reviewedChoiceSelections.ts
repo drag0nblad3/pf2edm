@@ -1,4 +1,4 @@
-import type { FeatRuleChoice, ImportedFeat } from '../../../types/pf2e';
+import type { CharacterSheet, FeatRuleChoice, ImportedFeat, IntrinsicGrantChoiceHint, IntrinsicGrantSlot } from '../../../types/pf2e';
 import type { RuleIssue } from '../core/contracts';
 import { collectPersistedFeatSources, type ReviewedFeatAcquisition } from './persistedFeatSources';
 
@@ -21,7 +21,7 @@ export function validChoiceHint(h:unknown,documentId:string):h is FeatRuleChoice
    /^(0|[1-9][0-9]*)$/.test(c.occurrenceId.slice(documentId.length+6))&&hash(c.rawFingerprint)&&
    (text(c.value)||typeof c.value==='boolean'||typeof c.value==='number'&&Number.isFinite(c.value));
 }
-const sameChoice=(a:FeatRuleChoice,b:FeatRuleChoice)=>a.occurrenceId===b.occurrenceId&&a.rawFingerprint===b.rawFingerprint&&a.value===b.value;
+export const sameReviewedChoice=(a:FeatRuleChoice,b:FeatRuleChoice)=>a.occurrenceId===b.occurrenceId&&a.rawFingerprint===b.rawFingerprint&&a.value===b.value;
 const sameAcquisition=(a:ReviewedFeatAcquisition,b:ReviewedFeatAcquisition)=>a.ownerId===b.ownerId&&a.acquisitionId===b.acquisitionId&&
  a.documentId===b.documentId&&a.revision===b.revision&&a.fingerprint===b.fingerprint&&a.selectionKey===b.selectionKey;
 type Owner={id:string;sourceCharacterId?:string;feats?:readonly ImportedFeat[]};
@@ -45,7 +45,7 @@ export function collectReviewedChoices(owner:Owner,approved:readonly ReviewedFea
     new Set(expected.map(h=>h.occurrenceId)).size!==expected.length||
     hints.length!==expected.length){fail(link.documentId,'Incomplete or duplicate reviewed choice inventory');continue;}
   for(const hint of hints){
-   if(expected.filter(d=>sameChoice(d,hint)).length!==1){fail(hint.occurrenceId,'Saved choice differs from independent decision');continue;}
+   if(expected.filter(d=>sameReviewedChoice(d,hint)).length!==1){fail(hint.occurrenceId,'Saved choice differs from independent decision');continue;}
    choices.push({ownerId:owner.id,acquisitionId:source.instanceId,documentId:link.documentId,occurrenceId:hint.occurrenceId,rawFingerprint:hint.rawFingerprint,value:hint.value});
   }
  }
@@ -72,4 +72,34 @@ export function applyReviewedChoices(owner:Owner,approved:readonly ReviewedFeatA
  }
  const check=collectReviewedChoices({...owner,feats},approved,decisions);
  return check.issues.length?{ok:false,issues:check.issues}:{ok:true,feats};
+}
+
+/** Stable native slot selection identity, independent of character level.
+ * The exact source review still checks document ID and pinned revision. */
+export function intrinsicSelectionKey(sheet:Pick<CharacterSheet,'className'|'subclass'|'ancestry'|'heritage'>,slot:IntrinsicGrantSlot):string{
+ switch(slot){
+  case 'class':return JSON.stringify([slot,sheet.className,sheet.subclass??null]);
+  case 'ancestry':return JSON.stringify([slot,sheet.ancestry]);
+  case 'heritage':return JSON.stringify([slot,sheet.ancestry,sheet.heritage]);
+ }
+}
+export function validIntrinsicChoiceHint(value:unknown):value is IntrinsicGrantChoiceHint{
+ if(!value||typeof value!=='object')return false;
+ const h=value as IntrinsicGrantChoiceHint;
+ const prefix=h.slot==='class'?'classes:':h.slot==='ancestry'?'ancestries:':h.slot==='heritage'?'heritages:':undefined;
+ return prefix!==undefined&&text(h.ownerId)&&text(h.selectionKey)&&text(h.documentId)&&h.documentId.startsWith(prefix)&&
+   text(h.revision)&&hash(h.fingerprint)&&Array.isArray(h.choices)&&h.choices.length<=4096&&
+   Array.from(h.choices).every(c=>validChoiceHint(c,h.documentId))&&
+   new Set(h.choices.map(c=>c.occurrenceId)).size===h.choices.length;
+}
+/** Rebuild/reslice only copies old inert hints for unchanged native slots.
+ * Incoming import hints are discarded even when they look structurally valid.
+ * No hint is used to manufacture independent review evidence. */
+export function carryIntrinsicChoiceHints(previous:CharacterSheet,next:CharacterSheet):IntrinsicGrantChoiceHint[]|undefined{
+ if(previous.id!==next.id||!Array.isArray(previous.intrinsicGrantChoices)||previous.intrinsicGrantChoices.length>3)return undefined;
+ const hints=previous.intrinsicGrantChoices;
+ if(!Array.from(hints).every(validIntrinsicChoiceHint)||new Set(hints.map(h=>h.slot)).size!==hints.length)return undefined;
+ const retained=hints.filter(h=>h.ownerId===previous.id&&h.selectionKey===intrinsicSelectionKey(previous,h.slot)&&
+   h.selectionKey===intrinsicSelectionKey(next,h.slot)).map(h=>({...h,choices:h.choices.map(c=>({...c}))}));
+ return retained.length?retained:undefined;
 }

@@ -1,15 +1,17 @@
-import type { CharacterSheet } from '../../../types/pf2e';
+import type { CharacterSheet, FeatRuleChoice, IntrinsicGrantChoiceHint, IntrinsicGrantSlot } from '../../../types/pf2e';
 import type { RuleIssue } from '../core/contracts';
 import type { StampedRuntimeSource } from '../core/reviewedRollProjection';
 import { BUILDER_ANCESTRIES } from '../../../data/characterBuilder/ancestries';
 import { BUILDER_CLASSES } from '../../../data/characterBuilder/classes';
 import { ancestrySourceFacts, classSourceFacts, characterSourceRevision } from '../../characterSourceFacts';
+import { intrinsicSelectionKey, sameReviewedChoice, validChoiceHint, validIntrinsicChoiceHint, type AcquiredChoice } from './reviewedChoiceSelections';
+export { intrinsicSelectionKey } from './reviewedChoiceSelections';
+export type { IntrinsicGrantSlot } from '../../../types/pf2e';
 
 /** Independent acquisition review for a native selected intrinsic root.
  * The key detects changes to the selected class/subclass/ancestry/heritage.
  * Neither a saved name nor an exact source ID alone authorizes mechanics.
- * No generic flag writes or new persistence fields are introduced. */
-export type IntrinsicGrantSlot='class'|'ancestry'|'heritage';
+ * No generic flag writes are introduced. */
 export interface ReviewedIntrinsicAcquisition {
  readonly ownerId:string;
  readonly slot:IntrinsicGrantSlot;
@@ -23,13 +25,6 @@ export type IntrinsicGrantInventory={readonly sources:readonly StampedRuntimeSou
 const nonempty=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const hash=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const slots=new Set<IntrinsicGrantSlot>(['class','ancestry','heritage']);
-export function intrinsicSelectionKey(sheet:Pick<CharacterSheet,'className'|'subclass'|'ancestry'|'heritage'>,slot:IntrinsicGrantSlot):string{
- switch(slot){
-  case 'class':return JSON.stringify([slot,sheet.className,sheet.subclass??null]);
-  case 'ancestry':return JSON.stringify([slot,sheet.ancestry]);
-  case 'heritage':return JSON.stringify([slot,sheet.ancestry,sheet.heritage]);
- }
-}
 /** Match the independent exact source review to the selected native builder
  * option. A class display lookup is only a cross-check; its candidate ID
  * cannot create a review. Imported/ambiguous/unavailable options remain
@@ -83,4 +78,69 @@ export function collectReviewedIntrinsicGrantSources(sheet:CharacterSheet,owner:
   });
  }
  return {sources:issues.length?[]:sources.sort((a,b)=>a.acquisition.instanceId.localeCompare(b.acquisition.instanceId)),issues};
+}
+
+/** Independent choice decisions for fixed intrinsic selections. */
+export interface ReviewedIntrinsicChoiceDecision extends ReviewedIntrinsicAcquisition, FeatRuleChoice {}
+const sameReview=(a:ReviewedIntrinsicAcquisition,b:ReviewedIntrinsicAcquisition)=>a.ownerId===b.ownerId&&a.slot===b.slot&&
+ a.selectionKey===b.selectionKey&&a.documentId===b.documentId&&a.revision===b.revision&&a.fingerprint===b.fingerprint;
+type ChoiceInventory={readonly choices:readonly AcquiredChoice[];readonly issues:readonly RuleIssue[]};
+function validateDecisions(sheet:CharacterSheet,approved:readonly ReviewedIntrinsicAcquisition[],decisions:readonly ReviewedIntrinsicChoiceDecision[]):readonly RuleIssue[]{
+ const relevant=decisions.filter(d=>d.ownerId===sheet.id);
+ const seen=new Set<string>();
+ for(const decision of relevant){
+  const key=JSON.stringify([decision.slot,decision.occurrenceId]);
+  if(!validChoiceHint(decision,decision.documentId)||seen.has(key)||approved.filter(a=>sameReview(a,decision)).length!==1)
+   return [{code:'unbound-intrinsic-choice',ruleId:decision.occurrenceId,message:'Unique independently reviewed intrinsic choice decision required'}];
+  seen.add(key);
+ }
+ return [];
+}
+/** Compare hints on the authoritative parent sheet to independent decisions;
+ * runtime owner IDs are rebased only after native parent identity validation. */
+export function collectReviewedIntrinsicChoices(sheet:CharacterSheet,owner:IntrinsicGrantOwner,
+ approved:readonly ReviewedIntrinsicAcquisition[],decisions:readonly ReviewedIntrinsicChoiceDecision[]):ChoiceInventory{
+ const roots=collectReviewedIntrinsicGrantSources(sheet,owner,approved);
+ if(roots.issues.length)return {choices:[],issues:roots.issues};
+ const invalid=validateDecisions(sheet,approved,decisions);
+ if(invalid.length)return {choices:[],issues:invalid};
+ const hints=sheet.intrinsicGrantChoices??[];
+ const fail=(id:string,message:string):ChoiceInventory=>({choices:[],issues:[{code:'unresolved-intrinsic-choice',ruleId:id,message}]});
+ if(!Array.isArray(hints)||hints.length>3||!Array.from(hints).every(validIntrinsicChoiceHint)||new Set(hints.map(h=>h.slot)).size!==hints.length)
+  return fail(sheet.id,'Malformed or duplicate saved intrinsic choice inventory');
+ const relevant=approved.filter(a=>a.ownerId===sheet.id);
+ if(hints.some(h=>!relevant.some(a=>sameReview(a,h))))
+  return fail(sheet.id,'Saved intrinsic choice has no matching independent acquisition');
+ const choices:AcquiredChoice[]=[];
+ for(const review of relevant){
+  const stamp=roots.sources.find(r=>r.acquisition.documentId===review.documentId&&
+    r.acquisition.instanceId===JSON.stringify(['intrinsic-selection',sheet.id,review.slot,review.documentId]));
+  if(!stamp)return fail(review.documentId,'Exact acquired intrinsic root required');
+  const expected=decisions.filter(d=>sameReview(d,review));
+  const saved=hints.find(h=>sameReview(h,review))?.choices??[];
+  if(saved.length!==expected.length||saved.some(h=>expected.filter(d=>sameReviewedChoice(h,d)).length!==1))
+   return fail(review.documentId,'Saved intrinsic choices differ from independently reviewed decisions');
+  for(const hint of saved){
+   choices.push({ownerId:owner.id,acquisitionId:stamp.acquisition.instanceId,documentId:review.documentId,
+    occurrenceId:hint.occurrenceId,rawFingerprint:hint.rawFingerprint,value:hint.value});
+  }
+ }
+ return {choices,issues:[]};
+}
+/** Prepare hints for an atomic character acquisition transaction. The
+ * graph validates actual eligibility and all dependent grants before commit.
+ * This helper alone does not authorize mechanics. */
+export function applyReviewedIntrinsicChoices(sheet:CharacterSheet,approved:readonly ReviewedIntrinsicAcquisition[],
+ decisions:readonly ReviewedIntrinsicChoiceDecision[]):{ok:true;sheet:CharacterSheet}|{ok:false;issues:readonly RuleIssue[]}{
+ const roots=collectReviewedIntrinsicGrantSources(sheet,sheet,approved);
+ if(roots.issues.length)return {ok:false,issues:roots.issues};
+ const invalid=validateDecisions(sheet,approved,decisions);
+ if(invalid.length)return {ok:false,issues:invalid};
+ const hints:IntrinsicGrantChoiceHint[]=approved.filter(a=>a.ownerId===sheet.id).flatMap(review=>{
+  const choices=decisions.filter(d=>sameReview(d,review)).map(({occurrenceId,rawFingerprint,value})=>({occurrenceId,rawFingerprint,value}));
+  return choices.length?[{...review,choices}]:[];
+ });
+ const candidate={...sheet,intrinsicGrantChoices:hints.length?hints:undefined};
+ const verified=collectReviewedIntrinsicChoices(candidate,candidate,approved,decisions);
+ return verified.issues.length?{ok:false,issues:verified.issues}:{ok:true,sheet:candidate};
 }
