@@ -349,7 +349,9 @@
       "src/lib/rules/integration/combatDamage.ts: applies conditions through shared combatEngine export",
       "src/lib/rules/integration/combatConditionGrants.ts: shared recipient application and condition removal, linked vitality and temporary HP reconciliation",
       "src/lib/rules/integration/boardConsumableActions.ts: source-owned item grants and removal",
-      "src/lib/rules/integration/spellSaveOutcomes.ts: delegates generic condition application"
+      "src/lib/rules/integration/spellSaveOutcomes.ts: delegates generic condition application",
+      "src/lib/rules/integration/atomicSpellSave.ts: transaction application identity persists through preview and replay",
+      "src/components/TacticalCombatBoard.tsx: source-owned legacy spell, creature ability, maneuver and adjudicated condition settlement"
     ]
   },
   {

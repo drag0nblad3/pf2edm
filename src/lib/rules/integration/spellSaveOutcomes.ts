@@ -1,4 +1,5 @@
-import {applyCombatConditionGrants} from './combatConditionGrants';
+import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatConditionGrants';
+import {settleLinkedVitality} from './dyingState';
 import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {scaleBasicPackets} from '../../spellEffects';
@@ -118,9 +119,17 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
 }
 /** Spell-specific compatibility mapping belongs here; generic grants own
  * immunity, stacking, vitality and source-owned pool consequences. */
-export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[]):Combatant{
+export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin):Combatant{
  if(!conditions.length)return target;
- return applyCombatConditionGrants(target,conditions.filter(condition=>condition.name!=='Evil Eye'||!explicitConditionImmunity(target,{name:'Sickened',value:1})));
+ const grants=conditions.filter(condition=>condition.name!=='Evil Eye'||!explicitConditionImmunity(target,{name:'Sickened',value:1})).map(condition=>{
+   // Existing sustained effects are refreshed in the caster's explicit sustain slot.
+   // Ordinary casts own independent applications, even when the caster is the same.
+   return origin&&condition.hexSustainRemaining===undefined?{...condition,sourceId:condition.sourceId??origin.sourceId,applicationId:condition.applicationId??origin.applicationId}:condition;
+ });
+ return applyCombatConditionGrants(target,grants);
+}
+export function settleSpellOutcomeConditions(state:readonly Combatant[],targetId:string,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin):Combatant[]{
+ return settleLinkedVitality(state,targetId,c=>applySpellOutcomeConditions(c,conditions,origin));
 }
 
 /** Amped Daze explicitly applies its weakness before initial damage. Keep this
