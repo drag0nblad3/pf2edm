@@ -15,7 +15,7 @@ export interface SpellSaveOutcomeCondition {
   expiresAt?: 'start' | 'end';
 }
 /** Fixed radial displacement; arbitrary destination choice is a separate activity. */
-export interface SpellForcedMovement { direction:'away'; feet:number }
+export interface SpellForcedMovement { direction:'away'|'toward'; feet:number }
 export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];
@@ -50,6 +50,8 @@ export interface SpellCastVariant {
   /** Reviewed effect-only cast at this exact rank/mode. */
   compiledEffect?: CompiledEffectDefinition;
   actions:1|2|3;
+  /** Full reviewed cast-mode traits; only casting traits may differ from the root. */
+  traits?:string[];
   targetType:SpellEntry['targetType'];
   targetCount?:SpellTargetCount;
   rangeFt:number;
