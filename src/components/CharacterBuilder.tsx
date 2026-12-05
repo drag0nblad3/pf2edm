@@ -32,6 +32,8 @@ import {
   computeDraftAttributes,
   createRecommendedDraft,
   resolveClassTradition,
+  builderLockedSkills,
+  builderSkillOverlap,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -135,11 +137,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
     1,
-    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
+    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0) + builderSkillOverlap(selectedClass,selectedBackground.trainedSkill,draft.subclassName,draft.investigatorMethodologySkill)
   );
   const lockedSkills = useMemo(
-    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill]),
-    [selectedClass, selectedBackground]
+    () => new Set<SkillKey>(builderLockedSkills(selectedClass,selectedBackground.trainedSkill,draft.subclassName,draft.investigatorMethodologySkill)),
+    [selectedClass, selectedBackground,draft.subclassName,draft.investigatorMethodologySkill]
   );
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
@@ -543,6 +545,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     ))}
                   </select>
                 </div>
+                {draft.className==='Investigator'&&draft.subclassName==='Empiricism'&&<div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Empiricism trained skill</label>
+                  <select value={draft.investigatorMethodologySkill??'arcana'} onChange={e=>setDraft(prev=>({...prev,investigatorMethodologySkill:e.target.value as CharacterBuilderDraft['investigatorMethodologySkill']}))} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm">
+                    {(['arcana','crafting','occultism','society'] as const).map(skill=><option key={skill} value={skill}>{skill}</option>)}
+                  </select>
+                </div>}
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Class Key Attribute (+1)</label>
                   <select
