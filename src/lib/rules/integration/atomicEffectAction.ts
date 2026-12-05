@@ -3,9 +3,8 @@ import type {ActionRequest,RuleSource,RandomSource,StateChange} from '../core/co
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {RuleSnapshot} from '../core/transactions';
-import {settleCompiledEffectAction} from '../effects/compiledEffects';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
-import {validateCompiledActionState} from './liveCompiledEffects';
+import {validateCompiledActionState,settleLiveCompiledLifecycle} from './liveCompiledEffects';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../../combatEngine';
@@ -23,7 +22,7 @@ export interface ReviewedEffectActionBinding extends EffectActionBinding {
  sourceId:string;
  recipientId:string;
 }
-export interface EffectActionClock {turnOwnerId:string;nowSeconds:number}
+export interface EffectActionClock {turnOwnerId:string;nowSeconds?:number}
 export function effectLifecycleRequest(id:string,actorId:string,kind:'sustain'|'dismiss',recipientId:string,effectId:string):ActionRequest{
  return {id,actorId,actionId:'basic:'+kind,targetIds:[recipientId],choices:{effectId}};
 }
@@ -33,14 +32,12 @@ function makeResolver(request:ActionRequest,reviewed:ReviewedEffectActionBinding
  const debitFor=(state:readonly Combatant[])=>kind==='sustain'?planSustainDebit(state,request.actorId,clock.turnOwnerId):planCombatActionDebit(state,request.actorId,1,0,'basic:dismiss');
  const outcome:EffectActionRequest={effectId:binding.effectId,actorId:request.actorId,action:kind,outcome:'completed',nowSeconds:clock.nowSeconds,duringOwnerTurn:clock.turnOwnerId===binding.ownerId};
  const settle=(state:readonly Combatant[],status:'completed'|'disrupted')=>{
-   const target=state.find(a=>a.id===binding.recipientId);
-   if(!target?.compiledEffects)throw Error('Missing active effect state');
-   const result=settleCompiledEffectAction(target.compiledEffects,{...outcome,outcome:status},binding);
-   if(!result.ok||result.specialSustain)throw Error('Unsupported effect action settlement');
-   return state.map(a=>a.id===target.id?{...a,compiledEffects:result.state.groups.length?result.state:undefined}:a);
+   const next=settleLiveCompiledLifecycle(state,binding.recipientId,binding.sourceId,{...outcome,outcome:status},binding);
+   if(!next)throw Error('Unsupported effect action settlement');
+   return next;
  };
  const issue=(state:readonly Combatant[])=>{
-   if(!['basic:sustain','basic:dismiss'].includes(request.actionId)||request.targetIds.length!==1||request.targetIds[0]!==binding.recipientId||request.choices?.effectId!==binding.effectId||Object.keys(request.choices??{}).length!==1||binding.specialSustain===true||!binding.sourceId||!Number.isFinite(clock.nowSeconds)||clock.nowSeconds<0)return 'Invalid reviewed effect action';
+   if(!['basic:sustain','basic:dismiss'].includes(request.actionId)||request.targetIds.length!==1||request.targetIds[0]!==binding.recipientId||request.choices?.effectId!==binding.effectId||Object.keys(request.choices??{}).length!==1||binding.specialSustain===true||!binding.sourceId||(clock.nowSeconds!==undefined&&(!Number.isFinite(clock.nowSeconds)||clock.nowSeconds<0)))return 'Invalid reviewed effect action';
    const ids=new Set(state.map(a=>a.id)),actor=state.find(a=>a.id===request.actorId),target=state.find(a=>a.id===binding.recipientId);
    if(ids.size!==state.length||!actor||!target?.compiledEffects||actor.id!==clock.turnOwnerId||actor.masterCombatantId||actor.companionKind||actor.mountedOnId||actor.mountedRiderId||state.some(a=>a.masterCombatantId===actor.id))return 'Invalid action owner or recipient';
    if(combatActionRestrictions(actor,{id:kind,traits:['concentrate'],relatedToFascination:false}).length||['Confused','Fleeing','Raging'].some(c=>hasCondition(actor,c as Parameters<typeof hasCondition>[1])))return 'Action restricted';
