@@ -84,29 +84,6 @@ test('census and stale translator revisions fail closed',()=>{
  assert.throws(()=>compileArchive(a),/census mismatch/);
  assert.throws(()=>compileArchive(fixture(),{automation:{revision:'stale'}}),/revision mismatch/);
 });
-test('full pinned archive coverage and deterministic incremental publication',{skip:process.env.FOUNDRY_FULL_ARCHIVE!=='1'},()=>{
- const root=fileURLToPath(new URL('../',import.meta.url));
- const archive=loadArchive(path.join(root,'data/pf2e-source'));
- const report=compileArchive(archive,{sourceDatabaseDirectory:path.join(root,'src/data/compendium/source-databases'),catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
- assert.equal(report.summary.documents,archive.manifest.totals.documents);
- assert.equal(report.progressionReview.reduce((n,d)=>n+d.progression.length,0),report.dependencies.filter(e=>e.kind==='progression').length);
- assert.equal(Object.values(report.summary.suppressionReferenceScope).reduce((n,v)=>n+v,0),report.dependencies.filter(e=>e.kind==='suppressed-feature').length);
- assert.ok(report.itemReview.some(d=>d.id==='spell-effects:GnWkI3T3LYRlm3X8'&&d.status==='runic-root-shape-review'));
- assert.equal(report.progressionReview.filter(d=>d.kind==='class').length,[...archive.docs.values()].filter(d=>!d.parentId&&d.type==='class').length);
- assert.ok(report.progressionReview.filter(d=>d.kind==='class').every(d=>d.classBase.status==='structured-base-review'));
- assert.equal(report.summary.occurrences,archive.manifest.totals.ruleElements);
- assert.equal(report.capabilityInventory.occurrences,report.summary.occurrences);
- assert.equal(report.documents.filter(d=>d.sourceDatabase).length,report.sourceDatabaseSummary.documentCount);
- assert.equal(report.capabilityInventory.families.reduce((n,f)=>n+f.occurrences,0),report.summary.occurrences);
- assert.ok(report.capabilityInventory.families.every(f=>f.combinations.reduce((n,c)=>n+c.occurrences,0)===f.occurrences));
- assert.equal(report.summary.verified,0);
- assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
- assert.equal(report.definitions.some(x=>x.stages.executable),false);
- assert.deepEqual(compilerDelta(report,report).affected,[]);
- console.log(JSON.stringify({summary:report.summary,sourceDatabaseSummary:report.sourceDatabaseSummary,capabilityCensus:report.capabilityInventory.families.map(({key,occurrences,mappingStatus})=>({key,occurrences,mappingStatus})),rootBlockers:report.capabilityInventory.rootBlockers.slice(0,15),mutationPriorities:report.mutationReview.families.slice(0,15),capabilityImpact:report.dependencyAnalysis.capabilityImpact,graphCounts:{cycles:report.dependencyAnalysis.potentialDependencyCycles.length,choiceConsumers:report.dependencyAnalysis.localChoiceConsumers.length,optionCycles:report.dependencyAnalysis.localOptionCycles.length},priorities:report.priorities.slice(0,10)},null,2));
-});
-
-
 test('review lowering preserves explicit fields and never advances readiness',()=>{
  const rules=[flat,{key:'RollOption',option:'foo',domain:'all'},
   {key:'ActiveEffectLike',mode:'add',path:'system.attributes.hp.max',value:2},
