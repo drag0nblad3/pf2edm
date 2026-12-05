@@ -2,14 +2,14 @@ import type { RuleIssue, RuleSource, RuleTrace } from './contracts';
 import { isPredicate } from './predicates';
 import { collectDeferredContributions, projectOwnedModifiers, reconcileOwnedStatistic, sourceOccurrenceId,
   type RuntimeContribution, type ModifierProjection, type OwnedModifier, type RuntimeContext, type RuntimeSource, type SourceOccurrence, type StatisticBaseline, type StatisticReconciliation } from './runtimeOwnership';
-import { projectOwnedRollOptions, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
+import { projectOwnedRollOptions, rollOptionOutputs, type RollOptionPayload, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
 import type { NumericModifier } from '../resolution/modifiers';
 
 /** Agent B's exact native-shape-review handoff. The candidate is not an
  * activation decision and carries no runtime ownership. */
 export type NativeReviewHandoff =
  | {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly modifier:OwnedModifier['modifier'];readonly reviewRequired:readonly string[]}
- | {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly option:string;readonly selectors:readonly string[];readonly predicate?:OwnedRollOption['predicate'];readonly toggle:OwnedRollOption['toggle'];readonly reviewRequired:readonly string[]};
+ | (RollOptionPayload & {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly selectors:readonly string[];readonly predicate?:OwnedRollOption['predicate'];readonly reviewRequired:readonly string[]});
 export interface StampedRuntimeSource {
  readonly acquisition:RuntimeSource;
  readonly revision:string;
@@ -80,7 +80,7 @@ function validRoot(root:ReviewedStandaloneRoot):string|undefined{
        selectors.push(h.modifier.selector);
      }else{
        if(row.handoffs.length!==1||!nonempty(h.option)||!Array.isArray(h.selectors)||!h.selectors.length||!unique(h.selectors)||
-         !['constant','explicit'].includes(h.toggle)||(h.predicate!==undefined&&!isPredicate(h.predicate)))return 'Invalid roll option handoff';
+         !rollOptionOutputs(h)||(h.predicate!==undefined&&!isPredicate(h.predicate)))return 'Invalid roll option handoff';
      }
    }
    if(!unique(selectors))return 'Duplicate concrete modifier selector';
@@ -130,23 +130,23 @@ export function projectReviewedRoll(scope:RuntimeContext,acquisitions:readonly S
              predicate:h.modifier.predicate,payload:{type:h.modifier.type,value:h.modifier.value}});
          }
        }else if(h.selectors.some(s=>scope.selectors.includes(s))){
-         options.push({occurrence:h.occurrence,acquisition:a,option:h.option,selectors:h.selectors,predicate:h.predicate,toggle:h.toggle,ownership:'disjoint'});
+         options.push({occurrence:h.occurrence,acquisition:a,option:h.option,selectors:h.selectors,predicate:h.predicate,toggle:h.toggle,suboptions:h.suboptions,ownership:'disjoint'});
          contributions.push({...shared,kind:'roll-option',scope:{domain:'roll',selectors:h.selectors,ownerRole:'subject'},
-           predicate:h.predicate,payload:{option:h.option,toggle:h.toggle}});
+           predicate:h.predicate,payload:{option:h.option,toggle:h.toggle,...(h.suboptions===undefined?{}:{suboptions:h.suboptions})}});
        }
      }
    }
  }
  if(!unique(producerInventory.map(p=>p.option)))fail('invalid-producer-inventory',scope.context.actionId,'Duplicate or malformed option inventory');
  for(const p of producerInventory){
-   const actual=options.filter(o=>o.option===p.option).map(o=>sourceOccurrenceId(o.occurrence,o.acquisition)).sort();
+   const actual=options.filter(o=>rollOptionOutputs(o)?.includes(p.option)).map(o=>sourceOccurrenceId(o.occurrence,o.acquisition)).sort();
    if(!unique(p.producerIds)||JSON.stringify([...p.producerIds].sort())!==JSON.stringify(actual)||
      (p.nativeCoverage==='known'?!scope.knownOptions.includes(p.option):
        p.nativeCoverage!=='no-native-producer'||scope.context.options.includes(p.option))){
      fail('incomplete-producer-inventory',p.option,'Producer occurrence census or native option coverage differs');
    }
  }
- if(options.some(o=>!producerInventory.some(p=>p.option===o.option)))fail('unreviewed-option-output',scope.context.actionId,'Option producer missing from reviewed census');
+ if(options.some(o=>rollOptionOutputs(o)?.some(output=>!producerInventory.some(p=>p.option===output))))fail('unreviewed-option-output',scope.context.actionId,'Option producer missing from reviewed census');
  if(issues.length)return result();
  // Census includes inactive reviewed acquisitions; common preflight selects
  // the actual phase/owner/item scope without granting compiler authority.
