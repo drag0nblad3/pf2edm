@@ -3,10 +3,9 @@ import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSour
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
 import { addOrUpdateCondition, cannotAct, hasCondition, removeCondition } from '../combat/conditionState';
-import { creatureDistanceFt } from '../combat/gridGeometry';
-import { computeReachableCells, tileKey, type ReachableCell } from '../combat/reachability';
+import { creatureDistanceFt, getTileElevationFt, tileKey } from '../combat/gridGeometry';
+import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { checkCreatureLine } from '../combat/visibility';
-import { getTileElevationFt } from '../combat/elevation';
 import { resolveCombatSkillCheck, resolveEffectiveSave } from '../combat/statistics';
 import { actionDisruption, sensoryConsequences } from '../effects/conditionChecks';
 import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck } from '../resolution/checks';
