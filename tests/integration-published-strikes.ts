@@ -8,7 +8,7 @@ import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {initialCombatantSnapshot,dispatchCombatAction,previewBasicAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {decodeFixtureCheckpoint} from './integration-checkpoint-authority';
-import type {CombatEncounterData,CharacterSheet,Combatant} from '../src/types/pf2e';
+import type {CombatEncounterData,CharacterSheet} from '../src/types/pf2e';
 
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');
 assert.ok(wolf);
@@ -73,6 +73,7 @@ function rejected(f:Fixture,id:string){
 
 // Shortbow published increment 60 feet. At 65 feet the ordinary attacker
 // takes -2; Far Shot doubles the increment and removes that penalty.
+let longbowBlocked=false;
 for(const weaponId of ['shortbow','longbow']){
  const increment=weaponId==='shortbow'?60:100;
  const x=1+increment/5+1;
@@ -80,6 +81,20 @@ for(const weaponId of ['shortbow','longbow']){
  const trained=fixture('Ranger',4,'Far Shot',weaponId,x);
  assert.equal(base.weapon.rangeIncrementFt,increment);
  assert.equal(trained.weapon.rangeIncrementFt,increment,'Derived property must not bake twice');
+ // The native pilot currently rejects the builder's exact "Volley 30 ft"
+ // trait spelling. Keep this route gap visible and require atomic rejection;
+ // do not edit a weapon's traits to manufacture an executable fixture.
+ if(weaponId==='longbow'){
+  const p=previewBasicAction(trained.snapshot,strikeRequest('longbow-guard',trained.hero.id,trained.enemy.id,trained.weapon.id),trained.geometry);
+  if(p.route==='resolver'&&!p.result.allowed){
+   assert.ok(trained.weapon.traits.includes('Volley 30 ft'));
+   assert.ok(p.result.issues.some(x=>x.message==='Unsupported weapon trait'),JSON.stringify(p));
+   const q=previewBasicAction(base.snapshot,strikeRequest('longbow-guard-base',base.hero.id,base.enemy.id,base.weapon.id),base.geometry);
+   assert.ok(q.route==='resolver'&&!q.result.allowed&&q.result.issues.some(x=>x.message==='Unsupported weapon trait'),JSON.stringify(q));
+   rejected(base,'longbow-rejected-base');rejected(trained,'longbow-rejected-trained');
+   longbowBlocked=true;continue;
+  }
+ }
  const ordinary=attack(base,'ordinary-'+weaponId);
  const doubled=attack(trained,'doubled-'+weaponId);
  assert.equal(ordinary.bonus,base.weapon.attackBonus-2);
@@ -128,3 +143,13 @@ assert.equal(done.state.find(a=>a.id===equipped.hero.id)!.actionsRemaining,0);
 assert.equal(done.state.find(a=>a.id===equipped.hero.id)!.attacksThisTurn,1);
 assert.equal(done.receipts.at(-1)?.events.find(e=>e.type==='check.before'&&e.data.kind==='attack')?.data.bonus,equipped.weapon.attackBonus);
 console.log('Published Far Shot / Dread Striker native Strike and equipment ownership journeys; bounded mechanical evidence only.');
+
+
+const farShot={id:'feats:r6dvGxru3FWNLVE2',sourceFile:'feats/class/ranger/level-4/far-shot.json',test:'tests/integration-published-strikes.ts'};
+const dread={id:'feats:9SYnbjFgyucjhN5e',sourceFile:'feats/class/rogue/level-4/dread-striker.json',test:'tests/integration-published-strikes.ts'};
+export const publishedStrikeChecks=[
+ {...farShot,scope:'native-strike-shortbow-range-and-held-ownership'},
+ {...dread,scope:'native-strike-frightened-target-ac-melee-and-ranged'},
+ ...(!longbowBlocked?[{...farShot,scope:'native-strike-longbow-range'}]:[])
+];
+export const publishedStrikeBlockers=longbowBlocked?[{...farShot,scope:'native-strike-longbow-range',reason:'published-volley-trait-spelling-rejected-by-native-strike'}]:[];
