@@ -1359,3 +1359,20 @@ for(const a of [{...aimHunter,feats:[]},{...aimHunter,huntedPreyId:'different'},
  assert.equal(rejected.snapshot.revision,0);
 }
 console.log("Hunter's Aim resolver: action cost, single attack, concealment, feat and prey validation passed.");
+
+// Gravity Weapon records a qualifying weapon Strike before the flat check
+// and attack roll. Misses, including concealment, consume the first Strike.
+const gravityHero:Combatant={...hero,conditions:[{name:'Gravity Weapon',durationRounds:10}]};
+const concealedGravityEnemy:Combatant={...enemy,conditions:[{name:'Concealed'}]};
+const gravityMiss=dispatchCombatAction(initialCombatantSnapshot([gravityHero,concealedGravityEnemy]),strikeRequest('gravity-flat-miss','hero','enemy','sword'),0,geometry,{next:()=>0});
+assert.equal(gravityMiss.snapshot.state[0].lastWeaponStrikeRound,1);
+assert.equal(gravityMiss.snapshot.state[1].currentHp,enemy.currentHp);
+assert.equal(gravityMiss.snapshot.state[0].actionsRemaining,2);
+const gravityHardEnemy={...enemy,ac:100};
+const gravityRollMiss=dispatchCombatAction(initialCombatantSnapshot([gravityHero,gravityHardEnemy]),strikeRequest('gravity-roll-miss','hero','enemy','sword'),0,geometry,{next:()=>0});
+assert.equal(gravityRollMiss.snapshot.state[0].lastWeaponStrikeRound,1);
+assert.equal(gravityRollMiss.snapshot.state[1].currentHp,enemy.currentHp);
+const gravFist:WeaponAttack={...sword,id:'gravity-fist',traits:['Unarmed']};
+const gravityUnarmed=dispatchCombatAction(initialCombatantSnapshot([{...gravityHero,weapons:[gravFist]},gravityHardEnemy]),strikeRequest('gravity-unarmed','hero','enemy','gravity-fist'),0,geometry,{next:()=>0});
+assert.equal(gravityUnarmed.snapshot.state[0].lastWeaponStrikeRound,undefined);
+console.log('Gravity Weapon first Strike round ledger survives misses and excludes unarmed attacks.');

@@ -39,7 +39,7 @@ export function resolveSpellEntry(
         {actions:1,targetType:'singleAlly',rangeFt:5,healFormula:`${effRank}d10`},
         {actions:2,targetType:'singleAlly',rangeFt:30,healFormula:`${effRank}d10+${effRank*8}`}
       ]}};
-      return {...identity,actions:1,targetType:'self',rangeFt:0,ruleStatus:'automated',conditionApplied:{name:'Gravity Weapon',durationRounds:10}};
+      return {...identity,actions:1,targetType:'self',rangeFt:0,ruleStatus:'automated',conditionApplied:{name:'Gravity Weapon',durationRounds:10,expiresAt:'start'}};
     }
   }
   const cache = loadResolvedRulesCache();
