@@ -24,6 +24,8 @@ export interface RestClock {
   shortRestsToday: number;
   /** When each PC last received Treat Wounds (they're immune for 1 hour after). */
   treatWoundsAt: Record<string, number>;
+  /** Per patient and medic expiry on the existing session clock. Missing legacy values remain day-scoped. */
+  forensicMedicineUntil?: Record<string,number>;
   log: RestLogEntry[];
 }
 
@@ -76,11 +78,27 @@ export function treatWoundsCooldown(clock: RestClock, patientId: string): number
   return Math.max(0, at + 60 - clock.totalMinutes);
 }
 
+const forensicKey=(patientId:string,medicId:string)=>JSON.stringify([patientId,medicId]);
+export function battleMedicineActive(clock:RestClock,patientId:string,medicId:string):boolean{
+ const until=clock.forensicMedicineUntil?.[forensicKey(patientId,medicId)];
+ return until===undefined||clock.totalMinutes<until;
+}
+/** Record only newly acquired immunity, not carry-over immunity. The scene clock
+ * allocates ten minutes for combat; use the completion boundary conservatively. */
+export function recordForensicMedicine(clock:RestClock,previous:Record<string,string[]>,next:Record<string,string[]>,party:readonly Pick<CharacterSheet,'id'|'className'|'subclass'>[],encounterStartMinutes=clock.totalMinutes):RestClock{
+ const until={...clock.forensicMedicineUntil};
+ const forensicIds=new Set(party.filter(pc=>pc.className.trim().toLowerCase()==='investigator'&&pc.subclass?.trim().toLowerCase()==='forensic medicine').map(pc=>pc.id));
+ for(const [patient,medics] of Object.entries(next))for(const medic of medics){
+  if(forensicIds.has(medic)&&(!(previous[patient]??[]).includes(medic)||!battleMedicineActive({...clock,totalMinutes:encounterStartMinutes},patient,medic)))until[forensicKey(patient,medic)]=clock.totalMinutes+60;
+ }
+ return {...clock,forensicMedicineUntil:until};
+}
+
 /** 8 hours of rest, then daily preparations: a new day begins. */
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
   const slept = advanceMinutes(clock, 8 * 60);
   return withLog(
-    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {} },
+    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, forensicMedicineUntil: {} },
     'daily',
     text
   );

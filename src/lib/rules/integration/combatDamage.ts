@@ -1,6 +1,7 @@
 import {arcaneCascadeSpellResistance,withSpellResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
+import {applyRageFatigue} from '../../playerRules';
 import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
@@ -20,7 +21,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
+ extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number };
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -46,14 +47,23 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const nonlethal=extra?.nonlethal===true;
  if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
+  // A reaction grants resistance against this event only. Merge with ordinary
+  // defenses before IWR rather than reducing raw damage and stacking twice.
+  const reactionResistance=extra?.reactionResistance;
+  const defenseTarget=Number.isSafeInteger(reactionResistance)&&reactionResistance!>0
+    ? {...target,resistances:[...(target.resistances??[]),{type:'all',value:reactionResistance!}]}
+    : target;
   const incoming=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   // Arcane Cascade: resistance to damage from spells, applied per damage type.
-  const result = resolveDamagePackets(target, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
+  const result = resolveDamagePackets(defenseTarget, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
   const blocked=extra?.blockHardness!==undefined&&physical>0?resolveShieldBlock({blockableDamage:physical,otherDamage:result.total-physical,hardness:extra.blockHardness}):undefined;
-  const dmg=blocked?.creatureDamage??result.total;
+  const settledDamage=blocked?.creatureDamage??result.total;
+  // Destructive Vengeance increases the already-triggered damage; the extra amount is not a second hit.
+  const increase=extra?.reactionDamageIncrease;
+  const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
   const triggeredWeaknesses = result.weaknesses;
   const triggeredResistances = result.resistances;
   const triggeredImmunities = result.immunities;
@@ -123,11 +133,13 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       tempHp: newHp===0&&c.rageTempHp?0:newTemp,
       rageTempHp:newHp>0&&c.rageTempHp,
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
+      rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
+      championAuraSuppressed:c.hasChampionsReaction&&nextConditions.some(x=>x.name==='Unconscious')?true:c.championAuraSuppressed,
       currentHp: newHp,
       reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
       actionsRemaining: nextActions,
-      conditions: nextConditions,
+      conditions: newHp===0&&c.rageSecondWind&&hasCondition(c,'Raging')?applyRageFatigue(nextConditions):nextConditions,
       defeated,
     };
   });
@@ -230,5 +242,6 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
      boneArmor.hits.push({targetId:victim.id,degree:check.degree,amount:hit.damage,hpLost:Math.max(0,before-(updatedList.find(c=>c.id===victim.id)?.currentHp??before))});
    }
  }
+ if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?{...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]}:c);
  return {state:releaseDefeatedMonsterHolds(updatedList),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor};
 }

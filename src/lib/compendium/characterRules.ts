@@ -132,6 +132,19 @@ export function classifyImportedFeat(
   const cache = loadResolvedRulesCache();
   const cached = cache.feats[norm];
 
+  // Explicit live executor takes priority over older generated cache metadata.
+  if (norm==='shake it off'&&category==='Class') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'While raging, reduce Frightened 1 and attempt to reduce Sickened using its original DC.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'shake_it_off',ruleStatus:'automated'};
+  }
+  if (norm==='furious finish'&&category==='Class') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Strike with a circumstance damage bonus equal to remaining Rage rounds, then end Rage and become Fatigued.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'furious_finish',ruleStatus:'automated'};
+  }
+  if (norm==='moment of clarity'&&category==='Class') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'While raging, permit concentrate actions until the end of this turn.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'moment_of_clarity',ruleStatus:'automated'};
+  }
   if (cached) {
     return {
       id,
@@ -159,9 +172,24 @@ export function classifyImportedFeat(
     'attack of opportunity': { actions: 'reaction', summary: 'Strike an adjacent foe who uses a manipulate/move action or ranged attack.', combatActionKey: 'reactive_strike' },
     'shield block': { actions: 'reaction', summary: 'Reduce physical hit damage by your raised shield’s Hardness.', combatActionKey: 'shield_block' },
     'nimble dodge': { actions: 'reaction', summary: 'Gain +2 circumstance bonus to AC against a triggering attack.', combatActionKey: 'nimble_dodge' },
+    "champion's aura": { actions: 1, summary: 'Suppress or resume your 15-foot Champion aura (concentrate).', combatActionKey: 'champion_aura' },
+    'champion’s aura': { actions: 1, summary: 'Suppress or resume your 15-foot Champion aura (concentrate).', combatActionKey: 'champion_aura' },
     'retributive strike': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Strike the attacker.', combatActionKey: 'champions_reaction' },
     'glimpse of redemption': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Enfeeble 2 the foe.', combatActionKey: 'champions_reaction' },
     'sudden charge': { actions: 2, summary: 'Stride twice (up to double Speed) and make a melee Strike.', combatActionKey: 'sudden_charge' },
+    'point blank stance': { actions: 1, summary: 'While wielding a ranged weapon, ignore Volley penalties or gain +2 circumstance damage within the first increment with non-Volley weapons.', combatActionKey: 'point_blank_stance' },
+    'lunge': { actions: 1, summary: 'Strike with a melee weapon at +5 ft reach. Disarm, Shove, and Trip alternatives require manual adjudication.', combatActionKey: 'lunge_strike' },
+    'snagging strike': { actions: 1, summary: 'Strike with a free hand; on hit the target is Off-Guard until your next turn starts or it leaves hand reach.', combatActionKey: 'snagging_strike' },
+    'everstand stance': { actions: 1, summary: 'Stance: hold your shield in both hands, increase shield boss/spikes damage die one step and gain +2 Shield Block Hardness.', combatActionKey: 'everstand_stance' },
+    'agile shield grip': { actions: 1, summary: 'Toggle a one-handed shield attachment grip: d4 damage die and agile trait while active.', combatActionKey: 'agile_shield_grip' },
+    'devoted guardian': { actions: 1, summary: 'Immediately after Raise a Shield, choose an adjacent ally. Grants +1 circumstance AC (+2 with a tower shield) while adjacent and your shield remains raised.', combatActionKey: 'devoted_guardian' },
+    'lightning swap': { actions: 1, summary: 'Flourish: switch to a chosen legal weapon/shield loadout with one action (Strikes tab). Uses the native Interact reaction window.', combatActionKey: 'lightning_swap' },
+    'united assault': { actions: 1, summary: 'Flourish: Strike with +1 circumstance damage per distinct other creature that dealt attributed damage to the target since its last turn ended (maximum +4). Unattributed damage is manual.', combatActionKey: 'united_assault' },
+    'combat assessment': { actions: 1, summary: 'Melee Strike; on hit optionally Recall Knowledge for no extra action, with +2 circumstance on a critical hit. Target immunity is tracked for the current encounter only.', combatActionKey: 'combat_assessment' },
+    'brutish shove': { actions: 1, summary: 'Press: Strike with a two-handed melee grip. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional free Shove/follow movement is manual.', combatActionKey: 'brutish_shove' },
+    'dragging strike': { actions: 1, summary: 'Press: melee Strike. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional 5-ft pull/follow movement is manual.', combatActionKey: 'dragging_strike' },
+    'combat grab': { actions: 1, summary: 'Press: melee Strike with a free hand; on hit, Grabbed until the end of your next turn or Escape. Native holds reserve a hand; overlapping existing holds require manual adjudication.', combatActionKey: 'combat_grab' },
+    'assisting shot': { actions: 1, summary: 'Press: ranged Strike; on hit, the next other creature making a native Strike against the target gains +1 circumstance (+2 on a critical hit) before your next turn. Other attacks require manual adjudication.', combatActionKey: 'assisting_shot' },
     'exacting strike': { actions: 1, summary: 'Press: Strike; on an ordinary failure, this attack does not advance MAP.', combatActionKey: 'exacting_strike' },
     'dueling parry': { actions: 1, summary: '+2 circumstance AC until your next turn while wielding one one-handed melee weapon and nothing else.', combatActionKey: 'dueling_parry' },
     'vicious swing': { actions: 2, summary: 'Make a melee Strike adding +1 weapon damage die (+2 at level 10). Counts as 2 attacks for MAP.', combatActionKey: 'vicious_swing' },
@@ -225,7 +253,7 @@ export function classifyImportedFeat(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: 'automated',
+      ruleStatus: ['lunge','assisting shot','combat grab','brutish shove','dragging strike','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip','united assault'].includes(norm)?'resolved':'automated',
     };
   }
 

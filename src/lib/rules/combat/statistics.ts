@@ -1,7 +1,8 @@
 import { stanceAcModifiers } from '../../earlyClassFeatures';
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
+import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
-import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus } from '../../playerRules';
+import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -35,7 +36,7 @@ import {
 import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess, templateForCreature } from '../../pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
-import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
+import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct, conditionWithinSourceReach } from './conditionState';
 import { dedicationRageAcModifier } from '../integration/dedicationCombatEffects';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
 
@@ -62,7 +63,7 @@ export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill)]);
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)}]);
   if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
   const result = stackModifiers(candidates);
   return { base, total: base + result.total, trace: result.trace, issues: [] };
@@ -121,7 +122,10 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
 /** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
 export function resolveSeekPerception(c:Combatant,targetId:string){
  const hunting=c.side==='pc'&&c.className?.trim().toLowerCase()==='ranger'&&c.huntedPreyId===targetId;
- return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},hunting?[{source:'Hunt Prey',type:'circumstance',value:2}]:[]);
+ return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},[
+  {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
+  {source:'Skill Stratagem',type:'circumstance',value:activeSkillStratagem(c,targetId)?1:0},
+ ]);
 }
 /** Passive Perception DC is not a sensory check. Check-only conditions
  * (deafened, blinded, fascinated) do not reduce it. */
@@ -245,7 +249,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
     Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
   const flanked = attacker ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
-  const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
+  const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
   const offGuard=flanked||hidden||surprise||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
@@ -273,6 +277,7 @@ export function getEffectiveAC(
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
+    ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
     {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target,allCombatants)},
     // Mountain Stance (+4 item, Dex cap +0) and Crane Stance (+1 circumstance).
@@ -330,6 +335,7 @@ export function getEffectiveAttackBonus(
   overrideAttacksThisTurn?: number,
   opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[] }
 ) {
+  weapon=effectiveShieldWeapon(attacker,weapon);
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&Boolean(target&&attacker.huntedPreyId===target.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
   const candidates:NumericModifier[]=[
@@ -361,7 +367,7 @@ export function getEffectiveAttackBonus(
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
-    if(volley&&dist<=Number(volley[1]))candidates.push({source:'Volley',type:'untyped',value:-2});
+    if(volley&&dist<=Number(volley[1])&&!pointBlankActive(attacker,weapon))candidates.push({source:'Volley',type:'untyped',value:-2});
   }
   const resolved=stackModifiers(candidates.map(m=>opts?.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0?
     {...m,applicable:false,exclusionReason:'Circumstance penalties ignored'}:m));
@@ -393,7 +399,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[])],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 

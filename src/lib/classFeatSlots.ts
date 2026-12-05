@@ -1,6 +1,7 @@
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS } from './earlyClassFeatures';
+import { championCauseGrant } from './rules/progression/champion';
 import type { SkillKey } from '../types/pf2e';
 
 /** Pinned ORC class-features archive: Druidic Order (8STJEFVJISujgpMR).
@@ -58,6 +59,7 @@ const FIRST_LEVEL = new Set(['alchemist','barbarian','champion','commander','exe
 /** Fixed grants are not interchangeable with selectable class feat slots. */
 export function subclassFeatGrants(className: string, subclassName: string): string[] {
   const cls = className.toLowerCase(), sub = subclassName.toLowerCase();
+  if (cls === 'champion') return championCauseGrant(subclassName);
   if (cls === 'druid') {
     const order=druidOrder(className,subclassName);
     return order ? [order.feat] : [];
@@ -67,6 +69,12 @@ export function subclassFeatGrants(className: string, subclassName: string): str
     if (sub.includes('polymath')) return ['Versatile Performance'];
     if (sub.includes('enigma')) return ['Bardic Lore'];
     if (sub.includes('warrior')) return ['Martial Performance'];
+  }
+  if(cls==='investigator') {
+    if(sub==='empiricism')return ['Empiricism Methodology',"That's Odd",'Expeditious Inspection'];
+    if(sub==='forensic medicine')return ['Forensic Medicine Methodology','Forensic Acumen','Battle Medicine'];
+    if(sub==='interrogation')return ['Interrogation Methodology','No Cause for Alarm','Pointed Question'];
+    if(sub==='alchemical sciences')return ['Alchemical Sciences Methodology','Alchemical Crafting','Quick Tincture'];
   }
   if (cls === 'cleric' && sub.includes('cloistered')) return ['Domain Initiate'];
   // The builder's monk "subclass" is the monk's single 1st-level class feat.

@@ -38,6 +38,7 @@ import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
 import type { DedicationResult } from '../lib/archetypeDedications';
 import { DedicationChoicesPanel } from './DedicationChoicesPanel';
+import { elementalEvolutionOptions } from '../lib/playerRules';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
@@ -325,6 +326,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
@@ -574,6 +576,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     ))}
                   </select>
                 </div>
+                {draft.className==='Investigator'&&draft.subclassName==='Empiricism'&&<div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Empiricism trained skill</label>
+                  <select value={draft.investigatorMethodologySkill??'arcana'} onChange={e=>setDraft(prev=>({...prev,investigatorMethodologySkill:e.target.value as CharacterBuilderDraft['investigatorMethodologySkill']}))} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm">
+                    {(['arcana','crafting','occultism','society'] as const).map(skill=><option key={skill} value={skill}>{skill}</option>)}
+                  </select>
+                </div>}
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Class Key Attribute (+1)</label>
                   <select
@@ -899,6 +907,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
                 {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
+                {draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&<label className="block text-xs">Elemental Evolution damage type<select className="block w-full rounded border bg-[#11141B] p-2" value={draft.elementalEvolutionDamage??''} onChange={e=>setDraft(prev=>({...prev,elementalEvolutionDamage:e.target.value}))}><option value="">Choose an additional damage type</option>{elementalEvolutionOptions(draft.subclassName).map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
                 {/* Selected feats that aren't in the quick-pick list */}
                 {draft.selectedFeats.filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f)).length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
@@ -1031,6 +1040,30 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {/* STEP 4: Weapons, Armor, Shield & Spells */}
           {step === 4 && (
             <div className="space-y-4">
+              {draft.className === 'Champion' && draft.level >= 3 && (
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium text-[#B4BAC6]" htmlFor="champion-blessing">Blessing of the Devoted (level 3)</label>
+                  <select id="champion-blessing" value={draft.championBlessingChoice??''}
+                    onChange={e=>{const choice=e.target.value;if(choice==='shield'||choice==='swiftness'||choice==='armament')setDraft(prev=>({...prev,championBlessingChoice:choice}));}}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="" disabled>Choose a blessing</option>
+                    <option value="shield">Blessed Shield — reinforcing rune</option>
+                    <option value="swiftness">Blessed Swiftness — +5 ft status Speed</option>
+                    <option value="armament">Blessed Armament — Ghost Touch</option>
+                  </select>
+                  {draft.championBlessingChoice==='armament'&&<>
+                    <label className="block text-xs font-medium text-[#B4BAC6]" htmlFor="champion-armament">Blessed weapon</label>
+                    <select id="champion-armament" value={draft.championArmamentSlot??'primary'}
+                      onChange={e=>setDraft(prev=>({...prev,championArmamentSlot:e.target.value==='secondary'?'secondary':'primary'}))}
+                      className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                      <option value="primary">Primary weapon</option>
+                      <option value="secondary" disabled={!draft.secondaryWeaponId||draft.secondaryWeaponId===draft.primaryWeaponId}>Secondary weapon</option>
+                    </select>
+                    <p className="text-xs text-[#B4BAC6]">Ghost Touch and critical specialization apply to the chosen weapon. Other rune choices and daily reassignment are not automated yet.</p>
+                  </>}
+                  {draft.championBlessingChoice==='swiftness'&&<p className="text-xs text-[#B4BAC6]">Speed bonus follows your mount when mounted. Ally defenses against movement reactions are not yet automated.</p>}
+                </div>
+              )}
               {draft.className === 'Fighter' && draft.level >= 5 && (
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1" htmlFor="fighter-weapon-group">Fighter Weapon Mastery — choose one group</label>

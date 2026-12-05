@@ -41,6 +41,19 @@ export interface ImportedFeat {
   combatActionKey?:
     | 'sudden_charge'
     | 'exacting_strike'
+    | 'assisting_shot'
+    | 'combat_grab'
+    | 'brutish_shove'
+    | 'combat_assessment'
+    | 'lightning_swap'
+    | 'devoted_guardian'
+    | 'everstand_stance'
+    | 'agile_shield_grip'
+    | 'united_assault'
+    | 'dragging_strike'
+    | 'snagging_strike'
+    | 'lunge_strike'
+    | 'point_blank_stance'
     | 'dueling_parry'
     | 'vicious_swing'
     | 'double_slice'
@@ -48,6 +61,9 @@ export interface ImportedFeat {
     | 'slam_down'
     | 'intimidating_strike'
     | 'rage'
+    | 'moment_of_clarity'
+    | 'furious_finish'
+    | 'shake_it_off'
     | 'hunt_prey'
     | 'hunted_shot'
     | 'flurry_of_blows'
@@ -62,6 +78,7 @@ export interface ImportedFeat {
     | 'shield_block'
     | 'nimble_dodge'
     | 'champions_reaction'
+    | 'champion_aura'
     | 'reach_spell'
     | 'class_stance'
     | 'custom_active';
@@ -98,6 +115,9 @@ export interface ConsumableItem {
   removesConditions?: ConditionName[];
   effectNote?: string;
 }
+
+/** Explicit native Blessing of the Devoted choice. */
+export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:'Ghost Touch'};
 
 export interface ShieldProfile {
   name: string;
@@ -190,6 +210,7 @@ export interface CharacterSheet {
   background: string;
   className: string;
   subclass?: string;
+  championBlessing?: ChampionBlessing;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
   fighterWeaponGroup?: WeaponGroup;
   /** Inert builder selection hints; never sufficient to authorize a compiled rule. */

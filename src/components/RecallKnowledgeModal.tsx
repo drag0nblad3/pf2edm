@@ -14,6 +14,7 @@ import { DmOnly } from '../lib/dmMode';
 
 interface RecallKnowledgeModalProps {
   actor: Combatant;
+  assessmentBonus?: number;
   target: Combatant;
   onCancel: () => void;
   onConfirm: (
@@ -25,13 +26,14 @@ interface RecallKnowledgeModalProps {
 
 export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   actor,
+  assessmentBonus,
   target,
   onCancel,
   onConfirm,
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
-  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target), [actor, target]);
+  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0), [actor, target, assessmentBonus]);
   const pcFailedAlready = intel.rkFailedPcIds.includes(actor.id);
   const dubious = hasDubiousKnowledge(actor);
 
@@ -78,7 +80,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] text-[#E5B85C] font-medium">
               <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              <span>Secret Check (1◆) · Organized Play Rules</span>
+              <span>{assessmentBonus===undefined?'Secret Check (1◆)':'Combat Assessment · No extra action'} · Organized Play Rules</span>
             </div>
             <h2 className="font-display text-base font-bold text-[#F3F4F6] truncate mt-0.5">
               Recall Knowledge: {target.name}
@@ -264,7 +266,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>Ask &amp; Roll Secret Check (1◆)</span>
+              <span>{assessmentBonus===undefined?'Ask & Roll Secret Check (1◆)':'Ask & Roll (no extra action)'}</span>
             </button>
           )}
         </div>

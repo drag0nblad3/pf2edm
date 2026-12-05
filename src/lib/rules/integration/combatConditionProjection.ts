@@ -2,14 +2,15 @@ import {painFrenzyActive} from './krooth';
 import type { Combatant } from '../../../types/pf2e';
 import { conditionRestrictions, effectiveConditions, type ConditionAction, type ConditionEffect, type ConditionRestriction } from '../effects/conditions';
 
-type ConditionOwner = Pick<Combatant,'id'|'conditions'>;
-type ActingOwner = Pick<Combatant,'conditions'|'defeated'>;
+type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'>>;
+type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
+type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>;
 
 /** Read-only bridge: the legacy list remains the persistence owner. The
  * synthetic IDs are local to this projection, not durable effect identities.
  * Never use these projected durations to expire or mutate live conditions. */
-export function projectCombatConditions(actor:Pick<Combatant,'conditions'>):ConditionEffect[]{
- const conditions=actor.conditions.flatMap(c=>c.name==='Enlarged'&&c.sizeChange?[c,{...c,name:'Clumsy' as const,value:1}]:[c]);
+export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
+ const conditions=actor.conditions.flatMap(c=>c.name==='Enlarged'&&c.sizeChange?[c,{...c,name:'Clumsy' as const,value:1}]:c.name==='Champion Revealing Light'&&(c.value??1)>0?[c,{...c,name:'Dazzled' as const}]:[c]);
  const projected:ConditionEffect[]=conditions.map((c,index)=>({
    id:'legacy:'+index,sourceId:c.sourceId??'legacy',
    name:c.name.trim().toLowerCase().replace(/\s+/g,'-'),
@@ -20,6 +21,10 @@ export function projectCombatConditions(actor:Pick<Combatant,'conditions'>):Cond
  // The source effect makes the recipient off-guard for its entire clock.
  // Do not create a second independently expiring Off-Guard condition.
  for(const [index,c] of actor.conditions.entries())if(c.name==='Dockhand Swig')projected.push({id:'legacy:'+index+':swig-off-guard',sourceId:'dockhand-swig',name:'off-guard',duration:{kind:'until-removed'}});
+ // Titan Mauler's Clumsy 1 persists while the explicit oversized weapon is held,
+ // even outside Rage; stowing it removes the projection, not other Clumsy sources.
+ if(actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&/giant instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&actor.weapons?.some(w=>w.titanMaulerOversized===true&&(actor.heldWeaponHands?.[w.id]??0)>0))
+   projected.push({id:'titan-mauler:clumsy',sourceId:'titan-mauler',name:'clumsy',value:1,duration:{kind:'until-removed'}});
  return projected;
 }
 

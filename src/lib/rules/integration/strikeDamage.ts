@@ -1,4 +1,6 @@
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
+import {pointBlankDamage} from './fighterStances';
+import { championStrikeSpiritDamage } from '../progression/champion';
 import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -15,21 +17,26 @@ import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnima
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible } from '../../playerRules';
+import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
 
 export interface StrikeDamageOptions {
  tileMap?:Map<string,GridTile>;
- extraDice?:number; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
+ furiousFinish?:boolean;
+ extraDice?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
 }
 /** Preserve the board's damage rules, returning a plan rather than mutating
  * combatants or applying damage. Critical specialization and defensive
  * reactions are separate execution phases. All rolls are injected. */
+export function unitedAssaultBonus(attacker:Pick<Combatant,'id'>,target:Pick<Combatant,'damageSourceIdsSinceTurnEnd'>):number{
+ return Math.min(4,new Set((target.damageSourceIdsSinceTurnEnd??[]).filter(id=>id!==attacker.id)).size);
+}
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
+ weapon=effectiveShieldWeapon(attacker,weapon);
  const traitsLower=weapon.traits.map(t=>t.toLowerCase());
  const roll=(sides:number)=>checkedDie(die,sides);
  const formula=(value:string)=>rollFormula(value,roll);
@@ -60,14 +67,17 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const damageModifiers=stackModifiers([
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
+      {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
+      {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
+      {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
     // Rage: +2 on melee Strikes, halved for agile attacks.
-    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&rageAppliesToWeapon(attacker,weapon)?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
-    if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
+    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&rageAppliesToWeapon(attacker,weapon)?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,titanMaulerWeapon(attacker,weapon)?'giant':attacker.rageDamageMode==='giant'?'normal':attacker.rageDamageMode,attacker.rageDamageType,witnessedSpellcaster(attacker,target.id,round)):undefined;
+    if(rageProfile&&!rageProfile.damageType)baseDmg+=weapon.bestialRageAttack&&attacker.level>=7?(isAgile?Math.floor((attacker.level>=15?12:5)/2):attacker.level>=15?12:5):rageProfile.damage;
     else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
     // Forceful participates in the same typed stack, based on this weapon's attempts.
 
@@ -137,6 +147,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const runeNotes: string[] = [...riders.notes];
     if(cascade)runeNotes.push(`+${cascade.amount*(isCrit?2:1)} ${cascade.type} (Arcane Cascade)`);
     if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);
+    const championSpirit=championStrikeSpiritDamage(attacker,target.id);
+    if(championSpirit){extraPackets.push({amount:championSpirit*(isCrit?2:1),type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;
