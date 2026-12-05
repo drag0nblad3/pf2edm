@@ -4,7 +4,7 @@ import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
 import { spendAction, recoverActions } from './rules/resolution/resources';
 import type { ConditionEffect } from './rules/effects/conditions';
-import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess} from '../types/pf2e';
+import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess, SkillKey} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
@@ -208,8 +208,45 @@ export function panacheAfterBravado(conditions:ConditionInstance[],degree:Degree
  if(degree==='failure'&&existing&&!existing.durationRounds)return conditions;
  return [...conditions.filter(c=>c.name!=='Panache'),degree==='failure'?{name:'Panache',durationRounds:2,expiresAt:'end',expiresOnId:actorId}:{name:'Panache'}];
 }
+/** Player Core 2 style acquisition and Bravado action membership.
+ * Keep action membership separate from execution: an unsupported skill action
+ * must not grant panache merely because its name is recognized here. */
+export const SWASHBUCKLER_STYLES = {
+ braggart:{skill:'intimidation',actions:['demoralize']},
+ fencer:{skill:'deception',actions:['feint','create-diversion']},
+ gymnast:{skill:'athletics',actions:['grapple','reposition','shove','trip']},
+ wit:{skill:'diplomacy',actions:['bon-mot'],feat:'Bon Mot'},
+ battledancer:{skill:'performance',actions:['perform'],feat:'Fascinating Performance'},
+ rascal:{skill:'thievery',actions:['dirty-trick'],feat:'Dirty Trick'},
+} as const satisfies Record<string,{skill:SkillKey;actions:readonly string[];feat?:string}>;
+export function swashbucklerStyle(style:string):{skill:SkillKey;actions:readonly string[];feat?:string}|undefined{
+ const words=style.toLowerCase().match(/[a-z]+/g)??[];
+ const keys=(Object.keys(SWASHBUCKLER_STYLES) as (keyof typeof SWASHBUCKLER_STYLES)[]).filter(key=>words.includes(key));
+ return keys.length===1?SWASHBUCKLER_STYLES[keys[0]]:undefined;
+}
+export function swashbucklerStyleSkill(className:string,style:string):SkillKey[]{
+ const skill=className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyle(style)?.skill:undefined;
+ return skill?[skill]:[];
+}
 export function styleBravado(style:string,kind:string):boolean{
- const s=style.toLowerCase();return kind==='tumble'||s.includes('braggart')&&kind==='demoralize'||s.includes('fencer')&&kind==='feint'||s.includes('gymnast')&&['trip','shove','grapple'].includes(kind);
+ const action=kind.trim().toLowerCase().replace(/[ _]+/g,'-');
+ return action==='tumble'||action==='tumble-through'||!!swashbucklerStyle(style)?.actions.includes(action);
+}
+/** Disarming Flair (Player Core 2): the existing Disarm check gains Bravado,
+ * including the normal Stylish Combatant modifier and degree-based panache. */
+export function swashbucklerBravado(actor:ClassFeatActor&Pick<Combatant,'playerSubclass'|'playerSpecials'>,kind:string):boolean{
+ if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='swashbuckler')return false;
+ const action=kind.trim().toLowerCase().replace(/[ _]+/g,'-');
+ return styleBravado([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '),action)||
+  action==='disarm'&&acquiredClassFeat(actor,'swashbuckler','disarming flair',1);
+}
+/** Raise a Shield with a buckler changes only the circumstance AC bonus.
+ * The caller owns the raised/held/broken shield legality checks. */
+export function raisedShieldACBonus(actor:ClassFeatActor&Pick<Combatant,'shield'>):number{
+ const shield=actor.shield;
+ if(!shield)return 0;
+ const elegant=acquiredClassFeat(actor,'swashbuckler','elegant buckler',1)||acquiredClassFeat(actor,'swashbuckler','buckler expertise',1);
+ return elegant&&shield.acBonus===1&&shield.name.trim().toLowerCase()==='buckler'?2:shield.acBonus;
 }
 export function rangerPrecisionDice(level:number,hits:number):number{
  if(hits===0)return level>=19?3:level>=11?2:1;
