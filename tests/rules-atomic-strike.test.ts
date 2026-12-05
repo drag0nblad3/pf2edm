@@ -1404,3 +1404,19 @@ assert.ok(aceDone.snapshot.state[0].conditions.some(c=>c.name==='Taking Cover'))
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...ace,conditions:[]},enemy]),aceReq,0,geometry,new SeededRandom(42)).snapshot.revision,0);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...ace,feats:[]},enemy]),aceReq,0,geometry,new SeededRandom(42)).snapshot.revision,0);
 console.log('Crossbow Ace Take Cover + Reload action costs one action and validates cover and acquisition.');
+
+import {CROSSBOW_ACE_DIVERSION} from '../src/lib/rules/integration/equipmentActions';
+import {diversionAlertDC} from '../src/lib/rules/integration/createDiversion';
+const speakingAce={...ace,conditions:[],languages:['Common'],skills:{deception:10}};
+const speakingEnemy={...enemy,languages:['Common'],perception:6};
+const distractionRequest=equipmentRequest('ace-diversion','hero',CROSSBOW_ACE_DIVERSION,{kind:'weapon',weaponId:aceBow.id,diversionTargetId:enemy.id});
+const distractionState=initialCombatantSnapshot([speakingAce,speakingEnemy]);
+assert.equal(previewBasicAction(distractionState,distractionRequest,geometry).route,'resolver');
+const distractionDone=dispatchCombatAction(distractionState,distractionRequest,0,geometry,new SeededRandom(42));
+assert.equal(distractionDone.snapshot.state[0].actionsRemaining,2);
+assert.equal(distractionDone.snapshot.state[0].weapons[0].loaded,true);
+assert.equal(distractionDone.snapshot.state[0].conditions.some(c=>c.name==='Hidden'),false);
+assert.equal(diversionAlertDC(distractionDone.snapshot.state[1],hero.id),20);
+assert.equal(diversionAlertDC(distractionDone.snapshot.state[1],'another-actor'),16);
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([speakingAce,{...speakingEnemy,languages:['Draconic']}]),distractionRequest,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([speakingAce,{...speakingEnemy,conditions:[{name:'Deafened'}]}]),distractionRequest,0,geometry,new SeededRandom(42)).snapshot.revision,0);

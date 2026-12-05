@@ -77,6 +77,7 @@ export type ConditionName =
   | 'Clockwork Defenses'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
+  | 'Diversion Alert'
   | 'Monster Hunter'
   | 'Monster Warden'
   | 'Gravity Weapon'

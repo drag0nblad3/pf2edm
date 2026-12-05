@@ -181,7 +181,7 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
   if(change.type==='dockhand.bottle-draw')return applyDockhandBottleDraw(state,change);
   if(change.type==='dockhand.swig')return applyDockhandSwigChange(state,change);
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
-  if(change.type==='equipment.change'||change.type==='equipment.cover')return applyEquipmentChange(state,change);
+  if(change.type==='equipment.change'||change.type==='equipment.cover'||change.type==='equipment.diversion')return applyEquipmentChange(state,change);
   if(change.type.startsWith('strike.'))return applyStrikeChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
@@ -388,7 +388,7 @@ const ports: ResolverPorts<Combatant[]> = {
     if(d.id===QUICK_DRAW&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     if(equipmentActionIds.some(id=>id===d.id)){
       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
-      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;}
+      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;}
     }
     if(d.id===STRIKE||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM){
       if(d.id===HUNTERS_AIM){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
