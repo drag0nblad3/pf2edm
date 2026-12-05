@@ -49,3 +49,12 @@ const taggedContact=combineDamageEffects([{components:[],resistanceIgnores:ignor
 assert.equal(mitigateDamage(taggedContact,{...fireDefense,weaknesses:[{id:'contact',require:['fire'],value:4}]}).total,4);
 assert.equal(mitigateDamage(combineDamageEffects([effect]),{resistances:[{id:'fire',require:['fire'],value:3}]}).total,10);
 assert.throws(()=>resolveDamagePackets(defenses,incoming,undefined,{resistanceIgnores:[{sourceId:'bad',defenseType:'*'}]}));
+
+// Native packet projection cannot coalesce equal damage types before applying local facts.
+const indexed:DamageSourceContext={packetResistanceIgnores:[{packetIndex:1,ignores:ignoringFire.resistanceIgnores!}]};
+const twoFire=[{type:'fire',amount:3},{type:'fire',amount:10,precision:2}];
+assert.equal(resolveDamagePackets({resistances:[{type:'fire',value:8}]},twoFire,undefined,indexed).total,10);
+assert.equal(resolveDamagePackets({resistances:[{type:'fire',value:8}],hasPrecisionImmunity:true},twoFire,undefined,indexed).total,8);
+assert.equal(resolveDamagePackets({resistances:[{type:'fire',value:8}]},twoFire).total,5);
+assert.throws(()=>resolveDamagePackets({},twoFire,undefined,{packetResistanceIgnores:[{packetIndex:2,ignores:ignoringFire.resistanceIgnores!}]}));
+assert.throws(()=>resolveDamagePackets({},twoFire,undefined,{packetResistanceIgnores:[...indexed.packetResistanceIgnores!,...indexed.packetResistanceIgnores!]}));

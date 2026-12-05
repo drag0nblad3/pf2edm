@@ -18,6 +18,23 @@ export function matchingResistanceIgnores(defense:DamageDefense,ignores:readonly
  return defense.require.length===1?ignores.filter(i=>i.defenseType===defense.require[0]).map(i=>i.sourceId):[];
 }
 
+/** Index scope is relative to the exact incoming packet list; grouping
+ * by damage type before projecting these facts would erase provenance. */
+export interface PacketResistanceIgnores {
+ packetIndex:number;
+ ignores:readonly ResistanceIgnore[];
+}
+export function indexPacketResistanceIgnores(count:number,rows:readonly PacketResistanceIgnores[]=[]){
+ const result=new Map<number,readonly ResistanceIgnore[]>();
+ for(const row of rows){
+   if(!Number.isSafeInteger(row.packetIndex)||row.packetIndex<0||row.packetIndex>=count||
+      result.has(row.packetIndex)||!row.ignores.length)throw Error('Invalid resistance-ignore packet scope');
+   validateResistanceIgnores(row.ignores);
+   result.set(row.packetIndex,row.ignores);
+ }
+ return result;
+}
+
 /** Maximum-weight bipartite matching of damage buckets (rows) and defenses
  * (columns), with zero-weight dummy columns for unassigned rows. Hungarian
  * augmenting-path algorithm, O(rows² * (columns + rows)), no exponential

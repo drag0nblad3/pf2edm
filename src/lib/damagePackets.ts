@@ -1,3 +1,4 @@
+import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
 import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {mitigateDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
 import {hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
@@ -43,9 +44,13 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  };
  const immuneTypes=[...new Set([...(target.immunities??[]).map(t=>selector(canonicalDamageType(t))),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
  const immunities=immuneTypes.map((type,i)=>{const id='immune:'+i;labels.set(id,type);return {id,require:[type]};});
- const components:RolledComponent[]=groupDamage(packets).flatMap((p,i)=>{
-  const precision=p.precision??0;
-  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const}]:[])];
+ const localIgnores=indexPacketResistanceIgnores(packets.length,context?.packetResistanceIgnores);
+ // Preserve packet order when individual incoming packets have source facts.
+ const projected=localIgnores.size?packets.map(p=>({...p,type:canonicalDamageType(p.type),amount:Math.max(0,p.amount)})):groupDamage(packets);
+ const components:RolledComponent[]=projected.flatMap((p,i)=>{
+  const precision=Math.min(p.amount,Math.max(0,p.precision??0));
+  const resistanceIgnores=localIgnores.get(i);
+  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,resistanceIgnores}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,resistanceIgnores}]:[])];
  });
  const weaknesses=valued('weakness',[...(target.weaknesses??[]),...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
@@ -67,7 +72,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const appliedImmunities=[...new Set(result.immunityTrace.flatMap(x=>x.immune).map(id=>labels.get(id)!))];
 
  const conditionalReview=target.monsterSaveRoot&&hasReviewedMonsterDamageDefense(target.monsterSaveRoot.parentId)?'Conditional defense context or compatibility route unresolved':undefined;
- return {total,weaknesses:appliedWeaknesses,resistances:appliedResistances,immunities:appliedImmunities,mitigatedPackets,...(result.ignoredResistances?{ignoredResistances:result.ignoredResistances}:{}),...(conditionalReview?{conditionalReview}:{})};
+ return {total,weaknesses:appliedWeaknesses,resistances:appliedResistances,immunities:appliedImmunities,mitigatedPackets,...(result.ignoredResistances?{ignoredResistances:result.ignoredResistances,partiallyIgnoredResistances:result.partiallyIgnoredResistances}:{}),...(conditionalReview?{conditionalReview}:{})};
 }
 /** Reduces one damage event without applying separate HP/dying transitions. */
 export function reduceDamagePackets(packets:readonly DamagePacket[], reduction:number, physicalOnly=false):DamagePacket[]{
