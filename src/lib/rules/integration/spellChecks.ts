@@ -9,7 +9,7 @@ import {combatConditionCandidates,combatStatusCandidates} from './combatConditio
 import {combatConditionOptions} from './combatConditionProjection';
 import {canonicalDamageType} from '../../damagePackets';
 import {nominalDamageMean} from '../resolution/damageFormula';
-import {applyDegreeAdjustments,evaluateCheckDegree,multipleAttackPenalty} from '../resolution/checks';
+import {applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,type IncapacitationContext} from '../resolution/checks';
 import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
 type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'>;
@@ -43,14 +43,16 @@ export function effectiveSpellRank(spell:SpellRankSource,casterLevel:number):num
  if(spell.isCantrip||spell.rank===0||spell.isFocus)return Math.max(1,spell.rank,Math.ceil(casterLevel/2));
  return spell.rank;
 }
+function spellIncapacitationContext(spell:SpellRankSource,casterLevel:number,targetLevel:number,kind:'save'|'attack'):IncapacitationContext{
+ return {traits:spell.traits,source:{kind:'spell',rank:effectiveSpellRank(spell,casterLevel)},
+   recipientLevel:targetLevel,rollRole:kind==='save'?'recipient':'origin'};
+}
 export function spellIncapacitationApplies(spell:SpellRankSource,casterLevel:number,targetLevel:number):boolean{
- const rank=effectiveSpellRank(spell,casterLevel);
- return Number.isSafeInteger(rank)&&rank>=1&&rank<=10&&Number.isSafeInteger(targetLevel)&&
-   spell.traits?.some(t=>t.trim().toLowerCase()==='incapacitation')===true&&targetLevel>2*rank;
+ return incapacitationEligibility(spellIncapacitationContext(spell,casterLevel,targetLevel,'save'))==='applies';
 }
 export function applySpellIncapacitation(spell:SpellRankSource,casterLevel:number,targetLevel:number,kind:'save'|'attack',degree:DegreeOfSuccess){
- const applies=spellIncapacitationApplies(spell,casterLevel,targetLevel);
- return {...applyDegreeAdjustments(degree,applies?[{source:'trait:incapacitation',shift:kind==='save'?1:-1}]:[]),incapacitation:applies};
+ const {eligibility:_,...result}=applyIncapacitation(spellIncapacitationContext(spell,casterLevel,targetLevel,kind),degree);
+ return result;
 }
 
 /** Actual spell save: effect traits, typed candidates and inherited degree
