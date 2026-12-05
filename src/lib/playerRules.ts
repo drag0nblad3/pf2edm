@@ -277,8 +277,8 @@ export function rangerPrecisionDice(level:number,hits:number):number{
 export function furyRageDamage(level:number,agile:boolean,fury:boolean):number{
  const damage=fury?(level>=15?13:level>=7?7:3):2;return agile?Math.floor(damage/2):damage;
 }
-export const personalAntithesis=personalAntithesisAmount;
-export const vulnerabilityChoices=exploitChoices;
+export function personalAntithesis(level:number){return personalAntithesisAmount(level);}
+export function vulnerabilityChoices(...args:Parameters<typeof exploitChoices>){return exploitChoices(...args);}
 
 export const blastElements={air:{die:6,range:60,types:['electricity','slashing']},earth:{die:8,range:30,types:['bludgeoning','piercing']},fire:{die:6,range:60,types:['fire']},metal:{die:8,range:30,types:['piercing','slashing']},water:{die:8,range:30,types:['bludgeoning','cold']},wood:{die:8,range:30,types:['bludgeoning','vitality']}} as const;
 export type BlastElement=keyof typeof blastElements;
