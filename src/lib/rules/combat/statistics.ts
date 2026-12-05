@@ -1,4 +1,4 @@
-import {feintAttackOffGuard} from '../integration/feintAttackEffects';
+import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
@@ -320,6 +320,7 @@ export function getEffectiveAttackBonus(
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
   const candidates:NumericModifier[]=[
     {source:'MAP',type:'untyped',value:mapPenalty},
+    {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),
