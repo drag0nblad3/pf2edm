@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`9948db0310`](https://github.com/drag0nblad3/pf2edm/commit/9948db0310ea12395c5f4ee4a7b35c676f044a76). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`2f63e85f4a`](https://github.com/drag0nblad3/pf2edm/commit/2f63e85f4a7320454673dc87f3b1d80cbe05621a). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -315,13 +315,13 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Kobold Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Kobold Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Leshy Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
-| Lunge | class | partial | Native extended-reach Strike; maneuver alternatives manual. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Lunge | class | partial | Native extended-reach Strike; maneuver alternatives manual. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.fighter-strikes.cases.ts) |
 | Marshal Dedication | archetype | partial | Position-derived fear save aura; whole entry not exhaustively verified. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | Unverified |
 | Medic Dedication | archetype | partial | Healing and immunity override implemented; hourly master cooldown approximated by encounter. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
 | Mountain Strategy | ancestry | partial | Existing trait-scoped Strike damage and retaliation mark; live damage regression added; complete triggering paths need review. ([code](../src/lib/rules/imports/strikeFeatModifiers.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Natural Skill | ancestry | partial | Distinct skill choices; imported advancement parity unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
 | No Escape | class | unimplemented | Reactive pursuit requires a movement trigger and legal reaction path. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
-| Orc Ferocity | ancestry | partial | Transactional damage survival and daily use; alternate damage routes unverified. ([code](../src/lib/ancestryReactions.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Orc Ferocity | ancestry | partial | Transactional damage survival and daily use; alternate damage routes unverified. ([code](../src/lib/ancestryReactions.ts)) | [test reference](../tests/rules-atomic-strike.monster-and-press-actions.cases.ts) |
 | Orc Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Orc Sight | ancestry | partial | Vision projection; full source eligibility and import parity need review. ([code](../src/lib/ancestryFeatSlots.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Orc Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
@@ -345,7 +345,7 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Very Sneaky | ancestry | partial | Sneak distance increase; chained Sneak visibility exception remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Well-Met Traveler | ancestry | partial | Diplomacy training and Hobnobber grant; granted social feat not certified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Cornucopia | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
-| Gravity Weapon | focus | partial | First weapon Strike ledger and spell effect; full cast routes not established. ([code](../src/lib/compendium/spellRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Gravity Weapon | focus | partial | First weapon Strike ledger and spell effect; full cast routes not established. ([code](../src/lib/compendium/spellRules.ts)) | [test reference](../tests/rules-atomic-strike.ranger-and-sustain.cases.ts) |
 | Heal Animal | focus | partial | One/two-action heal variants; complete targeting/cast paths not established. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
 | Tempest Surge | focus | partial | Explicit four-degree outcomes; full variant/ownership coverage not established. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
 | Untamed Form | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
