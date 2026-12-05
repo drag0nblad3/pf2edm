@@ -27,6 +27,8 @@ on:
       - 'scripts/audit-source-size.mjs'
       - 'scripts/source-size-baseline.json'
       - 'tests/foundry-*.mjs'
+      - 'tests/foundry-compat-*.test.ts'
+      - 'tests/source-databases.test.mjs'
       - 'tests/rules-*.ts'
       - 'tests/integration-*'
   pull_request:
@@ -54,6 +56,8 @@ on:
       - 'scripts/audit-source-size.mjs'
       - 'scripts/source-size-baseline.json'
       - 'tests/foundry-*.mjs'
+      - 'tests/foundry-compat-*.test.ts'
+      - 'tests/source-databases.test.mjs'
       - 'tests/rules-*.ts'
       - 'tests/integration-*'
 permissions:
@@ -86,6 +90,20 @@ jobs:
           PF2EDM_COMPILER_HANDOFF="$PWD/scripts/foundry-native-handoff.mjs" bun tests/rules-reviewed-roll-projection.test.ts
           bun tests/rules-core.test.ts
           FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs tests/integration-compiler-crosscheck.test.mjs
+      - name: Foundry compatibility worker regression fixtures
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          shopt -s nullglob
+          fixtures=(tests/foundry-compat-*.test.ts)
+          if (( ${#fixtures[@]} == 0 )); then
+            echo "No standalone Foundry compatibility TypeScript fixtures on this revision."
+          else
+            for fixture in "${fixtures[@]}"; do
+              echo "Running $fixture"
+              bun "$fixture"
+            done
+          fi
       - name: Independent archive reconciliation and published-source shadow
         run: |
           node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
