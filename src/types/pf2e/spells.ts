@@ -120,6 +120,7 @@ export interface SpellEntry {
   rankProfiles?: SpellRankProfile[];
   conditionApplied?: {
     name: ConditionName;
+    extraActions?: readonly string[] | null;
     value?: number;
     durationRounds?: number;
     onSuccess?: boolean;

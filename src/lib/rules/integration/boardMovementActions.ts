@@ -54,7 +54,7 @@ interface BoardMovementContext {
 /** Execute a selected movement destination, preserving resolver-first routing and legacy fallback. */
 export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes , stealthShelterFrom }: BoardMovementContext, x: number, y: number): void {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
-    if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode==='stride'?'stride':'ordinary'))return;
+    if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode))return;
     if (activeCombatant.mountedOnId) {
       pushLog({
         actorName: activeCombatant.name,
@@ -203,7 +203,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       });
     } else if(moveMode!=='quick_jump') {
       const cost = 1;
-      spendActions(activeCombatant.id, cost,0,moveMode==='stride'?'stride':'ordinary');
+      spendActions(activeCombatant.id, cost,0,moveMode);
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',

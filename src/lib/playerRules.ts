@@ -90,7 +90,7 @@ export function effectiveRunicWeapon(w:WeaponAttack,rank:number):WeaponAttack{
  return {...w,potency:Math.max(existing,potency),attackBonus:w.attackBonus+Math.max(0,potency-existing),damageDice:Math.max(w.damageDice,dice)};
 }
 
-export type PlayerActionKind='ordinary'|'stride'|'strike';
+export type PlayerActionKind=string;
 export function playerTurnActions(stunned:number,slowed:number,quickened:boolean,helpless=false){
  if(helpless)return {regular:0,quickened:false};
  const effects:ConditionEffect[]=[];
@@ -103,9 +103,10 @@ export function playerTurnActions(stunned:number,slowed:number,quickened:boolean
 }
 /** Compatibility projection for the existing restricted Haste and Act Together
  * flags. Shared resource engine owns payment; no separate arithmetic. */
-export function playerActionPayment(regular:number,quickened:boolean,tandem:boolean,cost:number,kind:PlayerActionKind='ordinary'){
+export function playerActionPayment(regular:number,quickened:boolean,tandem:boolean,cost:number,kind:PlayerActionKind='ordinary',allowed:readonly string[]|null=[]){
  if(!Number.isSafeInteger(cost)||cost<0||cost>3||!Number.isSafeInteger(regular)||regular<0)return null;
- const useQuickened=cost===1&&quickened&&(kind==='stride'||kind==='strike');
+ const actionId=kind.startsWith('basic:')?kind.slice(6):kind;
+ const useQuickened=cost===1&&quickened&&kind!=='ordinary'&&(allowed===null||allowed.includes(actionId)||allowed.includes(kind));
  const useTandem=!useQuickened&&cost===1&&tandem;
  const extra=useQuickened||useTandem;
  const paid=spendAction({regular,quickened:extra?1:0,quickenedActions:extra?[kind]:[],reactionAvailable:false},kind,cost as 0|1|2|3);

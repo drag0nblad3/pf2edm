@@ -283,7 +283,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: effRank >= 6 ? 'multiEnemy' : 'singleEnemy', ...(effRank >= 6 ? { targetCount: { min: 1, max: 10 } } : {}), rangeFt: 30, saveType: 'fortitude', conditionApplied: { name: 'Slowed', value: 1, durationRounds: 10, onSuccess: true }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
   }
   if (norm === 'haste') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10 }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
+    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10, extraActions:['stride','strike'] }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
   if (norm === 'grease' || norm === 'command') {
     return { ...base, actions: 2, targetType: 'utility', rangeFt: 30, manualOnly: true, ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Requires manual adjudication of the chosen effect and saving throw.' };

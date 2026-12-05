@@ -197,7 +197,7 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
 }
 
 function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
-  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId===STRIDE?'stride':actionId===STRIKE?'strike':'ordinary');
+  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId);
   const owner=paid&&actorFor(state,paid.ownerId);
   return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }

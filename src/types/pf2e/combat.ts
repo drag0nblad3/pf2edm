@@ -125,6 +125,8 @@ export interface ConditionInstance {
   name: ConditionName;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
+  extraActions?: readonly string[] | null;
   value?: number;
   /**
    * How many turns the condition lasts. It counts down on the turn of `expiresOnId`
@@ -516,7 +518,7 @@ export interface Combatant {
   /** A spellshape must be immediately followed by the spell it modifies. */
   reachSpellPending?: boolean;
   actionsRemaining: number;
-  /** Extra action from Haste, usable for a basic Stride or Strike only. */
+  /** Unspent extra action, with permission derived from active Quickened grants. */
   quickenedAction?: boolean;
   reactionAvailable: boolean;
   /** A player may reserve reactions instead of automatically using Reactive Strike/Aid. */
