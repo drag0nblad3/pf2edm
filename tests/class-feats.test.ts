@@ -285,3 +285,24 @@ assert.ok(multiEnigma.feats.some(f=>f.name==='Bardic Lore'));
 const invalidMulti=buildCharacterSheetFromDraft({...multiDraft,selectedFeats:[]});
 assert.ok(!invalidMulti.specials.includes('Maestro Muse'));
 assert.ok(!invalidMulti.focusSpells.some(s=>s.name==='Lingering Composition'));
+
+import { recordPolymathLearned, preparePolymathSpell, projectPolymathSpell } from '../src/lib/rules/spellcasting/bardPolymath';
+const polyDaily=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',3),subclassName:'Polymath Muse',selectedFeats:['Esoteric Polymath'],selectedRank1Spells:['Fear','Soothe','Sure Strike'],selectedRank2Spells:['Noise Blast','Dispel Magic'],bardSignatureChoices:{1:'Fear',2:'Noise Blast'}});
+const polySc=polyDaily.spellcasters[0];
+const extraSignature=preparePolymathSpell(polyDaily,polySc,'Soothe',1);
+assert.deepEqual(extraSignature.signatureSpells,polySc.signatureSpells);
+assert.ok(projectPolymathSpell(polyDaily,extraSignature).signatureSpells?.includes('Soothe'));
+const extraBook=recordPolymathLearned(polyDaily,polySc,'Invisibility');
+const preparedBook=preparePolymathSpell(polyDaily,extraBook,'Invisibility',2);
+const bookActor={...polyDaily,spellcasters:[preparedBook]};
+const bookOption=buildCastOptions(bookActor).find(o=>o.spell.name==='Invisibility');
+assert.equal(bookOption?.kind,'spontaneous');
+assert.deepEqual(bookOption?.ranks.map(r=>r.rank),[2]);
+assert.equal(preparedBook.spells.some(s=>s.name==='Invisibility'),false);
+assert.equal(buildCastOptions({...bookActor,feats:[]}).some(o=>o.spell.name==='Invisibility'),false);
+assert.equal(buildCastOptions({...bookActor,spellcasters:[preparePolymathSpell(polyDaily,preparedBook,'',0)]}).some(o=>o.spell.name==='Invisibility'),false);
+if(bookOption){
+ const cast=planCastResources(bookActor,{actorId:bookActor.id,optionKey:bookOption.key,rank:2});
+ assert.equal(cast.ok,true);
+ if(cast.ok)assert.equal(cast.resources.spellcasters?.[0].slotsUsed[2],1);
+}

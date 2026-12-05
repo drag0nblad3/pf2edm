@@ -9,6 +9,7 @@ import {
   rankedSpells,
   slotRanks,
 } from '../lib/spellcasting';
+import { hasEsotericPolymath, polymathChoices, recordPolymathLearned, preparePolymathSpell } from '../lib/rules/spellcasting/bardPolymath';
 import { editLegacyFontChoice } from '../lib/rules/integration/fontChoice';
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
@@ -80,6 +81,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   );
   const [editingSlot, setEditingSlot] = useState<SlotRef | null>(null);
   const [choosingFeat, setChoosingFeat] = useState<string | null>(null);
+  const [polymathBrowser,setPolymathBrowser]=useState<{pcId:string;casterIndex:number}|null>(null);
   const [bookSearch, setBookSearch] = useState('');
   const [cantripBrowser, setCantripBrowser] = useState<number | null>(null);
   const [famSearch, setFamSearch] = useState('');
@@ -506,6 +508,11 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         const sc = draft.spellcasters[ci];
         const sigs = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
         const repertoire = rankedSpells(sc).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+        const bard=pc.className.toLowerCase()==='bard';
+        const owner={...pc,feats:draft.feats,spellcasters:draft.spellcasters};
+        const poly=hasEsotericPolymath(owner,sc);
+        const polyChoices=poly?polymathChoices(owner,sc):[];
+        const canPrepare=mode==='daily'||!Object.values(sc.slotsUsed??{}).some(n=>n>0);
         return (
           <div key={ci} className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
             <span className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
@@ -523,8 +530,9 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                   <button
                     key={s.id}
                     type="button"
+                    disabled={bard}
                     onClick={() => toggleSignature(ci, s.name)}
-                    title={on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
+                    title={bard?'Permanent signature choice; set during creation or advancement.':on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
                     className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
                       on ? 'border-[#E5B85C] text-[#F3F4F6] bg-[#D4A24C]/15' : 'border-white/15 text-[#B4BAC6]'
                     }`}
@@ -535,6 +543,16 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 );
               })}
             </div>
+            {poly&&<div className="rounded border border-[#D4A24C]/30 p-2 space-y-2 text-xs">
+              <div className="font-semibold text-[#E5B85C]">Esoteric Polymath · daily spellbook choice</div>
+              <p className="text-[#9CA3AF]">Repertoire spells are in your book automatically. Choose one additional signature spell or a learned spell for today; no extra slots.</p>
+              <select className="block w-full bg-[#11141B] border border-white/15 text-[#F3F4F6] rounded p-2" disabled={!canPrepare} value={sc.polymathPrepared?JSON.stringify([sc.polymathPrepared.name,sc.polymathPrepared.rank]):''} onChange={e=>{const choice=polyChoices.find(c=>JSON.stringify([c.name,c.rank])===e.target.value);updateCaster(ci,c=>preparePolymathSpell(owner,c,choice?.name??'',choice?.rank??0));}}>
+                <option value="">No daily choice</option>{polyChoices.map(c=><option key={c.name+':'+c.rank} value={JSON.stringify([c.name,c.rank])}>{c.name} (R{c.rank}, {c.signature?'extra signature':'temporary repertoire'})</option>)}
+              </select>
+              <p className="text-[#9CA3AF]">Learned book spells: {(sc.polymathBook??[]).join(', ')||'None yet'}. Record only spells already learned and paid for using the Learn a Spell rules.</p>
+              <button type="button" className="rounded border border-white/15 p-2" onClick={()=>setPolymathBrowser({pcId:pc.id,casterIndex:ci})}>Record a learned spell</button>
+              {polymathBrowser?.pcId===pc.id&&polymathBrowser.casterIndex===ci&&<SpellBrowser title="Record spell already learned" preset={{traditions:['occult'],kinds:['spell','cantrip'],rarities:['common'],hideOwned:true}} lockTraditions maxRank={Math.max(0,...slotRanks(sc))} ownedNames={[...sc.spells.map(s=>s.name),...(sc.polymathBook??[])]} pickLabel="Confirm learned" onPick={s=>{updateCaster(ci,c=>recordPolymathLearned(owner,c,s.n));setPolymathBrowser(null);}} onClose={()=>setPolymathBrowser(null)}/>}
+            </div>}
           </div>
         );
       })}
