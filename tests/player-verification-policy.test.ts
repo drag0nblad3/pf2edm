@@ -17,6 +17,7 @@ const queued=planBatch([a,updated],state,shared,day,'push',1);
 assert.deepEqual(queued.pending,['b']);
 assert.equal(planBatch([a,updated],{...state,inventory:{a:a.fingerprint,b:updated.fingerprint},pending:queued.pending},shared,day,'push',1).chosen[0].id,'b');
 assert.equal(planBatch([a,b],emptyState(),shared,day,'push',1).chosen[0].id,'a');
+assert.equal(planBatch([a,b],{...state,inventory:{a:a.fingerprint}},shared,day,'push',1).chosen[0].id,'b');
 const full={id:'a',sourceDigest:'a'.repeat(64),test:'tests/player-verification/a.test.ts',dependencies:['src/lib/playerRules.ts'],review:'source reviewed',dimensions:Object.fromEntries(requiredDimensions.map(d=>[d,'case assertion or reason not applicable']))};
 validateFullCase(full);
 assert.throws(()=>validateFullCase({...full,dimensions:{}}));
