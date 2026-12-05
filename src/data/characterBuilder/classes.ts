@@ -53,7 +53,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     weaponProfLvl1: 2,
     armorProfLvl1: 2,
     baseTrainedSkills: 7,
-    autoSkills: ['stealth', 'thievery', 'acrobatics'],
+    autoSkills: ['stealth'],
     autoFeats: ['Surprise Attack'],
     recommendedFeats: ['Nimble Dodge', 'Tumble Behind', 'Mobility', 'Gang Up', 'Quick Draw', 'Cat Fall'],
     defaultWeaponId: 'rapier',
