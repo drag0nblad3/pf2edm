@@ -15,7 +15,7 @@ import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnima
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible } from '../../playerRules';
+import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
@@ -30,6 +30,7 @@ export interface StrikeDamageOptions {
  * reactions are separate execution phases. All rolls are injected. */
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
+ weapon=effectiveShieldWeapon(attacker,weapon);
  const traitsLower=weapon.traits.map(t=>t.toLowerCase());
  const roll=(sides:number)=>checkedDie(die,sides);
  const formula=(value:string)=>rollFormula(value,roll);

@@ -459,6 +459,7 @@ export interface Combatant {
   combatAssessmentUsed?: boolean;
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */
   lastRaiseShieldAction?: boolean;
+  shieldAgileGrip?: boolean;
   heldWeaponHands?:Record<string,number>;
   shieldHeld?:boolean;
   className?: string;

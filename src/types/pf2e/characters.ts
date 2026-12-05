@@ -47,6 +47,8 @@ export interface ImportedFeat {
     | 'combat_assessment'
     | 'lightning_swap'
     | 'devoted_guardian'
+    | 'everstand_stance'
+    | 'agile_shield_grip'
     | 'dragging_strike'
     | 'snagging_strike'
     | 'lunge_strike'
