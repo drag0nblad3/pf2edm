@@ -154,3 +154,9 @@ assert.equal(barbarianRules.effectiveRageVision(barbarianActor),'darkvision');
 assert.equal(barbarianRules.effectiveRageVision({...barbarianActor,conditions:[]}),'normal');
 assert.equal(barbarianRules.furiousFinishBonus(barbarianActor),7);
 assert.equal(classifyImportedFeat('Furious Finish','Class',2).combatActionKey,'furious_finish');
+
+const spiritActor={side:'pc' as const,className:'Barbarian',playerSubclass:'Spirit Instinct',rageDamageMode:'spirit' as const,conditions:[{name:'Raging' as const}]};
+const spiritWeapon={isRanged:false} as import('../src/types/pf2e').WeaponAttack;
+assert.equal(barbarianRules.spiritRageGhostTouch(spiritActor,spiritWeapon),true);
+assert.equal(barbarianRules.spiritRageGhostTouch({...spiritActor,conditions:[]},spiritWeapon),false);
+assert.equal(barbarianRules.spiritRageGhostTouch(spiritActor,{...spiritWeapon,isRanged:true}),false);

@@ -258,6 +258,12 @@ export function furiousFinishBonus(actor:ClassFeatActor&Pick<Combatant,'conditio
  const rage=actor.conditions.find(c=>c.name==='Raging');
  return rage&&hasBarbarianFeat(actor,'furious finish',2)?Math.max(0,Math.min(10,rage.durationRounds??0)):0;
 }
+/** Spirit Rage transfers the ghost touch property to the attack, not the inventory. */
+export function spiritRageGhostTouch(actor:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'rageDamageMode'|'playerSubclass'|'playerSpecials'>>,weapon:WeaponAttack):boolean{
+ return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&actor.rageDamageMode==='spirit'&&
+  /spirit instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&
+  actor.conditions.some(c=>c.name==='Raging')&&!weapon.isRanged;
+}
 export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
 export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}
 
