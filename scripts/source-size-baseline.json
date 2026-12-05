@@ -14,7 +14,7 @@
   "src/components/InspectOverlay.tsx": 29637,
   "src/components/RosterManager.tsx": 61046,
   "src/components/RulesBrowser.tsx": 33821,
-  "src/components/SessionRunner.tsx": 177489,
+  "src/components/SessionRunner.tsx": 62017,
   "src/components/TacticalCombatBoard.tsx": 284824,
   "src/data/archetypes/dedications.ts": 37816,
   "src/data/campaigns/starstone/sessionEightEncounters.ts": 30825,
@@ -69,5 +69,7 @@
   "src/components/CharacterBuilderSkillsStep.tsx": 29484,
   "src/components/CharacterBuilderGearStep.tsx": 28204,
   "src/components/CampaignHubLibrary.tsx": 28231,
-  "src/components/CampaignHubWorkspace.tsx": 40048
+  "src/components/CampaignHubWorkspace.tsx": 40048,
+  "src/components/SessionRecoveryView.tsx": 24230,
+  "src/components/SessionExplorationView.tsx": 26653
 }
