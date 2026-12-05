@@ -43,3 +43,7 @@ Prerequisite audit: repaired the overescaped shared-attribute and mixed martial/
 ## Medic encounter and recovery wave
 
 The Medic dedication now augments the existing Medicine DC tiers in both Battle Medicine and Treat Wounds: +5/+10/+15 circumstance healing at DC 20/30/40 on successful checks, no bonus at DC 15 or on failure. The recovery heuristic uses the improved tiers and the encounter picker displays the same totals. A healer can expend one daily immunity exception on an already immune patient, with the existing daily resource persistence and refresh path; ordinary eligible targets do not consume it. Master Medicine's hourly recharge is intentionally not implemented without a consistent encounter/rest-clock bridge. Imported name-only Medic entries continue to work via the existing compatibility path; source mismatches are excluded. Regression tests cover the shared tier logic and daily reset.
+
+## Hunt Prey action acquisition wave
+
+Ranger and Bounty Hunter dedications now provide the existing native encounter Hunt Prey action as a separate feature grant, with slot provenance and deduplication. This does not grant Hunter’s Edge or the full class progression. Bounty Hunter’s broader quarry information and exploration benefits remain manual, as do tracking and the Ranger archetype class DC. Action grants are separated from feat-name lookup because Hunt Prey is a class action, not a standalone selectable feat. The parallel Ranger class branch still needs integration for its expanded Hunt Prey resolution. Total dedication profiles: 44.

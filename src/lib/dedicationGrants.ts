@@ -10,7 +10,7 @@ type SkillRanks = Partial<Record<SkillKey, ProficiencyRank>>;
 type ArmorCategory = ArmorCatalogItem['category'];
 type ArmorRanks = Record<ArmorCategory, ProficiencyRank>;
 type SkillGrant = { kind:'expert'|'trainOrExpert'|'train'|'trainFixed'|'chooseTrain'|'chooseImprove'|'chooseTrainOrExpert'; skills:SkillKey[] };
-type DedicationProfile = {book:1|2|string; edition?:0|1; skills?:SkillGrant[]; feats?:string[]; armor?:'light'|'lightMedium'; weapon?:'martial'|'unarmed'|'archer'|'mauler'; notes?:string};
+type DedicationProfile = {book:1|2|string; edition?:0|1; skills?:SkillGrant[]; feats?:string[]; actions?:readonly 'Hunt Prey'[]; armor?:'light'|'lightMedium'; weapon?:'martial'|'unarmed'|'archer'|'mauler'; notes?:string};
 const expert=(...skills:SkillKey[]):SkillGrant=>({kind:'expert',skills});
 const train=(...skills:SkillKey[]):SkillGrant=>({kind:'train',skills});
 const improve=(...skills:SkillKey[]):SkillGrant=>({kind:'trainOrExpert',skills});
@@ -25,6 +25,7 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Archaeologist Dedication':{book:2,skills:[expert('society','thievery')],notes:'Ancient-history Recall Knowledge bonus pending.'},
   'Archer Dedication':{book:2,weapon:'archer',notes:'Critical specialization pending.'},
   'Barbarian Dedication':{book:2,skills:[train('athletics')],notes:'Archetype Rage, instinct choice and class DC pending.'},
+  'Bounty Hunter Dedication':{book:2,actions:['Hunt Prey'],notes:'Encounter Hunt Prey action available. Expanded quarry designation, Gather Information bonus and exploration tracking pending.'},
   'Bard Dedication':{book:1,skills:[train('occultism','performance')],notes:'Muse selection pending; cantrip pool modeled separately.'},
   'Bastion Dedication':{book:2,feats:['Reactive Shield'],notes:'Granted feat is classified independently; reaction execution not certified here.'},
   'Champion Dedication':{book:2,skills:[train('religion')],armor:'lightMedium',notes:'Deity skill, cause, aura, sanctification and class DC pending.'},
@@ -44,7 +45,7 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Medic Dedication':{book:2,skills:[expert('medicine')],notes:'Healing bonuses and daily immunity exception modeled; master hourly recharge pending.'},
   'Monk Dedication':{book:2,skills:[choose('acrobatics','athletics')],weapon:'unarmed',notes:'Powerful Fist and separate class DC pending.'},
   'Oracle Dedication':{book:2,skills:[train('religion')],notes:'Mystery skill and curse pending; cantrip pool modeled separately.'},
-  'Ranger Dedication':{book:1,skills:[train('survival')],notes:'Archetype Hunt Prey and class DC pending.'},
+  'Ranger Dedication':{book:1,skills:[train('survival')],actions:['Hunt Prey'],notes:'Encounter Hunt Prey action available without Hunter’s Edge. Exploration tracking and separate class DC pending.'},
   'Rogue Dedication':{book:1,skills:[choose('stealth','thievery'),choose()],armor:'light',notes:'Skill feat choice, Surprise Attack and class DC pending.'},
   'Scroll Trickster Dedication':{book:2,feats:['Trick Magic Item'],notes:'Scroll-specific check modifiers pending.'},
   'Sentinel Dedication':{book:2,armor:'lightMedium',notes:'Armor proficiency progression beyond level 3 not certified.'},
@@ -77,10 +78,11 @@ export type DedicationSkillChoices = Record<string,SkillKey>;
 export interface DedicationProjection {
   skills:SkillRanks; choices:DedicationSkillChoice[];
   feats:{name:string;dedication:string;level:number}[];
+  actions:{name:'Hunt Prey';dedication:string;level:number}[];
   profiles:{name:string;profile:DedicationProfile}[];
 }
 export function projectDedicationGrants(picks:readonly ArchetypePick[], base:SkillRanks, level:number, selections:DedicationSkillChoices={},traditions:DedicationTraditionChoices={}):DedicationProjection {
-  const skills={...base}, choices:DedicationSkillChoice[]=[], feats:DedicationProjection['feats']=[], profiles:DedicationProjection['profiles']=[];
+  const skills={...base}, choices:DedicationSkillChoice[]=[], feats:DedicationProjection['feats']=[], profiles:DedicationProjection['profiles']=[],actions:DedicationProjection['actions']=[];
   const set=(sk:SkillKey,rank:ProficiencyRank)=>{skills[sk]=Math.max(skills[sk]??0,rank) as ProficiencyRank;};
   for(const pick of picks) {
     if(!pick.verified||pick.level>level)continue;
@@ -121,8 +123,9 @@ export function projectDedicationGrants(picks:readonly ArchetypePick[], base:Ski
       }
     }
     for(const feat of profile.feats??[])if(lookupCompendiumFeat(feat))feats.push({name:feat,dedication:name,level:pick.level});
+    for(const action of profile.actions??[])actions.push({name:action,dedication:name,level:pick.level});
   }
-  return {skills,choices,feats,profiles};
+  return {skills,choices,feats,profiles,actions};
 }
 
 /** Native low-level armor baseline: the old builder used one armor rank for all categories.

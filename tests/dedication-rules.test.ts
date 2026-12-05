@@ -113,3 +113,17 @@ assert.equal(medicImmunityException(medicFeats,undefined),true);
 assert.equal(medicImmunityException(medicFeats,true),false);
 assert.equal(medicImmunityException([],false),false);
 assert.equal(refreshDailyResources(sheet,{medicImmunityUsed:true}).medicImmunityUsed,undefined);
+
+for(const name of ['Ranger Dedication','Bounty Hunter Dedication']){
+ const projection=projectDedicationGrants([pick(name)],{},2);
+ assert.deepEqual(projection.actions,[{name:'Hunt Prey',dedication:name,level:2}]);
+ assert.deepEqual(projectDedicationGrants([pick(name,false)],{},2).actions,[]);
+ assert.deepEqual(projectDedicationGrants([pick(name)],{},1).actions,[]);
+}
+const bountyPc=buildCharacterSheetFromDraft({...native,trainedSkills:['survival'],freeArchetypeFeats:['Bounty Hunter Dedication']});
+assert.equal(bountyPc.feats.find(f=>f.name==='Hunt Prey')?.combatActionKey,'hunt_prey');
+assert.equal(bountyPc.feats.find(f=>f.name==='Hunt Prey')?.slot,'Bounty Hunter Dedication grant');
+assert.equal(bountyPc.rangerEdge,undefined);
+const rangerArchetypePc=buildCharacterSheetFromDraft({...native,freeBoostsLvl1:['str','dex','int','wis'],ancestryFreeBoosts:['str','dex'],freeArchetypeFeats:['Ranger Dedication']});
+assert.equal(rangerArchetypePc.feats.find(f=>f.name==='Hunt Prey')?.combatActionKey,'hunt_prey');
+assert.equal(rangerArchetypePc.rangerEdge,undefined);
