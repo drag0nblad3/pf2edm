@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DEDICATIONS, findDedication } from '../src/data/archetypes/dedications';
+import { buildCharacterSheetFromDraft, createRecommendedDraft, type CharacterBuilderDraft } from '../src/lib/pf2eBuilderData';
+import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
+
+// ---------------------------------------------------------------- Data vs the Foundry archive
+const archive = new Map<string, any>();
+for (const file of readdirSync('data/pf2e-source').filter((f) => /^feats-\d+\.jsonl$/.test(f))) {
+  for (const line of readFileSync(`data/pf2e-source/${file}`, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    const d = JSON.parse(line);
+    archive.set(d.sourceId, d);
+  }
+}
+const classes = readFileSync('data/pf2e-source/classes-001.jsonl', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l).name as string);
+for (const cls of classes) assert.ok(findDedication(`${cls} Dedication`), `missing class dedication: ${cls}`);
+assert.ok(DEDICATIONS.length >= 55, 'expected class dedications plus a broad set of popular archetypes');
+
+for (const def of DEDICATIONS) {
+  const src = archive.get(def.foundryId);
+  assert.ok(src, `${def.name}: Foundry id ${def.foundryId} not in archive`);
+  assert.equal(src.name, def.name, `${def.name}: Foundry name mismatch`);
+  assert.equal(src.system.level.value, def.level, `${def.name}: level`);
+  assert.ok(src.system.traits.value.includes('dedication'), `${def.name}: not a dedication`);
+  assert.equal(src.publication.title, def.source, `${def.name}: source`);
+  assert.ok(lookupCompendiumFeat(def.name), `${def.name}: not in the runtime compendium`);
+  // Fixed skill training must match a Foundry skill rule when Foundry encodes one.
+  const ruleSkills = new Set(
+    (src.system.rules ?? []).filter((r: any) => r.key === 'ActiveEffectLike' && /^system\.skills\.[a-z]+\.rank$/.test(r.path ?? ''))
+      .map((r: any) => r.path.split('.')[2])
+  );
+  for (const g of def.skills ?? []) {
+    if ((g.kind === 'train' || g.kind === 'expert' || g.kind === 'trainOrExpert') && ruleSkills.size)
+      assert.ok(ruleSkills.has(g.skill), `${def.name}: ${g.skill} not in Foundry rules`);
+  }
+  const text: string = src.system.description.value;
+  if (def.martialWeapons) assert.match(text, /trained in martial weapons/i, `${def.name}: martial`);
+  if (def.armor === 'sentinel') assert.match(text, /light armor and medium armor/i, `${def.name}: armor`);
+}
+
+// ---------------------------------------------------------------- Builder application
+const build = (cls: string, level: number, patch: Partial<CharacterBuilderDraft>) =>
+  buildCharacterSheetFromDraft({ ...createRecommendedDraft(cls, level), selectedFeats: [], freeArchetypeFeats: [], ...patch });
+const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.find((w) => w.id === `wpn-b-${id}`)!;
+
+// Fighter Dedication in a class feat slot: a wizard becomes trained in martial weapons.
+{
+  const base = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '' });
+  const ded = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '', selectedFeats: ['Fighter Dedication'],
+    dedicationChoices: { 'Fighter Dedication': { skills: ['athletics'] } } });
+  assert.equal(weapon(ded, 'longsword').attackBonus - weapon(base, 'longsword').attackBonus, 2 + 2, 'trained: +level +2');
+  assert.equal(ded.skills.athletics.profRank, 2);
+  const f = ded.feats.find((x) => x.name === 'Fighter Dedication')!;
+  assert.match(f.extra ?? '', /Fighter class DC \d+/);
+  assert.match(f.summary, /martial weapons/);
+}
+
+// The same dedication in a Free Archetype slot applies identically.
+{
+  const viaFa = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '', freeArchetypeFeats: ['Fighter Dedication'],
+    dedicationChoices: { 'Fighter Dedication': { skills: ['athletics'] } } });
+  const viaClass = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '', selectedFeats: ['Fighter Dedication'],
+    dedicationChoices: { 'Fighter Dedication': { skills: ['athletics'] } } });
+  assert.equal(weapon(viaFa, 'longsword').attackBonus, weapon(viaClass, 'longsword').attackBonus);
+  assert.equal(viaFa.skills.athletics.profRank, 2);
+}
+
+// Your own class's dedication grants nothing.
+{
+  const fighter = build('Fighter', 2, { selectedFeats: ['Fighter Dedication'] });
+  assert.match(fighter.feats.find((f) => f.name === 'Fighter Dedication')?.extra ?? '', /can't take/);
+}
+
+// Wizard Dedication on a fighter: arcane cantrips, Arcana, spell DC trained.
+{
+  const pc = build('Fighter', 2, { freeArchetypeFeats: ['Wizard Dedication'] });
+  const sc = pc.spellcasters.find((s) => s.name.startsWith('Wizard Dedication'))!;
+  assert.ok(sc, 'dedication spellcaster');
+  assert.equal(sc.tradition, 'arcane');
+  assert.equal(sc.castingType, 'prepared');
+  assert.equal(sc.spells.length, 4);
+  assert.equal(sc.preparedCantrips?.length, 2);
+  assert.equal(sc.spellDC, 10 + pc.attributes.int + 2 + 2);
+  assert.deepEqual(sc.slotsMax, {});
+  assert.ok(pc.skills.arcana.profRank >= 2);
+}
+
+// Sorcerer Dedication takes its tradition and skills from the bloodline.
+{
+  const pc = build('Fighter', 2, { freeArchetypeFeats: ['Sorcerer Dedication'],
+    dedicationChoices: { 'Sorcerer Dedication': { option: 'Fey' } } });
+  const sc = pc.spellcasters.find((s) => s.name.startsWith('Sorcerer Dedication'))!;
+  assert.equal(sc.tradition, 'primal');
+  assert.equal(sc.castingType, 'spontaneous');
+  assert.equal(pc.skills.deception.profRank, 2);
+  assert.equal(pc.skills.nature.profRank, 2);
+}
+
+// Sentinel: untrained armor becomes trained; class armor is not changed.
+{
+  const plain = build('Wizard', 2, { armorId: 'breastplate' });
+  const sentinel = build('Wizard', 2, { armorId: 'breastplate', selectedFeats: ['Sentinel Dedication'] });
+  assert.equal(sentinel.ac - plain.ac, 2 + 2, 'trained in medium armor');
+  const ranger = build('Ranger', 2, { armorId: 'half_plate', selectedFeats: ['Sentinel Dedication'] });
+  const rangerPlain = build('Ranger', 2, { armorId: 'half_plate' });
+  assert.equal(ranger.ac - rangerPlain.ac, 2 + 2, 'ranger already has light+medium, so heavy');
+}
+
+// Skill dedications.
+{
+  const medic = build('Fighter', 2, { selectedFeats: ['Medic Dedication'], trainedSkills: ['medicine'] });
+  assert.equal(medic.skills.medicine.profRank, 4);
+  const acrobat = build('Rogue', 8, { selectedFeats: ['Acrobat Dedication'], trainedSkills: ['acrobatics'] });
+  assert.equal(acrobat.skills.acrobatics.profRank, 6, 'master at 7th');
+  const dandy = build('Bard', 2, { freeArchetypeFeats: ['Dandy Dedication'], trainedSkills: ['deception'] });
+  assert.equal(dandy.skills.deception.profRank, 4);
+  assert.equal(dandy.skills.society.profRank >= 2, true);
+  const viking = build('Fighter', 2, { freeArchetypeFeats: ['Viking Dedication'] });
+  assert.ok(viking.lores.some((l) => l.name === 'Sailing Lore') && viking.lores.some((l) => l.name === 'Warfare Lore'));
+}
+
+// Granted abilities and companions.
+{
+  const rogueDed = build('Fighter', 2, { freeArchetypeFeats: ['Rogue Dedication'] });
+  assert.ok(rogueDed.feats.some((f) => f.name === 'Surprise Attack' && f.slot === 'Granted by Rogue Dedication'));
+  const dww = build('Ranger', 2, { freeArchetypeFeats: ['Dual-Weapon Warrior Dedication'] });
+  assert.equal(dww.feats.find((f) => f.name === 'Double Slice')?.combatActionKey, 'double_slice');
+  const barb = build('Fighter', 2, { freeArchetypeFeats: ['Barbarian Dedication'] });
+  assert.equal(barb.feats.find((f) => f.name === 'Rage')?.combatActionKey, 'rage');
+  const beast = build('Fighter', 2, { attachCompanion: false, freeArchetypeFeats: ['Beastmaster Dedication'] });
+  assert.equal((beast.companions ?? []).filter((c) => c.kind === 'animal_companion').length, 1);
+  const fam = build('Fighter', 2, { attachCompanion: false, freeArchetypeFeats: ['Familiar Master Dedication'] });
+  assert.equal((fam.companions ?? []).filter((c) => c.kind === 'familiar').length, 1);
+  const monk = build('Fighter', 2, { primaryWeaponId: 'fist', secondaryWeaponId: '', freeArchetypeFeats: ['Monk Dedication'] });
+  assert.equal(weapon(monk, 'fist').damageDie, 6);
+  assert.ok(!weapon(monk, 'fist').traits.includes('Nonlethal'));
+  const blessed = build('Fighter', 2, { freeArchetypeFeats: ['Blessed One Dedication'] });
+  assert.ok(blessed.focusSpells.some((s) => s.name === 'Lay on Hands'));
+  assert.equal(blessed.focusPointsMax, 1);
+}
+
+// Archer: martial bows use the class's simple-weapon proficiency.
+{
+  const plain = build('Wizard', 2, { primaryWeaponId: 'longbow', secondaryWeaponId: '' });
+  const archer = build('Wizard', 2, { primaryWeaponId: 'longbow', secondaryWeaponId: '', selectedFeats: ['Archer Dedication'] });
+  if (plain.weapons[0]?.id === 'wpn-b-longbow') assert.ok(weapon(archer, 'longbow').attackBonus > weapon(plain, 'longbow').attackBonus);
+}
+
+console.log(`Archetype dedication regressions passed (${DEDICATIONS.length} dedications).`);
