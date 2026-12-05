@@ -42,6 +42,7 @@ export function spawnEncounterEnemies(
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      monsterHunterCreatureKey:JSON.stringify(rawEnemy.campaignCreatureId?.trim()?['campaign',rawEnemy.campaignCreatureId.trim()]:['encounter',encounter.id,rawEnemy.id,idx]),
       monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
       name: enemy.name,
       side: 'enemy',

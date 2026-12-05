@@ -1,0 +1,21 @@
+import type {CharacterSheet,DegreeOfSuccess} from '../../../types/pf2e';
+import {assuranceResult,ownsMedicineFeat} from './medicineFeats';
+import {evaluateCheckDegree} from '../resolution/checks';
+type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>;
+export function repairMinutes(crafter:Crafter):1|10{
+ return (crafter.skills?.crafting?.profRank??0)>=2&&ownsMedicineFeat(crafter,'quick repair')?1:10;
+}
+export function repairAssurance(crafter:Crafter){
+ return assuranceResult(crafter,'crafting',crafter.level,crafter.skills?.crafting?.profRank??0);
+}
+export function repairCheck(crafter:Crafter,dc:number,fixed:boolean,natural?:number){
+ const rank=crafter.skills?.crafting?.profRank??0;
+ if(![2,4,6,8].includes(rank)||!Number.isSafeInteger(dc))return;
+ const total=fixed?repairAssurance(crafter):Number.isSafeInteger(natural)&&natural!>=1&&natural!<=20?natural!+(crafter.skills?.crafting?.modifier??0):undefined;
+ if(total===undefined)return;
+ return {total,degree:evaluateCheckDegree(fixed?10:natural!,total,dc),rank};
+}
+export function repairHpDelta(rank:number,degree:DegreeOfSuccess,hardness:number,criticalDamage=0):number{
+ const steps=rank/2;
+ return degree==='criticalSuccess'?10+10*steps:degree==='success'?5+5*steps:degree==='criticalFailure'?-Math.max(0,criticalDamage-Math.max(0,hardness)):0;
+}

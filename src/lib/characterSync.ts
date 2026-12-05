@@ -37,7 +37,7 @@ function preserveCaster(old: SpellcasterProfile | undefined, next: SpellcasterPr
     ...next, slotsUsed, spells: next.spells.map(s => preserveSpell(old.spells, s)),
     preparedSlots: next.castingType === 'prepared' ? preparedSlots : undefined,
     preparedCantrips: old.preparedCantrips?.filter(s => names.has(norm(s))),
-    signatureSpells: old.signatureSpells?.filter(s => names.has(norm(s))),
+    signatureSpells: old.signatureSpells?.filter(s => names.has(norm(s))) ?? next.signatureSpells,
     fontSpell: old.fontSpell ?? next.fontSpell,
   };
 }

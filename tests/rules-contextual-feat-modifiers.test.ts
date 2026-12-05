@@ -97,3 +97,64 @@ assert.equal(resolveCombatPerceptionCheck(scoped,{againstActorId:'other'}).total
 assert.equal(resolveCombatPerceptionCheck(scoped,{againstActorId:'foe'}).total,7);
 assert.equal(resolveCombatPerceptionCheck(deaf,{initiative:true},[{source:'guidance',type:'status',value:1}]).total,8);
 console.log('Perception checks and passive DCs: explicit senses, automatic failures, contextual penalties and stacking passed.');
+
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+const improvSource=lookupCompendiumFeat('Untrained Improvisation')!;
+assert.ok(improvSource.rm);
+const improvisor={id:'improv',side:'pc',level:3,skills:{athletics:2},skillRanks:{athletics:0},playerAttributes:{str:2},conditions:[],feats:[{id:'improv-feat',name:'Untrained Improvisation',level:3,actions:'passive',sourceBook:improvSource.src}]} as unknown as Combatant;
+for(const [level,bonus] of [[3,1],[4,2],[5,4],[6,5],[7,7],[20,20]]){
+ const actor={...improvisor,level};
+ const result=resolveCombatSkillCheck(actor,'athletics',[],'climb');
+ assert.equal(result.total,2+bonus);
+ assert.equal(result.trace.find(t=>t.modifier.source==='Untrained Improvisation')?.applied,true);
+ assert.equal(getEffectiveSkill(actor,'athletics'),2,'passive accessor stays unchanged');
+ assert.equal(actor.skillRanks?.athletics,0);
+}
+assert.equal(resolveCombatSkillCheck(improvisor,'athletics',[{source:'guidance',type:'status',value:1}],'climb').total,4);
+for(const actor of [
+ {...improvisor,level:2},
+ {...improvisor,skillRanks:undefined},
+ {...improvisor,skillRanks:{athletics:2 as const}},
+ {...improvisor,playerAttributes:undefined},
+ {...improvisor,skills:{athletics:3}},
+ {...improvisor,feats:[]},
+ {...improvisor,feats:improvisor.feats?.map(f=>({...f,sourceBook:'Legacy'}))},
+]){
+ assert.equal(resolveCombatSkillCheck(actor,'athletics',[],'climb').total,actor.skills.athletics);
+}
+console.log('Untrained Improvisation: remaster progression, rolled-only scope, unknown/pre-adjusted bases and trained skills passed.');
+
+import {createBoardCheckActions,preparedAidAssurance} from '../src/lib/rules/integration/boardCheckActions';
+import type {CombatLogEntry} from '../src/types/pf2e';
+const helped={id:'helped',name:'Helped',side:'pc',conditions:[],weapons:[]} as unknown as Combatant;
+const aider={id:'aider',name:'Aider',side:'pc',level:3,currentHp:20,conditions:[],weapons:[],skillRanks:{athletics:2},reactionAvailable:true,preparedAidForId:helped.id,preparedAidAssuranceSkill:'athletics',feats:[{name:'Assurance (Athletics)'}]} as unknown as Combatant;
+assert.equal(preparedAidAssurance(aider,'athletics')?.total,15);
+assert.equal(preparedAidAssurance(aider,'deception'),undefined);
+assert.equal(preparedAidAssurance(aider),undefined);
+let aidState=[aider,helped];
+const aidLogs:Omit<CombatLogEntry,'id'|'round'>[]=[];
+const checkActions=()=>createBoardCheckActions({combatants:aidState,setCombatants:fn=>{aidState=fn(aidState)},setPendingHeroReroll:()=>{throw Error('Unexpected reroll')},pushLog:entry=>aidLogs.push(entry)});
+assert.equal(checkActions().resolvePreparedAid(helped).value,0,'Strike cannot consume a skill-specific preparation');
+assert.equal(checkActions().resolvePreparedAid(helped,'deception').value,0);
+assert.equal(aidState[0].reactionAvailable,true);
+assert.equal(checkActions().resolvePreparedAid(helped,'athletics').value,1);
+assert.equal(aidState[0].reactionAvailable,false);
+assert.equal(aidState[0].preparedAidForId,undefined);
+assert.equal(aidState[0].preparedAidAssuranceSkill,undefined);
+assert.match(aidLogs[0].detail,/Assurance 15/);
+assert.equal(checkActions().resolvePreparedAid(helped,'athletics').value,0);
+for(const invalid of [{...aider,reserveAid:true},{...aider,feats:[]},{...aider,skillRanks:{athletics:0 as const}},{...aider,defeated:true},{...aider,conditions:[{name:'Confused' as const}]},{...aider,reactionAvailable:false}]){
+ aidState=[invalid,helped];
+ assert.equal(checkActions().resolvePreparedAid(helped,'athletics').value,0);
+ assert.deepEqual(aidState,[invalid,helped]);
+}
+aidState=[{...aider,level:1},helped];
+assert.equal(checkActions().resolvePreparedAid(helped,'athletics').value,0);
+assert.equal(aidState[0].reactionAvailable,false,'A fixed failure still spends the reaction');
+console.log('Prepared Aid Assurance: skill match, fixed check, no reroll, reaction consumption and stale choices passed.');
+
+// A stale render snapshot cannot double-spend its prepared reaction.
+aidState=[aider,helped];
+const staleActions=checkActions();
+assert.equal(staleActions.resolvePreparedAid(helped,'athletics').value,1);
+assert.equal(staleActions.resolvePreparedAid(helped,'athletics').value,0);

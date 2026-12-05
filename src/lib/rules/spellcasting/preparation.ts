@@ -238,14 +238,14 @@ export function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if (spell.ruleStatus === 'custom' || (spell.ruleStatus === 'resolved'&&!lookupCompendiumSpell(spell.name))) return spell;
   const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, Boolean(spell.isFocus), spell.isInnate);
-  return { ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay };
+  return { ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly?{manualOnly:true}: {}) };
 }
 
 export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
   const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-  return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
+  return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly?{manualOnly:true}: {})};
 }
 
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */
@@ -263,13 +263,27 @@ export function findOrResolveSpell(sc: SpellcasterProfile, name: string, casterL
  * Returns the spell as cast from a slot of `rank`. Damage, healing and persistent damage
  * are heightened from the compendium's heightening data; other hand-tuned fields stay.
  */
+/** Signature spells learned at a heightened rank can also be cast at their
+ * published minimum rank. Unknown/custom definitions never gain new ranks. */
+export function signatureMinimumRank(spell:SpellEntry):number{
+ if(spell.isCantrip||spell.isFocus||spell.isInnate||spell.ruleStatus==='custom')return spell.rank;
+ const hit=lookupCompendiumSpell(spell.name);
+ if(!hit||normalizeRulesName(hit.n)!==normalizeRulesName(spell.name)||hit.src!==spell.sourceBook||hit.fo||hit.r<1||hit.r>spell.rank)return spell.rank;
+ return hit.r;
+}
+
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,rank);
+  if(rank<spell.rank&&!spell.isCantrip&&rank>=signatureMinimumRank(spell)){
+    // Re-resolve instead of relabeling a higher-rank damage/effect payload.
+    const scaled=resolveSpellEntry(spell.name,rank,spell.tradition,rank*2,spell.isFocus,spell.isInnate);
+    return {...scaled,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
+  }
   if (rank <= spell.rank || spell.isCantrip) return rank === spell.rank ? spell : { ...spell, rank };
   // Hand-authored spell mechanics (e.g. two-action Heal and Force Barrage) must scale through their own resolver.
   if (spell.ruleStatus === 'automated') {
     const scaled = resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2, spell.isFocus, spell.isInnate);
-    if (scaled.ruleStatus === 'automated') return { ...spell, ...scaled, id: spell.id, rank };
+    if (scaled.ruleStatus === 'automated') return { ...spell, ...scaled, id: spell.id, rank, ...(spell.manualOnly?{manualOnly:true}: {}) };
   }
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };

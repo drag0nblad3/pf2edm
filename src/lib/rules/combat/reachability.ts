@@ -2,6 +2,7 @@ import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { stanceSpeedModifierFt } from '../../earlyClassFeatures';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
+import { ancestrySpeedPenalties } from '../../ancestryFeatEffects';
 import { adjustedSpeed } from '../effects/movement';
 import { panacheSpeedBonus } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
@@ -9,6 +10,7 @@ import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 import { isWall } from './visibility';
 
+import {ignoresRangerTerrain} from '../integration/rangerTerrain';
 import { hasReviewedRuggedTravel } from '../integration/ruggedTravel';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
@@ -25,6 +27,17 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
     actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
   return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,true);
+}
+
+/** Crawl keeps the normal Prone requirement and uses the same adjusted land
+ * speed for preview and transaction planning. Rank-based improvements do not stack. */
+export function crawlDistance(actor:Combatant,speed:number):number{
+ if(speed<10)return 0;
+ const rank=actor.skillRanks?.acrobatics??0;
+ const owns=(name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
+ if(actor.level>=2&&rank>=4&&owns('nimble crawl'))return Math.floor(speed*(rank>=6?1:0.5)/5)*5;
+ if(actor.level>=3&&owns('skitter'))return Math.floor(speed/10)*5;
+ return 5;
 }
 
 /**
@@ -77,13 +90,13 @@ export function computeReachableCells(
     customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
-  if(speed===0&&mode!=='crawl')return new Map();
+    - ancestrySpeedPenalties(actor,[hasCondition(actor,'Encumbered')?10:0,Math.max(getConditionValue(actor,'Chilling Spray'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const rugged = !isFlying && !blind && (mode==='step'||mode==='stride') && occupiedSquareKeys(actor).length===1 && hasReviewedRuggedTravel(actor);
   const maxCost =
-    mode === 'step' || mode==='crawl'
+    mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
       ? 5
       : mode === 'climb'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
@@ -162,7 +175,7 @@ export function computeReachableCells(
         if (tiles.some(t=>t?.terrain==='greater_difficult')) {
           if (mode === 'step') continue;
           moveCost += 10;
-        } else if (tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='water') || blind) {
+        } else if (tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t))||t?.terrain==='water') || blind) {
           if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0){
             ruggedUsed=true;
           }else{

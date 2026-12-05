@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DEDICATIONS, findDedication } from '../src/data/archetypes/dedications';
-import { buildCharacterSheetFromDraft, createRecommendedDraft, type CharacterBuilderDraft } from '../src/lib/pf2eBuilderData';
+import { auditDraftArchetypes, buildCharacterSheetFromDraft, createRecommendedDraft, type CharacterBuilderDraft } from '../src/lib/pf2eBuilderData';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem, vialMax } from '../src/lib/dailyResources';
 import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, withMarshalAura, hasSurpriseAttack, hasHuntPrey, rageInstinctText, hasPanache, stylishCombatantBonus, panacheSpeed, hasDedicationBlast, elementalBlastDice, impulseAttackModifier } from '../src/lib/rules/integration/dedicationCombatEffects';
@@ -46,13 +46,27 @@ for (const def of DEDICATIONS) {
 }
 
 // ---------------------------------------------------------------- Builder application
-const build = (cls: string, level: number, patch: Partial<CharacterBuilderDraft>) =>
-  buildCharacterSheetFromDraft({ ...createRecommendedDraft(cls, level), selectedFeats: [], freeArchetypeFeats: [], ...patch });
+// Dedications enforce their attribute prerequisites, so give each fixture the
+// boosts its chosen dedications require (two boosts each => +2 at 1st level).
+const ATTRS = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' } as const;
+const qualifying = (draft: CharacterBuilderDraft, boostsFor: string[] = []): Partial<CharacterBuilderDraft> => {
+  const needed = [...new Set([...draft.selectedFeats, ...(draft.freeArchetypeFeats ?? []), ...boostsFor].flatMap((n) =>
+    [...(lookupCompendiumFeat(n)?.pre ?? '').toLowerCase().matchAll(/(strength|dexterity|constitution|intelligence|wisdom|charisma) \+?\d/g)].map((m) => ATTRS[m[1] as keyof typeof ATTRS])))];
+  if (!needed.length) return {};
+  const fill = [...new Set([...needed, ...draft.freeBoostsLvl1, 'str', 'dex', 'con', 'int', 'wis', 'cha'])] as CharacterBuilderDraft['freeBoostsLvl1'];
+  return { freeBoostsLvl1: fill.slice(0, 4), ancestryFreeBoosts: [needed[0], needed[1] ?? fill.find((a) => a !== needed[0])!] as CharacterBuilderDraft['ancestryFreeBoosts'],
+    ...(needed[2] ? { backgroundFreeBoost: needed[2] } : {}) };
+};
+/** `boostsFor` gives a baseline sheet the same attributes as the dedication sheet it is compared with. */
+const build = (cls: string, level: number, patch: Partial<CharacterBuilderDraft>, boostsFor: string[] = []) => {
+  const draft = { ...createRecommendedDraft(cls, level), selectedFeats: [], freeArchetypeFeats: [], ...patch };
+  return buildCharacterSheetFromDraft({ ...draft, ...qualifying(draft, boostsFor), ...patch.freeBoostsLvl1 ? { freeBoostsLvl1: patch.freeBoostsLvl1 } : {} });
+};
 const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.find((w) => w.id === `wpn-b-${id}`)!;
 
 // Fighter Dedication in a class feat slot: a wizard becomes trained in martial weapons.
 {
-  const base = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '' });
+  const base = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '' }, ['Fighter Dedication']);
   const ded = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '', selectedFeats: ['Fighter Dedication'],
     dedicationChoices: { 'Fighter Dedication': { skills: ['athletics'] } } });
   assert.equal(weapon(ded, 'longsword').attackBonus - weapon(base, 'longsword').attackBonus, 2 + 2, 'trained: +level +2');
@@ -72,10 +86,12 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(viaFa.skills.athletics.profRank, 2);
 }
 
-// Your own class's dedication grants nothing.
+// Your own class's dedication can't be taken: the acquisition audit blocks it, so it grants nothing.
 {
   const fighter = build('Fighter', 2, { selectedFeats: ['Fighter Dedication'] });
-  assert.match(fighter.feats.find((f) => f.name === 'Fighter Dedication')?.extra ?? '', /can't take/);
+  assert.equal(fighter.feats.some((f) => f.name === 'Fighter Dedication'), false);
+  const audit = auditDraftArchetypes({ ...createRecommendedDraft('Fighter', 2), selectedFeats: ['Fighter Dedication'], freeArchetypeFeats: [] });
+  assert.equal(audit.blocked.length, 1);
 }
 
 // Wizard Dedication on a fighter: arcane cantrips, Arcana, spell DC trained.
@@ -105,21 +121,21 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
 
 // Sentinel: untrained armor becomes trained; class armor is not changed.
 {
-  const plain = build('Wizard', 2, { armorId: 'breastplate' });
+  const plain = build('Wizard', 2, { armorId: 'breastplate' }, ['Sentinel Dedication']);
   const sentinel = build('Wizard', 2, { armorId: 'breastplate', selectedFeats: ['Sentinel Dedication'] });
   assert.equal(sentinel.ac - plain.ac, 2 + 2, 'trained in medium armor');
   const ranger = build('Ranger', 2, { armorId: 'half_plate', selectedFeats: ['Sentinel Dedication'] });
-  const rangerPlain = build('Ranger', 2, { armorId: 'half_plate' });
+  const rangerPlain = build('Ranger', 2, { armorId: 'half_plate' }, ['Sentinel Dedication']);
   assert.equal(ranger.ac - rangerPlain.ac, 2 + 2, 'ranger already has light+medium, so heavy');
 }
 
 // Skill dedications.
 {
-  const medic = build('Fighter', 2, { selectedFeats: ['Medic Dedication'], trainedSkills: ['medicine'] });
+  const medic = build('Fighter', 2, { selectedFeats: ['Medic Dedication', 'Battle Medicine'], trainedSkills: ['medicine'] }); // Battle Medicine is a prerequisite
   assert.equal(medic.skills.medicine.profRank, 4);
   const acrobat = build('Rogue', 8, { selectedFeats: ['Acrobat Dedication'], trainedSkills: ['acrobatics'] });
   assert.equal(acrobat.skills.acrobatics.profRank, 6, 'master at 7th');
-  const dandy = build('Bard', 2, { freeArchetypeFeats: ['Dandy Dedication'], trainedSkills: ['deception'] });
+  const dandy = build('Bard', 2, { freeArchetypeFeats: ['Dandy Dedication'], trainedSkills: ['deception', 'diplomacy'] }); // trained in Diplomacy is a prerequisite
   assert.equal(dandy.skills.deception.profRank, 4);
   assert.equal(dandy.skills.society.profRank >= 2, true);
   const viking = build('Fighter', 2, { freeArchetypeFeats: ['Viking Dedication'] });
@@ -134,7 +150,7 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(dww.feats.find((f) => f.name === 'Double Slice')?.combatActionKey, 'double_slice');
   const barb = build('Fighter', 2, { freeArchetypeFeats: ['Barbarian Dedication'] });
   assert.equal(barb.feats.find((f) => f.name === 'Rage')?.combatActionKey, 'rage');
-  const beast = build('Fighter', 2, { attachCompanion: false, freeArchetypeFeats: ['Beastmaster Dedication'] });
+  const beast = build('Fighter', 2, { attachCompanion: false, trainedSkills: ['nature'], freeArchetypeFeats: ['Beastmaster Dedication'] }); // trained in Nature is a prerequisite
   assert.equal((beast.companions ?? []).filter((c) => c.kind === 'animal_companion').length, 1);
   const fam = build('Fighter', 2, { attachCompanion: false, freeArchetypeFeats: ['Familiar Master Dedication'] });
   assert.equal((fam.companions ?? []).filter((c) => c.kind === 'familiar').length, 1);
@@ -148,7 +164,7 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
 
 // Archer: martial bows use the class's simple-weapon proficiency.
 {
-  const plain = build('Wizard', 2, { primaryWeaponId: 'longbow', secondaryWeaponId: '' });
+  const plain = build('Wizard', 2, { primaryWeaponId: 'longbow', secondaryWeaponId: '' }, ['Archer Dedication']);
   const archer = build('Wizard', 2, { primaryWeaponId: 'longbow', secondaryWeaponId: '', selectedFeats: ['Archer Dedication'] });
   if (plain.weapons[0]?.id === 'wpn-b-longbow') assert.ok(weapon(archer, 'longbow').attackBonus > weapon(plain, 'longbow').attackBonus);
 }
@@ -168,9 +184,12 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const alch = build('Fighter', 2, { freeArchetypeFeats: ['Alchemist Dedication'] });
   assert.equal(vialMax(alch), 4);
   assert.deepEqual(ensureDailyResources(alch).vials, { current: 4, max: 4 });
-  const items = build('Fighter', 8, { level: 8, trainedSkills: ['crafting', 'nature'],
-    freeArchetypeFeats: ['Herbalist Dedication', 'Medic Dedication', 'Poisoner Dedication', 'Talisman Dabbler Dedication'] });
-  const pc = { ...items, feats: [...items.feats, { ...items.feats[0], name: 'Snarecrafter Dedication' }],
+  // Daily items only: several dedications at once (the builder's dedication lock would stop
+  // this), so the feats are attached directly as an imported sheet would carry them.
+  const items = build('Fighter', 8, { level: 8, trainedSkills: ['crafting', 'nature'] });
+  const owned = ['Herbalist Dedication', 'Medic Dedication', 'Poisoner Dedication', 'Talisman Dabbler Dedication', 'Snarecrafter Dedication']
+    .map((name) => ({ ...items.feats[0], id: 'fixture-' + name, name, category: 'Archetype' as const }));
+  const pc = { ...items, feats: [...items.feats, ...owned],
     skills: { ...items.skills, crafting: { ...items.skills.crafting, profRank: 6 as const } } };
   const d = ensureDailyResources(pc);
   const byKey = Object.fromEntries((d.archetypeItems ?? []).map((i) => [i.key, i]));

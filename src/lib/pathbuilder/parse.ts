@@ -1,3 +1,7 @@
+import { esotericLore, selectedImplement, resolveImplementWeapon } from '../rules/integration/thaumaturge';
+import { ancestryStartingLanguages } from '../ancestryFeatSlots';
+import { PSYCHIC_MINDS, psychicMind } from '../../data/characterBuilder/classes';
+import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
 import { normalizeCreatureSize, defaultAncestrySize } from '../rules/combat/gridGeometry';
 import { reviewedDoctrineShieldGrant } from '../classFeatSlots';
 import { resolveChampionCause, CHAMPION_REACTIONS } from '../rules/progression/champion';
@@ -221,6 +225,13 @@ export function parsePathbuilderJson(
     }
   }
 
+  if(classLower==='thaumaturge'){
+    const lore=esotericLore(level,attributes.cha);
+    const index=lores.findIndex(l=>/^esoteric(?: lore)?$/i.test(l.name.trim()));
+    if(index<0)lores.push(lore);else lores[index]=lore;
+    if(!importedFeats.some(f=>f.name.toLowerCase()==='dubious knowledge'))importedFeats.push(classifyImportedFeat('Dubious Knowledge','Feature',1));
+  }
+
   const rawAc = (build.acTotal ?? {}) as Record<string, unknown>;
   let ac: number;
   if (!isSlicedDown && typeof rawAc.acTotal === 'number') {
@@ -301,8 +312,27 @@ export function parsePathbuilderJson(
 
   const { weapons } = importWeapons({ build, level, sourceLevel, isSlicedDown, className, classLower, attributes, profile, rawProfs, confirmedFighterGroup, report, allFeatureLower });
 
-  const { spellcasters, focusPointsMax, focusSpells, rituals } = importSpellcasters({ build, level, sourceLevel, isSlicedDown, className, classLower, attributes, profile, keyAbility, featNameStrings });
+  let { spellcasters, focusPointsMax, focusSpells, rituals } = importSpellcasters({ build, level, sourceLevel, isSlicedDown, className, classLower, attributes, profile, keyAbility, featNameStrings });
 
+  const mindChoices=classLower==='psychic'?Object.keys(PSYCHIC_MINDS).filter(n=>allFeatureLower.includes(n.toLowerCase())):[];
+  const confirmedMind=mindChoices.length===1?mindChoices[0]:undefined;
+  const mind=confirmedMind?psychicMind(confirmedMind):undefined;
+  const psychicCasters=spellcasters.filter(sc=>isPsychicMainCaster({className},sc));
+  if(mind&&psychicCasters.length===1){
+    const sc=psychicCasters[0];
+    const psiNames=new Set(mind.psi.map(n=>n.toLowerCase()));
+    const spells=sc.spells.filter(s=>!(s.isCantrip&&psiNames.has(s.name.toLowerCase())));
+    for(const name of mind.psi)spells.push({...resolveSpellEntry(name,0,'occult',level),manualOnly:true});
+    for(let rank=1;rank<=Math.min(2,Math.ceil(level/2));rank++){
+      const name=mind.ranked[rank-1];
+      if(!spells.some(s=>s.rank===rank&&s.name.toLowerCase()===name.toLowerCase()))spells.push(resolveSpellEntry(name,rank,'occult',level));
+    }
+    const reviewed=spells.map(s=>confirmedMind==='The Oscillating Wave'&&mind.ranked.some(n=>n.toLowerCase()===s.name.toLowerCase())?{...s,manualOnly:true}:s);
+    spellcasters=spellcasters.map(c=>c===sc?{...c,spells:reviewed,...(level<3?{signatureSpells:undefined}:{})}:c);
+    focusSpells=focusSpells.filter(s=>!(s.isCantrip&&psiNames.has(s.name.toLowerCase())));
+    focusPointsMax=Math.max(2,focusPointsMax);
+  } else if(classLower==='psychic')report.warnings.push('Psychic conscious mind or main spellcasting source is ambiguous; verify psi grants and Focus Points before using amps.');
+  
   let equipment: string[] = Array.isArray(build.equipment)
     ? build.equipment.map((e) => (Array.isArray(e) ? `${e[0]}${e[1] && Number(e[1]) > 1 ? ` (×${e[1]})` : ''}` : String(e)))
     : [];
@@ -377,7 +407,7 @@ export function parsePathbuilderJson(
     }
   }
 
-  const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ['Common'];
+  const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ancestryStartingLanguages(ancestry);
   const colorIdx =
     Math.abs(
       String(build.name ?? 'Agent')
@@ -438,7 +468,8 @@ export function parsePathbuilderJson(
     background: String(build.background ?? 'Field Commissioned'),
     className,
     fighterWeaponGroup: level >= 5 ? confirmedFighterGroup : undefined,
-    subclass: confirmedDoctrine ?? (classLower === 'champion' && championCause ? championCause + ' cause' : undefined),
+    subclass: confirmedDoctrine ?? confirmedMind ?? (classLower === 'champion' && championCause ? championCause + ' cause' : classLower==='thaumaturge'?specials.find(s=>selectedImplement([s])!==undefined):undefined),
+    thaumaturgeImplementWeaponId:classLower==='thaumaturge'&&selectedImplement(specials)==='weapon'?resolveImplementWeapon(finalWeapons):undefined,
     level,
     xp: isSlicedDown ? 0 : typeof build.xp === 'number' ? build.xp : 0,
     faction: 'Grand Archive',

@@ -158,3 +158,125 @@ assert.equal(present.find(c=>c.side==='enemy')?.monsterSaveRoot?.parentId,real.m
 const withWorking=(workingState:Combatant[])=>({...checkpoint,snapshot:{...checkpoint.snapshot,pending:{workingState}}});
 assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking(forged.snapshot.state)),identity,trusted),/differs from encounter placement/);
 assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking(legacy.snapshot.state)),identity,trusted),/changed during pending transaction/);
+
+import { ancestryHeritageResistances } from '../src/lib/ancestryHeritageRules';
+const forge=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Dwarf',heritageName:'Forge Dwarf',selectedFeats:[]});
+const forgeActor=initializeCombatants([forge],fight([]),[]).find(c=>c.side==='pc')!;
+assert.deepEqual(forgeActor.resistances,[{type:'fire',value:1}]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:10}),[{type:'fire',value:5}]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Elf',heritage:'Arctic Elf',level:1}),[{type:'cold',value:1}]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Human',heritage:'Forge Dwarf',level:3}),[]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Human',heritage:'Naari',level:3}),[{type:'fire',value:1}]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Kobold',heritage:'Elementheart Kobold',level:3}),[]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Azarketi',heritage:'Benthic Azarketi',level:1}),[]);
+assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:NaN}),[]);
+
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+assert.equal(resolveDamagePackets(forgeActor,[{amount:6,type:'fire'},{amount:4,type:'cold'}]).total,9);
+
+const heritageActor=(ancestryName:string,heritageName:string)=>initializeCombatants([buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName,heritageName,selectedFeats:[]})],fight([]),[]).find(c=>c.side==='pc')!;
+const grave=heritageActor('Orc','Grave Orc');
+assert.equal(resolveEffectSave(grave,'will',['death','void']).total,resolveEffectSave(grave,'will').total+1);
+assert.equal(resolveEffectSave(grave,'will',['fire']).total,resolveEffectSave(grave,'will').total);
+assert.equal(resolveEffectSave(grave,'will',['void'],[{source:'other',type:'circumstance',value:2}]).total,resolveEffectSave(grave,'will').total+2);
+const rain=heritageActor('Orc','Rainfall Orc');
+assert.equal(resolveEffectSave(rain,'fortitude',['disease']).total,resolveEffectSave(rain,'fortitude').total+1);
+const scales=heritageActor('Kobold','Dragonscaled Kobold');
+assert.equal(resolveEffectSave(scales,'will',['sleep']).total,resolveEffectSave(scales,'will').total+1);
+const gutsy=heritageActor('Halfling','Gutsy Halfling');
+const dc=resolveEffectSave(gutsy,'will',['emotion']).total+10;
+assert.equal(resolveRolledEffectSave(gutsy,'will',10,dc,['emotion']).degree,'criticalSuccess');
+assert.equal(resolveRolledEffectSave(gutsy,'will',10,dc,[]).degree,'success');
+const deathWarden=heritageActor('Dwarf','Death Warden Dwarf');
+const voidDC=resolveEffectSave(deathWarden,'fortitude',['void']).total+10;
+assert.equal(resolveRolledEffectSave(deathWarden,'fortitude',10,voidDC,['void']).degree,'criticalSuccess');
+assert.equal(resolveRolledEffectSave({...deathWarden,playerAncestry:'Human'},'fortitude',10,voidDC,['void']).degree,'success');
+
+import {heritagePersistentRecoveryDC,heritageRecoveryCheckDC} from '../src/lib/ancestryHeritageRules';
+import {planPersistentDamageTicks} from '../src/lib/rules/integration/persistentDamage';
+const charhide=heritageActor('Goblin','Charhide Goblin');
+const nineLives=heritageActor('Catfolk','Nine Lives Catfolk');
+assert.equal(heritageRecoveryCheckDC(nineLives,3,false),10);
+assert.equal(heritageRecoveryCheckDC(nineLives,3,true),9);
+assert.equal(heritageRecoveryCheckDC(charhide,3,false),13);
+const burns:import('../src/types/pf2e').ConditionInstance[]=[{name:'Persistent Damage',damageType:'fire',damageFormula:'1d4'},{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}];
+const charhideTicks=planPersistentDamageTicks(burns,sides=>sides===20?10:4,type=>heritagePersistentRecoveryDC(charhide,type));
+assert.deepEqual(charhideTicks.map(t=>[t.type,t.recovery.dc,t.recovery.success]),[['fire',10,true],['bleed',15,false]]);
+assert.equal(heritagePersistentRecoveryDC({...charhide,playerAncestry:'Human'},'fire'),15);
+
+import {expectedAncestryAuthority} from '../src/lib/rules/integration/ancestryAuthority';
+const nineSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Catfolk',heritageName:'Nine Lives Catfolk',selectedFeats:[]});
+const nineState=initializeCombatants([nineSheet],fight([]),[]);
+const nineOwner=nineState.find(c=>c.side==='pc')!;
+const nineCheckpoint={...checkpoint,identity:'nine-lives',ownerId:nineOwner.id,snapshot:initialCombatantSnapshot(nineState)};
+const nineRaw=JSON.stringify(nineCheckpoint),nineAuthority=expectedAncestryAuthority([nineSheet]);
+const restoreNine=(raw:string)=>decodeEncounterCheckpoint(raw,'nine-lives',undefined,undefined,undefined,undefined,undefined,undefined,undefined,nineAuthority);
+assert.equal(restoreNine(nineRaw).snapshot.state[0].heritageDiehard?.sourceId,nineOwner.heritageDiehard?.sourceId);
+assert.throws(()=>decodeEncounterCheckpoint(nineRaw,'nine-lives'),/authoritative character acquisition/);
+assert.throws(()=>restoreNine(JSON.stringify({...nineCheckpoint,snapshot:{...nineCheckpoint.snapshot,state:nineState.map(c=>({...c,heritageDiehard:undefined}))}})),/acquisition differs/);
+assert.throws(()=>restoreNine(JSON.stringify({...nineCheckpoint,snapshot:{...nineCheckpoint.snapshot,state:nineState.map(c=>({...c,playerHeritage:'Clawed Catfolk'}))}})),/identity differs/);
+
+import {ancestryFallingDamage} from '../src/lib/ancestryHeritageRules';
+const leaf=heritageActor('Leshy','Leaf Leshy'),unbreakable=heritageActor('Goblin','Unbreakable Goblin');
+assert.equal(ancestryFallingDamage(leaf,100),0);
+assert.equal(ancestryFallingDamage(unbreakable,40),10);
+assert.equal(ancestryFallingDamage(charhide,40),20);
+assert.equal(ancestryFallingDamage({...unbreakable,hasCatFall:true,skillRanks:{acrobatics:2}},40),5);
+assert.equal(ancestryFallingDamage({...leaf,playerAncestry:'Human'},40),20);
+
+import {maneuverDefenseDC,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {heritageForcedMovementDistance} from '../src/lib/ancestryHeritageRules';
+const rock=heritageActor('Dwarf','Rock Dwarf'),root=heritageActor('Leshy','Root Leshy');
+for(const actor of [rock,root]){
+ assert.equal(maneuverDefenseDC(actor,'fortitude','shove'),12+getEffectiveSave(actor,'fortitude'));
+ assert.equal(maneuverDefenseDC(actor,'reflex','trip'),12+getEffectiveSave(actor,'reflex'));
+}
+assert.equal(heritageForcedMovementDistance(rock,10),5);
+assert.equal(heritageForcedMovementDistance(rock,5),5);
+assert.equal(heritageForcedMovementDistance(root,10),10);
+assert.equal(resolveCombatSkillCheck(rain,'athletics',[],'climb').total,resolveCombatSkillCheck(rain,'athletics').total+2);
+assert.equal(resolveCombatSkillCheck(rain,'athletics',[{source:'other',type:'circumstance',value:3}],'climb').total,resolveCombatSkillCheck(rain,'athletics').total+3);
+
+import {ancestryLuckOptions,selectAncestryLuckRoll,spendAncestryDailyUse} from '../src/lib/ancestryReactions';
+import {refreshDailyResources} from '../src/lib/dailyResources';
+const luckySheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Halfling',heritageName:'Gutsy Halfling',selectedFeats:['Halfling Luck']});
+const luckyActor=initializeCombatants([luckySheet],fight([]),[]).find(c=>c.side==='pc')!;
+assert.deepEqual(ancestryLuckOptions(luckyActor,{kind:'skill',skill:'athletics'},'failure'),['Halfling Luck']);
+assert.deepEqual(ancestryLuckOptions(luckyActor,{kind:'save',save:'will'},'criticalFailure'),['Halfling Luck']);
+assert.deepEqual(ancestryLuckOptions(luckyActor,{kind:'save',save:'will'},'failure',true),[]);
+assert.deepEqual(ancestryLuckOptions(luckyActor,undefined,'failure'),[]);
+const spentLuck=spendAncestryDailyUse(luckyActor.daily,'Halfling Luck');
+assert.deepEqual(ancestryLuckOptions({...luckyActor,daily:spentLuck},{kind:'skill',skill:'athletics'},'failure'),[]);
+assert.deepEqual(refreshDailyResources(luckySheet,spentLuck).ancestryUses,[]);
+const catsSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Catfolk',heritageName:'Clawed Catfolk',selectedFeats:["Cat's Luck"]});
+const catsActor=initializeCombatants([catsSheet],fight([]),[]).find(c=>c.side==='pc')!;
+assert.deepEqual(ancestryLuckOptions(catsActor,{kind:'save',save:'reflex'},'failure'),["Cat's Luck"]);
+assert.deepEqual(ancestryLuckOptions(catsActor,{kind:'save',save:'will'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions({...catsActor,reactionAvailable:false},{kind:'save',save:'reflex'},'failure'),["Cat's Luck"]);
+const testDegree=(n:number)=>n>=10?'success' as const:n>=2?'failure' as const:'criticalFailure' as const;
+assert.equal(selectAncestryLuckRoll('Halfling Luck',8,1,testDegree),1);
+assert.equal(selectAncestryLuckRoll("Cat's Luck",8,1,testDegree),8);
+assert.equal(selectAncestryLuckRoll("Cat's Luck",8,12,testDegree),12);
+
+import {ancestryFrightenedReduction,ancestrySpeedPenalties} from '../src/lib/ancestryFeatEffects';
+const dwarfFeatActor=(name:string)=>initializeCombatants([buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Dwarf',heritageName:'Rock Dwarf',selectedFeats:[name]})],fight([]),[]).find(c=>c.side==='pc')!;
+const doughty=dwarfFeatActor('Dwarven Doughtiness'),iron=dwarfFeatActor('Unburdened Iron');
+assert.equal(ancestryFrightenedReduction(doughty),2);
+assert.equal(ancestryFrightenedReduction(iron),1);
+assert.equal(ancestrySpeedPenalties(iron,[10,10]),15);
+assert.equal(ancestrySpeedPenalties(iron,[0,3]),0);
+assert.equal(ancestrySpeedPenalties(iron,[0,0]),0);
+assert.equal(ancestrySpeedPenalties({...iron,playerAncestry:'Human'},[10,10]),20);
+
+import {heritageAthleticsDegree} from '../src/lib/ancestryHeritageRules';
+for(const [ancestryName,heritageName] of [['Kobold','Caveclimber Kobold'],['Leshy','Vine Leshy']]){
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName,heritageName,selectedFeats:[]});
+ const climber=initializeCombatants([sheet],fight([]),[]).find(c=>c.side==='pc')!;
+ assert.equal(heritageAthleticsDegree(climber,'climb','success'),'criticalSuccess');
+ for(const d of ['criticalFailure','failure','criticalSuccess'] as const)assert.equal(heritageAthleticsDegree(climber,'climb',d),d);
+ for(const a of ['swim','trip','shove'])assert.equal(heritageAthleticsDegree(climber,a,'success'),'success');
+ assert.equal(heritageAthleticsDegree({...climber,playerAncestry:'Human'},'climb','success'),'success');
+ assert.equal(heritageAthleticsDegree({...climber,sourceCharacterId:undefined},'climb','success'),'success');
+ assert.equal(heritageAthleticsDegree({...climber,side:'enemy'},'climb','success'),'success');
+}
+console.log('Heritage climb degree and ownership regressions passed.');

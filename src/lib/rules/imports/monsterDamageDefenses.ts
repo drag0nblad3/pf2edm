@@ -17,12 +17,13 @@ export const reviewedMonsterDamageRows=rows;
  * actually inherent in a direct spell effect. */
 export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
- Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>;
+ Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
 const materialTokens=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped']);
 const knownDamage=(s:string)=>damageTypes.has(s);
 const isPhysical=(s:string)=>['bludgeoning','piercing','slashing','bleed'].includes(s);
+import {temporaryPsychicDefenses} from '../integration/psychicDefenses';
 const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all'].includes(s)||materialTokens.has(s);
 const selector=(s:string)=>s==='all'?'all-damage':s;
 const sourceTag=(s:string)=>'material:'+s;
@@ -31,7 +32,7 @@ const defenseId=(kind:string,index:number)=>kind+':'+index;
  * sufficiently complete incoming context. Legacy targets stay on their
  * existing resolver. Unsupported/mixed/unknown events remain explicitly
  * unresolved rather than pretending exceptions are absent. */
-export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext){
+export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext,exploit?:{mode:'personal'|'mortal';type:string;amount:number}){
  const root=target.monsterSaveRoot;
  if(!root||target.side!=='enemy'||root.actorId!==target.id||root.placementId!==target.sourceEnemyId||
     root.revision!==monsterDamageRevision||!hasReviewedMonsterDamageDefense(root.parentId))return;
@@ -69,14 +70,25 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  });
  const immuneTypes=[...new Set([...(target.immunities??[]).map(canonical).filter(t=>supportedSelector(t)),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
  const immunities=immuneTypes.map((t,i)=>{const id=defenseId('immune',i);labels.set(id,t);return {id,require:[materialTokens.has(t)?sourceTag(t):selector(t)]};});
- const weaknesses=valued('weakness',[...simpleWeak,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
- const resistances=valued('resistance',[...simpleRes,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}))]);
+ const psychic=temporaryPsychicDefenses(target.conditions,target);
+ const weaknesses=valued('weakness',[...simpleWeak,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
+ const resistances=valued('resistance',[...simpleRes,...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}))]);
  if(!suppress){
   const id=root.parentId+':attributes:resistance:0';labels.set(id,row.type);
   resistances.push({id,require:[row.type],value:row.value,except:row.except.map(t=>materialTokens.has(t)?sourceTag(t):t),doubleIf:row.doubleIf});
  }
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
- const result=mitigateDamage({components,tags},defenses);
+ let result=mitigateDamage({components,tags},defenses);
+ // A forced weakness must not fabricate the damage type or material for IWR,
+ // and the same mortal weakness can trigger only once in a Strike.
+ const primary=components.find(c=>c.category!=='precision');
+ if(exploit&&primary&&Number.isSafeInteger(exploit.amount)&&exploit.amount>0&&
+   (exploit.mode==='personal'||!result.weaknesses.some(w=>labels.get(w.id)===canonical(exploit.type)))){
+  const forced='thaumaturge:exploit';
+  labels.set(forced,exploit.type);
+  const tagged=components.map(c=>c===primary?{...c,tags:[...(c.tags??[]),forced]}:c);
+  result=mitigateDamage({components:tagged,tags},{...defenses,weaknesses:[...weaknesses,{id:forced,value:exploit.amount,require:[forced]}]});
+ }
  return {total:result.total,weaknesses:result.weaknesses.map(x=>({type:labels.get(x.id)!,value:x.amount})),
   resistances:result.resistances.map(x=>({type:labels.get(x.id)!,value:x.amount})),
   immunities:[...new Set(result.immunityTrace.flatMap(x=>x.immune).map(id=>labels.get(id)!))],

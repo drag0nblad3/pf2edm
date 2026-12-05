@@ -25,6 +25,16 @@ try{
  await page.getByPlaceholder(/e\.g\. Kaelen of Absalom/).fill(name);
  await page.getByRole('button',{name:/^2\. Class/}).click();
  await page.getByText('Class',{exact:true}).locator('..').locator('select').selectOption('Wizard');
+ await page.getByLabel('Arcane thesis').selectOption('Spell Substitution');
+ await page.getByRole('button',{name:/^1\. Identity/}).click();
+ // Extra languages follow the final Int modifier, so pick them after choosing Wizard.
+ for(let i=0;i<8;i++){
+  const label=page.getByText(/^Languages — \d+\/\d+ extra choices$/);
+  if(!await label.count())break;
+  const m=(await label.textContent())?.match(/(\d+)\/(\d+)/);
+  if(!m||m[1]===m[2])break;
+  await label.locator('..').locator('button').nth(i).click();
+ }
  await page.getByRole('button',{name:'4. Gear & Spells',exact:true}).click();
  await page.getByLabel('Confirm reviewed curriculum').selectOption({label:'School of Battle Magic'});
  await page.getByRole('button',{name:'5. Review',exact:true}).click();

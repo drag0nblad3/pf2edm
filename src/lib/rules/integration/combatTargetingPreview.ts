@@ -1,15 +1,17 @@
+import { applyWidenSpell } from '../spellcasting/wizardSpellshape';
 import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
 import { hasCondition } from '../combat/conditionState';
 import { tileKey, getTileElevationFt, diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
 import { getBurstCells } from '../combat/areaGeometry';
 import { computeReachableCells, type ReachableCell } from '../combat/reachability';
+import {jumpCells} from '../combat/jumping';
 import { computeSquareLightLevel } from '../combat/visibility';
 import { vitalSpellMode } from '../../spellEffects';
 import { runicWeaponEligible } from '../../playerRules';
 import { validateSpellPoint, spellAreaShape, resolveSpellArea, spellAreaTargets } from './spellTargeting';
 
 type Point = { x: number; y: number };
-export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step';
+export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step' | 'leap' | 'quick_jump';
 export interface ChargePreviewDraft { actorId: string; first?: Point; second?: Point }
 
 interface MapContext {
@@ -21,11 +23,12 @@ interface SpellPreviewContext extends MapContext {
   activeCombatant: Combatant | null | undefined;
   combatants: Combatant[];
   reachSpellActive: boolean;
+  widenSpellActive?:boolean;
   spellHoverTile: Point | null;
 }
 
 /** Read-only targeting projections; execution remains in the action resolver. */
-export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile }: SpellPreviewContext) {
+export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }: SpellPreviewContext) {
     if (!pendingSpellCast || !activeCombatant) {
       return {
         mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile',
@@ -37,7 +40,8 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
         shapeLabel: '',
       };
     }
-    const { spell, actionCost } = pendingSpellCast;
+    const { actionCost } = pendingSpellCast;
+    const spell=widenSpellActive?applyWidenSpell(pendingSpellCast.spell):pendingSpellCast.spell;
     const lower = spell.name.toLowerCase();
     const baseRange =
       (lower === 'heal'||lower==='harm'||lower==='heal animal')
@@ -100,14 +104,19 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
     return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
 }
 
-export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft }: MapContext & {
+export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId }: MapContext & {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
   combatants: Combatant[];
   chargeDraft: ChargePreviewDraft | null;
+  quickJumpAssuranceActorId?: string;
 }) {
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string,ReachableCell>();
+    }
+    if(moveMode==='leap'||moveMode==='quick_jump'){
+      if(moveMode==='quick_jump'&&quickJumpAssuranceActorId&&quickJumpAssuranceActorId!==activeCombatant.id)return new Map<string,ReachableCell>();
+      return jumpCells(activeCombatant,moveMode,encounter,tileMap,combatants,moveMode==='quick_jump'&&!!quickJumpAssuranceActorId);
     }
     const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
     if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){

@@ -4,7 +4,7 @@ export type ModifierKind = 'status' | 'circumstance' | 'item' | 'untyped';
 
 export interface StatBadgeItem {
   id: string;
-  stat: 'AC' | 'ATK' | 'SAVE' | 'ALL' | 'DMG' | 'ACT' | 'VIS' | 'HP';
+  stat: 'AC' | 'ATK' | 'SAVE' | 'ALL' | 'DMG' | 'ACT' | 'VIS' | 'HP' | 'ATH';
   deltaLabel: string;
   polarity: 'debuff' | 'buff' | 'warning';
   modType?: ModifierKind;
@@ -251,6 +251,8 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
           tooltip: 'Courageous Anthem: +1 status bonus to attack rolls, damage, and saves vs fear.',
         },
       ];
+    case 'Song of Strength':
+      return [{id:'song-of-strength',stat:'ATH',deltaLabel:'+1',polarity:'buff',modType:'status',sourceName:'Song of Strength',tooltip:'+1 status bonus to Athletics checks and DCs against Athletics actions.'}];
     case 'Raging':
       return [
         {

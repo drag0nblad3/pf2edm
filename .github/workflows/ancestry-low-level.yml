@@ -1,0 +1,47 @@
+name: Low-level ancestry regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/ancestry*.ts'
+      - 'src/lib/rules/effects/afflictions.ts'
+      - 'src/lib/rules/integration/afflictionComposition.ts'
+      - 'tests/rules-effects-lifecycle.test.ts'
+      - 'src/lib/restTracking.ts'
+      - 'src/lib/campaigns/sessionRecovery.ts'
+      - 'src/components/SessionRunner.tsx'
+      - 'tests/rest-tracking.test.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/lib/rules/combat/**'
+      - 'src/lib/rules/integration/boardTurnLifecycle.ts'
+      - 'src/lib/rules/integration/persistentDamage.ts'
+      - 'src/components/CharacterBuilder.tsx'
+      - 'src/data/characterBuilder/**'
+      - 'tests/class-feats.test.ts'
+      - 'tests/bestiary-runtime.test.ts'
+      - 'tests/rules-dying-state.test.ts'
+      - 'tests/rules-atomic-strike.test.ts'
+      - 'src/lib/rules/integration/strikeWindows.ts'
+      - 'src/lib/rules/integration/atomicStrike.ts'
+      - 'src/lib/rules/integration/combatDamage.ts'
+      - 'src/lib/rules/integration/boardCheckActions.ts'
+      - '.github/workflows/ancestry-low-level.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ancestry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      # These pure runtime regression scripts consume checked-in data and
+      # require no third-party packages. Existing frozen install/build gates remain.
+      - run: bun tests/class-feats.test.ts
+      - run: bun test tests/rest-tracking.test.ts
+      - run: bun tests/rules-effects-lifecycle.test.ts
+      - run: bun tests/bestiary-runtime.test.ts
+      - run: bun tests/rules-combat-damage.test.ts
+      - run: bun tests/rules-dying-state.test.ts
+      - run: bun tests/rules-atomic-strike.test.ts
