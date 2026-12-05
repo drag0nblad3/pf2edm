@@ -11,7 +11,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -163,7 +163,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         dispatchBoardTransaction(snaggingStrikeRequest('board:snagging:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
       return;
     }
-    if(key==='exacting_strike'){
+    if(key==='assisting_shot'){
+       const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+       if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
+         dispatchBoardTransaction(assistingShotRequest('board:assisting:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
+       return;
+     }
+     if(key==='exacting_strike'){
       const weapon=meleeWpn??activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w));
       if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
         dispatchBoardTransaction(exactingStrikeRequest('board:exacting:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());

@@ -1455,3 +1455,35 @@ assert.equal(pointDropped.state[0].stanceState?.active,undefined);
 const pointReheld=updateSnaggingFixture(pointDropped,s=>s.map(c=>c.id==='hero'?{...c,heldWeaponHands:{bow:1}}:c));
 assert.equal(pointBlankActive(pointReheld.state[0],pointBow),false);
 console.log('Point Blank Stance: action, shared lock, ranged benefits and loss of requirements passed.');
+
+ // Assisting Shot's scope is native Strike rolls, not legacy/spell/skill attacks.
+ import {assistingShotRequest} from '../src/lib/rules/integration/basicCombatActions';
+ const assistBow={...sword,id:'assist-bow',name:'Bow',isRanged:true,rangeIncrementFt:30,traits:[],attackBonus:15};
+ const assistHero={...hero,level:2,attacksThisTurn:1,feats:[{...exactFeat,id:'assist',name:'Assisting Shot',level:2}],weapons:[assistBow]};
+ const assistAlly={...hero,id:'ally',x:0,y:1};
+ for(const nat of [1,10,20]){
+   const fixture=initialCombatantSnapshot([assistHero,exactEnemy,assistAlly]);
+   let rolls=0;
+   const result=dispatchCombatAction(fixture,assistingShotRequest('assist-'+nat,'hero','enemy',assistBow.id),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+   assert.equal(result.snapshot.state[0].actionsRemaining,2);
+   assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+   const mark=result.snapshot.state[1].conditions.find(c=>c.name==='Assisting Shot');
+   assert.equal(mark?.value??0,nat===1?0:nat===20?2:1);
+   if(!mark)continue;
+   assert.equal(tickSnaggingFixture(result.snapshot.state,['hero'],'start').combatants[1].conditions.some(c=>c.name==='Assisting Shot'),false);
+   const own=dispatchCombatAction(result.snapshot,strikeRequest('assist-own-'+nat,'hero','enemy',assistBow.id),result.snapshot.revision,geometry,{next:()=>0});
+   assert.ok(own.route.route==='resolver'&&own.route.result.status==='completed');
+   assert.equal(own.snapshot.state[1].conditions.some(c=>c.name==='Assisting Shot'),true);
+   const allyGeometry={...geometry,strike:{...geometry.strike,turnOwnerId:'ally'}};
+   const ally=dispatchCombatAction(own.snapshot,strikeRequest('assist-ally-'+nat,'ally','enemy','sword'),own.snapshot.revision,allyGeometry,{next:()=>0});
+   assert.ok(ally.route.route==='resolver'&&ally.route.result.status==='completed',JSON.stringify(ally.route));
+   assert.equal(ally.snapshot.state[1].conditions.some(c=>c.name==='Assisting Shot'),false);
+   const check=ally.snapshot.receipts[ally.snapshot.receipts.length-1]?.events.find(e=>e.type==='check.before'&&e.data.kind==='attack');
+   assert.equal(check?.data.bonus,sword.attackBonus+mark.value!);
+ }
+ for(const patch of [{attacksThisTurn:0},{feats:[]},{weapons:[{...assistBow,isRanged:false}]}]){
+   const preview=previewBasicAction(initialCombatantSnapshot([{...assistHero,...patch},exactEnemy]),assistingShotRequest('assist-invalid','hero','enemy',assistBow.id),geometry);
+   assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+ }
+ console.log('Assisting Shot: Press, success/critical bonus, self exclusion, consumption and expiry.');

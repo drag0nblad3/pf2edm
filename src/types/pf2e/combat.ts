@@ -40,6 +40,7 @@ export type ConditionName =
   | 'Boosted'
   | 'Disarmed'
   | 'Aided'
+  | 'Assisting Shot'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'

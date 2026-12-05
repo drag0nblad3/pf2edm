@@ -165,6 +165,7 @@ export function classifyImportedFeat(
     'point blank stance': { actions: 1, summary: 'While wielding a ranged weapon, ignore Volley penalties or gain +2 circumstance damage within the first increment with non-Volley weapons.', combatActionKey: 'point_blank_stance' },
     'lunge': { actions: 1, summary: 'Strike with a melee weapon at +5 ft reach. Disarm, Shove, and Trip alternatives require manual adjudication.', combatActionKey: 'lunge_strike' },
     'snagging strike': { actions: 1, summary: 'Strike with a free hand; on hit the target is Off-Guard until your next turn starts or it leaves hand reach.', combatActionKey: 'snagging_strike' },
+    'assisting shot': { actions: 1, summary: 'Press: ranged Strike; on hit, the next other creature making a native Strike against the target gains +1 circumstance (+2 on a critical hit) before your next turn. Other attacks require manual adjudication.', combatActionKey: 'assisting_shot' },
     'exacting strike': { actions: 1, summary: 'Press: Strike; on an ordinary failure, this attack does not advance MAP.', combatActionKey: 'exacting_strike' },
     'dueling parry': { actions: 1, summary: '+2 circumstance AC until your next turn while wielding one one-handed melee weapon and nothing else.', combatActionKey: 'dueling_parry' },
     'vicious swing': { actions: 2, summary: 'Make a melee Strike adding +1 weapon damage die (+2 at level 10). Counts as 2 attacks for MAP.', combatActionKey: 'vicious_swing' },
@@ -220,7 +221,7 @@ export function classifyImportedFeat(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: norm==='lunge'?'resolved':'automated',
+      ruleStatus: ['lunge','assisting shot'].includes(norm)?'resolved':'automated',
     };
   }
 
