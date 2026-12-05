@@ -39,11 +39,22 @@ export function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
   ) {
     const isCapstone = chapter.sessionNumber >= 26 || title.includes('crown of the first age');
     const isRiftAssault = chapter.sessionNumber === 24 || title.includes('convergence');
+    const isVaultOfKeys = chapter.sessionNumber === 21 || titleAndRegion.includes('vault of keys');
+    const isMaze = chapter.sessionNumber === 22 || titleAndRegion.includes('maze of the open road') || title.includes('fallen pathfinders');
+    const isAxis = chapter.sessionNumber === 23 || region.includes('axis') || title.includes('axis');
+    const isChasm = chapter.sessionNumber === 25 || titleAndRegion.includes('chasm') || title.includes('descent into the starstone');
     return {
-      mapHint:
-        titleAndRegion.includes('maze of the open road') || title.includes('fallen pathfinders')
-          ? 'maze_open_road'
-          : 'starstone_nexus',
+      mapHint: isMaze
+        ? 'maze_open_road'
+        : isVaultOfKeys
+        ? 'vault_of_keys'
+        : isAxis
+        ? 'axis_conjunction'
+        : isRiftAssault
+        ? 'ascendant_court'
+        : isChasm
+        ? 'starstone_chasm'
+        : 'starstone_nexus',
       ambientLight: 'bright',
       faction: 'Vigilant Seal',
       scoutName: isRiftAssault ? 'Planar Rift Fiend' : 'Axiomite Arbiter Scout',
@@ -171,6 +182,8 @@ export function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
           ? 'expedition_ship'
           : title.includes('library') || title.includes('talmandor')
           ? 'clockwork_library'
+          : chapter.sessionNumber === 20 || titleAndRegion.includes('abyssal') || title.includes('alghollthu')
+          ? 'azlant_abyssal_sanctum'
           : 'azlant_choir',
       ambientLight: 'dim',
       faction: 'Vigilant Seal',
