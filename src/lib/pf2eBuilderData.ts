@@ -28,7 +28,7 @@ import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -54,6 +54,7 @@ export interface CharacterBuilderDraft {
   heritageMagic?: HeritageMagicChoice;
   ancestryMagicChoices?: AncestryMagicChoices;
   generalTrainingChoice?: string;
+  gnomeObsessionLore?: string;
   heritageSkillChoice?: SkillKey;
   naturalSkillChoices?: SkillKey[];
   additionalLanguages?: string[];
@@ -293,6 +294,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
   if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');
+  const obsessionLore=resolveGnomeObsession(feats,draft.gnomeObsessionLore,[bg.loreName]);
+  const obsessionFeat=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&canonicalFeatName(f.name)==='gnome obsession');
+  if(obsessionLore&&obsessionFeat){
+    obsessionFeat.extra=obsessionLore;
+    for(const name of ['Additional Lore','Assurance']){
+      const grant=classifyImportedFeat(name,'Skill',1);
+      feats.push({...grant,id:obsessionFeat.id+'-'+name.toLowerCase().replace(/ /g,'-'),extra:obsessionLore,slot:'Gnome Obsession grant'});
+    }
+  }
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
     .slice(0, Math.floor(lvl / 2))
