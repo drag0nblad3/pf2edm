@@ -229,3 +229,22 @@ assert.equal(scopedDice.baseDmg,27);
 assert.deepEqual(scopedDice.weaponDiceOverrideIds,['fixture:count','fixture:faces']);
 assert.equal(planStrikeDamage(hero,target,weapon,[hero,target],1,false,false,false,{tileMap:tiles},maxRoll).baseDmg,11);
 assert.equal(weapon.damageDice,1);
+
+import {rollStrikeCheck} from '../src/lib/rules/integration/strikeCheck';
+// Contributions affect this roll only, with ordinary typed stacking and natural degrees.
+let scopedRolls=[19,4];
+const scopedCheck=rollStrikeCheck(hero,target.id,weapon,10,20,()=>scopedRolls.shift()!,{
+ misfortune:'fixture:misfortune',modifiers:[{source:'fixture:status',type:'status',value:2}],
+ degreeAdjustments:[{source:'fixture:degree',from:'failure',shift:1}],
+});
+assert.equal(scopedCheck.nat,4);
+assert.equal(scopedCheck.total,16);
+assert.equal(scopedCheck.degree,'success');
+assert.equal(scopedRolls.length,0);
+assert.equal(rollStrikeCheck(hero,target.id,weapon,10,20,()=>4).degree,'failure');
+let cancelledDraws=0;
+const cancelledCheck=rollStrikeCheck(hero,target.id,weapon,10,20,()=>{cancelledDraws++;return 10},{fortune:'fixture:fortune',misfortune:'fixture:misfortune'});
+assert.equal(cancelledCheck.fortuneCancelled,true);
+assert.equal(cancelledDraws,1);
+const substitutedCheck=rollStrikeCheck(hero,target.id,weapon,10,20,()=>{throw Error('unexpected die')},{substitution:{source:'fixture:substitution',value:20,effectType:'fortune'}});
+assert.equal(substitutedCheck.degree,'criticalSuccess');
