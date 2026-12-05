@@ -9,7 +9,7 @@ import {combatConditionCandidates,combatStatusCandidates} from './combatConditio
 import {combatConditionOptions} from './combatConditionProjection';
 import {canonicalDamageType} from '../../damagePackets';
 import {nominalDamageMean} from '../resolution/damageFormula';
-import {applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,type IncapacitationContext} from '../resolution/checks';
+import {applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,type IncapacitationContext,type MAPCandidate} from '../resolution/checks';
 import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
 type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'>;
@@ -74,13 +74,14 @@ export function resolveSpellDC(caster:Combatant,base:number,attribute?:Attribute
 export interface SpellAttackContext {
  onOwnTurn:boolean;
  previousAttacks?:number;
+ mapCandidates?:readonly MAPCandidate[];
  attribute?:AttributeKey;
  ignoreCircumstancePenalties?:boolean;
  guidance?:boolean;
  extra?:readonly NumericModifier[];
 }
 export function resolveSpellAttackModifier(caster:Combatant,base:number,context:SpellAttackContext){
- const mapPenalty=multipleAttackPenalty({previousAttacks:context.previousAttacks??caster.attacksThisTurn,onOwnTurn:context.onOwnTurn,agile:false});
+ const mapPenalty=multipleAttackPenalty({previousAttacks:context.previousAttacks??caster.attacksThisTurn,onOwnTurn:context.onOwnTurn,agile:false,candidates:context.mapCandidates});
  const candidates:NumericModifier[]=[
    ...combatConditionCandidates(caster,'attack-spell',context.attribute),
    ...combatStatusCandidates(caster,'attack'),

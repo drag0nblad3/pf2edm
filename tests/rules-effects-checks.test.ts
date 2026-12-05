@@ -96,3 +96,22 @@ assert.equal(incapacitationEligibility({...incap,traits:['not-incapacitation']})
 assert.equal(incapacitationEligibility({...incap,source:{kind:'non-spell',originLevel:-1},recipientLevel:0}),'applies');
 assert.equal(applySpellIncapacitation({rank:0,isCantrip:true,traits:['incapacitation']},5,6,'save','failure').degree,'failure');
 assert.equal(applySpellIncapacitation({rank:0,isCantrip:true,traits:['incapacitation']},5,7,'save','failure').degree,'success');
+
+import {multipleAttackPenalty} from '../src/lib/rules/resolution/checks';
+import {computeMAP} from '../src/lib/pf2eRules';
+import {resolveSpellAttackModifier} from '../src/lib/rules/integration/spellChecks';
+const mapCandidates=[{sourceId:'scoped-map',penalty:-2}];
+for(const attacks of [0,1,2,3]){
+ const expected=attacks===0?0:attacks===1?-2:-4;
+ assert.equal(multipleAttackPenalty({previousAttacks:attacks,onOwnTurn:true,agile:false,candidates:mapCandidates}),expected);
+ assert.equal(computeMAP(attacks,[],false,mapCandidates),expected);
+}
+assert.equal(multipleAttackPenalty({previousAttacks:2,onOwnTurn:false,agile:false,candidates:mapCandidates}),0);
+assert.equal(multipleAttackPenalty({previousAttacks:2,onOwnTurn:true,agile:true,flurry:'masterful',candidates:mapCandidates}),-2);
+assert.equal(computeMAP(2,['agile'],false,[{sourceId:'worse',penalty:-6}]),-8);
+assert.throws(()=>multipleAttackPenalty({previousAttacks:1,onOwnTurn:true,agile:false,candidates:[{sourceId:'bad',penalty:1}]}));
+assert.throws(()=>multipleAttackPenalty({previousAttacks:1,onOwnTurn:true,agile:false,candidates:[...mapCandidates,...mapCandidates]}));
+const mapCaster={id:'map-caster',level:2,attacksThisTurn:2,conditions:[],side:'pc'} as unknown as Combatant;
+assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:true,mapCandidates}).mapPenalty,-4);
+assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:true}).mapPenalty,-10);
+assert.equal(resolveSpellAttackModifier(mapCaster,10,{onOwnTurn:false,mapCandidates}).mapPenalty,0);
