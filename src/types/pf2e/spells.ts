@@ -10,6 +10,10 @@ export interface SpellSaveOutcomeCondition {
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */
   valuePerRank?: number;
+  /** Recasting can explicitly replace a previous value rather than max-stack it. */
+  refreshValue?: 'replace' | 'maximum';
+  /** Maximum caster-turn sustain clock; the initial two-turn window is refreshed by Sustain. */
+  sustainRounds?: number;
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
