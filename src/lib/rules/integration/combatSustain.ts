@@ -4,6 +4,7 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
 import {settleEffectAction} from '../effects/effectActions';
+import {settleLiveCompiledLifecycle} from './liveCompiledEffects';
 import {grantSustainedTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 /** Both compiled and native clocks use the same lifecycle authorization. */
 export function renewCombatSustainClock(clock:TurnSustainClock,sourceId:string):TurnSustainClock|null{
@@ -171,4 +172,21 @@ export function advanceSummonSustain(target:Combatant,ownerId:string,phase:'star
  const remaining=clock&&clock.ownerId===ownerId?advanceTurnSustainClock(clock,{kind:'turn',actorId:ownerId,boundary:phase}):null;
  return remaining?{...target,summonSustain:remaining,sustainedThisTurn:remaining.remainingEnds===2}:
   {...target,summonSustain:undefined,sustainedThisTurn:false,currentHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+}
+
+export interface CompiledSustainChoice {recipientId:string;recipientName:string;groupId:string;sourceId:string;name:string;key:string}
+/** Only live encounter-bound clocks are exposed here. Absolute elapsed clocks
+ * need an authoritative time from their own action transaction. */
+export function compiledSustainChoices(state:readonly Combatant[],ownerId:string):CompiledSustainChoice[]{
+ return state.flatMap(target=>target.defeated?[]:(target.compiledEffects?.groups??[]).flatMap(group=>{
+  if(group.ownerId!==ownerId||group.duration.kind!=='sustained-turn'||group.duration.remainingEnds!==1)return [];
+  const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id);
+  if(!member)return [];
+  return [{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}];
+ }));
+}
+export function planLiveCompiledSustain(state:readonly Combatant[],ownerId:string,turnOwnerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
+ const debit=planSustainDebit(state,ownerId,turnOwnerId);
+ if(!debit||!compiledSustainChoices(state,ownerId).some(c=>c.recipientId===choice.recipientId&&c.groupId===choice.groupId&&c.sourceId===choice.sourceId))return null;
+ return settleLiveCompiledLifecycle(applyCombatActionDebit(state,debit),choice.recipientId,choice.sourceId,{effectId:choice.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:choice.groupId,ownerId});
 }
