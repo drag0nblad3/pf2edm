@@ -746,6 +746,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
   const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
+  const ironFists = feats.some(f=>canonicalFeatName(f.name)==='iron fists');
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
@@ -794,7 +795,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       // A baseline non-Monk fist is nonlethal. The existing Monk attack
       // represents a lethal Powerful Fist strike without a penalty; the
       // explicit attack-mode selector is a separate implementation.
-      traits: item.id==='fist'&&cls.name!=='Monk'&&!dedications.lethalUnarmed?[...item.traits,'Nonlethal']:item.traits,
+      // Iron Fists (orc): fists lose nonlethal and gain shove.
+      traits: item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:
+        item.id==='fist'&&cls.name!=='Monk'&&!dedications.lethalUnarmed?[...item.traits,'Nonlethal']:item.traits,
     };
   };
 

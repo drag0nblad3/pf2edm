@@ -16,6 +16,19 @@ export function addSorcerousPotency(packets:readonly DamagePacket[],bonus:number
  if(base)base.amount+=bonus;
  return result;
 }
+/** Burn It! (goblin): spells that deal fire damage gain a status bonus equal
+ * to half the spell's rank (minimum +1). Ported from stale PR #14. Status
+ * bonuses don't stack, so callers take the higher of this and other status
+ * bonuses. Only an all-fire packet set is eligible. */
+export function burnItSpellBonus(actor:Pick<Combatant,'feats'|'level'>,rank:number,packets:readonly DamagePacket[]):number{
+ if(!actor.feats?.some(f=>f.name.trim().toLowerCase()==='burn it!'&&f.level<=actor.level))return 0;
+ if(!packets.length||!packets.every(p=>p.type.toLowerCase()==='fire'))return 0;
+ return Math.max(1,Math.floor(rank/2));
+}
+/** Add the best status bonus to single-type spell damage. */
+export function addSpellStatusDamage(packets:readonly DamagePacket[],bonus:number,actor:Pick<Combatant,'feats'|'level'>,rank:number):DamagePacket[]{
+ return addSorcerousPotency(packets,Math.max(bonus,burnItSpellBonus(actor,rank,packets)));
+}
 /** Player Core: Healing Hands and Harming Hands replace the corresponding
  * spell's d8s with d10s at every rank and action cost. Only an acquired,
  * level-eligible main-class feat participates; archetype acquisition is a

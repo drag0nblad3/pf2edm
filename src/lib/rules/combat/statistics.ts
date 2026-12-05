@@ -13,7 +13,7 @@ import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSi
 import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
-import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers } from '../../ancestryHeritageRules';
+import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, ownsSureFeet, heritageSeekModifiers } from '../../ancestryHeritageRules';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
@@ -129,11 +129,12 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
  return {...result,natural,rollTotal,dc,degree};
 }
 /** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
-export function resolveSeekPerception(c:Combatant,targetId:string){
+export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{distanceFt:number;state:'observed'|'hidden'|'undetected'}){
  const hunting=rangerPreyActive(c,targetId);
  return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},[
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Skill Stratagem',type:'circumstance',value:activeSkillStratagem(c,targetId)?1:0},
+  ...(sought?heritageSeekModifiers(c,sought.distanceFt,sought.state):[]),
  ]);
 }
 /** Passive Perception DC is not a sensory check. Check-only conditions
@@ -258,11 +259,12 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   // they provide to a higher-level ally. Explicit Off-Guard remains separate.
   const denies=!!attacker&&target.side==='pc'&&target.className?.trim().toLowerCase()==='rogue'&&
     Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
-  const flanked = attacker ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
+  // Player Core: a flanked creature is off-guard only to melee attacks from its flankers.
+  const flanked = attacker&&meleeAttack ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
-  const offGuard=flanked||hidden||surprise||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&dreadStrikerOffGuard(attacker,names.has('frightened'))||names.has('off-guard')||names.has('climbing');
+  const offGuard=flanked||hidden||surprise||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&dreadStrikerOffGuard(attacker,names.has('frightened'))||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 
@@ -351,7 +353,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[] }
+  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean }
 ) {
   weapon=effectiveShieldWeapon(attacker,weapon);
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
@@ -359,6 +361,7 @@ export function getEffectiveAttackBonus(
   const candidates:NumericModifier[]=[
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
+    {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),
@@ -452,4 +455,15 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});
  return {...result,natural,rollTotal,dc,rawDegree,degree};
+}
+
+/** Player Core: a weapon with the nonlethal trait deals nonlethal damage.
+ * Attacking nonlethally with a lethal weapon, or lethally with a nonlethal
+ * one, takes a -2 circumstance penalty. Ported from stale PR #205. */
+export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
+  return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');
+}
+export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:boolean):{nonlethal:boolean;penalty:number}{
+  const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
+  return {nonlethal,penalty:nonlethal===natural?0:-2};
 }

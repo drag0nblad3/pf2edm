@@ -70,6 +70,8 @@ export interface SavedSessionProgress {
   partyShieldHp?: Record<string, number>;
   /** GM's per-creature Weak/Elite choices, by combat node and enemy id. */
   creatureTemplatesByNode?: Record<string, Record<string, 'none' | 'weak' | 'elite'>>;
+  /** GM's enemy tactics pressure for this session's fights. Unset means each encounter's own setting (standard). */
+  enemyDifficulty?: 'forgiving' | 'standard' | 'challenging';
   restClock?: RestClock;
   shortRestsAtNode?: Record<string, number>;
   hotspotResults: Record<string, string>;

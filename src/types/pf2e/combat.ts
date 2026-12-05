@@ -263,6 +263,10 @@ export interface EnemyStatblock {
   recallKnowledgeSkills: SkillKey[];
   falseRecallFact?: string; // Plausible RAW misinformation on secret Crit Failure!
   tactics: 'melee_flanker' | 'ranged_skirmisher' | 'brute' | 'caster_support';
+  /** Published Intelligence modifier; drives enemy cognition (src/lib/rules/combat/enemyCognition.ts). */
+  intelligenceMod?: number;
+  /** Designer override when traits and Intelligence mislead. */
+  sentience?: 'mindless' | 'instinctive' | 'sapient';
   spawnX: number;
   spawnY: number;
   spawnElevationFt?: number;
@@ -508,6 +512,8 @@ export interface Combatant {
   tokenColor: string;
   portraitUrl?: string;
   tactics?: EnemyStatblock['tactics'];
+  intelligenceMod?: EnemyStatblock['intelligenceMod'];
+  sentience?: EnemyStatblock['sentience'];
   subtitle: string;
   defeated: boolean;
   // Minion, Eidolon & Animal Companion RAW fields
@@ -640,6 +646,8 @@ export interface CombatEncounterData {
   creatureTemplates?: Record<string, 'none' | 'weak' | 'elite'>;
   /** Enemies lie in wait: they roll Stealth for initiative and start undetected by PCs whose Perception DC they beat. */
   isAmbush?: boolean;
+  /** GM's enemy tactics pressure. Unset means standard. */
+  enemyDifficulty?: 'forgiving' | 'standard' | 'challenging';
   subtitle: string;
   severity: 'Low' | 'Moderate' | 'Severe' | 'Extreme';
   xpReward: number;
