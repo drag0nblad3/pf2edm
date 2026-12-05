@@ -1,3 +1,4 @@
+import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
@@ -453,6 +454,7 @@ export function initializeEncounterWithExploration(
   }
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes);
+  combatants = restoreMonsterHunterRewards(combatants);
   combatants = applyPostSpawnExploration(combatants, party, encounter, avoidNoticeRolls, explorationLogs);
 
   combatants.sort((a, b) => {
