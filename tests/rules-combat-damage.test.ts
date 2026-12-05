@@ -144,3 +144,16 @@ const mitigatedMassive=applyCombatDamage([{...massiveTarget,resistances:[{type:'
 assert.equal(mitigatedMassive.defeated,false);
 assert.equal(applyCombatDamage(confused,input,'hero',noRoll).state[0].conditions.some(c=>c.name==='Confused'),true);
 assert.equal(applyCombatDamage([{...confused[0],tempHp:10}],{...input,extra:{spell:true}},'hero',()=>11).state[0].conditions.some(c=>c.name==='Confused'),false);
+
+import {grantCombatTemporaryHp,expireCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const ownedPool=grantCombatTemporaryHp({...base,tempHp:0},8,'grant:a');
+assert.equal(grantCombatTemporaryHp(ownedPool,4,'grant:b'),ownedPool);
+const replacedPool=grantCombatTemporaryHp(ownedPool,10,'grant:b');
+assert.equal(expireCombatTemporaryHp(replacedPool,'grant:a'),replacedPool);
+const damagedPool=applyCombatDamage([replacedPool],input,'hero',noRoll).state[0];
+assert.equal(damagedPool.tempHp,5);assert.equal(damagedPool.temporaryHpSource,'grant:b');
+assert.equal(expireCombatTemporaryHp(damagedPool,'grant:b').tempHp,0);
+assert.equal(applyCombatDamage([damagedPool],input,'hero',noRoll).state[0].temporaryHpSource,undefined);
+const separatePool={...base,id:'eidolon',companionKind:'eidolon' as const,masterCombatantId:'hero',tempHp:9,temporaryHpSource:'grant:other'};
+const separateHit=applyCombatDamage([replacedPool,separatePool],input,'hero',noRoll).state;
+assert.equal(separateHit[1].tempHp,9);assert.equal(separateHit[1].temporaryHpSource,'grant:other');

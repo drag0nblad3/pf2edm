@@ -572,12 +572,17 @@
   },
   {
     "id": "damage.temporary-hp",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/resolution/damage.ts",
       "symbol": "absorbTemporaryHP"
     },
-    "testCandidate": "tests/rules-numerics.test.ts"
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: absorption and selected pool identity",
+      "src/lib/rules/integration/thaumaturgeActions.ts: source-owned grant and expiry",
+      "src/lib/rules/integration/bardHymn.ts: source-owned grant and expiry"
+    ]
   },
   {
     "id": "damage.weapon",

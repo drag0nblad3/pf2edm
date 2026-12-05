@@ -192,7 +192,7 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
   if (snapshot.pending) return snapshot;
   const updated = update(snapshot.state);
   if(updated===snapshot.state)return snapshot;
-  const state=reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated))).map(c=>{const before=snapshot.state.find(old=>old.id===c.id);return c.chaliceTempHp&&before&&(c.tempHp>before.tempHp||c.tempHp===0||c.rageTempHp)?{...c,chaliceTempHp:undefined}:c;});
+  const state=reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated))).map(c=>{const before=snapshot.state.find(old=>old.id===c.id);return c.chaliceTempHp&&before&&(c.tempHp===0||c.rageTempHp||c.tempHp>before.tempHp&&c.temporaryHpSource===before.temporaryHpSource)?{...c,chaliceTempHp:undefined,temporaryHpSource:undefined}:c;});
   return { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
