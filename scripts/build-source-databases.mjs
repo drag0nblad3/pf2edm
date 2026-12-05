@@ -46,6 +46,11 @@ function resolvedLocation(file){
  while(!fs.existsSync(cursor)){missing.unshift(path.basename(cursor));const next=path.dirname(cursor);if(next===cursor)throw Error('Cannot resolve output directory');cursor=next;}
  return path.join(fs.realpathSync(cursor),...missing);
 }
+export function offlineDatabaseOutput(out,root){
+ const output=resolvedLocation(out),base=resolvedLocation(root);
+ if(output===base||['src','data'].some(d=>output===path.join(base,d)||output.startsWith(path.join(base,d)+path.sep)))throw Error('Full source database output must be outside client/source data');
+ return output;
+}
 export function sourceDatabaseOptions(args,root){
  const flags=new Set();let out;
  for(let i=0;i<args.length;i++){
@@ -57,9 +62,7 @@ export function sourceDatabaseOptions(args,root){
  const full=flags.has('--full'),check=flags.has('--check');
  if(full!==Boolean(out))throw Error('--full and --out must be supplied together');
  if(!full)return {check,full,output:path.join(root,'src/data/compendium/source-databases')};
- const output=resolvedLocation(out),base=resolvedLocation(root);
- if(output===base||['src','data'].some(d=>output===path.join(base,d)||output.startsWith(path.join(base,d)+path.sep)))throw Error('Full source database output must be outside client/source data');
- return {check,full,output};
+ return {check,full,output:offlineDatabaseOutput(out,root)};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=fileURLToPath(new URL('../',import.meta.url));

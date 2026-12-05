@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {actorDatabaseOptions,buildActorDatabases} from '../scripts/build-actor-mechanics.mjs';
 import {buildDatabases,packs,committedPacks,sourceDatabaseOptions} from '../scripts/build-source-databases.mjs';
 import {checkSupplementFields,validateCompactLink} from '../scripts/foundry-source-supplement-join.mjs';
 import {projectCompactFeat} from '../scripts/foundry-compact-feat-projection.mjs';
@@ -217,4 +218,29 @@ test('field concept candidates never alias unknown nested fields or certify a co
  const events=r.capabilityInventory.families.find(f=>f.key==='Aura').fields.find(f=>JSON.stringify(f.path)==='["effects",null,"events"]');
  assert.ok(events.conceptCandidates.some(c=>c.id==='effect.duration'));
  assert.equal(r.summary.verified,0);
+});
+
+test('actor review export is explicit and separate from client refresh',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'foundry-actor-scope-'));
+ try{
+  assert.throws(()=>actorDatabaseOptions([],root),/explicit --out/);
+  assert.throws(()=>actorDatabaseOptions(['--out',path.join(root,'src/data/compendium/actor-mechanics')],root),/outside/);
+  const archive=path.join(root,'archive'),review=path.join(root,'review');
+  fs.mkdirSync(archive);
+  const packs=['bestiary-ability-glossary-srd','bestiary-family-ability-glossary','bestiary-effects'];
+  fs.writeFileSync(path.join(archive,'manifest.json'),JSON.stringify({revision,packs:packs.map(pack=>({pack,rootDocuments:0,source:{count:0,files:[]}}))}));
+  const opts=actorDatabaseOptions(['--out',review],root);
+  assert.deepEqual(buildActorDatabases(archive,opts.output).totals,{actors:0,embedded:0,glossaryRecords:0});
+  buildActorDatabases(archive,opts.output,{check:true});
+  fs.writeFileSync(path.join(review,'unrelated.json'),'{}');
+  assert.throws(()=>buildActorDatabases(archive,opts.output),/Unexpected stale actor database/);
+  assert.equal(fs.existsSync(path.join(review,'unrelated.json')),true);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+test('field mapping rejects inherited keys',()=>{
+ const raw=JSON.parse('{"key":"FlatModifier","selector":"initiative","value":2,"constructor":1,"__proto__":1}');
+ const r=compileArchive(fixture([raw]));
+ const fields=r.capabilityInventory.families[0].fields;
+ assert.deepEqual(fields.find(f=>f.path[0]==='constructor').conceptCandidates,[]);
+ assert.deepEqual(fields.find(f=>f.path[0]==='__proto__').conceptCandidates,[]);
 });

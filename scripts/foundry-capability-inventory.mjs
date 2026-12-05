@@ -49,7 +49,8 @@ function fieldConcepts(key,path){
  // Only map a specific path. A literal "*" object key must never alias the
  // normalized array token; reject dotted or wildcard field names.
  if(path.some(x=>x!==null&&(typeof x!=='string'||/[.*]/.test(x))))return [];
- return fieldLinks.get(key)?.[path.map(x=>x===null?'*':x).join('.')]??[];
+ const mapping=fieldLinks.get(key),field=path.map(x=>x===null?'*':x).join('.');
+ return mapping&&Object.hasOwn(mapping,field)?mapping[field]:[];
 }
 const common=new Set('key ignored slug label priority predicate requiresEquipped requiresInvestment spinoff'.split(' '));
 const fields=new Map([
