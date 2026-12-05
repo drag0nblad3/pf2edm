@@ -1,3 +1,4 @@
+import {inheritedResistance} from '../imports/inheritedResistance';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {validateSpellPoint} from './spellTargeting';
@@ -14,7 +15,7 @@ export function ownsPsychicFeat(a:FeatOwner,name:string,minLevel:number):boolean
 /** feats:UtRW3hYBTFG8HQLh. Dynamic, never baked into the character's sheet IWR. */
 export function mentalBufferResistance(a:FeatOwner):number{
  if(!ownsPsychicFeat(a,'Mental Buffer',1))return 0;
- return a.psychicPsyche?.activeTurns&&!a.conditions?.some(c=>c.name==='Unconscious')?a.level!:Math.max(1,Math.floor(a.level!/2));
+ return inheritedResistance({...a,conditions:a.conditions??[]},'feats:UtRW3hYBTFG8HQLh');
 }
 export type PsiBurstMode='bludgeoning'|'mental';
 export function canPsiBurst(a:Combatant,round:number):boolean{
