@@ -449,3 +449,13 @@ assert.equal(planAfflictionBoundary(strongReview,{kind:'expose',instanceId:'new'
 assert.equal(planAfflictionBoundary(strongReview,{kind:'repeat-poison',nowSeconds:3,occurrence:strongBoundary.occurrence},[],'success',[strongDwarf]).next?.lifecycle.stage,4);
 assert.equal(planAfflictionBoundary(strongReview,{...strongBoundary,occurrence:{...strongBoundary.occurrence,lifecycle:{...strongState,stage:2}}},[],'success',[strongDwarf]).reason,'recovered');
 console.log('Strong-Blooded Dwarf poison recovery and recipient authority regressions passed.');
+
+import {stabilizeVitality} from '../src/lib/rules/effects/vitality';
+assert.equal(loseHp(temp,2).temporarySource,'a');
+assert.equal(loseHp(temp,5).temporarySource,undefined);
+const heroStabilized=stabilizeVitality(dying);
+assert.equal(heroStabilized.dying,0);
+assert.equal(heroStabilized.hp,dying.hp);
+assert.equal(heroStabilized.wounded,dying.wounded);
+const alreadyDead={...dying,dead:true};
+assert.equal(stabilizeVitality(alreadyDead),alreadyDead);
