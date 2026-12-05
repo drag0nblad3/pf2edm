@@ -1,3 +1,4 @@
+import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality} from '../rules/integration/sessionVitality';
 import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects';
 import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
 import type { Dispatch, SetStateAction } from 'react';
@@ -110,8 +111,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const healed = party.filter(
       (p) =>
         p.id !== busyPcId &&
-        (partyHp[p.id] ?? p.maxHp) >= p.maxHp &&
-        (partyConditions[p.id] ?? []).some((c) => c.name === 'Wounded')
+        restClearsWounded(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],10)
     );
     if (healed.length) {
       setPartyConditions((prev) => {
@@ -164,16 +164,9 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       return {patient,heal,snackBonus};
     });
     const success=deg==='success'||deg==='criticalSuccess';
-    setPartyHp(prev=>{
-      const next={...prev};
-      for(const {patient,heal} of results)next[patient.id]=Math.max(0,Math.min(patient.maxHp,Math.max(0,(prev[patient.id]??patient.maxHp)-surgeryDamage)+heal));
-      return next;
-    });
-    if(success)setPartyConditions(prev=>{
-      const next={...prev};
-      for(const {patient} of results)next[patient.id]=(prev[patient.id]??[]).filter(c=>c.name!=='Wounded');
-      return next;
-    });
+    const settled=new Map(results.map(({patient,heal})=>[patient.id,settleTreatmentVitality(patient,partyHp[patient.id]??patient.maxHp,partyConditions[patient.id]??[],heal,surgeryDamage,success)]));
+    setPartyHp(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.hp]))}));
+    setPartyConditions(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.conditions]))}));
     const parallelNotes=runParallel10MinRecovery(practitioner.id);
     playSfx(success?'heal':'miss');
     const immunity=treatWoundsImmunityMinutes(practitioner);
@@ -287,29 +280,10 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const handleDailyRest = () => {
     if (!dailyRestCheck.allowed) return;
     const summary: string[] = [];
-    setPartyHp((prev) => {
-      const next = { ...prev };
-      for (const p of party) {
-        const cur = prev[p.id] ?? p.maxHp;
-        const gain = Math.min(p.maxHp - cur, nightlyRestHp(p));
-        next[p.id] = cur + Math.max(0, gain);
-        if (gain > 0) summary.push(`${p.name} regains ${gain} HP (${next[p.id]}/${p.maxHp}).`);
-      }
-      return next;
-    });
-    // A full night's rest: fatigued ends, doomed and drained drop by 1, wounded ends at full HP.
-    setPartyConditions((prev) => {
-      const next: Record<string, ConditionInstance[]> = {};
-      for (const p of party) {
-        const restedHp = Math.min(p.maxHp, (partyHp[p.id] ?? p.maxHp) + nightlyRestHp(p));
-        next[p.id] = (prev[p.id] ?? [])
-          .filter((c) => c.name !== 'Fatigued')
-          .filter((c) => !(c.name === 'Wounded' && restedHp >= p.maxHp))
-          .map((c) => (c.name === 'Doomed' || c.name === 'Drained' ? { ...c, value: (c.value ?? 1) - 1 } : c))
-          .filter((c) => !((c.name === 'Doomed' || c.name === 'Drained') && (c.value ?? 0) <= 0));
-      }
-      return next;
-    });
+    const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p))]));
+    for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
+    setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
+    setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));
     setBattleMedicineImmunity({});
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters((prev) =>
