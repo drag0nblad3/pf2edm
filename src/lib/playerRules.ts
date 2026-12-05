@@ -1,10 +1,10 @@
-import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
+import { sneakAttackWeaponEligible, rogueRacketName } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
 import { spendAction, recoverActions } from './rules/resolution/resources';
 import type { ConditionEffect } from './rules/effects/conditions';
-import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess} from '../types/pf2e';
+import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess, SkillKey} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
@@ -109,7 +109,7 @@ export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|
 /** Mastermind racket, class-features:RyOkmu0W9svavuAB. Independent owner/target
  * clocks mean a shorter later success never truncates an earlier critical success. */
 const mastermindSource='class-features:RyOkmu0W9svavuAB';
-const mastermindActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&actor.playerSubclass?.trim().toLowerCase()==='mastermind';
+const mastermindActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&rogueRacketName(actor.playerSubclass)==='mastermind';
 const mastermindScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:mastermindSource,option:critical?'mastermind-critical':'mastermind-success'});
 export function recordMastermindIdentification(actor:Combatant,targetId:string,degree:DegreeOfSuccess|undefined):Combatant{
  if(!mastermindActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
@@ -126,11 +126,55 @@ export function outwitSkillBonus(actor:Combatant,targetId:string|undefined,skill
 export function mastermindOffGuard(actor:Combatant,targetId:string):boolean{
  return mastermindActive(actor)&&[false,true].some(critical=>hasScopedEffect(actor.sourceScopedEffects??[],mastermindScope(actor,targetId,critical)));
 }
+/** Scoundrel's extended Feint window. The owner's clock survives saves;
+ * critical success is independently tracked so a later ordinary success
+ * cannot shorten its all-melee-attacker benefit. */
+const scoundrelFeintSource='native:rogue-scoundrel-feint';
+const scoundrelActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&rogueRacketName(actor.playerSubclass)==='scoundrel';
+const scoundrelScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:scoundrelFeintSource,option:critical?'critical':'success'});
+/** The free Step requires an actually wielded agile or finesse melee weapon,
+ * not merely a carried weapon or a qualifying unarmed attack. Feint outcome
+ * is deliberately irrelevant to this separate remaster racket benefit. */
+export function scoundrelCanStepAfterFeint(actor:Combatant):boolean{
+ return scoundrelActive(actor)&&!actor.defeated&&!!actor.heldWeaponHands&&actor.weapons.some(w=>!w.isRanged&&
+  weaponHands(w)>0&&weaponReady(actor,w)&&(actor.heldWeaponHands?.[w.id]??0)>0&&
+  w.traits.some(t=>/^(agile|finesse)$/i.test(t.trim()))&&!w.traits.some(t=>/^unarmed$/i.test(t.trim())));
+}
+export function recordScoundrelFeint(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
+ if(!scoundrelActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scoundrelScope(actor,targetId,degree==='criticalSuccess'),{kind:'turns',actorId:actor.id,boundary:'end',remaining:2})};
+}
+/** Distracting Feint shares the Scoundrel Feint's source-turn expiry. */
+export function applyDistractingFeint(actor:Combatant,target:Combatant,degree:DegreeOfSuccess):Combatant{
+ if(!scoundrelActive(actor)||!acquiredClassFeat(actor,'rogue','distracting feint',2)||actor.id===target.id||(degree!=='success'&&degree!=='criticalSuccess'))return target;
+ const conditions=target.conditions.filter(c=>c.name!=='Distracting Feint'||c.sourceId!==actor.id);
+ return {...target,conditions:[...conditions,{name:'Distracting Feint',sourceId:actor.id,expiresOnId:actor.id,expiresAt:'end',durationRounds:2}]};
+}
+export function scoundrelFeintOffGuard(targetId:string,attacker:Combatant,combatants:readonly Combatant[]):boolean{
+ if(targetId===attacker.id)return false;
+ return combatants.some(owner=>scoundrelActive(owner)&&(
+  hasScopedEffect(owner.sourceScopedEffects??[],scoundrelScope(owner,targetId,true))||
+  owner.id===attacker.id&&hasScopedEffect(owner.sourceScopedEffects??[],scoundrelScope(owner,targetId,false))));
+}
 export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
 type ClassFeatActor=Pick<Combatant,'side'|'className'|'level'|'feats'>;
 function acquiredClassFeat(actor:ClassFeatActor,className:string,name:string,level:number){
  return actor.side==='pc'&&actor.className?.trim().toLowerCase()===className&&actor.level>=level&&
   !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=actor.level);
+}
+const unbalancingScope=(actor:Combatant,targetId:string)=>({ownerId:actor.id,targetId,sourceId:'native:rogue-unbalancing-blow',option:'off-guard'});
+const unbalancingAvailable=(actor:Combatant)=>acquiredClassFeat(actor,'rogue','unbalancing blow',2)&&rogueRacketName(actor.playerSubclass)==='thief';
+export function recordUnbalancingBlow(actor:Combatant,targetId:string):Combatant{
+ if(!unbalancingAvailable(actor)||actor.id===targetId)return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],unbalancingScope(actor,targetId),{kind:'turns',actorId:actor.id,boundary:'end',remaining:2})};
+}
+export function unbalancingBlowOffGuard(actor:Combatant,targetId:string):boolean{
+ return unbalancingAvailable(actor)&&hasScopedEffect(actor.sourceScopedEffects??[],unbalancingScope(actor,targetId));
+}
+/** Brutal Beating's fear rider needs an acquired level-two class feat.
+ * Known unrelated publication sources cannot activate it by name alone. */
+export function brutalBeatingAvailable(actor:ClassFeatActor):boolean{
+ return acquiredClassFeat(actor,'rogue','brutal beating',2)&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='brutal beating'&&f.level<=actor.level&&(!f.sourceBook||['Pathfinder Player Core','Pathfinder Core Rulebook','Player Core','Core Rulebook'].includes(f.sourceBook)));
 }
 /** The active attack must be ranged; carrying a throwable melee weapon isn't enough. */
 export function isThrownStrike(weapon:WeaponAttack):boolean{
@@ -164,8 +208,45 @@ export function panacheAfterBravado(conditions:ConditionInstance[],degree:Degree
  if(degree==='failure'&&existing&&!existing.durationRounds)return conditions;
  return [...conditions.filter(c=>c.name!=='Panache'),degree==='failure'?{name:'Panache',durationRounds:2,expiresAt:'end',expiresOnId:actorId}:{name:'Panache'}];
 }
+/** Player Core 2 style acquisition and Bravado action membership.
+ * Keep action membership separate from execution: an unsupported skill action
+ * must not grant panache merely because its name is recognized here. */
+export const SWASHBUCKLER_STYLES = {
+ braggart:{skill:'intimidation',actions:['demoralize']},
+ fencer:{skill:'deception',actions:['feint','create-diversion']},
+ gymnast:{skill:'athletics',actions:['grapple','reposition','shove','trip']},
+ wit:{skill:'diplomacy',actions:['bon-mot'],feat:'Bon Mot'},
+ battledancer:{skill:'performance',actions:['perform'],feat:'Fascinating Performance'},
+ rascal:{skill:'thievery',actions:['dirty-trick'],feat:'Dirty Trick'},
+} as const satisfies Record<string,{skill:SkillKey;actions:readonly string[];feat?:string}>;
+export function swashbucklerStyle(style:string):{skill:SkillKey;actions:readonly string[];feat?:string}|undefined{
+ const words:string[]=style.toLowerCase().match(/[a-z]+/g)??[];
+ const keys=(Object.keys(SWASHBUCKLER_STYLES) as (keyof typeof SWASHBUCKLER_STYLES)[]).filter(key=>words.includes(key));
+ return keys.length===1?SWASHBUCKLER_STYLES[keys[0]]:undefined;
+}
+export function swashbucklerStyleSkill(className:string,style:string):SkillKey[]{
+ const skill=className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyle(style)?.skill:undefined;
+ return skill?[skill]:[];
+}
 export function styleBravado(style:string,kind:string):boolean{
- const s=style.toLowerCase();return kind==='tumble'||s.includes('braggart')&&kind==='demoralize'||s.includes('fencer')&&kind==='feint'||s.includes('gymnast')&&['trip','shove','grapple'].includes(kind);
+ const action=kind.trim().toLowerCase().replace(/[ _]+/g,'-');
+ return action==='tumble'||action==='tumble-through'||!!swashbucklerStyle(style)?.actions.includes(action);
+}
+/** Disarming Flair (Player Core 2): the existing Disarm check gains Bravado,
+ * including the normal Stylish Combatant modifier and degree-based panache. */
+export function swashbucklerBravado(actor:ClassFeatActor&Pick<Combatant,'playerSubclass'|'playerSpecials'>,kind:string):boolean{
+ if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='swashbuckler')return false;
+ const action=kind.trim().toLowerCase().replace(/[ _]+/g,'-');
+ return styleBravado([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '),action)||
+  action==='disarm'&&acquiredClassFeat(actor,'swashbuckler','disarming flair',1);
+}
+/** Raise a Shield with a buckler changes only the circumstance AC bonus.
+ * The caller owns the raised/held/broken shield legality checks. */
+export function raisedShieldACBonus(actor:ClassFeatActor&Pick<Combatant,'shield'>):number{
+ const shield=actor.shield;
+ if(!shield)return 0;
+ const elegant=acquiredClassFeat(actor,'swashbuckler','elegant buckler',1)||acquiredClassFeat(actor,'swashbuckler','buckler expertise',1);
+ return elegant&&shield.acBonus===1&&shield.name.trim().toLowerCase()==='buckler'?2:shield.acBonus;
 }
 export function rangerPrecisionDice(level:number,hits:number):number{
  if(hits===0)return level>=19?3:level>=11?2:1;
@@ -284,4 +365,19 @@ export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
 export function equipShield(actor:HandState,draw:boolean){
  if(!actor.heldWeaponHands||draw===!!actor.shieldHeld||draw&&availableHands(actor)<1)return null;
  return {shieldHeld:draw,freeHands:availableHands({...actor,shieldHeld:draw})};
+}
+
+/** Reviewed druid passive feats. The owner is a live class actor, not an
+ * enemy or companion with a similar name. Source: feats:0lieFKdwgNVXep7u,
+ * feats:yOloZIGkulrrPYG4. No weather/smoke facts are inferred from generic concealment. */
+type DruidFeatOwner=Partial<Pick<Combatant,'side'|'className'|'level'|'feats'|'playerSubclass'|'playerSpecials'>>;
+export function druidPoisonResistance(actor:DruidFeatOwner):number {
+ const level=actor.level??0;
+ if(actor.side!=='pc'||actor.className?.toLowerCase()!=='druid'||!Number.isSafeInteger(level)||level<2)return 0;
+ return actor.feats?.some(f=>f.name.trim().toLowerCase()==='poison resistance'&&f.category==='Class'&&f.level>=2&&f.level<=level)?Math.floor(level/2):0;
+}
+export function druidPersistentRecoveryDC(actor:DruidFeatOwner|undefined,type:string):number{
+ if(type!=='fire'||actor?.side!=='pc'||actor.className?.toLowerCase()!=='druid')return 15;
+ const member=[actor.playerSubclass,...(actor.playerSpecials??[])].some(s=>s?.trim().toLowerCase()==='flame order');
+ return member&&actor.feats?.some(f=>f.name.trim().toLowerCase()==='fire lung'&&f.level>=1&&f.level<=(actor.level??0))?10:15;
 }

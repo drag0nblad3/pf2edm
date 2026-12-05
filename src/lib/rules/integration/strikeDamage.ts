@@ -10,7 +10,7 @@ import {dockhandSwigModifiers} from './combatConditionModifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
 import { countAlliesWithMeleeReach } from './meleeReach';
-import { sneakAttackWeaponEligible } from './sneakAttack';
+import { rogueSneakAttackWeaponEligible } from './sneakAttack';
 import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnimals';
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
@@ -73,7 +73,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;
-    const sneakWeaponOk = sneakAttackWeaponEligible(weapon);
+    const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
     if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
       baseDiceCount += attacker.sneakAttackDice;
       precisionDmg += formula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;

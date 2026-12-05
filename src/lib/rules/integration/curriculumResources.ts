@@ -1,6 +1,7 @@
 import type {PreparedSlot,SpellcasterProfile} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {approvedClericPreparation} from './clericDomains';
 
 type CurriculumRow=readonly [string,string];
 type School={id:string;name:string;curriculum:Record<string,readonly CurriculumRow[]>|null};
@@ -73,6 +74,7 @@ export function editPreparedSlot(sc:SpellcasterProfile,rank:number,index:number,
  const slot=sc.preparedSlots?.[rank]?.[index];
  if(!slot||slot.font||slot.expended)return sc;
  if(slot.curriculum)return prepareCurriculumSpell(sc,rank,name);
+ if(sc.fontAcquisition&&name!==null&&!approvedClericPreparation(sc,name,rank))return sc;
  return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:sc.preparedSlots![rank].map((s,i)=>i===index?{...s,spellName:name}:s)}};
 }
 export function clearUnspentPreparations(sc:SpellcasterProfile):SpellcasterProfile{

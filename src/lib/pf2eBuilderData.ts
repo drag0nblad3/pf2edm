@@ -1,3 +1,4 @@
+import { rogueRacketName } from './rules/integration/sneakAttack';
 import {
   AttributeKey,
   CharacterSheet,
@@ -17,15 +18,16 @@ import {
   WeaponGroup,
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
-import { ragingIntimidationGrantsGlare } from './playerRules';
+import { ragingIntimidationGrantsGlare, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
+import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
@@ -66,6 +68,9 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl15?: AttributeKey[];
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
+  rogueMastermindSkill?: 'arcana'|'nature'|'occultism'|'religion';
+  /** Index zero is the level 2 skill increase; blank means not selected. */
+  rogueSkillIncreases?: (SkillKey|'')[];
   selectedFeats: string[];
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
@@ -73,6 +78,14 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
+  /** Voice of Nature grants one of these feats, outside class feat slots. */
+  druidVoiceOfNature?: 'Animal Empathy' | 'Plant Empathy';
+  druidExploredOrder?: string;
+  /** Name of a second companion when Animal and Leaf orders are combined. */
+  druidSecondCompanionName?: string;
+  /** A chosen primary deity domain, bound only during approved Font creation. */
+  clericDomain?: {deityId:string;domain:string};
+  clericSanctification?: {deityId:string;choice:NonNullable<CharacterSheet['sanctification']>};
   /** Choices made for archetype dedications (option, skills, cantrips), keyed by dedication name. */
   dedicationChoices?: DedicationChoices;
   primaryWeaponId: string;
@@ -82,6 +95,7 @@ export interface CharacterBuilderDraft {
   selectedCantrips: string[];
   selectedRank1Spells: string[];
   selectedRank2Spells: string[];
+  sorcererSignatureChoices?: Record<number, string>;
   selectedRank3Spells: string[];
   selectedRank4Spells?: string[];
   selectedRank5Spells?: string[];
@@ -96,10 +110,66 @@ export interface CharacterBuilderDraft {
   personalHooks: string;
 }
 
+export const ROGUE_MASTERMIND_SKILLS=['arcana','nature','occultism','religion'] as const;
+export function rogueKeyAbilities(subclass:string):AttributeKey[]{
+ switch(rogueRacketName(subclass)){
+  case 'ruffian':return ['dex','str'];
+  case 'scoundrel':return ['dex','cha'];
+  case 'mastermind':return ['dex','int'];
+  default:return ['dex'];
+ }
+}
+function builderKeyAbility(draft:CharacterBuilderDraft):AttributeKey{
+ return draft.className==='Rogue'&&!rogueKeyAbilities(draft.subclassName).includes(draft.keyAbility)?'dex':draft.keyAbility;
+}
+function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]{
+ const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
+ const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+ let racketSkills:SkillKey[]=[];
+ if(cls.name==='Rogue')switch(rogueRacketName(draft.subclassName)){
+  case 'thief':racketSkills=['thievery'];break;
+  case 'ruffian':racketSkills=['intimidation'];break;
+  case 'scoundrel':racketSkills=['deception','diplomacy'];break;
+  case 'mastermind':racketSkills=['society',draft.rogueMastermindSkill&&ROGUE_MASTERMIND_SKILLS.includes(draft.rogueMastermindSkill)?draft.rogueMastermindSkill:'arcana'];break;
+ }
+ const order=druidOrder(cls.name,draft.subclassName);
+ return [...cls.autoSkills,...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),bg.trainedSkill];
+}
+export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
+ return new Set(builderLockedSkillGrants(draft));
+}
+export function builderFreeSkillBudget(draft:CharacterBuilderDraft,int:number):number{
+ const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
+ const skilledHuman=draft.heritageName==='Skilled Human'?1:0;
+ if(cls.name!=='Rogue'){
+  const order=druidOrder(cls.name,draft.subclassName);
+  const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+  const duplicateOrderSkill=order&&(cls.autoSkills.includes(order.skill)||bg.trainedSkill===order.skill);
+  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+skilledHuman+(duplicateOrderSkill?1:0));
+ }
+ const grants=builderLockedSkillGrants(draft);
+ return Math.max(0,7+int+grants.length-new Set(grants).size+skilledHuman);
+}
+export function rogueSkillRanksThrough(draft:CharacterBuilderDraft,throughLevel:number):Record<SkillKey,ProficiencyRank>{
+ const ranks=Object.fromEntries(ALL_SKILLS.map(s=>[s.key,0])) as Record<SkillKey,ProficiencyRank>;
+ if(draft.className!=='Rogue')return ranks;
+ const locked=builderLockedSkills(draft);
+ const free=[...new Set(draft.trainedSkills)].filter(s=>!locked.has(s)&&ALL_SKILLS.some(k=>k.key===s)).slice(0,builderFreeSkillBudget(draft,computeDraftAttributes(draft).int));
+ for(const key of [...locked,...free])ranks[key]=2;
+ for(let level=2;level<=Math.min(20,draft.level,throughLevel);level++){
+  const key=draft.rogueSkillIncreases?.[level-2];
+  const cap=level>=15?8:level>=7?6:4;
+  if(key&&ALL_SKILLS.some(s=>s.key===key)&&ranks[key]<cap)ranks[key]=(ranks[key]+2) as ProficiencyRank;
+ }
+ return ranks;
+}
+
 export function resolveClassTradition(
   cls: ClassOption,
   subclassName: string
 ): 'arcane' | 'divine' | 'occult' | 'primal' | undefined {
+  const bloodline = sorcererBloodline(cls.name, subclassName);
+  if (bloodline) return bloodline.tradition;
   const sub = subclassName.toLowerCase();
   if (sub.includes('divine')) return 'divine';
   if (sub.includes('primal')) return 'primal';
@@ -134,7 +204,7 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
   }
 
   // Step 3: Class Key Ability
-  mods[draft.keyAbility] += 1;
+  mods[builderKeyAbility(draft)] += 1;
 
   // Step 4: 4 Free Level 1 Boosts (unique)
   for (const k of Array.from(new Set(draft.freeBoostsLvl1)).slice(0, 4)) {
@@ -180,6 +250,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
 
   const trad = resolveClassTradition(cls, cls.subclasses[0]);
   const spellPool = trad ? SPELL_POOL_BY_TRADITION[trad] : null;
+  const bloodline = sorcererBloodline(cls.name, cls.subclasses[0]);
   const isSummoner = cls.name === 'Summoner';
   const isWitch = cls.name === 'Witch';
 
@@ -200,6 +271,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
     trainedSkills: Array.from(new Set([...cls.autoSkills, bg.trainedSkill])),
+    ...(cls.name==='Rogue'?{rogueMastermindSkill:'arcana' as const,rogueSkillIncreases:['stealth','thievery'].slice(0,Math.max(0,level-1)) as SkillKey[]}:{}),
     selectedFeats: cls.recommendedFeats.filter(name => {
       const feat = lookupCompendiumFeat(name);
       return feat && featKind(feat) === 'class' && feat.l <= level && feat.t.includes(cls.name.toLowerCase()) && !feat.pre;
@@ -210,9 +282,9 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
-    selectedCantrips: spellPool ? spellPool.cantrips.slice(0, 5) : [],
-    selectedRank1Spells: spellPool ? spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
-    selectedRank2Spells: spellPool && level >= 3 ? spellPool.rank2.slice(0, 2) : [],
+    selectedCantrips: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.slice(0, 5) : [],
+    selectedRank1Spells: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
+    selectedRank2Spells: spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.slice(0, 2) : [],
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
@@ -239,6 +311,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
+  const bloodline = sorcererBloodline(cls.name, draft.subclassName);
+  const order = druidOrder(cls.name,draft.subclassName);
 
   const vision: VisionType = heritage.visionOverride ?? anc.vision;
 
@@ -259,7 +333,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
-  if (cls.name==='Sorcerer') addFeat('Sorcerous Potency','Feature',1);
+  if (cls.name==='Sorcerer') {
+    addFeat('Sorcerous Potency','Feature',1);
+    if (bloodline) {
+      addFeat('Bloodline','Feature',1);
+      addFeat('Bloodline Spells','Feature',1);
+    }
+    if (lvl >= 3) addFeat('Signature Spells','Feature',3);
+  }
   if (cls.name==='Monk') addFeat('Powerful Fist','Feature',1);
   if (lvl>=3&&cls.name==='Monk') {
     addFeat('Incredible Movement','Feature',3);
@@ -271,11 +352,26 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (lvl>=5&&cls.name==='Monk') addFeat('Expert Strikes','Feature',5);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
   if (lvl>=3&&cls.name==='Investigator') addFeat('Keen Recollection','Feature',3);
+  if (cls.name==='Swashbuckler') {
+    for(const name of ['Panache','Precise Strike','Stylish Combatant',"Swashbuckler's Style"]) addFeat(name,'Feature',1);
+    const styleFeat=swashbucklerStyle(draft.subclassName)?.feat;
+    if(styleFeat) addFeat(styleFeat,styleFeat==='Dirty Trick'?'General':'Skill',1,'Subclass grant');
+    if(lvl>=3) {
+      for(const name of ['Fortitude Expertise','Opportune Riposte','Stylish Tricks','Vivacious Speed']) addFeat(name,'Feature',3);
+    }
+  }
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
+  if(order){
+    addFeat(draft.druidVoiceOfNature==='Plant Empathy'?'Plant Empathy':'Animal Empathy','Feature',1,'Voice of Nature grant');
+    addFeat('Voice of Nature','Feature',1);
+    addFeat('Wildsong','Feature',1);
+  }
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
+  const exploration=druidExploration(draft,slotAudit);
+  if(exploration) addFeat(exploration.order.feat,'Feature',2,'Order Explorer grant');
   const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
   for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
@@ -288,6 +384,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if(kind==='general'&&!assigned)continue;
+    if(order&&lvl<=3&&kind==='class'){
+      const key=canonicalFeatName(name);
+      // Fixed order grants cannot be purchased independently of membership.
+      if(Object.values(DRUID_ORDERS).some(o=>canonicalFeatName(o.feat)===key))continue;
+      if(!assigned||key==='order explorer'&&exploration?.index!==index)continue;
+      if(key==='enhanced familiar'&&order.companion!=='familiar')continue;
+    }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
@@ -303,9 +406,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     });
   // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
   const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
-  const baseTrained = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const baseTrained = new Set<SkillKey>([...cls.autoSkills, ...swashbucklerStyleSkill(cls.name,draft.subclassName), ...(bloodline?.skills ?? []), bg.trainedSkill, ...draft.trainedSkills, ...(order?[order.skill]:[])]);
+  const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl):undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
-  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = baseTrained.has(sk.key) ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = rogueRanks?.[sk.key] ?? (baseTrained.has(sk.key) ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0);
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
     className: cls.name,
@@ -315,10 +419,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     attributes: mods,
     classArmorRank: prog0Rank(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels),
     owned: ownedBeforeDedications,
-    hasFamiliar: draft.attachCompanion && draft.companionKind === 'familiar',
+    hasFamiliar: order?.companion==='familiar'||exploration?.order.companion==='familiar'||(draft.attachCompanion && draft.companionKind === 'familiar'),
     hasSlotSpellcasting: Boolean(cls.castingType),
     choices: draft.dedicationChoices,
     cantripPool: (t) => SPELL_POOL_BY_TRADITION[t]?.cantrips ?? [],
+    validSkillFeat: (name) => {
+      const hit = lookupCompendiumFeat(name);
+      return hit && featKind(hit) === 'skill' && hit.l <= lvl ? hit.n : undefined;
+    },
   });
   onDedications?.(dedications);
   for (const applied of dedications.applied) {
@@ -332,7 +440,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const key = canonicalFeatName(grant.name);
     if (seen.has(key)) continue;
     seen.add(key);
-    const granted = classifyImportedFeat(grant.name, 'Feature', grant.level);
+    const granted = classifyImportedFeat(grant.name, grant.category ?? 'Feature', grant.level);
     const note = GRANTED_ABILITY_NOTES[grant.name];
     feats.push({
       ...granted,
@@ -364,11 +472,21 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
   const classArmorCats = classArmorCategories(cls.name);
-  const classArmorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  // At levels 1–3 the Ruffian alone has native medium-armor training.
+  // A selected Armor Proficiency feat can grant the next category.
+  const rogueArmorProf:ProficiencyRank|undefined=cls.name==='Rogue'&&lvl<=3?
+    (armor.category==='unarmored'||armor.category==='light'||
+     armor.category==='medium'&&(rogueRacketName(draft.subclassName)==='ruffian'||feats.some(f=>f.name.toLowerCase()==='armor proficiency'))||
+     armor.category==='heavy'&&rogueRacketName(draft.subclassName)==='ruffian'&&feats.some(f=>f.name.toLowerCase()==='armor proficiency')?2:0):undefined;
+  // Player Core Warpriest's Armor: trained in heavy armor at level 2.
+  // Bulk relief and later armor expertise need the inventory/advancement path.
+  const warpriestHeavy=cls.name==='Cleric'&&draft.subclassName==='Warpriest'&&lvl>=2&&
+    feats.some(f=>canonicalFeatName(f.name)==="warpriest's armor"&&f.category==='Class'&&!!f.slot&&f.level>=2&&f.level<=lvl);
+  const classArmorProf = armor.category==='heavy'&&warpriestHeavy?2:doctrineRanks?.armor[armor.category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
   // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
   const classTrainsArmor = armor.category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
     || !classArmorCats || classArmorCats.includes(armor.category);
-  const armorProf = classTrainsArmor ? classArmorProf : (dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0);
+  const armorProf = rogueArmorProf!==undefined ? (Math.max(rogueArmorProf,dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0) as ProficiencyRank) : classTrainsArmor ? classArmorProf : (dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0);
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
@@ -388,7 +506,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
   const wpnDice = lvl >= 4 ? 2 : 1;
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
-  const isThief = cls.name === 'Rogue' && draft.subclassName.toLowerCase().includes('thief');
+  const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
@@ -411,12 +529,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
           : mods.str
         : 0
       : isThief && isFinesse
-      ? mods.dex
+      ? Math.max(mods.dex,mods.str)
       : mods.str;
     return {
       id: `wpn-b-${item.id}`,
       name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
       group: item.group,
+      weaponCategory: item.category,
       attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
       potency:wpnPotency,
       striking:wpnDice===2?1:0,
@@ -502,11 +621,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
 
     const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
-    const cantripNames=[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
+    const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
+      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
+    const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells) : draft.selectedRank1Spells;
+    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : draft.selectedRank2Spells;
     const spells: SpellEntry[] = [
       ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
-      ...draft.selectedRank1Spells.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
-      ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
+      ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
+      ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
       ...(maxRank >= 4 ? (draft.selectedRank4Spells ?? []).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
       ...(maxRank >= 5 ? (draft.selectedRank5Spells ?? []).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
@@ -522,9 +644,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slotsMax,
       slotsUsed,
       spells,
+      ...(bloodline && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.sorcererSignatureChoices) } : {}),
       ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames}:{}),
     });
   }
+
+  if (bloodline) focusSpells.push(resolveSpellEntry(bloodline.focus, Math.ceil(lvl / 2), bloodline.tradition, lvl, true));
 
   const classFocusSpells = [
     ...(cls.defaultFocusSpells ?? []),
@@ -559,24 +684,43 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     focusSpells.push(resolveSpellEntry(fs.name, Math.ceil(lvl / 2), fs.tradition, lvl, true));
   }
 
+  if(order) for(const name of order.spells) {
+    const spell=resolveSpellEntry(name,1,'focus',lvl,true);
+    if(!focusSpells.some(f=>f.name.toLowerCase()===spell.name.toLowerCase())) focusSpells.push(spell);
+  }
+
+  // Untamed Form itself grants an order spell, unlike the other order feats.
+  if(exploration?.order.feat==='Untamed Form'&&!focusSpells.some(f=>f.name.toLowerCase()==='untamed form')) focusSpells.push(resolveSpellEntry('Untamed Form',1,'focus',lvl,true));
+
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
-  if (draft.attachCompanion) {
-    if (draft.companionKind === 'eidolon') {
+  // The initial order grants a companion even when the generic optional toggle is off.
+  // Do not turn an order grant into a different creature via stale draft fields.
+  const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
+  const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
+  if (attachCompanion) {
+    if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
       const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
       if(eidolon) companions.push(eidolon);
-    } else if (draft.companionKind === 'familiar') {
-      companions.push(createFamiliar(lvl, ac, draft.companionName || 'Pip'));
+    } else if (companionKind === 'familiar') {
+      const familiar=createFamiliar(lvl, ac, draft.companionName || 'Pip');
+      companions.push(order?.companion==='familiar'||exploration?.order.companion==='familiar'?{...familiar,subtype:'Leshy'}:familiar);
     } else {
       companions.push(
         createAnimalCompanion(draft.companionSubtype, lvl, {
           name: draft.companionName,
-          isMature: draft.companionMature,
+          isMature: order&&lvl<=3?false:draft.companionMature,
           isMount: draft.companionMount,
         })
       );
     }
+  }
+
+  if(order?.companion&&exploration?.order.companion&&order.companion!==exploration.order.companion){
+    const name=draft.druidSecondCompanionName?.trim();
+    if(exploration.order.companion==='familiar') companions.push({...createFamiliar(lvl,ac,name||'Leshy'),subtype:'Leshy'});
+    else companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{name:name||'Companion',isMature:false,isMount:draft.companionMount}));
   }
   for (const c of dedications.companions) {
     if (c.kind === 'familiar') {
@@ -605,7 +749,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const cleanName = draft.name.trim() || `${anc.name} ${cls.name}`;
   const featLower = new Set(feats.map((f) => f.name.toLowerCase()));
   const classDCProf = lvl >= 9 ? 4 : 2;
-  const classDC = 10 + lvl + classDCProf + mods[draft.keyAbility];
+  const classDC = 10 + lvl + classDCProf + mods[builderKeyAbility(draft)];
 
   const rangerEdge: CharacterSheet['rangerEdge'] =
     cls.name === 'Ranger'
@@ -630,6 +774,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const specials: string[] = [
     ...(draft.subclassName ? [draft.subclassName] : []),
+    ...(exploration?[exploration.orderName]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
@@ -654,7 +799,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     xp: 0,
     faction: draft.faction,
     vision,
-    keyAbility: draft.keyAbility,
+    keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,
     currentHp: maxHp,
@@ -671,13 +816,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: focusSpells.length > 0 ? 1 : 0,
-    focusPointsCurrent: focusSpells.length > 0 ? 1 : 0,
+    focusPointsMax: order ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0,
+    focusPointsCurrent: order ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0,
     focusSpells,
     rituals: [],
     feats,
     specials,
-    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : []), ...dedications.languages],
+    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : []), ...(order?['Wildsong']:[]), ...dedications.languages],
     equipment,
     consumables,
     companions,

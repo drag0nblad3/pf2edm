@@ -16,9 +16,12 @@ import {
   SkillKey,
   SpellEntry,
 } from '../../types/pf2e';
-import { resolveSpellEntry } from '../pf2eCompendium';
+import { classifyImportedFeat, resolveSpellEntry } from '../pf2eCompendium';
+import { normalizeRulesName } from '../pf2eRulesCompendium';
+import { sorcererBloodline } from '../rules/spellcasting/sorcererAcquisition';
 import { rescaleCompanionToLevel } from '../pf2eCompanions';
-import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from '../pf2eClassProgression';
+import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getReviewedEarlyClericRanks } from '../pf2eClassProgression';
+import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDomains';
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
 import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
@@ -205,7 +208,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
-  const fortProfBump = profile.fortBumpLevels.includes(toLevel) ? 2 : 0;
+  const oldDoctrine=pc.source==='builder'?getReviewedEarlyClericRanks(pc.className,fromLevel,pc.subclass):undefined;
+  const newDoctrine=oldDoctrine?getReviewedEarlyClericRanks(pc.className,toLevel,pc.subclass):undefined;
+  const fortProfBump = oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0;
   const refProfBump = profile.refBumpLevels.includes(toLevel) ? 2 : 0;
   const willProfBump = profile.willBumpLevels.includes(toLevel) ? 2 : 0;
   const percProfBump = profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0;
@@ -278,7 +283,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     const nextDice = Math.max(w.damageDice, strikingTargetDice);
     return {
       ...w,
-      attackBonus: w.attackBonus + 1 + weaponProfBump + weaponPotencyBump + atkAbilityDelta,
+      attackBonus: w.attackBonus + (earlyClericWeaponProficiencyDelta(pc,w.id,toLevel)??(1+weaponProfBump)) + weaponPotencyBump + atkAbilityDelta,
       damageDice: nextDice,
       damageBonus: w.damageBonus + dmgAbilityDelta + weaponSpecDmgBump,
     };
@@ -304,6 +309,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   // 8. Spellcasters: Spell Attack/DC, Auto-Heightened Cantrips, New Spell Ranks & Slots!
   const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
   let unlockedSpellRankNote: string | null = null;
+  const nativeBloodline = (pc.source === 'builder' || pc.source === 'iconic') && toLevel <= 3
+    ? sorcererBloodline(pc.className, pc.subclass ?? '') : undefined;
+  const nativeSorcererPools = nativeBloodline ? pc.spellcasters.filter(sc => sc.castingType === 'spontaneous' && sc.tradition === nativeBloodline.tradition && sc.ability === 'cha') : [];
+  const nativeSorcererPool = nativeSorcererPools.length === 1 ? nativeSorcererPools[0] : undefined;
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
@@ -353,8 +362,28 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
         : sp
     );
 
+    // At levels 2/3, a native sorcerer learns a compulsory gift on a new
+    // rank, then gains ordinary repertoire choices up to the slot entitlement.
+    // The existing campaign auto-level policy may choose for iconics; player
+    // builds retain their known spells and leave elective choices explicit.
+    if (nativeBloodline && sc === nativeSorcererPool) {
+      const rank = highestUnlockedRank as 1 | 2;
+      const gift = nativeBloodline.gifts[rank];
+      if (gift && !heightenedSpells.some(s => s.rank === rank && normalizeRulesName(s.name) === normalizeRulesName(gift))) {
+        heightenedSpells.push(resolveSpellEntry(gift, rank, nativeBloodline.tradition, toLevel));
+        highlights.push(`Bloodline gift: ${gift}`);
+      }
+      const missing = Math.max(0, (nextSlotsMax[rank] ?? 0) - heightenedSpells.filter(s => s.rank === rank && !s.isFocus && !s.isInnate).length);
+      if (missing && iconicPlan) {
+        const added = iconicRankSpells(pc, sc.tradition, rank, toLevel, missing, heightenedSpells);
+        heightenedSpells.push(...added);
+        if (added.length) highlights.push(`New spells: ${added.map(s => s.name).join(', ')}`);
+      } else if (missing) {
+        highlights.push(`Choose ${missing} rank ${rank} repertoire spell(s)`);
+      }
+      if (toLevel === 3) highlights.push('Choose one signature spell per known spell rank');
     // Add curated signature spells when unlocking a new spell rank on odd levels
-    if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
+    } else if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
       const rank = highestUnlockedRank;
       const normalSlots = nextSlotsMax[rank] ?? 0;
       const knownAtRank = heightenedSpells.filter(sp => sp.rank === rank).length;
@@ -437,6 +466,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     sneakAttackDice: nextSneakAttackDice,
     sneakAttackDie: nextSneakAttackDie,
     spellcasters: updatedSpellcasters,
+    ...(nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
     focusPointsCurrent: pc.focusPointsMax,
     companions: updatedCompanions,

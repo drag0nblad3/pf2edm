@@ -1,5 +1,7 @@
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
+import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
+import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
@@ -17,7 +19,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -68,6 +70,12 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
     let nextConditions = [...c.conditions];
     if(ferocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
+    if(c.id===targetId&&source&&source.id!==targetId&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0&&brutalBeatingAvailable(source)){
+      const fear={name:'Frightened' as const,value:1};
+      const emotionImmune=c.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
+      if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear']).length&&!explicitConditionImmunity(c,fear))
+        nextConditions=addOrUpdateCondition(nextConditions,fear,c.hasBravery);
+    }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
       if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
     }
@@ -195,6 +203,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
  }
  if(isCrit&&extra?.criticalAttack===true&&dmg>0)updatedList=updatedList.map(c=>c.id===targetId?triggerPainFrenzy(c,turnOwnerId):c);
+ if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
+   updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
+ }
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
  // Require a definite positive bludgeoning remainder even under the worst

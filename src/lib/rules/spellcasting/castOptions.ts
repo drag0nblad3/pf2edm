@@ -3,6 +3,7 @@ import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCur
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
 import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
+import { resolveElementalToss } from './sorcererAcquisition';
 import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell } from './preparation';
 
 // ---------------------------------------------------------------------------
@@ -43,6 +44,9 @@ export interface CasterLike {
   id?: string;
   sourceCharacterId?: string;
   level: number;
+  className?: string;
+  subclass?: string;
+  playerSubclass?: string;
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
   focusPointsCurrent?: number;
@@ -181,11 +185,13 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
+    const resolved = isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
+    const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
       casterIndex: -1,
-      spell: isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank)),
+      spell: focusSpell,
       ranks: [],
       defaultRank: null,
       remaining: isFocusCantrip ? Infinity : fp,
