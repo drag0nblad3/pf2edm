@@ -1,3 +1,4 @@
+import { exploitMakesStrikeMagical } from './thaumaturge';
 import type {Combatant,WeaponAttack,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import {tileKey,getPf2eDistanceFt} from '../combat/gridGeometry';
 import {checkLineAndCover} from '../combat/visibility';
@@ -23,15 +24,16 @@ export function mysticStrikeIsMagical(attacker:Partial<Pick<Combatant,'side'|'cl
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean}={}):DamageSourceContext|undefined{
- if(options.mixed||weapon.isRanged)return;
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean;targetId?:string}={}):DamageSourceContext|undefined{
+ if(options.mixed)return;
+ if(weapon.isRanged)return exploitMakesStrikeMagical(attacker,options.targetId)?{magical:true}:undefined;
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
- const magical=ghostTouch===true||runic||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
+ const magical=exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||runic||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;

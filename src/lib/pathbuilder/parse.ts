@@ -1,3 +1,4 @@
+import { esotericLore, selectedImplement, resolveImplementWeapon } from '../rules/integration/thaumaturge';
 import { normalizeCreatureSize, defaultAncestrySize } from '../rules/combat/gridGeometry';
 import { reviewedDoctrineShieldGrant } from '../classFeatSlots';
 import { resolveChampionCause, CHAMPION_REACTIONS } from '../rules/progression/champion';
@@ -221,6 +222,13 @@ export function parsePathbuilderJson(
     }
   }
 
+  if(classLower==='thaumaturge'){
+    const lore=esotericLore(level,attributes.cha);
+    const index=lores.findIndex(l=>/^esoteric(?: lore)?$/i.test(l.name.trim()));
+    if(index<0)lores.push(lore);else lores[index]=lore;
+    if(!importedFeats.some(f=>f.name.toLowerCase()==='dubious knowledge'))importedFeats.push(classifyImportedFeat('Dubious Knowledge','Feature',1));
+  }
+
   const rawAc = (build.acTotal ?? {}) as Record<string, unknown>;
   let ac: number;
   if (!isSlicedDown && typeof rawAc.acTotal === 'number') {
@@ -438,7 +446,8 @@ export function parsePathbuilderJson(
     background: String(build.background ?? 'Field Commissioned'),
     className,
     fighterWeaponGroup: level >= 5 ? confirmedFighterGroup : undefined,
-    subclass: confirmedDoctrine ?? (classLower === 'champion' && championCause ? championCause + ' cause' : undefined),
+    subclass: confirmedDoctrine ?? (classLower === 'champion' && championCause ? championCause + ' cause' : classLower==='thaumaturge'?specials.find(s=>selectedImplement([s])!==undefined):undefined),
+    thaumaturgeImplementWeaponId:classLower==='thaumaturge'&&selectedImplement(specials)==='weapon'?resolveImplementWeapon(finalWeapons):undefined,
     level,
     xp: isSlicedDown ? 0 : typeof build.xp === 'number' ? build.xp : 0,
     faction: 'Grand Archive',

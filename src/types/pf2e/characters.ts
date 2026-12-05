@@ -209,6 +209,8 @@ export interface CharacterSheet {
   background: string;
   className: string;
   subclass?: string;
+  /** Exact weapon selected as the first Thaumaturge implement. */
+  thaumaturgeImplementWeaponId?: string;
   championBlessing?: ChampionBlessing;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
   fighterWeaponGroup?: WeaponGroup;
