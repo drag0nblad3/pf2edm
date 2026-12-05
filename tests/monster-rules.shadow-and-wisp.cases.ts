@@ -17,7 +17,7 @@ import {reviewedWispLights,wispFeedRequest,wispFeedIssue,hasReviewedWispGlow} fr
 import {computeSquareLightLevel} from '../src/lib/rules/combat/visibility';
 import {combatLightsForState,isReviewedWispShock} from '../src/lib/rules/integration/wispAbilities';
 import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
-import { enemy, w, target, ready, victim, state, pay, encounter, wall, defenseEncounter, defenseActor, shadow, one, reviewed, mixed, ordinary } from './monster-rules.traits-defenses-and-source-facts.cases';
+import { enemy, w, target, ready, victim, state, pay, encounter, wall, defenseEncounter, defenseActor, shadow, one, reviewed, mixed, ordinary, automaton } from './monster-rules.traits-defenses-and-source-facts.cases';
 
 
 // Authored frequency policies share the checkpoint-compatible resource ledger.
