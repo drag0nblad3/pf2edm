@@ -1,4 +1,4 @@
-import type { Combatant, DegreeOfSuccess, DamagePacket, SpellEntry } from '../types/pf2e';
+import type { Combatant, ConditionInstance, DegreeOfSuccess, DamagePacket, SpellEntry } from '../types/pf2e';
 /** Sorcerous Potency: class-features:yBvGqA6Edp6ImaR3, class edge i4R73.
  * Only a verified spell-slot cast, never cantrips, focus, staff or innate.
  * Apply to initial damage/healing before degree scaling, once per recipient. */
@@ -14,6 +14,35 @@ export function addSorcerousPotency(packets:readonly DamagePacket[],bonus:number
  if(!Number.isSafeInteger(bonus)||bonus<=0||new Set(result.map(p=>p.type)).size!==1)return result;
  const base=result.find(p=>p.amount>(p.precision??0));
  if(base)base.amount+=bonus;
+ return result;
+}
+/** Player Core: Healing Hands and Harming Hands replace the corresponding
+ * spell's d8s with d10s at every rank and action cost. Only an acquired,
+ * level-eligible main-class feat participates; archetype acquisition is a
+ * separate contract. Neither feat changes the two-action flat bonus. */
+export function vitalSpellDice(actor:Pick<Combatant,'side'|'className'|'level'|'feats'>,name:string,rank:number):string{
+ const spell=name.trim().toLowerCase();
+ if(!Number.isSafeInteger(rank)||rank<1||rank>10||!['heal','harm','lay on hands'].includes(spell))throw Error('Invalid vitality spell dice');
+ if(spell==='lay on hands')return rank+'d6';
+ const required=spell==='heal'?'healing hands':'harming hands';
+ const acquired=actor.side==='pc'&&actor.className?.trim().toLowerCase()==='cleric'&&actor.level>=1&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===required&&Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=actor.level);
+ return rank+(acquired?'d10':'d8');
+}
+/** Player Core 2nd-level Panic the Dead. Mindless undead can be affected;
+ * a separate explicit fear immunity still applies. Void healing alone
+ * does not make a creature undead. Condition settlement owns direct
+ * condition immunities, Bravery and expiration. */
+export function panicTheDeadConditions(actor:Pick<Combatant,'id'|'side'|'className'|'level'|'feats'>,
+ target:Pick<Combatant,'traits'|'immunities'>,spellName:string,degree:DegreeOfSuccess):ConditionInstance[]{
+ if(actor.side!=='pc'||actor.className!=='Cleric'||actor.level<2||spellName.trim().toLowerCase()!=='heal'||
+  !actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='panic the dead'&&Number.isSafeInteger(f.level)&&f.level>=2&&f.level<=actor.level)||
+  (degree!=='failure'&&degree!=='criticalFailure'))return [];
+ const traits=new Set((target.traits??[]).map(t=>t.trim().toLowerCase()));
+ const immunities=new Set((target.immunities??[]).map(t=>t.trim().toLowerCase()));
+ if(!traits.has('undead')||immunities.has('fear')||(immunities.has('mental')&&!traits.has('mindless')))return [];
+ const result:ConditionInstance[]=[{name:'Frightened',value:1}];
+ if(degree==='criticalFailure')result.push({name:'Fleeing',durationRounds:1,expiresOnId:actor.id,expiresAt:'start'});
  return result;
 }
 export function basicDamage(amount:number,degree:DegreeOfSuccess):number {

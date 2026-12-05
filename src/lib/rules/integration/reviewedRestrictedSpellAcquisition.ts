@@ -7,6 +7,7 @@ import type {NativeBuilderLandSpeedObservation} from './reviewedDerivedSpeed';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 import {installReviewedCurriculum} from './curriculumResources';
 import {bindReviewedFontChoice,fontChoiceEligible} from './fontChoice';
+import {bindNativeClericDomain,bindClericDeitySpells,bindNativeClericDeityBenefits} from './clericDomains';
 import {validateRestrictedSpellProfile,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
 
 export type RestrictedSpellSelection=
@@ -64,8 +65,14 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
   installReviewedCurriculum(sc,sheet.level,{schoolId:request.schoolId,revision:request.revision,ownerId:sheet.id},sheet.id,()=>true):
   bindReviewedFontChoice(sc,sheet.level,sheet.id,{deityId:request.deityId,choice:request.choice,revision:request.revision,ownerId:sheet.id},()=>true);
  if(!bound||!validateRestrictedSpellProfile(bound,sheet.level,sheet.id))return fail('invalid-native-resource-profile');
- return {ok:true as const,sheet:{...sheet,spellcasters:sheet.spellcasters.map((s,i)=>i===request.casterIndex?bound:s)},
-  approval:{...request}};
+ const withGrants=request.kind==='font'?bindClericDeitySpells(bound,sheet.level):bound;
+ if(!withGrants)return fail('invalid-cleric-deity-spell-grant');
+ const materialized={...sheet,spellcasters:sheet.spellcasters.map((s,i)=>i===request.casterIndex?withGrants:s)};
+ const withDeity=request.kind==='font'?bindNativeClericDeityBenefits(materialized,request.deityId,draft.clericSanctification):materialized;
+ if(!withDeity)return fail('invalid-cleric-deity-benefits');
+ const completed=request.kind==='font'?bindNativeClericDomain(withDeity,request.deityId,draft.clericDomain):withDeity;
+ if(!completed)return fail('invalid-cleric-domain-selection');
+ return {ok:true as const,sheet:completed,approval:{...request}};
 }
 /** Compose the two native creation adapters without materializing a second
  * character or accepting an externally supplied sheet. Both independent

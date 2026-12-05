@@ -12,12 +12,12 @@ import { cannotAct,hasCondition } from '../../combatEngine';
 import { STRIKE,applyStrikeChange,finishStrikeDamage,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
 import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
 
-export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown','pike-and-strike'] as const;
+export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike'] as const;
 export type PairedActivityId=typeof pairedActivityIds[number];
 export const pairedActionId=(id:PairedActivityId)=>'activity:'+id;
 const title=(id:PairedActivityId)=>id.split('-').map(p=>p[0].toUpperCase()+p.slice(1)).join(' ');
-export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'||id==='pike-and-strike'?2:1;
-export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice'&&id!=='pike-and-strike';
+export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'||id==='pike-and-strike'||id==='twin-feint'?2:1;
+export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice'&&id!=='pike-and-strike'&&id!=='twin-feint';
 export function pairedActivityDefinition(id:PairedActivityId):ActionDefinition{
  const actionId=pairedActionId(id),source={id:actionId,kind:id==='pike-and-strike'?'creature' as const:'feat' as const,name:title(id)};
  return {id:actionId,source,automation:'automated',traits:{action:pairedActivityFlourish(id)?[{id:'flourish'}]:[]},
@@ -44,7 +44,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  if(weaponIds.length!==2)return ['Two Strike weapon selections required'];
  const first=a.weapons.find(w=>w.id===weaponIds[0]),second=a.weapons.find(w=>w.id===weaponIds[1]);
  if(!first||!second||!weaponReady(a,first)||!weaponReady(a,second))return ['Selected weapons not ready'];
- if(id==='double-slice'||id==='twin-takedown'){
+ if(id==='double-slice'||id==='twin-takedown'||id==='twin-feint'){
    if(first.id===second.id||!canDualWield(first)||!canDualWield(second)||!a.heldWeaponHands||a.heldWeaponHands[first.id]!==1||a.heldWeaponHands[second.id]!==1||a.shieldHeld)return ['Requires a distinct melee weapon in each hand'];
  }
  if(id==='flurry-of-blows'&&(!monkFlurryWeaponEligible(a,first)||!monkFlurryWeaponEligible(a,second)))return ['Flurry requires unarmed attacks or eligible Monastic Weaponry'];
@@ -56,7 +56,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  }
  // Some critical specializations have immediate or choice-dependent effects
  // whose timing relative to combined damage must be authored separately.
- if(a.hasCritSpecialization)return ['Paired critical specialization timing not migrated'];
+ if(a.hasCritSpecialization&&id!=='twin-feint')return ['Paired critical specialization timing not migrated'];
  return [];
 }
 type ActivityState=ReturnType<typeof createActivity>;
@@ -126,7 +126,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(working,invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
-       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0,collectDamage:saved.id!=='pike-and-strike'}},random);
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0,collectDamage:saved.id!=='pike-and-strike'&&saved.id!=='twin-feint',offGuard:saved.id==='twin-feint'&&index===1}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;
    }

@@ -26,10 +26,12 @@ for (const hero of roster) {
     assert.ok(old.feats.every(f => pc.feats.some(n => n.id === f.id)));
     const added = pc.feats.slice(old.feats.length);
     const gaps = preview.highlights.filter(h => h.startsWith('Unfilled '));
-    assert.equal(added.length + gaps.length, iconicSlots(pc, level).length, pc.name + ' level ' + level);
+    // Native automatic class features do not consume elective iconic feat slots.
+    assert.equal(added.filter(f => f.category !== 'Feature').length + gaps.length, iconicSlots(pc, level).length, pc.name + ' level ' + level);
     for (const f of added) {
       const source = lookupCompendiumFeat(f.name);
-      assert.ok(source && source.l <= level, f.name);
+      if (f.category === 'Feature') assert.ok(f.level <= level, f.name);
+      else assert.ok(source && source.l <= level, f.name);
       assert.ok(!old.feats.some(o => canonicalFeatName(o.name) === canonicalFeatName(f.name)));
     }
     for (const [index, sc] of pc.spellcasters.entries()) {

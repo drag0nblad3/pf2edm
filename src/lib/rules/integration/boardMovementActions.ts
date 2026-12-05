@@ -1,3 +1,4 @@
+import {ownsTumbleBehind,recordTumbleBehind} from './feintAttackEffects';
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
@@ -116,11 +117,11 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
         }
 
         // Tumble Behind feat makes foe Off-Guard!
-        const hasTumbleBehind = activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('tumble behind'));
+        const hasTumbleBehind = ownsTumbleBehind(activeCombatant);
         if (hasTumbleBehind) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', vsId: activeCombatant.id, consumeOnAttack: true, durationRounds: 1, expiresOnId: activeCombatant.id }) } : c
+              c.id === activeCombatant.id ? recordTumbleBehind(c,foe.id,deg) : c
             )
           );
         }
@@ -199,7 +200,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     // Check Arcane Sigil Hazard
     const destTile = occupiedSquareKeys({...activeCombatant,x,y}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
     if (destTile?.terrain === 'hazard') {
-      const saveMod = getEffectiveSave(movedActor, 'reflex');
+      const saveMod = getEffectiveSave(movedActor, 'reflex',{trap:destTile.hazardKind==='trap'});
       const nat = rollD20();
       const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
       const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, hazDc);

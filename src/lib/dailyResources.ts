@@ -11,7 +11,7 @@
  *   of exploration, up to that maximum. Quick Alchemy spends one.
  * - Commander tactics: prepare 3 tactics from the folio (4 at 7th, 5 at 15th, 6 at 19th).
  */
-import type { CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
+import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
 
@@ -138,16 +138,73 @@ export function isAlchemist(pc: Pick<CharacterSheet, 'className'>): boolean {
   return pc.className.toLowerCase() === 'alchemist';
 }
 
-/** Versatile vials per day: 2 + Intelligence modifier. */
-export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'>): number {
-  return isAlchemist(pc) ? Math.max(0, 2 + (pc.attributes?.int ?? 0)) : 0;
+const hasFeatNamed = (pc: Pick<CharacterSheet, 'feats'>, name: string) =>
+  (pc.feats ?? []).some((f) => normalizeRulesName(f.name) === normalizeRulesName(name));
+
+/** Versatile vials per day: 2 + Intelligence modifier; Alchemist Dedication: 4. */
+export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'> & Partial<Pick<CharacterSheet, 'feats'>>): number {
+  if (isAlchemist(pc)) return Math.max(0, 2 + (pc.attributes?.int ?? 0));
+  return hasFeatNamed({ feats: pc.feats ?? [] }, 'Alchemist Dedication') ? 4 : 0;
 }
 
-/** 10 minutes of exploration gathers 2 vials, up to the maximum. */
+/** 10 minutes of exploration gathers 2 vials, up to the maximum (alchemist class feature only). */
 export function regainVials(daily: DailyResources | undefined, minutes = 10): DailyResources | undefined {
   if (!daily?.vials) return daily;
   const gain = 2 * Math.floor(minutes / 10);
   return { ...daily, vials: { ...daily.vials, current: Math.min(daily.vials.max, daily.vials.current + gain) } };
+}
+
+// ---------------------------------------------------------------------------
+// Archetype daily items
+// ---------------------------------------------------------------------------
+
+/**
+ * Items archetype dedications create at daily preparations (Foundry PF2e / Player Core 2):
+ * Herbalist 4 herbal healing items (2 if not prepared in the wilderness), Poisoner 4
+ * alchemical poisons, Talisman Dabbler 2 temporary talismans (item level ≤ half yours),
+ * Snarecrafter 4 snares (6 at master Crafting, 8 at legendary; rangers may use Survival).
+ */
+export function archetypeDailyItemLimits(pc: Pick<CharacterSheet, 'feats' | 'level' | 'className' | 'skills'>, preparedInWilderness = true): Omit<ArchetypeDailyItem, 'current'>[] {
+  const out: Omit<ArchetypeDailyItem, 'current'>[] = [];
+  if (hasFeatNamed(pc, 'Herbalist Dedication'))
+    out.push({ key: 'herbal-items', label: 'Herbal items', source: 'Herbalist Dedication', max: preparedInWilderness ? 4 : 2,
+      note: 'Alchemical healing consumables from advanced alchemy; 2 fewer if you didn\'t prepare in the wilderness.' });
+  if (hasFeatNamed(pc, 'Poisoner Dedication'))
+    out.push({ key: 'poisons', label: 'Alchemical poisons', source: 'Poisoner Dedication', max: 4,
+      note: 'Alchemical poisons from advanced alchemy, no formula book needed.' });
+  if (hasFeatNamed(pc, 'Talisman Dabbler Dedication'))
+    out.push({ key: 'talismans', label: 'Temporary talismans', source: 'Talisman Dabbler Dedication', max: 2,
+      note: `Item level ${Math.floor(pc.level / 2)} or lower; they lose their magic at your next daily preparations.` });
+  if (hasFeatNamed(pc, 'Snarecrafter Dedication')) {
+    const crafting = pc.skills?.crafting?.profRank ?? 0;
+    const survival = pc.className.toLowerCase() === 'ranger' ? pc.skills?.survival?.profRank ?? 0 : 0;
+    const rank = Math.max(crafting, survival);
+    out.push({ key: 'snares', label: 'Prepared snares', source: 'Snarecrafter Dedication', max: rank >= 8 ? 8 : rank >= 6 ? 6 : 4,
+      note: 'Free quick-deploy snares from your formula book; snare DCs use your class DC if higher.' });
+  }
+  return out;
+}
+
+function syncArchetypeItems(pc: CharacterSheet, d: DailyResources, refill: boolean): ArchetypeDailyItem[] | undefined {
+  const limits = archetypeDailyItemLimits(pc, d.preparedInWilderness ?? true);
+  if (!limits.length) return undefined;
+  return limits.map((l) => {
+    const prev = d.archetypeItems?.find((i) => i.key === l.key);
+    return { ...l, current: refill || !prev ? l.max : Math.min(prev.current, l.max) };
+  });
+}
+
+export function spendArchetypeItem(daily: DailyResources | undefined, key: string): DailyResources | undefined {
+  if (!daily?.archetypeItems) return daily;
+  return { ...daily, archetypeItems: daily.archetypeItems.map((i) => (i.key === key ? { ...i, current: Math.max(0, i.current - 1) } : i)) };
+}
+
+/** Herbalist: toggling wilderness preparation re-derives today's herbal items. */
+export function setPreparedInWilderness(pc: CharacterSheet, daily: DailyResources | undefined, inWilderness: boolean): DailyResources {
+  const d: DailyResources = { ...(daily ?? {}), preparedInWilderness: inWilderness };
+  const items = syncArchetypeItems(pc, d, true);
+  if (items) d.archetypeItems = items; else delete d.archetypeItems;
+  return d;
 }
 
 // ---------------------------------------------------------------------------
@@ -199,6 +256,8 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
     const max = staffChargesFor(pc);
     if (d.staff.maxCharges !== max) d.staff = { ...d.staff, maxCharges: max, charges: Math.min(d.staff.charges, max) };
   }
+  const items = syncArchetypeItems(pc, d, false);
+  if (items) d.archetypeItems = items; else delete d.archetypeItems;
   return d;
 }
 
@@ -208,6 +267,9 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
   d.innateUsed={};
+  delete d.medicOverrideUsed;
+  const items = syncArchetypeItems(pc, d, true);
+  if (items) d.archetypeItems = items;
   d.ancestryUses=[];
   return d;
 }

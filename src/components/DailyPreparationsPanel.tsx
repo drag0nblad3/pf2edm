@@ -10,6 +10,7 @@ import {
   slotRanks,
 } from '../lib/spellcasting';
 import { editLegacyFontChoice } from '../lib/rules/integration/fontChoice';
+import {clericDeitySpells,approvedClericPreparation} from '../lib/rules/integration/clericDomains';
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
@@ -18,6 +19,7 @@ import {
   ALL_TACTICS,
   applyFamiliarAbilities,
   ensureDailyResources,
+  setPreparedInWilderness,
   folioSize,
   isCommander,
   ownedStaves,
@@ -121,6 +123,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       const list = sc.preparedCantrips ?? [];
       const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
       if (has) return { ...sc, preparedCantrips: list.filter((n) => normalizeRulesName(n) !== normalizeRulesName(name)) };
+      if(sc.fontAcquisition&&!approvedClericPreparation(sc,name,0))return sc;
       return { ...sc, preparedCantrips: list.length >= limit ? [...list.slice(1), name] : [...list, name] };
     });
 
@@ -183,6 +186,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     staffCharges > 0 ||
     owned.length > 0 ||
     !!daily.vials ||
+    !!daily.archetypeItems?.length ||
     commander;
   const cantripMax = cantripLimit({ companions: draft.companions, ...(draft.spellcasters.length===1?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
 
@@ -434,6 +438,12 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 </div>
                 {editingSlot && editingSlot.pcId === pc.id && editingSlot.casterIndex === ci && editingSlot.rank === rank && (
                   fullList ? (
+                    <div className="space-y-2">
+                      {sc.fontAcquisition&&<div className="flex flex-wrap gap-1">
+                        {clericDeitySpells(sc.fontAcquisition.deityId).filter(g=>g.rank<=rank&&approvedClericPreparation(sc,g.name,rank)).map(g=>
+                          <button type="button" key={g.name} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
+                            onClick={()=>{setSlot(editingSlot,g.name);setEditingSlot(null);}}>Deity · {g.name} (rank {g.rank})</button>)}
+                      </div>}
                     <SpellBrowser
                       key={`${ci}-${rank}-${editingSlot.slot}`}
                       title={`Prepare a rank ${rank} slot`}
@@ -454,6 +464,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                       }}
                       onClose={() => setEditingSlot(null)}
                     />
+                    </div>
                   ) : (
                     <div className="rounded-md border border-white/15 bg-[#141822] p-2 space-y-1.5">
                       <div className="relative">
@@ -674,6 +685,29 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             2 + Intelligence modifier each day. Every 10-minute rest gathers 2 more, up to the maximum. Quick Alchemy in combat
             spends one. Unused vials are gone at your next daily preparations.
           </p>
+        </div>
+      )}
+
+      {/* Archetype daily items */}
+      {!!daily.archetypeItems?.length && (
+        <div className="rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 space-y-1.5">
+          <div className="text-xs font-semibold text-[#E5B85C]">Archetype items made today</div>
+          {daily.archetypeItems.map((i) => (
+            <div key={i.key} className="text-[11px] text-[#D1D5DB]">
+              {i.label}: {mode === 'daily' ? i.max : i.current}/{i.max}{' '}
+              <span className="text-[10px] text-[#9CA3AF]">({i.source}: {i.note})</span>
+            </div>
+          ))}
+          {daily.archetypeItems.some((i) => i.key === 'herbal-items') && (
+            <label className="flex items-center gap-2 text-[11px] text-[#D1D5DB]">
+              <input
+                type="checkbox"
+                checked={daily.preparedInWilderness ?? true}
+                onChange={(e) => updateDaily((d) => setPreparedInWilderness(pc, d, e.target.checked))}
+              />
+              Preparing in the wilderness (Herbalist: 4 herbal items, else 2)
+            </label>
+          )}
         </div>
       )}
 

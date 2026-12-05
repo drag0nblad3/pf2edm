@@ -4,8 +4,8 @@ import type { CombatResultBanner, CombatVfxEvent } from '../../../components/Com
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdateCondition, tickConditionDurations } from '../../combatEngine';
 import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
-import { playerTurnActions } from '../../playerRules';
-import { heritagePersistentRecoveryDC, heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
+import { playerTurnActions, applyRageFatigue } from '../../playerRules';
+import { heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
 import { settleDyingRecovery } from './dyingState';
@@ -36,7 +36,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie,type=>heritagePersistentRecoveryDC(unit,type))) {
+      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie,unit)) {
         const pdmg = tick.rawDamage;
         const pType = tick.type;
         const pCol = vfxColorForDamageType(pType);
@@ -165,7 +165,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
-          updated={...updated,diagonalStepsThisTurn:0};
+          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[]};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const remaining=Math.max(0,fr-ancestryFrightenedReduction(updated));
@@ -231,7 +231,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
-        return {...c,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
+        return {...c,superstitionHealCooldown:endingUnitIds.has(c.id)?Math.max(0,(c.superstitionHealCooldown??0)-1):c.superstitionHealCooldown,conditions:ended&&c.rageSecondWind?applyRageFatigue(c.conditions):c.conditions,rageSecondWind:ended?false:c.rageSecondWind,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
     });
     setTurnIndex(nextIdx);

@@ -1,4 +1,4 @@
-import { changeWeaponGrip, weaponReady } from '../src/lib/playerRules';
+import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon, activeSkillStratagem, consumeSkillStratagem, forensicMedicineHealing, stratagemAttributeDelta } from '../src/lib/playerRules';
 import { weaponTurnId, recordWeaponAttempt } from '../src/lib/rules/integration/weaponHistory';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
@@ -22,10 +22,38 @@ assert.equal(validateStrike(exhausted,target,weapon,[exhausted,target],tiles,1,t
 assert.equal(validateStrike(exhausted,target,weapon,[exhausted,target],tiles,0,false).allowed,true);
 let count=0;
 const devised={...actor,devisedTargetId:target.id,devisedRoll:15};
-const check=rollStrikeCheck(devised,target.id,9,20,()=>{count++;return 1});
+const finesse={...weapon,traits:['finesse']};
+const check=rollStrikeCheck(devised,target.id,finesse,9,20,()=>{count++;return 1});
 assert.equal(check.nat,15);assert.equal(check.degree,'success');assert.equal(count,0);
+assert.equal(rollStrikeCheck(devised,target.id,weapon,9,20,()=>{count++;return 7}).nat,7);
+assert.equal(count,1);
+assert.equal(devisedForStrike(devised,target.id,finesse),15);
+assert.equal(devisedForStrike(devised,'different',finesse),undefined);
+assert.equal(devisedForStrike({...devised,stratagemMode:'skill'},target.id,finesse),undefined);
+assert.equal(devisedForStrike({...devised,stratagemMode:'pending'},target.id,finesse),undefined);
+assert.equal(devisedForStrike({...devised,devisedRoll:null},target.id,finesse),undefined);
+assert.equal(investigatorWeapon({...weapon,isRanged:true}),true);
+assert.equal(investigatorWeapon({...weapon,isRanged:true,traits:['thrown']}),false);
+assert.equal(investigatorWeapon({...weapon,isRanged:true,traits:['thrown-20','agile']}),true);
+// Takedown Expert requires the acquired class feat and an actual one-handed club grip.
+const club:WeaponAttack={...weapon,id:'club',name:'Club',group:'club',handsRequired:1,attackHands:1,attackAttribute:'str'};
+const takedown:Combatant={...devised,className:'Investigator',heldWeaponHands:{club:1},playerAttributes:{str:1,dex:2,con:0,int:4,wis:1,cha:0},feats:[{id:'takedown',name:'Takedown Expert',category:'Class',level:1} as NonNullable<Combatant['feats']>[number]]};
+assert.equal(investigatorWeapon(club,takedown),true);
+assert.equal(devisedForStrike(takedown,target.id,club),15);
+assert.equal(rollStrikeCheck(takedown,target.id,club,9,20,()=>{throw Error('Unexpected d20')}).nat,15);
+assert.equal(stratagemAttributeDelta(takedown,club),3);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:{club:2}}),false);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:undefined}),false);
+assert.equal(investigatorWeapon(club,{...takedown,heldWeaponHands:{}}),false);
+assert.equal(investigatorWeapon({...club,handsRequired:2},takedown),false);
+assert.equal(investigatorWeapon({...club,group:'sword'},takedown),false);
+assert.equal(investigatorWeapon(club,{...takedown,feats:[]}),false);
+assert.equal(investigatorWeapon(club,{...takedown,className:'Fighter'}),false);
+assert.equal(investigatorWeapon(club,{...takedown,feats:takedown.feats!.map(f=>({...f,level:2}))}),false);
+assert.equal(devisedForStrike({...takedown,stratagemMode:'skill'},target.id,club),undefined);
+assert.equal(devisedForStrike(takedown,'other',club),undefined);
 const fortune={...actor,conditions:[{name:'Sure Strike' as const}]};
-const dice=[2,18];assert.equal(rollStrikeCheck(fortune,target.id,9,20,()=>dice.shift()!).nat,18);assert.equal(dice.length,0);
+const dice=[2,18];assert.equal(rollStrikeCheck(fortune,target.id,weapon,9,20,()=>dice.shift()!).nat,18);assert.equal(dice.length,0);
 assert.equal(rollFormula('2d6+3',()=>4).total,11);
 const die=(s:number)=>{assert.equal(s,8);return 4};
 const hit=planStrikeDamage(actor,target,weapon,state,1,false,false,false,undefined,die);
@@ -190,3 +218,88 @@ assert.equal(bruteDamage(actor),7);
 const burningWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashing'},{formula:'1d4+2',type:'fire',category:'persistent'}]};
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,false,false,false,undefined,die).persistentOnHit,[{formula:'1d4+2',type:'fire',category:'persistent'}]);
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,true,false,false,undefined,die).persistentOnHit,[{formula:'2d4+4',type:'fire',category:'persistent'}]);
+
+const skillPlanner={...actor,className:'Investigator',stratagemMode:'skill' as const,devisedRoll:4,devisedTargetId:target.id,perception:6};
+assert.equal(resolveSeekPerception(skillPlanner,target.id).total,7);
+assert.equal(resolveSeekPerception(skillPlanner,'other').total,6);
+assert.equal(consumeSkillStratagem(skillPlanner,'other'),skillPlanner);
+const spentPlan=consumeSkillStratagem(skillPlanner,target.id);
+assert.equal(activeSkillStratagem(spentPlan,target.id),false);
+assert.equal(spentPlan.devisedTargetId,target.id);
+assert.equal(validateStrike(spentPlan,target,finesse,[spentPlan,target],tiles,1,true).allowed,false);
+assert.equal(resolveSeekPerception(spentPlan,target.id).total,6);
+
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Forensic Medicine',level:3},8),11);
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Forensic Medicine',level:3},0),0);
+assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'Empiricism',level:3},8),8);
+
+ // Ruffian racket: actual Strike damage, source-bound categories and live grip.
+ const ruffian:Combatant={...actor,className:'Rogue',playerSubclass:'Ruffian',sneakAttackDice:1,sneakAttackDie:6};
+ const ruffianDamage=(w:WeaponAttack,a:Combatant=ruffian,crit=false,offGuard=true)=>planStrikeDamage(a,target,w,[a,target],1,crit,offGuard,false,undefined,()=>4).precisionDmg;
+ const simpleRuffian:WeaponAttack={...weapon,weaponCategory:'simple'};
+ const martialRuffian:WeaponAttack={...weapon,weaponCategory:'martial',damageDie:6};
+ assert.equal(ruffianDamage(simpleRuffian),4);
+ assert.equal(ruffianDamage({...simpleRuffian,damageDie:10}),0);
+ assert.equal(ruffianDamage(martialRuffian),4);
+ assert.equal(ruffianDamage({...martialRuffian,weaponCategory:'advanced'}),4);
+ assert.equal(ruffianDamage({...martialRuffian,damageDie:8}),0);
+ assert.equal(ruffianDamage({...martialRuffian,weaponCategory:undefined}),0);
+ assert.equal(ruffianDamage({...martialRuffian,weaponCategory:'unarmed',traits:['Unarmed']}),0);
+ assert.equal(ruffianDamage(simpleRuffian,{...ruffian,playerSubclass:'Thief'}),0);
+ assert.equal(ruffianDamage(simpleRuffian,{...ruffian,className:'Investigator'}),0);
+ assert.equal(ruffianDamage(simpleRuffian,ruffian,false,false),0);
+ assert.equal(ruffianDamage({...simpleRuffian,traits:['Fatal d12']},ruffian,true),8);
+ const gripRuffian={...martialRuffian,traits:['Two-Hand d8']};
+ assert.equal(ruffianDamage(gripRuffian,{...ruffian,heldWeaponHands:{[gripRuffian.id]:1}}),4);
+ assert.equal(ruffianDamage(gripRuffian,{...ruffian,heldWeaponHands:{[gripRuffian.id]:2}}),0);
+ assert.equal(ruffianDamage({...martialRuffian,damageDie:8,traits:['Finesse']}),4);
+ assert.equal(ruffianDamage({...martialRuffian,damageDie:8,isRanged:true}),4);
+ console.log('Ruffian Sneak Attack: weapon category, grip, fatal, off-guard and ordinary eligibility passed.');
+
+ // Brutal Beating is a post-mitigation critical Strike rider, not a save
+ // failure or spell attack rider; temporary HP still counts as damage.
+ {
+ const feat={id:'brutal-beating',name:'Brutal Beating',category:'Class' as const,level:2,summary:'',ruleStatus:'resolved' as const,sourceBook:'Pathfinder Player Core'};
+ const rogue={...actor,level:2,className:'Rogue',feats:[feat]};
+ const base={...target,conditions:[],currentHp:20,maxHp:20,tempHp:0};
+ const hit=(a:Combatant=rogue,t:Combatant=base,crit=true,strike=true,amount=4,blockHardness?:number)=>applyCombatDamage([a,t],{targetId:t.id,rawDamage:amount,damageType:'slashing',isCrit:crit,extra:{attackerId:a.id,strike,physicalAttack:strike,criticalAttack:crit,blockHardness}},a.id,()=>{throw Error('unexpected roll')});
+ const frightened=(r:ReturnType<typeof hit>)=>r.state.find(c=>c.id===base.id)?.conditions.find(c=>c.name==='Frightened')?.value??0;
+ assert.equal(frightened(hit()),1);
+ assert.equal(frightened(hit(rogue,{...base,tempHp:10})),1);
+ assert.equal(frightened(hit(rogue,base,false)),0);
+ assert.equal(frightened(hit(rogue,base,true,false)),0);
+ assert.equal(frightened(hit({...rogue,level:1})),0);
+ assert.equal(frightened(hit({...rogue,feats:[]})),0);
+ assert.equal(frightened(hit({...rogue,className:'Fighter'})),0);
+ assert.equal(frightened(hit({...rogue,feats:[{...feat,sourceBook:'Homebrew'}]})),0);
+ assert.equal(frightened(hit(rogue,{...base,resistances:[{type:'slashing',value:10}]})),0);
+ assert.equal(frightened(hit(rogue,base,true,true,4,4)),0);
+ for(const immunity of ['mental','fear','emotion','frightened'])assert.equal(frightened(hit(rogue,{...base,immunities:[immunity]})),0);
+ assert.equal(frightened(hit(rogue,{...base,conditions:[{name:'Frightened',value:3}]})),3);
+ assert.equal(frightened(hit(rogue,{...base,hasBravery:true})),0);
+ console.log('Brutal Beating: settled Strike damage, temp HP, immunity, resistance, Hardness, stacking, ownership and non-Strike exclusion.');
+ }
+
+import {unbalancingBlowOffGuard} from '../src/lib/playerRules';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+{
+ const feat={id:'unbalancing-blow',name:'Unbalancing Blow',category:'Class' as const,level:2,summary:'',ruleStatus:'resolved' as const};
+ const rogue:Combatant={...actor,className:'Rogue',playerSubclass:'Thief Racket',level:2,feats:[feat]};
+ const hit=(a:Combatant=rogue,t:Combatant=target,crit=true,strike=true)=>applyCombatDamage([a,t],{targetId:t.id,rawDamage:4,damageType:'slashing',isCrit:crit,extra:{attackerId:a.id,strike,criticalAttack:crit}},a.id,()=>{throw Error('unexpected roll')}).state;
+ let marked=hit();
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ assert.equal(unbalancingBlowOffGuard(marked[0],'other'),false);
+ assert.equal(unbalancingBlowOffGuard({...marked[0],id:'ally'},target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit({...rogue,playerSubclass:'Ruffian'})[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit({...rogue,feats:[]})[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,target,false)[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,target,true,false)[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,{...target,resistances:[{type:'slashing',value:10}]})[0],target.id),false);
+ marked=tickConditionDurations(marked,[target.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ marked=tickConditionDurations(marked,[rogue.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ marked=tickConditionDurations(marked,[rogue.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),false);
+ console.log('Unbalancing Blow: Thief, damage gate, independent actor and target, next-turn expiry.');
+}

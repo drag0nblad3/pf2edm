@@ -1,3 +1,4 @@
+import { blessedArmamentCritical } from '../progression/champion';
 import type { Combatant, ConditionInstance, WeaponAttack, DamageComponent } from '../../../types/pf2e';
 import { getEffectiveSave,hasCondition } from '../../combatEngine';
 import { getCritSpecDescription } from '../../pf2eCompendium';
@@ -5,7 +6,7 @@ import { weaponPotency } from '../../playerRules';
 import { evaluateCheckDegree,checkedDie,type DieRoller } from '../resolution/checks';
 
 export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack){
- return !!actor.hasCritSpecialization&&(!/barbarian/i.test(actor.className??'')||(hasCondition(actor,'Raging')&&!weapon.isRanged));
+ return blessedArmamentCritical(actor,weapon.id)||!!actor.hasCritSpecialization&&(!/barbarian/i.test(actor.className??'')||(hasCondition(actor,'Raging')&&!weapon.isRanged));
 }
 /** Choice-dependent displacement, secondary targets and pinning are not
  * automated here. Unknown group is not a grant of a made-up effect. */

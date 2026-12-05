@@ -7,6 +7,8 @@ on:
       - 'src/lib/pathbuilderParser.ts'
       - 'tests/integration-early-class-progression.test.ts'
       - 'tests/integration-class-statistics.test.ts'
+      - 'tests/champion-level3.test.ts'
+      - 'src/lib/rules/progression/champion.ts'
       - '.github/workflows/reviewed-early-class-progression.yml'
   push:
     branches: [main, integration/agent-a-class-progression]
@@ -16,6 +18,8 @@ on:
       - 'src/lib/pathbuilderParser.ts'
       - 'tests/integration-early-class-progression.test.ts'
       - 'tests/integration-class-statistics.test.ts'
+      - 'tests/champion-level3.test.ts'
+      - 'src/lib/rules/progression/champion.ts'
       - '.github/workflows/reviewed-early-class-progression.yml'
   workflow_dispatch:
 permissions:
@@ -28,6 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/integration-early-class-progression.test.ts
+      - run: bun tests/champion-level3.test.ts
       - name: Independent source-backed low-level rank census
         run: |
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"

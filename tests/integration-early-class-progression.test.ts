@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {resolveEffectSave} from '../src/lib/rules/combat/statistics';
+import {planPersistentDamageTicks} from '../src/lib/rules/integration/persistentDamage';
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
+import { resolveCastVariant, availableCastCosts } from '../src/lib/rules/integration/spellCastVariants';
+import { resolveSpellSaveOutcome, validateSpellSaveOutcomes } from '../src/lib/rules/integration/spellSaveOutcomes';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {parsePathbuilderJson, sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -380,3 +386,425 @@ for(const cls of ['Wizard','Sorcerer']){
  assert.equal(cantripExpansionBonus({...sheet,level:1}),0);
 }
 console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous cast option regressions passed.');
+
+// Druid initial order acquisition: source-backed options, no extra class slot,
+// fixed companion ownership and separate Voice of Nature selection.
+for(const [sub,skill,feat,spells,kind] of [
+ ['Animal Order','athletics','Animal Companion',['Heal Animal'],'animal_companion'],
+ ['Leaf Order','diplomacy','Leshy Familiar',['Cornucopia'],'familiar'],
+ ['Storm Order','acrobatics','Storm Born',['Tempest Surge'],undefined],
+ ['Untamed Order','intimidation','Untamed Form',['Untamed Shift','Untamed Form'],undefined],
+ ['Flame Order','acrobatics','Fire Lung',['Wildfire'],undefined],
+ ['Stone Order','crafting','Steadying Stone',['Crushing Ground'],undefined],
+ ['Wave Order','medicine','Shore Step',['Rising Surf'],undefined],
+] as const) for(const level of [1,2,3]){
+ const d=createRecommendedDraft('Druid',level);
+ const pc=buildCharacterSheetFromDraft({...d,subclassName:sub,selectedFeats:[],trainedSkills:[],attachCompanion:false,companionKind:'eidolon',companionMature:true,druidVoiceOfNature:'Plant Empathy'});
+ assert.ok(pc.skills[skill].profRank>=2,sub+' skill');
+ assert.equal(pc.feats.filter(f=>f.name===feat&&f.slot==='Subclass grant').length,1);
+ assert.ok(pc.feats.some(f=>f.name==='Plant Empathy'&&f.slot==='Voice of Nature grant'));
+ assert.ok(pc.languages.includes('Wildsong'));
+ assert.deepEqual(pc.focusSpells.map(s=>s.name),[...spells]);
+ assert.ok(pc.focusSpells.every(s=>s.isFocus&&s.rank===Math.ceil(level/2)));
+ assert.equal(pc.focusPointsMax,spells.length);
+ assert.equal(pc.focusPointsCurrent,spells.length);
+ assert.equal(pc.companions?.length??0,kind?1:0);
+ if(kind){assert.equal(pc.companions?.[0].kind,kind);assert.ok(!pc.companions?.[0].isMature);}
+ assert.equal(pc.spellcasters[0].slotsMax[1],level===1?2:3);
+ assert.equal(pc.spellcasters[0].slotsMax[2]??0,level===3?2:0);
+}
+
+// Order spells: exact low-rank formulas, save degrees and action variants.
+for(const level of [1,2,3]){
+ const rank=Math.ceil(level/2);
+ const tempest=resolveSpellEntry('Tempest Surge',1,'focus',level,true);
+ assert.equal(tempest.damageFormula,rank+'d12');
+ assert.equal(tempest.saveType,'reflex');
+ assert.equal(validateSpellSaveOutcomes(tempest,level),undefined);
+ for(const [degree,amount,clumsy] of [['criticalSuccess',0,false],['success',6,false],['failure',12,true],['criticalFailure',24,true]] as const){
+   const result=resolveSpellSaveOutcome(tempest,degree,[{amount:12,type:'electricity'}],{casterId:'druid',targetId:'foe',casterLevel:level});
+   assert.equal(result.packets.reduce((n,p)=>n+p.amount,0),amount);
+   assert.equal(result.conditions.length,clumsy?1:0);
+   if(clumsy){assert.equal(result.conditions[0].name,'Clumsy');assert.equal(result.conditions[0].value,2);assert.equal(result.conditions[0].expiresOnId,'druid');}
+ }
+ const heal=resolveSpellEntry('Heal Animal',1,'focus',level,true);
+ assert.deepEqual(availableCastCosts(heal,level),[1,2]);
+ const touch=resolveCastVariant(heal,1,level),ranged=resolveCastVariant(heal,2,level);
+ assert.ok(touch.ok&&ranged.ok);
+ assert.equal(touch.spell.rangeFt,5);assert.equal(touch.spell.healFormula,rank+'d8');
+ assert.equal(ranged.spell.rangeFt,30);assert.equal(ranged.spell.healFormula,rank+'d8+'+rank*8);
+ assert.equal(resolveCastVariant(heal,3,level).ok,false);
+ for(const n of ['Cornucopia','Untamed Shift','Untamed Form','Wildfire','Crushing Ground','Rising Surf']){
+   const manual=resolveSpellEntry(n,1,'focus',level,true);
+   assert.equal(manual.manualOnly,true,n);
+   assert.equal(manual.damageFormula,undefined,n);
+   assert.equal(manual.healFormula,undefined,n);
+ }
+}
+
+// Order Explorer uses a real level-2 slot and never grants another order's
+// skill or initial focus spell. The Untamed Form feat itself is the exception.
+for(const [initial,other,granted,focus,kind] of [
+ ['Storm Order','Animal Order','Animal Companion',['Tempest Surge'],'animal_companion'],
+ ['Animal Order','Leaf Order','Leshy Familiar',['Heal Animal'],'familiar'],
+ ['Leaf Order','Animal Order','Animal Companion',['Cornucopia'],'animal_companion'],
+ ['Wave Order','Untamed Order','Untamed Form',['Rising Surf','Untamed Form'],undefined],
+ ['Untamed Order','Storm Order','Storm Born',['Untamed Shift','Untamed Form'],undefined],
+] as const) for(const level of [2,3]){
+ const d=createRecommendedDraft('Druid',level);
+ const base={...d,subclassName:initial,selectedFeats:[],trainedSkills:[],attachCompanion:false};
+ const original=buildCharacterSheetFromDraft(base);
+ const pc=buildCharacterSheetFromDraft({...base,selectedFeats:['Order Explorer'],druidExploredOrder:other});
+ assert.ok(pc.feats.some(f=>f.name==='Order Explorer'&&f.slot==='Class Feat 2'));
+ assert.ok(pc.feats.some(f=>f.name===granted&&f.slot==='Order Explorer grant'&&f.level===2));
+ assert.ok(pc.specials.includes(other));
+ assert.deepEqual(pc.skills,original.skills);
+ assert.deepEqual(pc.focusSpells.map(s=>s.name),[...focus]);
+ assert.equal(pc.focusPointsMax,focus.length);
+ if(kind)assert.ok(pc.companions?.some(c=>c.kind===kind));
+ assert.equal(pc.companions?.length??0,(original.companions?.length??0)+(kind?1:0));
+ const invalid=buildCharacterSheetFromDraft({...base,selectedFeats:['Order Explorer'],druidExploredOrder:initial});
+ assert.ok(!invalid.feats.some(f=>f.name==='Order Explorer'));
+ const forged=buildCharacterSheetFromDraft({...base,selectedFeats:[granted],druidExploredOrder:other});
+ assert.ok(!forged.feats.some(f=>f.name===granted));
+ const stale=buildCharacterSheetFromDraft({...base,druidExploredOrder:other});
+ assert.deepEqual(stale.focusSpells.map(s=>s.name),original.focusSpells.map(s=>s.name));
+}
+{
+ const d=createRecommendedDraft('Druid',1);
+ const pc=buildCharacterSheetFromDraft({...d,subclassName:'Storm Order',selectedFeats:['Order Explorer'],druidExploredOrder:'Animal Order'});
+ assert.ok(!pc.feats.some(f=>f.name==='Order Explorer'||f.name==='Animal Companion'));
+ assert.equal(pc.companions?.length??0,0);
+}
+
+// Poison Resistance: level-scaled resistance competes rather than stacks,
+// and its status save bonus requires an explicit poison effect trait.
+for(const level of [2,3]){
+ const d=createRecommendedDraft('Druid',level);
+ const pc=buildCharacterSheetFromDraft({...d,subclassName:'Storm Order',selectedFeats:['Poison Resistance']});
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ assert.ok(actor.feats?.some(f=>f.name==='Poison Resistance'));
+ assert.equal(resolveDamagePackets(actor,[{type:'poison',amount:7}]).total,6);
+ assert.equal(resolveDamagePackets({...actor,resistances:[{type:'poison',value:3}]},[{type:'poison',amount:7}]).total,4);
+ assert.equal(resolveDamagePackets(actor,[{type:'fire',amount:7}]).total,7);
+ assert.equal(resolveEffectSave(actor,'fortitude',['poison']).total,resolveEffectSave(actor,'fortitude',[]).total+1);
+ assert.equal(resolveEffectSave(actor,'fortitude',['poison'],[{source:'other',type:'status',value:2}]).total,resolveEffectSave(actor,'fortitude',[]).total+2);
+ assert.equal(resolveDamagePackets({...actor,feats:[]},[{type:'poison',amount:7}]).total,7);
+}
+// Flame Order: only persistent fire uses the reduced DC, including a
+// properly acquired secondary-order feat; generic recovery is unchanged.
+for(const [subclassName,selectedFeats,druidExploredOrder,expected] of [
+ ['Flame Order',[],undefined,10],['Storm Order',['Order Explorer'],'Flame Order',10],['Storm Order',[],undefined,15],
+] as const){
+ const d=createRecommendedDraft('Druid',2);
+ const pc=buildCharacterSheetFromDraft({...d,subclassName,selectedFeats:[...selectedFeats],druidExploredOrder});
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ const ticks=planPersistentDamageTicks([{name:'Persistent Damage',damageFormula:'1',damageType:'fire'},{name:'Persistent Damage',damageFormula:'1',damageType:'bleed'}],()=>12,actor);
+ assert.equal(ticks[0].recovery.dc,expected);assert.equal(ticks[0].recovery.success,expected===10);
+ assert.equal(ticks[1].recovery.dc,15);assert.equal(ticks[1].recovery.success,false);
+}
+
+// Bloodline grants occupy a real repertoire entry, not an additional slot.
+import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftChoiceLimit } from '../src/lib/rules/spellcasting/sorcererAcquisition';
+assert.equal(sorcererBloodline('Wizard','Imperial Bloodline'),undefined);
+assert.equal(sorcererBloodline('Sorcerer','Elemental (Primal)'),undefined);
+assert.equal(sorcererBloodline('Sorcerer','Imperial Bloodline')?.gifts[1],'Force Barrage');
+for(const b of SORCERER_BLOODLINES) for(const level of [1,2,3]){
+ const draft=createRecommendedDraft('Sorcerer',level);
+ const pool=SPELL_POOL_BY_TRADITION[b.tradition];
+ const sheet=buildCharacterSheetFromDraft({...draft,subclassName:b.label,selectedFeats:[],trainedSkills:[],
+  selectedCantrips:[b.gifts[0],...pool.cantrips],selectedRank1Spells:[b.gifts[1],...pool.rank1],selectedRank2Spells:[b.gifts[2],...pool.rank2]});
+ const sc=sheet.spellcasters[0];
+ assert.equal(sc.tradition,b.tradition);
+ assert.deepEqual(sc.slotsMax,level===1?{1:3}:level===2?{1:4}:{1:4,2:3});
+ for(const skill of b.skills) assert.equal(sheet.skills[skill].profRank,2);
+ for(const rank of [0,1,2]){
+  const entries=sc.spells.filter(sp=>sp.rank===rank);
+  if(rank>Math.ceil(level/2)){assert.equal(entries.length,0);continue;}
+  assert.equal(entries.length,sorcererGiftChoiceLimit(level,rank)+1);
+  assert.equal(entries.filter(sp=>sp.name.toLowerCase()===b.gifts[rank].toLowerCase()).length,1);
+ }
+ assert.equal(sheet.focusPointsMax,1);
+ assert.equal(sheet.focusPointsCurrent,1);
+ assert.equal(sheet.focusSpells.length,1);
+ assert.equal(sheet.focusSpells[0].name.toLowerCase(),b.focus.toLowerCase());
+ assert.equal(buildCastOptions(sheet).filter(o=>o.kind==='focus').length,1);
+}
+console.log('Sorcerer bloodline acquisition: explicit variants, grants, capacity and focus resources passed.');
+
+// Signature choices are rank-specific, explicit, and tied to actual known spells.
+const signatureDraft = {...createRecommendedDraft('Sorcerer',3),subclassName:'Imperial (Arcane)',selectedFeats:[],
+ selectedRank1Spells:['Fear','Grease','Breathe Fire'],selectedRank2Spells:['Darkness','Acid Grip'],
+ sorcererSignatureChoices:{1:'Force Barrage',2:'Darkness',3:'Fireball'}};
+const signatureSheet = buildCharacterSheetFromDraft(signatureDraft);
+assert.deepEqual(signatureSheet.spellcasters[0].signatureSpells,['Force Barrage','Darkness']);
+const signatureOption = buildCastOptions(signatureSheet).find(o=>o.spell.name==='Force Barrage');
+assert.deepEqual(signatureOption?.ranks.map(r=>r.rank),[1,2]);
+assert.equal(signatureOption?.isSignature,true);
+assert.deepEqual(buildCastOptions(signatureSheet).find(o=>o.spell.name==='Fear')?.ranks.map(r=>r.rank),[1]);
+assert.equal(buildCharacterSheetFromDraft({...signatureDraft,level:2}).spellcasters[0].signatureSpells,undefined);
+assert.deepEqual(buildCharacterSheetFromDraft({...signatureDraft,sorcererSignatureChoices:{1:'Darkness',2:'Fear'}}).spellcasters[0].signatureSpells,[]);
+console.log('Sorcerer signature selection: rank, ownership, level gate, and higher-rank cast options passed.');
+
+// Campaign advancement grants the bloodline spell rather than unrelated
+// automatic repertoire choices; the player's elective choices stay pending.
+import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
+import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
+const lowSorcerer=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:'Imperial (Arcane)',selectedFeats:[],selectedRank1Spells:['Fear','Grease']});
+lowSorcerer.spellcasters[0].slotsUsed[1]=1;
+const midSorcerer=applyPf2eLevelUp(lowSorcerer);
+assert.equal(midSorcerer.level,2);
+assert.equal(midSorcerer.spellcasters[0].slotsMax[1],4);
+assert.equal(midSorcerer.spellcasters[0].slotsUsed[1],1);
+assert.equal(midSorcerer.spellcasters[0].spells.filter(s=>s.rank===1).length,3);
+const nextSorcerer=applyPf2eLevelUp(midSorcerer);
+assert.equal(nextSorcerer.level,3);
+assert.deepEqual(nextSorcerer.spellcasters[0].slotsMax,{1:4,2:3});
+assert.equal(nextSorcerer.spellcasters[0].spells.filter(s=>s.rank===2).length,1);
+assert.equal(nextSorcerer.spellcasters[0].spells.find(s=>s.rank===2)?.name,'Dispel Magic');
+assert.ok(nextSorcerer.feats.some(f=>f.name==='Signature Spells'&&f.level===3));
+assert.equal(nextSorcerer.spellcasters[0].slotsUsed[1],1);
+assert.equal(nextSorcerer.focusSpells[0].rank,2);
+const seoniSheet=createSeoni('2026-12-04T00:00:00Z');
+assert.equal(seoniSheet.spellcasters[0].spells.filter(s=>s.rank===0).length,7);
+assert.equal(seoniSheet.spellcasters[0].spells.filter(s=>s.rank===1).length,4);
+const nextSeoni=applyPf2eLevelUp(seoniSheet);
+assert.equal(nextSeoni.spellcasters[0].spells.filter(s=>s.rank===2).length,3);
+assert.ok(nextSeoni.spellcasters[0].spells.some(s=>s.rank===2&&s.name==='Dispel Magic'));
+console.log('Sorcerer progression: mandatory gift, retained expenditure, elective capacity and iconic repertoire passed.');
+
+// Real cast options and resource planning for the six explicit elemental influences.
+import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
+for(const [element,type] of [['Air','slashing'],['Earth','bludgeoning'],['Fire','fire'],['Metal','piercing'],['Water','bludgeoning'],['Wood','bludgeoning']]){
+ for(const level of [1,3]){
+  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',level),subclassName:`Elemental — ${element} (Primal)`,selectedFeats:[]});
+  const option=buildCastOptions(sheet).find(o=>o.kind==='focus')!;
+  assert.equal(option.spell.name,'Elemental Toss');
+  assert.equal(option.spell.actions,1);
+  assert.equal(option.spell.damageType,type);
+  assert.equal(option.spell.damageFormula,`${Math.ceil(level/2)}d8`);
+  assert.equal(option.spell.isSpellAttack,true);
+  assert.equal(option.spell.manualOnly,false);
+  const plan=planElementalToss(sheet,{actorId:sheet.id,optionKey:option.key,rank:Math.ceil(level/2),actionCost:1});
+  assert.ok(plan.ok);
+  if(plan.ok){assert.equal(plan.resources.focusPointsCurrent,0);assert.equal(plan.resources.spellcasters,undefined);}
+  assert.equal(planElementalToss({...sheet,focusPointsCurrent:0},{actorId:sheet.id,optionKey:option.key,rank:Math.ceil(level/2),actionCost:1}).ok,false);
+  assert.equal(buildCastOptions({...sheet,subclass:'Elemental (Primal)'}).find(o=>o.kind==='focus')?.spell.manualOnly,true);
+ }
+}
+console.log('Elemental Toss: six influences, rank scaling, resource debit and unknown influence passed.');
+
+import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier} from '../src/lib/rules/integration/sorcererBloodMagic';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+const bloodSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',3),subclassName:'Aberrant (Occult)',selectedFeats:[]});
+const bloodOrigin=initializeCombatants([bloodSheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+const bloodTarget={...bloodOrigin,id:'blood-magic-target',side:'enemy' as const,compiledEffects:undefined};
+const bloodSpell=bloodOrigin.spellcasters![0].spells.find(s=>s.name==='Phantom Pain')!;
+const bloodCast={spell:bloodSpell,castKind:'spontaneous' as const,casterIndex:0};
+const bloodClock={encounterId:'blood-magic-encounter',turnOwnerId:bloodOrigin.id,applicationId:'blood-magic-cast-1'};
+assert.equal(bloodMagicEligible(bloodOrigin,bloodCast),true);
+assert.equal(bloodMagicEligible(bloodOrigin,{...bloodCast,castKind:'staff'}),false);
+assert.equal(bloodMagicEligible(bloodOrigin,{...bloodCast,spell:{...bloodSpell,isCantrip:true}}),false);
+assert.equal(bloodMagicChoices(bloodOrigin,bloodCast).length,2);
+const settleBlood=(degree:'success'|'failure',id='aberrant-target',completed=true)=>settleBloodMagicModifier([bloodOrigin,bloodTarget],bloodOrigin.id,bloodTarget.id,bloodCast,id,{kind:'save',degree,completed},bloodClock);
+assert.equal(liveCompiledModifiers(settleBlood('success')[1],'will').length,0);
+assert.equal(liveCompiledModifiers(settleBlood('failure')[1],'will')[0]?.value,-1);
+assert.equal(liveCompiledModifiers(settleBlood('failure','aberrant-target',false)[1],'will').length,0);
+assert.equal(liveCompiledModifiers(settleBlood('success','aberrant-self')[0],'will')[0]?.value,2);
+assert.equal(liveCompiledModifiers(settleBlood('failure','imperial-ac')[0],'ac').length,0);
+const affected=settleBlood('failure')[1];
+assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(affected,[bloodTarget.id],'start'),'will').length,1);
+assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(affected,[bloodOrigin.id],'start'),'will').length,0);
+console.log('Blood Magic: authoritative spell kind, explicit choice, save outcome, disruption and origin expiry passed.');
+
+ // Scoundrel Feint is source and target scoped, only for melee attacks, and
+ // expires at the owner's next end turn (not the target's or an ally's).
+ import {recordScoundrelFeint} from '../src/lib/playerRules';
+ const scoundrel:Combatant={...mind,id:'scoundrel',playerSubclass:'Scoundrel',sourceScopedEffects:[]};
+ const feintTarget:Combatant={...mindTarget,x:7,y:7};
+ const feintAlly:Combatant={...scoundrel,id:'feint-ally',playerSubclass:'Thief'};
+ const feintSuccess=recordScoundrelFeint(scoundrel,feintTarget.id,'success');
+ const feintAC=(owner:Combatant,attacker:Combatant,ranged:boolean,t:Combatant=feintTarget)=>getEffectiveAC(t,attacker,[t,owner,feintAlly],speedTiles,{ranged}).isOffGuard;
+ assert.equal(feintAC(feintSuccess,feintSuccess,false),true);
+ assert.equal(feintAC(feintSuccess,feintSuccess,true),false);
+ assert.equal(feintAC(feintSuccess,feintAlly,false),false);
+ assert.equal(feintAC(feintSuccess,feintSuccess,false,{...feintTarget,id:'different'}),false);
+ assert.equal(recordScoundrelFeint(scoundrel,feintTarget.id,'failure'),scoundrel);
+ assert.equal(recordScoundrelFeint(feintAlly,feintTarget.id,'success'),feintAlly);
+ let feintCrit=recordScoundrelFeint(scoundrel,feintTarget.id,'criticalSuccess');
+ feintCrit=recordScoundrelFeint(feintCrit,feintTarget.id,'success');
+ feintCrit=JSON.parse(JSON.stringify(feintCrit));
+ assert.equal(feintAC(feintCrit,feintAlly,false),true);
+ assert.equal(feintAC(feintCrit,feintAlly,true),false);
+ feintCrit=tickConditionDurations([feintCrit],[feintAlly.id],'end').combatants[0];
+ assert.equal(feintAC(feintCrit,feintAlly,false),true);
+ feintCrit=tickConditionDurations([feintCrit],[scoundrel.id],'end').combatants[0];
+ assert.equal(feintAC(feintCrit,feintAlly,false),true);
+ feintCrit=tickConditionDurations([feintCrit],[scoundrel.id],'end').combatants[0];
+ assert.equal(feintAC(feintCrit,feintAlly,false),false);
+ console.log('Scoundrel Feint: melee-only, independent source/target clocks and critical ally coverage passed.');
+
+ // Regression using actual native builder racket labels and combat initialization.
+ import {rogueSneakAttackWeaponEligible} from '../src/lib/rules/integration/sneakAttack';
+ for(const level of [1,2,3]){
+  const nativeRogue=(racket:string,armorId='breastplate')=>{
+   const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Rogue',level),subclassName:racket,primaryWeaponId:'scimitar',armorId,selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+   const actor=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc');
+   assert.ok(actor);return {sheet,actor};
+  };
+  const nativeRuffian=nativeRogue('Ruffian Racket'),nativeThief=nativeRogue('Thief Racket');
+  const scimitar=nativeRuffian.actor.weapons[0];
+  assert.equal(scimitar.weaponCategory,'martial');
+  assert.equal(rogueSneakAttackWeaponEligible(nativeRuffian.actor,scimitar,6),true);
+  assert.equal(rogueSneakAttackWeaponEligible(nativeThief.actor,scimitar,6),false);
+  assert.equal(nativeRuffian.sheet.ac-nativeThief.sheet.ac,level+2);
+  assert.equal(nativeRogue('Ruffian Racket','full_plate').sheet.ac,nativeRogue('Thief Racket','full_plate').sheet.ac);
+  const nativeMind=nativeRogue('Mastermind Racket').actor;
+  assert.equal(mastermindOffGuard(recordMastermindIdentification(nativeMind,feintTarget.id,'success'),feintTarget.id),true);
+  const nativeScoundrel=nativeRogue('Scoundrel Racket').actor;
+  assert.notEqual(recordScoundrelFeint(nativeScoundrel,feintTarget.id,'success'),nativeScoundrel);
+ }
+ console.log('Native Rogue racket labels, category projection, medium armor and scoped feature activation passed.');
+
+ // Native Rogue skill grants and explicit increase history (not arbitrary
+ // expert ranks from the generic class-auto-skill shortcut).
+ import {builderLockedSkills,builderFreeSkillBudget,rogueKeyAbilities} from '../src/lib/pf2eBuilderData';
+ const rogueDraft={...createRecommendedDraft('Rogue',3),trainedSkills:[] as import('../src/types/pf2e').SkillKey[],rogueSkillIncreases:[] as import('../src/types/pf2e').SkillKey[],selectedFeats:[]};
+ for(const [racket,grants] of [['Thief Racket',['thievery']],['Ruffian Racket',['intimidation']],['Scoundrel Racket',['deception','diplomacy']],['Mastermind Racket',['society','religion']]] as const){
+  const draft={...rogueDraft,subclassName:racket,rogueMastermindSkill:'religion' as const};
+  const sheet=buildCharacterSheetFromDraft(draft);
+  assert.equal(sheet.skills.stealth.profRank,2);
+  for(const skill of grants)assert.equal(sheet.skills[skill].profRank,2);
+  assert.ok(grants.every(skill=>builderLockedSkills(draft).has(skill)));
+ }
+ const chosen={...rogueDraft,subclassName:'Thief Racket',rogueSkillIncreases:['stealth','stealth'] as const};
+ const oneUpgrade=buildCharacterSheetFromDraft({...chosen,rogueSkillIncreases:[...chosen.rogueSkillIncreases]});
+ assert.equal(oneUpgrade.skills.stealth.profRank,4);
+ assert.equal(oneUpgrade.skills.thievery.profRank,2);
+ const twoUpgrades=buildCharacterSheetFromDraft({...chosen,rogueSkillIncreases:['stealth','thievery']});
+ assert.equal(twoUpgrades.skills.stealth.profRank,4);
+ assert.equal(twoUpgrades.skills.thievery.profRank,4);
+ const untrainedUpgrade=buildCharacterSheetFromDraft({...rogueDraft,subclassName:'Thief Racket',rogueSkillIncreases:['occultism','occultism']});
+ assert.equal(untrainedUpgrade.skills.occultism.profRank,4);
+ assert.deepEqual(rogueKeyAbilities('Thief Racket'),['dex']);
+ assert.deepEqual(rogueKeyAbilities('Ruffian Racket'),['dex','str']);
+ assert.deepEqual(rogueKeyAbilities('Scoundrel Racket'),['dex','cha']);
+ assert.deepEqual(rogueKeyAbilities('Mastermind Racket'),['dex','int']);
+ assert.equal(buildCharacterSheetFromDraft({...rogueDraft,keyAbility:'str',subclassName:'Thief Racket'}).keyAbility,'dex');
+ assert.equal(builderFreeSkillBudget(rogueDraft,0)-builderFreeSkillBudget(rogueDraft,-1),1);
+ console.log('Native Rogue key ability, racket skill training and explicit skill increases passed.');
+
+import {applyDistractingFeint} from '../src/lib/playerRules';
+import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
+{
+ const feat={id:'distracting-feint',name:'Distracting Feint',level:2,category:'Class' as const,summary:'',ruleStatus:'resolved' as const};
+ const owner:Combatant={...mind,level:2,playerSubclass:'Scoundrel',feats:[feat]};
+ const target:Combatant={...mindTarget,conditions:[]};
+ const affected=applyDistractingFeint(owner,target,'success');
+ const perception=(c:Combatant)=>resolveCombatPerceptionCheck(c,{}).total;
+ const reflex=(c:Combatant)=>resolveEffectiveSave(c,'reflex').total;
+ assert.equal(perception(affected),perception(target)-2);
+ assert.equal(reflex(affected),reflex(target)-2);
+ assert.equal(resolveCombatPerceptionDC(affected).dc,resolveCombatPerceptionDC(target).dc);
+ assert.equal(resolveEffectiveSave(affected,'will').total,resolveEffectiveSave(target,'will').total);
+ assert.equal(resolveEffectiveSave(affected,'reflex',[{source:'test',type:'circumstance',value:-3}]).total,reflex(target)-3);
+ assert.equal(applyDistractingFeint(owner,target,'failure'),target);
+ assert.equal(applyDistractingFeint({...owner,level:1},target,'success'),target);
+ assert.equal(applyDistractingFeint({...owner,feats:[]},target,'success'),target);
+ assert.equal(applyDistractingFeint({...owner,playerSubclass:'Thief'},target,'success'),target);
+ const other={...owner,id:'second-scoundrel'};
+ let overlap=applyDistractingFeint(other,affected,'criticalSuccess');
+ assert.equal(reflex(overlap),reflex(target)-2);
+ for(let i=0;i<2;i++)overlap=tickConditionDurations([overlap],[owner.id],'end').combatants[0];
+ assert.equal(reflex(overlap),reflex(target)-2);
+ for(let i=0;i<2;i++)overlap=tickConditionDurations([overlap],[other.id],'end').combatants[0];
+ assert.equal(reflex(overlap),reflex(target));
+ console.log('Distracting Feint: typed penalties, ownership, expiry, overlap and unaffected DCs passed.');
+}
+
+import {scoundrelCanStepAfterFeint} from '../src/lib/playerRules';
+import {scoundrelStepOptions,settleScoundrelStep} from '../src/lib/rules/integration/groundMovement';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Rogue',2),subclassName:'Scoundrel Racket',primaryWeaponId:'rapier',secondaryWeaponId:'',shieldId:'none',attachCompanion:false});
+ const native=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+ const actor:Combatant={...native,x:3,y:1,actionsRemaining:0,attacksThisTurn:2,quickenedAction:true,conditions:[{name:'Taking Cover'}]};
+ const geometry={encounter:speedEncounter,tileMap:speedTiles,strike:{turnOwnerId:actor.id} as import('../src/lib/rules/integration/atomicStrike').StrikeGeometry};
+ assert.equal(scoundrelCanStepAfterFeint(actor),true);
+ const choices=scoundrelStepOptions([actor],actor.id,geometry);
+ assert.ok(choices.length>0);
+ const east=choices.find(p=>p.x===4&&p.y===1)!;assert.ok(east);
+ assert.ok(east.suppressReactions);
+ const moved=settleScoundrelStep([actor],actor.id,east.x,east.y,geometry)[0];
+ assert.equal(moved.x,4);assert.equal(moved.actionsRemaining,0);assert.equal(moved.attacksThisTurn,2);assert.equal(moved.quickenedAction,true);
+ assert.equal(moved.conditions.some(c=>c.name==='Taking Cover'),false);
+ assert.equal(scoundrelStepOptions([{...actor,heldWeaponHands:{}}],actor.id,geometry).length,0);
+ assert.equal(scoundrelStepOptions([{...actor,playerSubclass:'Thief'}],actor.id,geometry).length,0);
+ assert.equal(scoundrelStepOptions([{...actor,conditions:[{name:'Immobilized'}]}],actor.id,geometry).length,0);
+ assert.equal(scoundrelStepOptions([actor],actor.id,{...geometry,strike:{...geometry.strike,turnOwnerId:'other'}}).length,0);
+ const hazard=new Map(speedTiles);hazard.set('4,1',{x:4,y:1,terrain:'hazard'});
+ assert.equal(scoundrelStepOptions([actor],actor.id,{...geometry,tileMap:hazard}).some(p=>p.x===4&&p.y===1),false);
+ console.log('Scoundrel free Step: held weapon, own turn, no resource debit, restrictions and supported destinations.');
+}
+
+import {recordBasicFeint,recordTumbleBehind,feintAttackOffGuard,consumeFeintAttackEffects} from '../src/lib/rules/integration/feintAttackEffects';
+{
+ const rogue:Combatant={...scoundrel,id:'feint-test',playerSubclass:'Thief',sourceScopedEffects:[],feats:[{id:'tumble-behind',name:'Tumble Behind',category:'Class',level:1,summary:'',ruleStatus:'resolved'}]};
+ const foe={...feintTarget,id:'feint-foe'};
+ const ally={...rogue,id:'ally'};
+ const basic=recordBasicFeint(rogue,foe.id,'success');
+ assert.equal(feintAttackOffGuard(foe,basic,true),true);
+ assert.equal(feintAttackOffGuard(foe,basic,false),false);
+ assert.equal(feintAttackOffGuard(foe,ally,true),false);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(basic,'other',true),true),true);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(basic,foe.id,false),true),true);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(basic,foe.id,true),true),false);
+ const crit=recordBasicFeint(basic,foe.id,'criticalSuccess');
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(crit,foe.id,true),true),true);
+ const fail=recordBasicFeint(rogue,foe.id,'criticalFailure');
+ assert.equal(feintAttackOffGuard(fail,foe,true),true);
+ assert.equal(feintAttackOffGuard(fail,foe,false),false);
+ const tumble=recordTumbleBehind(basic,foe.id,'success');
+ assert.equal(feintAttackOffGuard(foe,tumble,false),true);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(tumble,foe.id,false),true),true);
+ assert.equal(feintAttackOffGuard(foe,consumeFeintAttackEffects(tumble,'other',false),false),false);
+ assert.equal(feintAttackOffGuard(foe,recordTumbleBehind({...rogue,feats:[]},foe.id,'success'),false),false);
+ assert.equal(feintAttackOffGuard(foe,recordTumbleBehind(rogue,foe.id,'failure'),false),false);
+ assert.equal(feintAttackOffGuard(foe,tickConditionDurations([tumble],[rogue.id],'end').combatants[0],true),false);
+ console.log('Feint and Tumble Behind: distinct clocks, exact owner and target, melee versus ranged, independent consumption.');
+}
+
+import {ownsOverextendingFeint,recordOverextendingFeint,overextendingFeintPenalty,consumeOverextendingFeint} from '../src/lib/rules/integration/feintAttackEffects';
+{
+ const owner:Combatant={...scoundrel,id:'overextend',skillRanks:{...scoundrel.skillRanks,deception:2},sourceScopedEffects:[],feats:[{id:'overextend',name:'Overextending Feint',category:'Class',level:1,summary:'',ruleStatus:'resolved'}]};
+ const foe={...feintTarget,id:'overextended-foe'};
+ assert.equal(ownsOverextendingFeint(owner),true);
+ let marked=recordOverextendingFeint(owner,foe.id,'success');
+ assert.equal(overextendingFeintPenalty(foe,marked),-2);
+ assert.equal(overextendingFeintPenalty({...foe,id:'other'},marked),0);
+ assert.equal(overextendingFeintPenalty(foe,consumeOverextendingFeint(marked,'other')),-2);
+ assert.equal(overextendingFeintPenalty(foe,consumeOverextendingFeint(marked,foe.id)),0);
+ marked=recordOverextendingFeint(marked,foe.id,'criticalSuccess');
+ assert.equal(overextendingFeintPenalty(foe,consumeOverextendingFeint(marked,foe.id)),-2);
+ assert.equal(overextendingFeintPenalty(foe,tickConditionDurations([marked],[owner.id],'end').combatants[0]),-2);
+ assert.equal(overextendingFeintPenalty(foe,tickConditionDurations([marked],[foe.id],'end').combatants[0]),0);
+ assert.equal(overextendingFeintPenalty(foe,recordOverextendingFeint({...owner,skillRanks:{...owner.skillRanks,deception:0}},foe.id,'success')),0);
+ assert.equal(feintAttackOffGuard(foe,marked,true),false);
+ console.log('Overextending Feint: alternate outcome, scoped typed attack penalty, opponent clock, consumption and ownership.');
+}
+
+
+// Trap Finder must not leak into generic saves, passive DCs, initiative or hazards.
+{
+ const feat={id:'trap-finder',name:'Trap Finder',level:1,category:'Class' as const,summary:'',ruleStatus:'resolved' as const};
+ const base:Combatant={...mind,conditions:[],feats:[]};
+ const finder:Combatant={...base,feats:[feat]};
+ assert.equal(resolveCombatPerceptionCheck(finder,{findingTrap:true}).total,resolveCombatPerceptionCheck(base,{}).total+1);
+ assert.equal(resolveCombatPerceptionCheck(finder,{findingTrap:true,initiative:true}).total,resolveCombatPerceptionCheck(base,{initiative:true}).total);
+ assert.equal(resolveCombatPerceptionCheck(finder,{}).total,resolveCombatPerceptionCheck(base,{}).total);
+ assert.equal(resolveCombatPerceptionDC(finder).dc,resolveCombatPerceptionDC(base).dc);
+ assert.equal(resolveEffectiveSave(finder,'reflex',[],['trap']).total,resolveEffectiveSave(base,'reflex').total+1);
+ assert.equal(resolveEffectiveSave(finder,'reflex',[],['environmental']).total,resolveEffectiveSave(base,'reflex').total);
+ assert.equal(resolveEffectiveSave(finder,'reflex',[{source:'cover',type:'circumstance',value:2}],['trap']).total,resolveEffectiveSave(base,'reflex').total+2);
+ assert.equal(resolveEffectiveSave({...finder,level:0},'reflex',[],['trap']).total,resolveEffectiveSave({...base,level:0},'reflex').total);
+ console.log('Trap Finder: contextual checks, trap saves, stacking and ownership passed.');
+}
