@@ -1,3 +1,4 @@
+import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
 import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,witchConditionValue,planFreeWitchHex} from '../lib/rules/integration/witchHexEffects';
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
@@ -1843,6 +1844,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    if(witchHex(spell)&&turnOwner?.id===activeCombatant.id)setCombatants(prev=>openWitchPatronTrigger(prev,activeCombatant.id,round));
     if(sizePlan?.ok){
       const plan=sizePlan;
       setCombatants(prev=>applySizeSpellPlan(prev,plan));
@@ -5129,21 +5131,27 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     {activeCombatant.witchPuppetWindow&&linkedCompanions.filter(c=>c.companionKind==='familiar'&&!c.defeated&&!c.commandedThisTurn).map(fam=><button key={'puppet:'+fam.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       const natural=rollD20();const result=planFreeWitchHex(combatants,activeCombatant.id,turnOwner.id,'puppet',fam.id,undefined,natural);if(!result)return;
-                      setCombatants(prev=>planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'puppet',fam.id,undefined,natural)?.state??prev);
+                      setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'puppet',fam.id,undefined,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Patron’s Puppet',detail:result.disrupted?'Hex disrupted; Focus Point spent.':fam.name+' gains two minion actions.'});
                     }}>Patron’s Puppet · {fam.name} (free, 1 FP)</button>)}
                     {sustainHexChoices(combatants,activeCombatant.id).map(choice=><React.Fragment key={choice.name+choice.targetId}><button key={choice.name+choice.targetId} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       if(!planSustainHex(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name))return;
-                      setCombatants(prev=>planSustainHex(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name)??prev);
+                      setCombatants(prev=>{const next=planSustainHex(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name);return next?openWitchPatronTrigger(next,activeCombatant.id,round):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+choice.name,detail:choice.targetName+' remains affected.'});
                     }}>Sustain {choice.name} · {choice.targetName} (1◆)</button>
                     {activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       const natural=rollD20();const result=planFreeWitchHex(combatants,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural);if(!result)return;
-                      setCombatants(prev=>planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural)?.state??prev);
+                      setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Cackle',detail:result.disrupted?'Hex disrupted; Focus Point spent.':choice.targetName+' remains affected by '+choice.name+'.'});
                     }}>Cackle · {choice.name} (free, 1 FP)</button>}</React.Fragment>)}
+                    {witchPatronChoices(combatants,activeCombatant.id,round).map(choice=><button key={choice.benefit+choice.targetId} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C]" onClick={()=>{
+                      if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
+                      if(!planWitchPatronBenefit(combatants,activeCombatant.id,turnOwner.id,round,choice.targetId,choice.benefit))return;
+                      setCombatants(prev=>planWitchPatronBenefit(prev,activeCombatant.id,turnOwner.id,round,choice.targetId,choice.benefit)??prev);
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Patron Familiar',detail:choice.benefit+' · '+choice.targetName});
+                    }}>{choice.benefit==='luck-bonus'?'+1 AC':choice.benefit==='luck-penalty'?'−1 AC':choice.benefit==='flowing-script'?'Flanking familiar':'Extend timed conditions'} · {choice.targetName}</button>)}
                     {(activeSummary.persistentDamages.length > 0 || activeSummary.statBadges.length > 0) && (
                       <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                         {activeSummary.persistentDamages.map((pd) => (
