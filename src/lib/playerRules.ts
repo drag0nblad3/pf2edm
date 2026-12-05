@@ -1,4 +1,4 @@
-import {inheritedResistance} from './rules/imports/inheritedResistance';
+import {inheritedResistance,resistanceActorOptions} from './rules/imports/inheritedResistance';
 import { exploitChoices, personalAntithesisAmount, ammunitionThaumaturgy } from './rules/integration/thaumaturge';
 import { bestialWeaponAvailable } from './rules/integration/bestialRage';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -456,7 +456,7 @@ export function superstitionRageHealing(actor:Pick<Combatant,'tempHp'|'superstit
 }
 /** Only actual effect saves, not passive DCs, gain these status bonuses. */
 export function barbarianEffectSaveBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'|'playerSubclass'|'playerSpecials'>,traits:readonly string[]|undefined,spell=false):number{
- if(!actor.conditions.some(c=>c.name==='Raging'))return 0;
+ if(!resistanceActorOptions(actor).activeOptions.includes('self:effect:rage'))return 0;
  const known=(traits??[]).map(t=>t.trim().toLowerCase());
  if(superstitionInstinct(actor)&&(spell||known.some(t=>['magical','arcane','divine','occult','primal'].includes(t))))return 2;
  if(hasBarbarianFeat(actor,'draconic arrogance')&&/dragon instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&known.includes('emotion'))return 2;
