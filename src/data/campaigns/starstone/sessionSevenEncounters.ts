@@ -347,7 +347,7 @@ const RAW_GUARDIAN_SOLO_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'Twin bronze iris-doors groan open around the central gear-pit—and a towering First Age guardian clad in verdigris bronze and sacred coral steps onto the deck alone! Saltwater cascades from its articulated shoulders as runes flare across its chest-plate, barring the spiral stair down to the submerged Relay Vault.',
+    'Twin bronze iris-doors groan open around the central gear-pit—and a colossal First Age guardian clad in verdigris bronze and sacred coral steps onto the deck alone! Saltwater cascades from its articulated shoulders as runes flare across its chest-plate, barring the spiral stair down to the submerged Relay Vault.',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'bright',
@@ -403,6 +403,7 @@ const RAW_GUARDIAN_SOLO_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:HZHEXtTSAxAC01N4',
       id: 's7-solo-clockwork-golem',
       name: 'Aroden’s Arch Clockwork Golem',
+      size: 'Huge',
       spawnX: 10,
       spawnY: 12,
       portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkEnforcer,
