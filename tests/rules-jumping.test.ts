@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
-import {jumpCells,chooseJumpLanding,longJumpDistance,horizontalLeapDistance,quickJumpAvailable,powerfulLeapBonus} from '../src/lib/rules/combat/jumping';
+import {jumpCells,chooseJumpLanding,longJumpDistance,horizontalLeapDistance,quickJumpAvailable,powerfulLeapBonus,quickJumpAssurance} from '../src/lib/rules/combat/jumping';
 const actor={id:'a',side:'pc',x:1,y:1,zFt:0,conditions:[],size:'Medium',speedFt:25,skillRanks:{athletics:4},feats:[{name:'Quick Jump'},{name:'Powerful Leap'}]} as unknown as Combatant;
 const enc={gridWidth:10,gridHeight:10} as CombatEncounterData;
 const tiles=new Map<string,GridTile>();
@@ -27,3 +27,18 @@ assert.equal(jumpCells({...actor,skillRanks:{athletics:0}},'quick_jump',enc,tile
 assert.equal(jumpCells({...actor,conditions:[{name:'Prone'}]},'leap',enc,tiles,[actor]).size,0);
 assert.equal(jumpCells(actor,'leap',enc,tiles,[actor,{...actor,id:'enemy',side:'enemy',x:2}]).has('3,1'),false);
 console.log('Horizontal Leap, Quick Jump, Powerful Leap, legal landing and geometry boundaries passed.');
+
+// Fixed check is proficiency-only and never receives a natural-roll adjustment.
+const assured={...actor,level:3,feats:[...actor.feats!,{name:'Assurance (Athletics)'}]} as Combatant;
+assert.equal(quickJumpAssurance(assured)?.total,17);
+assert.equal(quickJumpAssurance(assured)?.degree,'success');
+assert.equal(longJumpDistance(assured,quickJumpAssurance(assured)!.total,quickJumpAssurance(assured)!.degree),20);
+const novice={...assured,level:1,skillRanks:{athletics:2}};
+assert.equal(quickJumpAssurance(novice)?.total,13);
+assert.equal(quickJumpAssurance(novice)?.degree,'failure');
+assert.equal(longJumpDistance(novice,13,'failure'),10);
+assert.equal(quickJumpAssurance({...assured,feats:actor.feats}),undefined);
+assert.equal(quickJumpAssurance({...assured,feats:assured.feats!.filter(f=>f.name!=='Quick Jump')}),undefined);
+assert.equal(quickJumpAssurance({...assured,skillRanks:{athletics:0}}),undefined);
+assert.equal(quickJumpAssurance({...assured,feats:[...actor.feats!,{name:'Assurance (Acrobatics)'}] as Combatant['feats']}),undefined);
+console.log('Quick Jump Assurance: fixed result, fallback, and eligibility passed.');
