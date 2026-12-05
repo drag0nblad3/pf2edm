@@ -1,3 +1,4 @@
+import { resolveEquipmentReference, equipmentUnitPrice, equipmentMerchantType } from '../../equipmentCompendium';
 export function getMaxWeaponPotencyAtLevel(level: number): number {
   return level >= 16 ? 3 : level >= 10 ? 2 : level >= 2 ? 1 : 0;
 }
@@ -50,9 +51,17 @@ export function getExpectedWealthGp(level: number): number {
  */
 export function estimatePathbuilderGearValueGp(build: Record<string, unknown>): {
   totalGp: number;
+  unresolvedItems: string[];
   hasOverLevelRunesFor: (targetLevel: number) => boolean;
 } {
   let totalGp = 0;
+  const unresolvedItems: string[] = [];
+  const addPrice = (id:unknown, labels:unknown[], quantity=1, type?:string, rune=false) => {
+    const source=resolveEquipmentReference(id,labels,type);
+    const unit=equipmentUnitPrice(source);
+    if(unit===undefined||(rune&&source&&equipmentMerchantType(source)!=='rune')) { unresolvedItems.push(String(labels[0]??id??'Unknown equipment')); return; }
+    totalGp+=unit*quantity;
+  };
   let maxWeaponPot = 0;
   let maxStrikingTier = 0;
   let maxPropertyRuneCount = 0;
@@ -74,7 +83,7 @@ export function estimatePathbuilderGearValueGp(build: Record<string, unknown>): 
     for (const rawW of build.weapons) {
       if (!rawW || typeof rawW !== 'object') continue;
       const w = rawW as Record<string, unknown>;
-      totalGp += 2; // base weapon estimate
+      addPrice(w.equipmentSourceId,[w.name,w.display],1,'weapon');
       const pot = typeof w.pot === 'number' ? w.pot : 0;
       maxWeaponPot = Math.max(maxWeaponPot, pot);
       if (pot === 1) totalGp += 35;
@@ -96,14 +105,14 @@ export function estimatePathbuilderGearValueGp(build: Record<string, unknown>): 
       if (Array.isArray(w.runes) && w.runes.length > 0) {
         maxPropertyRuneCount = Math.max(maxPropertyRuneCount, w.runes.length);
         for (const r of w.runes) {
-          const rn = String(r).toLowerCase();
-          totalGp += rn.includes('greater') ? 6500 : 500;
+          if(r&&typeof r==='object'){const rr=r as Record<string,unknown>;addPrice(rr.equipmentSourceId,[rr.name],1,'equipment',true);}
+          else addPrice(undefined,[r],1,'equipment',true);
         }
       }
 
       const mat = String(w.mat ?? '').toLowerCase();
       if (mat && mat !== 'none' && mat !== 'null') {
-        totalGp += mat.includes('high') ? 8000 : mat.includes('standard') ? 1000 : 100;
+        unresolvedItems.push('Material: '+mat);
       }
     }
   }
@@ -113,8 +122,7 @@ export function estimatePathbuilderGearValueGp(build: Record<string, unknown>): 
     for (const rawA of build.armor) {
       if (!rawA || typeof rawA !== 'object') continue;
       const a = rawA as Record<string, unknown>;
-      const prof = String(a.prof ?? '').toLowerCase();
-      totalGp += prof === 'heavy' ? 25 : prof === 'medium' ? 8 : prof === 'light' ? 2 : 0.1;
+      addPrice(a.equipmentSourceId,[a.name,a.display]);
 
       const pot = typeof a.pot === 'number' ? a.pot : 0;
       maxArmorPot = Math.max(maxArmorPot, pot);
@@ -135,7 +143,7 @@ export function estimatePathbuilderGearValueGp(build: Record<string, unknown>): 
       }
 
       if (Array.isArray(a.runes) && a.runes.length > 0) {
-        totalGp += a.runes.length * 500;
+        for(const r of a.runes){if(r&&typeof r==='object'){const rr=r as Record<string,unknown>;addPrice(rr.equipmentSourceId,[rr.name],1,'equipment',true);}else addPrice(undefined,[r],1,'equipment',true);}
       }
     }
   }
@@ -143,28 +151,16 @@ export function estimatePathbuilderGearValueGp(build: Record<string, unknown>): 
   // 4. Equipment & magic items
   if (Array.isArray(build.equipment)) {
     for (const entry of build.equipment) {
-      const name = (Array.isArray(entry) ? String(entry[0] ?? '') : String(entry ?? '')).toLowerCase();
-      const qty = Array.isArray(entry) && typeof entry[1] === 'number' ? Math.max(1, entry[1]) : 1;
-      if (!name) continue;
-      let unitGp = 1;
-      if (name.includes('apex') || name.includes('true ')) unitGp = 15000;
-      else if (name.includes('major ')) unitGp = 4000;
-      else if (name.includes('greater ')) unitGp = 700;
-      else if (name.includes('moderate ')) unitGp = 50;
-      else if (name.includes('lesser ')) unitGp = 12;
-      else if (name.includes('minor ')) unitGp = 4;
-      else if (name.includes('staff of') || name.includes('wand of') || name.includes('ring of') || name.includes('boots of') || name.includes('cloak of') || name.includes('aeon stone') || name.includes('spacious pouch') || name.includes('bag of holding') || name.includes('handwraps')) {
-        unitGp = 90;
-      } else if (name.includes('scroll')) unitGp = 12;
-      else if (name.includes('potion') || name.includes('elixir') || name.includes('bomb') || name.includes('talisman')) unitGp = 4;
-      else if (name.includes('toolkit') || name.includes('kit') || name.includes('pack')) unitGp = 2;
-      else if (name.includes('shield')) unitGp = 2;
-      totalGp += unitGp * qty;
+      const record=entry&&typeof entry==='object'&&!Array.isArray(entry)?entry as Record<string,unknown>:undefined;
+      const name=Array.isArray(entry)?entry[0]:record?.name??entry;
+      const qty=Array.isArray(entry)?entry[1]:record?.quantity;
+      if(name||record?.equipmentSourceId)addPrice(record?.equipmentSourceId,[name],typeof qty==='number'&&Number.isFinite(qty)?Math.max(1,qty):1);
     }
   }
 
   return {
     totalGp: Math.round(totalGp * 100) / 100,
+    unresolvedItems,
     hasOverLevelRunesFor: (targetLevel: number) =>
       maxWeaponPot > getMaxWeaponPotencyAtLevel(targetLevel) ||
       maxStrikingTier > getMaxStrikingDiceAtLevel(targetLevel) - 1 ||
