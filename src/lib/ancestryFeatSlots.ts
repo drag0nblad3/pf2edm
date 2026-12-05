@@ -1,12 +1,9 @@
 import type { AttributeKey, VisionType } from '../types/pf2e';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { ancestryIdentity, ancestrySourceFacts } from './characterSourceFacts';
+export { ancestryIdentity } from './characterSourceFacts';
 
 const key = (value:string) => value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
-const aliases:Record<string,string> = {
-  gnoll:'kholo', grippli:'tripkee', 'half elf':'aiuvarin', 'half orc':'dromaar',
-  'aiuvarin (half elf)':'aiuvarin', 'dromaar (half orc)':'dromaar',
-};
-export const ancestryIdentity = (value:string) => aliases[key(value)] ?? key(value);
 const versatile = new Set(['aiuvarin','dromaar','ardande','beastkin','changeling','dhampir','dragonblood','duskwalker','fadrim','hungerseed','naari','nephilim','oread','reflection','suli','sylph','talos','undine','aasimar','tiefling','ganzi','aphorite','ifrit']);
 
 /** Exact identity only: ordinary heritage names never confer another ancestry. */
@@ -166,7 +163,8 @@ export function ancestryStartingLanguages(ancestry:string):string[]{
 }
 export function resolveAncestryVision(ancestry:string,heritage:string,features:readonly string[]=[],fallback:VisionType='normal'):VisionType{
   const a=ancestryIdentity(ancestry), h=ancestryIdentity(heritage);
-  const base=baseFacts[a]?.vision??fallback;
+  const source=ancestrySourceFacts(a);
+  const base:VisionType=source?.vision==='darkvision'?'darkvision':source?.vision==='low-light-vision'?'low-light':source?.vision==='normal'?'normal':baseFacts[a]?.vision??fallback;
   if(base==='darkvision')return base;
   const row=heritageSight.find(r=>r.name===h&&(r.ancestry===null||r.ancestry===a));
   const names=new Set(features.map(key));
