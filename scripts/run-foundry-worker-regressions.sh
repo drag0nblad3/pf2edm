@@ -16,9 +16,8 @@ case "$worker" in
     PF2EDM_COMPILER_HANDOFF="$PWD/scripts/foundry-native-handoff.mjs" bun tests/rules-reviewed-roll-projection.test.ts
     ;;
   foundry-compat/b-compiler)
-    shopt -s nullglob
-    fixtures=(tests/foundry-*.test.mjs)
-    node --test "${fixtures[@]}"
+    # Fixture-focused compiler checks; full archive census runs at review.
+    FOUNDRY_FULL_ARCHIVE=0 node --test tests/foundry-unified-compiler.test.mjs tests/foundry-rule-sources.test.mjs tests/integration-compiler-crosscheck.test.mjs
     ;;
   foundry-compat/c-acquisition)
     bun tests/rules-reviewed-grants.test.ts
@@ -48,6 +47,7 @@ case "$worker" in
     ;;
   foundry-compat/g-verification)
     node --test tests/integration-verification.test.mjs tests/integration-compiler-crosscheck.test.mjs
+    bun tests/integration-verification-journey.test.ts
     bun tests/player-automation-report.test.ts
     bun tests/player-verification-policy.test.ts
     # Full archive/source-database fidelity remains a separate path-triggered gate.

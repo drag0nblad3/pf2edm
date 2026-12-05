@@ -51,6 +51,12 @@ test('focused runner routes all seven workers, preserves shared lint and core ch
    assert.ok(calls.includes('rules-core.test.ts'),workers[i]);
    assert.ok(calls.includes(markers[i]),workers[i]);
    assert.ok(!calls.includes('bun run build'),workers[i]);
+   if(workers[i].endsWith('/b-compiler')){
+    assert.ok(calls.includes('foundry-rule-sources.test.mjs'));
+    assert.ok(!calls.includes('foundry-content-automation.test.mjs'));
+    assert.ok(!calls.includes('foundry-complete-archive.test.mjs'));
+   }
+   if(workers[i].endsWith('/g-verification'))assert.ok(calls.includes('integration-verification-journey.test.ts'));
   }
   fs.writeFileSync(log,'');
   assert.equal(spawnSync('bash',[script,'foundry-compat/director'],{cwd:root,env}).status,2);
