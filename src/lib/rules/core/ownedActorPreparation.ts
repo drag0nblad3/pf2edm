@@ -97,7 +97,8 @@ const legalSense=(s:PreparedSense)=>!!s&&senseTypes.includes(s.type)&&Object.has
  (unlimitedSenses.includes(s.type)?s.rangeFt===null:s.rangeFt===null||distance(s.rangeFt)&&s.rangeFt>0);
 const canonicalSize=(v:unknown):v is CreatureSize=>typeof v==='string'&&normalizeCreatureSize(v)===v;
 const numeric=(v:number|ContextualNumber,scope:RuntimeContext)=>typeof v==='number'?{ok:true as const,value:v}:resolveContextualNumber(v,scope);
-const orderBy=(a:{row:OwnedActorPreparation},b:{row:OwnedActorPreparation})=>a.row.priority-b.row.priority||a.row.order-b.row.order;
+const orderBy=(a:{id:string;row:OwnedActorPreparation},b:{id:string;row:OwnedActorPreparation})=>
+ a.row.priority-b.row.priority||a.row.order-b.row.order||(a.id<b.id?-1:a.id>b.id?1:0);
 
 /** Resolve one frozen preparation phase. Speed candidates compete rather
  * than stack; a forced candidate excludes every ordinary candidate including

@@ -93,6 +93,9 @@ export function runFoundryActorPreparationCases(sheets){
   assert.equal(projectedDexterityContribution(project([cap(0,-1)],sensory),3),-1);
   assert.equal(projectedDexterityContribution(project([],{...sensory,dexCap:null}),4),4);
   assert.deepEqual(project([],sensory).values,sensory);
+  // Same order on independent properties has deterministic trace ordering.
+  const capTie={...cap(8,1),order:0};
+  assert.deepEqual(project([vision,capTie],sensory),project([capTie,vision],sensory));
   for(const invalid of [sense(7,'unknown','precise',10),sense(7,'scent',undefined,20),sense(7,'scent','precise',-5),cap(7,1.5)]){
    const result=project([vision,invalid],sensory);assert.ok(result.issues.length);assert.deepEqual(result.values,sensory);assert.deepEqual(result.trace,[]);
   }
