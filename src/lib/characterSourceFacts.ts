@@ -1,0 +1,25 @@
+import raw from '../data/compendium/character-source-facts.json';
+
+const key=(value:string)=>value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
+const ancestryAliases:Readonly<Record<string,string>>={
+ gnoll:'kholo',grippli:'tripkee',ysoki:'ratfolk',popppet:'poppet',
+ 'half elf':'aiuvarin','half orc':'dromaar',
+ 'aiuvarin (half elf)':'aiuvarin','dromaar (half orc)':'dromaar',
+};
+export function ancestryIdentity(value:string):string{
+ const normalized=key(value);
+ return Object.hasOwn(ancestryAliases,normalized)?ancestryAliases[normalized]:normalized;
+}
+type Identity={id:string;name:string};
+function exactSource<T extends Identity>(rows:readonly T[],label:string,sourceId:string|undefined,normalize:(v:string)=>string):T|undefined{
+ if(sourceId)return rows.find(r=>r.id===sourceId);
+ const matches=rows.filter(r=>normalize(r.name)===normalize(label));
+ return matches.length===1?matches[0]:undefined;
+}
+export function ancestrySourceFacts(label:string,sourceId?:string){
+ return exactSource(raw.ancestries,label,sourceId,ancestryIdentity);
+}
+export function classSourceFacts(label:string,sourceId?:string){
+ return exactSource(raw.classes,label,sourceId,key);
+}
+export const characterSourceRevision=raw.revision;
