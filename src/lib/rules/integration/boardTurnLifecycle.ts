@@ -1,3 +1,7 @@
+import {heldImplementBonus} from './thaumaturge';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
+import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import {expireChaliceTempHp} from './thaumaturgeActions';
 import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
@@ -19,6 +23,7 @@ interface BoardTurnContext {
   turnOwner: Combatant;
   combatants: Combatant[];
   sizeGeometry?:SizeGeometry;
+  auraGeometry?:{encounter:CombatEncounterData;lightSources:MapLightSource[];darknessZones:DarknessZone[]};
   turnIndex: number;
   setRound: (update: (prev: number) => number) => void;
   setCombatants: CombatantUpdater;
@@ -31,7 +36,7 @@ interface BoardTurnContext {
 }
 
 /** End-of-turn processing and start-of-turn state reset. The board owns prompt and transaction guards. */
-export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
+export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, auraGeometry, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
@@ -221,8 +226,11 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         return updated;
       });
+      // The bearer already reduces their own frightened through the ordinary end-turn rule.
+      const bearer=mapped.find(c=>c.id===turnOwner.id);
+      const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:lowerFrightened(c.conditions)}:c):mapped;
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
-      const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end',sizeGeometry);
+      const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       return startTick.combatants.map(c=>{
         c=expireChaliceTempHp(c,endingUnitIds);

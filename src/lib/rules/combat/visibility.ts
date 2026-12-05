@@ -90,7 +90,7 @@ export function computeSquareLightLevel(
     const dist = getPf2eDistanceFt(src.x, src.y, x, y);
     if (dist > src.dimRadiusFt) continue;
     const ray = checkLineAndCover(src.x, src.y, x, y, tileMap, true);
-    if (ray.blocked) continue;
+    if (ray.blocked && !(src.unoccludedBright && dist <= src.brightRadiusFt)) continue;
     if (dist <= src.brightRadiusFt) {
       level = 'bright';
     } else if (level === 'dark') {

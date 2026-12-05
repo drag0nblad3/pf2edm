@@ -547,3 +547,13 @@ for(const level of [1,2,3]){
  assert.ok(sick.route==='resolver'&&!sick.result.allowed);
 }
 console.log('Chalice: remastered sip, drain, void healing, source-clock expiry, frequency, and refill fixtures passed.');
+
+import {thaumaturgeLanternLights,lanternActive} from '../src/lib/rules/integration/thaumaturge';
+const lanternActor:Combatant={...wandActor,thaumaturgeImplement:'lantern',lanternLit:true};
+assert.equal(lanternActive(lanternActor),true);
+assert.equal(thaumaturgeLanternLights([lanternActor])[0].brightRadiusFt,20);
+assert.equal(thaumaturgeLanternLights([lanternActor])[0].dimRadiusFt,40);
+assert.equal(thaumaturgeLanternLights([{...lanternActor,heldWeaponHands:{}}]).length,0);
+assert.equal(thaumaturgeLanternLights([{...lanternActor,lanternLit:false}]).length,0);
+assert.equal(thaumaturgeLanternLights([{...lanternActor,defeated:true}]).length,0);
+assert.equal(thaumaturgeLanternLights([{...lanternActor,x:9}])[0].x,9);
