@@ -1,3 +1,4 @@
+import naturalStrikeArchive from '../data/characterBuilder/ancestryNaturalStrikes.json';
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
 import { calculateFallingDamage } from './pf2eRules';
@@ -89,22 +90,20 @@ const skillRows:readonly {ancestry:string;heritage:string;skill:SkillKey}[]=[
 export function fixedHeritageSkills(ancestry:string,heritage:string):SkillKey[]{
   return skillRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>r.skill);
 }
-interface NaturalStrikeRow {ancestry:string;heritage:string;id:string;name:string;type:string;traits:string[]}
-const naturalRows:readonly NaturalStrikeRow[]=[
-  {ancestry:'Goblin',heritage:'Razortooth Goblin',id:'razortooth-jaws',name:'Jaws',type:'piercing',traits:['finesse','unarmed']},
-  {ancestry:'Catfolk',heritage:'Clawed Catfolk',id:'catfolk-claw',name:'Claw',type:'slashing',traits:['agile','finesse','unarmed']},
-  {ancestry:'Leshy',heritage:'Cactus Leshy',id:'leshy-spine',name:'Spine',type:'piercing',traits:['finesse','unarmed']},
-  {ancestry:'Kobold',heritage:'Strongjaw Kobold',id:'strongjaw-jaws',name:'Jaws',type:'piercing',traits:['finesse','unarmed']},
-];
-/** Native builder only: imported attack totals and weapons are authoritative.
- * Natural weapons do not inherit held weapon runes or occupy hands. */
+interface NaturalStrikeRow {sourceId:string;ancestry:string|null;heritage:string|null;id:string;name:string;type:string;die:number;group:'brawling'|'dart';traits:string[];range?:number;excludeHeritage?:string}
+const naturalRows=naturalStrikeArchive as NaturalStrikeRow[];
+/** Native builder only. Exact source ancestry/heritage pairing, no unconditional
+ * activation of choice/form-dependent strikes. Imported weapon totals remain authoritative. */
 export function heritageNaturalWeapons(ancestry:string,heritage:string,level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,specialization:number,thief=false):WeaponAttack[]{
-  return naturalRows.filter(r=>heritageMatches(ancestry,heritage,r)).map(r=>({
-    id:'ancestry-heritage-'+r.id,name:r.name,group:'brawling',attackBonus:Math.max(mods.str,mods.dex)+(rank?level+rank:0),
-    attackAttribute:mods.dex>mods.str?'dex':'str',potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},
-    handsRequired:0,attackHands:0,damageDice:1,damageDie:6,damageBonus:(thief?mods.dex:mods.str)+specialization,damageType:r.type,
-    propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:[...r.traits],
-  }));
+ return naturalRows.filter(r=>(r.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(r.ancestry))&&
+  (r.heritage===null||ancestryIdentity(heritage)===ancestryIdentity(r.heritage))&&
+  (!r.excludeHeritage||ancestryIdentity(heritage)!==ancestryIdentity(r.excludeHeritage))).map(r=>{
+    const finesse=r.traits.includes('finesse'),attribute=r.range||finesse&&mods.dex>mods.str?'dex':'str';
+    return {id:'ancestry-heritage-'+r.id,name:r.name,group:r.group,weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),
+    attackAttribute:attribute,potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},
+    handsRequired:0,attackHands:0,damageDice:1,damageDie:r.die,damageBonus:(r.range?0:thief&&finesse?mods.dex:mods.str)+specialization,damageType:r.type,
+    propertyRunes:[],isRanged:!!r.range,rangeIncrementFt:r.range,reachFt:5,reload:0,loaded:true,traits:[...r.traits]};
+  });
 }
 
 type InnateTradition='arcane'|'divine'|'occult'|'primal';

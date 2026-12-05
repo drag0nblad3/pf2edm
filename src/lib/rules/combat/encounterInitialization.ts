@@ -301,6 +301,8 @@ export function initializeEncounterWithExploration(
       sourceCharacterId: pc.id,
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
+      ...(pc.ancestryTraits?{traits:[...pc.ancestryTraits]}:{}),
+      ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       heritageDiehard: projectHeritageDiehard(pc),
       diehardAcquisition: diehardAcquisitions.get(`comb-pc-${pc.id}`),
       name: pc.name,
