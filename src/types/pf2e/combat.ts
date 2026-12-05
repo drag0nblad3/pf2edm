@@ -323,6 +323,12 @@ export interface Combatant {
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
   sourceCharacterId?: string;
+  /** Character ancestry identity projected at encounter initialization. */
+  playerAncestry?: string;
+  playerHeritage?: string;
+  /** Transaction-local selected Ferocity response, cleared by damage settlement. */
+  orcFerocityChoice?: boolean;
+  heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
   monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
@@ -646,6 +652,8 @@ export interface PendingReaction {
 }
 
 export interface PendingHeroReroll {
+  luckOptions?: {name:import('../../lib/ancestryReactions').AncestryLuckName;onUse:()=>void}[];
+  heroAvailable?: boolean;
   pcId: string;
   pcName: string;
   label: string;

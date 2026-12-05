@@ -127,3 +127,9 @@ for(const level of [1,3,5]){
  acquired++;
 }
 console.log(JSON.stringify({exactSlotAcquisitions:acquired,combinedInitiativeAndFleet:combined,fixtureOnlyApproval:false,compiledSpeedActivation:false}));
+
+const nimbleDraft={...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Nimble Elf'],freeArchetypeFeats:[],reviewedGeneralChoices:[{slotLabel:'General Feat 3',documentId:id}]};
+const nimbleBuilt=buildReviewedPilotCharacter(nimbleDraft);
+assert.ok(nimbleBuilt.ok);assert.equal(nimbleBuilt.sheet.speedFt,40);
+assert.ok(nimbleBuilt.fleetShadow?.ok);assert.equal(nimbleBuilt.fleetShadow.total,40);
+assert.equal(nimbleBuilt.fleetShadow.trace.length,2);

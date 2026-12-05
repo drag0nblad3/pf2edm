@@ -66,6 +66,7 @@ import {
   logTreatWounds,
   newRestClock,
   nightlyRestHp,
+  hillockHealingBonus,
   resolveNodeRestRules,
   takeDailyRest,
   takeShortRest,
@@ -1748,6 +1749,14 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
                         : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min)`}
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && hillockHealingBonus(pc)>0 && (
+                    <button type="button" disabled={cooldown > 0 || !shortRestCheck.allowed}
+                      onClick={() => handleTreatWounds(bestMedic, pc, true)}
+                      title="Choose only if the patient has a snack available."
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+                      Treat with snack (+{hillockHealingBonus(pc)} HP on success)
                     </button>
                   )}
                 </div>

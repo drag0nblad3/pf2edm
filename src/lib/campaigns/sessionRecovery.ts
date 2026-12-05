@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
-import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, resolveNodeRestRules, takeDailyRest, takeShortRest, treatWoundsCooldown, type RestClock } from '../restTracking';
+import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, treatWoundsCooldown, type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
@@ -122,7 +122,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
-  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
+  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, snack = false) => {
     if (!shortRestCheck.allowed) return;
     if (treatWoundsCooldown(restClock, patient.id) > 0) return;
     const rank = medic.skills?.medicine?.profRank ?? 0;
@@ -137,6 +137,8 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if (deg === 'criticalSuccess') heal = rollFormula('4d8').total + tier.bonus + medicBonus;
     else if (deg === 'success') heal = rollFormula('2d8').total + tier.bonus + medicBonus;
     else if (deg === 'criticalFailure') heal = -rollFormula('1d8').total;
+    const snackBonus = hillockTreatWoundsBonus(patient,deg,snack);
+    heal += snackBonus;
 
     setPartyHp((prev) => ({
       ...prev,
@@ -149,7 +151,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     // Other party members Refocus / gather vials in parallel during the same 10-minute window!
     const parallelNotes = runParallel10MinRecovery(medic.id);
     playSfx(heal > 0 ? 'heal' : 'miss');
-    const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC ${tier.dc} → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP${
+    const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC ${tier.dc} → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP${snackBonus ? ` (snack +${snackBonus})` : ''}${
       deg === 'success' || deg === 'criticalSuccess' ? ', wounded removed' : ''
     }. ${patient.name} immune 1 h.${parallelNotes.length ? ` Meanwhile: ${parallelNotes.join('; ')}.` : ''}`;
     setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));

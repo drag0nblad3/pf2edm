@@ -270,6 +270,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.medicOverrideUsed;
   const items = syncArchetypeItems(pc, d, true);
   if (items) d.archetypeItems = items;
+  d.ancestryUses=[];
   return d;
 }
 

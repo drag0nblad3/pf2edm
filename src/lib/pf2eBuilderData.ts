@@ -15,7 +15,6 @@ import {
   SkillKey,
   SpellEntry,
   SpellcasterProfile,
-  VisionType,
   WeaponAttack,
   WeaponGroup,
 } from '../types/pf2e';
@@ -28,12 +27,16 @@ import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRank
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
-import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
+import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
+import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
+import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 
@@ -56,6 +59,13 @@ export interface CharacterBuilderDraft {
   faction: PfsFaction;
   ancestryName: string;
   heritageName: string;
+  heritageMagic?: HeritageMagicChoice;
+  ancestryMagicChoices?: AncestryMagicChoices;
+  generalTrainingChoice?: string;
+  gnomeObsessionLore?: string;
+  heritageSkillChoice?: SkillKey;
+  naturalSkillChoices?: SkillKey[];
+  additionalLanguages?: string[];
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
@@ -149,21 +159,20 @@ export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
 }
 export function builderFreeSkillBudget(draft:CharacterBuilderDraft,int:number):number{
  const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
- const skilledHuman=draft.heritageName==='Skilled Human'?1:0;
  if(cls.name!=='Rogue'){
   const order=druidOrder(cls.name,draft.subclassName);
   const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
   const duplicateOrderSkill=order&&(cls.autoSkills.includes(order.skill)||bg.trainedSkill===order.skill);
-  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+skilledHuman+(duplicateOrderSkill?1:0)+(cls.name==='Investigator'?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
+  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+(duplicateOrderSkill?1:0)+(cls.name==='Investigator'?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
  }
  const grants=builderLockedSkillGrants(draft);
- return Math.max(0,7+int+grants.length-new Set(grants).size+skilledHuman);
+ return Math.max(0,7+int+grants.length-new Set(grants).size);
 }
-export function rogueSkillRanksThrough(draft:CharacterBuilderDraft,throughLevel:number):Record<SkillKey,ProficiencyRank>{
+export function rogueSkillRanksThrough(draft:CharacterBuilderDraft,throughLevel:number,lockedOverride?:ReadonlySet<SkillKey>,budgetOverride?:number):Record<SkillKey,ProficiencyRank>{
  const ranks=Object.fromEntries(ALL_SKILLS.map(s=>[s.key,0])) as Record<SkillKey,ProficiencyRank>;
  if(draft.className!=='Rogue')return ranks;
- const locked=builderLockedSkills(draft);
- const free=[...new Set(draft.trainedSkills)].filter(s=>!locked.has(s)&&ALL_SKILLS.some(k=>k.key===s)).slice(0,builderFreeSkillBudget(draft,computeDraftAttributes(draft).int));
+ const locked=lockedOverride??builderLockedSkills(draft);
+ const free=[...new Set(draft.trainedSkills)].filter(s=>!locked.has(s)&&ALL_SKILLS.some(k=>k.key===s)).slice(0,budgetOverride??builderFreeSkillBudget(draft,computeDraftAttributes(draft).int));
  for(const key of [...locked,...free])ranks[key]=2;
  for(let level=2;level<=Math.min(20,draft.level,throughLevel);level++){
   const key=draft.rogueSkillIncreases?.[level-2];
@@ -199,11 +208,11 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
 
   // Step 1: Ancestry
   if (draft.useAlternateAncestryBoosts) {
-    for (const k of draft.ancestryFreeBoosts.slice(0, 2)) mods[k] += 1;
+    for (const k of validAncestryBoosts(draft.ancestryFreeBoosts,[],2)) mods[k] += 1;
   } else {
     for (const k of anc.fixedBoosts) mods[k] += 1;
     if (anc.flaw) mods[anc.flaw] -= 1;
-    for (const k of draft.ancestryFreeBoosts.slice(0, anc.freeBoosts)) mods[k] += 1;
+    for (const k of validAncestryBoosts(draft.ancestryFreeBoosts,anc.fixedBoosts,anc.freeBoosts)) mods[k] += 1;
   }
 
   // Step 2: Background (2 unique boosts)
@@ -333,7 +342,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const bloodline = sorcererBloodline(cls.name, draft.subclassName);
   const order = druidOrder(cls.name,draft.subclassName);
 
-  const vision: VisionType = heritage.visionOverride ?? anc.vision;
 
   // Feats
   const feats: ImportedFeat[] = [];
@@ -391,10 +399,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat('Wildsong','Feature',1);
   }
   addFeat(bg.bonusFeat, 'Skill', 1);
-  const slotAudit = auditClassFeatSlots(draft);
+  for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
+  const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
+  const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
+  const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
+  // An invalid ancestry selection must not unlock a bonus class feat slot.
+  const slotAudit = auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)});
   const exploration=druidExploration(draft,slotAudit);
   if(exploration) addFeat(exploration.order.feat,'Feature',2,'Order Explorer grant');
-  const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
   for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
@@ -404,8 +416,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
-    const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
-    if(kind==='general'&&!assigned)continue;
+    const assigned = kind==='general' ? generalAudit.assigned.get(index) : kind==='ancestry' ? ancestryAudit.assigned.get(index) : slotAudit.assigned.get(index);
+    if((kind==='general'||kind==='ancestry')&&!assigned)continue;
     if(order&&lvl<=3&&kind==='class'){
       const key=canonicalFeatName(name);
       // Fixed order grants cannot be purchased independently of membership.
@@ -414,6 +426,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       if(key==='enhanced familiar'&&order.companion!=='familiar')continue;
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
+  }
+  const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
+  if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');
+  const obsessionLore=resolveGnomeObsession(feats,draft.gnomeObsessionLore,[bg.loreName]);
+  const obsessionFeat=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&canonicalFeatName(f.name)==='gnome obsession');
+  if(obsessionLore&&obsessionFeat){
+    obsessionFeat.extra=obsessionLore;
+    for(const name of ['Additional Lore','Assurance']){
+      const grant=classifyImportedFeat(name,'Skill',1);
+      feats.push({...grant,id:obsessionFeat.id+'-'+name.toLowerCase().replace(/ /g,'-'),extra:obsessionLore,slot:'Gnome Obsession grant'});
+    }
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
@@ -428,10 +451,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     });
   // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
   const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
-  const baseTrained = new Set<SkillKey>([...builderLockedSkills(draft), ...draft.trainedSkills]);
-  const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl):undefined;
+  // Skills: fixed ancestry training precedes free choices; duplicate Lore
+  // training contributes an extra free choice in the same native budget.
+  const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats);
+  const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
+  const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
+  // Keep the exact chosen skill for later Skilled Human progression.
+  const naturalSkillFeat=feats.find(f=>f.category==='Ancestry'&&canonicalFeatName(f.name)==='natural skill');
+  if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
+  const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl,ancestrySkills.locked,builderFreeSkillBudget(draft,mods.int)+training.replacements):undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
-  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = rogueRanks?.[sk.key] ?? (baseTrained.has(sk.key) ? (lvl >= 3 && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0);
+  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],lvl>=5&&ancestrySkills.heritageChoice===sk.key?4:0) : baseTrained.has(sk.key) ? (lvl >= 5&&ancestrySkills.heritageChoice===sk.key||lvl >= 3 && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
     className: cls.name,
@@ -471,10 +501,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     });
   }
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
-  const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 
   // HP
-  const ancHp = anc.hp + (heritage.hpBonus ?? 0);
+  const ancHp = heritageAncestryHp(anc.name,heritage.name,anc.hp + (heritage.hpBonus ?? 0));
   const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + (hasToughness ? lvl : 0));
 
   // Proficiencies scaled cleanly by level
@@ -546,7 +575,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
     const profCategory = familiarCategory(dedications, item);
-    const classWeaponProf = getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName);
+    const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
     const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
     const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
@@ -622,6 +651,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       addFeat('Blessed Armament','Feature',3,'Blessing of the Devoted');
     }
   }
+  const naturalRank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',fighterWeaponGroup,draft.subclassName);
+  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
+
+  weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
   // Skills
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
@@ -696,6 +729,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   if (bloodline) focusSpells.push(resolveSpellEntry(bloodline.focus, Math.ceil(lvl / 2), bloodline.tradition, lvl, true));
+
+  const innate=heritageInnateCaster(anc.name,heritage.name,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2);
+  if(innate)spellcasters.push(innate);
+  spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
 
   if (cls.defaultFocusSpells?.length) {
     for (const fs of cls.defaultFocusSpells) {
@@ -805,7 +842,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     cls.name === 'Rogue' ? (lvl >= 5 ? 2 : 1) : 0;
 
   const equipment: string[] = [
-    ...weapons.map((w) => w.name),
+    ...weapons.filter(w=>!w.id.startsWith('ancestry-heritage-')&&!w.id.startsWith('ancestry-feat-')).map((w) => w.name),
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
@@ -814,6 +851,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   ];
 
   const specials: string[] = [
+    ...(ancestrySkills.heritageChoice ? ['Skilled Human: '+ancestrySkills.heritageChoice] : []),
     ...(draft.subclassName ? [draft.subclassName] : []),
     ...(exploration?[exploration.orderName]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
@@ -834,6 +872,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     lastUpdatedAt: new Date().toISOString(),
     name: cleanName,
     ancestry: anc.name,
+    size: defaultAncestrySize(anc.name),
     heritage: heritage.name,
     background: bg.name,
     className: cls.name,
@@ -845,7 +884,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     level: lvl,
     xp: 0,
     faction: draft.faction,
-    vision,
+    vision: resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),
     keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,
@@ -853,12 +892,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     tempHp: 0,
     ac,
     armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
-    speedFt: anc.speedFt + (hasFleet ? 5 : 0),
+    speedFt: anc.speedFt + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
     skills,
-    lores: [...[bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))].map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],
+    lores: [...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
+      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[])],
     weapons,
     shield,
     spellcasters,
@@ -868,7 +908,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : []), ...(order?['Wildsong']:[]), ...dedications.languages],
+    languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...(order?['Wildsong']:[]),...dedications.languages])],
     equipment,
     consumables,
     companions,

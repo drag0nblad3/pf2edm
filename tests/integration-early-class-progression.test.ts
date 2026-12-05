@@ -431,7 +431,7 @@ for(const level of [1,2,3]){
  assert.equal(strikeExploit(mortal,other,true)?.amount,5);
  assert.equal(strikeExploit(personal,other,true),undefined);
  assert.equal(strikeExploit(mortal,{...other,sourceEnemyId:'other-type'},true),undefined);
- const plainWeapon={...weapon,potency:0,striking:0,propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true as const}};
+ const plainWeapon={...weapon,potency:0 as const,striking:0 as const,propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true as const}};
  assert.equal(strikeDamageSource(mortal,plainWeapon,{targetId:enemy.id,magicalLight:false})?.magical,true);
  assert.equal(strikeDamageSource(mortal,plainWeapon,{targetId:'unrelated',magicalLight:false})?.magical,false);
  const hit=planStrikeDamage(personal,enemy,weapon,[personal,enemy],1,false,false,false,undefined,()=>1);

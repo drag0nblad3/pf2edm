@@ -1,40 +1,8 @@
-import type { ConditionName, ImportedFeat, VisionType, WeaponGroup } from '../../types/pf2e';
+import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
 
-export function inferAncestryVision(ancestry: string, heritage: string, feats: string[]): VisionType {
-  const all = `${ancestry} ${heritage} ${feats.join(' ')}`.toLowerCase();
-  if (
-    all.includes('darkvision') ||
-    all.includes('dwarf') ||
-    all.includes('orc') ||
-    all.includes('goblin') ||
-    all.includes('kobold') ||
-    all.includes('fetchling') ||
-    all.includes('hobgoblin') ||
-    all.includes('skeleton') ||
-    all.includes('cavern elf') ||
-    all.includes('duskwalker') ||
-    all.includes('nephilim')
-  ) {
-    return 'darkvision';
-  }
-  if (
-    all.includes('low-light') ||
-    all.includes('elf') ||
-    all.includes('gnome') ||
-    all.includes('catfolk') ||
-    all.includes('kitsune') ||
-    all.includes('tengu') ||
-    all.includes('leshy') ||
-    all.includes('changeling') ||
-    all.includes('aiuvarin') ||
-    all.includes('dromaar')
-  ) {
-    return 'low-light';
-  }
-  return 'normal';
-}
+export { resolveAncestryVision as inferAncestryVision } from '../ancestryFeatSlots';
 
 export function inferWeaponGroup(name: string): WeaponGroup {
   const n = name.toLowerCase();

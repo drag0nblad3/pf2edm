@@ -10,6 +10,9 @@ import {
   canTakeShortRestNow,
   isFatiguedFromAwakeTime,
   logTreatWounds,
+  nightlyRestHp,
+  hillockHealingBonus,
+  hillockTreatWoundsBonus,
   newRestClock,
   resolveNodeRestRules,
   takeDailyRest,
@@ -104,4 +107,19 @@ test('Forensic Medicine immunity expires per patient and medic without refreshin
  const reused=recordForensicMedicine(advanceMinutes(clock,80),next,next,party,75);
  assert.equal(battleMedicineActive(reused,'patient','investigator'),true);
  assert.equal(battleMedicineActive(advanceMinutes(reused,60),'patient','investigator'),false);
+});
+
+test('Hillock recovery adds level only for the correct heritage and successful snack treatment',()=>{
+ const pc={ancestry:'Halfling',heritage:'Hillock Halfling',level:3,attributes:{str:0,dex:0,con:2,int:0,wis:0,cha:0}};
+ assert.equal(nightlyRestHp(pc),9);
+ assert.equal(nightlyRestHp({...pc,level:1,attributes:{...pc.attributes,con:-1}}),2);
+ assert.equal(nightlyRestHp({...pc,ancestry:'Human'}),6);
+ assert.equal(nightlyRestHp({...pc,heritage:'Gutsy Halfling'}),6);
+ assert.equal(hillockHealingBonus({...pc,level:NaN}),0);
+ for(const d of ['success','criticalSuccess']){
+  assert.equal(hillockTreatWoundsBonus(pc,d,true),3);
+  assert.equal(hillockTreatWoundsBonus(pc,d,false),0);
+  assert.equal(hillockTreatWoundsBonus({...pc,ancestry:'Human'},d,true),0);
+ }
+ for(const d of ['failure','criticalFailure'])assert.equal(hillockTreatWoundsBonus(pc,d,true),0);
 });
