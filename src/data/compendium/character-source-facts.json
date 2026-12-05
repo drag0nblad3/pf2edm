@@ -1426,103 +1426,136 @@
           "key": "7nvmf",
           "name": "Bloodline Paragon",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Bloodline Paragon"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Bloodline Paragon",
+          "critical": []
         },
         {
           "key": "7Odcm",
           "name": "Reflex Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "8y7Jv",
           "name": "Spell Repertoire",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire",
+          "critical": []
         },
         {
           "key": "bd6fU",
           "name": "Perception Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "ds47l",
           "name": "Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "erm0v",
           "name": "Expert Spellcaster",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "i4R73",
           "name": "Sorcerous Potency",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Sorcerous Potency"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Sorcerous Potency",
+          "critical": []
         },
         {
           "key": "i55qe",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "jx0fg",
           "name": "Sorcerer Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Sorcerer Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Sorcerer Spellcasting",
+          "critical": []
         },
         {
           "key": "LS8SS",
           "name": "Majestic Will",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Majestic Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Majestic Will",
+          "critical": []
         },
         {
           "key": "pryw9",
           "name": "Signature Spells",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells",
+          "critical": []
         },
         {
           "key": "q2jao",
           "name": "Defensive Robes",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Defensive Robes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Defensive Robes",
+          "critical": []
         },
         {
           "key": "q8nk5",
           "name": "Legendary Spellcaster",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster",
+          "critical": []
         },
         {
           "key": "qimsg",
           "name": "Bloodline",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Bloodline"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Bloodline",
+          "critical": []
         },
         {
           "key": "r346v",
           "name": "Bloodline Spells",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Bloodline Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Bloodline Spells",
+          "critical": []
         },
         {
           "key": "tr1s2",
           "name": "Magical Fortitude",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Magical Fortitude"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Magical Fortitude",
+          "critical": []
         },
         {
           "key": "zmu64",
           "name": "Master Spellcaster",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         }
       ]
     },
@@ -1558,109 +1591,143 @@
           "key": "2tPnm",
           "name": "Reaction Time",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reaction Time"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reaction Time",
+          "critical": []
         },
         {
           "key": "2Ur8k",
           "name": "Unbreakable Mastery",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unbreakable Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unbreakable Mastery",
+          "critical": []
         },
         {
           "key": "7bBfA",
           "name": "Guardian Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Guardian Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Guardian Mastery",
+          "critical": []
         },
         {
           "key": "8JFr0",
           "name": "Unyielding Resolve",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unyielding Resolve"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unyielding Resolve",
+          "critical": []
         },
         {
           "key": "9IQk9",
           "name": "Taunt",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Taunt"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Taunt",
+          "critical": []
         },
         {
           "key": "bRaJT",
           "name": "Weapon Specialization",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "dKx3l",
           "name": "Battle Hardened",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Battle Hardened"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Battle Hardened",
+          "critical": []
         },
         {
           "key": "eQFUE",
           "name": "Guardian Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Guardian Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Guardian Expertise",
+          "critical": []
         },
         {
           "key": "FuOWN",
           "name": "Reflex Expertise",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "HlMjU",
           "name": "Tough To Kill",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Tough To Kill"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Tough To Kill",
+          "critical": []
         },
         {
           "key": "imvIA",
           "name": "Shield Block",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block",
+          "critical": []
         },
         {
           "key": "JA1lH",
           "name": "Unbreakable Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unbreakable Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unbreakable Expertise",
+          "critical": []
         },
         {
           "key": "mAmxz",
           "name": "Guardian's Armor",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Guardian's Armor"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Guardian's Armor",
+          "critical": []
         },
         {
           "key": "n96dR",
           "name": "Unbreakable Legend",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unbreakable Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unbreakable Legend",
+          "critical": []
         },
         {
           "key": "nWDhx",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery",
+          "critical": []
         },
         {
           "key": "QMRps",
           "name": "Guardian's Techniques",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Guardian's Techniques"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Guardian's Techniques",
+          "critical": []
         },
         {
           "key": "TEGsM",
           "name": "Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "v713d",
           "name": "Greater Weapon Specialization",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         }
       ]
     },
@@ -1696,157 +1763,191 @@
           "key": "1doue",
           "name": "Inventor Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Inventor Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Inventor Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:0NyPgi6UACMTmAGE",
+              "predicate": [
+                "feature:weapon-innovation",
+                "item:id:{actor|flags.system.innovationId}"
+              ]
+            }
+          ]
         },
         {
           "key": "1hSW2",
           "name": "Anvil's Hardness",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Anvil's Hardness"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Anvil's Hardness",
+          "critical": []
         },
         {
           "key": "43sk5",
           "name": "Peerless Inventor",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Peerless Inventor"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Peerless Inventor",
+          "critical": []
         },
         {
           "key": "6Qexc",
           "name": "Perception Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "72ph9",
           "name": "Complete Reconfiguration",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Complete Reconfiguration"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Complete Reconfiguration",
+          "critical": []
         },
         {
           "key": "7aqni",
           "name": "Master Overdrive",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Overdrive"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Overdrive",
+          "critical": []
         },
         {
           "key": "cqq8h",
           "name": "Medium Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery",
+          "critical": []
         },
         {
           "key": "d0g4j",
           "name": "Greater Weapon Specialization (Level 15)",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "ebqin",
           "name": "Medium Armor Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "ebysz",
           "name": "Revolutionary Innovation",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Revolutionary Innovation"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Revolutionary Innovation",
+          "critical": []
         },
         {
           "key": "f46jt",
           "name": "Inventive Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Inventive Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Inventive Mastery",
+          "critical": []
         },
         {
           "key": "g4pqo",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "havjj",
           "name": "Shield Block",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block",
+          "critical": []
         },
         {
           "key": "hu0ip",
           "name": "Breakthrough Innovation",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Breakthrough Innovation"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Breakthrough Innovation",
+          "critical": []
         },
         {
           "key": "ihpyc",
           "name": "Inventive Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Inventive Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Inventive Expertise",
+          "critical": []
         },
         {
           "key": "n7f3b",
           "name": "Legendary Overdrive",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Overdrive"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Overdrive",
+          "critical": []
         },
         {
           "key": "ng6mg",
           "name": "Infinite Invention",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Infinite Invention"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Infinite Invention",
+          "critical": []
         },
         {
           "key": "p0u0x",
           "name": "Explode",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Explode"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Explode",
+          "critical": []
         },
         {
           "key": "paomt",
           "name": "Overdrive",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Overdrive"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Overdrive",
+          "critical": []
         },
         {
           "key": "ptf4a",
           "name": "Reconfigure",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reconfigure"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reconfigure",
+          "critical": []
         },
         {
           "key": "tkc99",
           "name": "Expert Overdrive",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Overdrive"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Overdrive",
+          "critical": []
         },
         {
           "key": "wAhlB",
           "name": "Churning Mind",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Churning Mind"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Churning Mind",
+          "critical": []
         },
         {
           "key": "wg9yw",
           "name": "Inventor Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Inventor Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Inventor Weapon Mastery",
+          "critical": []
         },
         {
           "key": "XFLRf",
           "name": "Offensive Boost",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Offensive Boost"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Offensive Boost",
+          "critical": []
         },
         {
           "key": "XTXsD",
           "name": "Reflex Expertise",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "y9fo7",
           "name": "Innovation",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Innovation"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Innovation",
+          "critical": []
         }
       ]
     },
@@ -1882,103 +1983,143 @@
           "key": "06b94",
           "name": "Expert Spellcaster",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "1da3z",
           "name": "Master Spellcaster",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         },
         {
           "key": "1qqwt",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "81u6r",
           "name": "Magnum Opus",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Magnum Opus"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Magnum Opus",
+          "critical": []
         },
         {
           "key": "aqv5W",
           "name": "Perception Mastery",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "BNZ4O",
           "name": "Spell Repertoire",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire",
+          "critical": []
         },
         {
           "key": "en1lf",
           "name": "Composition Spells",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Composition Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Composition Spells",
+          "critical": []
         },
         {
           "key": "f4w3H",
           "name": "Signature Spells",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells",
+          "critical": []
         },
         {
           "key": "iUrjR",
           "name": "Fortitude Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise",
+          "critical": []
         },
         {
           "key": "JXCPj",
           "name": "Legendary Spellcaster",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster",
+          "critical": []
         },
         {
           "key": "oyw8v",
           "name": "Muses",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Muses"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Muses",
+          "critical": []
         },
         {
           "key": "q84eq",
           "name": "Light Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise",
+          "critical": []
         },
         {
           "key": "qev30",
           "name": "Bard Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Bard Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Bard Spellcasting",
+          "critical": []
         },
         {
           "key": "rQJDP",
           "name": "Greater Performer's Heart",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Performer's Heart"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Performer's Heart",
+          "critical": []
         },
         {
           "key": "U3WYY",
           "name": "Performer's Heart",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Performer's Heart"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Performer's Heart",
+          "critical": []
         },
         {
           "key": "UKinY",
           "name": "Reflex Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "yjn5p",
           "name": "Bard Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Bard Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Bard Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:4lp8oG9A3zuqhPBS",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                {
+                  "or": [
+                    "courageous-anthem:origin:signature:{actor|signature}",
+                    "hymn-of-healing:origin:signature:{actor|signature}",
+                    "silvers-refrain:origin:signature:{actor|signature}",
+                    "song-of-strength:origin:signature:{actor|signature}",
+                    "uplifting-overture:origin:signature:{actor|signature}",
+                    "rallying-anthem:origin:signature:{actor|signature}",
+                    "triple-time:origin:signature:{actor|signature}"
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -2014,127 +2155,164 @@
           "key": "0abc3",
           "name": "Deductive Improvisation",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Deductive Improvisation"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Deductive Improvisation",
+          "critical": []
         },
         {
           "key": "71q10",
           "name": "Incredible Senses",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Legend",
+          "critical": []
         },
         {
           "key": "fofuw",
           "name": "On the Case",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.On the Case"
+          "uuid": "Compendium.pf2e.classfeatures.Item.On the Case",
+          "critical": []
         },
         {
           "key": "gvvwp",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Martial Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Martial Weapon Mastery",
+          "critical": []
         },
         {
           "key": "j15np",
           "name": "Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "Kk3kL",
           "name": "Fortitude Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise",
+          "critical": []
         },
         {
           "key": "lqbki",
           "name": "Keen Recollection",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Keen Recollection"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Keen Recollection",
+          "critical": []
         },
         {
           "key": "ly271",
           "name": "Vigilant Senses",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "mb94u",
           "name": "Light Armor Mastery (Level 19)",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Mastery",
+          "critical": []
         },
         {
           "key": "o89io",
           "name": "Methodology",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Methodology"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Methodology",
+          "critical": []
         },
         {
           "key": "OBbGY",
           "name": "Dogged Will",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Dogged Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Dogged Will",
+          "critical": []
         },
         {
           "key": "oktpj",
           "name": "Investigator Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Investigator Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Investigator Expertise",
+          "critical": []
         },
         {
           "key": "pveXF",
           "name": "Savvy Reflexes",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Savvy Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Savvy Reflexes",
+          "critical": []
         },
         {
           "key": "qwerc",
           "name": "Master Detective",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Detective"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Detective",
+          "critical": []
         },
         {
           "key": "rz4r2",
           "name": "Greater Weapon Specialization (Level 15)",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "skjy3",
           "name": "Devise a Stratagem",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Devise a Stratagem"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Devise a Stratagem",
+          "critical": []
         },
         {
           "key": "u3nsr",
           "name": "Strategic Strike",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Strategic Strike"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Strategic Strike",
+          "critical": []
         },
         {
           "key": "vv9fi",
           "name": "Skillful Lessons",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Skillful Lessons"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Skillful Lessons",
+          "critical": []
         },
         {
           "key": "vxchn",
           "name": "Light Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise",
+          "critical": []
         },
         {
           "key": "xvwjc",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "xxAGJ",
           "name": "Greater Dogged Will",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Dogged Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Dogged Will",
+          "critical": []
         }
       ]
     },
@@ -2170,103 +2348,136 @@
           "key": "4FYFC",
           "name": "Runic Crafter",
           "level": 2,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Runic Crafter"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Runic Crafter",
+          "critical": []
         },
         {
           "key": "5XFHK",
           "name": "Legendary Runes",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Runes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Runes",
+          "critical": []
         },
         {
           "key": "A7D6M",
           "name": "Perception Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "BpKHR",
           "name": "Assured Runic Crafter",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Assured Runic Crafter"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Assured Runic Crafter",
+          "critical": []
         },
         {
           "key": "eL6GZ",
           "name": "Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "kARuT",
           "name": "Masterful Runes",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Masterful Runes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Masterful Runes",
+          "critical": []
         },
         {
           "key": "mOgqW",
           "name": "Runes",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Runes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Runes",
+          "critical": []
         },
         {
           "key": "MVPoF",
           "name": "Runic Repertoire",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Runic Repertoire"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Runic Repertoire",
+          "critical": []
         },
         {
           "key": "nMXJp",
           "name": "Reflex Expertise",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "obb4T",
           "name": "Shield Block",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block",
+          "critical": []
         },
         {
           "key": "oFSHo",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery",
+          "critical": []
         },
         {
           "key": "ohQn7",
           "name": "Runic Optimization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Runic Optimization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Runic Optimization",
+          "critical": []
         },
         {
           "key": "rWpN1",
           "name": "Forged Endurance",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Forged Endurance"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Forged Endurance",
+          "critical": []
         },
         {
           "key": "W9wrl",
           "name": "Medium Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery",
+          "critical": []
         },
         {
           "key": "wjxjD",
           "name": "Expert Runes",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Runes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Runes",
+          "critical": []
         },
         {
           "key": "XHGad",
           "name": "Medium Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "y1i4z",
           "name": "Greater Runic Optimization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Runic Optimization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Runic Optimization",
+          "critical": []
         }
       ]
     },
@@ -2302,103 +2513,136 @@
           "key": "5zf6s",
           "name": "Anathema (Druid)",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Anathema (Druid)"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Anathema (Druid)",
+          "critical": []
         },
         {
           "key": "6cq7c",
           "name": "Medium Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "bic0m",
           "name": "Master Spellcaster",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         },
         {
           "key": "g63pa",
           "name": "Druidic Order",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Druidic Order"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Druidic Order",
+          "critical": []
         },
         {
           "key": "gPFcb",
           "name": "Wildsong",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Wildsong"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Wildsong",
+          "critical": []
         },
         {
           "key": "ifwyc",
           "name": "Legendary Spellcaster",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster",
+          "critical": []
         },
         {
           "key": "ixkp9",
           "name": "Shield Block",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block",
+          "critical": []
         },
         {
           "key": "jfaqa",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "LCR42",
           "name": "Reflex Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "mjeZi",
           "name": "Voice of Nature",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Voice of Nature"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Voice of Nature",
+          "critical": []
         },
         {
           "key": "ObylJ",
           "name": "Druid Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Druid Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Druid Spellcasting",
+          "critical": []
         },
         {
           "key": "QkvgC",
           "name": "Wild Willpower",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Wild Willpower"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Wild Willpower",
+          "critical": []
         },
         {
           "key": "XOa0H",
           "name": "Perception Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "ycbpi",
           "name": "Expert Spellcaster",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "ZdbqS",
           "name": "Fortitude Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise",
+          "critical": []
         },
         {
           "key": "zird8",
           "name": "Primal Hierophant",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Primal Hierophant"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Primal Hierophant",
+          "critical": []
         },
         {
           "key": "zsmsu",
           "name": "Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -2434,97 +2678,125 @@
           "key": "0c3e5",
           "name": "Weapon Legend",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Legend",
+          "critical": []
         },
         {
           "key": "2jey6",
           "name": "Fighter Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fighter Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fighter Expertise",
+          "critical": []
         },
         {
           "key": "9c5ay",
           "name": "Armor Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Expertise",
+          "critical": []
         },
         {
           "key": "e1e4m",
           "name": "Shield Block",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block",
+          "critical": []
         },
         {
           "key": "eDncW",
           "name": "Battle Hardened",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Battle Hardened"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Battle Hardened",
+          "critical": []
         },
         {
           "key": "enizk",
           "name": "Improved Flexibility",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Improved Flexibility"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Improved Flexibility",
+          "critical": []
         },
         {
           "key": "EYY9w",
           "name": "Reactive Strike",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reactive Strike"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reactive Strike",
+          "critical": []
         },
         {
           "key": "ij943",
           "name": "Battlefield Surveyor",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Battlefield Surveyor"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Battlefield Surveyor",
+          "critical": []
         },
         {
           "key": "lakjk",
           "name": "Bravery",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Bravery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Bravery",
+          "critical": []
         },
         {
           "key": "q0xyz",
           "name": "Armor Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Mastery",
+          "critical": []
         },
         {
           "key": "txlgu",
           "name": "Combat Flexibility",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Combat Flexibility"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Combat Flexibility",
+          "critical": []
         },
         {
           "key": "u1d1r",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "u8k07",
           "name": "Fighter Weapon Mastery",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fighter Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fighter Weapon Mastery",
+          "critical": [
+            {
+              "sourceId": "class-features:gApJtAdNb9ST4Ms9",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    3
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "uKeq1",
           "name": "Greater Weapon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "x98c2",
           "name": "Versatile Legend",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Versatile Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Versatile Legend",
+          "critical": []
         },
         {
           "key": "Yo8rt",
           "name": "Tempered Reflexes",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Tempered Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Tempered Reflexes",
+          "critical": []
         }
       ]
     },
@@ -2560,91 +2832,106 @@
           "key": "0uhZ8",
           "name": "Expert Protections",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Protections"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Protections",
+          "critical": []
         },
         {
           "key": "2FS8v",
           "name": "Apparition Attunement",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Apparition Attunement"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Apparition Attunement",
+          "critical": []
         },
         {
           "key": "ArVGk",
           "name": "Third Apparition",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Third Apparition"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Third Apparition",
+          "critical": []
         },
         {
           "key": "BgrEN",
           "name": "Simple Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Simple Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Simple Weapon Expertise",
+          "critical": []
         },
         {
           "key": "bsKxg",
           "name": "Animist & Apparition Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Animist & Apparition Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Animist & Apparition Spellcasting",
+          "critical": []
         },
         {
           "key": "ca4R3",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "EWZ7i",
           "name": "Animistic Practice",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Animistic Practice"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Animistic Practice",
+          "critical": []
         },
         {
           "key": "Gza8q",
           "name": "Supreme Incarnation",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Supreme Incarnation"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Supreme Incarnation",
+          "critical": []
         },
         {
           "key": "INSFD",
           "name": "Expert Spellcaster",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "jGzHc",
           "name": "Fourth Apparition",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fourth Apparition"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fourth Apparition",
+          "critical": []
         },
         {
           "key": "kHuIP",
           "name": "Legendary Spellcaster",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster",
+          "critical": []
         },
         {
           "key": "NxSZq",
           "name": "Perception Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "T3Mgw",
           "name": "Master of Mind and Spirit",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master of Mind and Spirit"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master of Mind and Spirit",
+          "critical": []
         },
         {
           "key": "xbD5Z",
           "name": "Fortitude Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise",
+          "critical": []
         },
         {
           "key": "yZwJj",
           "name": "Master Spellcaster",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         }
       ]
     },
@@ -2680,91 +2967,122 @@
           "key": "568ec",
           "name": "Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "58uhg",
           "name": "Master Spellcaster",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         },
         {
           "key": "5a5an",
           "name": "Legendary Spellcaster",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster",
+          "critical": []
         },
         {
           "key": "5jVMU",
           "name": "Perception Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "ac5cq",
           "name": "Defensive Robes",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Defensive Robes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Defensive Robes",
+          "critical": []
         },
         {
           "key": "dmo5u",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "H4nN0",
           "name": "Will of the Pupil",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Will of the Pupil"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Will of the Pupil",
+          "critical": []
         },
         {
           "key": "kQI3o",
           "name": "Reflex Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "q4i1v",
           "name": "Witch Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Witch Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Witch Spellcasting",
+          "critical": []
         },
         {
           "key": "rmucq",
           "name": "Familiar (Witch)",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Familiar (Witch)"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Familiar (Witch)",
+          "critical": []
         },
         {
           "key": "sbys9",
           "name": "Hexes",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Hex Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Hex Spells",
+          "critical": []
         },
         {
           "key": "tasue",
           "name": "Patron",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Patron"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Patron",
+          "critical": []
         },
         {
           "key": "vkt9a",
           "name": "Magical Fortitude",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Magical Fortitude"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Magical Fortitude",
+          "critical": []
         },
         {
           "key": "vq6ja",
           "name": "Expert Spellcaster",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "x762n",
           "name": "Patron's Gift",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Patron's Gift"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Patron's Gift",
+          "critical": []
         }
       ]
     },
@@ -2800,97 +3118,113 @@
           "key": "365ut",
           "name": "Deity",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Deity (Cleric)"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Deity (Cleric)",
+          "critical": []
         },
         {
           "key": "4eQbl",
           "name": "Cleric Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Cleric Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Cleric Spellcasting",
+          "critical": []
         },
         {
           "key": "5lsvf",
           "name": "Doctrine",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Doctrine"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Doctrine",
+          "critical": []
         },
         {
           "key": "6j8f7",
           "name": "First Doctrine",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.First Doctrine"
+          "uuid": "Compendium.pf2e.classfeatures.Item.First Doctrine",
+          "critical": []
         },
         {
           "key": "7gkd0",
           "name": "Divine Font",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Font"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Font",
+          "critical": []
         },
         {
           "key": "abLjR",
           "name": "Reflex Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "Awo2e",
           "name": "Second Doctrine",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Second Doctrine"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Second Doctrine",
+          "critical": []
         },
         {
           "key": "BhM5T",
           "name": "Perception Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "ckmdj",
           "name": "Fourth Doctrine",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fourth Doctrine"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fourth Doctrine",
+          "critical": []
         },
         {
           "key": "Czcka",
           "name": "Third Doctrine",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Third Doctrine"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Third Doctrine",
+          "critical": []
         },
         {
           "key": "de44z",
           "name": "Divine Defense",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Defense"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Defense",
+          "critical": []
         },
         {
           "key": "GUa4t",
           "name": "Resolute Faith",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Resolute Faith"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Resolute Faith",
+          "critical": []
         },
         {
           "key": "r47we",
           "name": "Fifth Doctrine",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fifth Doctrine"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fifth Doctrine",
+          "critical": []
         },
         {
           "key": "vrd25",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "x2puy",
           "name": "Final Doctrine",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Final Doctrine"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Final Doctrine",
+          "critical": []
         },
         {
           "key": "zmpzh",
           "name": "Miraculous Spell",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Miraculous Spell"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Miraculous Spell",
+          "critical": []
         }
       ]
     },
@@ -2926,115 +3260,150 @@
           "key": "06frE",
           "name": "Studious Spells",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Studious Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Studious Spells",
+          "critical": []
         },
         {
           "key": "1KRsF",
           "name": "Greater Weapon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "1sxCM",
           "name": "Spell-Tempered Body",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Spell-Tempered Body"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Spell-Tempered Body",
+          "critical": []
         },
         {
           "key": "31b86",
           "name": "Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "aqsgg",
           "name": "Twofold Will",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Twofold Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Twofold Will",
+          "critical": []
         },
         {
           "key": "BBsAL",
           "name": "Perception Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "e0xpi",
           "name": "Expert Spellcaster",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "enge3",
           "name": "Master Spellcaster",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         },
         {
           "key": "EZGEs",
           "name": "Arcane Cascade",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Arcane Cascade"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Arcane Cascade",
+          "critical": []
         },
         {
           "key": "GP1fi",
           "name": "Double Spellstrike",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Double Spellstrike"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Double Spellstrike",
+          "critical": []
         },
         {
           "key": "hqK13",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery",
+          "critical": []
         },
         {
           "key": "jbg78",
           "name": "Hybrid Study",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Hybrid Study"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Hybrid Study",
+          "critical": []
         },
         {
           "key": "jg9zn",
           "name": "Medium Armor Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "k9o6o",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "OaBCQ",
           "name": "Spellstrike",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Spellstrike"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Spellstrike",
+          "critical": []
         },
         {
           "key": "PXu7W",
           "name": "Medium Armor Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery",
+          "critical": []
         },
         {
           "key": "r4QQP",
           "name": "Conflux Spells",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Conflux Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Conflux Spells",
+          "critical": []
         },
         {
           "key": "VUF5A",
           "name": "Magus Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Magus Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Magus Spellcasting",
+          "critical": []
         },
         {
           "key": "yKZAU",
           "name": "Reflex Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         }
       ]
     },
@@ -3070,121 +3439,157 @@
           "key": "0x9ff",
           "name": "Psychic Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Psychic Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Psychic Spellcasting",
+          "critical": []
         },
         {
           "key": "2EiQN",
           "name": "Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "362nc",
           "name": "Psi Cantrips and Amps",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Psi Cantrips and Amps"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Psi Cantrips and Amps",
+          "critical": []
         },
         {
           "key": "4aeg4",
           "name": "Unleash Psyche",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unleash Psyche"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unleash Psyche",
+          "critical": []
         },
         {
           "key": "5iq7q",
           "name": "Subconscious Mind",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Subconscious Mind"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Subconscious Mind",
+          "critical": []
         },
         {
           "key": "62vs3",
           "name": "Conscious Mind",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Conscious Mind"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Conscious Mind",
+          "critical": []
         },
         {
           "key": "azay0",
           "name": "Signature Spells",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells",
+          "critical": []
         },
         {
           "key": "b90rt",
           "name": "Clarity of Focus",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Clarity of Focus"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Clarity of Focus",
+          "critical": []
         },
         {
           "key": "czyth",
           "name": "Precognitive Reflexes",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Precognitive Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Precognitive Reflexes",
+          "critical": []
         },
         {
           "key": "dyf7k",
           "name": "Expert Spellcaster",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "f5qsu",
           "name": "Extrasensory Perception",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Extrasensory Perception"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Extrasensory Perception",
+          "critical": []
         },
         {
           "key": "gshsr",
           "name": "Walls of Will",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Walls of Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Walls of Will",
+          "critical": []
         },
         {
           "key": "i827f",
           "name": "Personal Barrier",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Personal Barrier"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Personal Barrier",
+          "critical": []
         },
         {
           "key": "iqtpM",
           "name": "Fortitude Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise",
+          "critical": []
         },
         {
           "key": "jl328",
           "name": "Psychic Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Psychic Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Psychic Weapon Specialization",
+          "critical": []
         },
         {
           "key": "kb1jw",
           "name": "Master Spellcaster",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         },
         {
           "key": "l1k6k",
           "name": "Fortress of Will",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fortress of Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fortress of Will",
+          "critical": []
         },
         {
           "key": "my3iq",
           "name": "Infinite Mind",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Infinite Mind"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Infinite Mind",
+          "critical": []
         },
         {
           "key": "n84cn",
           "name": "Legendary Spellcaster",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster",
+          "critical": []
         },
         {
           "key": "vM8ge",
           "name": "Spell Repertoire",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire",
+          "critical": []
         }
       ]
     },
@@ -3220,121 +3625,154 @@
           "key": "0kdn2",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "1nwhg",
           "name": "Weapon Tricks",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Tricks"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Tricks",
+          "critical": [
+            {
+              "sourceId": "class-features:v8UNEJR5IDKi8yqa",
+              "predicate": [
+                "target:condition:off-guard",
+                {
+                  "or": [
+                    "item:trait:agile",
+                    "item:trait:finesse"
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "1zn3l",
           "name": "Light Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Mastery",
+          "critical": []
         },
         {
           "key": "2xl4q",
           "name": "Master Tricks",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Tricks"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Tricks",
+          "critical": []
         },
         {
           "key": "3YEZD",
           "name": "Perception Mastery",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "4al2i",
           "name": "Greater Weapon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "6ddtr",
           "name": "Light Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise",
+          "critical": []
         },
         {
           "key": "BH4zJ",
           "name": "Evasive Reflexes",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Evasive Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Evasive Reflexes",
+          "critical": []
         },
         {
           "key": "bhpWk",
           "name": "Agile Mind",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Agile Mind"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Agile Mind",
+          "critical": []
         },
         {
           "key": "cifjd",
           "name": "Rogue Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Rogue Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Rogue Expertise",
+          "critical": []
         },
         {
           "key": "e9ikq",
           "name": "Sneak Attack",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Sneak Attack"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Sneak Attack",
+          "critical": []
         },
         {
           "key": "HOjyM",
           "name": "Rogue's Racket",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Rogue's Racket"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Rogue's Racket",
+          "critical": []
         },
         {
           "key": "i7ZpY",
           "name": "Greater Rogue Reflexes",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Rogue Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Rogue Reflexes",
+          "critical": []
         },
         {
           "key": "KvE3P",
           "name": "Rogue Resilience",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Rogue Resilience"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Rogue Resilience",
+          "critical": []
         },
         {
           "key": "nilrb",
           "name": "Debilitating Strikes",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Debilitating Strike"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Debilitating Strike",
+          "critical": []
         },
         {
           "key": "pfjze",
           "name": "Double Debilitation",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Double Debilitation"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Double Debilitation",
+          "critical": []
         },
         {
           "key": "pvlD2",
           "name": "Perception Legend",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Legend",
+          "critical": []
         },
         {
           "key": "qx6de",
           "name": "Surprise Attack",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Surprise Attack"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Surprise Attack",
+          "critical": []
         },
         {
           "key": "sjjee",
           "name": "Deny Advantage",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Deny Advantage"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Deny Advantage",
+          "critical": []
         },
         {
           "key": "thypm",
           "name": "Master Strike",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Strike"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Strike",
+          "critical": []
         }
       ]
     },
@@ -3370,109 +3808,139 @@
           "key": "6bfwR",
           "name": "Commander's Banner",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Commander's Banner"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Commander's Banner",
+          "critical": []
         },
         {
           "key": "6KTe8",
           "name": "Master Tactician",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Tactician"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Tactician",
+          "critical": []
         },
         {
           "key": "doet9",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery",
+          "critical": []
         },
         {
           "key": "dqN7K",
           "name": "Greater Weapon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "dRthW",
           "name": "Military Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Military Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Military Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:VCJVuqByBxnUxQoH",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "EHEBL",
           "name": "Armor Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Mastery",
+          "critical": []
         },
         {
           "key": "IDV7O",
           "name": "Tactics",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Tactics"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Tactics",
+          "critical": []
         },
         {
           "key": "jC00u",
           "name": "Battlefield Intuition",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Battlefield Intuition"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Battlefield Intuition",
+          "critical": []
         },
         {
           "key": "JicQ8",
           "name": "Legendary Tactician",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Tactician"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Tactician",
+          "critical": []
         },
         {
           "key": "Juhyo",
           "name": "Expert Tactician",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Tactician"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Tactician",
+          "critical": []
         },
         {
           "key": "N7CSO",
           "name": "Drilled Reactions",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Drilled Reactions"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Drilled Reactions",
+          "critical": []
         },
         {
           "key": "oL4s6",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "pNx7B",
           "name": "Warfare Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Warfare Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Warfare Expertise",
+          "critical": []
         },
         {
           "key": "UuNHs",
           "name": "Commanding Will",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Commanding Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Commanding Will",
+          "critical": []
         },
         {
           "key": "vIK1C",
           "name": "Perception Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "wiw7F",
           "name": "Shield Block",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block",
+          "critical": []
         },
         {
           "key": "Xprz7",
           "name": "Fortitude Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise",
+          "critical": []
         },
         {
           "key": "Ya4yr",
           "name": "Armor Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Expertise",
+          "critical": []
         }
       ]
     },
@@ -3508,127 +3976,164 @@
           "key": "4FyXX",
           "name": "Mysterious Resolve",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Mysterious Resolve"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Mysterious Resolve",
+          "critical": []
         },
         {
           "key": "4KtTI",
           "name": "Oracle Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Oracle Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Oracle Spellcasting",
+          "critical": []
         },
         {
           "key": "4qdk7",
           "name": "Mystery",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Mystery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Mystery",
+          "critical": []
         },
         {
           "key": "66mj3",
           "name": "Signature Spells",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells",
+          "critical": []
         },
         {
           "key": "68tsw",
           "name": "Legendary Spellcaster",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster",
+          "critical": []
         },
         {
           "key": "6ygi2",
           "name": "Oracular Clarity",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Oracular Clarity"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Oracular Clarity",
+          "critical": []
         },
         {
           "key": "7gbv8",
           "name": "Oracular Curse",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Oracular Curse"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Oracular Curse",
+          "critical": []
         },
         {
           "key": "7lbdz",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "9dhwz",
           "name": "Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "am0mt",
           "name": "Revelation Spells",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Revelation Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Revelation Spells",
+          "critical": []
         },
         {
           "key": "d7d3y",
           "name": "Light Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise",
+          "critical": []
         },
         {
           "key": "dmnaw",
           "name": "Major Curse",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Major Curse"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Major Curse",
+          "critical": []
         },
         {
           "key": "jtk8p",
           "name": "Extreme Curse",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Extreme Curse"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Extreme Curse",
+          "critical": []
         },
         {
           "key": "k3rbd",
           "name": "Magical Fortitude",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Magical Fortitude"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Magical Fortitude",
+          "critical": []
         },
         {
           "key": "K3vUt",
           "name": "Premonition Reflexes",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Premonition Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Premonition Reflexes",
+          "critical": []
         },
         {
           "key": "n1uo5",
           "name": "Expert Spellcaster",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "nHlek",
           "name": "Divine Access",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Access"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Access",
+          "critical": []
         },
         {
           "key": "OsZv7",
           "name": "Greater Mysterious Resolve",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Mysterious Resolve"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Mysterious Resolve",
+          "critical": []
         },
         {
           "key": "r3cFb",
           "name": "Spell Repertoire",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire",
+          "critical": []
         },
         {
           "key": "wpam7",
           "name": "Master Spellcaster",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         },
         {
           "key": "xuvG4",
           "name": "Oracular Senses",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Oracular Senses"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Oracular Senses",
+          "critical": []
         }
       ]
     },
@@ -3664,139 +4169,178 @@
           "key": "5itvx",
           "name": "Kinetic Durability",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Durability"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Durability",
+          "critical": []
         },
         {
           "key": "6NQBE",
           "name": "Light Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Mastery",
+          "critical": []
         },
         {
           "key": "6TeTE",
           "name": "Kinetic Mastery",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Mastery",
+          "critical": []
         },
         {
           "key": "8b7hf",
           "name": "Reflow Elements",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflow Elements"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflow Elements",
+          "critical": []
         },
         {
           "key": "aVZTQ",
           "name": "Impulses",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Impulses"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Impulses",
+          "critical": []
         },
         {
           "key": "bKOQI",
           "name": "Double Reflow",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Double Reflow"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Double Reflow",
+          "critical": []
         },
         {
           "key": "dg9M3",
           "name": "Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "fqMT6",
           "name": "Gate's Threshold",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Gate's Threshold"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Gate's Threshold",
+          "critical": []
         },
         {
           "key": "hfJPw",
           "name": "Light Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise",
+          "critical": []
         },
         {
           "key": "J86Sn",
           "name": "Kinetic Legend",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Legend",
+          "critical": []
         },
         {
           "key": "JGvbL",
           "name": "Kinetic Aura",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Aura"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Aura",
+          "critical": []
         },
         {
           "key": "lS1AZ",
           "name": "Will Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Will Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Will Expertise",
+          "critical": []
         },
         {
           "key": "NXHnk",
           "name": "Kinetic Gate",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Gate"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Gate",
+          "critical": []
         },
         {
           "key": "pRGkq",
           "name": "Perception Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "rCZNC",
           "name": "Final Gate",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Final Gate"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Final Gate",
+          "critical": []
         },
         {
           "key": "rOa1O",
           "name": "Third Gate's Threshold",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Third Gate's Threshold"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Third Gate's Threshold",
+          "critical": []
         },
         {
           "key": "SZ1aE",
           "name": "Second Gate's Threshold",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Second Gate's Threshold"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Second Gate's Threshold",
+          "critical": []
         },
         {
           "key": "tD16x",
           "name": "Extract Element",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Extract Element"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Extract Element",
+          "critical": []
         },
         {
           "key": "udfhZ",
           "name": "Kinetic Expertise",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Expertise",
+          "critical": []
         },
         {
           "key": "UtsnS",
           "name": "Fourth Gate's Threshold",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fourth Gate's Threshold"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fourth Gate's Threshold",
+          "critical": []
         },
         {
           "key": "wbVdT",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "xozcj",
           "name": "Greater Kinetic Durability",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Kinetic Durability"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Kinetic Durability",
+          "critical": []
         },
         {
           "key": "ZLDh8",
           "name": "Kinetic Quickness",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Quickness"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Kinetic Quickness",
+          "critical": []
         }
       ]
     },
@@ -3832,91 +4376,122 @@
           "key": "13v1o",
           "name": "Wizard Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Wizard Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Wizard Spellcasting",
+          "critical": []
         },
         {
           "key": "3XT0E",
           "name": "Arcane School",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Arcane School"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Arcane School",
+          "critical": []
         },
         {
           "key": "45yt7",
           "name": "Arcane Bond",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Arcane Bond"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Arcane Bond",
+          "critical": []
         },
         {
           "key": "5x1uf",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "6jpgb",
           "name": "Perception Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "7bbgv",
           "name": "Expert Spellcaster",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "c3blc",
           "name": "Legendary Spellcaster",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Spellcaster",
+          "critical": []
         },
         {
           "key": "djzu5",
           "name": "Archwizard's Spellcraft",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Archwizard's Spellcraft"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Archwizard's Spellcraft",
+          "critical": []
         },
         {
           "key": "EmM9t",
           "name": "Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "eZd7C",
           "name": "Prodigious Will",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Prodigious Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Prodigious Will",
+          "critical": []
         },
         {
           "key": "fqsfu",
           "name": "Master Spellcaster",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         },
         {
           "key": "oNOEz",
           "name": "Reflex Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "p9c01",
           "name": "Magical Fortitude",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Magical Fortitude"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Magical Fortitude",
+          "critical": []
         },
         {
           "key": "QLL2z",
           "name": "Arcane Thesis",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Arcane Thesis"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Arcane Thesis",
+          "critical": []
         },
         {
           "key": "ytft4",
           "name": "Defensive Robes",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Defensive Robes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Defensive Robes",
+          "critical": []
         }
       ]
     },
@@ -3952,145 +4527,185 @@
           "key": "2v2xl",
           "name": "Panache",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Panache"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Panache",
+          "critical": []
         },
         {
           "key": "2z1nf",
           "name": "Precise Strike",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Precise Strike"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Precise Strike",
+          "critical": []
         },
         {
           "key": "41jmp",
           "name": "Confident Finisher",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Confident Finisher"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Confident Finisher",
+          "critical": []
         },
         {
           "key": "4sxx4",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "7g9e4",
           "name": "Vivacious Speed",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Vivacious Speed"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Vivacious Speed",
+          "critical": []
         },
         {
           "key": "8DtzF",
           "name": "Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "9bzuj",
           "name": "Eternal Confidence",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eternal Confidence"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eternal Confidence",
+          "critical": []
         },
         {
           "key": "i3ldz",
           "name": "Greater Weapon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "jlyi1",
           "name": "Swashbuckler's Style",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Swashbuckler's Style"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Swashbuckler's Style",
+          "critical": []
         },
         {
           "key": "ltpXI",
           "name": "Reinforced Ego",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reinforced Ego"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reinforced Ego",
+          "critical": []
         },
         {
           "key": "m4r06",
           "name": "Stylish Tricks",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Stylish Tricks"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Stylish Tricks",
+          "critical": []
         },
         {
           "key": "mh4q8",
           "name": "Vigilant Senses",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "mysbh",
           "name": "Light Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Mastery",
+          "critical": []
         },
         {
           "key": "o2Jz5",
           "name": "Stylish Combatant",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Stylish Combatant"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Stylish Combatant",
+          "critical": []
         },
         {
           "key": "o4f3f",
           "name": "Opportune Riposte",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Opportune Riposte"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Opportune Riposte",
+          "critical": []
         },
         {
           "key": "sltbp",
           "name": "Exemplary Finisher",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Exemplary Finisher"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Exemplary Finisher",
+          "critical": []
         },
         {
           "key": "t02dj",
           "name": "Light Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise",
+          "critical": []
         },
         {
           "key": "t8VSZ",
           "name": "Fortitude Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fortitude Expertise",
+          "critical": []
         },
         {
           "key": "wdKDW",
           "name": "Confident Evasion",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Confident Evasion"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Confident Evasion",
+          "critical": []
         },
         {
           "key": "WmEXP",
           "name": "Assured Evasion",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Assured Evasion"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Assured Evasion",
+          "critical": []
         },
         {
           "key": "xi59r",
           "name": "Keen Flair",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Keen Flair"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Keen Flair",
+          "critical": []
         },
         {
           "key": "yeomf",
           "name": "Swashbuckler Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Swashbuckler Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Swashbuckler Expertise",
+          "critical": []
         },
         {
           "key": "z4u6l",
           "name": "Continuous Flair",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Continuous Flair"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Continuous Flair",
+          "critical": []
         },
         {
           "key": "zwcsy",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Martial Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Martial Weapon Mastery",
+          "critical": []
         }
       ]
     },
@@ -4126,121 +4741,157 @@
           "key": "0Y2AR",
           "name": "Shield Block",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block",
+          "critical": []
         },
         {
           "key": "4B6qN",
           "name": "Burnished Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Burnished Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Burnished Armor Mastery",
+          "critical": []
         },
         {
           "key": "BkmNc",
           "name": "Perception Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "bp6Hv",
           "name": "Burnished Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Burnished Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Burnished Armor Expertise",
+          "critical": []
         },
         {
           "key": "dbrt3",
           "name": "Spirit Striking",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Spirit Striking"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Spirit Striking",
+          "critical": []
         },
         {
           "key": "EY39w",
           "name": "Divine Premonition",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Premonition"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Premonition",
+          "critical": []
         },
         {
           "key": "GIKlM",
           "name": "Sovereignty Epithet",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Sovereignty Epithet"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Sovereignty Epithet",
+          "critical": []
         },
         {
           "key": "HkjMG",
           "name": "Greater Spirit Striking",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Spirit Striking"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Spirit Striking",
+          "critical": []
         },
         {
           "key": "HqeGk",
           "name": "Mortality Reforged",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Mortality Reforged"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Mortality Reforged",
+          "critical": []
         },
         {
           "key": "HzCFp",
           "name": "Deific Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Deific Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Deific Mastery",
+          "critical": []
         },
         {
           "key": "iEXza",
           "name": "Perception Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "JAIEv",
           "name": "Root Epithet",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Root Epithet"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Root Epithet",
+          "critical": []
         },
         {
           "key": "lPyXP",
           "name": "Humble Strikes",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Humble Strikes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Humble Strikes",
+          "critical": []
         },
         {
           "key": "n7ltm",
           "name": "Unassailable Soul",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unassailable Soul"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unassailable Soul",
+          "critical": []
         },
         {
           "key": "OGekJ",
           "name": "Greater Unassailable Soul",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Unassailable Soul"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Unassailable Soul",
+          "critical": []
         },
         {
           "key": "pToae",
           "name": "Dominion Epithet",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Dominion Epithet"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Dominion Epithet",
+          "critical": []
         },
         {
           "key": "RTwPC",
           "name": "Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "uazZg",
           "name": "Divine Spark and Ikons",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Spark and Ikons"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Spark and Ikons",
+          "critical": []
         },
         {
           "key": "UGtUL",
           "name": "Divine Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Weapon Mastery",
+          "critical": []
         },
         {
           "key": "wUHJ9",
           "name": "Godly Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Godly Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Godly Expertise",
+          "critical": []
         }
       ]
     },
@@ -4276,115 +4927,150 @@
           "key": "0prRW",
           "name": "Fatal Method",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Fatal Method"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Fatal Method",
+          "critical": []
         },
         {
           "key": "6nUV2",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "7yoWh",
           "name": "Master Necromancy",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Necromancy"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Necromancy",
+          "critical": []
         },
         {
           "key": "8BsnB",
           "name": "Inevitable Return",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Inevitable Return"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Inevitable Return",
+          "critical": []
         },
         {
           "key": "8OkT6",
           "name": "Undying Resilience",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Undying Resilience"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Undying Resilience",
+          "critical": []
         },
         {
           "key": "fF8kG",
           "name": "Undead Lore",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Undead Lore"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Undead Lore",
+          "critical": []
         },
         {
           "key": "IFCHc",
           "name": "Mental Wards",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Mental Wards"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Mental Wards",
+          "critical": []
         },
         {
           "key": "kbYi8",
           "name": "Unnatural Fortitude",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unnatural Fortitude"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unnatural Fortitude",
+          "critical": []
         },
         {
           "key": "MDNle",
           "name": "Epitaph",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Epitaph"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Epitaph",
+          "critical": []
         },
         {
           "key": "nPDtj",
           "name": "Mastery of Life and Death",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Mastery of Life and Death"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Mastery of Life and Death",
+          "critical": []
         },
         {
           "key": "Nvrit",
           "name": "Perception Expertise",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "Op0wn",
           "name": "Necromancer Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Necromancer Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Necromancer Spellcasting",
+          "critical": []
         },
         {
           "key": "oYlTx",
           "name": "Expert Necromancy",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Necromancy"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Necromancy",
+          "critical": []
         },
         {
           "key": "pAsQa",
           "name": "Grim Fascination",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Grim Fascination"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Grim Fascination",
+          "critical": []
         },
         {
           "key": "Rajm7",
           "name": "Grave Spells",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Grave Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Grave Spells",
+          "critical": []
         },
         {
           "key": "SURSH",
           "name": "Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "ubTGn",
           "name": "Light Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Light Armor Expertise",
+          "critical": []
         },
         {
           "key": "wX1DD",
           "name": "Reflex Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "XoieJ",
           "name": "Legendary Necromancy",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Necromancy"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Necromancy",
+          "critical": []
         }
       ]
     },
@@ -4420,127 +5106,164 @@
           "key": "06620",
           "name": "Armor Expertise",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Expertise",
+          "critical": []
         },
         {
           "key": "1EIub",
           "name": "Champion Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Champion Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Champion Expertise",
+          "critical": []
         },
         {
           "key": "1lzo3",
           "name": "Reflex Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "467es",
           "name": "Champion Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Champion Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Champion Mastery",
+          "critical": []
         },
         {
           "key": "5z8hr",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "7OlZe",
           "name": "Deity (Champion)",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Deity (Champion)"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Deity (Champion)",
+          "critical": []
         },
         {
           "key": "8tXhz",
           "name": "Cause",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Cause"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Cause",
+          "critical": []
         },
         {
           "key": "967sh",
           "name": "Legendary Armor",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Armor"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Legendary Armor",
+          "critical": []
         },
         {
           "key": "d0us1",
           "name": "Divine Will",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Divine Will",
+          "critical": []
         },
         {
           "key": "F0OhR",
           "name": "Exalted Reaction",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Exalted Reaction"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Exalted Reaction",
+          "critical": []
         },
         {
           "key": "gzf67",
           "name": "Relentless Reaction",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Relentless Reaction"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Relentless Reaction",
+          "critical": []
         },
         {
           "key": "Kj8pb",
           "name": "Devotion Spells",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Devotion Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Devotion Spells",
+          "critical": []
         },
         {
           "key": "m8rj4",
           "name": "Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "nT8sV",
           "name": "Perception Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "pgk3u",
           "name": "Armor Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Mastery",
+          "critical": []
         },
         {
           "key": "r3xJI",
           "name": "Sacred Body",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Sacred Body"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Sacred Body",
+          "critical": []
         },
         {
           "key": "r4pcs",
           "name": "Hero's Defiance",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Hero's Defiance"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Hero's Defiance",
+          "critical": []
         },
         {
           "key": "rPn69",
           "name": "Greater Weapon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "rwf2s",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Martial Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Martial Weapon Mastery",
+          "critical": []
         },
         {
           "key": "THFFj",
           "name": "Shield Block",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shield Block",
+          "critical": []
         },
         {
           "key": "UVWUN",
           "name": "Blessing of the Devoted",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Blessing of the Devoted"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Blessing of the Devoted",
+          "critical": []
         }
       ]
     },
@@ -4576,115 +5299,134 @@
           "key": "4bdrn",
           "name": "Alchemy",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemy"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemy",
+          "critical": []
         },
         {
           "key": "aay1e",
           "name": "Will Expertise",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Will Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Will Expertise",
+          "critical": []
         },
         {
           "key": "b3ohx",
           "name": "Research Field",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Research Field"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Research Field",
+          "critical": []
         },
         {
           "key": "CJ528",
           "name": "Chemical Hardiness",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Chemical Hardiness"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Chemical Hardiness",
+          "critical": []
         },
         {
           "key": "cNnDR",
           "name": "Medium Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "enfdl",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "f4a0p",
           "name": "Double Brew",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Double Brew"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Double Brew",
+          "critical": []
         },
         {
           "key": "j5xnl",
           "name": "Alchemical Weapon Expertise",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemical Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemical Weapon Expertise",
+          "critical": []
         },
         {
           "key": "JK2gV",
           "name": "Alchemical Weapon Mastery",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemical Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemical Weapon Mastery",
+          "critical": []
         },
         {
           "key": "l170j",
           "name": "(Choice) Greater Field Discovery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Field Discovery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Field Discovery",
+          "critical": []
         },
         {
           "key": "NY2Su",
           "name": "Perception Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "plldb",
           "name": "Alchemical Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemical Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemical Expertise",
+          "critical": []
         },
         {
           "key": "Q1cDZ",
           "name": "Explosion Dodger",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Explosion Dodger"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Explosion Dodger",
+          "critical": []
         },
         {
           "key": "rpCw8",
           "name": "Abundant Vials",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Abundant Vials"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Abundant Vials",
+          "critical": []
         },
         {
           "key": "SWNkG",
           "name": "Medium Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery",
+          "critical": []
         },
         {
           "key": "vOE57",
           "name": "Advanced Vials",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Advanced Vials"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Advanced Vials",
+          "critical": []
         },
         {
           "key": "xzcdr",
           "name": "Field Discovery",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Field Discovery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Field Discovery",
+          "critical": []
         },
         {
           "key": "yc9ak",
           "name": "Powerful Alchemy",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Powerful Alchemy"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Powerful Alchemy",
+          "critical": []
         },
         {
           "key": "yy1uz",
           "name": "Alchemical Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemical Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Alchemical Mastery",
+          "critical": []
         }
       ]
     },
@@ -4720,145 +5462,185 @@
           "key": "1LMTz",
           "name": "Unlimited Esoterica",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unlimited Esoterica"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unlimited Esoterica",
+          "critical": []
         },
         {
           "key": "3rn78",
           "name": "First Implement and Esoterica",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.First Implement and Esoterica"
+          "uuid": "Compendium.pf2e.classfeatures.Item.First Implement and Esoterica",
+          "critical": []
         },
         {
           "key": "4h2t7",
           "name": "Greater Weapon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "59mfg",
           "name": "Medium Armor Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "63BEI",
           "name": "Second Adept",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Second Adept"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Second Adept",
+          "critical": []
         },
         {
           "key": "7qJbx",
           "name": "Esoteric Lore",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Esoteric Lore"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Esoteric Lore",
+          "critical": []
         },
         {
           "key": "91CWx",
           "name": "Third Implement",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Third Implement"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Third Implement",
+          "critical": []
         },
         {
           "key": "94AW8",
           "name": "Implement's Empowerment",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Implement's Empowerment"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Implement's Empowerment",
+          "critical": []
         },
         {
           "key": "Ahe8D",
           "name": "Earned Resilience",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Earned Resilience"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Earned Resilience",
+          "critical": []
         },
         {
           "key": "anx17",
           "name": "Second Implement",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Second Implement"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Second Implement",
+          "critical": []
         },
         {
           "key": "bifEL",
           "name": "Perception Mastery",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "dMcnT",
           "name": "Perfected Mind",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perfected Mind"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perfected Mind",
+          "critical": []
         },
         {
           "key": "EeAOX",
           "name": "Implement Paragon",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Implement Paragon"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Implement Paragon",
+          "critical": []
         },
         {
           "key": "etPSx",
           "name": "Implement Adept",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Implement Adept"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Implement Adept",
+          "critical": []
         },
         {
           "key": "f5coc",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "fdT0O",
           "name": "Thaumaturgic Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Thaumaturgic Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Thaumaturgic Mastery",
+          "critical": []
         },
         {
           "key": "Fg8iw",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery",
+          "critical": []
         },
         {
           "key": "gjFwy",
           "name": "Exploit Vulnerability",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Exploit Vulnerability"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Exploit Vulnerability",
+          "critical": []
         },
         {
           "key": "HFk1R",
           "name": "Intensify Vulnerability",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Intensify Vulnerability"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Intensify Vulnerability",
+          "critical": []
         },
         {
           "key": "le5cj",
           "name": "Medium Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery",
+          "critical": []
         },
         {
           "key": "o1UCf",
           "name": "Reflex Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "vgeGn",
           "name": "Disciplined Mind",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Disciplined Mind"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Disciplined Mind",
+          "critical": []
         },
         {
           "key": "VjdCa",
           "name": "Thaumaturgic Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Thaumaturgic Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Thaumaturgic Expertise",
+          "critical": []
         },
         {
           "key": "WiLza",
           "name": "Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:9XLUh9iMepZesdmc",
+              "predicate": [
+                {
+                  "gte": [
+                    "item:proficiency:rank",
+                    2
+                  ]
+                },
+                "class:swashbuckler",
+                {
+                  "not": "item:category:unarmed"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -4894,115 +5676,142 @@
           "key": "23vme",
           "name": "Greater Juggernaut",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Juggernaut"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Juggernaut",
+          "critical": []
         },
         {
           "key": "3gwvw",
           "name": "Brutality",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Brutality"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Brutality",
+          "critical": [
+            {
+              "sourceId": "class-features:EEUTd0jAyfwTLzjk",
+              "predicate": [
+                "self:effect:rage",
+                "item:melee"
+              ]
+            }
+          ]
         },
         {
           "key": "7jt77",
           "name": "Medium Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "cJTLg",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Mastery",
+          "critical": []
         },
         {
           "key": "e0sur",
           "name": "Indomitable Will",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Indomitable Will"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Indomitable Will",
+          "critical": []
         },
         {
           "key": "FEGkn",
           "name": "Reflex Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Reflex Expertise",
+          "critical": []
         },
         {
           "key": "GFrqD",
           "name": "Perception Mastery",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "gfxqm",
           "name": "Juggernaut",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Juggernaut"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Juggernaut",
+          "critical": []
         },
         {
           "key": "ihbgk",
           "name": "Devastator",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Devastator"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Devastator",
+          "critical": []
         },
         {
           "key": "iIH8y",
           "name": "Furious Footfalls",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Furious Footfalls"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Furious Footfalls",
+          "critical": []
         },
         {
           "key": "njgcl",
           "name": "Greater Weapon Specialization (Barbarian)",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization (Barbarian)"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization (Barbarian)",
+          "critical": []
         },
         {
           "key": "qh9xw",
           "name": "Mighty Rage",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Mighty Rage"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Mighty Rage",
+          "critical": []
         },
         {
           "key": "rGBjw",
           "name": "Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Armor Mastery",
+          "critical": []
         },
         {
           "key": "spb04",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "tp5pg",
           "name": "Raging Resistance",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Raging Resistance"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Raging Resistance",
+          "critical": []
         },
         {
           "key": "uhbeo",
           "name": "Instinct",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Instinct"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Instinct",
+          "critical": []
         },
         {
           "key": "xvavy",
           "name": "Rage",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Rage"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Rage",
+          "critical": []
         },
         {
           "key": "XxkXS",
           "name": "Revitalizing Rage",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Revitalizing Rage"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Revitalizing Rage",
+          "critical": []
         },
         {
           "key": "yyms9",
           "name": "Quick-Tempered",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Quick-Tempered"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Quick-Tempered",
+          "critical": []
         }
       ]
     },
@@ -5038,121 +5847,155 @@
           "key": "07lzm",
           "name": "Masterful Hunter",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Masterful Hunter"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Masterful Hunter",
+          "critical": []
         },
         {
           "key": "3k9vv",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "4i75Y",
           "name": "Trackless Journey",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Trackless Journey"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Trackless Journey",
+          "critical": []
         },
         {
           "key": "7gij8",
           "name": "Nature's Edge",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Nature's Edge"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Nature's Edge",
+          "critical": []
         },
         {
           "key": "9412w",
           "name": "Medium Armor Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "A0Iss",
           "name": "Greater Natural Reflexes",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Natural Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Natural Reflexes",
+          "critical": []
         },
         {
           "key": "B4Cbq",
           "name": "Warden's Endurance",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Warden's Endurance"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Warden's Endurance",
+          "critical": []
         },
         {
           "key": "bhe5z",
           "name": "Hunter's Edge",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Hunter's Edge"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Hunter's Edge",
+          "critical": []
         },
         {
           "key": "bv3vc",
           "name": "Swift Prey",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Swift Prey"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Swift Prey",
+          "critical": []
         },
         {
           "key": "bYC03",
           "name": "Greater Weapon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "epJL1",
           "name": "Perception Legend",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Legend",
+          "critical": []
         },
         {
           "key": "jhhhl",
           "name": "Ranger Weapon Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Ranger Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Ranger Weapon Expertise",
+          "critical": [
+            {
+              "sourceId": "class-features:QhoW8ivPvYmWzyEZ",
+              "predicate": [
+                "target:mark:hunted-prey",
+                {
+                  "or": [
+                    "item:category:simple",
+                    "item:category:martial",
+                    "item:category:unarmed"
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "nvyh4",
           "name": "Weapon Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Martial Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Martial Weapon Mastery",
+          "critical": []
         },
         {
           "key": "NyBkK",
           "name": "Natural Reflexes",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Natural Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Natural Reflexes",
+          "critical": []
         },
         {
           "key": "osijO",
           "name": "Unimpeded Journey",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Unimpeded Journey"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Unimpeded Journey",
+          "critical": []
         },
         {
           "key": "PlY2u",
           "name": "Medium Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery",
+          "critical": []
         },
         {
           "key": "s7kqn",
           "name": "Hunt Prey",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Hunt Prey"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Hunt Prey",
+          "critical": []
         },
         {
           "key": "uo4PG",
           "name": "Will Expertise",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Will Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Will Expertise",
+          "critical": []
         },
         {
           "key": "upgl9",
           "name": "Ranger Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Ranger Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Ranger Expertise",
+          "critical": []
         },
         {
           "key": "yjxab",
           "name": "Perception Mastery",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         }
       ]
     },
@@ -5188,109 +6031,135 @@
           "key": "1fw9s",
           "name": "Mystic Strikes",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Mystic Strikes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Mystic Strikes",
+          "critical": []
         },
         {
           "key": "2yqet",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "3ohvk",
           "name": "Second Path to Perfection",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Second Path to Perfection"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Second Path to Perfection",
+          "critical": []
         },
         {
           "key": "4ru9g",
           "name": "Greater Weapon Specialization (Level 15)",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         },
         {
           "key": "8tl8t",
           "name": "Incredible Movement",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Incredible Movement"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Incredible Movement",
+          "critical": []
         },
         {
           "key": "ai4sq",
           "name": "Expert Strikes",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Strikes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Strikes",
+          "critical": [
+            {
+              "sourceId": "class-features:VgZIutWjFl8oZQFi",
+              "predicate": [
+                "item:category:unarmed",
+                "item:group:brawling"
+              ]
+            }
+          ]
         },
         {
           "key": "c8q3r",
           "name": "Flurry of Blows",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Flurry of Blows"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Flurry of Blows",
+          "critical": []
         },
         {
           "key": "dZCTM",
           "name": "Perception Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Expertise",
+          "critical": []
         },
         {
           "key": "dzcvw",
           "name": "Graceful Legend",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Graceful Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Graceful Legend",
+          "critical": []
         },
         {
           "key": "iqbky",
           "name": "Powerful Fist",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Powerful Fist"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Powerful Fist",
+          "critical": []
         },
         {
           "key": "k3mxz",
           "name": "Graceful Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Graceful Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Graceful Mastery",
+          "critical": []
         },
         {
           "key": "t4zic",
           "name": "Monk Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Monk Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Monk Expertise",
+          "critical": []
         },
         {
           "key": "udbeu",
           "name": "Metal Strikes",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Metal Strikes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Metal Strikes",
+          "critical": []
         },
         {
           "key": "xcxpa",
           "name": "Adamantine Strikes",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Adamantine Strikes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Adamantine Strikes",
+          "critical": []
         },
         {
           "key": "z0s0v",
           "name": "Path to Perfection",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Path to Perfection"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Path to Perfection",
+          "critical": []
         },
         {
           "key": "zeyz5",
           "name": "Perfected Form",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perfected Form"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perfected Form",
+          "critical": []
         },
         {
           "key": "zgtbz",
           "name": "Third Path to Perfection",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Third Path to Perfection"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Third Path to Perfection",
+          "critical": []
         },
         {
           "key": "zl9gg",
           "name": "Master Strikes",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Strikes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Strikes",
+          "critical": []
         }
       ]
     },
@@ -5326,145 +6195,169 @@
           "key": "0669p",
           "name": "Eidolon",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon",
+          "critical": []
         },
         {
           "key": "1xme9",
           "name": "Eidolon Defensive Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Defensive Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Defensive Expertise",
+          "critical": []
         },
         {
           "key": "2x8il",
           "name": "Weapon Specialization",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "3wf5r",
           "name": "Expert Spellcaster",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Expert Spellcaster",
+          "critical": []
         },
         {
           "key": "4jbpz",
           "name": "Instant Manifestation",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Instant Manifestation"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Instant Manifestation",
+          "critical": []
         },
         {
           "key": "4mev6",
           "name": "Shared Vigilance",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shared Vigilance"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shared Vigilance",
+          "critical": []
         },
         {
           "key": "65k1a",
           "name": "Eidolon Unarmed Mastery",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Unarmed Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Unarmed Mastery",
+          "critical": []
         },
         {
           "key": "826s9",
           "name": "Shared Resolve",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shared Resolve"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shared Resolve",
+          "critical": []
         },
         {
           "key": "ahde7",
           "name": "Evolution Feat",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Evolution Feat"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Evolution Feat",
+          "critical": []
         },
         {
           "key": "bqrgn",
           "name": "Twin Juggernauts",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Twin Juggernauts"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Twin Juggernauts",
+          "critical": []
         },
         {
           "key": "g50u2",
           "name": "Greater Eidolon Specialization",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Eidolon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Eidolon Specialization",
+          "critical": []
         },
         {
           "key": "g64e0",
           "name": "Defensive Robes",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Defensive Robes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Defensive Robes",
+          "critical": []
         },
         {
           "key": "hl9zz",
           "name": "Simple Weapon Expertise",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Simple Weapon Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Simple Weapon Expertise",
+          "critical": []
         },
         {
           "key": "in8hs",
           "name": "Summoner Spellcasting",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Summoner Spellcasting"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Summoner Spellcasting",
+          "critical": []
         },
         {
           "key": "Jl90G",
           "name": "Signature Spells",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Signature Spells",
+          "critical": []
         },
         {
           "key": "n4075",
           "name": "Spell Repertoire",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Spell Repertoire",
+          "critical": []
         },
         {
           "key": "oig4n",
           "name": "Eidolon Unarmed Expertise",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Unarmed Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Unarmed Expertise",
+          "critical": []
         },
         {
           "key": "okzqp",
           "name": "Eidolon Symbiosis",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Symbiosis"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Symbiosis",
+          "critical": []
         },
         {
           "key": "ongtl",
           "name": "Master Spellcaster",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Master Spellcaster",
+          "critical": []
         },
         {
           "key": "pz5oe",
           "name": "Eidolon Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Weapon Specialization",
+          "critical": []
         },
         {
           "key": "q00uy",
           "name": "Eidolon Transcendence",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Transcendence"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Transcendence",
+          "critical": []
         },
         {
           "key": "vbbxr",
           "name": "Eidolon Defensive Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Defensive Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Eidolon Defensive Mastery",
+          "critical": []
         },
         {
           "key": "vr2ao",
           "name": "Shared Reflexes",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shared Reflexes"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shared Reflexes",
+          "critical": []
         },
         {
           "key": "xf0v4",
           "name": "Link Spells",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Link Spells"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Link Spells",
+          "critical": []
         }
       ]
     },
@@ -5500,103 +6393,132 @@
           "key": "182it",
           "name": "Shootist's Edge",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Shootist's Edge"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Shootist's Edge",
+          "critical": []
         },
         {
           "key": "1qqd9",
           "name": "Gunslinger Expertise",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Gunslinger Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Gunslinger Expertise",
+          "critical": []
         },
         {
           "key": "5m24f",
           "name": "Greater Deed",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Deed"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Deed",
+          "critical": []
         },
         {
           "key": "5vutv",
           "name": "Advanced Deed",
           "level": 9,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Advanced Deed"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Advanced Deed",
+          "critical": []
         },
         {
           "key": "6sihc",
           "name": "Medium Armor Expertise",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Expertise",
+          "critical": []
         },
         {
           "key": "8ndxn",
           "name": "Gunslinger's Way",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Gunslinger's Way"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Gunslinger's Way",
+          "critical": []
         },
         {
           "key": "An5aC",
           "name": "Slinger's Precision",
           "level": 1,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Slinger's Precision"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Slinger's Precision",
+          "critical": []
         },
         {
           "key": "bskyv",
           "name": "Medium Armor Mastery",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Medium Armor Mastery",
+          "critical": []
         },
         {
           "key": "emlsp",
           "name": "Gunslinging Legend",
           "level": 13,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Gunslinging Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Gunslinging Legend",
+          "critical": []
         },
         {
           "key": "epPK8",
           "name": "Blast Dodger",
           "level": 11,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Blast Dodger"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Blast Dodger",
+          "critical": []
         },
         {
           "key": "g1XUZ",
           "name": "Lead Constitution",
           "level": 17,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Lead Constitution"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Lead Constitution",
+          "critical": []
         },
         {
           "key": "g7b2s",
           "name": "Weapon Specialization",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Weapon Specialization",
+          "critical": []
         },
         {
           "key": "gfou8",
           "name": "Stubborn",
           "level": 3,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Stubborn"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Stubborn",
+          "critical": []
         },
         {
           "key": "kh0qp",
           "name": "Gunslinger Weapon Mastery",
           "level": 5,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Gunslinger Weapon Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Gunslinger Weapon Mastery",
+          "critical": [
+            {
+              "sourceId": "class-features:9nRT8aq05Fy2D3i3",
+              "predicate": [
+                {
+                  "or": [
+                    "item:group:firearm",
+                    "item:group:crossbow"
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "key": "QEPUa",
           "name": "Perception Legend",
           "level": 19,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Legend"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Legend",
+          "critical": []
         },
         {
           "key": "vmzyj",
           "name": "Perception Mastery",
           "level": 7,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Perception Mastery",
+          "critical": []
         },
         {
           "key": "zmmy3",
           "name": "Greater Weapon Specialization (Level 15)",
           "level": 15,
-          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization"
+          "uuid": "Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization",
+          "critical": []
         }
       ]
     }
