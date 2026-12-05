@@ -158,3 +158,25 @@ const hexGrant={name:'Clinging Ice' as const,value:5,sourceId:'caster',hexSustai
 const castHex=applySpellOutcomeConditions(pc,[hexGrant],firstCast);
 assert.equal(applySpellOutcomeConditions(castHex,[hexGrant],secondCast).conditions.length,1);
 assert.equal(castHex.conditions[0].applicationId,undefined);
+
+import {settleHeroicRecovery} from '../src/lib/rules/integration/dyingState';
+const heroic={...dying(2,condition('Wounded',2)),heroPoints:3};
+const stabilized=settleHeroicRecovery(heroic)!;
+assert.ok(stabilized);
+assert.equal(stabilized.currentHp,0);
+assert.equal(stabilized.heroPoints,0);
+assert.equal(getConditionValue(stabilized,'Dying'),0);
+assert.equal(getConditionValue(stabilized,'Wounded'),2);
+assert.equal(getConditionValue(stabilized,'Unconscious'),1);
+assert.equal(settleHeroicRecovery(stabilized),null);
+assert.equal(settleHeroicRecovery({...heroic,defeated:true}),null);
+assert.equal(settleHeroicRecovery({...heroic,heroPoints:0}),null);
+assert.equal(getConditionValue(settleDyingRecovery(dying(1),'success').actor,'Unconscious'),1);
+const nearZeroPair=[{...pc,currentHp:1},{...eidolon,currentHp:1}];
+const eidolonDrain=settleCombatConditionGrants(nearZeroPair,eidolon.id,[condition('Drained',1)],ownedDrain);
+assert.deepEqual(eidolonDrain.map(a=>a.currentHp),[0,0]);
+assert.equal(eidolonDrain[0].defeated,false,'eidolon unmanifesting must not kill the summoner');
+assert.equal(getConditionValue(eidolonDrain[0],'Dying'),1);
+assert.equal(getConditionValue(eidolonDrain[0],'Drained'),0);
+assert.equal(eidolonDrain[1].defeated,true);
+assert.equal(getConditionValue(eidolonDrain[1],'Drained'),1);
