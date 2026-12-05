@@ -1,4 +1,4 @@
-import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,type Vitality} from '../effects/vitality';
+import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,type Vitality} from '../effects/vitality';
 import {ownsHeritageDiehard} from './ancestryAuthority';
 import type {CharacterSheet,Combatant,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
 import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../../combatEngine';
@@ -70,4 +70,41 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess):{act
 export function combatVitality(actor:Combatant):Vitality{
  const drained=getConditionValue(actor,'Drained');
  return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),temporaryHp:actor.tempHp,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
+}
+
+/** Apply consequences of a condition-list mutation exactly once, after immunity
+ * and stacking. Base maximum HP is unchanged; the effective cap is derived. */
+export function settleVitalityConditions(actor:Combatant,conditions:Combatant['conditions']):Combatant{
+ const next={...actor,conditions};
+ if(actor.defeated)return next;
+ const before=combatVitality(actor);
+ const drained=getConditionValue(next,'Drained'),doomed=getConditionValue(next,'Doomed');
+ if(drained===before.drained&&doomed===before.doomed)return next;
+ const adjusted=setDoomed(setDrained(before,drained,actor.level??1),doomed,dyingMaximum(actor));
+ if(adjusted.dead)return {...next,currentHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+ // Losing HP to Drained is not damage and cannot trigger damage reactions.
+ // Zero HP still incapacitates a creature; ordinary dying policy is explicit.
+ if(adjusted.hp===0&&actor.currentHp>0){
+  const dying=settleZeroHpDamage(adjusted,false,true,dyingMaximum(actor));
+  let settled=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
+  const defeated=actor.side==='enemy'||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
+  if(!defeated)settled=addOrUpdateCondition(settled,{name:'Dying',value:dying.dying});
+  return {...next,conditions:settled,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+ }
+ return {...next,currentHp:adjusted.hp};
+}
+/** One recipient application; linked pool mirrors HP loss, not condition values. */
+export function settleLinkedVitality(state:readonly Combatant[],targetId:string,apply:(actor:Combatant)=>Combatant):Combatant[]{
+ const target=state.find(a=>a.id===targetId);if(!target)return [...state];
+ const settled=apply(target);
+ const partner=target.companionKind==='eidolon'?target.masterCombatantId:state.find(a=>a.masterCombatantId===target.id&&a.companionKind==='eidolon')?.id;
+ return state.map(a=>{
+  if(a.id===targetId)return settled;
+  if(a.id!==partner||settled.currentHp===target.currentHp)return a;
+  const hp=Math.min(a.currentHp,settled.currentHp);
+  if(hp>0)return {...a,currentHp:hp};
+  const defeated=a.companionKind==='eidolon'||settled.defeated||a.defeated;
+  const conditions=defeated?a.conditions:addOrUpdateCondition(addOrUpdateCondition(addOrUpdateCondition(a.conditions,{name:'Unconscious'}),{name:'Prone'}),{name:'Dying',value:dyingAfterDamage(a,false).value});
+  return {...a,currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+ });
 }

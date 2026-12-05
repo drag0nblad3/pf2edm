@@ -1,3 +1,4 @@
+import {settleLinkedVitality} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
 import {planBoneArmor} from './ruggedTravel';
@@ -31,7 +32,7 @@ export interface SaveOutcomeSettlementContext {
 export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcomePayload,context:SaveOutcomeSettlementContext,roll:DieRoller){
  if(new Set(state.map(c=>c.id)).size!==state.length||!state.some(c=>c.id===context.originId)||!state.some(c=>c.id===context.targetId))throw Error('Invalid outcome actor identity');
  const split=partitionSpellOutcomeConditions(outcome.conditions);
- state=state.map(c=>c.id===context.targetId?applySpellOutcomeConditions(c,split.before):c);
+ state=settleLinkedVitality(state,context.targetId,c=>applySpellOutcomeConditions(c,split.before));
  const amount=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
  const target=state.find(c=>c.id===context.targetId)!;
  const boneArmor=context.tileMap&&outcome.packets.some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,state,context.tileMap):undefined;
@@ -39,5 +40,5 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
    extra:{spell:context.spell,packets:outcome.packets,persistent:outcome.persistent,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll):{state:[...state],damage:0,hpDamage:0};
- return {...result,state:result.state.map(c=>c.id===context.targetId?applySpellOutcomeConditions(c,split.after):c)};
+ return {...result,state:settleLinkedVitality(result.state,context.targetId,c=>applySpellOutcomeConditions(c,split.after))};
 }

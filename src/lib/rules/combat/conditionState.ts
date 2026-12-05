@@ -48,6 +48,7 @@ export function addOrUpdateCondition(
     c.name === incoming.name &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
     (incoming.name!=='Sickened'||(c.sourceId===incoming.sourceId&&c.spellDC===incoming.spellDC)) &&
+    (!['Drained','Doomed'].includes(incoming.name)||c.sourceId===incoming.sourceId) &&
     (incoming.name!=='Quickened'||(c.sourceId===incoming.sourceId&&JSON.stringify(c.extraActions)===JSON.stringify(incoming.extraActions))) &&
     (!!c.endsOutsideSourceHandReach===!!incoming.endsOutsideSourceHandReach) &&
     (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard) &&
