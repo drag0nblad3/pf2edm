@@ -226,7 +226,7 @@ export function stepDamageDie(die:number,step:number):number{
  return i<0||!Number.isInteger(step)?die:steps[Math.min(steps.length-1,Math.max(0,i+step))];
 }
 export function titanSlingerApplies(actor:AncestryActor,target:Pick<Combatant,'size'>,weapon:Pick<WeaponAttack,'group'>):boolean{
- return ownsAncestryFeat(actor,'halfling','Titan Slinger')&&weapon.group==='sling'&&['Large','Huge','Gargantuan'].includes(target.size);
+ return ownsAncestryFeat(actor,'halfling','Titan Slinger')&&weapon.group==='sling'&&['Large','Huge','Gargantuan'].includes(target.size??'');
 }
 type GraspWeapon=Pick<WeaponAttack,'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'>;
 export function graspingReachWeaponEligible(actor:AncestryActor,weapon:GraspWeapon):boolean{

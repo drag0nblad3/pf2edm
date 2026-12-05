@@ -198,6 +198,7 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
 {
   assert.equal(resolveAncestryVision('Human', 'Dromaar', ['Orc Sight']), 'darkvision');
   assert.equal(resolveAncestryVision('Human', 'Dromaar', []), 'low-light');
+  assert.equal(resolveAncestryVision('Human', 'Versatile Human', ['Orc Sight']), 'normal');
 
   const kobold = buildCharacterSheetFromDraft({
     ...createRecommendedDraft('Rogue', 1),
