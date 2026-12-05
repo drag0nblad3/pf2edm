@@ -37,3 +37,14 @@ export function classFeatureAcquisitionLevel(className:string,featureName:string
  const levels=classSourceFacts(className)?.grants.filter(g=>key(g.name).replace(/[’‘]/g,"'")===label).map(g=>g.level)??[];
  return levels.length&&new Set(levels).size===1?levels[0]:undefined;
 }
+
+export interface ClassCriticalRule {sourceId:string;predicate:readonly unknown[]}
+/** Only direct, acquired class grants. Shared feature records can carry a
+ * class-specific predicate, which must not be transferred to other classes. */
+export function classCriticalRules(className:string,level:number):ClassCriticalRule[]{
+ const source=classSourceFacts(className);
+ if(!source||!Number.isSafeInteger(level)||level<1)return [];
+ const classOption='class:'+key(source.name).replace(/ /g,'-');
+ return source.grants.filter(g=>g.level<=level).flatMap(g=>g.critical)
+  .filter(r=>!r.predicate.some(p=>typeof p==='string'&&p.startsWith('class:')&&p!==classOption));
+}
