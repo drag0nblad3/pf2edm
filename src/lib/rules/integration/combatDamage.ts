@@ -1,4 +1,4 @@
-import {brutalBeatingAvailable} from '../../playerRules';
+import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -199,6 +199,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  // mitigation (temporary HP absorption still counts as taking damage).
  if(source&&isCrit&&extra?.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
+ }
+ if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
+   updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);

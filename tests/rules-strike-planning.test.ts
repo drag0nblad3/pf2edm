@@ -237,3 +237,27 @@ assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,true,false,
  assert.equal(frightened(hit(rogue,{...base,hasBravery:true})),0);
  console.log('Brutal Beating: settled Strike damage, temp HP, immunity, resistance, Hardness, stacking, ownership and non-Strike exclusion.');
  }
+
+import {unbalancingBlowOffGuard} from '../src/lib/playerRules';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+{
+ const feat={id:'unbalancing-blow',name:'Unbalancing Blow',category:'Class' as const,level:2,summary:'',ruleStatus:'resolved' as const};
+ const rogue:Combatant={...actor,className:'Rogue',playerSubclass:'Thief Racket',level:2,feats:[feat]};
+ const hit=(a:Combatant=rogue,t:Combatant=target,crit=true,strike=true)=>applyCombatDamage([a,t],{targetId:t.id,rawDamage:4,damageType:'slashing',isCrit:crit,extra:{attackerId:a.id,strike,criticalAttack:crit}},a.id,()=>{throw Error('unexpected roll')}).state;
+ let marked=hit();
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ assert.equal(unbalancingBlowOffGuard(marked[0],'other'),false);
+ assert.equal(unbalancingBlowOffGuard({...marked[0],id:'ally'},target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit({...rogue,playerSubclass:'Ruffian'})[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit({...rogue,feats:[]})[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,target,false)[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,target,true,false)[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,{...target,resistances:[{type:'slashing',value:10}]})[0],target.id),false);
+ marked=tickConditionDurations(marked,[target.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ marked=tickConditionDurations(marked,[rogue.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ marked=tickConditionDurations(marked,[rogue.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),false);
+ console.log('Unbalancing Blow: Thief, damage gate, independent actor and target, next-turn expiry.');
+}
