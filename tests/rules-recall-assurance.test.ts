@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge} from '../src/lib/rules/combat/recallKnowledge';
 const actor={id:'pc',name:'Hero',side:'pc',level:3,skills:{society:99,arcana:4},skillRanks:{society:2,arcana:0},conditions:[],lores:[{name:'Warfare Lore',modifier:55,profRank:4}],feats:[{name:'Assurance (Society)'},{name:'Assurance (Warfare Lore)'}],rangerEdge:'outwit',huntedPreyId:'foe'} as unknown as Combatant;
-const target={id:'foe',name:'Bandit',subtitle:'Humanoid',traits:['humanoid'],recallKnowledgeSkills:['society','arcana'],recallKnowledgeDC:15,saves:{fortitude:8,reflex:5,will:3},level:1} as unknown as Combatant;
+const target={id:'foe',name:'Bandit',subtitle:'Humanoid',traits:['humanoid'],recallKnowledgeSkills:['society','arcana'],recallKnowledgeDC:15,recallLoreSubjects:{unspecific:['Warfare']},saves:{fortitude:8,reflex:5,will:3},level:1} as unknown as Combatant;
 const opts=getRecallSkillOptions(actor,target);
 const fixed=opts.find(o=>o.id==='assurance:skill:society')!;
 assert.equal(fixed.fixedTotal,15);
