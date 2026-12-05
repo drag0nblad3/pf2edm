@@ -58,3 +58,5 @@ for(const level of [1,2,3,4,5]){
 console.log('Agent D builder/equipment/bestiary/encounter/checkpoint integration fixtures: levels 1–5.');
 
 await import('./integration-published-prepared-spells');
+
+await import('./integration-published-strikes');
