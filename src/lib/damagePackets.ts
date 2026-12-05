@@ -1,3 +1,4 @@
+import {mitigateDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
 import {hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 import {druidPoisonResistance} from './playerRules';
@@ -31,33 +32,40 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit);
  if(reviewed)return reviewed;
  const psychic=temporaryPsychicDefenses(target.conditions,target);
- const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
- const mitigatedPackets:DamagePacket[]=[];
- const grouped=groupDamage(packets);
- // Do not force a mortal weakness that already triggers naturally elsewhere in the hit.
- const naturallyTriggered=exploit?.mode==='mortal'&&grouped.some(p=>!damageTypeImmunity(target,p.type)&&damageTypeMatches(exploit.type,p.type));
- let total=0,appliedExploit=false;
- for(const p of grouped){
-  let amount=p.amount,precision=p.precision??0;
-  const matches=(type:string)=>damageTypeMatches(type,p.type);
-  const immune=damageTypeImmunity(target,p.type);
-  if(immune){immunities.push(immune);continue;}
-  if(precision&&(target.hasPrecisionImmunity||target.immunities?.includes('precision'))){amount-=precision;precision=0;immunities.push('precision');}
-  if(amount<=0)continue;
-  const temporaryWeakness=(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}));
-  const weak=[...(target.weaknesses??[]),...temporaryWeakness,...psychic.weaknesses].filter(w=>matches(w.type)||(w.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
-  const forced=!appliedExploit&&!naturallyTriggered&&exploit&&exploit.amount>0?{type:exploit.type,value:exploit.amount}:undefined;
-  if(forced){appliedExploit=true;amount+=forced.value;weaknesses.push(forced);}
-  if(weak){amount+=weak.value;weaknesses.push(weak);}
-  const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}));
-  const druidResistance=druidPoisonResistance(target);
-  const res=[...(target.resistances??[]),...temporaryRes,...psychic.resistances,...(druidResistance?[{type:'poison',value:druidResistance}]:[])].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
-  if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}
-  total+=amount;
-  if(amount>0)mitigatedPackets.push({type:p.type,amount});
+ const labels=new Map<string,string>();
+ const selector=(type:string)=>type==='all'?'all-damage':type;
+ // Repeated grants of the same defense are alternatives, not distinct weaknesses.
+ const valued=(kind:string,rows:readonly {type:string;value:number}[]):ValuedDefense[]=>{
+  const strongest=new Map<string,number>();
+  for(const row of rows){const type=selector(canonicalDamageType(row.type));strongest.set(type,Math.max(strongest.get(type)??0,row.value));}
+  return [...strongest].map(([type,value],i)=>{const id=kind+':'+i;labels.set(id,type);return {id,value,require:[type]};});
+ };
+ const immuneTypes=[...new Set([...(target.immunities??[]).map(t=>selector(canonicalDamageType(t))),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
+ const immunities=immuneTypes.map((type,i)=>{const id='immune:'+i;labels.set(id,type);return {id,require:[type]};});
+ const components:RolledComponent[]=groupDamage(packets).flatMap((p,i)=>{
+  const precision=p.precision??0;
+  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const}]:[])];
+ });
+ const weaknesses=valued('weakness',[...(target.weaknesses??[]),...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
+ const druidResistance=druidPoisonResistance(target);
+ const resistances=valued('resistance',[...(target.resistances??[]),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[])]);
+ const defenses:DamageDefenses={immunities,weaknesses,resistances};
+ let result=mitigateDamage({components},defenses);
+ // Attach a forced weakness to the first surviving component. Do not fabricate
+ // another damage type or count a naturally triggered mortal weakness twice.
+ const primary=components.find((_,i)=>result.immunityTrace[i].prevented===0);
+ if(primary&&exploit&&exploit.amount>0&&(exploit.mode==='personal'||!result.weaknesses.some(w=>labels.get(w.id)===selector(canonicalDamageType(exploit.type))))){
+  const id='exploit:forced';labels.set(id,exploit.type);
+  result=mitigateDamage({components:components.map(c=>c===primary?{...c,tags:[id]}:c)},{...defenses,weaknesses:[...weaknesses,{id,require:[id],value:exploit.amount}]});
  }
+ const total=result.total;
+ const mitigatedPackets=result.byType.filter(x=>x.final>0).map(x=>({type:x.type,amount:x.final}));
+ const appliedWeaknesses=result.weaknesses.map(x=>({type:labels.get(x.id)!,value:x.amount}));
+ const appliedResistances=result.resistances.map(x=>({type:labels.get(x.id)!,value:x.amount}));
+ const appliedImmunities=[...new Set(result.immunityTrace.flatMap(x=>x.immune).map(id=>labels.get(id)!))];
+
  const conditionalReview=target.monsterSaveRoot&&hasReviewedMonsterDamageDefense(target.monsterSaveRoot.parentId)?'Conditional defense context or compatibility route unresolved':undefined;
- return {total,weaknesses,resistances,immunities,mitigatedPackets,...(conditionalReview?{conditionalReview}:{})};
+ return {total,weaknesses:appliedWeaknesses,resistances:appliedResistances,immunities:appliedImmunities,mitigatedPackets,...(conditionalReview?{conditionalReview}:{})};
 }
 /** Reduces one damage event without applying separate HP/dying transitions. */
 export function reduceDamagePackets(packets:readonly DamagePacket[], reduction:number, physicalOnly=false):DamagePacket[]{
