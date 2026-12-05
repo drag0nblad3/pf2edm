@@ -13,14 +13,45 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(O
 const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
 const rawDigest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const scalar=x=>lit(x)||typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x);
-const rootKind=d=>d&&!d.parentId&&['feat','class'].includes(d.type);
+const sourceKind=d=>{
+ if(!d||d.parentId)return null;
+ if(['feat','class'].includes(d.type))return d.type;
+ if(d.type==='ancestry'&&d.pack==='ancestries'||d.type==='heritage'&&d.pack==='heritages')return 'ancestry';
+ if(d.type==='action'&&d.pack==='actions'&&d.id.startsWith('actions:'))return 'basic';
+ return null;
+};
+const rootKind=d=>sourceKind(d)!==null;
 const unconditional=r=>r.predicate===undefined||Array.isArray(r.predicate)&&r.predicate.length===0;
 const validPredicate=r=>unconditional(r)||predicateShape(r.predicate).status==='syntax-only';
 const predicateEvidence=r=>unconditional(r)?{}:{predicateSource:r.predicate};
 const compatibleLifecycle=r=>validPredicate(r)&&
  (unconditional(r)?r.reevaluateOnUpdate===undefined||r.reevaluateOnUpdate===false:r.reevaluateOnUpdate===true)&&
  ['allowDuplicate','inMemoryOnly','nestFeat'].every(k=>r[k]===undefined||r[k]===false);
-const grantKeys=new Set(['key','uuid','flag','label','ignored','predicate','allowDuplicate','inMemoryOnly','reevaluateOnUpdate','nestFeat']);
+const grantKeys=new Set(['key','uuid','flag','label','ignored','predicate','allowDuplicate','inMemoryOnly','reevaluateOnUpdate','nestFeat','preselectChoices']);
+function literalPreselections(value){
+ if(value===undefined)return [];
+ if(!obj(value)||Object.keys(value).length>128)return null;
+ const entries=Object.entries(value).sort(([a],[b])=>cmp(a,b));
+ // UUID-valued preselection needs a separate reference proof. Never infer
+ // an exact destination from a string which merely looks like a UUID.
+ if(entries.some(([flag,v])=>!/^[A-Za-z0-9_-]+$/.test(flag)||['__proto__','prototype','constructor'].includes(flag)||!scalar(v)||typeof v==='string'&&v.startsWith('Compendium.')))return null;
+ return entries.map(([flag,value])=>({flag,value}));
+}
+function checkedPreselections(destination,presets){
+ if(!destination||!Array.isArray(destination.choices))return false;
+ const choices=new Map(destination.choices.map(c=>[c.flag,c]));
+ return choices.size===destination.choices.length&&presets.every(p=>{
+  const choice=choices.get(p.flag);
+  return choice?.alternatives?.some(a=>digest(a.value)===digest(p.value));
+ });
+}
+function completeNestedSelection(destination,presets){
+ if(!checkedPreselections(destination,presets))return false;
+ const flags=new Set(presets.map(p=>p.flag));
+ // Predicate truth belongs to C; conservatively require a decision for
+ // every potentially active required choice. Optional choices can be absent.
+ return destination.choices.every(c=>c.allowNoSelection===true||flags.has(c.flag));
+}
 const choiceKeys=new Set(['key','flag','choices','label','prompt','ignored','predicate','allowNoSelection','adjustName']);
 const identityKinds=new Set(['exact-id','reviewed-name','upstream-compiled-name']);
 export function targetShape(e,doc,docs){
@@ -85,6 +116,8 @@ export function buildGrantReviewIndex(documents,occurrences,dependencies){
    const r=row.raw,fail=code=>issues.push({occurrenceId:row.id,code});
    if(!checkRow(row,doc)||!obj(r)||!Object.keys(r).every(k=>grantKeys.has(k))||!compatibleLifecycle(r)||
       r.flag!==undefined&&!lit(r.flag)){fail('unsupported-grant-lifecycle-or-fields');continue;}
+   const preselectChoices=literalPreselections(r.preselectChoices);
+   if(preselectChoices===null){fail('unsupported-grant-preselection');continue;}
    let target;
    if(lit(r.uuid)&&r.uuid.startsWith('Compendium.')){
     const e=byEdge.get(row.id+'/ref:'+JSON.stringify(['uuid']));
@@ -96,7 +129,7 @@ export function buildGrantReviewIndex(documents,occurrences,dependencies){
     if(providers.length!==1||!providers[0].alternatives.every(a=>a.target)){fail('unsupported-or-unresolved-choice-grant');continue;}
     target={choiceOccurrenceId:providers[0].occurrenceId};
    }
-   edges.push({occurrenceId:row.id,rawFingerprint:row.rawFingerprint,target,...predicateEvidence(r)});
+   edges.push({occurrenceId:row.id,rawFingerprint:row.rawFingerprint,target,...predicateEvidence(r),...(preselectChoices.length?{preselectChoices}:{})});
   }
   // Two independent edge occurrences targeting the same document can both
   // be active at some level/selection. A rejects duplicate same-parent grants;
@@ -126,6 +159,21 @@ export function buildGrantReviewIndex(documents,occurrences,dependencies){
    status:issues.length?'blocked':'grant-shape-review',choices,edges,issues,
    occurrenceIds:[...doc.occurrenceIds],dependencyIds:[...doc.dependencyIds],
    siblingIds,unresolvedIds,otherDependencyIds,inventoryComplete:false});
+ }
+ // The destination must have its own exact, complete literal choice shape
+ // before a preselection can even be drafted. The closure separately checks
+ // required decisions and conflicting incoming paths.
+ const byId=new Map(out.map(d=>[d.id,d]));
+ for(const entry of out)for(const edge of entry.edges){
+  if(!edge.preselectChoices?.length)continue;
+  const possible=edge.target.documentId?[edge.target]:entry.choices.find(c=>c.occurrenceId===edge.target.choiceOccurrenceId)?.alternatives.map(a=>a.target)??[];
+  if(!possible.length||possible.some(t=>{
+   const dest=t&&byId.get(t.documentId);
+   return !dest||dest.status!=='grant-shape-review'||dest.fingerprint!==t.fingerprint||!checkedPreselections(dest,edge.preselectChoices);
+  })){
+   entry.issues.push({occurrenceId:edge.occurrenceId,code:'unresolved-grant-preselection'});
+   entry.status='blocked';
+  }
  }
  return out.sort((a,b)=>cmp(a.id,b.id));
 }
@@ -166,7 +214,7 @@ export function buildGrantHandoff(document,entry,binding){
   const bound=bindPredicate(e);if(bound.code)return reject(bound.code);
   edges.push({...bound.row,minLevel:p.minLevel,lifecycle:p.lifecycle});
  }
- const source={id:document.id,kind:document.type,name:document.name,origin:'foundryvtt/pf2e@'+document.revision+':'+document.file,
+ const source={id:document.id,kind:sourceKind(document),name:document.name,origin:'foundryvtt/pf2e@'+document.revision+':'+document.file,
   ...(typeof document.publication?.remaster==='boolean'?{edition:document.publication.remaster?'remaster':'legacy'}:{})};
  return {status:'native-grant-shape-review',draft:{source,revision:document.revision,fingerprint:document.sourceFingerprint,choices,edges},
   inventoryComplete:false,reviewRequired:['complete-root-inventory','grant-lifecycle-and-level','source-prose','choice-decision','ownership','native-overlap','dependency-root-review'],
@@ -180,7 +228,7 @@ export function buildGrantHandoff(document,entry,binding){
 export function buildGrantClosureIndex(entries){
  const byId=new Map(entries.map(d=>[d.id,d])),out=[];
  for(const root of entries.filter(d=>d.edges.length)){
-  const seen=new Set(),queue=[root.id],arcs=new Map(),issues=[],siblingIds=new Set(),otherDependencyIds=new Set();
+  const seen=new Set(),queue=[root.id],arcs=new Map(),issues=[],siblingIds=new Set(),otherDependencyIds=new Set(),presetByTarget=new Map();
   for(let i=0;i<queue.length;i++){
    const id=queue[i];if(seen.has(id))continue;
    if(seen.size>=4096){issues.push({documentId:id,code:'grant-closure-budget'});break;}
@@ -188,7 +236,6 @@ export function buildGrantClosureIndex(entries){
    const doc=byId.get(id);
    if(!doc){issues.push({documentId:id,code:'missing-grant-review-target'});continue;}
    if(doc.revision!==root.revision||doc.status!=='grant-shape-review')issues.push({documentId:id,code:'blocked-or-stale-grant-review-target'});
-   if(id!==root.id&&doc.choices.length)issues.push({documentId:id,code:'nested-choice-unsupported'});
    for(const sibling of doc.siblingIds)siblingIds.add(sibling);
    for(const dependency of doc.otherDependencyIds)otherDependencyIds.add(dependency);
    const targets=new Set();
@@ -198,6 +245,13 @@ export function buildGrantClosureIndex(entries){
     for(const t of alternatives){
      const dest=byId.get(t.documentId);
      if(!dest||dest.fingerprint!==t.fingerprint||dest.revision!==root.revision)issues.push({documentId:id,occurrenceId:e.occurrenceId,targetId:t.documentId,code:'stale-or-missing-grant-target'});
+     const presets=e.preselectChoices??[];
+     if(dest&&t.documentId!==root.id){
+      if(!completeNestedSelection(dest,presets))issues.push({documentId:t.documentId,occurrenceId:e.occurrenceId,code:'nested-choice-unsupported'});
+      const key=digest(presets.slice().sort((a,b)=>cmp(a.flag,b.flag))),prior=presetByTarget.get(t.documentId);
+      if(prior!==undefined&&prior!==key)issues.push({documentId:t.documentId,occurrenceId:e.occurrenceId,code:'conflicting-nested-preselection'});
+      else presetByTarget.set(t.documentId,key);
+     }else if(presets.length)issues.push({documentId:t.documentId,occurrenceId:e.occurrenceId,code:'unresolved-grant-preselection'});
      targets.add(t.documentId);
      if(!seen.has(t.documentId))queue.push(t.documentId);
     }

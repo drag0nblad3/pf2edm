@@ -4,7 +4,7 @@ import {fixture,flat,grant,revision} from './foundry-capability-inventory.test.m
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
 import {buildDerivedHandoff} from '../scripts/foundry-derived-handoff.mjs';
 import {buildItemHandoff} from '../scripts/foundry-item-handoff.mjs';
-import {buildGrantHandoff} from '../scripts/foundry-grant-handoff.mjs';
+import {buildGrantHandoff,buildGrantClosureIndex} from '../scripts/foundry-grant-handoff.mjs';
 test('D rank and HP slots preserve source phase and unconverted rank operand',()=>{
  const r=compileArchive(fixture([
   {key:'ActiveEffectLike',path:'system.proficiencies.attacks.martial.rank',mode:'upgrade',value:2,phase:'beforeDerived'},
@@ -62,5 +62,48 @@ test('conditional acquisition draft requires exact predicate mappings and reeval
  for(const raw of [{...rules[0],reevaluateOnUpdate:false},{...rules[0],predicate:[]},{...rules[0],allowDuplicate:true},{...rules[0],inMemoryOnly:true}]){
   const bad=fixture([raw]);bad.documentFingerprints=a.documentFingerprints;
   assert.equal(compileArchive(bad).grantReview[0].status,'blocked');
+ }
+});
+
+test('literal grant preselections match exact target choices and remain inactive review drafts',()=>{
+ const make=preselectChoices=>{
+  const a=fixture([{...grant,allowDuplicate:false,preselectChoices}]);
+  const meta=a.docs.get('feats:target');
+  a.rules.push({meta,record:{...meta,system:{rules:[{key:'ChoiceSet',flag:'training',choices:['one','two']}]}}});
+  a.manifest.totals.ruleElements=2;
+  a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+  return compileArchive(a);
+ };
+ const r=make({training:'one'}),entry=r.grantReview.find(e=>e.id==='feats:owner'),doc=r.documents.find(d=>d.id===entry.id);
+ assert.equal(entry.status,'grant-shape-review',JSON.stringify(entry.issues));
+ assert.deepEqual(entry.edges[0].preselectChoices,[{flag:'training',value:'one'}]);
+ assert.equal(r.grantClosure.find(e=>e.id===entry.id).status,'closed-grant-shape-review');
+ const b={sourceFingerprint:doc.sourceFingerprint,edgePolicies:new Map(entry.edges.map(e=>[e.occurrenceId,{rawFingerprint:e.rawFingerprint,lifecycle:'derived-cascade-no-duplicates',minLevel:1}]))};
+ const out=buildGrantHandoff(doc,entry,b);assert.equal(out.status,'native-grant-shape-review');
+ assert.deepEqual(out.draft.edges[0].preselectChoices,[{flag:'training',value:'one'}]);assert.equal(out.inventoryComplete,false);
+ assert.equal(r.summary.runtimeBound,0);
+ for(const preset of [{training:'unknown'},{other:'one'},{training:'{actor|flags.x}'},{training:grant.uuid}]){
+  assert.equal(make(preset).grantReview.find(e=>e.id==='feats:owner').status,'blocked');
+ }
+ assert.equal(make({}).grantClosure.find(e=>e.id==='feats:owner').status,'blocked');
+});
+test('shared grant paths require identical nested preselections',()=>{
+ const fp='a'.repeat(64),revision='r',target=id=>({documentId:id,fingerprint:fp,referenceId:'ref:'+id,identity:'exact-id'});
+ const entry=(id,edges=[],choices=[])=>({id,revision,fingerprint:fp,status:'grant-shape-review',edges,choices,siblingIds:[],otherDependencyIds:[]});
+ const edge=(id,to,preset)=>({occurrenceId:id+'/rule:0',target:target(to),...(preset?{preselectChoices:[{flag:'training',value:preset}]}:{})});
+ const a=entry('a',[edge('a','b'),{...edge('a','c'),occurrenceId:'a/rule:1'}]),b=entry('b',[edge('b','d','one')]),c=entry('c',[edge('c','d','two')]);
+ const d=entry('d',[],[{occurrenceId:'d/rule:0',flag:'training',alternatives:[{value:'one'},{value:'two'}]}]);
+ assert.ok(buildGrantClosureIndex([a,b,c,d]).find(e=>e.id==='a').issues.some(i=>i.code==='conflicting-nested-preselection'));
+ assert.equal(buildGrantClosureIndex([a,b,entry('c',[edge('c','d','one')]),d]).find(e=>e.id==='a').status,'closed-grant-shape-review');
+});
+test('C intrinsic source kinds extend review without granting physical ownership',()=>{
+ for(const [pack,type,kind] of [['ancestries','ancestry','ancestry'],['heritages','heritage','ancestry'],['actions','action','basic']]){
+  const a=fixture([{...grant,allowDuplicate:false}]),{meta,record}=a.rules[0],old=meta.id;
+  a.docs.delete(old);Object.assign(meta,{id:pack+':owner',pack,type});Object.assign(record,meta);a.docs.set(meta.id,meta);
+  a.documentFingerprints=new Map([[meta.id,'a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+  const r=compileArchive(a),entry=r.grantReview.find(e=>e.id===meta.id),doc=r.documents.find(d=>d.id===meta.id);
+  assert.equal(entry.status,'grant-shape-review',JSON.stringify(entry.issues));
+  const out=buildGrantHandoff(doc,entry,{sourceFingerprint:doc.sourceFingerprint,edgePolicies:new Map(entry.edges.map(e=>[e.occurrenceId,{rawFingerprint:e.rawFingerprint,lifecycle:'derived-cascade-no-duplicates',minLevel:1}]))});
+  assert.equal(out.draft.source.kind,kind);assert.equal(out.inventoryComplete,false);
  }
 });
