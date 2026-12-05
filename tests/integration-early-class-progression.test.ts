@@ -555,3 +555,20 @@ import {ownsOverextendingFeint,recordOverextendingFeint,overextendingFeintPenalt
  assert.equal(feintAttackOffGuard(foe,marked,true),false);
  console.log('Overextending Feint: alternate outcome, scoped typed attack penalty, opponent clock, consumption and ownership.');
 }
+
+
+// Trap Finder must not leak into generic saves, passive DCs, initiative or hazards.
+{
+ const feat={id:'trap-finder',name:'Trap Finder',level:1,category:'Class' as const,summary:'',ruleStatus:'resolved' as const};
+ const base:Combatant={...mind,conditions:[],feats:[]};
+ const finder:Combatant={...base,feats:[feat]};
+ assert.equal(resolveCombatPerceptionCheck(finder,{findingTrap:true}).total,resolveCombatPerceptionCheck(base,{}).total+1);
+ assert.equal(resolveCombatPerceptionCheck(finder,{findingTrap:true,initiative:true}).total,resolveCombatPerceptionCheck(base,{initiative:true}).total);
+ assert.equal(resolveCombatPerceptionCheck(finder,{}).total,resolveCombatPerceptionCheck(base,{}).total);
+ assert.equal(resolveCombatPerceptionDC(finder).dc,resolveCombatPerceptionDC(base).dc);
+ assert.equal(resolveEffectiveSave(finder,'reflex',[],['trap']).total,resolveEffectiveSave(base,'reflex').total+1);
+ assert.equal(resolveEffectiveSave(finder,'reflex',[],['environmental']).total,resolveEffectiveSave(base,'reflex').total);
+ assert.equal(resolveEffectiveSave(finder,'reflex',[{source:'cover',type:'circumstance',value:2}],['trap']).total,resolveEffectiveSave(base,'reflex').total+2);
+ assert.equal(resolveEffectiveSave({...finder,level:0},'reflex',[],['trap']).total,resolveEffectiveSave({...base,level:0},'reflex').total);
+ console.log('Trap Finder: contextual checks, trap saves, stacking and ownership passed.');
+}

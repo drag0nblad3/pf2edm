@@ -198,7 +198,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     // Check Arcane Sigil Hazard
     const destTile = occupiedSquareKeys({...activeCombatant,x,y}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
     if (destTile?.terrain === 'hazard') {
-      const saveMod = getEffectiveSave(movedActor, 'reflex');
+      const saveMod = getEffectiveSave(movedActor, 'reflex',{trap:destTile.hazardKind==='trap'});
       const nat = rollD20();
       const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
       const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, hazDc);

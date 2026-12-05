@@ -85,7 +85,13 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
 
 /** Sensory facts must come from the executing action. Do not infer the
  * observer's senses from darkvision, damage type or the target's traits. */
+/** Trap Finder applies only to explicit trap contexts; a generic hazard is not necessarily a trap. */
+function trapFinderModifiers(c:Combatant,isTrap:boolean|undefined):NumericModifier[]{
+ const owned=c.side==='pc'&&c.level>=1&&c.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='trap finder'&&f.level<=c.level);
+ return isTrap===true&&owned?[{source:'Trap Finder',type:'circumstance',value:1}]:[];
+}
 export interface PerceptionCheckContext {
+ findingTrap?:boolean;
  initiative?:boolean;
  hearingBased?:boolean; // mixed-sense check, not a check requiring hearing
  requiresHearing?:boolean;
@@ -97,7 +103,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
  const effects=projectCombatConditions(c);
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
- const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception')]);
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative)]);
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -247,7 +253,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true;
@@ -256,6 +262,7 @@ export function getEffectiveAC(
   const candidates:NumericModifier[]=[
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac'),
+    ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
@@ -355,8 +362,8 @@ export function getEffectiveAttackBonus(
   return {bonus:weapon.attackBonus+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace};
 }
 
-export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return resolveEffectiveSave(c,save).total;
+export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', context?:{trap?:boolean}): number {
+  return resolveEffectiveSave(c,save,trapFinderModifiers(c,context?.trap)).total;
 }
 
 /** The base save already includes sheet/item/proficiency statistics; add only
@@ -366,6 +373,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...worn.candidates,
    ...combatConditionCandidates(c,save),
+   ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    ...extra,
