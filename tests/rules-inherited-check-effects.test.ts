@@ -665,3 +665,19 @@ for(const save of ['fortitude','reflex','will'] as const){
  assert.equal(resolveEffectSave(defender,save,['sonic']).total,pc.saves[save]+1);
  assert.equal(resolveEffectSave(defender,save,['sonic'],[{source:'other',type:'circumstance',value:2}]).total,pc.saves[save]+2);
 }
+
+import {inheritedResistance,druidFireResistance,resistanceValue,resistanceActorOptions} from '../src/lib/rules/imports/inheritedResistance';
+const fireOwner={...pc,side:'pc',className:'Druid',level:4,feats:[{...owner('Fire Resistance').feats![0],category:'Class',level:4}]} as Combatant;
+assert.equal(druidFireResistance(fireOwner),2);
+assert.equal(resolveDamagePackets(fireOwner,[{type:'fire',amount:9}]).total,7);
+assert.equal(resolveDamagePackets(fireOwner,[{type:'cold',amount:9}]).total,9);
+assert.equal(resolveDamagePackets({...fireOwner,resistances:[{type:'fire',value:3}]},[{type:'fire',amount:9}]).total,6);
+assert.equal(druidFireResistance({...fireOwner,level:3}),0);
+assert.equal(druidFireResistance({...fireOwner,side:'enemy'}),0);
+assert.equal(druidFireResistance({...fireOwner,feats:[]}),0);
+assert.equal(resistanceValue('floor(@actor.level/2)',5),2);
+assert.equal(resistanceValue('max(1,floor(@actor.level/2))',1),1);
+assert.equal(resistanceValue('@actor.level',4),4);
+assert.equal(resistanceValue('@actor.level+9',4),undefined);
+assert.equal(inheritedResistance(fireOwner,'feats:UtRW3hYBTFG8HQLh'),2);
+assert.deepEqual(resistanceActorOptions({...fireOwner,conditions:[{name:'Raging'}]}).activeOptions,['self:effect:rage']);
