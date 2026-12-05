@@ -1,0 +1,132 @@
+// Independent published spell journey. No injected spellcaster profile,
+// modified DC, artificial HP or target save overrides.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
+import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {directSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {decodeFixtureCheckpoint} from './integration-checkpoint-authority';
+import type {CombatEncounterData,CharacterSheet,DegreeOfSuccess} from '../src/types/pf2e';
+
+const rawRoot=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
+const manifest=JSON.parse(readFileSync(rawRoot+'manifest.json','utf8'));
+assert.equal(manifest.revision,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7','Renew the independent source review if archive revision changes');
+const source=readSourcePacks(rawRoot,manifest,['spells']);
+const cases=[
+ {id:'spells:J7Y7tl0bbdz7TcCc',name:'Enfeeble',rank:1,save:'fortitude',condition:'Enfeebled',levels:[1,2,3,4]},
+ {id:'spells:CQb8HtQ1BPeZmu9h',name:'Stupefy',rank:2,save:'will',condition:'Stupefied',levels:[3,4]}
+] as const;
+// Pinned Player Core prose reviewed separately from native compiled tables:
+// crit success no effect; success value 1 until caster's next turn starts;
+// failure value 2 and crit failure value 3 for one minute; no damage.
+const degrees:DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
+function expectedDegree(die:number,modifier:number,dc:number){
+ const margin=die+modifier-dc;
+ const base=margin>=10?3:margin>=0?2:margin<=-10?0:1;
+ return degrees[Math.max(0,Math.min(3,base+(die===20?1:die===1?-1:0)))];
+}
+const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');
+assert.ok(wolf);
+let count=0;
+for(const c of cases){
+ const record=source.find(r=>r.id===c.id);
+ assert.ok(record,c.id);
+ assert.equal(record.publication.title,'Pathfinder Player Core');
+ assert.equal(record.publication.remaster,true);
+ assert.equal(record.system.level.value,c.rank);
+ assert.equal(record.system.defense.save.statistic,c.save);
+ assert.equal(record.system.time.value,'2');
+ assert.equal(record.system.range.value,'30 feet');
+ assert.deepEqual(record.system.rules,[]);
+ assert.ok(record.system.traits.traditions.includes('arcane'));
+ assert.equal(lookupCompendiumSpell(c.name)?.sourceId,c.id);
+ const description=record.system.description.value;
+ for(const phrase of ['target is unaffected',c.condition+' 1','start of your next turn',c.condition+' 2',c.condition+' 3','1 minute'])assert.ok(description.includes(phrase),c.id+' '+phrase);
+ for(const level of c.levels){
+  const recommended=createRecommendedDraft('Wizard',level);
+  const picked=(names:string[])=>[c.name,...names.filter(n=>n!==c.name)];
+  const draft={...recommended,name:'Published spell journey '+level,attachCompanion:false,
+   ...(c.rank===1?{selectedRank1Spells:picked(recommended.selectedRank1Spells)}:{selectedRank2Spells:picked(recommended.selectedRank2Spells)})};
+  const sheet=buildCharacterSheetFromDraft(draft);
+  assert.equal(sheet.className,'Wizard');
+  assert.equal(sheet.level,level);
+  const restored=JSON.parse(JSON.stringify(sheet)) as CharacterSheet;
+  const encounter:CombatEncounterData={id:'published-spell-'+c.rank+'-'+level,title:'Published spell journey',subtitle:'Independent verification',description:'Native acquisition, prepared resource and encounter receipt',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[instantiateCreature({compendiumId:wolf.id,id:'spell-wolf',spawnX:3,spawnY:1})]};
+  const actors=initializeCombatants([restored],encounter,[]);
+  const hero=actors.find(a=>a.side==='pc')!,enemy=actors.find(a=>a.side==='enemy')!;
+  assert.ok(hero&&enemy);
+  assert.equal(enemy.saves[c.save],wolf.saves[c.save]);
+  const option=buildCastOptions(hero).find(o=>o.spell.name===c.name&&o.defaultRank===c.rank&&o.kind==='prepared'&&!o.bondedRecall);
+  assert.ok(option?.usable,c.name+' not available from native prepared book at level '+level);
+  assert.equal(reviewedAtomicDirectSaveSource(option.spell),c.id);
+  const sc=hero.spellcasters![option.casterIndex];
+  const dc=sc.spellDC;
+  assert.ok(sc.spells.some(s=>s.name===c.name&&s.rank===c.rank));
+  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:hero.id};
+  const selection={actorId:hero.id,optionKey:option.key,rank:c.rank,actionCost:2 as const};
+  const initial=initialCombatantSnapshot(actors);
+  const before=JSON.stringify(initial);
+  const identity=encounterCheckpointIdentity('worker-g','published-spell','none',[restored],[]);
+  // All four degrees on the actual enemy with its published save. Natural
+  // 1/20 adjustments are calculated by this fixture, not the engine.
+  for(const degree of degrees){
+   const die=Array.from({length:20},(_,i)=>i+1).find(n=>expectedDegree(n,enemy.saves[c.save],dc)===degree);
+   assert.ok(die,'Published enemy cannot exercise '+degree+' at level '+level);
+   const request=directSaveSpellRequest(c.id+':'+level+':'+degree,selection,enemy.id);
+   const preview=previewDirectSaveSpell(initial,request,geometry);
+   assert.ok(preview.allowed,JSON.stringify(preview));
+   assert.equal(JSON.stringify(initial),before);
+   const result=executeDirectSaveSpell(initial,request,0,geometry,{next:()=>(die-.5)/20});
+   assert.equal(result.status,'completed',JSON.stringify(result));
+   const caster=result.snapshot.state.find(a=>a.id===hero.id)!;
+   const target=result.snapshot.state.find(a=>a.id===enemy.id)!;
+   assert.equal(caster.actionsRemaining,1);
+   assert.equal(caster.attacksThisTurn,hero.attacksThisTurn);
+   assert.equal(target.currentHp,enemy.currentHp);
+   const condition=target.conditions.find(k=>k.name===c.condition);
+   const value=3-degrees.indexOf(degree);
+   if(value===0)assert.equal(condition,undefined);
+   else{
+    assert.ok(condition);
+    assert.equal(condition.value,value);
+    assert.equal(condition.durationRounds,value===1?1:10);
+    assert.equal(condition.expiresOnId,hero.id);
+    assert.equal(condition.expiresAt,'start');
+   }
+   const remaining=buildCastOptions(caster).find(o=>o.key===option.key)?.remaining??0;
+   assert.equal(remaining,option.remaining-1,'Exactly one prepared use spent');
+   const receipt=result.snapshot.receipts[0];
+   assert.equal(receipt.events.find(e=>e.type==='check.degree')?.data.degree,degree);
+   assert.equal(receipt.changes.filter(x=>x.type==='spell.debit').length,1);
+   assert.equal(JSON.stringify(initial),before);
+   const checkpoint:EncounterCheckpoint={version:1,identity,snapshot:result.snapshot,ownerId:hero.id,round:1,sequence:1,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+   const saved=decodeFixtureCheckpoint(JSON.stringify(checkpoint),identity,[restored],encounter,[]);
+   assert.deepEqual(saved.snapshot,JSON.parse(JSON.stringify(result.snapshot)));
+   const replay=executeDirectSaveSpell(saved.snapshot,request,0,geometry,{next:()=>{throw Error('Replay must not roll');}});
+   assert.equal(replay.status,'replayed');
+   assert.deepEqual(replay.snapshot,saved.snapshot);
+   const unaffordable=executeDirectSaveSpell(saved.snapshot,{...request,id:request.id+':repeat'},1,geometry,{next:()=>{throw Error('Rejected cast must not roll');}});
+   assert.equal(unaffordable.status,'rejected');
+   assert.deepEqual(unaffordable.snapshot,saved.snapshot);
+   count++;
+  }
+  const wrongTarget=directSaveSpellRequest(c.id+':self:'+level,selection,hero.id);
+  const rejected=executeDirectSaveSpell(initial,wrongTarget,0,geometry,{next:()=>{throw Error('Wrong target must not roll');}});
+  assert.equal(rejected.status,'rejected');
+  assert.deepEqual(rejected.snapshot,initial);
+ }
+}
+for(const level of [1,2]){
+ const d=createRecommendedDraft('Wizard',level);
+ const sheet=buildCharacterSheetFromDraft({...d,selectedRank2Spells:['Stupefy'],attachCompanion:false});
+ assert.ok(!sheet.spellcasters?.some(s=>s.spells.some(x=>x.name==='Stupefy')),'Rank 2 unavailable before character level 3');
+}
+assert.equal(count,24);
+console.log('Independent published prepared spell journeys: '+count+' native rank/level/degree transactions; no whole-entry certification.');
