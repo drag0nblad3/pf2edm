@@ -1,3 +1,4 @@
+import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import {settleStandConditions} from './conditionRecoveryActions';
 import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
@@ -252,6 +253,7 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
 }
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
+  if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='clockwork.defense')return applyClockworkDefense(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type==='moray.pharyngeal-jaws')return applyMorayJaws(state,change);
@@ -619,6 +621,7 @@ const ports: ResolverPorts<Combatant[]> = {
     ];
   },
   mutate,
+  finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,geometry?.strike?.turnOwnerId,request,action.definition.source),
   effectSupport:(state,action)=>(isMovement(action)?movement:ordinary).effectSupport!(state,action),
   resolvePhased:(state,action,random)=>(isMovement(action)?movement:ordinary).resolvePhased!(state,action,random),
   resumeResolution:(state,action,continuation,decision,random)=>(isMovement(action)?movement:ordinary).resumeResolution!(state,action,continuation,decision,random),

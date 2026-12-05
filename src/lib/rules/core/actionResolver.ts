@@ -30,6 +30,9 @@ export interface ResolverPorts<S> {
   /** Plan changes without applying them. Must check total resources, not each cost in isolation. */
   pay(state: Readonly<S>, action: PreparedAction): readonly StateChange[];
   mutate: MutationPort<S>;
+  /** Deterministic changes after the root activity settles, including resumed and disrupted actions.
+   * Initial state is the published pre-action state, never a pending working state. */
+  finalize?(initial:Readonly<S>,state:Readonly<S>,request:ActionRequest,action:PreparedAction,status:'completed'|'disrupted'):readonly StateChange[];
   /** Delegated event window; may suspend when resumeStart is implemented. */
   onStart(state: Readonly<S>, action: PreparedAction, event: RuleEvent, random: RandomSource): EventResolution;
   /** E owns continuation contents and must revalidate eligible reactions against working state. */
@@ -371,6 +374,7 @@ export class ActionResolver<S> {
       const result = this.ports.resolve(state, currentAction, tape);
       apply(result.changes); events.push(...result.events); trace.push(...result.trace);
     }
+    apply(this.ports.finalize?.(snapshot.state,state,input,action,status)??[]);
     events.push(this.event(input, status === 'completed' ? 'action.completed' : 'action.disrupted'));
     const committed = commitResolution(snapshot, state, input, { changes, events, trace }, status, decisions);
     return { status, ...committed };
