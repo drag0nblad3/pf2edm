@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture,flat,grant,revision} from './foundry-capability-inventory.test.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
+import {inspectEphemeralTarget} from '../scripts/foundry-lifecycle-review.mjs';
 import {buildPreparationHandoff} from '../scripts/foundry-preparation-handoff.mjs';
 import {buildDerivedHandoff} from '../scripts/foundry-derived-handoff.mjs';
 import {buildItemHandoff} from '../scripts/foundry-item-handoff.mjs';
@@ -152,4 +153,51 @@ test('preparation review rejects unknown siblings, dynamic speed, resize, invali
   {key:'MartialProficiency',slug:'test',definition:[{not:{bad:1}}]}
  ]));
  assert.ok(r.occurrences.every(row=>row.reviewOperation.status==='blocked'),JSON.stringify(r.occurrences.map(x=>x.reviewOperation)));
+});
+
+test('bounded lifecycle and simple defense candidates preserve event and source value distinctions',()=>{
+ const r=compileArchive(fixture([
+  {key:'TempHP',value:5,events:{onCreate:false,onTurnStart:true}},
+  {key:'TempHP',value:4},
+  {key:'FastHealing',value:3},
+  {key:'LoseHitPoints',value:-4},
+  {key:'SpecialResource',slug:'focus-example',max:3,value:null,renew:false},
+  {key:'Resistance',type:['fire','cold'],value:5},
+  {key:'Weakness',type:'fire',value:2},
+  {key:'Immunity',type:'cold'}
+ ]));
+ assert.ok(r.occurrences.every(row=>row.reviewOperation.status==='lowered-review'),JSON.stringify(r.occurrences.map(x=>x.reviewOperation?.issues)));
+ const c=r.occurrences.map(x=>x.reviewOperation.operation.lifecycle);
+ assert.deepEqual(c[0].eventCandidates,['turn-start']);assert.deepEqual(c[1].eventCandidates,['on-create']);assert.equal(c[1].sourceEvents,null);
+ assert.equal(c[2].familyIdentity,'review-required');assert.equal(c[3].absolute,true);
+ assert.equal(c[4].sourceValue,null);assert.equal(c[4].renew,false);
+ assert.deepEqual(c[5].types,['fire','cold']);assert.equal(c[5].typeMappingRequired,true);assert.equal(r.summary.verified,0);
+ const bad=compileArchive(fixture([
+  {key:'TempHP',value:5,events:{turnStart:true}},
+  {key:'FastHealing',value:5,type:'regeneration',deactivatedBy:['fire']},
+  {key:'FastHealing',value:'1d6'},
+  {key:'LoseHitPoints',value:5,recoverable:false},
+  {key:'LoseHitPoints',value:5,reevaluateOnUpdate:true},
+  {key:'SpecialResource',slug:'resource',max:2,value:3},
+  {key:'SpecialResource',slug:'resource',max:2,itemUUID:grant.uuid},
+  {key:'Resistance',type:'fire',value:5,exceptions:['magical']},
+  {key:'Weakness',type:'custom',value:5,definition:['test'],applyOnce:true},
+  {key:'Immunity',type:'cold',mode:'remove'}
+ ]));
+ assert.ok(bad.occurrences.every(row=>row.reviewOperation.status==='blocked'));
+ assert.ok(bad.dependencies.some(e=>e.kind==='resource-item'&&e.path[0]==='itemUUID'));
+});
+test('ephemeral effects need exact contextual target type and complete synchronous rule inventory',()=>{
+ const a=fixture([{key:'EphemeralEffect',uuid:'Compendium.pf2e.spell-effects.Item.target',selectors:['attack-roll'],affects:'origin'}]);
+ const target=a.docs.get('feats:target');a.docs.delete(target.id);Object.assign(target,{id:'spell-effects:target',pack:'spell-effects',type:'effect'});a.docs.set(target.id,target);
+ a.collections.set('pf2e.spell-effects','spell-effects');a.rules.push({meta:target,record:{...target,system:{rules:[flat]}}});a.manifest.totals.ruleElements=2;
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],[target.id,'b'.repeat(64)]]);
+ const r=compileArchive(a),row=r.occurrences.find(x=>x.key==='EphemeralEffect'),source=r.documents.find(d=>d.id===row.sourceId),dest=r.documents.find(d=>d.id===target.id),edge=r.dependencies.find(e=>e.kind==='ephemeral-effect'),members=r.occurrences.filter(x=>x.sourceId===dest.id);
+ assert.equal(row.reviewOperation.status,'lowered-review',JSON.stringify(row.reviewOperation));
+ assert.equal(row.reviewOperation.operation.lifecycle.affects,'origin');
+ const packet=inspectEphemeralTarget(row,source,dest,members,edge);assert.equal(packet.status,'ephemeral-target-shape-review');assert.equal(packet.inventoryComplete,false);
+ assert.equal(inspectEphemeralTarget(row,source,dest,[],edge).code,'ephemeral-target-inventory');
+ assert.equal(inspectEphemeralTarget(row,source,{...dest,type:'feat'},members,edge).code,'ephemeral-source-target-identity');
+ assert.equal(inspectEphemeralTarget(row,source,dest,[{...members[0],key:'GrantItem'}],edge).code,'ephemeral-target-rule-or-dependency-unsupported');
+ assert.equal(r.summary.executable,0);
 });

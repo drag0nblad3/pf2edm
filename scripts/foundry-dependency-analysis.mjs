@@ -37,7 +37,7 @@ export function analyzeDependencies(documents,occurrences,dependencies){
  const docs=new Map(documents.map(d=>[d.id,d])),adj=new Map(),reverse=new Map(),potential=[];
  const byRule=new Map();for(const e of dependencies){const at=e.id.indexOf('/ref:');if(at>=0)push(byRule,e.id.slice(0,at),e);}
  const occurrenceById=new Map(occurrences.map(r=>[r.id,r]));
- const edges=dependencies.filter(e=>['grant','progression','choice','aura','spell-effect-link'].includes(e.kind));
+ const edges=dependencies.filter(e=>['grant','progression','choice','aura','spell-effect-link','ephemeral-effect','resource-item'].includes(e.kind));
  for(const e of edges){
   if(!pinnedTarget(e)||!docs.has(e.targetId)){potential.push(e.id);continue;}
   push(adj,e.sourceId,e.targetId);push(reverse,e.targetId,e.sourceId);

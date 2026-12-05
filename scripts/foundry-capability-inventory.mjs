@@ -59,6 +59,7 @@ function fieldConcepts(key,path){
 }
 const common=new Set('key ignored slug label priority predicate requiresEquipped requiresInvestment spinoff'.split(' '));
 const fields=new Map([
+ ['TempHP','value events'],['FastHealing','value type details deactivatedBy'],['LoseHitPoints','value recoverable reevaluateOnUpdate'],['SpecialResource','value max renew itemUUID level'],['EphemeralEffect','affects selectors uuid adjustName alterations'],['Resistance','mode type definition exceptions override value doubleVs'],['Weakness','mode type definition exceptions override value applyOnce'],['Immunity','mode type definition exceptions override'],
  ['BaseSpeed','selector value force'],['Sense','selector acuity range force'],['CreatureSize','value reach resizeEquipment minimumSize maximumSize'],['DexterityModifierCap','value'],['MartialProficiency','kind definition sameAs maxRank value visible'],
  ['FlatModifier','selector type value ability min max force fromEquipment damageType damageCategory critical tags removeAfterRoll battleForm'],
  ['RollOption','option domain toggleable value disabledIf disabledValue suboptions selection alwaysActive'],

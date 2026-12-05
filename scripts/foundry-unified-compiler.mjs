@@ -26,7 +26,7 @@ import {runCompilerCLI} from './foundry-unified-cli.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const literal=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
-const families=new Set(['FlatModifier','RollOption','ActiveEffectLike','ItemAlteration','DamageDice','GrantItem','Aura','ChoiceSet','AdjustModifier','AdjustDegreeOfSuccess','RollTwice','SubstituteRoll','BaseSpeed','Sense','CreatureSize','DexterityModifierCap','MartialProficiency']);
+const families=new Set(['FlatModifier','RollOption','ActiveEffectLike','ItemAlteration','DamageDice','GrantItem','Aura','ChoiceSet','AdjustModifier','AdjustDegreeOfSuccess','RollTwice','SubstituteRoll','BaseSpeed','Sense','CreatureSize','DexterityModifierCap','MartialProficiency','TempHP','FastHealing','LoseHitPoints','SpecialResource','EphemeralEffect','Resistance','Weakness','Immunity']);
 const sorted=xs=>[...new Set(xs)].sort(cmp);
 const canonical=x=>Array.isArray(x)?x.map(canonical):object(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
 const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
@@ -34,7 +34,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-capability-inventory.mjs','foundry-source-database-join.mjs','foundry-source-supplement-join.mjs','foundry-compact-feat-projection.mjs','foundry-compact-spell-projection.mjs','build-pf2e-bestiary.mjs','audit-content-fidelity.mjs','build-source-databases.mjs','foundry-unified-cli.mjs','../src/lib/rules/diagnostics/mechanicalConcepts.json','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-predicate-shape.mjs','foundry-preparation-handoff.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-capability-inventory.mjs','foundry-source-database-join.mjs','foundry-source-supplement-join.mjs','foundry-compact-feat-projection.mjs','foundry-compact-spell-projection.mjs','build-pf2e-bestiary.mjs','audit-content-fidelity.mjs','build-source-databases.mjs','foundry-unified-cli.mjs','../src/lib/rules/diagnostics/mechanicalConcepts.json','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-predicate-shape.mjs','foundry-preparation-handoff.mjs','foundry-lifecycle-review.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -88,8 +88,8 @@ function references(raw,archive,id){
   if(!object(v))return;
   for(const k of Object.keys(v).sort(cmp)){
    const x=v[k],p=[...at,k];
-   if(['uuid','itemUuid','effectUuid'].includes(k)){
-    add(x,p,raw.key==='GrantItem'&&at.length===0&&k==='uuid'?'grant':raw.key==='Aura'?'aura':'reference');
+   if(['uuid','itemUuid','itemUUID','effectUuid'].includes(k)){
+    add(x,p,raw.key==='GrantItem'&&at.length===0&&k==='uuid'?'grant':raw.key==='Aura'?'aura':raw.key==='EphemeralEffect'&&at.length===0&&k==='uuid'?'ephemeral-effect':raw.key==='SpecialResource'&&at.length===0&&k==='itemUUID'?'resource-item':'reference');
    }else if(raw.key==='ChoiceSet'&&k==='value'&&typeof x==='string'&&x.startsWith('Compendium.'))add(x,p,'choice');
    else walk(x,p);
   }

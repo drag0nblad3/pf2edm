@@ -1,5 +1,6 @@
 // Review IR, not a second runtime. Every accepted operation retains the
 // original source fields; no default, predicate or injected property executes.
+import {lifecycleSchemas,lifecycleNeeds,inspectLifecycle} from './foundry-lifecycle-review.mjs';
 import {preparationSchemas,preparationNeeds,inspectPreparation} from './foundry-preparation-handoff.mjs';
 import {predicateShape} from './foundry-predicate-shape.mjs';
 import {parseContextualNumber} from './foundry-contextual-number.mjs';
@@ -15,7 +16,7 @@ const stringList=x=>Array.isArray(x)&&x.length>0&&x.every(lit)&&new Set(x).size=
 const types=['item','status','circumstance','untyped'];
 const common=['key','ignored','label','slug','predicate'];
 const schemas={
- ...preparationSchemas,
+ ...preparationSchemas,...lifecycleSchemas,
  FlatModifier:['selector','type','value','min','max','fromEquipment','hideIfDisabled','force','removeAfterRoll'],
  RollOption:['option','domain','toggleable','value','disabledIf','disabledValue','suboptions','selection','alwaysActive','mergeable','phase','placement','count','removeAfterRoll'],
  ActiveEffectLike:['mode','path','value','priority','phase','testDomains','merge'],
@@ -31,7 +32,7 @@ const schemas={
 };
 const modes=new Set(['add','subtract','multiply','override','upgrade','downgrade','remove']);
 const requirements={
- ...preparationNeeds,
+ ...preparationNeeds,...lifecycleNeeds,
  FlatModifier:['owner-lifecycle','statistic-selector','modifier-stacking','base-stat-provenance'],
  RollOption:['owner-lifecycle','roll-option-domain','option-activation'],
  ActiveEffectLike:['owner-lifecycle','typed-derived-path','mutation-order','base-stat-provenance'],
@@ -63,6 +64,13 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
  // All fields remain explicit. Missing values whose upstream defaults matter
  // are not invented. The operation is a handoff, not an engine command.
  switch(key){
+  case 'TempHP':case 'FastHealing':case 'LoseHitPoints':case 'SpecialResource':case 'EphemeralEffect':case 'Resistance':case 'Weakness':case 'Immunity':{
+   const p=inspectLifecycle(raw,refs);
+   for(const issue of p.issues)issues.add(issue);
+   op.lifecycle=p.candidate;
+   if(Object.keys(p.numbers).length)op.contextualNumbers=p.numbers;
+   break;
+  }
   case 'BaseSpeed':case 'Sense':case 'CreatureSize':case 'DexterityModifierCap':case 'MartialProficiency': {
    const p=inspectPreparation(raw);
    for(const issue of p.issues)issues.add(issue);
