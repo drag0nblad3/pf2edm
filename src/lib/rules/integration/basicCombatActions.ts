@@ -6,11 +6,12 @@ import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } f
 import { QUICK_DRAW, quickDrawDefinition, createQuickDrawHandler } from './quickDraw';
 import { equipmentActionIds, equipmentActionDefinitions, createEquipmentHandler, applyEquipmentChange, type EquipmentActionId, type EquipmentSelection } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
-import {ACTIVATE_DEFENSES,clockworkDefenseDefinition,createClockworkDefenseHandler,applyClockworkDefense} from './clockworkSoldier';
+import {ACTIVATE_DEFENSES,clockworkDefenseDefinition,createClockworkDefenseHandler,applyClockworkDefense,reconcileClockworkPlates} from './clockworkSoldier';
 import {BOSUN_COMMAND,bosunCommandDefinition,createBosunCommandHandler,applyBosunCommandChange} from './bosunCommand';
 import {PACK_SEEK,packSeekDefinition,createPackSeekHandler,applyPackSeekChange} from './packAnimalSeek';
-import {MIST_CONSTRICT,mistConstrictDefinition,createMistConstrictHandler,applyMistConstrict} from './monsterConstrict';
-import {MONSTER_GRAB,monsterGrabDefinition,createMonsterGrabHandler,applyMonsterGrab} from './monsterGrab';
+import {MORAY_PHARYNGEAL_JAWS,morayJawsDefinition,createMorayJawsHandler,applyMorayJaws} from './morayJaws';
+import {WOLF_WORRY,wolfWorryDefinition,MIST_CONSTRICT,mistConstrictDefinition,createMistConstrictHandler,applyMistConstrict} from './monsterConstrict';
+import {MONSTER_GRAB,monsterGrabDefinition,createMonsterGrabHandler,applyMonsterGrab,reconcileReviewedMonsterHolds} from './monsterGrab';
 import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,createWolfKnockdownHandler,applyWolfKnockdownChange} from './packAnimals';
 import {ASTRAL_POUNCE,astralPounceDefinition,createAstralPounceHandler} from './astralPounce';
 import {ASTRAL_BLINK,astralBlinkDefinition,createAstralBlinkHandler,applyAstralBlinkChange} from './astralBlink';
@@ -108,6 +109,8 @@ registry.registerAction(astralPounceDefinition);
 registry.registerAction(wolfKnockdownDefinition);
 registry.registerAction(monsterGrabDefinition);
 registry.registerAction(mistConstrictDefinition);
+registry.registerAction(wolfWorryDefinition);
+registry.registerAction(morayJawsDefinition);
 registry.registerAction(packSeekDefinition);
 registry.registerAction(wispFeedDefinition);
 registry.registerAction(wispGoDarkDefinition);
@@ -124,7 +127,7 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
   if (snapshot.pending) return snapshot;
   const updated = update(snapshot.state);
   if(updated===snapshot.state)return snapshot;
-  const state=updated.map(c=>{const before=snapshot.state.find(old=>old.id===c.id);return c.chaliceTempHp&&before&&(c.tempHp>before.tempHp||c.tempHp===0||c.rageTempHp)?{...c,chaliceTempHp:undefined}:c;});
+  const state=reconcileClockworkPlates(reconcileReviewedMonsterHolds(snapshot.state,updated)).map(c=>{const before=snapshot.state.find(old=>old.id===c.id);return c.chaliceTempHp&&before&&(c.tempHp>before.tempHp||c.tempHp===0||c.rageTempHp)?{...c,chaliceTempHp:undefined}:c;});
   return { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
@@ -170,10 +173,14 @@ function actionIssues(state:readonly Combatant[],actionId:string,id:string):Rule
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):[];
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
+  return reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,mutateRaw(state,change)));
+}
+function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='clockwork.defense')return applyClockworkDefense(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
-  if(change.type==='mist.constrict')return applyMistConstrict(state,change);
+  if(change.type==='moray.pharyngeal-jaws')return applyMorayJaws(state,change);
+  if(change.type==='mist.constrict'||change.type==='wolf.worry')return applyMistConstrict(state,change);
   if(change.type==='monster.grab')return applyMonsterGrab(state,change);
   if(change.type==='wolf.knockdown')return applyWolfKnockdownChange(state,change);
   if(change.type==='stalker.blink')return applyAstralBlinkChange(state,change);
@@ -258,7 +265,7 @@ localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
-if(geometry?.strike){localEffects.register(createClockworkDefenseHandler(geometry.strike));localEffects.register(createPackSeekHandler(geometry.strike));localEffects.register(createWolfKnockdownHandler(geometry.strike));localEffects.register(createMonsterGrabHandler(geometry.strike));localEffects.register(createMistConstrictHandler(geometry.strike));localEffects.register(createPairedActivityHandler(geometry.strike));localEffects.register(createBosunCommandHandler(geometry.strike));localEffects.register(createDockhandSwigHandler(geometry.strike));localEffects.register(createDockhandBottleDrawHandler(geometry.strike));localEffects.register(createGuardReloadHandler(geometry.strike));localEffects.register(createHeftCrateHandler(geometry.strike));localEffects.register(createAstralBlinkHandler(geometry.strike));localEffects.register(createWispFeedHandler(geometry.strike));localEffects.register(createWispGoDarkHandler(geometry.strike));}
+if(geometry?.strike){localEffects.register(createClockworkDefenseHandler(geometry.strike));localEffects.register(createPackSeekHandler(geometry.strike));localEffects.register(createWolfKnockdownHandler(geometry.strike));localEffects.register(createMonsterGrabHandler(geometry.strike));localEffects.register(createMistConstrictHandler(geometry.strike));localEffects.register(createMistConstrictHandler(geometry.strike,WOLF_WORRY));localEffects.register(createMorayJawsHandler(geometry.strike));localEffects.register(createPairedActivityHandler(geometry.strike));localEffects.register(createBosunCommandHandler(geometry.strike));localEffects.register(createDockhandSwigHandler(geometry.strike));localEffects.register(createDockhandBottleDrawHandler(geometry.strike));localEffects.register(createGuardReloadHandler(geometry.strike));localEffects.register(createHeftCrateHandler(geometry.strike));localEffects.register(createAstralBlinkHandler(geometry.strike));localEffects.register(createWispFeedHandler(geometry.strike));localEffects.register(createWispGoDarkHandler(geometry.strike));}
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
@@ -349,7 +356,7 @@ localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===DRINK_CHALICE||action.definition.id===FLING_MAGIC||action.definition.id===EXPLOIT_VULNERABILITY||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>action.definition.id===DRINK_CHALICE||action.definition.id===FLING_MAGIC||action.definition.id===EXPLOIT_VULNERABILITY||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===WOLF_WORRY||action.definition.id===MORAY_PHARYNGEAL_JAWS||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -395,6 +402,12 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;}
+    }
+    // Worry is an attack without an attack roll: the Finisher lock still applies,
+    // but the held-target handler owns its fixed save DC and MAP increment.
+    if(d.id===WOLF_WORRY){
+      const actor=actorFor(state,r.actorId);
+      if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
     }
     if(d.id===STRIKE||d.id===EXACTING_STRIKE){
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
@@ -447,7 +460,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[DRINK_CHALICE,'resolver' as const],[FLING_MAGIC,'resolver' as const],[EXPLOIT_VULNERABILITY,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[DRINK_CHALICE,'resolver' as const],[FLING_MAGIC,'resolver' as const],[EXPLOIT_VULNERABILITY,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[WOLF_WORRY,'resolver' as const],[MORAY_PHARYNGEAL_JAWS,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
