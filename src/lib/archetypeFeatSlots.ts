@@ -11,13 +11,14 @@ export interface ArchetypePick {
   route: 'class' | 'free';
   level: number;
   label: string;
+  verified?: boolean;
 }
 export interface ArchetypeIssue { name: string; route: 'class' | 'free'; index: number; reasons: string[] }
 
 /** Native acquisition only. Do not infer grants or restore imported providers from a name.
  * Check picks in slot-level order; at equal levels normal class picks precede
  * free picks unless the latter is the dedication enabling the former. */
-export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: number) => CharacterFilterContext) {
+export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: number, accepted: readonly ArchetypePick[]) => CharacterFilterContext) {
   const allocation = auditClassFeatSlots(draft);
   const picks: ArchetypePick[] = [], blocked: ArchetypeIssue[] = [], review: ArchetypeIssue[] = [];
   const accepted: ArchetypePick[] = [];
@@ -46,7 +47,7 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
     Number(a.route==='free')-Number(b.route==='free') || a.index-b.index);
   for (const pick of picks) {
     const feat = lookupCompendiumFeat(pick.name)!;
-    const context = contextAt(pick.level);
+    const context = contextAt(pick.level, accepted);
     const owned = new Set([...context.owned, ...accepted.map(p=>canonicalFeatName(p.name))]);
     const result = checkFeatEligibility(feat,{...context,owned},{slotLevel:pick.level});
     // Repeatable choices need a distinct selection payload; the current draft is name-only.
@@ -57,7 +58,7 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
     if (result.status === 'check' || feat.ra) {
       review.push({...pick,reasons:[...result.reasons,...(feat.ra?['Verify access: '+feat.ra]:[])]});
     }
-    accepted.push(pick);
+    accepted.push({...pick,verified:result.status==='ok'&&!feat.ra});
   }
   return {accepted,blocked,review};
 }
