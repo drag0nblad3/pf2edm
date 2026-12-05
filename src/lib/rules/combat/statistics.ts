@@ -160,10 +160,10 @@ export function isFlankedBy(
     (c) =>
       c.side === attacker.side &&
       c.id !== attacker.id &&
-      (c.size !== 'Tiny' || tinyHasReach(c)) &&
+      (c.size !== 'Tiny' || tinyHasReach(c) || c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')) &&
       !cannotAct(c) &&
       !hasCondition(c, 'Restrained') &&
-      c.weapons.some((w) => !w.isRanged)
+      (c.weapons.some((w) => !w.isRanged)||c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')&&!target.immunities?.some(i=>i.toLowerCase()==='visual'))
   );
 
   if(cannotAct(attacker)||hasCondition(attacker,'Restrained'))return false;
@@ -177,14 +177,14 @@ export function isFlankedBy(
   // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
   if (attacker.hasGangUp) {
     return allies.some((ally) => {
-      const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
+      const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
       return withinCreatureReach(ally,target,allyReach);
     });
   }
 
 
   return allies.some((ally) => {
-    const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
+    const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
     if (!withinCreatureReach(ally,target,allyReach)) {
       return false;
     }
@@ -257,6 +257,8 @@ export function getEffectiveAC(
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
+    {source:'Familiar of Balanced Luck',type:'status',value:hasCondition(target,'Familiar Luck Bonus')?1:0},
+    {source:'Familiar of Balanced Luck penalty',type:'status',value:hasCondition(target,'Familiar Luck Penalty')?-1:0},
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
