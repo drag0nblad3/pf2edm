@@ -17,7 +17,7 @@ import {
   WeaponGroup,
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
-import { ragingIntimidationGrantsGlare } from './playerRules';
+import { ragingIntimidationGrantsGlare, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
@@ -260,6 +260,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
   if (lvl>=3&&cls.name==='Investigator') addFeat('Keen Recollection','Feature',3);
+  if (cls.name==='Swashbuckler') {
+    for(const name of ['Panache','Precise Strike','Stylish Combatant',"Swashbuckler's Style"]) addFeat(name,'Feature',1);
+    const styleFeat=swashbucklerStyle(draft.subclassName)?.feat;
+    if(styleFeat) addFeat(styleFeat,styleFeat==='Dirty Trick'?'General':'Skill',1,'Subclass grant');
+    if(lvl>=3) {
+      for(const name of ['Fortitude Expertise','Opportune Riposte','Stylish Tricks','Vivacious Speed']) addFeat(name,'Feature',3);
+    }
+  }
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
@@ -396,7 +404,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const trainedSet = new Set<SkillKey>([...cls.autoSkills, ...swashbucklerStyleSkill(cls.name,draft.subclassName), bg.trainedSkill, ...draft.trainedSkills]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
