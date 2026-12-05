@@ -159,7 +159,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     baseTrainedSkills: 2,
     autoSkills: ['religion', 'athletics'],
     defaultFocusSpells: ['Lay on Hands'],
-    autoFeats: ['Shield Block', 'Retributive Strike'],
+    autoFeats: ['Shield Block'],
     recommendedFeats: ['Cavalier Dedication', 'Sudden Charge', 'Battle Medicine', 'Toughness'],
     defaultWeaponId: 'longsword',
     defaultArmorId: 'half_plate',

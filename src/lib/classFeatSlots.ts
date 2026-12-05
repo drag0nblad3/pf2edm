@@ -1,5 +1,6 @@
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import { championCauseGrant } from './rules/progression/champion';
 
 export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' }
 export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[] }
@@ -26,6 +27,7 @@ const FIRST_LEVEL = new Set(['alchemist','barbarian','champion','commander','exe
 /** Fixed grants are not interchangeable with selectable class feat slots. */
 export function subclassFeatGrants(className: string, subclassName: string): string[] {
   const cls = className.toLowerCase(), sub = subclassName.toLowerCase();
+  if (cls === 'champion') return championCauseGrant(subclassName);
   if (cls === 'druid') {
     if (sub.includes('animal order')) return ['Animal Companion'];
     if (sub.includes('leaf order')) return ['Leshy Familiar'];
