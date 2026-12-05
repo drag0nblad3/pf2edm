@@ -1,4 +1,4 @@
-import {reconcileCombatTemporaryHp,expireCombatTemporaryHpAtStart} from '../integration/combatTemporaryHp';
+import {reconcileCombatTemporaryHp,expireCombatTemporaryHpAtStart,expireChaliceTempHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';
 import {graspingReachWeaponEligible} from '../../ancestryFeatEffects';
@@ -173,7 +173,7 @@ export function tickConditionDurations(
     const updated=changed||suppressAura ? { ...c, conditions: conds, ...(suppressAura?{championAuraSuppressed:true}:{}), ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
     const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
     const ticked=tickLiveCompiledEffects(nextActor,turnOwnerIds,phase);
-    return reconcileCombatTemporaryHp(phase==='start'?expireCombatTemporaryHpAtStart(ticked,turnOwnerIds):ticked);
+    return reconcileCombatTemporaryHp(phase==='start'?expireCombatTemporaryHpAtStart(ticked,turnOwnerIds):expireChaliceTempHp(ticked,owners));
   });
   const restored=[...next];
   for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);
