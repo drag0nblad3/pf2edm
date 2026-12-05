@@ -1,9 +1,17 @@
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {sickenedRecovery,resolveRetch} from '../effects/recovery';
+import {sickenedRecovery,resolveRetch,resolveStand} from '../effects/recovery';
 import type {ConditionEffect} from '../effects/conditions';
+
+/** Use the same pure recovery operation for the live action, retaining all
+ * unrelated condition metadata. Taking Cover ends when the actor stands. */
+export function settleStandConditions(conditions:readonly ConditionInstance[]):ConditionInstance[]{
+ const projected:ConditionEffect[]=conditions.map((c,index)=>({id:String(index),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
+ const remaining=new Set(resolveStand(projected,true).map(c=>c.id));
+ return conditions.filter((c,index)=>remaining.has(String(index))&&c.name!=='Taking Cover');
+}
 
 export type SickenedRecoveryFloor = (state:readonly Combatant[], actorId:string)=>number;
 

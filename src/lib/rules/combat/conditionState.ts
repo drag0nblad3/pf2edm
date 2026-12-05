@@ -45,13 +45,14 @@ export function addOrUpdateCondition(
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (incoming.name!=='Sickened'||(c.sourceId===incoming.sourceId&&c.spellDC===incoming.spellDC)) &&
     (!!c.endsOutsideSourceHandReach===!!incoming.endsOutsideSourceHandReach) &&
     (!!c.fighterPressOffGuard===!!incoming.fighterPressOffGuard) &&
     (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||['Assisting Shot','Devoted Guardian','Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name))||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
   // A weaker Sickened application must not replace the stronger application's recovery DC.
-  // Independent/equal-strength conflicting sources still need the source-aware ledger.
+  // Different sources or recovery DCs occupy independent Sickened slots.
   if(incoming.name==='Sickened'&&existing&&typeof effectiveValue==='number'&&(existing.value??1)>effectiveValue)return conditions;
   const next = conditions.filter((c) => !sameSlot(c));
   if (existing && !['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {

@@ -1,3 +1,4 @@
+import {settleStandConditions} from './conditionRecoveryActions';
 import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, exploitDefinition, createExploitHandler, applyExploitChange, FLING_MAGIC, flingMagicDefinition, createWandHandler, applyWandChange, DRINK_CHALICE, drinkChaliceDefinition, createChaliceHandler, applyChaliceChange } from './thaumaturgeActions';
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
@@ -295,7 +296,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange): Combatant
         return { ...c, actionsRemaining: amount };
       }
       case 'action.spent': return { ...c, lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB?{lastStrikeHit:undefined}:{}) };
-      case 'condition.stand': return {...c,conditions:removeCondition(removeCondition(c.conditions,'Prone'),'Taking Cover')};
+      case 'condition.stand': return {...c,conditions:settleStandConditions(c.conditions)};
       case 'stance.everstand': {
         const planned=everstandPlan(c,true);
         if(!planned.ok)throw Error(planned.reason);
