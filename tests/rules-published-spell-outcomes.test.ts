@@ -11,8 +11,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,7);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,7);
+assert.equal(catalog.records.length,8);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,8);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -111,3 +111,22 @@ const legacySound=resolveSpellEntry('Sound Burst',2,'arcane',3);
 assert.equal(legacySound.saveOutcomes,undefined);
 assert.equal(legacySound.ruleStatus,'automated');
 console.log('Player Core spell migration: condition-only spells, no damage roll, audited Noise Blast scaling, legacy alias preserved.');
+
+ // Low-rank wave 01: exact Chilling Spray scaling and caster-owned duration.
+ for (let rank=1;rank<=10;rank++) {
+   const spell=heightenSpell(resolveSpellEntry('Chilling Spray',1,'arcane',1),rank);
+   assert.equal(spell.damageFormula,`${2*rank}d4`);
+   assert.equal(spell.targetType,'aoeCone');
+   assert.equal(spell.areaRadiusFt,15);
+   assert.equal(spell.rangeFt,15);
+   assert.equal(spell.manualOnly,false);
+   for (const [degree,value] of [['criticalSuccess',0],['success',0],['failure',5],['criticalFailure',10]] as const) {
+     const outcome=resolveSpellSaveOutcome(spell,degree,[],context);
+     assert.equal(outcome.explicit,true);
+     assert.deepEqual(outcome.conditions,value?[{name:'Chilling Spray',value,durationRounds:2,expiresOnId:'caster',expiresAt:'start'}]:[]);
+   }
+ }
+ const chillingHit=lookupCompendiumSpell('Chilling Spray')!;
+ const chillingBase:Pick<SpellEntry,'id'|'name'|'rank'|'tradition'|'isFocus'|'isCantrip'|'isInnate'>={id:'chilling',name:'Chilling Spray',rank:1,tradition:'arcane'};
+ assert.equal(spellFromCompendium({...chillingHit,src:'Different source'},chillingBase,1).saveOutcomes,undefined);
+ assert.equal(spellFromCompendium({...chillingHit,ar:{t:'cone',v:30}},chillingBase,1).saveOutcomes,undefined);
