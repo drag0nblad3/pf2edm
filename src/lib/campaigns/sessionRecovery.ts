@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
+import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, resolveNodeRestRules, takeDailyRest, takeShortRest, treatWoundsCooldown, type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { familiarFocusAvailable, refreshDailyResources, regainVials } from '../dailyResources';
@@ -154,6 +155,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const wasFatigued = isFatiguedFromAwakeTime(restClock);
     const nextClock = logTreatWounds(takeShortRest(restClock, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line);
     setRestClock(nextClock);
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===medic.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock))])));
     if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
       setPartyConditions((prev) =>
         Object.fromEntries(
@@ -191,6 +193,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     } HP (${next}/${owner.shield.maxHp}).${parallelNotes.length ? ` Meanwhile: ${parallelNotes.join('; ')}.` : ''}`;
     setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
     setRestClock((c) => takeShortRest(c, line));
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===crafter.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(takeShortRest(restClock,line)))])));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
@@ -204,6 +207,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const wasFatigued = isFatiguedFromAwakeTime(restClock);
     const nextClock = takeShortRest(restClock, line);
     setRestClock(nextClock);
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock))])));
     if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
       setPartyConditions((prev) =>
         Object.fromEntries(
