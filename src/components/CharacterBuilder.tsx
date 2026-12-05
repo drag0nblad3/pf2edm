@@ -1,4 +1,4 @@
-import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS} from '../lib/rules/integration/witchPatrons';
+import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -1048,6 +1048,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         <option>Patron’s Puppet</option><option>Phase Familiar</option>
                       </select>
                     </label>
+                    {draft.selectedFeats.some(f=>f.toLowerCase().replace(/[’']/g,'')==='witchs armaments')&&<label className="block">Witch's Armaments
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchArmament??'Eldritch Nails'} onChange={e=>setDraft(prev=>({...prev,witchArmament:e.target.value as WitchArmament}))}>
+                        {WITCH_ARMAMENTS.map(a=><option key={a}>{a}</option>)}
+                      </select>
+                    </label>}
                     {patron.name==='Wilding Steward'&&<label className="block">Patron's granted spell
                       <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchWildingSpell??'Summon Animal'} onChange={e=>setDraft(prev=>({...prev,witchWildingSpell:e.target.value as 'Summon Animal'|'Summon Plant or Fungus'}))}>
                         <option>Summon Animal</option><option>Summon Plant or Fungus</option>
