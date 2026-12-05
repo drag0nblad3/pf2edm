@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "6739a86b46b217fc9aab30eb404d453481362310ed183ac85bdb6effc7dd541c",
+  "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -6952,7 +6952,7 @@
     },
     "feat:dread striker": {
       "source": "f760172b9a3d867e60946ddb4455e38b5e591dea8f9b447d810973da0386b6ba",
-      "direct": "af4a1a554dcda758c758606ea9d64c492e704200e3868c6269141f2e5560845e"
+      "direct": "774777e5429fe121a16ec416c2d7a5a2378e0f4b8b7cefcd9c944de416441822"
     },
     "feat:dream may": {
       "source": "a6dc38f8e89e6b2296391d0e30dc34c581b247d4f1e61d51ad622b1d9efc0464",
@@ -7684,7 +7684,7 @@
     },
     "feat:far shot": {
       "source": "96751eaddd72b3b3bb0c42721fd1d34451fac625753e4d9e37536678883468af",
-      "direct": "f9eabed3c7d66e1b0a3e977d28e2c093e9c23ba347435f8a870dffa825d9b80e"
+      "direct": "6f3c4b6e611b29db46ff028e81c414c6369d328f0b1401b0ecd305a768361d59"
     },
     "feat:farabellus flip": {
       "source": "8d687c7383aae4c0c69538a15e9c2f3dcd88f7eef47d0c2f890542db5ab3dce8",
@@ -9092,7 +9092,7 @@
     },
     "feat:iron fists": {
       "source": "ac66292cb5d3f22478c0a6e092c28e62cde27ddac3d37b48bad8c7f85a7b7ba4",
-      "direct": "c9a83a1533bc864798c214be0653c12274cdbc51151600ced1405aec0617a13a"
+      "direct": "c6f773cc74ec8c93be5c5a0b6bd4ef9a028814323d6f7cdd6b4c481c07033207"
     },
     "feat:iron repercussions": {
       "source": "ced881f78af165f3bfa47834af50bf5fead3dbebf077d38a7e6284ecd42a11ad",
@@ -9592,7 +9592,7 @@
     },
     "feat:lunge": {
       "source": "9e6fe03381165d05a3f0bb3bfd78208f6c439227d9950411ecf42ebd42e48e01",
-      "direct": "ac2b60863acc74704d6db76fd3495514b7c966429e1b783036033c767fd7f48b"
+      "direct": "22daa0be277330905c926a92540968069c255cfe305e188a985a6dc348979f4a"
     },
     "feat:made for combat": {
       "source": "e8cb666e789434f65f14644c886cff093b4f9615c38996f810abbeed835ab5d7",
@@ -10392,7 +10392,7 @@
     },
     "feat:orc ferocity": {
       "source": "7c6d2d336d19886e9f64e9d239939143e12525a35d692144167643f0dca695c9",
-      "direct": "148ae63e8b2de5d96546e5c83dc20abf8b3b17f6087df1e6d6d70a4d73cb739c"
+      "direct": "064a6baacb08627516d0bf053cf5a23cd0d4dbb5c56a40870292dae872733b0f"
     },
     "feat:orc lore": {
       "source": "cd2b03683eee02e7a9a73bfb9b9dddd8175e6678aa92d83a7bb8155a491d7a0b",
@@ -16004,7 +16004,7 @@
     },
     "spell:gravity weapon": {
       "source": "eba9c7f3af0383b2a13662a91e02cf5ff7368e04f59972706bbd61ce79c4acbe",
-      "direct": "036c46ac621c5008fb1dc00101c7991dd0dd200f44d73c0f4988b6a3ee8b73ed"
+      "direct": "951f0cc824c014829ac75af2860d4362ad9bc1bf6eb307464d63b0216b991433"
     },
     "spell:gravity well": {
       "source": "94b65d5b47ad9eb68a8762f11639f465fbe2a59cf3c6176efa759f46da7865b8",
@@ -18439,18 +18439,7 @@
       "direct": "cf87c34364e29df0c6d40d46688799f8443dae97e3ebcfe459427987a83bdb6c"
     }
   },
-  "pending": [
-    "feat:iron fists",
-    "feat:marshal dedication",
-    "feat:no escape",
-    "feat:sure feet",
-    "feat:unburdened iron",
-    "spell:cornucopia",
-    "spell:heal animal",
-    "spell:tempest surge",
-    "spell:untamed form",
-    "spell:untamed shift"
-  ],
+  "pending": [],
   "items": {
     "archive:ancestries:18xDKYPDBLEv2myX": {
       "source": "8fa515be7bdf522c273b040a95248d5fb9014f0ff0bb536300de1188a162d1bd",
@@ -19540,8 +19529,8 @@
     },
     "feat:dread striker": {
       "source": "f760172b9a3d867e60946ddb4455e38b5e591dea8f9b447d810973da0386b6ba",
-      "direct": "af4a1a554dcda758c758606ea9d64c492e704200e3868c6269141f2e5560845e",
-      "shared": "6739a86b46b217fc9aab30eb404d453481362310ed183ac85bdb6effc7dd541c",
+      "direct": "774777e5429fe121a16ec416c2d7a5a2378e0f4b8b7cefcd9c944de416441822",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "reviewed-case-pass",
       "checks": [
@@ -19669,8 +19658,8 @@
     },
     "feat:far shot": {
       "source": "96751eaddd72b3b3bb0c42721fd1d34451fac625753e4d9e37536678883468af",
-      "direct": "f9eabed3c7d66e1b0a3e977d28e2c093e9c23ba347435f8a870dffa825d9b80e",
-      "shared": "6739a86b46b217fc9aab30eb404d453481362310ed183ac85bdb6effc7dd541c",
+      "direct": "6f3c4b6e611b29db46ff028e81c414c6369d328f0b1401b0ecd305a768361d59",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "reviewed-case-pass",
       "checks": [
@@ -19871,8 +19860,8 @@
     },
     "feat:iron fists": {
       "source": "ac66292cb5d3f22478c0a6e092c28e62cde27ddac3d37b48bad8c7f85a7b7ba4",
-      "direct": "b4845da63d1f8fa8c816bb64a38c56ba11046b7ac6108d746c82d3b62064447e",
-      "shared": "3ff4ed603090a8e1f16637673908aa93b02a7258ce2d342d51d724370f99de75",
+      "direct": "c6f773cc74ec8c93be5c5a0b6bd4ef9a028814323d6f7cdd6b4c481c07033207",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -19918,20 +19907,20 @@
     },
     "feat:lunge": {
       "source": "9e6fe03381165d05a3f0bb3bfd78208f6c439227d9950411ecf42ebd42e48e01",
-      "direct": "ac2b60863acc74704d6db76fd3495514b7c966429e1b783036033c767fd7f48b",
-      "shared": "6739a86b46b217fc9aab30eb404d453481362310ed183ac85bdb6effc7dd541c",
+      "direct": "22daa0be277330905c926a92540968069c255cfe305e188a985a6dc348979f4a",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
-      "outcome": "scoped-pass-needs-case",
+      "outcome": "failed",
       "checks": [
         "source-identity",
-        "feat-materialization",
-        "scoped-suite:tests/rules-atomic-strike.test.ts"
-      ]
+        "feat-materialization"
+      ],
+      "detail": "Error: Unsafe test path tests/rules-atomic-strike.fighter-strikes.cases.ts"
     },
     "feat:marshal dedication": {
       "source": "f70245ecf0b35e7f5497aa330814625f49f4be2b4c2d9c8f1330b567f4aa64ad",
-      "direct": "559bb7fe5d134c513ef6b93801d912b0892ffa2c2cc1976de0ecd97e32b5dee7",
-      "shared": "ebb9b82bfe4a6830e930c34df04c9ded9b3745d45acd79706b9e6773032cee99",
+      "direct": "99a0af64f3c74c0631f2d5af4b7d26cd54be6f27d345d17516a084fcc0aacc0f",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -19999,8 +19988,8 @@
     },
     "feat:no escape": {
       "source": "0e43bc064effc5db65303123bff880cd044dbb6243b6e223b9e985b69742355e",
-      "direct": "ccd4394f68c456738767c51bed24256653ad4303b06e8bd1ff487402d096e245",
-      "shared": "ebb9b82bfe4a6830e930c34df04c9ded9b3745d45acd79706b9e6773032cee99",
+      "direct": "7192c011d038278c7644a0bdfb631c9aaf9a286407a9ee5a51b8b5010b31bd16",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -20010,15 +19999,15 @@
     },
     "feat:orc ferocity": {
       "source": "7c6d2d336d19886e9f64e9d239939143e12525a35d692144167643f0dca695c9",
-      "direct": "148ae63e8b2de5d96546e5c83dc20abf8b3b17f6087df1e6d6d70a4d73cb739c",
-      "shared": "6739a86b46b217fc9aab30eb404d453481362310ed183ac85bdb6effc7dd541c",
+      "direct": "064a6baacb08627516d0bf053cf5a23cd0d4dbb5c56a40870292dae872733b0f",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
-      "outcome": "scoped-pass-needs-case",
+      "outcome": "failed",
       "checks": [
         "source-identity",
-        "feat-materialization",
-        "scoped-suite:tests/rules-atomic-strike.test.ts"
-      ]
+        "feat-materialization"
+      ],
+      "detail": "Error: Unsafe test path tests/rules-atomic-strike.monster-and-press-actions.cases.ts"
     },
     "feat:orc lore": {
       "source": "cd2b03683eee02e7a9a73bfb9b9dddd8175e6678aa92d83a7bb8155a491d7a0b",
@@ -20233,8 +20222,8 @@
     },
     "feat:sure feet": {
       "source": "7b9f95495aa5d8f60899562d1cc576859d21f1843f6ee7d0078c1e0edc5e195c",
-      "direct": "6fcf8903b6fafd929927e0f63aa7d68d5e1d8b4eedc5695be322c1794dc84067",
-      "shared": "4e1f276f99624a19c0723e96a7b15e74ea1a53d338c0cfffda56601817df3360",
+      "direct": "351b51d4a4ecd463e023285be5ae1e6789cf4ac22ba985f20444cbf01ed07f1c",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -20291,8 +20280,8 @@
     },
     "feat:unburdened iron": {
       "source": "593e8c0f1d00296d8c4d74f695625b97e5fd420b3fdc42dd48ddc49e2cf76a5f",
-      "direct": "eede3255f1bc8724b2fc7608ec0ca2180d34c06b4bb31293ebffd9d986c5a6ca",
-      "shared": "4e1f276f99624a19c0723e96a7b15e74ea1a53d338c0cfffda56601817df3360",
+      "direct": "805a905d124d22749d177fb733d9465c43acf044a645d54dd729b46b2528654d",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -20453,8 +20442,8 @@
     },
     "spell:cornucopia": {
       "source": "62648a76adf4d10f2b6baf3b06d94f814a9f911f40aaf6fcd5eea5f42c70a0b7",
-      "direct": "6124b743dc72d6c12391c03917c6aa285a9c5c5550ee3a744d8643eb9a8b0752",
-      "shared": "3ff4ed603090a8e1f16637673908aa93b02a7258ce2d342d51d724370f99de75",
+      "direct": "a6e8e0e465891b46bb58d05beeed0fb6e0775a4a5fe882e3c0e6a0fdd54a4b90",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -20576,22 +20565,22 @@
     },
     "spell:gravity weapon": {
       "source": "eba9c7f3af0383b2a13662a91e02cf5ff7368e04f59972706bbd61ce79c4acbe",
-      "direct": "036c46ac621c5008fb1dc00101c7991dd0dd200f44d73c0f4988b6a3ee8b73ed",
-      "shared": "6739a86b46b217fc9aab30eb404d453481362310ed183ac85bdb6effc7dd541c",
+      "direct": "951f0cc824c014829ac75af2860d4362ad9bc1bf6eb307464d63b0216b991433",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
-      "outcome": "scoped-pass-needs-case",
+      "outcome": "failed",
       "checks": [
         "source-identity",
         "cast-materialization-rank-1",
         "cast-materialization-rank-2",
-        "cast-materialization-rank-3",
-        "scoped-suite:tests/rules-atomic-strike.test.ts"
-      ]
+        "cast-materialization-rank-3"
+      ],
+      "detail": "Error: Unsafe test path tests/rules-atomic-strike.ranger-and-sustain.cases.ts"
     },
     "spell:heal animal": {
       "source": "6dfc34d256b654f142ca86f1b115f1ea68d588f35a8a0a0f8b8bea1ef55f56fa",
-      "direct": "a46d26ace3a4f9f99f394a77c33aeba34bfc7f0d7e7e7c73d120f5cf34f3a026",
-      "shared": "3ff4ed603090a8e1f16637673908aa93b02a7258ce2d342d51d724370f99de75",
+      "direct": "71d2f65880ebbe1bb747b49cf5b2d21ce0180094137e66f2fa9730cf5e8337b3",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -20708,8 +20697,8 @@
     },
     "spell:tempest surge": {
       "source": "45fc4cbb4875586be37c713b3b0e4efb12f0d6f35a8e7f7255631f13a2eeec4d",
-      "direct": "dba2fd22a15aab41d4bcf5068bc5d98359a84e95bbb04bb94d375569e01ed5cf",
-      "shared": "3ff4ed603090a8e1f16637673908aa93b02a7258ce2d342d51d724370f99de75",
+      "direct": "8ba07aba7c1dbbed36d06928939b0e802208a61de181cbcc4037407cc640c104",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -20758,8 +20747,8 @@
     },
     "spell:untamed form": {
       "source": "fb10859311de5c47028fb2c9e7075726f112a73bb201462d930a03c892d6ed90",
-      "direct": "5e1998c56468a3a70761423d46a1a33effc085fc27a0793fb5f5ad009f1b3a9a",
-      "shared": "3ff4ed603090a8e1f16637673908aa93b02a7258ce2d342d51d724370f99de75",
+      "direct": "ad1ea76863d1b383a3e8f3510b084596e0dfb284467faea58c607f84e3468a7d",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -20771,8 +20760,8 @@
     },
     "spell:untamed shift": {
       "source": "38b80cf2bbf1df32f621318550a0126e157f6ad4a5f18b3dcd067188c4d57aa3",
-      "direct": "b0d71d60ffdfbb34ea75265132dc835389a6d6f791b3bfe627cb6033d7ed93cb",
-      "shared": "3ff4ed603090a8e1f16637673908aa93b02a7258ce2d342d51d724370f99de75",
+      "direct": "a47f641843e268cad64c19e03d5bdd14a38aaa2dd90d626fb49249548fe17db6",
+      "shared": "6c4dfd8b37424dc872c946aabdab964c1951cf438aa158857c4022aa76f3bcc3",
       "day": "2026-12-05",
       "outcome": "baseline-pass-needs-case",
       "checks": [
