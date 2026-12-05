@@ -257,3 +257,10 @@ assert.equal(independent.length,2);
 assert.equal(effectiveLiveValue({...recoveryTarget,conditions:independent},'Sickened'),2);
 assert.equal(applyIndependentCondition(independent,{...sickA,value:1}).length,2);
 assert.equal(applyIndependentCondition(independent,{...sickA,spellDC:21}).length,3);
+
+const retchPermission={...independentRecovery,actionsRemaining:0,quickenedAction:true,conditions:[...independentRecovery.conditions,{name:'Quickened' as const,extraActions:['retch']}]};
+const quickRetch=planRetch([retchPermission],foe.id,foe.id,20);
+assert.ok(quickRetch);
+assert.equal(quickRetch.state[0].actionsRemaining,0);
+assert.equal(quickRetch.state[0].quickenedAction,false);
+assert.equal(planRetch([{...retchPermission,conditions:[...independentRecovery.conditions,{name:'Quickened',extraActions:['strike']}]}],foe.id,foe.id,20),null);
