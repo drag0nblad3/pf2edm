@@ -1,7 +1,6 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps } from './gridGeometry';
+import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys } from './gridGeometry';
 import { removeCondition,reconcileReachBoundConditions } from './conditionState';
-import { occupiedSquareKeys } from './gridGeometry';
 import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
 import type { SpellForcedMovement } from '../../../types/pf2e';
 
