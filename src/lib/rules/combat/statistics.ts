@@ -33,6 +33,7 @@ import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess, tem
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
+import { dedicationRageAcModifier } from '../integration/dedicationCombatEffects';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
 
 type PenaltyTag=CombatPenaltyTag;
@@ -257,6 +258,7 @@ export function getEffectiveAC(
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
+    dedicationRageAcModifier(target),
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},

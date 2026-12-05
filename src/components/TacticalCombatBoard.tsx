@@ -215,7 +215,9 @@ import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidan
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
 import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
 import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
-import { spendVial } from '../lib/dailyResources';
+import { spendArchetypeItem, spendVial } from '../lib/dailyResources';
+import { ArchetypeItemCounters } from './ArchetypeItemCounters';
+import { withMarshalAura } from '../lib/rules/integration/dedicationCombatEffects';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
 import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
@@ -314,10 +316,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const inAura=(a:Combatant,r:number)=>withinSpellAura(r,creatureDistanceFt(a,c),checkCreatureLine(a,c,tileMap).blocked);
     const bane=storedCombatants.find(a=>a.side==='pc'&&c.side==='enemy'&&!a.defeated&&a.conditions.some(k=>k.name==='Bane Aura'&&k.affectedIds?.includes(c.id)&&inAura(a,k.auraRadiusFt??10)));
     if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;
+    const marshal=(x:Combatant)=>withMarshalAura(x,storedCombatants,inAura);
     const aura=!hasCondition(c,'Blessed')&&storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&inAura(a,k.auraRadiusFt??15)));
     const runic=c.conditions.filter(k=>k.name==='Runic Weapon');
     const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
-    return aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c;
+    return marshal(aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c);
   }),[storedCombatants,tileMap]);
   const [turnIndex, setTurnIndex] = useState(()=>restored?restored.snapshot.state.findIndex(c=>c.id===restored.ownerId):0);
   const turnIndexRef = useRef<number>(turnIndex);
@@ -5568,6 +5571,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 </button>
                               </div>
                             )}
+                            <ArchetypeItemCounters
+                              daily={activeCombatant.daily}
+                              onUse={(key, label) => {
+                                setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendArchetypeItem(c.daily, key) } : c)));
+                                pushLog({ actorName: activeCombatant.name, side: 'pc', action: label, detail: `Used one of today's ${label.toLowerCase()}. Resolve its effect with Adjudicate.` });
+                              }}
+                            />
                             {(activeCombatant.daily?.preparedTactics ?? []).map((name) => {
                               const tactic = lookupTactic(name);
                               const cost = tactic && /^[123]$/.test(tactic.a) ? Number(tactic.a) : tactic?.a === 'f' ? 0 : 1;
@@ -5614,7 +5624,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               />
                             )}
                             {activeFeats.length === 0 ? (
-                              activeCombatant.daily?.vials || activeCombatant.daily?.preparedTactics?.length ? null : <p className="text-xs text-[#9CA3AF]">
+                              activeCombatant.daily?.vials || activeCombatant.daily?.archetypeItems?.length || activeCombatant.daily?.preparedTactics?.length ? null : <p className="text-xs text-[#9CA3AF]">
                                 No active combat feats bound yet. Hold any action to inspect or use Adjudicate (gavel icon).
                               </p>
                             ) : visibleFeats.length === 0 ? (

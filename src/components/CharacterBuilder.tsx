@@ -36,8 +36,8 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import type { DedicationResult } from '../lib/archetypeDedications';
 import { DedicationChoicesPanel } from './DedicationChoicesPanel';
-import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
+import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
@@ -135,6 +135,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     return [sheet, dedications] as const;
   }, [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
+  // Rogue Dedication's bonus skill feat: common, remastered skill feats you qualify for.
+  const bonusSkillFeatOptions = useMemo(() => {
+    if (!dedicationPreview?.applied.some((a) => a.def.bonusSkillFeat)) return [];
+    return listCompendiumFeats()
+      .filter((f) => featKind(f) === 'skill' && !f.ra && f.rm === 1 && f.l <= draft.level && checkFeatEligibility(f, builderCtx).status !== 'blocked')
+      .map((f) => f.n)
+      .sort();
+  }, [dedicationPreview, builderCtx, draft.level]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
   const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
 
@@ -953,6 +961,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               {dedicationPreview && dedicationPreview.applied.length > 0 && (
                 <DedicationChoicesPanel
                   result={dedicationPreview}
+                  skillFeatOptions={bonusSkillFeatOptions}
                   choices={draft.dedicationChoices ?? {}}
                   onChange={(dedicationChoices) => setDraft((prev) => ({ ...prev, dedicationChoices }))}
                 />
