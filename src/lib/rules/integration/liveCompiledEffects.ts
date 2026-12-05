@@ -64,7 +64,7 @@ export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects
  return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits):[];
 }
 export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string[],boundary:'start'|'end'):Combatant{
- if(!actor.compiledEffects||boundary!=='start')return actor;
+ if(!actor.compiledEffects)return actor;
  let state=actor.compiledEffects;
  for(const actorId of new Set(ownerIds))state=advanceCompiledEffects(state,{kind:'turn',actorId,boundary}).state;
  return {...actor,compiledEffects:state.groups.length?state:undefined};
