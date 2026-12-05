@@ -174,6 +174,8 @@ export interface SpellcasterProfile {
 export interface DailyResources {
   /** Once-per-day ancestry abilities, shared across encounters. */
   ancestryUses?: import('../../lib/ancestryReactions').AncestryDailyUse[];
+  /** Explicitly selected bonded item; its possession is confirmed by the player/GM. */
+  arcaneBond?: { ownerId:string; school:string; itemName:string; familiarId?:string; usedRanks:number[] };
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */

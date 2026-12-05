@@ -67,7 +67,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Wizard',
     hpPerLevel: 6,
     keyAbilities: ['int'],
-    subclasses: ['School of Battle Magic', 'School of Ars Grammatica', 'School of Unified Magical Theory'],
+    subclasses: ['School of Battle Magic', 'School of Ars Grammatica', 'School of Civic Wizardry', 'School of Mentalism', 'School of Protean Form', 'School of the Boundary', 'School of Unified Magical Theory'],
     perceptionRank: 2,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -76,7 +76,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     autoSkills: ['arcana'],
     tradition: 'arcane',
     castingType: 'prepared',
-    defaultFocusSpells: ['Force Bolt'],
+    // Initial wizard focus spell is granted by the selected arcane school.
     autoFeats: [],
     recommendedFeats: ['Reach Spell', 'Familiar', 'Toughness', 'Battle Medicine'],
     defaultWeaponId: 'staff',

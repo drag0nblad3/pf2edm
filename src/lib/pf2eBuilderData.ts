@@ -32,6 +32,9 @@ import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
+import type { WizardThesis } from '../types/pf2e';
+import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
@@ -75,6 +78,8 @@ export interface CharacterBuilderDraft {
   subclassName: string;
   /** Explicit Empiricism methodology training; Arcana is the recommended default. */
   investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
+  wizardThesis?: WizardThesis;
+  wizardExperimentalFeat?: string;
   keyAbility: AttributeKey;
   freeBoostsLvl1: AttributeKey[];
   freeBoostsLvl5: AttributeKey[];
@@ -293,6 +298,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     backgroundFreeBoost: bgFree,
     className: cls.name,
     subclassName: cls.subclasses[0],
+    ...(cls.name==='Wizard'?{wizardThesis:'Spell Substitution' as const}:{}),
     keyAbility: key,
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
@@ -313,6 +319,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     selectedCantrips: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.slice(0, 5) : [],
     selectedRank1Spells: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
     selectedRank2Spells: spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.slice(0, 2) : [],
+    ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
@@ -341,6 +348,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const mods = computeDraftAttributes(draft);
   const bloodline = sorcererBloodline(cls.name, draft.subclassName);
   const order = druidOrder(cls.name,draft.subclassName);
+  const wizardThesis=wizardThesisChoice(cls.name,draft.wizardThesis);
+  const thesisGrant=wizardThesisFeatGrant(cls.name,wizardThesis,draft.wizardExperimentalFeat);
 
 
   // Feats
@@ -393,6 +402,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const kind=lookupCompendiumFeat(name);
     addFeat(name,cls.name==='Investigator'&&kind&&featKind(kind)==='skill'?'Skill':'Feature',1,'Subclass grant');
   }
+  if(thesisGrant)addFeat(thesisGrant,'Feature',1,'Thesis grant');
   if(order){
     addFeat(draft.druidVoiceOfNature==='Plant Empathy'?'Plant Empathy':'Animal Empathy','Feature',1,'Voice of Nature grant');
     addFeat('Voice of Nature','Feature',1);
@@ -418,6 +428,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
     const assigned = kind==='general' ? generalAudit.assigned.get(index) : kind==='ancestry' ? ancestryAudit.assigned.get(index) : slotAudit.assigned.get(index);
     if((kind==='general'||kind==='ancestry')&&!assigned)continue;
+    if(cls.name==='Wizard'&&kind==='class'&&!assigned)continue;
     if(order&&lvl<=3&&kind==='class'){
       const key=canonicalFeatName(name);
       // Fixed order grants cannot be purchased independently of membership.
@@ -427,6 +438,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
+  if(cls.name==='Wizard'&&feats.some(f=>f.name==='Spellbook Prodigy'&&f.slot))
+    addFeat('Magical Shorthand','Skill',1,'Spellbook Prodigy grant');
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
   if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');
   const obsessionLore=resolveGnomeObsession(feats,draft.gnomeObsessionLore,[bg.loreName]);
@@ -700,10 +713,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
 
     const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
+    const wizard = cls.name==='Wizard';
+    const lowWizard = wizard && lvl<=3;
     const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
+      : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
       : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
-    const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells) : draft.selectedRank1Spells;
-    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : draft.selectedRank2Spells;
+    const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
+    const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
+      : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length) : draft.selectedRank1Spells;
+    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : lowWizard ? wizardRank2 : draft.selectedRank2Spells;
     const spells: SpellEntry[] = [
       ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
       ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
@@ -724,7 +742,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slotsUsed,
       spells,
       ...(bloodline && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.sorcererSignatureChoices) } : {}),
-      ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames}:{}),
+      ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames.slice(0,cantripMax)}:{}),
     });
   }
 
@@ -734,8 +752,21 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(innate)spellcasters.push(innate);
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
 
-  if (cls.defaultFocusSpells?.length) {
-    for (const fs of cls.defaultFocusSpells) {
+  // School selection, not a generic wizard default, grants the initial focus spell.
+  const wizardSchoolSpells: Record<string, string> = {
+    'School of Battle Magic': 'Force Bolt',
+    'School of Ars Grammatica': 'Protective Wards',
+    'School of Civic Wizardry': 'Earthworks',
+    'School of Mentalism': 'Charming Push',
+    'School of Protean Form': 'Scramble Body',
+    'School of the Boundary': 'Fortify Summoning',
+    'School of Unified Magical Theory': 'Hand of the Apprentice',
+  };
+  const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)
+    ? wizardSchoolSpells[draft.subclassName] : undefined;
+  const initialFocusSpells = cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.defaultFocusSpells;
+  if (initialFocusSpells?.length) {
+    for (const fs of initialFocusSpells) {
       focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
     }
   }
@@ -776,7 +807,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Do not turn an order grant into a different creature via stale draft fields.
   const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
   const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
-  if (attachCompanion) {
+  if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
+    companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
+  }else if (attachCompanion&&cls.name!=='Wizard') {
     if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
       const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
@@ -854,6 +887,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(ancestrySkills.heritageChoice ? ['Skilled Human: '+ancestrySkills.heritageChoice] : []),
     ...(draft.subclassName ? [draft.subclassName] : []),
     ...(exploration?[exploration.orderName]:[]),
+    ...(wizardThesis?[wizardThesis]:[]),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
     ...(cls.name === 'Champion' ? ["Champion's Reaction"] : []),
@@ -879,6 +913,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     subclass: draft.subclassName,
     thaumaturgeImplementWeaponId:cls.name==='Thaumaturge'&&draft.subclassName==='Weapon Implement'&&w1&&eligibleImplementWeapon(w1)?w1.id:undefined,
     championBlessing,
+    wizardThesis,
     fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
     generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
     level: lvl,

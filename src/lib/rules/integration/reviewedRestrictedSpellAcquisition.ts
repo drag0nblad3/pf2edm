@@ -5,6 +5,7 @@ import {buildReviewedGeneralCharacter} from './reviewedGeneralAcquisition';
 import type {ReviewedFeatSource} from './persistedFeatSources';
 import type {NativeBuilderLandSpeedObservation} from './reviewedDerivedSpeed';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
+import {addReviewedWizardCurriculumBook} from '../spellcasting/wizardSpellbook';
 import {installReviewedCurriculum} from './curriculumResources';
 import {bindReviewedFontChoice,fontChoiceEligible} from './fontChoice';
 import {bindNativeClericDomain,bindClericDeitySpells,bindNativeClericDeityBenefits} from './clericDomains';
@@ -60,7 +61,19 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  if(!request)return fail('invalid-explicit-restricted-choice');
  const approval=review(request);
  if(!approval||!approvalMatches(request,approval))return fail('missing-or-mismatched-independent-approval');
- const sc=ensurePreparedSlots(sheet.spellcasters[request.casterIndex]);
+ let sc=ensurePreparedSlots(sheet.spellcasters[request.casterIndex]);
+ // School spellbook grants belong to the independently approved acquisition,
+ // never to an unapproved preview or an imported school-name hint.
+ if(request.kind==='curriculum'&&sheet.level<=3){
+  const book=[...sc.spells];
+  for(const rank of [1,...(sheet.level>=3?[2]:[])]){
+   const count=rank===1?2:1;
+   const additions=addReviewedWizardCurriculumBook(book,request.schoolId,rank,count,sheet.level);
+   if(additions.length!==count)return fail('missing-reviewed-curriculum-spellbook-grant');
+   book.push(...additions);
+  }
+  sc={...sc,spells:book};
+ }
  const bound=request.kind==='curriculum'?
   installReviewedCurriculum(sc,sheet.level,{schoolId:request.schoolId,revision:request.revision,ownerId:sheet.id},sheet.id,()=>true):
   bindReviewedFontChoice(sc,sheet.level,sheet.id,{deityId:request.deityId,choice:request.choice,revision:request.revision,ownerId:sheet.id},()=>true);
