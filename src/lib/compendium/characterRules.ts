@@ -132,6 +132,11 @@ export function classifyImportedFeat(
   const cache = loadResolvedRulesCache();
   const cached = cache.feats[norm];
 
+  // Explicit live executor takes priority over older generated cache metadata.
+  if (norm==='moment of clarity'&&category==='Class') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'While raging, permit concentrate actions until the end of this turn.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'moment_of_clarity',ruleStatus:'automated'};
+  }
   if (cached) {
     return {
       id,

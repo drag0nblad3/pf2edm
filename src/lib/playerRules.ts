@@ -215,8 +215,23 @@ export function hasRagingIntimidation(actor:Pick<Combatant,'className'|'level'|'
 export function ragingIntimidationGrantsGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
  return hasRagingIntimidation(actor)&&(actor.skillRanks?.intimidation??0)>=2;
 }
+/** Moment of Clarity is an activated, turn-limited exception, not a passive grant. */
+export function hasMomentOfClarity(actor:Pick<Combatant,'conditions'>):boolean{
+ return actor.conditions.some(c=>c.name==='Moment of Clarity');
+}
+export function canConcentrateWhileRaging(actor:Pick<Combatant,'conditions'>,traits:readonly string[],actionId:string):boolean{
+ const normalized=traits.map(t=>t.trim().toLowerCase());
+ return !actor.conditions.some(c=>c.name==='Raging')||!normalized.includes('concentrate')||
+  normalized.includes('rage')||actionId==='seek'||hasMomentOfClarity(actor);
+}
 export function canDemoralizeWhileRaging(actor:Pick<Combatant,'conditions'|'className'|'level'|'feats'>):boolean{
- return !actor.conditions.some(c=>c.name==='Raging')||hasRagingIntimidation(actor);
+ return canConcentrateWhileRaging(actor,['concentrate',...(hasRagingIntimidation(actor)?['rage']:[])],'demoralize');
+}
+/** Player Core 2 dragon breath table. Require a specific recorded dragon. */
+const dragonBreaths:Record<string,string>={adamantine:'bludgeoning',conspirator:'poison',diabolic:'fire',empyreal:'spirit',fortune:'force',horned:'poison',mirage:'mental',omen:'mental'};
+export function recordedDragonRageType(instinct:string):string|undefined{
+ const names=Object.keys(dragonBreaths).filter(n=>new RegExp('\\b'+n+'\\b','i').test(instinct));
+ return /dragon/i.test(instinct)&&names.length===1?dragonBreaths[names[0]]:undefined;
 }
 export function demoralizeHasIntimidatingGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
  return ragingIntimidationGrantsGlare(actor)||!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating glare'&&f.level<=actor.level);
