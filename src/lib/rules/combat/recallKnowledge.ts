@@ -139,7 +139,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
     const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,actor.skillRanks?.[sk],actor.skills[sk],actor.playerAttributes):0;
-    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'proficiency',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}]).total;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}]).total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
