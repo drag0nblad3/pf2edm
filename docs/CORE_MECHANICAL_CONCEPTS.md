@@ -20,4 +20,14 @@ The live board now refreshes primary and linked reaction availability after turn
 
 Heroic Recovery is a shared vitality transition: all available Hero Points are spent, Dying is removed, Wounded is unchanged, and a zero-HP actor remains unconscious. Ordinary recovery preserves that unconscious state as well. Linked condition-driven HP loss applies each participant's death threshold independently rather than copying the eidolon's unmanifested state to its summoner. Full shared-pool cap arbitration and initiative relocation for non-damage HP loss still require review. The impending-Dying-increase Heroic Recovery prompt is not implemented by this slice.
 
-Inventory: 138 concepts, including 45 defined, 52 implemented and 41 integrated at this checkpoint. These are source-level stages only. Regression fixtures have been committed; do not mark concepts exclusive or verified until competing paths and exact-head test results have been reviewed.
+Inventory after the recovery slice: 138 concepts, including 45 defined, 52 implemented and 41 integrated. These are source-level stages only. Regression fixtures have been committed; do not mark concepts exclusive or verified until competing paths and exact-head test results have been reviewed.
+
+## Declarative refresh and sustain grants
+
+Condition replacement versus maximum-value refresh is declared by the applying source rather than inferred from effect names. Explicit spell save outcomes can declare a validated refresh policy and sustain clock; Witch content declares its own policies. Other existing conditions retain the maximum-value default.
+
+The Witch sustain adapter now selects eligible source-owned sustain applications using their declared clock, not a list of hex names. Ordinary Sustain and Cackle share renewal, and ordinary Sustain uses canonical action payment. Ambiguous source/application matches are rejected rather than refreshing multiple effects. Regression fixtures cover independent casters, weaker replacement, the default maximum-value policy, explicit declarations, validation, source-scoped renewal, and Quickened Sustain.
+
+This slice is not a general Sustain UI or a migration of all existing duration storage. Remaining non-Witch sustain callers and legacy duration authority require further consolidation.
+
+Current inventory: 140 concepts (45 defined, 52 implemented, 43 integrated). No concept is marked exclusive or verified merely from these source changes.
