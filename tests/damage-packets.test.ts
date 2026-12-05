@@ -35,6 +35,17 @@ assert.equal(resolveDamagePackets({resistances:[{type:'all',value:3}]},incoming,
 assert.equal(resolveDamagePackets(defenses,incoming,{mode:'personal',type:'personal',amount:2},ignoringFire).total,19);
 const effect={components:[{source:'hit',type:'fire',amount:10}],resistanceIgnores:ignoringFire.resistanceIgnores};
 assert.equal(mitigateDamage(effect,{resistances:[{id:'compound',require:['fire','all-damage'],value:3}]}).total,7);
-assert.throws(()=>combineDamageEffects([effect,{components:[{source:'other',type:'fire',amount:5}]}]));
+const combined=combineDamageEffects([effect,{components:[{source:'other',type:'fire',amount:5}]}]);
+const fireDefense={resistances:[{id:'fire',require:['fire'],value:8}]};
+const local=mitigateDamage(combined,fireDefense);
+assert.equal(local.total,10);
+assert.deepEqual(local.ignoredResistances,[]);
+assert.deepEqual(local.partiallyIgnoredResistances,[{id:'fire',sources:['application:ignore-fire']}]);
+assert.equal(mitigateDamage({components:[{source:'other',type:'fire',amount:5}]},fireDefense).total,0);
+assert.equal(mitigateDamage(combineDamageEffects([effect,{components:[{source:'cold',type:'cold',amount:10}]}]),{resistances:[{id:'fire',require:['fire'],value:8},{id:'cold',require:['cold'],value:3}]}).total,17);
+assert.equal(mitigateDamage(combined,{...fireDefense,immunities:[{id:'immune',require:['fire']}]}).total,0);
+assert.throws(()=>mitigateDamage({components:[{source:'hit',type:'fire',amount:5,resistanceIgnores:[{sourceId:'application:ignore-fire',defenseType:'cold'}]}],resistanceIgnores:ignoringFire.resistanceIgnores},fireDefense));
+const taggedContact=combineDamageEffects([{components:[],resistanceIgnores:ignoringFire.resistanceIgnores,contactWeaknesses:[{defenseId:'contact',damageType:'fire'}]}]);
+assert.equal(mitigateDamage(taggedContact,{...fireDefense,weaknesses:[{id:'contact',require:['fire'],value:4}]}).total,4);
 assert.equal(mitigateDamage(combineDamageEffects([effect]),{resistances:[{id:'fire',require:['fire'],value:3}]}).total,10);
 assert.throws(()=>resolveDamagePackets(defenses,incoming,undefined,{resistanceIgnores:[{sourceId:'bad',defenseType:'*'}]}));

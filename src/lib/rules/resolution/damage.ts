@@ -1,3 +1,5 @@
+import {mergeResistanceIgnores,matchingResistanceIgnores,validateResistanceIgnores,maximumResistanceAssignment} from './damageResistance';
+export {maximumResistanceAssignment} from './damageResistance';
 export { rollWeaponDamage, resolveWeaponDice, type WeaponDamageInput, type WeaponDiceOverride } from './weaponDamage';
 
 export function scaleDamage(amount: number, multiplier: 0 | 0.5 | 1 | 2): number {
@@ -19,6 +21,7 @@ export interface DamageComponent {
   /** Explicit policy for persistent or other unusual critical damage. */
   doubleOnCritical?: boolean;
   tags?: readonly string[];
+  resistanceIgnores?: readonly ResistanceIgnore[];
 }
 /** Match explicit normalized tokens: damage types, physical, all-damage,
  * precision, source traits/materials. No description substring matching.
@@ -34,7 +37,7 @@ export interface ValuedDefense extends DamageDefense {
   /** Optional conditional doubling, e.g. non-magical damage. */
   doubleIf?: readonly string[];
 }
-/** Preselected whole-effect resistance ignore, not immunity or weakness
+/** Preselected component or whole-effect resistance ignore, not immunity or weakness
  * suppression. Exact single-token defense selector; no wildcard expansion.
  * Bounded/partial ignores and redirect policies need a separate contract. */
 export interface ResistanceIgnore {sourceId:string;defenseType:string}
@@ -44,7 +47,7 @@ export interface DamageEffect {
   resistanceIgnores?: readonly ResistanceIgnore[];
   /** Explicit GM/rule authorization: an otherwise non-damaging contact may
    * trigger the named weakness. The damage type is an adjudicated input. */
-  contactWeaknesses?: readonly { defenseId: string; damageType: string; tags?: readonly string[] }[];
+  contactWeaknesses?: readonly { defenseId: string; damageType: string; tags?: readonly string[]; resistanceIgnores?:readonly ResistanceIgnore[] }[];
 }
 export interface DamageDefenses {
   immunities?: readonly DamageDefense[];
@@ -62,7 +65,8 @@ function matches(defense: DamageDefense, options: Set<string>): boolean {
 function valueFor(defense: ValuedDefense, options: Set<string>): number {
   return defense.value * (defense.doubleIf?.length && defense.doubleIf.every(t => options.has(t)) ? 2 : 1);
 }
-interface Bucket { type: string; amount: number; parts: { amount: number; options: Set<string> }[] }
+interface DamagePart {amount:number;options:Set<string>;ignores:readonly ResistanceIgnore[]}
+interface Bucket { type: string; amount: number; parts: DamagePart[] }
 export interface DefenseApplication { id: string; type: string; amount: number }
 export interface ResistanceChoice { id: string; type: string; amount: number }
 
@@ -70,15 +74,14 @@ export interface ResistanceChoice { id: string; type: string; amount: number }
  * IWR (e.g. qualifying Hunted Shot). Preserve local source traits, so a
  * magical component never confers magical status to another component. */
 export function combineDamageEffects(effects: readonly DamageEffect[]): DamageEffect {
-  if(effects.length>1&&effects.some(e=>e.resistanceIgnores?.length))
-    throw Error('Combined damage needs component-local resistance ignore scope');
   return {
-    ...(effects[0]?.resistanceIgnores?.length?{resistanceIgnores:[...effects[0].resistanceIgnores]}:{}),
     components: effects.flatMap(effect => effect.components.map(part => ({
       ...part, tags: [...new Set([...(effect.tags ?? []), ...(part.tags ?? [])])],
+      ...(effect.resistanceIgnores?.length||part.resistanceIgnores?.length?{resistanceIgnores:mergeResistanceIgnores(effect.resistanceIgnores,part.resistanceIgnores)}:{}),
     }))),
     contactWeaknesses: effects.flatMap(effect => (effect.contactWeaknesses ?? []).map(contact => ({
       ...contact, tags: [...new Set([...(effect.tags ?? []), ...(contact.tags ?? [])])],
+      ...(effect.resistanceIgnores?.length||contact.resistanceIgnores?.length?{resistanceIgnores:mergeResistanceIgnores(effect.resistanceIgnores,contact.resistanceIgnores)}:{}),
     }))),
   };
 }
@@ -109,6 +112,8 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   for (const defense of [...(defenses.weaknesses ?? []), ...(defenses.resistances ?? [])]) {
     if (!Number.isSafeInteger(defense.value) || defense.value < 0) throw new RangeError('Invalid defense value');
   }
+  validateResistanceIgnores(effect.resistanceIgnores);
+  for(const p of [...effect.components,...(effect.contactWeaknesses??[])])mergeResistanceIgnores(effect.resistanceIgnores,p.resistanceIgnores);
   const buckets = new Map<string, Bucket>();
   const immunityTrace = effect.components.map(component => {
     if (!Number.isSafeInteger(component.amount) || component.amount < 0) throw new RangeError('Invalid damage amount');
@@ -117,7 +122,7 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     if (!immune.length && component.amount > 0) {
       const bucket = buckets.get(component.type) ?? { type: component.type, amount: 0, parts: [] };
       bucket.amount += component.amount;
-      bucket.parts.push({ amount: component.amount, options });
+      bucket.parts.push({ amount: component.amount, options,ignores:mergeResistanceIgnores(effect.resistanceIgnores,component.resistanceIgnores) });
       buckets.set(component.type, bucket);
     }
     return { source: component.source, type: component.type, amount: component.amount, immune,
@@ -126,7 +131,7 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   // Freeze the triggering damage parts before adding weakness damage. A
   // weakness cannot recursively create a trigger for another weakness.
   const triggering = Array.from(buckets.values()).map(bucket => ({ bucket, parts: [...bucket.parts] }));
-  const contacts = new Map<string, { type: string; options: Set<string> }[]>();
+  const contacts = new Map<string, { type: string; options: Set<string>; ignores:readonly ResistanceIgnore[] }[]>();
   for (const contact of effect.contactWeaknesses ?? []) {
     const defense = (defenses.weaknesses ?? []).find(d => d.id === contact.defenseId);
     if (!defense) throw new Error('Unknown contact weakness: ' + contact.defenseId);
@@ -134,7 +139,7 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     if (!matches(defense, options)) throw new Error('Inapplicable contact weakness: ' + contact.defenseId);
     if (!(defenses.immunities ?? []).some(d => matches(d, options))) {
       const existing = contacts.get(defense.id) ?? [];
-      existing.push({ type: contact.damageType, options });
+      existing.push({ type: contact.damageType, options,ignores:mergeResistanceIgnores(effect.resistanceIgnores,contact.resistanceIgnores) });
       contacts.set(defense.id, existing);
     }
   }
@@ -155,7 +160,7 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
       const bucket = buckets.get(contact.type) ?? { type: contact.type, amount: 0, parts: [] };
       const amount = valueFor(defense, contact.options);
       bucket.amount += amount;
-      bucket.parts.push({ amount, options: contact.options });
+      bucket.parts.push({ amount, options: contact.options,ignores:contact.ignores });
       buckets.set(bucket.type, bucket);
       weaknesses.push({ id: defense.id, type: bucket.type, amount });
       continue;
@@ -169,25 +174,24 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     if (candidates.length > 1) weaknessChoices.push({ id: defense.id, types: candidates.map(c => c.bucket.type),
       chosen: candidate.bucket.type, explicit: chosen !== undefined });
     candidate.bucket.amount += amount;
-    candidate.bucket.parts.push({ amount, options: part.options });
+    candidate.bucket.parts.push({ amount, options: part.options,ignores:part.ignores });
     weaknesses.push({ id: defense.id, type: candidate.bucket.type, amount });
   }
   // Find a maximum-weight one-to-one assignment in polynomial time.
   // Broad defenses can choose a type; no type gets two resistances.
   const groups = Array.from(buckets.values());
-  const ignores = effect.resistanceIgnores ?? [];
-  if(new Set(ignores.map(i=>i.sourceId)).size!==ignores.length||
-     ignores.some(i=>!i.sourceId||!['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','physical','all-damage','precision','splash','persistent'].includes(i.defenseType)))
-    throw Error('Invalid resistance ignore');
-  const allResistances = defenses.resistances ?? [];
-  const ignoredResistances = allResistances.flatMap(d=>{
-    const sources=ignores.filter(i=>d.require.length===1&&d.require[0]===i.defenseType).map(i=>i.sourceId);
-    return sources.length&&groups.some(g=>g.parts.some(p=>matches(d,p.options)))?[{id:d.id,sources}]:[];
+  const allResistances=defenses.resistances??[];
+  const ignoreTrace=allResistances.flatMap(d=>{
+    const matching=groups.flatMap(g=>g.parts.filter(p=>matches(d,p.options)));
+    const sources=[...new Set(matching.flatMap(p=>matchingResistanceIgnores(d,p.ignores)))].sort();
+    return sources.length?[{id:d.id,sources,full:matching.every(p=>matchingResistanceIgnores(d,p.ignores).length>0)}]:[];
   });
-  const resistances = allResistances.filter(d=>!ignoredResistances.some(i=>i.id===d.id));
+  const ignoredResistances=ignoreTrace.filter(r=>r.full).map(({full,...r})=>r);
+  const partiallyIgnoredResistances=ignoreTrace.filter(r=>!r.full).map(({full,...r})=>r);
+  const resistances=allResistances.filter(d=>!ignoredResistances.some(i=>i.id===d.id));
   const choices: ResistanceChoice[] = [];
   const reductions = groups.map(bucket => resistances.map(defense => {
-    const eligible = bucket.parts.filter(p => matches(defense, p.options));
+    const eligible = bucket.parts.filter(p => matches(defense, p.options)&&!matchingResistanceIgnores(defense,p.ignores).length);
     const eligibleAmount = eligible.reduce((total, p) => total + p.amount, 0);
     const doubleAmount = eligible.filter(p => valueFor(defense, p.options) > defense.value)
       .reduce((total, p) => total + p.amount, 0);
@@ -229,7 +233,7 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
       reason: applied ? 'applied' : candidates.length ? 'not-selected' : 'no-matching-positive-damage' };
   });
   return { immunityTrace, weaknesses, weaknessChoices, resistanceChoices: choices, resistances: selected, resistanceTrace,
-    byType, total, ...(ignores.length?{ignoredResistances}:{}),
+    byType, total, ...(effect.resistanceIgnores?.length||effect.components.some(p=>p.resistanceIgnores?.length)||effect.contactWeaknesses?.some(p=>p.resistanceIgnores?.length)?{ignoredResistances,partiallyIgnoredResistances}:{}),
     accounting: { incoming, immunityPrevented, weaknessAdded, resistancePrevented, total } };
 }
 /** No dying or condition mutation: D/A own those state transitions. */
@@ -315,60 +319,6 @@ export function resolveShieldBlock(input: ShieldBlockInput) {
     destroyed: shieldHP === 0 };
 }
 
-
-/** Maximum-weight bipartite matching of damage buckets (rows) and defenses
- * (columns), with zero-weight dummy columns for unassigned rows. Hungarian
- * augmenting-path algorithm, O(rows² * (columns + rows)), no exponential
- * subset enumeration. Input order breaks ties deterministically; zero
- * assignments are omitted. Exported for independent oracle testing. */
-export function maximumResistanceAssignment(weights: readonly (readonly number[])[]) {
-  const n = weights.length;
-  if (!n) return [];
-  const realCols = weights[0].length;
-  if (!weights.every(row => row.length === realCols &&
-    row.every(w => Number.isSafeInteger(w) && w >= 0 && w <= Number.MAX_SAFE_INTEGER / (n + 1)))) {
-    throw new RangeError('Invalid resistance assignment weights');
-  }
-  if (!realCols) return [];
-  const m = realCols + n;
-  const u = Array(n + 1).fill(0) as number[];
-  const v = Array(m + 1).fill(0) as number[];
-  const p = Array(m + 1).fill(0) as number[];
-  const way = Array(m + 1).fill(0) as number[];
-  for (let i = 1; i <= n; i++) {
-    p[0] = i;
-    let j0 = 0;
-    const minv = Array(m + 1).fill(Infinity) as number[];
-    const used = Array(m + 1).fill(false) as boolean[];
-    do {
-      used[j0] = true;
-      const i0 = p[j0];
-      let delta = Infinity, j1 = 0;
-      for (let j = 1; j <= m; j++) if (!used[j]) {
-        const cost = j <= realCols ? -weights[i0 - 1][j - 1] : 0;
-        const cur = cost - u[i0] - v[j];
-        if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
-        if (minv[j] < delta) { delta = minv[j]; j1 = j; }
-      }
-      for (let j = 0; j <= m; j++) {
-        if (used[j]) { u[p[j]] += delta; v[j] -= delta; }
-        else minv[j] -= delta;
-      }
-      j0 = j1;
-    } while (p[j0] !== 0);
-    do {
-      const j1 = way[j0];
-      p[j0] = p[j1];
-      j0 = j1;
-    } while (j0 !== 0);
-  }
-  const result: { row: number; col: number; amount: number }[] = [];
-  for (let j = 1; j <= realCols; j++) {
-    const row = p[j] - 1, col = j - 1;
-    if (row >= 0 && weights[row][col] > 0) result.push({ row, col, amount: weights[row][col] });
-  }
-  return result.sort((a,b) => a.row - b.row);
-}
 
 export interface PoolDamageCandidate {
   /** Unique resolution ID, not the spell's compendium identifier. */
