@@ -5,10 +5,16 @@ import {hasCondition,getConditionValue} from './conditionState';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
 import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
 import type {ReachableCell} from './reachability';
+import {resolveSkillAssurance} from '../exploration/medicineFeats';
 export type JumpMode='leap'|'quick_jump';
 const owns=(actor:Combatant,name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
 export function quickJumpAvailable(actor:Combatant):boolean{
  return !!owns(actor,'quick jump')&&(actor.skillRanks?.athletics??0)>=2;
+}
+/** Fixed Athletics check for the existing one-action Long Jump activity.
+ * Eligibility is checked again at execution, not inferred from the preview. */
+export function quickJumpAssurance(actor:Combatant){
+ return quickJumpAvailable(actor)?resolveSkillAssurance(actor,'athletics',15):undefined;
 }
 export function powerfulLeapBonus(actor:Combatant):number{
  return owns(actor,'powerful leap')&&(actor.skillRanks?.athletics??0)>=4?5:0;
