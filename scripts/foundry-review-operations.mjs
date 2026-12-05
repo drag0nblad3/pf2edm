@@ -5,7 +5,7 @@ import {inspectChoiceQuery} from './foundry-choice-query-review.mjs';
 import {lifecycleSchemas,lifecycleNeeds,inspectLifecycle} from './foundry-lifecycle-review.mjs';
 import {preparationSchemas,preparationNeeds,inspectPreparation} from './foundry-preparation-handoff.mjs';
 import {predicateShape} from './foundry-predicate-shape.mjs';
-import {parseContextualNumber} from './foundry-contextual-number.mjs';
+import {parseContextualNumber,inspectLegacyBracketValues} from './foundry-contextual-number.mjs';
 import {reviewTarget,pinnedTarget} from './foundry-reference-review.mjs';
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const lit=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
@@ -233,6 +233,8 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'selection'))issues.add('choice-preselection-review');
    break;
  }
- const capabilityNeeds=sort([...requirements[key],...(key==='FlatModifier'&&(own(raw,'min')||own(raw,'max'))?['modifier-clamping']:[]),...(key==='FlatModifier'&&own(raw,'fromEquipment')?['equipment-stat-provenance']:[]),...(key==='RollOption'&&own(raw,'suboptions')?['literal-option-output-inventory','explicit-suboption-selection']:[]),...(key==='GrantItem'&&own(raw,'preselectChoices')?['exact-grantee-choice-inventory','literal-grant-preselection']:[]),...(op.choiceQuery?.reviewRequired??[]),...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
+ const brackets=inspectLegacyBracketValues(raw);
+ if(brackets.length){op.legacyBrackets=brackets;for(const b of brackets)for(const issue of b.issues)issues.add(issue);}
+ const capabilityNeeds=sort([...(brackets.length?['legacy-bracket-source-resolution']:[]),...requirements[key],...(key==='FlatModifier'&&(own(raw,'min')||own(raw,'max'))?['modifier-clamping']:[]),...(key==='FlatModifier'&&own(raw,'fromEquipment')?['equipment-stat-provenance']:[]),...(key==='RollOption'&&own(raw,'suboptions')?['literal-option-output-inventory','explicit-suboption-selection']:[]),...(key==='GrantItem'&&own(raw,'preselectChoices')?['exact-grantee-choice-inventory','literal-grant-preselection']:[]),...(op.choiceQuery?.reviewRequired??[]),...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
  return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
 }
