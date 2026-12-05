@@ -3067,6 +3067,466 @@
           }
         }
       }
+    },
+    {
+      "id": "spells:8TQiFzGf4feoHeH0",
+      "name": "Chilling Spray",
+      "file": "spells/spells/rank-1/chilling-spray.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 15,
+      "area": {
+        "t": "cone",
+        "v": 15
+      },
+      "focus": false,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "2d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "4d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "4d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "6d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "8d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "10d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "12d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "14d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "16d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "18d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d4",
+              "type": "cold"
+            }
+          ],
+          "damageFormula": "20d4",
+          "damageType": "cold",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 5,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Chilling Spray",
+                  "value": 10,
+                  "durationRounds": 2,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
     }
   ]
 }
