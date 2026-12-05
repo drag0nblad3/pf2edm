@@ -80,7 +80,7 @@ import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../l
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
-import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance } from '../lib/campaignExploration';
+import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck } from '../lib/campaignExploration';
 import { applyEncounterTerrainModifications } from '../lib/rules/combat/gridGeometry';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
@@ -1097,48 +1097,26 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     const hs = scene.hotspots.find((h) => h.id === hsId);
     const assurance = hs&&useAssurance ? resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId) : undefined;
     if(useAssurance&&!assurance)return;
-    const check = assurance??(hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined);
+    const check = assurance??(hs ? resolveExplorationCheck(hs, party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})), selectedPcId) : undefined);
     const actor = check?.actor ?? activePc;
-    if (!hs || hs.utilitySpell || hs.squeeze || !actor || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
+    if (!hs || hs.utilitySpell || hs.squeeze || !actor || (partyHp[actor.id]??actor.currentHp)<=0 || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
     if(hs.animalEmpathy&&(!check||(partyHp[actor.id]??actor.currentHp)<=0))return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
 
-    let resultText = hs.outcomes.success;
-    let succeeded = true;
-
-    if (check) {
-      const mod = check.modifier;
-      if (hs.isSecret) {
-        const secretRoll = assurance?undefined:rollSecretCheck(mod, check.dc);
-        const degree=assurance?evaluateDegreeOfSuccess(10,assurance.fixedTotal,check.dc):secretRoll!.degree;
-        const gmLine = `${actor.name} · ${check.label}: ${assurance?'Assurance '+assurance.fixedTotal+' vs DC '+check.dc+' → '+degreeLabel(degree):formatSecretRollText(secretRoll!)}${
-          degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
-        }`;
-        setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
-        succeeded = degree === 'success' || degree === 'criticalSuccess';
-        resultText =
-          (degree === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
-          (degree === 'success' && hs.outcomes.success) ||
-          (degree === 'criticalFailure' && hs.outcomes.criticalFailure) ||
-          hs.outcomes.failure ||
-          hs.outcomes.success;
-      } else {
-        const nat = assurance?10:rollD20();
-        const total=assurance?.fixedTotal??nat+mod;
-        const deg = evaluateDegreeOfSuccess(nat,total,check.dc);
-        succeeded = deg === 'success' || deg === 'criticalSuccess';
-        const narrative =
-          (deg === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
-          (deg === 'success' && hs.outcomes.success) ||
-          (deg === 'criticalFailure' && hs.outcomes.criticalFailure) ||
-          hs.outcomes.failure ||
-          hs.outcomes.success;
-        resultText = `${actor.name} ${assurance?'uses Assurance for':'rolled'} ${total} (${check.label} vs DC ${check.dc}, ${degreeLabel(deg)}): ${narrative}`;
-      }
+    const result=resolveExplorationAttempt(hs,check,()=>rollD20(),assurance?.fixedTotal);
+    if(!result)return;
+    let resultText=result.narrative;
+    const succeeded=result.succeeded;
+    if(check&&result.check){
+      const resolved=result.check;
+      if(hs.isSecret){
+        const gmLine=`${actor.name} · ${check.label}: ${assurance?'Assurance '+assurance.fixedTotal+' vs DC '+check.dc+' → '+degreeLabel(resolved.degree):formatSecretRollText(resolved)}${resolved.degree==='criticalFailure'?' (finding may be misleading)':''}`;
+        setHotspotGmDetails(prev=>({...prev,[hsId]:gmLine}));
+      }else resultText=`${actor.name} ${assurance?'uses Assurance for':'rolled'} ${resolved.total} (${check.label} vs DC ${check.dc}, ${degreeLabel(resolved.degree)}): ${result.narrative}`;
     }
 
     if (succeeded) {
-      playSfx('hit');
+      if(!hs.isSecret)playSfx('hit');
       addFlagsAndSeeds(
         hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [],
         hs.noticesSeedId ? [hs.noticesSeedId] : []
@@ -1150,7 +1128,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         ]);
       }
     } else {
-      playSfx('miss');
+      if(!hs.isSecret)playSfx('miss');
     }
 
     if(hs.animalEmpathy)advanceClockWithFatigue(hs.animalEmpathy.minutes,`Animal Empathy: ${hs.label} (${formatDuration(hs.animalEmpathy.minutes)}).`);
@@ -2227,7 +2205,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               <div className="space-y-2">
                 {currentNode.hotspots.filter(hs => !hs.utilitySpell&&!hs.squeeze).map((hs) => {
                   const res = hotspotResults[hs.id];
-                  const check = resolveExplorationCheck(hs, party, selectedPcId);
+                  const check = resolveExplorationCheck(hs, party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})), selectedPcId);
                   const assurance=resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId);
                   const actor = check?.actor ?? activePc;
                   const mod = check?.modifier ?? 0;
@@ -2255,7 +2233,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                         {!res && (
                           <div className="flex flex-wrap gap-1"><button
                             type="button"
-                            disabled={!!hs.animalEmpathy&&!check}
+                            disabled={requiresExplorationCheck(hs)&&!check}
                             onClick={() => handleInspectHotspot(currentNode, hs.id)}
                             className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
                           >

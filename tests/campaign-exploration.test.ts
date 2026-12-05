@@ -120,3 +120,21 @@ const project={...firedJob,id:'project',activityType:'downtime_project' as const
 const exhausted=settleDowntimeActivity(afterLaterJob,project,4);
 assert.equal(exhausted.roster[0].downtimeCompletedSession,4);
 assert.equal(getDowntimeBudget(exhausted,exhausted.roster[0]).remaining,0);
+
+import {resolveExplorationAttempt,requiresExplorationCheck} from '../src/lib/campaignExploration';
+assert.equal(requiresExplorationCheck(h),true);
+assert.equal(resolveExplorationAttempt(h,undefined,()=>{throw Error('Missing check rolled');}),undefined);
+const downActor={...a,currentHp:0};
+assert.equal(resolveExplorationCheck(h,[downActor],'auto'),undefined);
+const check=resolveExplorationCheck(h,[a],'auto')!;
+const failedAttempt=resolveExplorationAttempt(h,check,()=>1)!;
+assert.equal(failedAttempt.succeeded,false);
+assert.notEqual(failedAttempt.narrative,h.outcomes.success);
+const successAttempt=resolveExplorationAttempt(h,check,()=>20)!;
+assert.equal(successAttempt.succeeded,true);
+assert.equal(successAttempt.narrative,h.outcomes.success);
+const fixedAttempt=resolveExplorationAttempt(h,check,()=>{throw Error('Fixed check rolled');},18)!;
+assert.equal(fixedAttempt.succeeded,true);
+assert.equal(fixedAttempt.check?.total,18);
+assert.equal(commitHotspotResult(scene,result,h,'overwrite'),result);
+assert.equal(commitHotspotResult(scene,result,other,'bypass'),result);

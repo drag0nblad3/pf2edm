@@ -331,7 +331,9 @@
     },
     "testCandidate": "tests/rules-numerics.test.ts",
     "integrationEvidence": [
-      "src/lib/pf2eRules.ts: rollSecretCheck delegates to resolveCheck"
+      "src/lib/pf2eRules.ts: rollSecretCheck delegates to resolveCheck",
+      "src/lib/campaignExploration.ts: secret candidate selection ignores DC, and narration is separated from numeric result",
+      "src/components/SessionRunner.tsx: secret checks suppress degree-dependent audio"
     ]
   },
   {
@@ -791,7 +793,16 @@
   },
   {
     "id": "exploration.activity",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaignExploration.ts",
+      "symbol": "resolveExplorationAttempt"
+    },
+    "testCandidate": "tests/campaign-exploration.test.ts",
+    "integrationEvidence": [
+      "src/components/SessionRunner.tsx: delegates authored hotspot check and outcomes",
+      "src/components/ExplorationMapBoard.tsx: common check eligibility"
+    ]
   },
   {
     "id": "exploration.transition",
