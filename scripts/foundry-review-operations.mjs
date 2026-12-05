@@ -1,5 +1,6 @@
 // Review IR, not a second runtime. Every accepted operation retains the
 // original source fields; no default, predicate or injected property executes.
+import {damageSchemas,damageNeeds,inspectDamage} from './foundry-damage-review.mjs';
 import {inspectChoiceQuery} from './foundry-choice-query-review.mjs';
 import {lifecycleSchemas,lifecycleNeeds,inspectLifecycle} from './foundry-lifecycle-review.mjs';
 import {preparationSchemas,preparationNeeds,inspectPreparation} from './foundry-preparation-handoff.mjs';
@@ -17,12 +18,11 @@ const stringList=x=>Array.isArray(x)&&x.length>0&&x.every(lit)&&new Set(x).size=
 const types=['item','status','circumstance','untyped'];
 const common=['key','ignored','label','slug','predicate'];
 const schemas={
- ...preparationSchemas,...lifecycleSchemas,
+ ...preparationSchemas,...lifecycleSchemas,...damageSchemas,
  FlatModifier:['selector','type','value','min','max','fromEquipment','hideIfDisabled','force','removeAfterRoll'],
  RollOption:['option','domain','toggleable','value','disabledIf','disabledValue','suboptions','selection','alwaysActive','mergeable','phase','placement','count','removeAfterRoll'],
  ActiveEffectLike:['mode','path','value','priority','phase','testDomains','merge'],
  ItemAlteration:['mode','property','itemType','value','priority'],
- DamageDice:['selector','diceNumber','dieSize','damageType','category','critical'],
  GrantItem:['uuid','flag','allowDuplicate','inMemoryOnly','onDeleteActions','reevaluateOnUpdate','nestFeat','preselectChoices'],
  Aura:['radius','effects','traits','level','appearance','mergeExisting'],
  ChoiceSet:['choices','flag','prompt','adjustName','allowNoSelection','rollOption','selection'],
@@ -33,12 +33,11 @@ const schemas={
 };
 const modes=new Set(['add','subtract','multiply','override','upgrade','downgrade','remove']);
 const requirements={
- ...preparationNeeds,...lifecycleNeeds,
+ ...preparationNeeds,...lifecycleNeeds,...damageNeeds,
  FlatModifier:['owner-lifecycle','statistic-selector','modifier-stacking','base-stat-provenance'],
  RollOption:['owner-lifecycle','roll-option-domain','option-activation'],
  ActiveEffectLike:['owner-lifecycle','typed-derived-path','mutation-order','base-stat-provenance'],
  ItemAlteration:['owner-lifecycle','typed-item-property','item-selection','mutation-order'],
- DamageDice:['owner-lifecycle','damage-selector','damage-packet-timing','dice-stacking'],
  GrantItem:['owner-lifecycle','grant-ownership','grant-removal','source-reference'],
  Aura:['owner-lifecycle','spatial-membership','effect-lifecycle','source-reference'],
  ChoiceSet:['owner-lifecycle','choice-ownership','choice-persistence'],
@@ -136,13 +135,13 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    }
    else {need(lit(raw.property),'literal-property');need(lit(raw.itemType),'literal-item-type');}
    need(raw.priority===undefined||int(raw.priority),'mutation-priority');break;
-  case 'DamageDice':
-   need(!!syntax.selectors,'literal-selector');
-   need(raw.diceNumber===undefined||int(raw.diceNumber)&&raw.diceNumber>0&&raw.diceNumber<=100||typeof raw.diceNumber==='string'&&contextual('diceNumber'),'literal-or-contextual-dice-number');
-   need(['d4','d6','d8','d10','d12'].includes(raw.dieSize),'literal-die-size');
-   need(raw.damageType===undefined||lit(raw.damageType),'literal-damage-type');
-   need(raw.category===undefined||lit(raw.category),'literal-damage-category');
-   need(raw.critical===undefined||typeof raw.critical==='boolean','critical-shape');break;
+  case 'DamageDice':case 'DamageAlteration':{
+   const d=inspectDamage(raw);
+   for(const issue of d.issues)issues.add(issue);
+   op.damage=d.candidate;
+   if(Object.keys(d.numbers).length)op.contextualNumbers=d.numbers;
+   break;
+  }
   case 'GrantItem':
    need(lit(raw.uuid),'literal-grant');
    need(refs.length===1&&reviewTarget(refs[0]),'unresolved-grant-reference');

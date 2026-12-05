@@ -8,6 +8,7 @@ const links=new Map([
  ['AdjustModifier',['before-roll','modifier.typed-stacking']],
  ['AdjustDegreeOfSuccess',['degree-outcome','check.degree-adjustment']],
  ['DamageDice',['damage-assembly','damage.weapon','damage.critical']],
+ ['DamageAlteration',['damage-assembly','damage.weapon','damage.critical']],
  ['RollTwice',['before-roll','check.fortune-misfortune']],
  ['SubstituteRoll',['before-roll','check.roll','check.fortune-misfortune']],
  ['MultipleAttackPenalty',['before-roll','attack.map']],
@@ -37,6 +38,7 @@ const fieldLinks=new Map([
  ['AdjustDegreeOfSuccess',{'adjustment':['check.degree-adjustment'],'affects':['check.degree-adjustment']}],
  ['RollTwice',{'keep':['check.fortune-misfortune']}],
  ['SubstituteRoll',{'value':['check.roll'],'effectType':['check.fortune-misfortune']}],
+ ['DamageAlteration',{'property':['damage.weapon'],'mode':['damage.weapon'],'value':['damage.weapon']}],
  ['DamageDice',{'diceNumber':['damage.weapon'],'dieSize':['damage.weapon'],'critical':['damage.critical'],'damageType':['damage.weapon'],'category':['damage.weapon']}],
  ['Aura',{'radius':['effect.aura'],'effects':['effect.aura'],'effects.*.events':['effect.duration','effect.aura'],'effects.*.removeOnExit':['effect.aura']}],
  ['TempHP',{'value':['damage.temporary-hp']}],
@@ -66,7 +68,7 @@ const fields=new Map([
  ['ActiveEffectLike','mode path value phase priority'],['ItemAlteration','mode property itemType value priority'],
  ['GrantItem','uuid flag allowDuplicate inMemoryOnly onDeleteActions reevaluateOnUpdate nestFeat'],
  ['ChoiceSet','choices flag adjustName allowNoSelection rollOption selection'],
- ['DamageDice','selector diceNumber dieSize damageType category critical override'],
+ ['DamageDice','selector diceNumber dieSize damageType category critical override tags battleForm'],['DamageAlteration','selectors mode property value relabel'],
  ['AdjustModifier','selector selectors slug mode value suppress damageType maxApplications relabel'],
  ['AdjustDegreeOfSuccess','selector affects adjustment'],['RollTwice','selector keep removeAfterRoll'],['SubstituteRoll','selector value required effectType removeAfterRoll'],['Aura','radius effects traits level mergeExisting']
 ].map(([k,v])=>[k,new Set(v.split(' '))]));
