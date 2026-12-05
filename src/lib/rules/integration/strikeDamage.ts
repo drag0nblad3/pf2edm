@@ -18,7 +18,7 @@ import { rogueSneakAttackWeaponEligible } from './sneakAttack';
 import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnimals';
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
-import { supportedAdditionalDamage } from '../../damagePackets';
+import { hasCriticalHitImmunity,supportedAdditionalDamage } from '../../damagePackets';
 import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rangerPreyActive, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
 import { rageInstinctText } from './dedicationCombatEffects';
 import { doubledDamageFormula } from '../resolution/damageFormula';
@@ -42,6 +42,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
  weapon=effectiveShieldWeapon(attacker,weapon);
  const traitsLower=weapon.traits.map(t=>t.toLowerCase());
+ // Preserve critical outcome, extra critical-only dice and specialization.
+ // Remove only doubling of immediate damage (pinned Foundry critImmuneTotal).
+ const criticalImmune=isCrit&&hasCriticalHitImmunity(target);
+ const immediateMultiplier=isCrit&&!criticalImmune?2:1;
  const roll=(sides:number)=>checkedDie(die,sides);
  const formula=(value:string)=>rollFormula(value,roll);
  let hunterUpdate:{hunterHitRound:number;hunterHits:number}|undefined;
@@ -129,8 +133,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(sedacthyExploitWeakness(attacker,target)){baseDiceCount++;baseDmg+=roll(6);}
     baseDmg += precisionDmg;
     if (isCrit) {
-      baseDmg *= 2;
-      precisionDmg *= 2;
+      baseDmg *= immediateMultiplier;
+      precisionDmg *= immediateMultiplier;
       if (fatalDie) { critExtraDiceCount += 1; baseDmg += roll(fatalDie); }
       // Deadly: 1 die, 2 with greater striking, 3 with major striking.
       if (deadlyDie) {
@@ -146,22 +150,22 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
     const persistentOnHit: DamageComponent[] = [];
-    if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
+    if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
-    if(cascade)extraPackets.push({amount:cascade.amount*(isCrit?2:1),type:cascade.type});
+    if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});
     if(isCrit&&weapon.critPersistentDamage)persistentOnHit.push({...weapon.critPersistentDamage,category:'persistent'});
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
-    const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll,weapon.damageType);
+    const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll,weapon.damageType,criticalImmune);
     baseDmg+=riders.precision;
     precisionDmg+=riders.precision;
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
-    if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${isCrit?' (doubled on critical hit)':''}`);
-    if(cascade)runeNotes.push(`+${cascade.amount*(isCrit?2:1)} ${cascade.type} (Arcane Cascade)`);
+    if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${immediateMultiplier===2?' (doubled on critical hit)':''}`);
+    if(cascade)runeNotes.push(`+${cascade.amount*immediateMultiplier} ${cascade.type} (Arcane Cascade)`);
     if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
-    if(championSpirit){extraPackets.push({amount:championSpirit*(isCrit?2:1),type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
+    if(championSpirit){extraPackets.push({amount:championSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;
@@ -169,7 +173,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
         continue;
       }
       baseDiceCount += countFormulaDice(d.formula);
-      const amount=formula(d.formula).total*(isCrit?2:1);
+      const amount=formula(d.formula).total*immediateMultiplier;
       extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
     }
@@ -177,7 +181,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     for (const rune of weapon.propertyRunes) {
       if (rune.damageFormula) {
         baseDiceCount += countFormulaDice(rune.damageFormula);
-        const rDmg = formula(rune.damageFormula).total * (isCrit ? 2 : 1);
+        const rDmg = formula(rune.damageFormula).total * immediateMultiplier;
         extraPackets.push({amount:rDmg,type:rune.damageType??weapon.damageType});
         runeNotes.push(`+${rDmg} ${rune.damageType ?? ''}`);
       }
@@ -200,16 +204,16 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if (key === 'bear_bonus_damage') {
         const isDrake = sup.subtitle.toLowerCase().includes('drake');
         baseDiceCount += 1;
-        const supDmg = formula(isDrake ? '1d4' : '1d8').total * (isCrit ? 2 : 1);
+        const supDmg = formula(isDrake ? '1d4' : '1d8').total * immediateMultiplier;
         extraPackets.push({amount:supDmg,type:isDrake?'fire':'slashing'});
         runeNotes.push(`+${supDmg} ${isDrake ? 'fire' : 'slashing'} (${sup.name} Support)`);
       } else if (key === 'badger_rage_damage') {
         baseDiceCount += 1;
-        const supDmg = formula('1d4').total * (isCrit ? 2 : 1);
+        const supDmg = formula('1d4').total * immediateMultiplier;
         extraPackets.push({amount:supDmg,type:'piercing'});
         runeNotes.push(`+${supDmg} piercing (${sup.name} Support)`);
       } else if (key === 'horse_charge_bonus') {
-        const supDmg = 2 * totalDice * (isCrit ? 2 : 1);
+        const supDmg = 2 * totalDice * immediateMultiplier;
         runeBonus += supDmg;
         runeNotes.push(`+${supDmg} charge (${sup.name} Support)`);
       } else if (key === 'wolf_offguard' || key === 'cat_offguard') {
@@ -229,14 +233,14 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let spellExtra = 0;
     if (options?.extraSpellDamage) {
       baseDiceCount += countFormulaDice(options.extraSpellDamage.formula);
-      spellExtra = formula(options.extraSpellDamage.formula).total * (isCrit ? 2 : 1);
+      spellExtra = formula(options.extraSpellDamage.formula).total * immediateMultiplier;
       extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type});
       if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push(options.extraSpellDamage.persistent);
       runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
     }
 
-    const rolledDiceCount = Math.max(1, isCrit ? baseDiceCount * 2 + critExtraDiceCount : baseDiceCount);
+    const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

@@ -161,3 +161,26 @@ assert.deepEqual(actualRoll.baseDice,[12,12,12]);
 assert.deepEqual(actualRoll.deadly,[8]); // still based on two striking dice
 assert.deepEqual(actualRoll.fatal,[12]);
 assert.equal(actualRoll.total,96);
+
+// Critical-hit immunity removes doubling, not the successful critical outcome
+// or critical-only additions. Precision immunity is independent.
+const critImmune={...target,immunities:['critical-hits']};
+const critOnImmune=plan(pack,weapon,true,false,[pack,critImmune,ally1,ally2],critImmune);
+assert.equal(critOnImmune.criticalImmune,true);
+assert.equal(critOnImmune.baseDmg,11);
+assert.equal(critOnImmune.precisionDmg,4);
+assert.equal(plan(pack,weapon,true,false,[pack,target,ally1,ally2]).baseDmg,22);
+assert.equal(resolveDamagePackets({...critImmune,hasPrecisionImmunity:true},[{type:'slashing',amount:critOnImmune.baseDmg,precision:critOnImmune.precisionDmg}]).total,7);
+const fatalWeapon={...weapon,traits:['fatal-d12','deadly-d8']};
+const maxRoll=(s:number)=>s;
+const fatalOnImmune=planStrikeDamage(hero,critImmune,fatalWeapon,[hero,critImmune],1,true,false,false,{tileMap:tiles},maxRoll);
+assert.equal(fatalOnImmune.baseDmg,35); // d12 + 3, fatal d12, deadly d8
+assert.equal(planStrikeDamage(hero,target,fatalWeapon,[hero,target],1,true,false,false,{tileMap:tiles},maxRoll).baseDmg,50);
+assert.deepEqual(plan(lethal,bare,true,false,[lethal,critImmune],critImmune).persistentOnHit.map(p=>[p.type,p.formula]),[['bleed','1d4'],['acid','1d4']]);
+const immuneTyped=settleStrikeDamageRiders(mixed,true,die,weapon.damageType,true);
+assert.equal(immuneTyped.precision,4);
+assert.deepEqual(immuneTyped.packets,[{amount:4,type:'fire',precision:4},{amount:4,type:'cold'}]);
+const extraTypeWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashing'},{formula:'1d4',type:'fire'}]};
+const immuneTypedStrike=planStrikeDamage(hero,critImmune,extraTypeWeapon,[hero,critImmune],1,true,false,false,{tileMap:tiles},die);
+assert.equal(immuneTypedStrike.baseDmg,7);
+assert.equal(immuneTypedStrike.extraPackets.find(p=>p.type==='fire')?.amount,4);

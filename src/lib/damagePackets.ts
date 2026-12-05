@@ -9,6 +9,11 @@ export function canonicalDamageType(type:string):string {
  const t=type.trim().toLowerCase();
  return t==='positive'?'vitality':t==='negative'?'void':t;
 }
+/** A critical hit remains a critical hit, but the damage doubling is removed.
+ * Never infer a doubled amount from a rolled packet's final total. */
+export function hasCriticalHitImmunity(target:{immunities?:readonly string[]}):boolean{
+ return target.immunities?.some(i=>canonicalDamageType(i)==='critical-hits')===true;
+}
 export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  const grouped=new Map<string,DamagePacket>();
  for(const p of packets){

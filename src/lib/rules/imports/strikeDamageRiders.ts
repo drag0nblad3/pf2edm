@@ -88,7 +88,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
  * on crit, or always included without doubling. Preserve PF2EDM's existing
  * deferred persistent formulas and packet mitigation. A separately typed
  * precision rider must never be folded into the weapon's damage type. */
-export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],critical:boolean,roll:(sides:number)=>number,baseType:string){
+export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],critical:boolean,roll:(sides:number)=>number,baseType:string,criticalImmune=false){
  const ids=new Set<string>();
  for(const r of riders){
    if(!r.id||ids.has(r.id)||!Number.isSafeInteger(r.count)||r.count<1||r.count>10||
@@ -102,7 +102,7 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
  const packets:{amount:number;type:string;precision?:number}[]=[],persistent:DamageComponent[]=[],notes:string[]=[];
  for(const r of riders){
    if(r.criticalOnly&&!critical)continue;
-   const multiplier=critical&&!r.criticalOnly&&r.doubleOnCritical!==false?2:1;
+   const multiplier=critical&&!r.criticalOnly&&r.doubleOnCritical!==false&&(!criticalImmune||r.category==='persistent')?2:1;
    if(r.category==='persistent'){
      const formula=(r.count*multiplier)+'d'+r.sides;
      persistent.push({formula,type:r.type,category:'persistent'});
