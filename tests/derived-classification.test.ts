@@ -16,14 +16,15 @@ assert.equal(inferWeaponGroup('Javelin','invalid-id'),'other');
 // Taxonomy and explicit subjects, not display labels.
 const target={name:'Undead Hunter',subtitle:'Warfare and Pathfinder',traits:['humanoid'],recallLoreSubjects:{specific:['Orc Scrapper'],unspecific:['Warfare']}};
 assert.equal(recallLoreTier(target,'Orc Scrapper Lore'),'specific');
-assert.equal(recallLoreTier({...target,name:'A different name',subtitle:'An unrelated title'},'Orc Scrapper Lore'),'specific');
+const renamed={...target,name:'A different name',subtitle:'An unrelated title'};
+assert.equal(recallLoreTier(renamed,'Orc Scrapper Lore'),'specific');
 assert.equal(recallLoreTier(target,'Humanoid Lore'),'unspecific');
 assert.equal(recallLoreTier(target,'Warfare Lore'),'unspecific');
 assert.equal(recallLoreTier(target,'Undead Lore'),undefined);
 assert.equal(recallLoreTier(target,'Pathfinder Society Lore'),undefined);
 assert.equal(recallLoreTier(target,'Orc Lore'),undefined);
 assert.equal(recallLoreTier({traits:['animal']},'Engineering Lore'),undefined);
-assert.equal(hasDubiousKnowledge({level:2,feats:[{name:'Not Dubious Knowledge',level:1}]} as Combatant),false);
+assert.equal(hasDubiousKnowledge({level:2,feats:[{name:'Not Dubious Knowledge',level:1}]} as unknown as Combatant),false);
 
 // Preserve exact rank, do not classify named containers or ambiguous scrolls.
 assert.equal(matchLootToConsumable('Scroll of Heal (Rank 2) ×2','loot')?.quantity,2);
