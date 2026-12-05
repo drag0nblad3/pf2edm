@@ -127,3 +127,16 @@ assert.equal(bountyPc.rangerEdge,undefined);
 const rangerArchetypePc=buildCharacterSheetFromDraft({...native,freeBoostsLvl1:['str','dex','int','wis'],ancestryFreeBoosts:['str','dex'],freeArchetypeFeats:['Ranger Dedication']});
 assert.equal(rangerArchetypePc.feats.find(f=>f.name==='Hunt Prey')?.combatActionKey,'hunt_prey');
 assert.equal(rangerArchetypePc.rangerEdge,undefined);
+
+import { archetypeRage, playerRageDamage } from '../src/lib/playerRules';
+assert.deepEqual(projectDedicationGrants([pick('Barbarian Dedication')],{},2).actions,[{name:'Rage',dedication:'Barbarian Dedication',level:2}]);
+assert.deepEqual(projectDedicationGrants([pick('Barbarian Dedication',false)],{},2).actions,[]);
+const ragePc=buildCharacterSheetFromDraft({...native,freeArchetypeFeats:['Barbarian Dedication'],freeBoostsLvl1:['str','dex','con','wis'],ancestryFreeBoosts:['str','con']});
+assert.equal(ragePc.feats.find(f=>f.name==='Rage')?.combatActionKey,'rage');
+assert.equal(archetypeRage(ragePc),true);
+assert.equal(archetypeRage({...ragePc,className:'Barbarian'}),false);
+assert.equal(archetypeRage({className:'Fighter',feats:[{name:'Rage'}]}),false);
+const rageActor={className:'Fighter',feats:ragePc.feats,level:2,playerSubclass:'Fury Instinct',playerSpecials:['Dragon Instinct'],rageDamageMode:'dragon' as const,rageDamageType:'fire'};
+assert.deepEqual(playerRageDamage(rageActor,false),{damage:2,damageType:undefined});
+assert.deepEqual(playerRageDamage(rageActor,true),{damage:1,damageType:undefined});
+assert.equal(playerRageDamage({...rageActor,className:'Barbarian'},false).damage,3);

@@ -13,7 +13,7 @@ import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnima
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
+import { playerRageDamage, strategicDice, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
@@ -65,7 +65,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     ]);
     baseDmg += damageModifiers.total;
     // Rage: +2 on melee Strikes, halved for agile attacks.
-    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
+    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?playerRageDamage(attacker,isAgile):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
     else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
     // Forceful participates in the same typed stack, based on this weapon's attempts.

@@ -47,3 +47,7 @@ The Medic dedication now augments the existing Medicine DC tiers in both Battle 
 ## Hunt Prey action acquisition wave
 
 Ranger and Bounty Hunter dedications now provide the existing native encounter Hunt Prey action as a separate feature grant, with slot provenance and deduplication. This does not grant Hunter’s Edge or the full class progression. Bounty Hunter’s broader quarry information and exploration benefits remain manual, as do tracking and the Ranger archetype class DC. Action grants are separated from feat-name lookup because Hunt Prey is a class action, not a standalone selectable feat. The parallel Ranger class branch still needs integration for its expanded Hunt Prey resolution. Total dedication profiles: 44.
+
+## Barbarian archetype Rage
+
+The verified Barbarian Dedication now projects a separate native Rage action occurrence. It spends one action, grants the normal Rage temporary HP through the existing condition lifecycle, deals the base 2 additional melee damage (1 agile), and applies the printed untyped –1 AC penalty. It does not inherit full-class instinct damage, special damage modes or Quick-Tempered. Instinct choice, associated anathema, separate class DC and imported-character grant restoration remain manual. Regression checks cover acquisition provenance and the distinction from full-class damage scaling. Concurrent Medic and Hunt Prey changes are preserved.

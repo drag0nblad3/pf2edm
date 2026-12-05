@@ -10,7 +10,7 @@ type SkillRanks = Partial<Record<SkillKey, ProficiencyRank>>;
 type ArmorCategory = ArmorCatalogItem['category'];
 type ArmorRanks = Record<ArmorCategory, ProficiencyRank>;
 type SkillGrant = { kind:'expert'|'trainOrExpert'|'train'|'trainFixed'|'chooseTrain'|'chooseImprove'|'chooseTrainOrExpert'; skills:SkillKey[] };
-type DedicationProfile = {book:1|2|string; edition?:0|1; skills?:SkillGrant[]; feats?:string[]; actions?:readonly 'Hunt Prey'[]; armor?:'light'|'lightMedium'; weapon?:'martial'|'unarmed'|'archer'|'mauler'; notes?:string};
+type DedicationProfile = {book:1|2|string; edition?:0|1; skills?:SkillGrant[]; feats?:string[]; actions?:readonly ('Hunt Prey'|'Rage')[]; armor?:'light'|'lightMedium'; weapon?:'martial'|'unarmed'|'archer'|'mauler'; notes?:string};
 const expert=(...skills:SkillKey[]):SkillGrant=>({kind:'expert',skills});
 const train=(...skills:SkillKey[]):SkillGrant=>({kind:'train',skills});
 const improve=(...skills:SkillKey[]):SkillGrant=>({kind:'trainOrExpert',skills});
@@ -24,7 +24,7 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Alchemist Dedication':{book:2,skills:[train('crafting')],notes:'Bomb proficiency, class DC, versatile vials and formulas pending.'},
   'Archaeologist Dedication':{book:2,skills:[expert('society','thievery')],notes:'Ancient-history Recall Knowledge bonus pending.'},
   'Archer Dedication':{book:2,weapon:'archer',notes:'Critical specialization pending.'},
-  'Barbarian Dedication':{book:2,skills:[train('athletics')],notes:'Archetype Rage, instinct choice and class DC pending.'},
+  'Barbarian Dedication':{book:2,skills:[train('athletics')],actions:['Rage'],notes:'Basic Rage and its AC penalty modeled; instinct identity, anathema and class DC pending.'},
   'Bounty Hunter Dedication':{book:2,actions:['Hunt Prey'],notes:'Encounter Hunt Prey action available. Expanded quarry designation, Gather Information bonus and exploration tracking pending.'},
   'Bard Dedication':{book:1,skills:[train('occultism','performance')],notes:'Muse selection pending; cantrip pool modeled separately.'},
   'Bastion Dedication':{book:2,feats:['Reactive Shield'],notes:'Granted feat is classified independently; reaction execution not certified here.'},
@@ -78,7 +78,7 @@ export type DedicationSkillChoices = Record<string,SkillKey>;
 export interface DedicationProjection {
   skills:SkillRanks; choices:DedicationSkillChoice[];
   feats:{name:string;dedication:string;level:number}[];
-  actions:{name:'Hunt Prey';dedication:string;level:number}[];
+  actions:{name:'Hunt Prey'|'Rage';dedication:string;level:number}[];
   profiles:{name:string;profile:DedicationProfile}[];
 }
 export function projectDedicationGrants(picks:readonly ArchetypePick[], base:SkillRanks, level:number, selections:DedicationSkillChoices={},traditions:DedicationTraditionChoices={}):DedicationProjection {
