@@ -10,7 +10,7 @@ import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
-import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, recordedElementalRageType } from '../../playerRules';
+import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, recordedElementalRageType, hasBarbarianFeat } from '../../playerRules';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, exactingStrikeRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
@@ -28,6 +28,7 @@ type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: 
 type StrikeOptions = {
       actionCost?: number;
       extraDice?: number;
+      furiousFinish?:boolean;
       mapOverride?: number;
       mapIncrement?: number;
       bonusPrecisionDice?: number;
@@ -157,6 +158,16 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='furious_finish'){
+      if(!target||!hasCondition(activeCombatant,'Raging')||!hasBarbarianFeat(activeCombatant,'furious finish',2)||!canPay(activeCombatant,1))return;
+      const weapon=activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+      if(!weapon)return;
+      if(executeStrike(activeCombatant,target,weapon,{actionCost:1,furiousFinish:true,skipHeroPrompt:true,labelOverride:'Furious Finish'})){
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,tempHp:c.rageTempHp?0:c.tempHp,rageTempHp:false,rageTempCooldown:10,conditions:addOrUpdateCondition(removeCondition(removeCondition(c.conditions,'Raging'),'Moment of Clarity'),{name:'Fatigued'})}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Furious Finish',detail:'Rage ends; Fatigued until 10 minutes of rest.'});
+      }
+      return;
+    }
     if(key==='exacting_strike'){
       const weapon=meleeWpn??activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w));
       if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)

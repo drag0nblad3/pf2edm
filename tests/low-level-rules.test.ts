@@ -144,3 +144,13 @@ assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging
 assert.equal(barbarianRules.canConcentrateWhileRaging({conditions:[{name:'Raging'},{name:'Moment of Clarity'}]},['concentrate'],'cast-a-spell'),true);
 assert.equal(barbarianRules.canDemoralizeWhileRaging({className:'Barbarian',level:1,conditions:[{name:'Raging'},{name:'Moment of Clarity'}],feats:[]}),true);
 assert.equal(classifyImportedFeat('Moment of Clarity','Class',1).combatActionKey,'moment_of_clarity');
+
+assert.equal(barbarianRules.recordedDragonRageType('Dragon Instinct (Rime)'), 'cold');
+assert.equal(barbarianRules.recordedElementalRageType('Elemental Instinct (Air, Slashing)'), 'slashing');
+assert.equal(barbarianRules.recordedElementalRageType('Elemental Instinct (Fire, Cold)'), undefined);
+assert.deepEqual(barbarianRules.rageDamageProfile(3,'Elemental Instinct (Water, Cold)',true,'elemental','cold'),{damage:2,damageType:'cold'});
+const barbarianActor={side:'pc' as const,className:'Barbarian',level:2,feats:[classifyImportedFeat('Acute Vision','Class',1),classifyImportedFeat('Furious Finish','Class',2)],conditions:[{name:'Raging' as const,durationRounds:7}],vision:'normal' as const};
+assert.equal(barbarianRules.effectiveRageVision(barbarianActor),'darkvision');
+assert.equal(barbarianRules.effectiveRageVision({...barbarianActor,conditions:[]}),'normal');
+assert.equal(barbarianRules.furiousFinishBonus(barbarianActor),7);
+assert.equal(classifyImportedFeat('Furious Finish','Class',2).combatActionKey,'furious_finish');

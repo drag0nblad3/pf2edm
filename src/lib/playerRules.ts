@@ -254,6 +254,10 @@ export function elementalRageConceals(actor:Pick<Combatant,'conditions'|'side'|'
 export function effectiveRageVision(actor:ClassFeatActor&Pick<Combatant,'conditions'|'vision'>):Combatant['vision']{
  return actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':actor.vision;
 }
+export function furiousFinishBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>):number{
+ const rage=actor.conditions.find(c=>c.name==='Raging');
+ return rage&&hasBarbarianFeat(actor,'furious finish',2)?Math.max(0,Math.min(10,rage.durationRounds??0)):0;
+}
 export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
 export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}
 
