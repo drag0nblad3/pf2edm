@@ -84,6 +84,17 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+      - name: Assemble and verify standalone creature atlas
+        run: |
+          node --test tools/creature-browser/model.test.mjs
+          node tools/creature-browser/publish-pages.mjs
+          mkdir -p /tmp/wayfinder-atlas-site
+          ln -s "$PWD/dist" /tmp/wayfinder-atlas-site/pf2edm
+          python3 -m http.server 8765 --directory /tmp/wayfinder-atlas-site >/tmp/wayfinder-atlas-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/pf2edm/creature-browser/ >/dev/null && break; sleep 1; done
+          node tools/creature-browser/check-pages.mjs
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
