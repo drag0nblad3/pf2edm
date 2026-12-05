@@ -175,6 +175,9 @@ export interface ConditionInstance {
   sustainedRound?: number;
   /** Source-owned duration for generic sustained effects. */
   sustainClock?: import('../../lib/rules/effects/durations').TurnSustainClock;
+  /** How this ongoing effect was created; a free Sustain a Spell is not a
+   * generic permission to Sustain a non-spell activity or item activation. */
+  sustainSourceKind?: 'spell'|'ability'|'activation';
   /** Source declaration: successful renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
   /** Optional additional effect resolved by a source adapter, not a plain renewal. */
