@@ -262,7 +262,7 @@ export function getEffectiveAC(
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
-    {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target)},
+    {source:'Activate Defenses',type:'circumstance',value:clockworkDefenseAC(target,allCombatants)},
   ];
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
