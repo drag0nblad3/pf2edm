@@ -96,3 +96,7 @@ assert.deepEqual(linkedHealing.state.map(c=>c.currentHp),[8,8]);
 assert.throws(()=>applyCombatHealing(dyingState,dyingTarget.id,-1));
 assert.equal(applyCombatHealing(dyingState,'missing',5).state,dyingState);
 console.log('Shared combat healing: cap, Dying recovery, zero healing, dead targets, shared HP and immutability passed.');
+
+// Defeated sparse combatants in the generic damage adapter are not reviewed holders.
+const sparseEnemy={...base,side:'enemy' as const,id:'sparse-enemy'};
+assert.ok(applyCombatDamage([sparseEnemy],{targetId:sparseEnemy.id,rawDamage:100,damageType:'force'},'owner',noRoll).state[0].defeated);
