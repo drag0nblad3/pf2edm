@@ -23,7 +23,7 @@ export const DEDICATION_CANTRIP_PROFILES:Readonly<Record<string,PoolProfile>>={
  'Captivator Dedication':{book:'Pathfinder Impossible Magic',edition:1,tradition:'occult',ability:'cha',castingType:'innate',known:2,traits:['illusion','mental'],notes:'Only the published innate cantrip grant is projected.'},
 };
 export const VARIABLE_DEDICATION_CANTRIP_PROFILES:Readonly<Record<string,Omit<PoolProfile,'tradition'>>>={
- 'Witch Dedication':{book:core,edition:1,ability:'int',castingType:'prepared',known:2,prepared:1,notes:'Choose the patron tradition. Familiar abilities and patron skill grants are not yet automated.'},
+ 'Witch Dedication':{book:core,edition:1,ability:'int',castingType:'prepared',known:2,prepared:1,notes:'Choose the patron tradition. The tradition skill and basic familiar are modeled; familiar abilities and named patron are not yet automated.'},
  'Sorcerer Dedication':{book:core2,edition:1,ability:'cha',castingType:'spontaneous',known:2,notes:'Choose the bloodline tradition. Bloodline skills and off-list bloodline cantrips are not yet automated.'},
 };
 export type DedicationCantripChoices=Record<string,string[]>;

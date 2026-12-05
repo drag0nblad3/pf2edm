@@ -183,7 +183,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
     const trained = new Set([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]);
     const skills: CharacterFilterContext['skills']={};
     for(const sk of trained)skills[sk]=level>=3&&cls.autoSkills.includes(sk)?4:2;
-    const grants=projectDedicationGrants(accepted,skills,level,draft.dedicationSkillChoices);
+    const grants=projectDedicationGrants(accepted,skills,level,draft.dedicationSkillChoices,draft.dedicationTraditionChoices);
     for(const grant of grants.feats)owned.add(canonicalFeatName(grant.name));
     const armor=level<=3?earlyArmorRanks(cls.name,draft.subclassName):undefined;
     const weaponRanks:CharacterFilterContext['weaponRanks']=Object.fromEntries((['simple','martial','advanced','unarmed'] as const).map(category=>[category,getClassWeaponRank(cls.name,level,category,'sword',undefined,draft.subclassName)]));
@@ -195,7 +195,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
       hasSpellSlots:!!cls.castingType};
   };
   const audit=auditArchetypeSlots(draft,contextAt);
-  const grants=projectDedicationGrants(audit.accepted,contextAt(draft.level).skills,draft.level,draft.dedicationSkillChoices);
+  const grants=projectDedicationGrants(audit.accepted,contextAt(draft.level).skills,draft.level,draft.dedicationSkillChoices,draft.dedicationTraditionChoices);
   return {...audit,grants,cantripSelections:dedicationCantripSelections(audit.accepted,draft.dedicationCantripChoices,draft.dedicationTraditionChoices)};
 }
 
@@ -518,6 +518,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
         })
       );
     }
+  }
+
+  // Witch archetype grants a normal familiar, not the full class's enhanced familiar.
+  if(spellcasters.some(sc=>sc.archetypeCantripPool?.dedication==='Witch Dedication')&&!companions.some(c=>c.kind==='familiar')){
+    companions.push(createFamiliar(lvl,ac,'Familiar'));
   }
 
   const consumables: ConsumableItem[] = [

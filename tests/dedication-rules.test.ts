@@ -53,6 +53,16 @@ assert.equal(projectDedicationGrants([pick('Guerrilla Dedication')],{deception:2
 assert.equal(projectDedicationGrants([pick('Runesmith Dedication')],{crafting:2},2).choices.length,0);
 assert.equal(projectDedicationGrants([pick('Runesmith Dedication')],{},2).skills.crafting,2);
 assert.ok(projectDedicationGrants([pick('Marine Marauder Dedication')],{},2).feats.some(f=>f.name==='Underwater Marauder'));
+for(const [tradition,skill] of Object.entries({arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'}) as ['arcane'|'divine'|'occult'|'primal','arcana'|'religion'|'occultism'|'nature'][]){
+ const traditions={'witch dedication':tradition};
+ assert.equal(projectDedicationGrants([pick('Witch Dedication')],{},2,{},traditions).skills[skill],2);
+ const trained=projectDedicationGrants([pick('Witch Dedication')],{[skill]:2},2,{},traditions);
+ assert.equal(trained.choices.length,1);
+ assert.ok(!trained.choices[0].options.includes(skill));
+ assert.equal(projectDedicationGrants([pick('Witch Dedication')],{[skill]:2},2,{[trained.choices[0].id]:'medicine'},traditions).skills.medicine,2);
+ assert.equal(projectDedicationGrants([pick('Witch Dedication',false)],{},2,{},traditions).skills[skill],undefined);
+}
+assert.deepEqual(projectDedicationGrants([pick('Witch Dedication')],{},2).skills,{});
 console.log('Dedication grants, choices, training and native projection checks passed.');
 
 import { collectActionGrants } from '../src/lib/rules/imports/actionGrants';

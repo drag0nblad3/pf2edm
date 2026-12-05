@@ -27,3 +27,5 @@ Nine published dedications now have explicit native cantrip choices: Bard, Cleri
 ## Variable-tradition cantrip wave
 
 Witch and Sorcerer dedications now require an explicit tradition choice in native creation. Witch learns two common cantrips and prepares one; Sorcerer has two common cantrips in a spontaneous repertoire. A change of tradition clears the old choices, incomplete choices cannot produce a caster, and the runtime guard validates the persisted tradition marker. No ranked slots, full-class features, familiar or bloodline-specific skills/spells are inferred. Patron and bloodline identity are still manual. Source: Player Core p. 222 and Player Core 2 Sorcerer Dedication (including errata); common tradition cantrips only.
+
+Witch skill training now follows the chosen tradition, including a replacement training choice when the character already knows that skill. A completed Witch dedication acquires one normal familiar through the existing companion builder without duplicating an existing familiar. Familiar ability selection and exact named patron identity remain manual. This brings the native static/choice grant profiles to 40.
