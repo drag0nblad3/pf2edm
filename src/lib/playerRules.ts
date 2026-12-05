@@ -197,12 +197,13 @@ export function blastDamageDice(level:number){return 1+Math.floor((Math.max(leve
 export function playerRecoveryDC(dying:number,toughness:boolean){return 10+dying-Number(toughness);}
 export function panacheSpeedBonus(level:number){return level<3?5:10+5*Math.floor((level-3)/4);}
 export function stylishBonus(level:number){return level>=9?2:1;}
-export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:'normal'|'spirit'|'dragon'|'giant'='normal',type?:string){
+export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',type?:string){
  const s=instinct.toLowerCase();let damage=2,damageType:string|undefined;
  if(s.includes('fury'))damage=level>=15?13:level>=7?7:3;
  else if(s.includes('spirit')&&mode==='spirit'){damage=level>=15?13:level>=7?7:3;damageType='spirit';}
  else if(s.includes('dragon')&&mode==='dragon'&&type){damage=level>=15?16:level>=7?8:4;damageType=type;}
  else if(s.includes('giant')&&mode==='giant'){damage=level>=15?18:level>=7?10:6;}
+ else if(s.includes('elemental')&&mode==='elemental'&&type){damage=level>=15?12:level>=7?6:4;damageType=type;}
  return {damage:agile?Math.floor(damage/2):damage,damageType};
 }
 /** Raging Intimidation (feats:XseJI9XhKNtZN8pv, Player Core 2).
@@ -228,13 +229,30 @@ export function canDemoralizeWhileRaging(actor:Pick<Combatant,'conditions'|'clas
  return canConcentrateWhileRaging(actor,['concentrate',...(hasRagingIntimidation(actor)?['rage']:[])],'demoralize');
 }
 /** Player Core 2 dragon breath table. Require a specific recorded dragon. */
-const dragonBreaths:Record<string,string>={adamantine:'bludgeoning',conspirator:'poison',diabolic:'fire',empyreal:'spirit',fortune:'force',horned:'poison',mirage:'mental',omen:'mental'};
+const dragonBreaths:Record<string,string>={"adamantine":"bludgeoning","barrage":"force","bog":"acid","brine":"bludgeoning","cinder":"fire","cloud":"electricity","crystal":"piercing","conspirator":"poison","coral":"bludgeoning","delight":"spirit","despair":"sonic","diabolic":"fire","empyreal":"spirit","executor":"sonic","forest":"piercing","fortune":"force","horned":"poison","magma":"fire","mirage":"mental","mocking":"bludgeoning","oath":"spirit","omen":"mental","phase":"force","requiem":"spirit","resurrection":"void","rime":"cold","rune":"fire","sage":"mental","stormcrown":"electricity","time":"force","sea":"bludgeoning","sky":"electricity","sovereign":"mental","umbral":"void","underworld":"fire","vizier":"fire","vorpal":"void","wailing":"sonic","whisper":"mental","wish":"mental","black":"acid","blue":"electricity","brass":"fire","bronze":"electricity","copper":"acid","gold":"fire","green":"poison","silver":"cold","red":"fire","white":"cold"};
 export function recordedDragonRageType(instinct:string):string|undefined{
  const names=Object.keys(dragonBreaths).filter(n=>new RegExp('\\b'+n+'\\b','i').test(instinct));
  return /dragon/i.test(instinct)&&names.length===1?dragonBreaths[names[0]]:undefined;
 }
 export function demoralizeHasIntimidatingGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
  return ragingIntimidationGrantsGlare(actor)||!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating glare'&&f.level<=actor.level);
+}
+export function hasBarbarianFeat(actor:ClassFeatActor,name:string,level=1):boolean{
+ return acquiredClassFeat(actor,'barbarian',name.toLowerCase(),level);
+}
+const elementalRageTypes:Record<string,readonly string[]>={air:['electricity','slashing'],earth:['bludgeoning','piercing'],fire:['fire'],metal:['piercing','slashing'],water:['bludgeoning','cold'],wood:['bludgeoning','piercing']};
+/** Exact recorded element and damage choice. */
+export function recordedElementalRageType(instinct:string):string|undefined{
+ const m=instinct.match(/elemental instinct\s*\(\s*(air|earth|fire|metal|water|wood)(?:\s*[,–-]\s*([a-z]+))?\s*\)/i);
+ if(!m)return;
+ const types=elementalRageTypes[m[1].toLowerCase()],chosen=m[2]?.toLowerCase();
+ return chosen?types.includes(chosen)?chosen:undefined:types.length===1?types[0]:undefined;
+}
+export function elementalRageConceals(actor:Pick<Combatant,'conditions'|'side'|'className'|'rageDamageMode'>):boolean{
+ return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&actor.rageDamageMode==='elemental'&&actor.conditions.some(c=>c.name==='Raging');
+}
+export function effectiveRageVision(actor:ClassFeatActor&Pick<Combatant,'conditions'|'vision'>):Combatant['vision']{
+ return actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':actor.vision;
 }
 export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
 export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}
