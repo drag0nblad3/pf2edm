@@ -41,13 +41,21 @@ export function getLevelDC(level: number): number {
  * Treat Wounds / Battle Medicine DC tiers (Player Core): trained DC 15, expert DC 20 (+10 HP),
  * master DC 30 (+30 HP), legendary DC 40 (+50 HP). Picks the tier with the best expected healing for this modifier.
  */
-export function chooseMedicineTier(mod: number, rank: number): { dc: number; bonus: number } {
-  const tiers = [
+/** Exact published Medic dedication grants a circumstance healing bonus, not a check bonus. */
+export function hasMedicDedication(feats:readonly {name:string;sourceBook?:string}[]|undefined):boolean {
+  return !!feats?.some(f=>f.name.trim().toLowerCase()==='medic dedication'&&(!f.sourceBook||f.sourceBook==='Pathfinder Player Core 2'||f.sourceBook==='Pathfinder Advanced Player\'s Guide'));
+}
+export function medicHealingBonus(dc:number,medic:boolean):number{return medic?({20:5,30:10,40:15} as Record<number,number>)[dc]??0:0;}
+export function medicineTiers(rank:number,medic=false){return [
     { dc: 15, bonus: 0, rank: 2 },
     { dc: 20, bonus: 10, rank: 4 },
     { dc: 30, bonus: 30, rank: 6 },
     { dc: 40, bonus: 50, rank: 8 },
-  ].filter((t) => rank >= t.rank);
+  ].filter((t) => rank >= t.rank).map(t=>({...t,bonus:t.bonus+medicHealingBonus(t.dc,medic)}));}
+/** Daily exception applies to already-immune patients only; master hourly reset needs a clock. */
+export function medicImmunityException(feats:readonly {name:string;sourceBook?:string}[]|undefined,used:boolean|undefined):boolean{return hasMedicDedication(feats)&&!used;}
+export function chooseMedicineTier(mod: number, rank: number,medic=false): { dc: number; bonus: number } {
+  const tiers=medicineTiers(rank,medic);
   if (tiers.length === 0) return { dc: 15, bonus: 0 };
   const expected = (t: { dc: number; bonus: number }) => {
     let total = 0;

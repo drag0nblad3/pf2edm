@@ -41,7 +41,7 @@ export const DEDICATION_GRANTS: Readonly<Record<string,DedicationProfile>> = {
   'Linguist Dedication':{book:2,skills:[improve('society')],notes:'Language prerequisite and two Multilingual grants require language choice support.'},
   'Marshal Dedication':{book:2,skills:[chooseImprove('diplomacy','intimidation')],notes:'Fear-save aura pending.'},
   'Mauler Dedication':{book:2,weapon:'mauler',notes:'Critical specialization pending.'},
-  'Medic Dedication':{book:2,skills:[expert('medicine')],notes:'Healing bonuses and immunity exception pending.'},
+  'Medic Dedication':{book:2,skills:[expert('medicine')],notes:'Healing bonuses and daily immunity exception modeled; master hourly recharge pending.'},
   'Monk Dedication':{book:2,skills:[choose('acrobatics','athletics')],weapon:'unarmed',notes:'Powerful Fist and separate class DC pending.'},
   'Oracle Dedication':{book:2,skills:[train('religion')],notes:'Mystery skill and curse pending; cantrip pool modeled separately.'},
   'Ranger Dedication':{book:1,skills:[train('survival')],notes:'Archetype Hunt Prey and class DC pending.'},

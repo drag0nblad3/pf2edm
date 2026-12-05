@@ -2,7 +2,7 @@ import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, Dama
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
 import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices } from '../../playerRules';
 import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
-import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
+import { hasMedicDedication, medicImmunityException, rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
@@ -163,13 +163,15 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if (activeActionsRemaining < 1) return;
       const ally = chosenMedicineDC!==undefined&&medicineChoice?.actorId===activeCombatant.id?combatants.find(c=>c.id===medicineChoice.targetId):selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
       if(!ally)return;
-      const tiers=medicineChoices(activeCombatant.skillRanks?.medicine??2);
+      const tiers=medicineChoices(activeCombatant.skillRanks?.medicine??2,hasMedicDedication(activeCombatant.feats));
       if(!tiers.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires trained Medicine.'});return;}
       if (ally.id !== activeCombatant.id && getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, ally.x, ally.y, ally.zFt) > 5) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
         return;
       }
-      if (activeCombatant.battleMedicineUsedOn.includes(ally.id)) {
+      const immune=activeCombatant.battleMedicineUsedOn.includes(ally.id);
+      const exception=immune&&medicImmunityException(activeCombatant.feats,activeCombatant.daily?.medicImmunityUsed);
+      if (immune&&!exception) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is already immune to your Battle Medicine today.` });
         return;
       }
@@ -192,7 +194,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === activeCombatant.id
-            ? { ...c, battleMedicineUsedOn: [...c.battleMedicineUsedOn, ally.id] }
+            ? { ...c, battleMedicineUsedOn: immune?c.battleMedicineUsedOn:[...c.battleMedicineUsedOn, ally.id], ...(exception?{daily:{...c.daily,medicImmunityUsed:true}}:{}) }
             : c
         )
       );
@@ -200,7 +202,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
+        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.${exception?' Medic daily immunity exception expended.':''}`,
         degree: deg,
       });
       return;
