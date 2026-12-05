@@ -2,7 +2,10 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,RuleSource,StateChange} from '../core/contracts';
 import {applyMidTurnStun} from '../resolution/resources';
 import type {ConditionEffect} from '../effects/conditions';
-import {liveQuickenedActions} from '../combat/conditionState';
+import {liveQuickenedActions,tickConditionDurations} from '../combat/conditionState';
+import {advanceSummonSustain} from './combatSustain';
+import {expireHymnTurnGrants} from './bardHymn';
+import type {SizeGeometry} from '../combat/sizeEffects';
 
 const valuedStun=(actor:Combatant)=>Math.max(0,...actor.conditions.filter(c=>c.name==='Stunned').map(c=>c.value??0));
 /** Apply the Player Core Spring 2026 action-loss errata only after the root
@@ -28,4 +31,16 @@ export function planMidTurnStunSettlement(initial:readonly Combatant[],state:rea
 export function applyMidTurnStunSettlement(state:readonly Combatant[],change:StateChange):Combatant[]{
  if(change.type!=='combat.midturn-stun'||!state.some(c=>c.id===change.entityId))throw Error('Invalid mid-turn Stunned settlement');
  return state.map(c=>c.id===change.entityId?settleMidTurnStun(c):c);
+}
+
+/** Initiative still crosses defeated caster slots. Advance their source-owned
+ * start/end duration clocks without granting actions, rolling recovery or
+ * healing an inactive participant. Companion clocks follow the primary slot. */
+export function advanceInactiveTurnDurations(state:Combatant[],ownerId:string,sizeGeometry?:SizeGeometry):Combatant[]{
+ const owner=state.find(c=>c.id===ownerId);
+ if(!owner||!owner.defeated||owner.masterCombatantId)return state;
+ const ids=[ownerId,...state.filter(c=>c.masterCombatantId===ownerId).map(c=>c.id)];
+ let next=tickConditionDurations(state,ids,'start',sizeGeometry).combatants.map(c=>advanceSummonSustain(c,ownerId,'start'));
+ next=expireHymnTurnGrants(next,ids);
+ return tickConditionDurations(next,ids,'end',sizeGeometry).combatants.map(c=>advanceSummonSustain(c,ownerId,'end'));
 }
