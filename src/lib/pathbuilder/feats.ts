@@ -19,7 +19,8 @@ import {
   inferWeaponGroup,
   resolveSpellEntry,
 } from '../pf2eCompendium';
-import { FREE_ARCHETYPE_SLOT_RE, isDedicationName } from './support';
+import { FREE_ARCHETYPE_SLOT_RE } from './support';
+import { lookupCompendiumFeat } from '../pf2eRulesCompendium';
 
 export function importFeats(context: { build: Record<string, unknown>; level: number; isSlicedDown: boolean; }) {
   const { build, level, isSlicedDown } = context;
@@ -44,14 +45,15 @@ export function importFeats(context: { build: Record<string, unknown>; level: nu
     if (isSlicedDown && fLevel > level) return;
     const rawType = rawTypeIn.toLowerCase();
     const isFreeArchetype = Boolean(slot && FREE_ARCHETYPE_SLOT_RE.test(slot));
+    const published = lookupCompendiumFeat(fname);
     const cat: ImportedFeat['category'] =
-      isFreeArchetype || rawType.includes('archetype') || isDedicationName(fname)
+      isFreeArchetype || rawType.includes('archetype') || published?.t.includes('archetype') || published?.t.includes('dedication')
         ? 'Archetype'
-        : rawType.includes('ancestry')
+        : rawType.includes('ancestry') || published?.c==='ancestry'
         ? 'Ancestry'
-        : rawType.includes('skill')
+        : rawType.includes('skill') || published?.c==='skill'
         ? 'Skill'
-        : rawType.includes('general')
+        : rawType.includes('general') || published?.c==='general'
         ? 'General'
         : 'Class';
     featNameStrings.push(fname);
