@@ -65,3 +65,15 @@ assert.ok(fistTraits([]).includes('Nonlethal'));
 assert.ok(!fistTraits(['Iron Fists']).includes('Nonlethal'));
 assert.ok(fistTraits(['Iron Fists']).includes('Shove'));
 console.log('Sure Feet and Iron Fists passed');
+
+import { addSpellStatusDamage, burnItSpellBonus } from '../src/lib/spellEffects';
+// Burn It!: status bonus of half the spell rank (min 1) to all-fire spell damage.
+const goblin = { level: 5, feats: [{ name: 'Burn It!', level: 1 }] } as unknown as Combatant;
+assert.equal(burnItSpellBonus(goblin, 3, [{ type: 'fire', amount: 10 }]), 1);
+assert.equal(burnItSpellBonus(goblin, 6, [{ type: 'fire', amount: 10 }]), 3);
+assert.equal(burnItSpellBonus(goblin, 6, [{ type: 'cold', amount: 10 }]), 0);
+assert.equal(burnItSpellBonus({ ...goblin, feats: [] }, 6, [{ type: 'fire', amount: 10 }]), 0);
+// Status bonuses don't stack: the higher one applies.
+assert.equal(addSpellStatusDamage([{ type: 'fire', amount: 10 }], 2, goblin, 6)[0].amount, 13);
+assert.equal(addSpellStatusDamage([{ type: 'fire', amount: 10 }], 4, goblin, 6)[0].amount, 14);
+console.log('Burn It! passed');
