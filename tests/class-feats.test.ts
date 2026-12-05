@@ -118,3 +118,10 @@ assert.ok(rangedCompanion.ok&&rangedCompanion.spell.healFormula==='2d10+16'&&ran
 assert.ok(touchCompanion.ok&&!touchCompanion.spell.traits?.includes('concentrate'));
 assert.ok(rangedCompanion.ok&&rangedCompanion.spell.traits?.includes('concentrate'));
 assert.equal(resolveCastVariant(healCompanion,3,3).ok,false);
+
+const ownedRangerCompanion=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Animal Companion (Ranger)'],attachCompanion:false,companionMature:true,companionMount:true,companionSubtype:'Wolf'});
+assert.equal(ownedRangerCompanion.companions?.length,1);
+assert.equal(ownedRangerCompanion.companions?.[0].isMature,false);
+assert.equal(ownedRangerCompanion.companions?.[0].isMount,false);
+const unownedRangerCompanion=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],attachCompanion:true,companionKind:'animal_companion'});
+assert.equal(unownedRangerCompanion.companions?.length??0,0);
