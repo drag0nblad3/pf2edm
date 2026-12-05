@@ -111,6 +111,11 @@ export function importFeats(context: { build: Record<string, unknown>; level: nu
       })
     : rawSpecials;
 
+  if(isSlicedDown){
+    const unresolved=specials.filter(sp=>classFeatureAcquisitionLevel(className,sp)===undefined);
+    if(unresolved.length)report.warnings.push('Special-feature acquisition levels unresolved; retained for review: '+unresolved.join(', '));
+  }
+
   for (const sp of specials) {
     if (!featNameStrings.some((fn) => fn.toLowerCase() === sp.toLowerCase())) {
       const classified = classifyImportedFeat(sp, 'Feature', classFeatureAcquisitionLevel(className,sp)??1);
