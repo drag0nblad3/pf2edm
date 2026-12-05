@@ -4,13 +4,17 @@ import { evaluateRuntimePredicate, sourceOccurrenceId, type RuntimeContext, type
 import { resolveContextualNumber, type ContextualNumber } from './contextualNumbers';
 import {applyNumericAlteration,type NumericAlterationMode} from './numericAlterations';
 import type { StampedRuntimeSource } from './reviewedRollProjection';
+import {proficiencyBonus} from '../resolution/modifiers';
 
 /** Fixed native slots, never a generic actor-property writer. The first
  * bounded paths have experimental parity fixtures; native dispatch is separate. */
-export type DerivedRankSlot=`rank:${SkillKey|SaveKey|'perception'}`;
-export type DerivedSlot=DerivedRankSlot|'dying:recovery-base'|'dying:max';
+export type AttackRankCategory='simple'|'martial'|'advanced'|'unarmed';
+export type DefenseRankCategory='unarmored'|'light'|'medium'|'heavy';
+export type DerivedRankSlot=`rank:${SkillKey|SaveKey|'perception'}`|`rank:attack:${AttackRankCategory}`|`rank:defense:${DefenseRankCategory}`;
+export type DerivedSlot=DerivedRankSlot|'dying:recovery-base'|'dying:max'|'hp:recovery-multiplier';
 export type DerivedMode=NumericAlterationMode;
-export type DerivedPhase='applyAEs';
+/** Separate calls at native preparation boundaries; no automatic replay. */
+export type DerivedPhase='applyAEs'|'beforeDerived';
 export type DerivedBase=Readonly<Partial<Record<DerivedSlot,number>>>;
 export interface ReviewedDerivedBinding {
  readonly sourcePath:string;
@@ -50,10 +54,15 @@ export interface DerivedProjection {
 }
 const skills:readonly SkillKey[]=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 const saves:readonly SaveKey[]=['fortitude','reflex','will'];
+const attacks:readonly AttackRankCategory[]=['simple','martial','advanced','unarmed'];
+const defenses:readonly DefenseRankCategory[]=['unarmored','light','medium','heavy'];
 const paths=new Map<string,DerivedSlot>([
  ['system.attributes.dying.recoveryDC','dying:recovery-base'],
  ['system.attributes.dying.max','dying:max'],
  ['system.perception.rank','rank:perception'],
+ ['system.attributes.hp.recoveryMultiplier','hp:recovery-multiplier'],
+ ...attacks.map(k=>['system.proficiencies.attacks.'+k+'.rank','rank:attack:'+k] as [string,DerivedSlot]),
+ ...defenses.map(k=>['system.proficiencies.defenses.'+k+'.rank','rank:defense:'+k] as [string,DerivedSlot]),
  ...saves.map(k=>['system.saves.'+k+'.rank','rank:'+k] as [string,DerivedSlot]),
  ...skills.map(k=>['system.skills.'+k+'.rank','rank:'+k] as [string,DerivedSlot]),
 ]);
@@ -64,7 +73,11 @@ const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const hash=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const rank=(slot:DerivedSlot)=>slot.startsWith('rank:');
 const validValue=(slot:DerivedSlot,n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&
- (rank(slot)?[0,2,4,6,8].includes(n):slot==='dying:max'?n>=1&&n<=20:n>=1&&n<=100);
+ (rank(slot)?[0,2,4,6,8].includes(n):slot==='dying:max'?n>=1&&n<=20:slot==='hp:recovery-multiplier'?n>=1&&n<=20:n>=1&&n<=100);
+const phases:readonly DerivedPhase[]=['applyAEs','beforeDerived'];
+// In the pinned archive, beforeDerived ranks can use prepared rank facts.
+// Other properties still require their existing applyAEs authority.
+const validPhase=(slot:DerivedSlot,phase:DerivedPhase)=>phase==='applyAEs'||(phase==='beforeDerived'&&rank(slot));
 const validMode=(slot:DerivedSlot,mode:DerivedMode)=>Object.hasOwn(priorities,mode)&&
  (!rank(slot)||['override','upgrade','downgrade'].includes(mode));
 /** All alterations evaluate from a fresh baseline and frozen authoritative
@@ -77,7 +90,7 @@ export function projectOwnedDerived(snapshot:FreshDerivedSnapshot,scope:RuntimeC
  const issues:RuleIssue[]=[],trace:DerivedTrace[]=[],nativeOwnedOccurrenceIds:string[]=[];
  const rejected=():DerivedProjection=>({values:snapshot.values,trace:[],nativeOwnedOccurrenceIds:[],issues});
  const fail=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
- if(!text(snapshot.ownerId)||snapshot.provenance!=='fresh-native'||snapshot.phase!=='applyAEs'||
+ if(!text(snapshot.ownerId)||snapshot.provenance!=='fresh-native'||!phases.includes(snapshot.phase)||
    scope.context.actorId!==snapshot.ownerId||scope.context.roll!==undefined||scope.context.targetIds.length||
    rows.length>4096){fail('unknown-derived-base',snapshot.ownerId,'Fresh owner-scoped native base and non-roll context required');return rejected();}
  const values:{[key:string]:number}={...snapshot.values} as {[key:string]:number};
@@ -106,7 +119,7 @@ export function projectOwnedDerived(snapshot:FreshDerivedSnapshot,scope:RuntimeC
    fail('unresolved-derived-ownership',id,'Disjoint or explicitly reviewed shadow replacement required');continue;
   }
   if(reviewedDerivedSlot(binding.sourcePath)!==binding.slot||binding.phase!==snapshot.phase||
-    !validMode(binding.slot,binding.mode)||!Object.hasOwn(values,binding.slot)||
+    !validMode(binding.slot,binding.mode)||!validPhase(binding.slot,binding.phase)||!Object.hasOwn(values,binding.slot)||
     !Number.isSafeInteger(binding.priority)||!Number.isSafeInteger(binding.order)||binding.order<0){
    fail('unsupported-derived-binding',id,'Exact supported path, mode, phase, order and base required');continue;
   }
@@ -137,5 +150,13 @@ export function projectOwnedDerived(snapshot:FreshDerivedSnapshot,scope:RuntimeC
 }
 /** Native proficiency ranks use 0/2/4/6/8, not the Foundry 0..4 encoding. */
 export function projectedRank(projection:DerivedProjection,slot:DerivedRankSlot):ProficiencyRank|undefined{
- const value=projection.values[slot];return !projection.issues.length&&validValue(slot,value)?value as ProficiencyRank:undefined;
+ const value=projection.values[slot];return !projection.issues.length&&rank(slot)&&[...paths.values()].includes(slot)&&validValue(slot,value)?value as ProficiencyRank:undefined;
+}
+
+/** Downstream native statistic consumer: apply level only when trained.
+ * This is a category/stat rank, not a complete weapon-specific rank or a
+ * spellcasting tradition, nor authorization to replace an imported total. */
+export function projectedProficiencyBonus(projection:DerivedProjection,slot:DerivedRankSlot,level:number):number|undefined{
+ const value=projectedRank(projection,slot);
+ return value!==undefined&&Number.isSafeInteger(level)&&level>=1&&level<=20?proficiencyBonus(level,value):undefined;
 }
