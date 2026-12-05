@@ -1671,6 +1671,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     const potency=sorcerousPotency(activeCombatant,castPlan?.ok?castPlan.option.kind:undefined,spell.rank);
+    if(['heal companion','magic hide'].includes(lowerSpellName)&&(!spell.isFocus||!chosenTarget||chosenTarget.defeated||chosenTarget.side!==activeCombatant.side||chosenTarget.companionKind!=='animal_companion'||chosenTarget.masterCombatantId!==activeCombatant.id)){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose your own living animal companion.'});return;
+    }
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
     if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&creatureDistanceFt(activeCombatant,c)<=spell.rangeFt&&!checkCreatureLine(activeCombatant,c,tileMap).blocked))return;
     if(lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
@@ -2155,7 +2158,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,...(isEidolonSpell?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
+              ? { ...c, conditions: addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,...(isEidolonSpell||lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
               : c
           )
         );

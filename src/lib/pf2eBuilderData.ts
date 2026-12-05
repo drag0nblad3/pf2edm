@@ -491,8 +491,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const wardenSpells = selectedRangerWardenSpells(draft);
   for (const name of wardenSpells) {
-    // Acquisition is native; effect-specific automation must be reviewed before executing these spells.
-    focusSpells.push({...resolveSpellEntry(name, 1, 'primal', lvl, true), manualOnly:true});
+    focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
   }
   if (wardenSpells.length) {
     spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
