@@ -190,3 +190,43 @@ assert.equal(bruteDamage(actor),7);
 const burningWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashing'},{formula:'1d4+2',type:'fire',category:'persistent'}]};
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,false,false,false,undefined,die).persistentOnHit,[{formula:'1d4+2',type:'fire',category:'persistent'}]);
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,true,false,false,undefined,die).persistentOnHit,[{formula:'2d4+4',type:'fire',category:'persistent'}]);
+
+ 
+// Ranger's Animal Companion shares Hunt Prey and the selected edge, but
+// owns its own Precision hit counter. Other minions and masters are unaffected.
+import { designateRangerPrey, rangerPreyActive, outwitSkillBonus } from '../src/lib/playerRules';
+const ranger:Combatant={...preyRanger,rangerEdge:'precision',feats:[classFeat('Animal Companion',1)]};
+const pet:Combatant={...actor,id:'pet',companionKind:'animal_companion',masterCombatantId:ranger.id,perception:6};
+const familiar:Combatant={...pet,id:'familiar',companionKind:'familiar'};
+const otherPet:Combatant={...pet,id:'other-pet',masterCombatantId:'other-owner'};
+const alternate:Combatant={...target,id:'alternate'};
+const designated=designateRangerPrey([ranger,pet,familiar,otherPet,target,alternate],ranger.id,target.id);
+const [hunter,companion]=designated;
+assert.equal(companion.huntedPreyId,target.id);
+assert.equal(companion.rangerEdge,'precision');
+assert.equal(designated[2].huntedPreyId,undefined);
+assert.equal(designated[3].huntedPreyId,undefined);
+assert.equal(planned(hunter,weapon).precisionDmg,4);
+const petHit=planned(companion,weapon);
+assert.equal(petHit.precisionDmg,4);
+assert.equal(planned({...companion,...petHit.hunterUpdate},weapon).precisionDmg,0);
+assert.equal(planStrikeDamage({...companion,...petHit.hunterUpdate},target,weapon,designated,2,false,false,false,undefined,()=>4).precisionDmg,4);
+assert.equal(planned({...companion,masterCombatantId:undefined},weapon).precisionDmg,0);
+assert.equal(planned({...hunter,className:'Fighter'},weapon).precisionDmg,0);
+assert.equal(planned(companion,weapon,alternate).precisionDmg,0);
+const changed=designateRangerPrey([hunter,{...companion,...petHit.hunterUpdate},alternate],hunter.id,alternate.id);
+assert.equal(changed[1].huntedPreyId,alternate.id);
+assert.equal(changed[1].hunterHits,1);
+assert.equal(planned(changed[1],weapon,alternate).precisionDmg,0);
+assert.equal(designateRangerPrey([{...ranger,feats:[]},pet,target],ranger.id,target.id)[1].huntedPreyId,undefined);
+assert.equal(designateRangerPrey([ranger,pet,{...target,defeated:true}],ranger.id,target.id)[1].huntedPreyId,undefined);
+assert.equal(rangerPreyActive(companion,target.id),true);
+assert.equal(resolveSeekPerception(companion,target.id).total,8);
+assert.equal(getEffectiveAttackBonus(companion,bow,twentyFt,0).bonus,9);
+const flurry:Combatant={...companion,rangerEdge:'flurry'};
+assert.equal(getEffectiveAttackBonus(flurry,weapon,target,1).mapPenalty,-3);
+assert.equal(getEffectiveAttackBonus(flurry,agile,target,2).mapPenalty,-4);
+assert.equal(getEffectiveAttackBonus(flurry,weapon,alternate,1).mapPenalty,-5);
+assert.equal(outwitSkillBonus({...companion,rangerEdge:'outwit'},target.id,'stealth'),2);
+assert.equal(outwitSkillBonus({...companion,rangerEdge:'outwit'},alternate.id,'stealth'),0);
+console.log('Ranger companion Hunt Prey, independent Precision, Flurry and Outwit scope regressions passed.');
