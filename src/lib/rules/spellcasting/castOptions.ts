@@ -1,4 +1,5 @@
 import { arcaneBondAvailable } from './wizardArcaneBond';
+import {witchHex} from '../integration/witchPatrons';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
@@ -57,6 +58,7 @@ export interface CasterLike {
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
   focusPointsCurrent?: number;
+  hexCastThisTurn?: boolean;
   daily?: DailyResources;
 }
 
@@ -221,7 +223,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       ranks: [],
       defaultRank: null,
       remaining: isFocusCantrip ? Infinity : fp,
-      usable: isFocusCantrip || fp > 0,
+      usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
   return out;

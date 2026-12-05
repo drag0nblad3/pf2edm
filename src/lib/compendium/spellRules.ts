@@ -82,7 +82,8 @@ export function resolveSpellEntry(
     }
   }
   const cache = loadResolvedRulesCache();
-  const cached = cache.spells[norm];
+  const reviewedHex=isFocus&&['clinging ice','stoke the heart','life boost','evil eye','needle of vengeance','phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''));
+  const cached = reviewedHex?undefined:cache.spells[norm];
   if (cached) {
     return {
       id,
@@ -274,6 +275,36 @@ export function resolveSpellEntry(
   }
   if (norm === 'heal animal') {
     return { ...base, actions: 'variable', targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: compendiumHit?.d??'Heal an animal companion: touch for 1 action or 30 ft and extra healing for 2 actions.' };
+  }
+  if(isFocus&&['phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''))){
+    const phase=norm==='phase familiar';
+    return {...base,actions:phase?'reaction':'free',targetType:'utility',rangeFt:phase?60:0,manualOnly:true,ruleStatus:'resolved',traits:phase?['focus','hex','manipulate','witch']:norm==='cackle'?['concentrate','focus','hex','witch']:['focus','hex','witch'],description:compendiumHit?.d??rawName+' — use the dedicated combat control.'};
+  }
+  if(isFocus&&norm==='clinging ice'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'reflex',damageFormula:effRank+'d4',damageType:'cold',description:compendiumHit?.d??'Cold damage and a sustained Speed penalty.',
+      saveOutcomes:{
+        criticalSuccess:{damageMultiplier:0,conditions:[]},
+        success:{damageMultiplier:0.5,conditions:[]},
+        failure:{damageMultiplier:1,conditions:[{name:'Clinging Ice',value:5,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+        criticalFailure:{damageMultiplier:2,conditions:[{name:'Clinging Ice',value:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      }};
+  }
+  if(isFocus&&norm==='stoke the heart'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,conditionApplied:{name:'Stoke the Heart',value:2+Math.floor((effRank-1)/2),durationRounds:2},description:compendiumHit?.d??'Sustained status bonus to damage rolls.'};
+  }
+  if(isFocus&&norm==='life boost'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,conditionApplied:{name:'Life Boost',value:effRank*2,durationRounds:4,expiresAt:'start'},description:compendiumHit?.d??'Fast healing for four rounds.'};
+  }
+  // This triggered hex cannot safely use the generic immediate basic-save route.
+  if(isFocus&&norm==='needle of vengeance'){
+    return {...base,actions:1,targetType:'utility',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Choose a protected creature; hostile actions against it trigger a save.'};
+  }
+  if (isFocus&&norm==='evil eye') {
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','curse','hex','manipulate','witch'],description:compendiumHit?.d??'Sickened on a failed Will save; sustaining maintains the recovery restriction while the caster can see the target.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},
+      failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:1},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Evil Eye',durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
   }
   if (norm === 'evil eye') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Sickened', value: 1, onSuccess: false }, description: 'Hex cantrip: Will save or Sickened 1 (Sickened 2 on Critical Failure).' };

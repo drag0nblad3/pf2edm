@@ -1,3 +1,4 @@
+import {witchConditionValue} from './witchHexEffects';
 import {combatLightsForState} from './wispAbilities';
 import {consumeMonsterHunterReward} from './monsterHunter';
 import type {Combatant,SpellEntry,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
@@ -68,9 +69,9 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  const vis=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
  if(vis.state==='hidden')return 'Hidden/undetected target selection not migrated';
 }
-function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller){
+function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number){
  const caster=actorFor(state,casterId)!;
- const outcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId});
+ const outcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
  return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id):c)};
@@ -114,7 +115,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
          const n=tape.shift();
          if(n===undefined||n<1||n>sides||!Number.isInteger(n))throw Error('Invalid recovery die');
          return n;
-       });
+       },Number(change.data.dc));
        if(tape.length)throw Error('Unused recovery dice');
        const target=actorFor(state,change.entityId)!;
        const save=spell.saveType!;
@@ -145,8 +146,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const save=spell.saveType;
      const batch=composeSaveBatch(state,caster.id,[{id:target.id,coverBonus:0}],{
        check:(_snapshot,origin,recipient,_plan,die)=>({kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc)}),
-       rollDamage:die=>addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),sorcerousPotency(caster,plan.castKind,spell.rank)),
-       settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die)
+       rollDamage:die=>addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'))),
+       settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die,dc)
      },roll);
      const entry=batch.entries[0];
      if(!entry||entry.kind!=='resolved')throw Error('Expected direct save outcome');

@@ -1,0 +1,224 @@
+import assert from 'node:assert/strict';
+import {createRecommendedDraft,buildCharacterSheetFromDraft,recommendedWitchBook} from '../src/lib/pf2eBuilderData';
+import {WITCH_PATRONS,witchPatron,witchBasicLesson,witchFocusCapacity,witchHex} from '../src/lib/rules/integration/witchPatrons';
+import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+
+for(const patron of WITCH_PATRONS){
+ for(const level of [1,2,3]){
+  const book=recommendedWitchBook(patron.name,level);
+  assert.ok(book);
+  assert.equal(book.selectedCantrips.length,10);
+  const draft={...createRecommendedDraft('Witch',level),...book,subclassName:patron.name,attachCompanion:false,selectedFeats:[]};
+  const sheet=buildCharacterSheetFromDraft(draft);
+  const sc=sheet.spellcasters[0];
+  assert.equal(sc.tradition,patron.tradition);
+  assert.equal(sc.preparedCantrips?.length,5);
+  assert.equal(sc.spells.filter(s=>s.rank===0).length,10);
+  assert.ok(sc.spells.some(s=>s.name.toLowerCase()===patron.spell.toLowerCase()));
+  assert.equal(sc.slotsMax[1],level===1?2:3);
+  if(level===3)assert.equal(sc.slotsMax[2],2);
+  const familiar=sheet.companions?.find(c=>c.kind==='familiar');
+  assert.ok(familiar?.specialAbilities?.includes(patron.familiarAbility));
+  const hex=sheet.focusSpells.find(s=>s.name===patron.hex);
+  assert.ok(hex?.isCantrip&&hex.isFocus);
+  assert.equal(sheet.focusPointsMax,1);
+  const actor={...sheet,id:'witch'};
+  const cast=buildCastOptions(actor).find(o=>o.spell.name===patron.hex);
+  assert.ok(cast);
+  assert.equal(cast.kind,'cantrip');
+  assert.equal(cast.remaining,Infinity);
+  const selection={actorId:actor.id,optionKey:cast.key,rank:cast.spell.rank};
+  const plan=planCastResources(actor,selection);
+  assert.ok(plan.ok);
+  assert.equal(plan.resources.hexCastThisTurn,true);
+  assert.equal(plan.resources.focusPointsCurrent,undefined);
+  assert.equal(planCastResources({...actor,...plan.resources},selection).ok,false);
+  assert.ok(buildCastOptions({...actor,...plan.resources}).some(o=>o.kind==='cantrip'&&!o.spell.isFocus&&o.usable));
+ }
+}
+assert.equal(witchPatron("Faith's Flamekeeper (Divine)")?.tradition,'divine');
+assert.equal(witchBasicLesson('Lesson of Life',undefined)?.hex,'Life Boost');
+assert.equal(witchBasicLesson('Lesson of Elements','Hydraulic Push')?.spell,'Hydraulic Push');
+assert.equal(witchFocusCapacity([{rank:0,isCantrip:true},{rank:1},{rank:1}]),2);
+assert.equal(witchHex({name:'Evil Eye',isFocus:false}),false);
+console.log('Early witch integration tests passed');
+
+import {initializeCombatants,tickConditionDurations,statusBonus} from '../src/lib/combatEngine';
+import type {CombatEncounterData} from '../src/types/pf2e';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {resolveSpellSaveOutcome,validateSpellSaveOutcomes} from '../src/lib/rules/integration/spellSaveOutcomes';
+import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,applyLifeBoostAtTurnStart,planFreeWitchHex} from '../src/lib/rules/integration/witchHexEffects';
+
+const encounter:CombatEncounterData={id:'witch-effects',title:'Witch test',subtitle:'Fixture',description:'Hex effects',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Witch',3),selectedFeats:[],witchInitialHex:'Patron’s Puppet'});
+const initial=initializeCombatants([sheet],encounter,[]);
+const witch=initial.find(c=>!c.masterCombatantId)!;
+const familiar=initial.find(c=>c.companionKind==='familiar')!;
+assert.ok(witch&&familiar);
+const ice=resolveSpellEntry('Clinging Ice',0,'primal',3,true);
+assert.equal(ice.damageFormula,'2d4');
+assert.equal(validateSpellSaveOutcomes(ice,3),undefined);
+for(const [degree,damage,penalty] of [['criticalSuccess',0,0],['success',3,0],['failure',6,5],['criticalFailure',12,10]] as const){
+ const outcome=resolveSpellSaveOutcome(ice,degree,[{amount:6,type:'cold'}],{casterId:witch.id,casterLevel:3,targetId:familiar.id});
+ assert.equal(outcome.packets.reduce((n,p)=>n+p.amount,0),damage);
+ assert.equal(outcome.conditions[0]?.value??0,penalty);
+ if(penalty)assert.equal(outcome.conditions[0].sourceId,witch.id);
+}
+const stoked={...familiar,conditions:[sustainedHexCondition('Stoke the Heart',2,witch.id),{name:'Courageous' as const}]};
+assert.equal(statusBonus(stoked,'damage'),2);
+let state=[{...witch,actionsRemaining:3},stoked];
+assert.equal(sustainHexChoices(state,witch.id).length,0);
+state=tickConditionDurations(state,[witch.id],'end').combatants;
+state=tickConditionDurations(state,[witch.id],'start').combatants;
+assert.equal(sustainHexChoices(state,witch.id).length,1);
+assert.equal(planSustainHex(state,witch.id,familiar.id,familiar.id,'Stoke the Heart'),null);
+const sustained=planSustainHex(state,witch.id,witch.id,familiar.id,'Stoke the Heart');
+assert.ok(sustained);
+assert.equal(sustained[0].actionsRemaining,2);
+assert.equal(planSustainHex(sustained,witch.id,witch.id,familiar.id,'Stoke the Heart'),null);
+assert.equal(tickConditionDurations(state,[witch.id],'end').combatants[1].conditions.some(c=>c.name==='Stoke the Heart'),false);
+let healing=[{...witch,currentHp:1,conditions:[lifeBoostCondition(2,witch.id)]}];
+for(let i=0;i<4;i++){
+ healing=applyLifeBoostAtTurnStart(healing,[witch.id]);
+ assert.equal(healing[0].currentHp,Math.min(witch.maxHp,1+4*(i+1)));
+ healing=tickConditionDurations(healing,[witch.id],'start').combatants;
+}
+assert.equal(healing[0].conditions.length,0);
+assert.equal(applyLifeBoostAtTurnStart(healing,[witch.id])[0].currentHp,healing[0].currentHp);
+const puppet=planFreeWitchHex([{...witch,witchPuppetWindow:true,focusPointsCurrent:1},familiar],witch.id,witch.id,'puppet',familiar.id,undefined,20);
+assert.ok(puppet&&!puppet.disrupted);
+assert.equal(puppet.state[0].focusPointsCurrent,0);
+assert.equal(puppet.state[0].actionsRemaining,witch.actionsRemaining);
+assert.equal(puppet.state[0].hexCastThisTurn,true);
+assert.equal(puppet.state[1].actionsRemaining,2);
+assert.equal(planFreeWitchHex(puppet.state,witch.id,witch.id,'puppet',familiar.id,undefined,20),null);
+const cackler={...state[0],focusSpells:[resolveSpellEntry('Cackle',1,'primal',3,true)],focusPointsCurrent:1,hexCastThisTurn:false};
+const cackle=planFreeWitchHex([cackler,state[1]],witch.id,witch.id,'cackle',familiar.id,'Stoke the Heart',20);
+assert.ok(cackle&&!cackle.disrupted);
+assert.equal(cackle.state[0].actionsRemaining,cackler.actionsRemaining);
+assert.equal(cackle.state[0].focusPointsCurrent,0);
+assert.equal(sustainHexChoices(cackle.state,witch.id).length,0);
+console.log('Witch live hex effect regressions passed');
+
+import {witchArmamentAttack,WITCH_ARMAMENTS} from '../src/lib/rules/integration/witchPatrons';
+import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../src/lib/rules/integration/witchPatronEffects';
+import {getEffectiveAC,isFlankedBy} from '../src/lib/combatEngine';
+import {planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+for(const choice of WITCH_ARMAMENTS){
+ const arm=witchArmamentAttack(choice,3,{str:1,dex:3,con:0,int:4,wis:0,cha:0},2,0);
+ assert.equal(arm.damageDie,choice==='Living Hair'?4:choice==='Iron Teeth'?8:6);
+ assert.equal(arm.damageBonus,1);
+ assert.equal(arm.attackBonus,choice==='Living Hair'?8:6);
+ assert.equal(arm.handsRequired,0);
+ assert.equal(arm.potency,0);
+ assert.ok(arm.traits.includes('Unarmed'));
+}
+const spinner={...witch,playerSubclass:'Spinner of Threads'};
+const nearFam={...familiar,x:spinner.x+1,y:spinner.y};
+const ready=openWitchPatronTrigger([spinner,nearFam],spinner.id,1);
+assert.ok(witchPatronChoices(ready,spinner.id,1).some(c=>c.targetId===spinner.id&&c.benefit==='luck-bonus'));
+assert.equal(planWitchPatronBenefit(ready,spinner.id,nearFam.id,1,spinner.id,'luck-bonus'),null);
+const luck=planWitchPatronBenefit(ready,spinner.id,spinner.id,1,spinner.id,'luck-bonus');
+assert.ok(luck);
+assert.equal(getEffectiveAC(luck[0],null,luck,new Map()).ac,spinner.ac+1);
+assert.equal(witchPatronChoices(openWitchPatronTrigger(luck,spinner.id,1),spinner.id,1).length,0);
+assert.equal(tickConditionDurations(luck,[spinner.id],'start').combatants[0].conditions.some(c=>c.name==='Familiar Luck Bonus'),false);
+const debit=planCombatActionDebit(ready,spinner.id,1);
+assert.ok(debit);
+assert.equal(witchPatronChoices(applyCombatActionDebit(ready,debit),spinner.id,1).length,0);
+const resent={...spinner,playerSubclass:'The Resentment'};
+const sick={...nearFam,conditions:[{name:'Slowed' as const,value:1,durationRounds:2},{name:'Frightened' as const,value:2}]};
+const cursed=planWitchPatronBenefit(openWitchPatronTrigger([resent,sick],resent.id,2),resent.id,resent.id,2,sick.id,'ongoing-misery',0);
+assert.ok(cursed);
+assert.equal(cursed[1].conditions[0].durationRounds,3);
+assert.equal(cursed[1].conditions[0].miseryExtended,true);
+assert.equal(witchPatronChoices(openWitchPatronTrigger(cursed,resent.id,3),resent.id,3).length,0);
+assert.equal(cursed[1].conditions[1].durationRounds,undefined);
+const inscribed={...spinner,playerSubclass:'The Inscribed One',x:1,y:1};
+const flankFam={...nearFam,x:3,y:1};
+const foe={...witch,id:'foe',side:'enemy' as const,x:2,y:1,conditions:[]};
+const script=planWitchPatronBenefit(openWitchPatronTrigger([inscribed,flankFam,foe],inscribed.id,3),inscribed.id,inscribed.id,3,flankFam.id,'flowing-script');
+assert.ok(script);
+assert.equal(isFlankedBy(script[2],script[0],script),true);
+console.log('Witch armament and patron trigger regressions passed');
+
+
+import {phaseFamiliarCandidate,planPhaseFamiliar} from '../src/lib/rules/integration/witchHexEffects';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+const phaseSpell=resolveSpellEntry('Phase Familiar',1,'primal',3,true);
+assert.equal(phaseSpell.rangeFt,60);
+const phaseWitch={...witch,x:1,y:1,zFt:0,focusSpells:[phaseSpell],focusPointsCurrent:1,reactionAvailable:true,hexCastThisTurn:false,conditions:[]};
+const phaseFam={...familiar,x:13,y:1,zFt:0,currentHp:20,maxHp:20,tempHp:0,resistances:[],weaknesses:[],immunities:[],hasPrecisionImmunity:false,conditions:[]};
+const phaseState=[phaseWitch,phaseFam];
+assert.equal(phaseFamiliarCandidate(phaseState,phaseFam.id)?.resistance,7);
+assert.equal(phaseFamiliarCandidate([phaseWitch,{...phaseFam,x:14}],phaseFam.id),undefined);
+assert.equal(phaseFamiliarCandidate([{...phaseWitch,reactionAvailable:false},phaseFam],phaseFam.id),undefined);
+assert.equal(phaseFamiliarCandidate([{...phaseWitch,focusPointsCurrent:0},phaseFam],phaseFam.id),undefined);
+assert.equal(phaseFamiliarCandidate([{...phaseWitch,hexCastThisTurn:true},phaseFam],phaseFam.id),undefined);
+assert.equal(phaseFamiliarCandidate([phaseWitch,{...phaseFam,masterCombatantId:'other'}],phaseFam.id),undefined);
+assert.equal(planPhaseFamiliar(phaseState,phaseFam.id,phaseFam.id,20),null);
+const phased=planPhaseFamiliar(phaseState,phaseFam.id,phaseWitch.id,20);
+assert.ok(phased&&!phased.disrupted);
+assert.equal(phased.resistance,7);
+assert.equal(phased.state[0].focusPointsCurrent,0);
+assert.equal(phased.state[0].reactionAvailable,false);
+assert.equal(phased.state[0].hexCastThisTurn,true);
+assert.equal(planPhaseFamiliar(phased.state,phaseFam.id,phaseWitch.id,20),null);
+const incoming={targetId:phaseFam.id,rawDamage:15,damageType:'slashing',extra:{packets:[{type:'slashing',amount:12,precision:3},{type:'fire',amount:3}],phaseFamiliarResistance:phased.resistance}};
+const mitigated=applyCombatDamage(phased.state,incoming,phaseWitch.id,()=>20);
+assert.equal(mitigated.damage,2);
+assert.equal(mitigated.state[1].currentHp,18);
+assert.equal(mitigated.state[1].hasPrecisionImmunity,false);
+assert.deepEqual(mitigated.state[1].resistances,[]);
+const followup=applyCombatDamage(mitigated.state,{targetId:phaseFam.id,rawDamage:3,damageType:'fire'},phaseWitch.id,()=>20);
+assert.equal(followup.damage,3);
+console.log('Phase Familiar range, reaction resource and triggering damage regressions passed');
+
+
+import {evilEyeSickenedFloor} from '../src/lib/rules/integration/witchHexEffects';
+import {applySpellOutcomeConditions} from '../src/lib/rules/integration/spellSaveOutcomes';
+const eye=resolveSpellEntry('Evil Eye',0,'occult',3,true);
+assert.equal(validateSpellSaveOutcomes(eye,3),undefined);
+for(const [degree,sick] of [['criticalSuccess',0],['success',0],['failure',1],['criticalFailure',2]] as const){
+ const outcome=resolveSpellSaveOutcome(eye,degree,[],{casterId:witch.id,casterLevel:3,targetId:foe.id});
+ assert.equal(outcome.conditions.find(c=>c.name==='Sickened')?.value??0,sick);
+ assert.equal(outcome.conditions.some(c=>c.name==='Evil Eye'),sick>0);
+ const marker=outcome.conditions.find(c=>c.name==='Evil Eye');
+ if(marker){assert.equal(marker.sourceId,witch.id);assert.equal(marker.hexSustainRemaining,10);}
+}
+const eyeOut=resolveSpellSaveOutcome(eye,'criticalFailure',[],{casterId:witch.id,casterLevel:3,targetId:foe.id});
+const eyeTarget=applySpellOutcomeConditions({...foe,conditions:[]},eyeOut.conditions);
+const eyeState=[{...witch,conditions:[],actionsRemaining:3},eyeTarget];
+assert.equal(evilEyeSickenedFloor(eyeState,foe.id,()=>true),1);
+assert.equal(evilEyeSickenedFloor(eyeState,foe.id,()=>false),0);
+assert.equal(evilEyeSickenedFloor([{...eyeState[0],conditions:[{name:'Blinded'}]},eyeTarget],foe.id,()=>true),0);
+assert.equal(applySpellOutcomeConditions({...foe,conditions:[],immunities:['sickened']},eyeOut.conditions).conditions.length,0);
+let eyeNext=tickConditionDurations(eyeState,[witch.id],'end').combatants;
+eyeNext=tickConditionDurations(eyeNext,[witch.id],'start').combatants;
+assert.ok(sustainHexChoices(eyeNext,witch.id).some(c=>c.name==='Evil Eye'));
+const eyeSustained=planSustainHex(eyeNext,witch.id,witch.id,foe.id,'Evil Eye');
+assert.ok(eyeSustained);
+assert.equal(eyeSustained[0].actionsRemaining,2);
+const eyeExpired=tickConditionDurations(eyeNext,[witch.id],'end').combatants;
+assert.equal(evilEyeSickenedFloor(eyeExpired,foe.id,()=>true),0);
+assert.equal(eyeExpired[1].conditions.find(c=>c.name==='Sickened')?.value,2);
+console.log('Evil Eye four-degree, separate condition lifetime and vision-floor regressions passed');
+
+
+import {planRetch} from '../src/lib/rules/integration/witchHexEffects';
+const recoveryOut=resolveSpellSaveOutcome(eye,'criticalFailure',[],{casterId:witch.id,casterLevel:3,targetId:foe.id,spellDC:15});
+const recoveryTarget=applySpellOutcomeConditions({...foe,actionsRemaining:3,conditions:[],saves:{...foe.saves,fortitude:20}},recoveryOut.conditions);
+const recoveryState=[witch,recoveryTarget];
+const recovery=planRetch(recoveryState,foe.id,foe.id,20,()=>true);
+assert.ok(recovery);
+assert.equal(recovery.remaining,1);
+assert.equal(recovery.state[1].actionsRemaining,2);
+assert.equal(planRetch(recovery.state,foe.id,foe.id,20,()=>true),null);
+const hiddenRecovery=planRetch(recovery.state,foe.id,foe.id,20,()=>false);
+assert.ok(hiddenRecovery);
+assert.equal(hiddenRecovery.remaining,0);
+assert.equal(hiddenRecovery.state[1].conditions.some(k=>k.name==='Sickened'),false);
+assert.equal(hiddenRecovery.state[1].conditions.some(k=>k.name==='Evil Eye'),true);
+assert.equal(planRetch(recoveryState,foe.id,witch.id,20,()=>false),null);
+console.log('Known-DC Retch action and Evil Eye floor regressions passed');

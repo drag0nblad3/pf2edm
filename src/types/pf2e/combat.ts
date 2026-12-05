@@ -100,7 +100,15 @@ export type ConditionName =
   | 'Tiger Stance'
   | 'Crane Stance'
   | 'Dragon Stance'
-  | 'Wolf Stance';
+  | 'Wolf Stance'
+  | 'Clinging Ice'
+  | 'Evil Eye'
+  | 'Stoke the Heart'
+  | 'Life Boost'
+  | 'Familiar Luck Bonus'
+  | 'Familiar Luck Penalty'
+  | 'Familiar Flowing Script'
+  | 'Familiar Restored Spirit';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -137,6 +145,10 @@ export interface ConditionInstance {
   damageType?: string;
   auraRadiusFt?: number;
   sustainedRound?: number;
+  /** Caster-end clock and once-per-turn Sustain state for witch hexes. */
+  hexSustainRemaining?: number;
+  hexSustainedThisTurn?: boolean;
+  miseryExtended?: boolean;
   weaponId?: string;
   spellDC?: number;
   affectedIds?: string[];
@@ -541,6 +553,12 @@ export interface Combatant {
   /** Cast a composition during this actor's current turn. */
   compositionUsedThisTurn?: boolean;
   finisherUsed?: boolean;
+  /** A hex has already been cast on this actor's current turn. */
+  hexCastThisTurn?: boolean;
+  /** The beginning-of-turn Patron's Puppet trigger is still available. */
+  witchPuppetWindow?: boolean;
+  witchPatronTriggerRound?: number;
+  witchPatronUsedRound?: number;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
@@ -655,7 +673,7 @@ export interface FloatingText {
 }
 
 export interface DefensiveReactionChoice {
-  type:'shield_block'|'magic_shield_block'|'champions_reaction';
+  type:'shield_block'|'magic_shield_block'|'champions_reaction'|'phase_familiar';
   reactorId:string;
   label:string;
 }
@@ -664,7 +682,7 @@ export interface PendingReaction {
   choices?:DefensiveReactionChoice[];
   /** Resume a paused attack before any d20 roll or action expenditure. */
   onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'counter_performance';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'counter_performance' | 'phase_familiar';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;
@@ -682,6 +700,8 @@ export interface PendingReaction {
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
   magicalDamage?: boolean;
+  /** Original damage source context, retained through a defensive prompt. */
+  phaseFamiliarDamage?: boolean;
   nonlethalDamage?: boolean;
   /** Explicitly confirmed critical attack, not critical save failure. */
   criticalAttack?: boolean;

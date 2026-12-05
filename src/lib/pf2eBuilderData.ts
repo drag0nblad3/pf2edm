@@ -19,6 +19,7 @@ import {
   WeaponAttack,
   WeaponGroup,
 } from '../types/pf2e';
+import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
 import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
@@ -32,7 +33,7 @@ import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLan
 import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
-import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { lookupCompendiumFeat, normalizeRulesName, listCompendiumSpells } from './pf2eRulesCompendium';
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 import type { WizardThesis } from '../types/pf2e';
 import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
@@ -95,6 +96,11 @@ export interface CharacterBuilderDraft {
   rogueMastermindSkill?: 'arcana'|'nature'|'occultism'|'religion';
   /** Index zero is the level 2 skill increase; blank means not selected. */
   rogueSkillIncreases?: (SkillKey|'')[];
+  witchInitialHex?: 'Phase Familiar' | 'Patron’s Puppet';
+  witchLesson?: string;
+  witchArmament?: WitchArmament;
+  witchLessonSpell?: string;
+  witchWildingSpell?: 'Summon Animal'|'Summon Plant or Fungus';
   selectedFeats: string[];
   elementalEvolutionDamage?:string;
   /** Ranger level-three skill increase: train an untrained skill or become expert in a trained skill. */
@@ -169,7 +175,7 @@ function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]{
  }
  const order=druidOrder(cls.name,draft.subclassName);
  const method=investigatorMethodologySkill(cls.name,draft.subclassName,draft.investigatorMethodologySkill);
- return [...cls.autoSkills,...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),bg.trainedSkill];
+ return [...cls.autoSkills,...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),bg.trainedSkill];
 }
 export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
  return new Set(builderLockedSkillGrants(draft));
@@ -227,6 +233,7 @@ export function resolveClassTradition(
   const bloodline = sorcererBloodline(cls.name, subclassName);
   if (bloodline) return bloodline.tradition;
   const sub = subclassName.toLowerCase();
+  if(cls.name==='Witch'){const patron=witchPatron(subclassName);if(patron)return patron.tradition;}
   if (sub.includes('divine')) return 'divine';
   if (sub.includes('primal')) return 'primal';
   if (sub.includes('occult')) return 'occult';
@@ -238,6 +245,21 @@ export function resolveClassTradition(
     return 'arcane';
   }
   return cls.tradition;
+}
+
+/** Native suggested familiar library. The patron's free spell is granted separately. */
+export function recommendedWitchBook(subclass:string,level:number) {
+ const patron=witchPatron(subclass);
+ if(!patron)return undefined;
+ const pool=SPELL_POOL_BY_TRADITION[patron.tradition];
+ const pick=(rank:number,preferred:string[],count:number)=>{
+  const eligible=listCompendiumSpells(s=>s.r===rank&&!s.fo&&s.tr.includes(patron.tradition)&&(!s.ra||s.ra==='common')&&
+   !s.t.includes('hex')&&(rank!==1||s.n.toLowerCase()!==patron.spell.toLowerCase()));
+  const names=new Map(eligible.map(s=>[s.n.toLowerCase(),s.n]));
+  return [...new Set([...preferred.map(n=>names.get(n.toLowerCase())).filter((n):n is string=>!!n),...names.values()])].slice(0,count);
+ };
+ return {selectedCantrips:pick(0,pool.cantrips,10),selectedRank1Spells:pick(1,pool.rank1,5+(level>=2?2:0)),
+  selectedRank2Spells:level>=3?pick(2,pool.rank2,2):[]};
 }
 
 export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<AttributeKey, number> {
@@ -319,6 +341,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   const bloodline = sorcererBloodline(cls.name, cls.subclasses[0]);
   const isSummoner = cls.name === 'Summoner';
   const isWitch = cls.name === 'Witch';
+  const initialPatron=isWitch?witchPatron(cls.subclasses[0]):undefined;
+  const witchBook=initialPatron?recommendedWitchBook(initialPatron.name,level):undefined;
 
   return {
     name: '',
@@ -339,6 +363,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     freeBoostsLvl5: lvl5Boosts,
     trainedSkills: Array.from(new Set([...cls.autoSkills, bg.trainedSkill])),
     ...(cls.name==='Rogue'?{rogueMastermindSkill:'arcana' as const,rogueSkillIncreases:['stealth','thievery'].slice(0,Math.max(0,level-1)) as SkillKey[]}:{}),
+    ...(initialPatron?{witchInitialHex:'Patron’s Puppet' as const}:{}),
     selectedFeats: cls.recommendedFeats.filter(name => {
       const feat = lookupCompendiumFeat(name);
       return feat && featKind(feat) === 'class' && feat.l <= level && feat.t.includes(cls.name.toLowerCase()) && !feat.pre;
@@ -351,9 +376,9 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
-    selectedCantrips: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.slice(0, 5) : [],
-    selectedRank1Spells: spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
-    selectedRank2Spells: spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.slice(0, 2) : [],
+    selectedCantrips: witchBook?.selectedCantrips??(spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.slice(0, 5) : []),
+    selectedRank1Spells: witchBook?.selectedRank1Spells??(spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : []),
+    selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.slice(0, 2) : []),
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
@@ -510,8 +535,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     });
   // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
   const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
+  const patron = cls.name==='Witch' ? witchPatron(draft.subclassName) : undefined;
+  const basicLesson=patron&&lvl>=2&&feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='basic lesson')?witchBasicLesson(draft.witchLesson,draft.witchLessonSpell):undefined;
+  const patronSpell=patron?.name==='Wilding Steward'&&draft.witchWildingSpell==='Summon Plant or Fungus'?draft.witchWildingSpell:patron?.spell;
   // Skills: fixed ancestry training precedes free choices; duplicate Lore
   // training contributes an extra free choice in the same native budget.
+  // The witch patron skill is part of builderLockedSkills.
   const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats);
   const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
   const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
@@ -537,7 +566,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     attributes: mods,
     classArmorRank: prog0Rank(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels),
     owned: ownedBeforeDedications,
-    hasFamiliar: order?.companion==='familiar'||exploration?.order.companion==='familiar'||(draft.attachCompanion && draft.companionKind === 'familiar'),
+    hasFamiliar: cls.name==='Witch'||order?.companion==='familiar'||exploration?.order.companion==='familiar'||(draft.attachCompanion && draft.companionKind === 'familiar'),
     hasSlotSpellcasting: Boolean(cls.castingType),
     choices: draft.dedicationChoices,
     cantripPool: (t) => SPELL_POOL_BY_TRADITION[t]?.cantrips ?? [],
@@ -727,6 +756,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
+  if(cls.name==='Witch'&&feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name).replace(/[’']/g,'')==='witchs armaments')){
+    const choice=draft.witchArmament&&WITCH_ARMAMENTS.includes(draft.witchArmament)?draft.witchArmament:'Eldritch Nails';
+    const rank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',undefined,draft.subclassName);
+    weapons.push(witchArmamentAttack(choice,lvl,mods,rank,getWeaponSpecializationBonus(cls.name,lvl,rank)));
+  }
+
+
   // Skills
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
@@ -775,17 +811,22 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const wizard = cls.name==='Wizard';
     const lowWizard = wizard && lvl<=3;
     const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
+    // Witches know up to 10 cantrips in the familiar but prepare cantripMax.
+    const knownCantripNames=patron?[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,10):undefined;
     const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
       : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
+      : knownCantripNames ? knownCantripNames.slice(0,cantripMax)
       : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
     const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
     const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
       : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length)
-      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell) : draft.selectedRank1Spells;
+      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell)
+      : patron ? [...new Map([...draft.selectedRank1Spells,...(patronSpell?[patronSpell]:[]),...(basicLesson?[basicLesson.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()]
+      : draft.selectedRank1Spells;
     const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : lowWizard ? wizardRank2
       : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : draft.selectedRank2Spells;
     const spells: SpellEntry[] = [
-      ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
+      ...(knownCantripNames??cantripNames).map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
       ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
       ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
@@ -880,6 +921,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (wardenSpells.length) {
     spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
   }
+  if(patron){
+    focusSpells.push(resolveSpellEntry(patron.hex,0,patron.tradition,lvl,true));
+    focusSpells.push(resolveSpellEntry(draft.witchInitialHex==='Phase Familiar'?'Phase Familiar':'Patron’s Puppet',Math.ceil(lvl/2),patron.tradition,lvl,true));
+    if(basicLesson)focusSpells.push(resolveSpellEntry(basicLesson.hex,Math.ceil(lvl/2),patron.tradition,lvl,true));
+    if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
+  }
+
   const focusPool = (order||cls.name==='Ranger') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
 
   // Companion / Eidolon / Familiar
@@ -889,7 +937,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
   const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
   const rangerCompanion=rangerAnimalCompanionGranted(draft);
-  if(rangerCompanion){
+  if(cls.name==='Witch'){
+    const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
+    companions.push({...familiar,specialAbilities:[...(familiar.specialAbilities??[]),...(patron?[patron.familiarAbility]:[])]});
+  }else if(rangerCompanion){
     companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
       name:draft.companionName,
       isMature:lvl>=6&&feats.some(f=>f.category==='Class'&&/^mature animal companion(?: \(ranger\))?$/i.test(f.name.trim()))
@@ -962,7 +1013,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     cls.name === 'Rogue' ? (lvl >= 5 ? 2 : 1) : 0;
 
   const equipment: string[] = [
-    ...weapons.filter(w=>!w.id.startsWith('ancestry-heritage-')&&!w.id.startsWith('ancestry-feat-')).map((w) => w.name),
+    ...weapons.filter(w=>!w.id.startsWith('ancestry-heritage-')&&!w.id.startsWith('ancestry-feat-')&&!w.id.startsWith('witch-armament-')).map((w) => w.name),
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
@@ -1025,8 +1076,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons,
     shield,
     spellcasters,
-    focusPointsMax: cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
-    focusPointsCurrent: cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
+    focusPointsMax: patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
+    focusPointsCurrent: patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
     focusSpells,
     rituals: [],
     feats,
