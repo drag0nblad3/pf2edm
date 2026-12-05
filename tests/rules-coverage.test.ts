@@ -84,3 +84,24 @@ for(const [natural,total,dc,degree] of [
  assert.ok(coverageFromInventory([{...inventoryRow,flags:['known-import-trait-filter']}],registry,normalize,verified).rows[0].issues.some(i=>i.code==='source-data-gap'));
 
 console.log('Rules coverage and numerical baseline fixtures passed');
+
+import {readFileSync,existsSync} from 'node:fs';
+import {mechanicalConcepts,mechanicalIndex,compareMechanicalRequirements,mechanicalCoverageRegistry,buildMechanicalIndex} from '../src/lib/rules/diagnostics/mechanicalConceptRegistry';
+import {coverageFromMechanicalInventory} from '../src/lib/rules/diagnostics/coverageFromInventory';
+assert.ok(mechanicalConcepts.length >= 100);
+for(const c of mechanicalConcepts) {
+  if(c.implementation) assert.match(readFileSync(c.implementation.path,'utf8'),new RegExp('export\\s+(?:function|class|const)\\s+'+c.implementation.symbol+'\\b'));
+  if(c.testCandidate) assert.ok(existsSync(c.testCandidate),c.testCandidate);
+}
+assert.deepEqual(compareMechanicalRequirements(['check.flat','action.ready','unknown.rule','check.flat']),[
+  {id:'action.ready',stage:'defined'},{id:'check.flat',stage:'implemented'},{id:'unknown.rule',stage:'unknown'}
+]);
+assert.equal(mechanicalCoverageRegistry({}).rules['check.flat'],'partial');
+assert.equal(mechanicalCoverageRegistry({}).rules['action.ready'],'unsupported');
+assert.throws(()=>buildMechanicalIndex([mechanicalConcepts[0],mechanicalConcepts[0]]));
+assert.throws(()=>buildMechanicalIndex([{id:'test.invalid',stage:'verified',implementation:{path:'x',symbol:'x'}}]));
+const coreReview = new Map<string,SourceEvidence>([[inventoryRow.key,{requiredRules:['check.flat','unknown.rule'],requiredPaths:['player'],verifiedPaths:['player'],reviewed:true}]]);
+assert.equal(coverageFromMechanicalInventory([inventoryRow],registry.traits,normalize,coreReview).summary.blocked,1);
+coreReview.set(inventoryRow.key,{requiredRules:['check.flat'],requiredPaths:['player'],verifiedPaths:['player'],reviewed:true});
+assert.equal(coverageFromMechanicalInventory([inventoryRow],registry.traits,normalize,coreReview).summary.partial,1);
+assert.equal(coverageFromMechanicalInventory([inventoryRow],registry.traits,normalize).summary.unverified,1);

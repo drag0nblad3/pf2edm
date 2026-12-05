@@ -1,3 +1,4 @@
+import {mechanicalCoverageRegistry} from './mechanicalConceptRegistry';
 import {reportCoverage} from './coverage';
 import type {CoverageRegistry,CoverageSource,SourceKind} from './coverage';
 
@@ -39,4 +40,11 @@ export function coverageFromInventory(rows: readonly InventoryRow[], registry: C
     };
   });
   return reportCoverage(sources,registry);
+}
+
+/** Compare reviewed source requirements against the canonical mechanical inventory.
+ * Never infer a required mechanic from a raw trait or mark an unreviewed source complete. */
+export function coverageFromMechanicalInventory(rows: readonly InventoryRow[], traits: CoverageRegistry['traits'],
+  normalize: TraitMapping, evidence: ReadonlyMap<string,SourceEvidence> = new Map()) {
+  return coverageFromInventory(rows, mechanicalCoverageRegistry(traits), normalize, evidence);
 }
