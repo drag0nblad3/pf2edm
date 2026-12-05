@@ -246,9 +246,10 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean }
 ) {
-  const {offGuard:isOffGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
+  const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
+  const isOffGuard=offGuard||opts?.activityOffGuard===true;
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
