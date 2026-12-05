@@ -24,6 +24,7 @@ export type ConditionName =
   | 'Hidden'
   | 'Blessed'
   | 'Courageous'
+  | 'Song of Strength'
   | 'Sure Strike'
   | 'Panache'
   | 'Raging'

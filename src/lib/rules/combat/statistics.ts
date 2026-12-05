@@ -58,7 +58,7 @@ export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill)]);
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[])]);
   if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
   const result = stackModifiers(candidates);
   return { base, total: base + result.total, trace: result.trace, issues: [] };
@@ -350,6 +350,14 @@ export function getEffectiveAttackBonus(
     {...m,applicable:false,exclusionReason:'Circumstance penalties ignored'}:m));
   const breakdown=[`Base +${weapon.attackBonus}`,...resolved.trace.filter(t=>t.applied).map(({modifier:m})=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
   return {bonus:weapon.attackBonus+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace};
+}
+
+/** Song of Strength applies only to Athletics checks and defenses against Athletics actions. */
+export function songOfStrengthModifiers(c:Pick<Combatant,'conditions'>):NumericModifier[]{
+ return c.conditions.some(e=>e.name==='Song of Strength')?[{source:'song-of-strength',type:'status',value:1}]:[];
+}
+export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex'):number{
+ return 10+resolveEffectiveSave(c,save,songOfStrengthModifiers(c)).total;
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {

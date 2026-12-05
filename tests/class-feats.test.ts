@@ -134,3 +134,14 @@ for(const level of [1,2,3]){
   const recommended=buildCharacterSheetFromDraft(createRecommendedDraft('Bard',level));
   assert.equal(recommended.spellcasters[0].spells.filter(s=>s.rank===1).length,level===1?3:4);
 }
+
+import { songOfStrengthModifiers } from '../src/lib/rules/combat/statistics';
+const strength=applyBardCompositionCondition([],'bard-a',{name:'Song of Strength',durationRounds:1});
+assert.deepEqual(songOfStrengthModifiers({conditions:[...strength,...strength]}),[{source:'song-of-strength',type:'status',value:1}]);
+assert.equal(songOfStrengthModifiers({conditions:allied}).length,0);
+assert.equal(clearBardComposition([{...ally,conditions:[...strength,...allied]}],'bard-a')[0].conditions.length,1);
+const warrior=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Warrior Muse',selectedFeats:['Song of Strength']});
+const song=buildCastOptions(warrior).find(o=>o.spell.name==='Song of Strength');
+assert.equal(song?.kind,'cantrip');
+assert.equal(song?.spell.conditionApplied?.name,'Song of Strength');
+assert.equal(supportsLingeringComposition(song!.spell),true);

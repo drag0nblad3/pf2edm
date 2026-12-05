@@ -8,7 +8,7 @@ export function isBardComposition(spell:Pick<SpellEntry,'name'|'traits'>):boolea
   return spell.traits?.some(t=>t.trim().toLowerCase()==='composition')===true||
     ['courageous anthem','inspire courage'].includes(spell.name.trim().toLowerCase());
 }
-const managed=(c:ConditionInstance,sourceId:string)=>c.name==='Courageous'&&c.sourceId===sourceId;
+const managed=(c:ConditionInstance,sourceId:string)=>(c.name==='Courageous'||c.name==='Song of Strength')&&c.sourceId===sourceId;
 export function clearBardComposition(units:Combatant[],sourceId:string):Combatant[]{
   return units.map(c=>c.conditions.some(k=>managed(k,sourceId))?{...c,conditions:c.conditions.filter(k=>!managed(k,sourceId))}:c);
 }
@@ -27,5 +27,5 @@ export function lingeringCompositionOutcome(natural:number,modifier:number,level
 }
 export function supportsLingeringComposition(spell:SpellEntry):boolean {
   return spell.isCantrip===true&&isBardComposition(spell)&&!spell.manualOnly&&
-    spell.conditionApplied?.name==='Courageous'&&spell.conditionApplied.durationRounds===1;
+    (spell.conditionApplied?.name==='Courageous'||spell.conditionApplied?.name==='Song of Strength')&&spell.conditionApplied.durationRounds===1;
 }

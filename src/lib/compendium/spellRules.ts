@@ -127,6 +127,9 @@ export function resolveSpellEntry(
   if (norm === 'courageous anthem' || norm === 'inspire courage') {
     return { ...base, traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'], actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: you and allies within 60 ft gain +1 status bonus to attacks, damage and saves against fear for 1 round.' };
   }
+  if (norm === 'song of strength') {
+    return { ...base, traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'], actions:1, targetType:'emanation', rangeFt:60, conditionApplied:{name:'Song of Strength',durationRounds:1}, description:'Composition cantrip: +1 status bonus to Athletics checks and DCs against Athletics actions for 1 round.' };
+  }
   if (norm === 'guidance') {
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, description: compendiumHit?.d ?? 'Grants +1 status bonus to one eligible roll, then temporary immunity.' };
   }

@@ -5,7 +5,7 @@ export { isWall, isLightBlocker, checkLineAndCover, checkCreatureLine, computeSq
 export { computeReachableCells } from './rules/combat/reachability';
 export type { ReachableCell } from './rules/combat/reachability';
 export { sizeSquares, occupiedSquareKeys, getBurstCells, getConeCells, getLineCells, getEmanationCells, findOpenTileNear } from './rules/combat/areaGeometry';
-export { statusPenalty, statusBonus, skillPenaltyTag, resolveCombatSkillCheck, getEffectiveSkill, resolveCombatPerceptionCheck, resolveRolledPerceptionCheck, resolveCombatPerceptionDC, getEffectivePerception, applySaveFeatures, isFlankedBy, isOffGuardAgainst, getEffectiveAC, getAreaCoverBonus, isShieldBroken, getEffectiveAttackBonus, getEffectiveSave, resolveEffectiveSave, resolveEffectSave, resolveRolledEffectSave } from './rules/combat/statistics';
+export { statusPenalty, statusBonus, skillPenaltyTag, resolveCombatSkillCheck, getEffectiveSkill, resolveCombatPerceptionCheck, resolveRolledPerceptionCheck, resolveCombatPerceptionDC, getEffectivePerception, applySaveFeatures, isFlankedBy, isOffGuardAgainst, getEffectiveAC, getAreaCoverBonus, isShieldBroken, getEffectiveAttackBonus, getEffectiveSave, resolveAthleticsDefenseDC, resolveEffectiveSave, resolveEffectSave, resolveRolledEffectSave } from './rules/combat/statistics';
 export type { PerceptionCheckContext } from './rules/combat/statistics';
 export { attackProfRankFor, hasCritSpecializationFor, initializeEncounterWithExploration, initializeCombatants } from './rules/combat/encounterInitialization';
 export type { EncounterInitResult } from './rules/combat/encounterInitialization';
