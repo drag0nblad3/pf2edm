@@ -8,6 +8,7 @@ import {expireChaliceTempHp} from './thaumaturgeActions';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
 import {applyLifeBoostAtTurnStart} from './witchHexEffects';
 import {advanceSummonSustain} from './combatSustain';
+import {advanceInactiveTurnDurations} from './combatTurnSettlement';
 import {expireRestoreMind} from './psychicActions';
 import {closePsychicWindow,reconcilePsychicUnconscious,startPsychicTurn} from './psychicPsyche';
 import type { SizeGeometry } from '../combat/sizeEffects';
@@ -109,6 +110,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     // Advance to next non-defeated PRIMARY combatant (Minions/Companions/Eidolons never get separate turns!)
     let nextIdx = turnIndex;
     let wrapped = false;
+    const skippedPrimaryIds:string[]=[];
     for (let step = 1; step <= combatants.length; step++) {
       const candidateIdx = (turnIndex + step) % combatants.length;
       if (candidateIdx <= turnIndex) wrapped = true;
@@ -117,6 +119,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         nextIdx = candidateIdx;
         break;
       }
+      if(cand.defeated&&!cand.masterCombatantId)skippedPrimaryIds.push(cand.id);
     }
 
     if (wrapped) setRound((r) => r + 1);
@@ -233,7 +236,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
       const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:lowerFrightened(c.conditions)}:c):mapped;
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
-      const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
+      const crossedState=skippedPrimaryIds.reduce((state,id)=>advanceInactiveTurnDurations(state,id,sizeGeometry),endTick.combatants);
+      const startTick = tickConditionDurations(crossedState, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const healedState=startHymnTurn(startState,[nextActor.id,...nextLinkedIds]);
       const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
