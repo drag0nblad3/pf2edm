@@ -174,7 +174,7 @@ test('actor projection preserves real low-level embedded mechanics and exact roo
  const manifest=parse(fs.readFileSync(path.join(archive,'manifest.json')));
  const pack='abomination-vaults-bestiary';
  const roots=[...independentArchivePack(pack,manifest).values()]
-  .filter(r=>r.type==='npc'&&Number.isInteger(r.level)&&r.level<=4&&r.items?.length);
+  .filter(r=>r.type==='npc'&&Number.isInteger(r.system?.details?.level?.value)&&r.system.details.level.value<=4&&r.items?.length);
  assert.ok(roots.length>0,'No low-level published actors exercised');
  const result=projectActorRecords(roots,pack);
  verifyActorProjection(roots,result);
