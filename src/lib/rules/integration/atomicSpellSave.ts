@@ -15,7 +15,7 @@ import {resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover,getTargetVisibilityState,hasCondition} from '../../combatEngine';
 import {rollFormula} from '../../pf2eRules';
-import {rollSpellDamagePackets} from '../../spellEffects';
+import {rollSpellDamagePackets,addSorcerousPotency,sorcerousPotency} from '../../spellEffects';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
@@ -135,7 +135,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const save=spell.saveType;
      const batch=composeSaveBatch(state,caster.id,[{id:target.id,coverBonus:0}],{
        check:(_snapshot,origin,recipient,_plan,die)=>({kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc)}),
-       rollDamage:die=>rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),
+       rollDamage:die=>addSorcerousPotency(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),sorcerousPotency(caster,plan.castKind,spell.rank)),
        settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die)
      },roll);
      const entry=batch.entries[0];

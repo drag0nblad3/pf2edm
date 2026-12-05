@@ -34,6 +34,23 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
  * - Tumble Through (allows passing through enemy squares to end in an open square behind them)
  * - Flying ignores ground difficult terrain & elevation step penalties
  */
+/** Pinned class progression edges: Monk 8tl8t (Cq6NjvcKZOMySBVj),
+ * Barbarian iIH8y (fctFBBqWwwwdbgdx), both acquired at level 3.
+ * These are status bonuses, not additions to the persisted ancestry/Fleet base.
+ * Swashbuckler Vivacious Speed: edge 7g9e4 (class-features:8BOFeRE7ZfJ02N0O).
+ * Evaluate Rage and Panache on the live actor; half Vivacious Speed rounds down to 5 ft. */
+export function nativeClassLandSpeedBonus(actor:Combatant):number{
+  if(actor.side!=='pc'||!Number.isSafeInteger(actor.level)||actor.level<3)return 0;
+  if(actor.className==='Monk'&&actor.nativeClassLandSpeed==='unarmored-monk')
+    return 10+5*Math.floor((actor.level-3)/4);
+  if(actor.className==='Barbarian'&&actor.nativeClassLandSpeed==='barbarian')
+    return hasCondition(actor,'Raging')?10:5;
+  if(actor.className==='Swashbuckler'&&actor.nativeClassLandSpeed==='swashbuckler'){
+    const full=panacheSpeedBonus(actor.level);
+    return hasCondition(actor,'Panache')?full:5*Math.floor(full/10);
+  }
+  return 0;
+}
 export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
 export function computeReachableCells(
   actor: Combatant,
@@ -52,7 +69,8 @@ export function computeReachableCells(
   const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const baseSpeed = customSpeedFt ?? actor.speedFt;
-  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0)
+  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0,
+    customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0)
     - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
   if(speed===0&&mode!=='crawl')return new Map();
   // Blinded: all normal terrain is difficult terrain.

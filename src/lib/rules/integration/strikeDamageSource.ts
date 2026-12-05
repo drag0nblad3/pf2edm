@@ -9,10 +9,20 @@ import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
 const materials=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
+/** Exact Monk progression edge 1fw9s, class-features:D2AE8RfMlZ3D1FuV.
+ * Applies to unarmed attacks and monk weapons with acquired Monastic Weaponry.
+ * This supplies a positive magical fact, not a rune or attack/damage bonus. */
+export function mysticStrikeIsMagical(attacker:Partial<Pick<Combatant,'side'|'className'|'level'|'feats'>>,weapon:WeaponAttack):boolean{
+ if(attacker.side!=='pc'||attacker.className?.trim().toLowerCase()!=='monk'||
+    !Number.isSafeInteger(attacker.level)||(attacker.level??0)<3)return false;
+ const traits=weapon.traits.map(runeKey);
+ return traits.includes('unarmed')||traits.includes('monk')&&
+  !!attacker.feats?.some(f=>runeKey(f.name)==='monastic-weaponry'&&f.level<= (attacker.level??0));
+}
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean}={}):DamageSourceContext|undefined{
  if(options.mixed||weapon.isRanged)return;
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
@@ -20,7 +30,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const ghostTouch=runes.includes('ghost-touch')?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
- const magical=ghostTouch===true||runic||options.magicalLight===true||
+ const magical=ghostTouch===true||runic||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;

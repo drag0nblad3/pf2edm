@@ -17,14 +17,15 @@ import {
   WeaponGroup,
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
+import { ragingIntimidationGrantsGlare } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
-import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
+import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
-import { applyClassSpellRules } from './spellcasting';
+import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -250,6 +251,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
+  if (cls.name==='Sorcerer') addFeat('Sorcerous Potency','Feature',1);
+  if (cls.name==='Monk') addFeat('Powerful Fist','Feature',1);
+  if (lvl>=3&&cls.name==='Monk') {
+    addFeat('Incredible Movement','Feature',3);
+    addFeat('Mystic Strikes','Feature',3);
+  }
+  if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
+  if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
+  if (lvl>=3&&cls.name==='Investigator') addFeat('Keen Recollection','Feature',3);
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
@@ -358,7 +368,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
       attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
       damageDice: wpnDice,
-      damageDie: item.die,
+      damageDie: item.id==='fist'?getClassFistDie(cls.name):item.die,
       damageBonus: dmgAttr + weaponSpecBonus,
       damageType: item.damageType,
       propertyRunes: [],
@@ -367,7 +377,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       reachFt: item.reachFt,
       reload: item.reload,
       loaded: true,
-      traits: item.traits,
+      // A baseline non-Monk fist is nonlethal. The existing Monk attack
+      // represents a lethal Powerful Fist strike without a penalty; the
+      // explicit attack-mode selector is a separate implementation.
+      traits: item.id==='fist'&&cls.name!=='Monk'?[...item.traits,'Nonlethal']:item.traits,
     };
   };
 
@@ -393,6 +406,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
     };
   }
+
+  // Raging Intimidation grants a skill feat outside the selectable skill
+  // budget when the character actually meets its training prerequisite.
+  if(ragingIntimidationGrantsGlare({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined),skillRanks:{intimidation:skills.intimidation.profRank}}))
+    addFeat('Intimidating Glare','Feature',1,'Class feat grant: Raging Intimidation');
 
   // Spellcasting
   const tradition = resolveClassTradition(cls, draft.subclassName);
@@ -422,8 +440,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       }
     }
 
+    const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
+    const cantripNames=[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
     const spells: SpellEntry[] = [
-      ...draft.selectedCantrips.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
+      ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
       ...draft.selectedRank1Spells.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
@@ -441,6 +461,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slotsMax,
       slotsUsed,
       spells,
+      ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames}:{}),
     });
   }
 
