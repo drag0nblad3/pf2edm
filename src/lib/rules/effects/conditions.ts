@@ -99,6 +99,8 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
   };
   const v = (name: string) => conditionValue(effects, name, check.againstActorId);
   if (names.has('distracting-feint') && check.kind==='check' && (check.selector==='perception'||check.selector==='reflex')) add('distracting-feint',2,'circumstance');
+  if (names.has('catfolk-dance') && check.kind==='check' && check.selector==='reflex') add('catfolk-dance',2,'circumstance');
+  if (names.has('goblin-song') && check.kind==='check' && (check.selector==='perception' || (check.selector==='save' && check.attribute==='wis'))) add('goblin-song',1,'status');
   if (check.kind !== 'damage') {
     add('frightened', v('frightened')); add('sickened', v('sickened'));
     if (check.attribute === 'dex' || check.selector === 'ac' || check.selector === 'reflex') {

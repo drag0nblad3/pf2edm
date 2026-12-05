@@ -8,7 +8,7 @@ import { createReactionDriver } from '../resolution/reactions.mjs';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import { applyChanges } from '../core/transactions';
 import { getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC } from '../../combatEngine';
-import {orcFerocityEligible} from '../../ancestryReactions';
+import {orcFerocityEligible,cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
 import { canOfferReaction,effectiveShieldHardness } from '../../playerRules';
 import { physicalDamage,resolveDamagePackets } from '../../damagePackets';
 import { evaluateCheckDegree,dieRollerFromRandom } from '../resolution/checks';
@@ -16,7 +16,7 @@ import { resolveShieldBlock } from '../resolution/damage';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,hasReactiveShield,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean;offGuard?:boolean}};
-type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
@@ -26,6 +26,30 @@ const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):Ru
 });
 const apply=(state:readonly Combatant[],changes:readonly StateChange[])=>applyChanges([...state],changes,applyStrikeChange,new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
+function applyCringePenalty(packets:PendingStrikeDamage['packets'],penalty:number):PendingStrikeDamage['packets']{
+ if(penalty<=0||!packets.length)return packets;
+ const total=packets.reduce((n,p)=>n+p.amount,0);
+ let drop=Math.min(penalty,Math.max(0,total-1));
+ return packets.flatMap((p,index)=>{
+  const cut=Math.min(drop,index===0?Math.max(0,p.amount-(packets.length===1?1:0)):p.amount);
+  drop-=cut;
+  const amount=p.amount-cut;
+  if(amount<=0)return [];
+  return [{...p,amount,...(p.precision!==undefined?{precision:Math.min(p.precision,amount)}:{})}];
+ });
+}
+function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[]):PhaseResult{
+ const defender=target(state,plan.targetId)!;
+ const attacker=target(state,plan.attackerId);
+ const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
+ const mitigated=resolveDamagePackets(defender,plan.packets,exploit,plan.damageSource);
+ const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total});
+ if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:effectiveShieldHardness(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
+ if(defensiveCandidates(state,ferocityTrigger,geometry).length)return {status:'window',event:ferocityTrigger,continuation:json({kind:'damage',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ const done=finishStrikeDamage(state,input.instance,plan,random);
+ return {status:'finished',changes:[...priorChanges,...done.changes],events:[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)],trace:[]};
+}
 /** Scope defensive responses to one exact targeting or damage event. */
 export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geometry:StrikeGeometry):ReactionChoice[]{
  if(!geometry.defensiveWindows||trigger.actionId!==STRIKE)return [];
@@ -49,6 +73,14 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&hasReactiveShield(t)&&t.shield&&!hasCondition(t,'Shield Raised')){
    add('reactive-shield',{checkKind:'attack',meleeStrike:trigger.data.melee===true,attackerEnemy:a.side==='enemy',degree:trigger.data.degree,shieldWielded:t.shieldHeld!==false,shieldUsable:!isShieldBroken(t.shield),shieldId:t.id+':shield',checkId:trigger.id});
  }
+ if(trigger.data.window==='cringe'){
+   const lights=combatLightsForState(geometry.lightSources,state);
+   const defenderSees=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,lights,geometry.darknessZones);
+   const attackerSees=getTargetVisibilityState(a,t,geometry.encounter,geometry.tileMap,lights,geometry.darknessZones);
+   const aware=defenderSees.state!=='undetected'&&!hasCondition(a,'Blinded')&&attackerSees.state!=='undetected'&&attackerSees.state!=='hidden';
+   if(cringeEligible(t,a,trigger.data.critical===true,Number(trigger.data.amount),aware))
+     choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
+ }
  if(trigger.data.window==='ferocity'&&orcFerocityEligible(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true))choices.push({id:JSON.stringify([trigger.id,t.id,'orc-ferocity']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:orc-ferocity'});
  if(trigger.data.window==='damage'&&hasActionGrant(t,'reaction:shield-block')&&t.shield){
    add('shield-block',{damageFromAttack:true,shieldRaised:hasCondition(t,'Shield Raised'),shieldUsable:t.shieldHeld!==false&&!isShieldBroken(t.shield),shieldId:t.id+':shield',damageId:trigger.id,damageComponents:trigger.data.packets});
@@ -61,6 +93,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
  const changes=[change(choice.id+':spend','strike.reaction',t.id,{})];
+ if(choice.actionId==='reaction:cringe')changes.push(change(choice.id+':cringe','strike.cringe-choice',t.id,{attackerId:trigger.actorId,penalty:cringeDamagePenalty(t)}));
  if(choice.actionId==='reaction:reactive-shield')changes.push(change(choice.id+':raise','strike.raiseShield',t.id,{}));
  if(choice.actionId==='reaction:shield-block'){
    const packets=trigger.data.packets as unknown as PendingStrikeDamage['packets'];
@@ -99,16 +132,13 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
  // Paired activities settle damage once under the parent. Child checks,
  // fortune, MAP, and hit riders still execute normally.
  if(input.activity?.collectDamage)return {status:'finished',changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[],collected:plan};
- const defender=target(result.state,plan.targetId)!;
- const attacker=target(result.state,plan.attackerId);
- const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
- const mitigated=resolveDamagePackets(defender,plan.packets,exploit,plan.damageSource);
- const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total});
- if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:effectiveShieldHardness(defender)}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
- const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
- if(defensiveCandidates(result.state,ferocityTrigger,geometry).length)return {status:'window',event:ferocityTrigger,continuation:json({kind:'damage',input,plan}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
- const done=finishStrikeDamage(result.state,input.instance,plan,random);
- return {status:'finished',changes:[...result.changes,...done.changes],events:[...events,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)],trace:[]};
+ const rawTotal=plan.packets.reduce((n,p)=>n+p.amount,0);
+ if(plan.critical&&rawTotal>0){
+   const cringeTrigger=event(input,'damage.before',{window:'cringe',amount:rawTotal,critical:true});
+   if(defensiveCandidates(result.state,cringeTrigger,geometry).length)
+     return {status:'window',event:cringeTrigger,continuation:json({kind:'cringe',input,plan}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
+ }
+ return settleDamageWindows(result.state,input,plan,geometry,random,result.changes,events);
 }
 export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
  const reaction=input.instance.mode==='reaction';
@@ -147,6 +177,13 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);
  }
  if(phase.kind==='targeting'&&trigger.data.window==='targeting')return rollPhase(state,phase.input,geometry,random,accepted,phase.reactionPaid);
+ if(phase.kind==='cringe'&&trigger.data.window==='cringe'){
+   const penalty=t.cringePenaltyAmount??0;
+   const clear=penalty>0?[change(phase.input.instance.id+':cringe-clear','strike.cringe-clear',t.id,{})]:[];
+   const working=clear.length?apply(state,clear):state;
+   const nextPlan=penalty>0?{...phase.plan,packets:applyCringePenalty(phase.plan.packets,penalty)}:phase.plan;
+   return settleDamageWindows(working,phase.input,nextPlan,geometry,random,clear,[]);
+ }
  if(phase.kind==='damage'&&trigger.data.window==='ferocity'){
    const done=finishStrikeDamage(state,phase.input.instance,{...phase.plan,orcFerocity:t.orcFerocityChoice===true},random);
    return {status:'finished',changes:done.changes,events:done.events,trace:[]};

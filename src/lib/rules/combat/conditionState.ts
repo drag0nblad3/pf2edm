@@ -1,4 +1,5 @@
 import {availableHands} from '../../playerRules';
+import {graspingReachWeaponEligible} from '../../ancestryFeatEffects';
 import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
 import { wispUnseenFor } from '../integration/wispVisibility';
@@ -50,6 +51,9 @@ export function addOrUpdateCondition(
     (!(incoming.endsOutsideSourceHandReach||incoming.fighterPressOffGuard||['Assisting Shot','Devoted Guardian','Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name))||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
+  // A weaker Sickened application must not replace the stronger application's recovery DC.
+  // Independent/equal-strength conflicting sources still need the source-aware ledger.
+  if(incoming.name==='Sickened'&&existing&&typeof effectiveValue==='number'&&(existing.value??1)>effectiveValue)return conditions;
   const next = conditions.filter((c) => !sameSlot(c));
   if (existing && !['Clinging Ice','Evil Eye','Stoke the Heart','Life Boost','Familiar Luck Bonus','Familiar Luck Penalty','Familiar Flowing Script'].includes(incoming.name) && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
@@ -79,7 +83,10 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;
  const next=state.map(c=>{
    const conditions=c.conditions.filter(k=>conditionWithinSourceReach(c,k,state));
-   const nextActor=reconcileFighterStance(conditions.length===c.conditions.length?c:{...c,conditions});
+   const base=conditions.length===c.conditions.length?c:{...c,conditions};
+   const graspingValid=!base.graspingReachWeaponId||base.weapons.some(w=>w.id===base.graspingReachWeaponId&&graspingReachWeaponEligible(base,w));
+   const withReach=graspingValid?base:{...base,graspingReachWeaponId:undefined};
+   const nextActor=reconcileFighterStance(withReach);
    if(nextActor===c)return c;
    changed=true;return nextActor;
  });

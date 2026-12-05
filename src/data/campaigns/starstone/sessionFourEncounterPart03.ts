@@ -185,6 +185,7 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
     {
       id: 's4-alpha-siege-hound',
       name: 'Overclocked Alpha Siege-Hound',
+      size: 'Large',
       level: 6,
       traits: ['Clockwork', 'Construct', 'Harmonic', 'Boss'],
       vision: 'darkvision',
@@ -267,10 +268,11 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       recallKnowledgeSkills: ['arcana', 'crafting'],
       falseRecallFact: 'The Alpha Siege-Hound’s harmonic shell reflects all sonic and electricity spells straight back at the caster.',
       tactics: 'brute',
-      spawnX: 16,
+      // Keep the entire 2×2 footprint off the adjacent survey-stake hazard.
+      spawnX: 15,
       spawnY: 16,
       tokenColor: '#DC2626',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.siegeHound,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.alphaSiegeHound,
     },
     {
       id: 's4-cabal-surveyor',
@@ -354,7 +356,7 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 19,
       spawnY: 15,
       tokenColor: '#6D28D9',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.cabalOverseer,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.harmonicArchitect,
     },
 
   ],
@@ -375,9 +377,9 @@ const RAW_WOLF_GULLY_ENCOUNTER: CombatEncounterData = {
   pcSpawns: [{x:7,y:13},{x:8,y:13},{x:9,y:13},{x:10,y:13}],
   enemies: [
     instantiateCreature({compendiumId:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',id:'s4-gully-dire-1',spawnX:6,spawnY:3,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:x7Aa4Tvr9eBaHryF',id:'s4-gully-wolf',name:'Cairnlands Warg',spawnX:12,spawnY:3,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-pack-1',name:'Cairnlands Pack Wolf (West)',spawnX:7,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-pack-2',name:'Cairnlands Pack Wolf (East)',spawnX:11,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.direWolf}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:x7Aa4Tvr9eBaHryF',id:'s4-gully-wolf',name:'Cairnlands Warg',spawnX:12,spawnY:3,portraitUrl:FULLBODY_TOKEN_ASSETS.alphaRidgeWolf}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-pack-1',name:'Cairnlands Pack Wolf (West)',spawnX:7,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsPackWolf}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-pack-2',name:'Cairnlands Pack Wolf (East)',spawnX:11,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsPackWolf}),
   ],
 };
 export const WOLF_GULLY_ENCOUNTER = prepareEncounterTokens(RAW_WOLF_GULLY_ENCOUNTER).encounter;

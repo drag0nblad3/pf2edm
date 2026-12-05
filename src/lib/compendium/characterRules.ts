@@ -1,28 +1,25 @@
 import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
+import { lookupEquipment, searchEquipment } from '../equipmentCompendium';
+import { isFighterWeaponGroup } from '../pf2eClassProgression';
 
 export { resolveAncestryVision as inferAncestryVision } from '../ancestryFeatSlots';
 
-export function inferWeaponGroup(name: string): WeaponGroup {
-  const n = name.toLowerCase();
-  if (n.includes('bow') && !n.includes('crossbow')) return 'bow';
-  if (n.includes('crossbow')) return 'crossbow';
-  if (n.includes('pistol') || n.includes('musket') || n.includes('arquebus') || n.includes('blunderbuss') || n.includes('jezail')) return 'firearm';
-  if (n.includes('sling')) return 'sling';
-  if (n.includes('dart') || n.includes('shuriken')) return 'dart';
-  if (n.includes('shield') && (n.includes('bash') || n.includes('boss') || n.includes('spikes'))) return 'shield';
-  if (n.includes('dagger') || n.includes('kukri') || n.includes('starknife') || n.includes('knife') || n.includes('kris')) return 'knife';
-  if (n.includes('sword') || n.includes('rapier') || n.includes('scimitar') || n.includes('katana') || n.includes('falchion') || n.includes('wakizashi') || n.includes('aldori')) return 'sword';
-  if (n.includes('axe') || n.includes('hatchet')) return 'axe';
-  if (n.includes('hammer') || n.includes('maul')) return 'hammer';
-  if (n.includes('flail') || n.includes('whip') || n.includes('morningstar')) return 'flail';
-  if (n.includes('glaive') || n.includes('guisarme') || n.includes('halberd') || n.includes('fauchard') || n.includes('ranseur')) return 'polearm';
-  if (n.includes('spear') || n.includes('trident') || n.includes('lance') || n.includes('javelin')) return 'spear';
-  if (n.includes('pick')) return 'pick';
-  if (n.includes('staff') || n.includes('mace') || n.includes('club')) return 'club';
-  if (n.includes('fist') || n.includes('claw') || n.includes('jaws') || n.includes('unarmed') || n.includes('knuckle')) return 'brawling';
-  return 'other';
+/** Legacy import boundary: resolve exact published identity, never substrings.
+ * An unknown or ambiguous record cannot grant a weapon-group mechanic. */
+export function inferWeaponGroup(name:string, equipmentSourceId?:string):WeaponGroup {
+  const normalize=(v:string)=>v.trim().toLowerCase().replace(/[’‘]/g,"'");
+  if(equipmentSourceId){
+    const item=lookupEquipment(equipmentSourceId);
+    return item?.type==='weapon'&&isFighterWeaponGroup(item.group)?item.group:'other';
+  }
+  const label=normalize(name.replace(/^\+[1-3]\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,''));
+  if(!label)return 'other';
+  const matches=searchEquipment({type:'weapon',query:label}).filter(e=>normalize(e.n)===label);
+  const groups=new Set(matches.map(e=>e.group));
+  const group=[...groups][0];
+  return groups.size===1&&isFighterWeaponGroup(group)?group:'other';
 }
 
 /**
@@ -118,6 +115,22 @@ export function classifyImportedFeat(
   if (norm==='moment of clarity'&&category==='Class') {
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'While raging, permit concentrate actions until the end of this turn.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'moment_of_clarity',ruleStatus:'automated'};
+  }
+  if (norm==='goblin song'&&category==='Ancestry') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Performance vs Will DC of 1–8 foes within 30 ft: −1 status penalty to Perception and Will saves (1 round, or 1 minute on crit).',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'goblin_song',ruleStatus:'automated'};
+  }
+  if (norm==='catfolk dance'&&category==='Ancestry') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Acrobatics vs adjacent creature’s Reflex DC: −2 circumstance to Reflex saves (and Off-Guard on crit) until your next turn starts.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'catfolk_dance',ruleStatus:'automated'};
+  }
+  if (norm==='grasping reach'&&category==='Ancestry') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Interact: toggle extended 10-ft reach on a two-handed non-reach melee weapon (d6+), reducing its damage die by 1 step.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'grasping_reach',ruleStatus:'automated'};
+  }
+  if (norm==='scamper'&&category==='Ancestry') {
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'While adjacent to an enemy, Stride with +5 ft status Speed and +2 circumstance AC vs movement reactions; end non-adjacent to enemies.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'scamper',ruleStatus:'automated'};
   }
   if (cached) {
     return {

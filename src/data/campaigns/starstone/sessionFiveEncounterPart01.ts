@@ -410,7 +410,7 @@ export const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
       name: 'Diobel Wharf Cutthroat (Pier)',
       spawnX: 11,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.dockBruiser,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.diobelCutthroat,
       tokenColor: '#b45309',
       falseRecallFact: 'Diobel wharf cutthroats carry strictly blunt billy-clubs and cannot swing from rigging or threaten at range.',
     }),
@@ -420,7 +420,7 @@ export const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
       name: 'Diobel Wharf Cutthroat (Gantry)',
       spawnX: 15,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.dockBruiser,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.diobelCutthroat,
       tokenColor: '#b45309',
     }),
   ],
@@ -444,17 +444,17 @@ export const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
 };
 
 /**
- * ENCOUNTER 2 (Hub Lead — Moderate 80 XP Solo Mini-Boss for Level 5 Party, BYPASSABLE via s5_baron_writ)
- * L7 Elite Halfling Smuggler (80 XP) = 80 XP
+ * ENCOUNTER 2 (Hub Lead — Moderate 80 XP Duo for Level 5 Party, BYPASSABLE via s5_baron_writ)
+ * L6 Halfling Smuggler (60 XP) + L3 Dire Wolf Watch-Hound (20 XP) = 80 XP
  */
 export const RAW_CUSTOMS_LOCKUP_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s5-customs-lockup',
   title: 'Bonded Customs Slip: The Prism Crate Manifest',
-  subtitle: 'Diobel · Flooded Customs Lockup (Moderate · 80 XP · Solo Mini-Boss)',
+  subtitle: 'Diobel · Flooded Customs Lockup (Moderate · 80 XP)',
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'Inside the vaulted customs slip, a razor-sharp halfling Consortium mastermind guards the Azlanti prism transshipment ledger alone atop the raised timber gantry—spinning twin weighted daggers and daring anyone to cross the slick catwalk!',
+    'Inside the vaulted customs slip, razor-sharp halfling Consortium mastermind Pip guards the Azlanti prism transshipment ledger atop the raised timber gantry—spinning twin weighted daggers while his massive dock-bred watch-hound prowls the top of the gantry stairs!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -484,10 +484,19 @@ export const RAW_CUSTOMS_LOCKUP_ENCOUNTER: CombatEncounterData = {
       name: 'Aspis Factor-Mastermind Pip',
       spawnX: 15,
       spawnY: 14,
-      template: 'elite',
       portraitUrl: FULLBODY_TOKEN_ASSETS.halflingSmuggler,
       tokenColor: '#b45309',
       falseRecallFact: 'Halfling smugglers rely exclusively on crossbows and lack any precision sneak-attack training in melee.',
+    }),
+    instantiateCreature({
+      compendiumId: 'pathfinder-monster-core:AFWmiIBJ7ypgydQD',
+      id: 's5-customs-hound-1',
+      name: 'Bonded Lockup Watch-Hound',
+      spawnX: 13,
+      spawnY: 16,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.direWolf,
+      tokenColor: '#78716c',
+      falseRecallFact: 'Customs watch-hounds are ordinary mastiffs without knockdown fangs or pack-hunting instincts.',
     }),
   ],
   lootDrops: [

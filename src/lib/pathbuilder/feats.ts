@@ -19,7 +19,25 @@ import {
   inferWeaponGroup,
   resolveSpellEntry,
 } from '../pf2eCompendium';
-import { FREE_ARCHETYPE_SLOT_RE, isDedicationName } from './support';
+import { FREE_ARCHETYPE_SLOT_RE } from './support';
+import { lookupCompendiumFeat } from '../pf2eRulesCompendium';
+import { classFeatureAcquisitionLevel } from '../characterSourceFacts';
+
+/** An explicit acquisition slot wins except that a published archetype feat
+ * remains an archetype feat even when taken with a class feat slot. */
+export function classifyFeatAcquisition(name:string,rawType:string,freeArchetype=false):ImportedFeat['category']{
+  const type=rawType.trim().toLowerCase();
+  const published=lookupCompendiumFeat(name);
+  if(freeArchetype||type.includes('archetype')||published?.t.includes('archetype')||published?.t.includes('dedication'))return 'Archetype';
+  if(type.includes('ancestry'))return 'Ancestry';
+  if(type.includes('skill'))return 'Skill';
+  if(type.includes('general'))return 'General';
+  if(type.includes('class'))return 'Class';
+  if(published?.c==='ancestry')return 'Ancestry';
+  if(published?.c==='skill')return 'Skill';
+  if(published?.c==='general')return 'General';
+  return 'Class';
+}
 
 export function importFeats(context: { build: Record<string, unknown>; level: number; isSlicedDown: boolean; }) {
   const { build, level, isSlicedDown } = context;
@@ -44,16 +62,7 @@ export function importFeats(context: { build: Record<string, unknown>; level: nu
     if (isSlicedDown && fLevel > level) return;
     const rawType = rawTypeIn.toLowerCase();
     const isFreeArchetype = Boolean(slot && FREE_ARCHETYPE_SLOT_RE.test(slot));
-    const cat: ImportedFeat['category'] =
-      isFreeArchetype || rawType.includes('archetype') || isDedicationName(fname)
-        ? 'Archetype'
-        : rawType.includes('ancestry')
-        ? 'Ancestry'
-        : rawType.includes('skill')
-        ? 'Skill'
-        : rawType.includes('general')
-        ? 'General'
-        : 'Class';
+    const cat=classifyFeatAcquisition(fname,rawType,isFreeArchetype);
     featNameStrings.push(fname);
     const feat = classifyImportedFeat(fname, cat, fLevel, extra);
     if (slot) feat.slot = slot;
@@ -69,18 +78,18 @@ export function importFeats(context: { build: Record<string, unknown>; level: nu
         addFeat(
           f[0].trim(),
           f[1] ? String(f[1]) : undefined,
-          String(f[2] ?? 'Class'),
+          String(f[2] ?? ''),
           typeof f[3] === 'number' ? f[3] : 1,
           typeof f[4] === 'string' && f[4].trim() ? f[4].trim() : undefined
         );
       } else if (typeof f === 'string' && f.trim()) {
-        addFeat(f.trim(), undefined, 'Class', 1, undefined);
+        addFeat(f.trim(), undefined, '', 1, undefined);
       } else if (f && typeof f === 'object' && !Array.isArray(f) && typeof (f as Record<string, unknown>).name === 'string') {
         const o = f as Record<string, unknown>;
         addFeat(
           String(o.name).trim(),
           o.choice ? String(o.choice) : undefined,
-          String(o.type ?? 'Class'),
+          String(o.type ?? ''),
           typeof o.level === 'number' ? o.level : 1,
           typeof o.slot === 'string' ? o.slot : undefined
         );
@@ -91,20 +100,25 @@ export function importFeats(context: { build: Record<string, unknown>; level: nu
   }
 
   const rawSpecials: string[] = Array.isArray(build.specials) ? build.specials.map(String) : [];
+  const className=String(build.class??'');
   const specials = isSlicedDown
-    ? rawSpecials.filter((sp) => {
-        const s = sp.toLowerCase();
-        if (level < 15 && s.includes('greater weapon specialization')) return false;
-        if (level < 7 && s.includes('weapon specialization')) return false;
-        if (level < 13 && (s.includes('mastery') || s.includes('legendary'))) return false;
-        if (level < 5 && s.includes('weapon expertise')) return false;
-        return true;
+    ? rawSpecials.filter(sp=>{
+        const acquired=classFeatureAcquisitionLevel(className,sp);
+        // Unknown or ambiguous special labels remain available for review.
+        // Do not remove legitimate subclass/ancestry choices based on wording.
+        if(acquired===undefined)return true;
+        return acquired<=level;
       })
     : rawSpecials;
 
+  if(isSlicedDown){
+    const unresolved=specials.filter(sp=>classFeatureAcquisitionLevel(className,sp)===undefined);
+    if(unresolved.length)report.warnings.push('Special-feature acquisition levels unresolved; retained for review: '+unresolved.join(', '));
+  }
+
   for (const sp of specials) {
     if (!featNameStrings.some((fn) => fn.toLowerCase() === sp.toLowerCase())) {
-      const classified = classifyImportedFeat(sp, 'Feature', 1);
+      const classified = classifyImportedFeat(sp, 'Feature', classFeatureAcquisitionLevel(className,sp)??1);
       if (classified.combatActionKey) {
         importedFeats.push(classified);
       }

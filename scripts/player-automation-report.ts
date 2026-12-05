@@ -5,7 +5,6 @@
 import {readFileSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
-import {createHash} from 'node:crypto';
 import {listCompendiumFeats,listCompendiumSpells,listFamiliarAbilities,normalizeRulesName,reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
 import {classifyImportedFeat} from '../src/lib/compendium/characterRules';
 import {resolveSpellEntry} from '../src/lib/compendium/spellRules';
@@ -19,7 +18,6 @@ import type {ImportedFeat,SpellEntry} from '../src/types/pf2e';
 const root=process.cwd();
 const read=(path:string)=>readFileSync(join(root,path),'utf8');
 const norm=normalizeRulesName;
-const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const reviewed=JSON.parse(read('scripts/player-automation-evidence.json')) as Evidence[];
 const evidenceByKey=new Map<string,Evidence>();
 for(const e of reviewed){
@@ -33,16 +31,6 @@ const usedReviews=new Set<string>();
 const rows:Row[]=[];
 const seen=new Set<string>();
 const classNames=new Set(BUILDER_CLASSES.map(c=>norm(c.name)));
-const ancestryNames=new Set<string>();
-for(const file of readdirSync(join(root,'data/pf2e-source')).filter(f=>/^(ancestries|heritages|classes)-\d+\.jsonl$/.test(f))){
- for(const line of read('data/pf2e-source/'+file).split('\n').filter(Boolean)){
-  const d=JSON.parse(line);if(d.parentId!=null)continue;
-  if(d.pack==='classes'){classNames.add(norm(d.name));continue;}
-  if(d.pack==='ancestries'||(d.pack==='heritages'&&!d.system?.ancestry)){
-   ancestryNames.add(norm(d.name));const slug=String(d.file??'').split('/').pop()?.replace(/\.json$/,'');if(slug)ancestryNames.add(norm(slug));
-  }
- }
-}
 const dedications=new Map(DEDICATIONS.map(d=>[norm(d.name),d]));
 const stanceNames=new Set(classStanceDefinitions.map(d=>norm(d.source.name??'')));
 const categories:Record<string,ImportedFeat['category']>={class:'Class',ancestry:'Ancestry',skill:'Skill',general:'General',archetype:'Archetype',bonus:'General'};
@@ -57,7 +45,7 @@ function add(row:Omit<Row,'status'|'review'|'verification'>,suggested?:Status){
 }
 function groupsFor(kind:string,traits:string[]){
   if(kind==='class')return traits.filter(t=>classNames.has(norm(t)));
-  if(kind==='ancestry')return traits.filter(t=>ancestryNames.has(norm(t)));
+  if(kind==='ancestry')return traits.filter(t=>!['ancestry','general','skill','lineage','uncommon','rare'].includes(t));
   return [];
 }
 for(const f of listCompendiumFeats()){
@@ -72,7 +60,7 @@ for(const f of listCompendiumFeats()){
     ...(d?['structured-dedication',...(d.manual?.length?['dedication-reminder']:[])]:[]),
     ...(stanceNames.has(norm(f.n))?['registered-stance']:[]),
   ];
-  add({id:'feat:'+norm(f.n),kind:'feat',name:f.n,source:f.src,sourceDigest:digest(f),level:f.l,category:kind,groups:groupsFor(kind,f.t),signals},
+  add({id:'feat:'+norm(f.n),kind:'feat',name:f.n,source:f.src,level:f.l,category:kind,groups:groupsFor(kind,f.t),signals},
     d?'partial':stanceNames.has(norm(f.n))?'partial':undefined);
 }
 for(const s of listCompendiumSpells()){
@@ -90,10 +78,10 @@ for(const s of listCompendiumSpells()){
   if(probes.every(p=>p.manual))signals.push('manual-fallback');
   else if(probes.some(p=>p.manual))signals.push('mixed-manual-fallback');
   if(probes.some(p=>p.atomic||p.save))signals.push('scoped-spell-evidence');
-  add({id:'spell:'+norm(s.n),kind:'spell',name:s.n,source:s.src,sourceDigest:digest(s),level:s.r,category:s.fo?'focus':s.r===0?'cantrip':'ranked',groups:s.tr,signals},
+  add({id:'spell:'+norm(s.n),kind:'spell',name:s.n,source:s.src,level:s.r,category:s.fo?'focus':s.r===0?'cantrip':'ranked',groups:s.tr,signals},
     probes.some(p=>p.atomic||p.save)?'partial':undefined);
 }
-for(const f of listFamiliarAbilities())add({id:'familiar:'+norm(f.n),kind:'familiar',name:f.n,source:f.src,sourceDigest:digest(f),category:f.m?'master':'familiar',groups:[],signals:[]});
+for(const f of listFamiliarAbilities())add({id:'familiar:'+norm(f.n),kind:'familiar',name:f.n,source:f.src,category:f.m?'master':'familiar',groups:[],signals:[]});
 const archive='data/pf2e-source';
 for(const file of readdirSync(join(root,archive)).sort()){
   const m=/^(class-features|ancestryfeatures|ancestry-features|ancestries|heritages)-\d+\.jsonl$/.exec(file);
@@ -105,7 +93,7 @@ for(const file of readdirSync(join(root,archive)).sort()){
     const level=d.system?.level?.value;
     if(Number.isInteger(level)&&level>5)continue;
     const traits=Array.isArray(d.system?.traits?.value)?d.system.traits.value:[];
-    add({id:'archive:'+d.id,kind:'archive',name:d.name,source:d.publication?.title??'Unknown',sourceDigest:digest(d),level:Number.isInteger(level)?level:undefined,category:kind,
+    add({id:'archive:'+d.id,kind:'archive',name:d.name,source:d.publication?.title??'Unknown',level:Number.isInteger(level)?level:undefined,category:kind,
       groups:kind==='class-features'?groupsFor('class',traits):d.system?.ancestry?.name?[d.system.ancestry.name]:groupsFor('ancestry',traits),
       signals:['archive-root',...(d.publication?.remaster?['remaster']:['legacy'])]});
   }
@@ -113,7 +101,7 @@ for(const file of readdirSync(join(root,archive)).sort()){
 const unmatched=reviewed.filter(e=>!usedReviews.has(e.kind+'|'+norm(e.name)+'|'+e.source)).map(e=>e.kind+':'+e.name+' ('+e.source+')');
 rows.sort((a,b)=>a.id.localeCompare(b.id,'en'));
 const summary=summarize(rows);
-const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/player-automation-evidence.json','scripts/player-verification-queue.ts','scripts/player-verification-policy.ts','scripts/player-verification-probes.ts','scripts/player-verification-cases.json','tests'],{encoding:'utf8'}).trim();
+const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/player-automation-evidence.json','tests'],{encoding:'utf8'}).trim();
 const result={schemaVersion:1,sourceCommit,scope:'Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.',summary,unmatchedReviews:unmatched,rows};
 const esc=(s:string)=>s.replace(/\|/g,'\\|').replace(/\r?\n/g,' ');
 const table=(items:typeof summary.byCategory)=>['| Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |','|---|---:|---:|---:|---:|---:|---:|---:|',...items.map(x=>'| '+esc(x.group)+' | '+x.total+' | '+['engine','legacy','partial','manual','unimplemented','unverified'].map(k=>x.counts[k as Status]).join(' | ')+' |')].join('\n');

@@ -54,6 +54,7 @@ const specs = [
   },
 ];
 
+const actTwoSoloEncounters = [];
 for (const spec of specs) {
   const source = readSessionSource(spec.file);
 
@@ -93,6 +94,7 @@ for (const spec of specs) {
           xp <= 120 && severity !== 'Extreme',
           `${spec.file}:${name} solo boss must not exceed Severe (120 XP), got ${severity} (${xp} XP)`,
         );
+        actTwoSoloEncounters.push(`${spec.file}:${name}`);
       }
       const computedXp = enemyLevels.reduce((sum, lvl) => {
         const delta = lvl - spec.level;
@@ -106,7 +108,6 @@ for (const spec of specs) {
       battleSizes.size >= 3,
       `${spec.file} must have >= 3 distinct battle sizes (got ${[...battleSizes].sort((a, b) => a - b).join(',')})`,
     );
-    assert.ok(battleSizes.has(1), `${spec.file} should include a solo mini-boss/boss encounter`);
     assert.ok(battleSizes.has(5), `${spec.file} should include a 5-enemy encounter`);
   });
 
@@ -165,6 +166,13 @@ for (const spec of specs) {
     assert.match(source, /spawnOnlyIfFlag:\s*false/, `${spec.file} includes a conditional 60 XP encounter-thinning hook`);
   });
 }
+
+test('Act II (S5-S7) solo encounter pacing stays selective (1-2 solo fights)', () => {
+  assert.ok(
+    actTwoSoloEncounters.length >= 1 && actTwoSoloEncounters.length <= 2,
+    `Act II (S5-S7) should have 1-2 solo encounters, got ${actTwoSoloEncounters.length}: ${actTwoSoloEncounters.join(', ')}`,
+  );
+});
 
 test('Campaign-wide S1-S7 skill audit: no spikes above ceiling and all 16 standard skills appear every other session', () => {
   const STANDARD_SKILLS = [

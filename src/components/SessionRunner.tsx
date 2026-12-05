@@ -81,6 +81,7 @@ import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
 import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance } from '../lib/campaignExploration';
+import { applyEncounterTerrainModifications } from '../lib/rules/combat/gridGeometry';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
@@ -942,6 +943,55 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
       awardXp({
         id: 'xp-s7-chronicle-closed',
         label: 'The Sunken Beacon of Aroden’s Arch Closed (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s8-accusation-council' && targetId === 'node-s8-sea-cistern-fight') {
+      awardXp({
+        id: 'xp-s8-fortress-deduction',
+        label: 'Escadar Citadel Signal Inquiry Concluded (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s8-corin-cliff-run' && targetId === 'node-s8-cliff-seacave-fight') {
+      awardXp({
+        id: 'xp-s8-corin-cliff-run',
+        label: 'Dark-Water Approach Beneath Erran Cliffs (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s8-act2-resolution' && targetId === 'node-s8-downtime') {
+      awardXp({
+        id: 'xp-s8-act2-resolution',
+        label: 'Act II Kortos Conspiracy Broken & Alkenstar Trail Locked (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s8-downtime' && targetId === 'node-s8-debrief') {
+      awardXp({
+        id: 'xp-s8-chronicle-closed',
+        label: 'Act II Finale · The Escadar Signal Closed (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s9-foundry-sabotage' && targetId === 'node-s9-foundry-climax') {
+      awardXp({
+        id: 'xp-s9-foundry-sabotage',
+        label: 'Furnace Hall Seven Battlefield Customized (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s9-gunworks-resolution' && targetId === 'node-s9-downtime') {
+      awardXp({
+        id: 'xp-s9-gunworks-resolution',
+        label: 'Alkenstar Grand Gunworks Receiver Dismantled (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s9-downtime' && targetId === 'node-s9-debrief') {
+      awardXp({
+        id: 'xp-s9-chronicle-closed',
+        label: 'Act III Opener · Gears of the Gunworks Closed (Major)',
         xp: 80,
         category: 'accomplishment',
       });
@@ -2955,7 +3005,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           <TacticalCombatBoard
             key={currentNode.id + ':' + JSON.stringify(Object.entries(creatureTemplatesByNode[currentNode.id] ?? {}).sort())}
             checkpointKey={sessionProgressKey(campaign.id,session.id)+':combat:'+encodeURIComponent(currentNode.id)+':v'+(session.schemaVersion??0)}
-            encounter={{ ...currentNode.encounter, creatureTemplates: creatureTemplatesByNode[currentNode.id], enemyDifficulty: enemyDifficulty ?? currentNode.encounter.enemyDifficulty }}
+            encounter={applyEncounterTerrainModifications({ ...currentNode.encounter, creatureTemplates: creatureTemplatesByNode[currentNode.id], enemyDifficulty: enemyDifficulty ?? currentNode.encounter.enemyDifficulty }, sessionFlags)}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
             party={party.map((p) => {

@@ -196,6 +196,7 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
     {
       id: 's4-bastion-hound',
       name: 'Clockwork Siege-Hound',
+      size: 'Large',
       level: 4,
       traits: ['Clockwork', 'Construct', 'Mindless'],
       vision: 'darkvision',
@@ -302,7 +303,7 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
       spawnX: 16,
       spawnY: 15,
       tokenColor: '#475569',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.aspisCrossbowman,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.cairnlandsSpotter,
       conditionalFlag: 's4_relay_hound_caught',
       spawnOnlyIfFlag: false,
     },

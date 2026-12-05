@@ -19,7 +19,9 @@ import { SUDDEN_CHARGE } from './suddenCharge';
 import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
 import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, rageInstinctText, hasDedicationBlast, impulseAttackModifier, elementalBlastDice } from './dedicationCombatEffects';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
+import { scamperReachableCells } from './ancestryActions';
+import { graspingReachWeaponEligible } from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
 import { recordWeaponAttempt, countsAsWeaponStrike } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
@@ -194,6 +196,28 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(canPay(activeCombatant,1))dispatchBoardTransaction(duelingParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
+    if(key==='grasping_reach'){
+      const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.graspingReachWeaponId)??activeCombatant.weapons.find(w=>graspingReachWeaponEligible(activeCombatant,w));
+      if(weapon&&canPay(activeCombatant,1))dispatchBoardTransaction(graspingReachRequest('board:grasping-reach:'+(++pilotSequence.current),activeCombatant.id,weapon.id),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Grasping Reach',detail:'Requires a wielded two-handed melee weapon (d6+) without reach.'});
+      return;
+    }
+    if(key==='scamper'){
+      if(!canPay(activeCombatant,1))return;
+      const cells=[...scamperReachableCells(activeCombatant,encounter,tileMap,combatants).entries()].map(([k,cell])=>{
+        const [x,y]=k.split(',').map(Number);
+        return {x,y,cost:cell.cost};
+      });
+      const enemies=combatants.filter(c=>c.side==='enemy'&&!c.defeated);
+      const best=cells.sort((a,b)=>{
+        const distA=Math.min(...enemies.map(e=>creatureDistanceFt({...activeCombatant,x:a.x,y:a.y},e)));
+        const distB=Math.min(...enemies.map(e=>creatureDistanceFt({...activeCombatant,x:b.x,y:b.y},e)));
+        return distB-distA||a.cost-b.cost;
+      })[0];
+      if(best)dispatchBoardTransaction(scamperRequest('board:scamper:'+(++pilotSequence.current),activeCombatant.id,best.x,best.y),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Scamper',detail:'Must start adjacent to an enemy and have a reachable space not adjacent to any enemy.'});
+      return;
+    }
     if(key==='lay_on_hands'){
       const opt=buildCastOptions(activeCombatant).find(o=>o.spell.name.toLowerCase()==='lay on hands');
       if(opt)initiateSpellCast(opt);else {setAdjNote('Lay on Hands is not in the focus spell list. Check the imported character.');setShowAdjudicate(true);}return;
@@ -210,6 +234,16 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='goblin_song'){
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(goblinSongRequest('board:goblin-song:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Goblin Song',detail:'Select an enemy within 30 feet.'});
+      return;
+    }
+    if(key==='catfolk_dance'){
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(catfolkDanceRequest('board:catfolk-dance:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Catfolk Dance',detail:'Select an adjacent enemy.'});
+      return;
+    }
     if(key==='hunters_aim'){
       const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed);
       if(target&&weapon&&canPay(activeCombatant,2)&&target.id===activeCombatant.huntedPreyId)

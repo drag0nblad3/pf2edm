@@ -103,6 +103,16 @@ export const NPC_PORTRAITS: Record<string, string> = {
   's7-selene-varr': FULLBODY_TOKEN_ASSETS.tideArcanist,
   'tide-archivist selene varr': FULLBODY_TOKEN_ASSETS.tideArcanist,
   'selene varr': FULLBODY_TOKEN_ASSETS.tideArcanist,
+  'commodore harlan kest': NPC_GENERATED_PORTRAITS.escadarCommander,
+  'harlan kest': NPC_GENERATED_PORTRAITS.escadarCommander,
+  'inf-s8-commodore-kest': NPC_GENERATED_PORTRAITS.escadarCommander,
+  'signal-captain maren holt': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
+  'inf-s8-captain-holt': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
+  'quartermaster-clerk orlo dren': NPC_GENERATED_PORTRAITS.freightClerkMarek,
+  'inf-s8-clerk-dren': NPC_GENERATED_PORTRAITS.freightClerkMarek,
+  'master artificer bruga flintgear': NPC_GENERATED_PORTRAITS.dwarvenArtificer,
+  'bruga flintgear': NPC_GENERATED_PORTRAITS.dwarvenArtificer,
+  'arclord’s envoy (quantium)': NPC_GENERATED_PORTRAITS.nexianEnvoy,
 };
 
 export const ASSET_IMAGES = {

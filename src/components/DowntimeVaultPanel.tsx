@@ -8,7 +8,7 @@ import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkil
 import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
-import { detectVaultFundamentalRunes, formatWeaponNameWithRunes, FUNDAMENTAL_RUNE_SPECS, FundamentalRuneKind, getArmorPotencyTier, getArmorResilientTier, getWeaponPotencyTier, getWeaponStrikingTier, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
+import { weaponCanHoldFundamentalRunes, detectVaultFundamentalRunes, formatWeaponNameWithRunes, FUNDAMENTAL_RUNE_SPECS, FundamentalRuneKind, getArmorPotencyTier, getArmorResilientTier, getWeaponPotencyTier, getWeaponStrikingTier, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
 
 /* =========================================================================
    2. DOWNTIME, LEVEL-UP BENCH, QUARTERMASTER & PARTY VAULT
@@ -61,13 +61,13 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   );
   const [runeSrcPcId, setRuneSrcPcId] = useState<string>(activeParty[0]?.id ?? '');
   const [runeSrcWeaponId, setRuneSrcWeaponId] = useState<string>(
-    activeParty[0]?.weapons[0]?.id ?? ''
+    activeParty[0]?.weapons.filter(weaponCanHoldFundamentalRunes)[0]?.id ?? ''
   );
   const [runeDstPcId, setRuneDstPcId] = useState<string>(
     activeParty[1]?.id ?? activeParty[0]?.id ?? ''
   );
   const [runeDstWeaponId, setRuneDstWeaponId] = useState<string>(
-    (activeParty[1] ?? activeParty[0])?.weapons[0]?.id ?? ''
+    (activeParty[1] ?? activeParty[0])?.weapons.filter(weaponCanHoldFundamentalRunes)[0]?.id ?? ''
   );
   const [runeWeaponKind, setRuneWeaponKind] = useState<'weapon_potency' | 'weapon_striking'>(
     'weapon_potency'
@@ -88,10 +88,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   const runeSrcPc = activeParty.find((p) => p.id === runeSrcPcId) ?? activeParty[0];
   const runeSrcWeapon =
-    runeSrcPc?.weapons.find((w) => w.id === runeSrcWeaponId) ?? runeSrcPc?.weapons[0];
+    runeSrcPc?.weapons.filter(weaponCanHoldFundamentalRunes).find((w) => w.id === runeSrcWeaponId) ?? runeSrcPc?.weapons.filter(weaponCanHoldFundamentalRunes)[0];
   const runeDstPc = activeParty.find((p) => p.id === runeDstPcId) ?? activeParty[0];
   const runeDstWeapon =
-    runeDstPc?.weapons.find((w) => w.id === runeDstWeaponId) ?? runeDstPc?.weapons[0];
+    runeDstPc?.weapons.filter(weaponCanHoldFundamentalRunes).find((w) => w.id === runeDstWeaponId) ?? runeDstPc?.weapons.filter(weaponCanHoldFundamentalRunes)[0];
 
   const jumpToVaultRuneTransfer = (itemId: string) => {
     const match = vaultItemsWithRunes.find((e) => e.item.id === itemId);
@@ -616,7 +616,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               <span>Grand Lodge Rune Forge · Transfer Fundamental Runes</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              PF2e Remastered rune-smithing: move or swap Weapon Potency, Striking, Armor Potency, and Resilient runes between Party Vault items and squad gear for 10% of the moved rune’s Price (10% of the higher-level rune when swapping).
+              PF2e Remastered rune-smithing: move or swap Weapon Potency, Striking, Armor Potency, and Resilient runes between Party Vault items and squad gear for 10% of the moved rune’s Price (10% of the higher-level rune when swapping; transfers from runestones are free).
             </p>
           </div>
           <div className="inline-flex rounded-lg bg-[#11141B] border border-white/10 p-0.5 text-[11px] shrink-0 self-start">
@@ -716,6 +716,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                 }
               }
             }
+            if (isWeaponRune && !runeDstWeapon) blockReason = 'Select a physical weapon that accepts runes.';
             if (!canAfford && !blockReason) {
               blockReason = `Need ${formatGpAmount(feeGp)} in Treasury.`;
             }
@@ -772,7 +773,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                         onChange={(e) => {
                           const nextPc = activeParty.find((p) => p.id === e.target.value);
                           setRuneDstPcId(e.target.value);
-                          setRuneDstWeaponId(nextPc?.weapons[0]?.id ?? '');
+                          setRuneDstWeaponId(nextPc?.weapons.filter(weaponCanHoldFundamentalRunes)[0]?.id ?? '');
                           setRuneNotice(null);
                         }}
                         className="flex-1 min-w-0 px-2 py-2 rounded-lg bg-[#1A1F2B] border border-white/10 text-[#F3F4F6] text-xs"
@@ -792,7 +793,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                           }}
                           className="flex-1 min-w-0 px-2 py-2 rounded-lg bg-[#1A1F2B] border border-white/10 text-[#F3F4F6] text-xs"
                         >
-                          {runeDstPc.weapons.map((w) => (
+                          {runeDstPc.weapons.filter(weaponCanHoldFundamentalRunes).map((w) => (
                             <option key={w.id} value={w.id}>
                               {w.name}
                             </option>
@@ -876,7 +877,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                       onChange={(e) => {
                         const nextPc = activeParty.find((p) => p.id === e.target.value);
                         setRuneSrcPcId(e.target.value);
-                        setRuneSrcWeaponId(nextPc?.weapons[0]?.id ?? '');
+                        setRuneSrcWeaponId(nextPc?.weapons.filter(weaponCanHoldFundamentalRunes)[0]?.id ?? '');
                         setRuneNotice(null);
                       }}
                       className="flex-1 min-w-0 px-2 py-2 rounded-lg bg-[#1A1F2B] border border-white/10 text-[#F3F4F6] text-xs"
@@ -895,7 +896,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                       }}
                       className="flex-1 min-w-0 px-2 py-2 rounded-lg bg-[#1A1F2B] border border-white/10 text-[#F3F4F6] text-xs"
                     >
-                      {(runeSrcPc?.weapons ?? []).map((w) => (
+                      {(runeSrcPc?.weapons ?? []).filter(weaponCanHoldFundamentalRunes).map((w) => (
                         <option key={w.id} value={w.id}>
                           {w.name}
                         </option>
@@ -931,7 +932,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                       onChange={(e) => {
                         const nextPc = activeParty.find((p) => p.id === e.target.value);
                         setRuneDstPcId(e.target.value);
-                        setRuneDstWeaponId(nextPc?.weapons[0]?.id ?? '');
+                        setRuneDstWeaponId(nextPc?.weapons.filter(weaponCanHoldFundamentalRunes)[0]?.id ?? '');
                         setRuneNotice(null);
                       }}
                       className="flex-1 min-w-0 px-2 py-2 rounded-lg bg-[#1A1F2B] border border-white/10 text-[#F3F4F6] text-xs"
@@ -950,7 +951,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                       }}
                       className="flex-1 min-w-0 px-2 py-2 rounded-lg bg-[#1A1F2B] border border-white/10 text-[#F3F4F6] text-xs"
                     >
-                      {(runeDstPc?.weapons ?? []).map((w) => (
+                      {(runeDstPc?.weapons ?? []).filter(weaponCanHoldFundamentalRunes).map((w) => (
                         <option key={w.id} value={w.id}>
                           {w.name}
                         </option>

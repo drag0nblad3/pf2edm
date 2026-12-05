@@ -6,6 +6,7 @@ import {sedacthyExploitWeakness} from './sedacthy';
 import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
+import { titanSlingerApplies, graspingReachActive, stepDamageDie, burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
@@ -48,7 +49,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // base damage remains authoritative when a legacy save has no grip data.
     const fatalDie=isCrit?profile.fatalDie:undefined;
     const deadlyDie=isCrit?profile.deadly?.sides:undefined;
-    const dieSides=fatalDie??profile.normalDie;
+    let effectiveNormalDie=profile.normalDie;
+    if(titanSlingerApplies(attacker,target,weapon))effectiveNormalDie=stepDamageDie(effectiveNormalDie,1);
+    if(graspingReachActive(attacker,weapon))effectiveNormalDie=stepDamageDie(effectiveNormalDie,-1);
+    const dieSides=fatalDie??effectiveNormalDie;
     const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
     let baseDiceCount = totalDice;
     let critExtraDiceCount = 0;
@@ -69,6 +73,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const damageModifiers=stackModifiers([
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
+      {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,attacker.level)},
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
@@ -230,5 +235,6 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
     const rolledDiceCount = Math.max(1, isCrit ? baseDiceCount * 2 + critExtraDiceCount : baseDiceCount);
 
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

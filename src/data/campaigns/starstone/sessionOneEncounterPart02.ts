@@ -303,7 +303,7 @@ const RAW_PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData = {
   severity: 'Low',
   xpReward: 60,
   description:
-    'Salt fog clings to the sagging timber pier of Absalom’s half-flooded Puddles district. Three hanging pier lanterns carve amber pools out of the night as a towering Aspis harbor bosun—"Iron-Hook" Vorn—steps out solo from behind the brass-bound cargo crates, swinging a weighted boarding hook to hold the entire wharf himself!',
+    'Salt fog clings to the sagging timber pier of Absalom’s half-flooded Puddles district. Three hanging pier lanterns carve amber pools out of the night as Aspis harbor bosun "Iron-Hook" Vorn steps from behind the brass-bound cargo crates alongside a snickering bilge-slip grindylow, swinging his weighted boarding hook to hold the wharf!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dark',
@@ -350,7 +350,8 @@ const RAW_PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'dock-bosun-boss',name:'"Iron-Hook" Vorn (Puddles Dock-Boss)',spawnX:11,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#A8564B',falseRecallFact:'Vorn wears iron-lined dock leathers granting resistance to slashing damage and cannot be tripped.'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'dock-bosun-boss',name:'"Iron-Hook" Vorn (Puddles Dock-Boss)',template:'weak',spawnX:11,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.ironHookVorn,tokenColor:'#A8564B',falseRecallFact:'Vorn wears iron-lined dock leathers granting resistance to slashing damage and cannot be tripped.'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:sC4B1pjGrKFXhjOQ',id:'dock-bilge-grindylow',name:'Bilge-Slip Grindylow',spawnX:15,spawnY:16,portraitUrl:FULLBODY_TOKEN_ASSETS.grindylowLookout,tokenColor:'#3F7B70',falseRecallFact:'Grindylows cannot survive out of seawater and lose their footing on dry timber planks.'}),
   ],
 };
 

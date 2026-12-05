@@ -6,10 +6,38 @@ import {guidanceBonus,barbarianEffectSaveBonus} from '../../playerRules';
 import {monsterHunterCandidates} from './monsterHunter';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import {combatConditionCandidates,combatStatusCandidates} from './combatConditionModifiers';
+import {combatConditionOptions} from './combatConditionProjection';
+import {canonicalDamageType} from '../../damagePackets';
+import {nominalDamageMean} from '../resolution/damageFormula';
 import {applyDegreeAdjustments,evaluateCheckDegree,multipleAttackPenalty} from '../resolution/checks';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
 type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'>;
+type SaveModifierSource=Pick<SpellEntry,'saveModifiers'>;
+const persistentTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
+// Bounded option domains: only projected target conditions and typed active persistence.
+function validSaveOption(value:unknown):value is string{
+ if(typeof value!=='string')return false;
+ if(/^self:condition:[a-z]+(?:-[a-z]+)*$/.test(value))return true;
+ return value.startsWith('self:persistent-damage:')&&persistentTypes.has(value.slice('self:persistent-damage:'.length));
+}
+export function validateSpellSaveModifiers(spell:SaveModifierSource):string|undefined{
+ const rows:unknown=spell.saveModifiers;
+ if(rows===undefined)return;
+ if(!Array.isArray(rows)||!rows.length||rows.length>16||!rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)&&
+  Object.keys(r).every(k=>['type','value','whenAny'].includes(k))&&['status','circumstance','item'].includes(r.type)&&
+  Number.isSafeInteger(r.value)&&r.value!==0&&Math.abs(r.value)<=20&&Array.isArray(r.whenAny)&&r.whenAny.length>0&&r.whenAny.length<=16&&
+  r.whenAny.every(validSaveOption)&&new Set(r.whenAny).size===r.whenAny.length))return 'Invalid conditional spell save modifiers';
+}
+export function spellSaveModifierCandidates(spell:SaveModifierSource,target:Combatant,casterId?:string):NumericModifier[]{
+ const issue=validateSpellSaveModifiers(spell);
+ if(issue)throw Error(issue);
+ if(!spell.saveModifiers)return [];
+ const options=new Set(combatConditionOptions(target,casterId));
+ for(const c of target.conditions)if(c.name==='Persistent Damage'&&c.damageFormula&&(nominalDamageMean(c.damageFormula)??0)>0)
+  options.add('self:persistent-damage:'+canonicalDamageType(c.damageType??'bleed'));
+ return spell.saveModifiers.flatMap((row,index)=>row.whenAny.some(o=>options.has(o))?[{source:'spell:conditional-save:'+index,type:row.type,value:row.value}]:[]);
+}
 /** Rank of this actual cast, not the spell's minimum compendium rank. */
 export function effectiveSpellRank(spell:SpellRankSource,casterLevel:number):number{
  if(spell.isCantrip||spell.rank===0||spell.isFocus)return Math.max(1,spell.rank,Math.ceil(casterLevel/2));
@@ -28,8 +56,8 @@ export function applySpellIncapacitation(spell:SpellRankSource,casterLevel:numbe
 /** Actual spell save: effect traits, typed candidates and inherited degree
  * effects first, then the existing explicit Incapacitation ordering policy.
  * Preserve the raw roll degree for hidden enemy statistic deduction. */
-export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,target:Combatant,spell:SpellRankSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')]);
+export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,...spellSaveModifierCandidates(spell,target,caster.id),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')]);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted};
 }
