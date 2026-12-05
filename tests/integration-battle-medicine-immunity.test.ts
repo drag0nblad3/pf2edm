@@ -43,3 +43,18 @@ assert.equal(next.battleMedicineUntilRound?.[patient.id],504);
 assert.equal(battleMedicineImmune(next,patient.id,504),false);
 assert.equal(battleMedicineImmune(next,ordinary.id,504),true);
 console.log('Battle Medicine immunity: native initialization, checkpoint, malformed timer rejection, settlement and next encounter passed.');
+
+// Prepared fixed Aid state survives a JSON encounter reload without silently
+// changing to a rolled or different-skill reaction.
+const fixedAid:Combatant={...medic,preparedAidForId:patient.id,preparedAidAssuranceSkill:'athletics',skillRanks:{...medic.skillRanks,athletics:2},feats:[...(medic.feats??[]),classifyImportedFeat('Assurance (Athletics)','Skill',1)]};
+const withAid=(actor:Combatant)=>initial.map(c=>c.id===medic.id?actor:c);
+assert.equal(decode(withAid(fixedAid)).snapshot.state.find(c=>c.id===medic.id)?.preparedAidAssuranceSkill,'athletics');
+for(const invalid of [
+ {...fixedAid,preparedAidForId:undefined},
+ {...fixedAid,preparedAidForId:medic.id},
+ {...fixedAid,preparedAidForId:'not-in-encounter'},
+ {...fixedAid,preparedAidAssuranceSkill:'deception' as const},
+ {...fixedAid,skillRanks:{athletics:0 as const}},
+ {...fixedAid,feats:[]},
+])assert.throws(()=>decode(withAid(invalid)),/Invalid prepared Aid Assurance/);
+console.log('Prepared Aid Assurance checkpoint: JSON round-trip and invalid choices passed.');
