@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { stackModifiers, proficiencyBonus, resolveDC } from '../src/lib/rules/resolution/modifiers';
-import { resolveCheck, resolveFlatCheck, multipleAttackPenalty, checkDistribution, applyDegreeAdjustments, dieRollerFromRandom } from '../src/lib/rules/resolution/checks';
+import { resolveD20, resolveCheck, resolveFlatCheck, multipleAttackPenalty, checkDistribution, applyDegreeAdjustments, dieRollerFromRandom } from '../src/lib/rules/resolution/checks';
 import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents, scaleDamageRoll, resolveShieldBlock, maximumResistanceAssignment, groupSharedPoolDamage, splitDamageTransfer } from '../src/lib/rules/resolution/damage';
 const stack = stackModifiers([
   { source: 'shield', type: 'circumstance', value: 2 },
@@ -34,6 +34,28 @@ assert.equal(resolveCheck({ baseModifier: 4, dc: 20, misfortune: 'roll-twice' },
 let calls = 0;
 assert.equal(resolveCheck({ baseModifier: 4, dc: 20, fortune: 'f', misfortune: 'm' }, () => { calls++; return 8; }).fortuneCancelled, true);
 assert.equal(calls, 1);
+// Preselected substitutions participate in fortune cancellation, not hidden RNG.
+// Selection is per check; the caller owns consuming an effect after resolution.
+const fixedFortune = {source:'occurrence:fixed',value:20,effectType:'fortune'} as const;
+const fixedMisfortune = {source:'occurrence:bad',value:1,effectType:'misfortune'} as const;
+const noRoll = () => { throw Error('Unexpected die'); };
+const fixed = resolveCheck({baseModifier:0,dc:20,substitution:fixedFortune,fortune:'other'},noRoll);
+assert.equal(fixed.degree,'criticalSuccess');
+assert.deepEqual(fixed.dice,[]);
+assert.equal(fixed.selectedSubstitution?.source,'occurrence:fixed');
+assert.equal(resolveCheck({baseModifier:0,dc:1,substitution:fixedMisfortune},noRoll).degree,'failure');
+assert.deepEqual(checkDistribution({baseModifier:0,dc:20,substitution:fixedFortune}),
+  {counts:{criticalFailure:0,failure:0,success:0,criticalSuccess:1},denominator:1,mode:'substitute'});
+let cancellationDraws=0;
+const cancelled=resolveD20({substitution:fixedFortune,misfortune:'opposing'},()=>{cancellationDraws++;return 8});
+assert.equal(cancelled.fortuneCancelled,true);
+assert.equal(cancelled.selectedSubstitution,undefined);
+assert.deepEqual(cancelled.dice,[8]);
+assert.equal(cancellationDraws,1);
+assert.equal(resolveD20({substitution:fixedMisfortune,fortune:'opposing'},()=>12).natural,12);
+assert.throws(()=>resolveD20({substitution:{...fixedFortune,value:21}},noRoll));
+assert.throws(()=>resolveD20({substitution:{...fixedFortune,value:0}},noRoll));
+assert.equal(resolveD20({},()=>9).natural,9);
 assert.equal(resolveFlatCheck(21, () => { throw Error('No roll'); }).success, false);
 assert.equal(resolveFlatCheck(1, () => { throw Error('No roll'); }).success, true);
 assert.equal(resolveFlatCheck(5, () => 5).success, true);
