@@ -80,9 +80,9 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
    return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
  }
- if(!condition.endsOutsideSourceHandReach)return true;
+ if(!condition.endsOutsideSourceHandReach&&condition.holdingReachFt===undefined)return true;
  const source=state.find(c=>c.id===condition.sourceId);
- return !!source&&!source.defeated&&(!condition.combatGrabHold||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,meleeReachFt(source));
+ return !!source&&!source.defeated&&(!(condition.combatGrabHold||condition.holdingReachFt!==undefined)||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,condition.holdingReachFt??meleeReachFt(source));
 }
 export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;

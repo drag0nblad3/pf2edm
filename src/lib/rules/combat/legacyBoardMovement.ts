@@ -1,3 +1,5 @@
+import {forcedMovementGate} from '../effects/movement';
+import {getEffectiveSave} from './statistics';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys } from './gridGeometry';
 import { removeCondition,reconcileReachBoundConditions } from './conditionState';
@@ -34,7 +36,33 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
  * voluntary diagonal counters are spent. Hazard/fall/restraint resolution is
  * explicitly handed to the GM until those existing adapters are unified. */
 export type ForcedMovementResult={state:Combatant[];status:'moved'|'blocked'|'manual'|'absent';distanceFt:number;reason?:string};
-export interface ForcedMovementOptions { /** Caller settles the first entered hazard or drop before any further displacement. */ stopAtGroundConsequence?:boolean }
+export interface ForceCheck {total:number;natural?:number}
+export interface ForcedMovementOptions {
+ /** Caller settles the first entered hazard or drop before any further displacement. */
+ stopAtGroundConsequence?:boolean;
+ /** Explicit check evidence supplied by an action that applies the force. */
+ forceCheck?:ForceCheck;
+}
+/** Only an explicitly identified physical holding grant can be settled here.
+ * Other sources of immobilization require their own movement policy. */
+export function forcedMovementPermission(state:readonly Combatant[],target:Combatant,check?:ForceCheck){
+ if(target.mountedOnId||target.mountedRiderId||target.companionKind==='eidolon'||target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing'))
+  return {status:'manual' as const,reason:'Resolve mounted/linked or non-ground movement'};
+ const restraints=[];
+ for(const [i,c] of target.conditions.entries()){
+  if(!['Grabbed','Restrained','Immobilized'].includes(c.name))continue;
+  const source=state.find(a=>a.id===c.sourceId&&!a.defeated);
+  if(!source||!(c.holdingReachFt!==undefined||c.combatGrabHold||c.endsOutsideSourceHandReach))
+   return {status:'manual' as const,reason:'Resolve unidentified restraint'};
+  const dc=c.spellDC??(Number.isFinite(source.saves?.fortitude)?10+getEffectiveSave(source,'fortitude'):undefined);
+  if(dc===undefined||!Number.isSafeInteger(dc)||dc<=0)return {status:'manual' as const,reason:'Missing holding DC'};
+  restraints.push({applicationId:c.applicationId??String(i),dc});
+ }
+ const gate=forcedMovementGate(restraints,check?.total,check?.natural);
+ if(gate.allowed)return {status:'allowed' as const};
+ if(!check)return {status:'manual' as const,reason:'Force check required against holding DC '+gate.requiredDC};
+ return {status:'blocked' as const,reason:'Force check failed against holding DC '+gate.requiredDC};
+}
 export function settleRadialForcedMovement(
  state:readonly Combatant[],originId:string,targetId:string,movement:SpellForcedMovement,
  encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>,options:ForcedMovementOptions={}
@@ -43,8 +71,8 @@ export function settleRadialForcedMovement(
  const origin=state.find(c=>c.id===originId),target=state.find(c=>c.id===targetId);
  if(!origin||!target||origin.id===target.id||target.defeated)return unchanged('absent');
  if(!['away','toward'].includes(movement.direction)||!Number.isSafeInteger(movement.feet)||movement.feet<=0||movement.feet>60||movement.feet%5!==0)return unchanged('manual','Unsupported displacement');
- if(target.mountedOnId||target.mountedRiderId||target.companionKind==='eidolon'||target.conditions.some(c=>['Grabbed','Restrained','Immobilized','Flying','Climbing'].includes(c.name)))
-  return unchanged('manual','Resolve restraint, mounted/linked or non-ground movement');
+ const permission=forcedMovementPermission(state,target,options.forceCheck);
+ if(permission.status!=='allowed')return unchanged(permission.status,permission.reason);
  const start=footprintCenter(target),from=footprintCenter(origin);
  const dx=start.x-from.x,dy=start.y-from.y,dominant=Math.max(Math.abs(dx),Math.abs(dy));
  if(!dominant)return unchanged('manual','Overlapping origin requires a direction ruling');
