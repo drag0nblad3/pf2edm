@@ -305,7 +305,15 @@
   },
   {
     "id": "check.secret",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/pf2eRules.ts",
+      "symbol": "rollSecretCheck"
+    },
+    "testCandidate": "tests/rules-numerics.test.ts",
+    "integrationEvidence": [
+      "src/lib/pf2eRules.ts: rollSecretCheck delegates to resolveCheck"
+    ]
   },
   {
     "id": "condition.apply",
@@ -318,12 +326,15 @@
   },
   {
     "id": "condition.confused-recovery",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/conditionChecks.ts",
       "symbol": "resolveConfusionRecovery"
     },
-    "testCandidate": "tests/rules-effects-checks.test.ts"
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: resolveConfusionRecovery"
+    ]
   },
   {
     "id": "condition.disruption",
@@ -388,12 +399,16 @@
   },
   {
     "id": "condition.restrictions",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/conditions.ts",
       "symbol": "conditionRestrictions"
     },
-    "testCandidate": "tests/rules-effects.test.ts"
+    "testCandidate": "tests/rules-effects.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatConditionProjection.ts: combatActionRestrictions",
+      "src/lib/rules/integration/basicCombatActions.ts: standIssues and movement restrictions"
+    ]
   },
   {
     "id": "condition.retch",
