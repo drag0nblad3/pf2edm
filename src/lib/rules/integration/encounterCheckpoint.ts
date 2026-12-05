@@ -15,6 +15,7 @@ import {restrictedSpellCheckpointIssue,type RestrictedSpellAuthority} from './re
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 import {diehardCheckpointIssue} from './dyingState';
 import type {DiehardAcquisition} from '../../../types/pf2e';
+import {AID_ASSURANCE_SKILLS,preparedAidAssurance} from './boardCheckActions';
 import {GODLESS_BATTLE_MEDICINE_ROUNDS} from '../exploration/medicineFeats';
 
 export const ENCOUNTER_CHECKPOINT_VERSION=1;
@@ -86,6 +87,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
      if(!expectedEidolonWeapons)throw Error('Eidolon weapon link requires authoritative character sheet');
      const issue=eidolonWeaponLinkIssue(value as Combatant[],c as Combatant,expectedEidolonWeapons);if(issue)throw Error(issue);
    }
+   if(c.preparedAidAssuranceSkill!==undefined&&(!AID_ASSURANCE_SKILLS.some(s=>s===c.preparedAidAssuranceSkill)||!c.preparedAidForId||c.id===c.preparedAidForId||!value.some(t=>t.id===c.preparedAidForId&&t.side===c.side)||!preparedAidAssurance(c,c.preparedAidAssuranceSkill)))throw Error('Invalid prepared Aid Assurance');
    const restrictedIssue=restrictedSpellCheckpointIssue(c,expectedRestrictedSpells);if(restrictedIssue)throw Error(restrictedIssue);
    const wispIssue=wispVisibilityIssue(c as Combatant,ids);if(wispIssue)throw Error(wispIssue);
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
