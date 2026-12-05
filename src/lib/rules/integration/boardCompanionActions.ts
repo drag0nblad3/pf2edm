@@ -3,6 +3,7 @@ import type { Combatant, CombatEncounterData, CombatLogEntry, GridTile } from '.
 import type { PlayerActionKind } from '../../playerRules';
 import { findOpenTileNear, getTileElevationFt, getPf2eDistanceFt3D } from '../../combatEngine';
 import { playSfx } from '../../sfx';
+import {planSustainSummon} from './combatSustain';
 import type { BoardMoveMode } from './combatTargetingPreview';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -28,20 +29,15 @@ interface BoardCompanionContext {
 /** Legacy companion control, tandem actions, support and mounting. */
 export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog }: BoardCompanionContext) {
   const handleCommandOrSustainMinion = (comp: Combatant) => {
-    if (!turnOwner || ownerActionsRemaining < 1 || comp.commandedThisTurn) return;
-    spendActions(turnOwner.id, 1);
-    setCombatants((prev) =>
-      prev.map((c) =>
-        c.id === comp.id
-          ? {
-              ...c,
-              actionsRemaining: 2,
-              commandedThisTurn: true,
-              sustainedThisTurn: c.isSummoned ? true : c.sustainedThisTurn,
-            }
-          : c
-      )
-    );
+    if (!turnOwner || comp.commandedThisTurn||comp.defeated||comp.masterCombatantId!==turnOwner.id) return;
+    if(comp.isSummoned){
+      if(!planSustainSummon(combatants,turnOwner.id,turnOwner.id,comp.id))return;
+      setCombatants(prev=>planSustainSummon(prev,turnOwner.id,turnOwner.id,comp.id)??prev);
+    }else{
+      if(ownerActionsRemaining<1)return;
+      spendActions(turnOwner.id,1);
+      setCombatants(prev=>prev.map(c=>c.id===comp.id?{...c,actionsRemaining:2,commandedThisTurn:true}:c));
+    }
     setControlledUnitId(comp.id);
     setMoveMode('none');
     centerCameraOn(comp.x, comp.y);

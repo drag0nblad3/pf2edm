@@ -575,6 +575,8 @@ export interface Combatant {
   supportEffectKey?: SupportEffectKey;
   supportBenefitText?: string;
   isSummoned?: boolean;
+  /** Source-owned encounter lifetime for a summoned creature. */
+  summonSustain?: import('../../lib/rules/effects/durations').TurnSustainClock;
   sustainedThisTurn?: boolean;
   explorationActivity?: ExplorationActivity;
   demoralizedTargetIds?: string[];
