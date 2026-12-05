@@ -30,3 +30,23 @@ for (const cause of ['Justice Cause','Redemption Cause','Liberation Cause']) {
   }
 }
 console.log('Champion cause acquisition passed');
+
+import { championDevotionStatistic, championAllyResistance, redemptionDecision } from '../src/lib/rules/progression/champion';
+import { resolveDamagePackets } from '../src/lib/damagePackets';
+import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
+assert.deepEqual(championDevotionStatistic('Champion','Lay on Hands',true,1,3),{ability:'cha',attackBonus:6,spellDC:16});
+assert.equal(championDevotionStatistic('Champion','Lay on Hands',true,3,2)?.spellDC,17);
+assert.equal(championDevotionStatistic('Champion','Lay on Hands',false,1,3),undefined);
+assert.equal(championDevotionStatistic('Cleric','Lay on Hands',true,1,3),undefined);
+assert.equal(championAllyResistance(3),5);
+assert.equal(redemptionDecision(true,0),'refuse');
+assert.equal(redemptionDecision(false,0),'repent');
+assert.equal(redemptionDecision(false,3),'refuse');
+const protectedSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+const protectedActor=initializeCombatants([protectedSheet],encounter,[]).find(c=>c.side==='pc')!;
+const protectedTarget={...protectedActor,resistances:[{type:'slashing',value:7}]};
+const packets=[{type:'slashing',amount:10},{type:'fire',amount:8}];
+assert.equal(resolveDamagePackets(protectedTarget,packets).total,11);
+const settled=applyCombatDamage([protectedTarget],{targetId:protectedTarget.id,rawDamage:18,damageType:'slashing',extra:{packets,reactionResistance:5}},protectedTarget.id,()=>1);
+assert.equal(settled.damage,6);
+assert.deepEqual(settled.state[0].resistances,protectedTarget.resistances);

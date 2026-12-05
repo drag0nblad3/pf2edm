@@ -35,3 +35,24 @@ export function championCauseGrant(subclass: string): string[] {
 export function supportedAllyChampionReaction(cause: string | undefined): boolean {
   return cause === 'justice' || cause === 'redemption' || cause === 'liberation';
 }
+
+// class-features:Q1VfQZp49hkhY0HY (Devotion Spells). Keep a
+// devotion spell's statistic independent of unrelated archetype casters.
+export function championDevotionStatistic(className: string | undefined, spellName: string,
+  isFocus: boolean, level: number, charisma: number | undefined) {
+  if (className?.toLowerCase() !== 'champion' || !isFocus ||
+      !['lay on hands','shields of the spirit','touch of the void'].includes(normalize(spellName)) ||
+      !Number.isSafeInteger(level) || level < 1 || level > 20 || charisma === undefined || !Number.isFinite(charisma)) return undefined;
+  const rank = level >= 17 ? 6 : level >= 9 ? 4 : 2;
+  return {ability:'cha' as const, attackBonus:level+rank+charisma, spellDC:10+level+rank+charisma};
+}
+// actions:EAP98XaChJEbgKcK / tuZnRWHixLArvaIf / IX1VlVCL5sFTptEE
+export function championAllyResistance(level: number): number {
+  return Number.isSafeInteger(level) && level >= 1 && level <= 20 ? level + 2 : 0;
+}
+/** The attacker controls Redemption. Mindless enemies cannot repent.
+ * Default enemy AI presses on if damage still gets through; otherwise it
+ * avoids the condition by repenting. This is a policy, not a RAW requirement. */
+export function redemptionDecision(mindless: boolean, damageAfterResistance: number): 'refuse' | 'repent' {
+  return mindless || damageAfterResistance > 0 ? 'refuse' : 'repent';
+}
