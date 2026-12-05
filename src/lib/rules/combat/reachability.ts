@@ -6,6 +6,7 @@ import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 import { isWall } from './visibility';
 
+import { hasReviewedRuggedTravel } from '../integration/ruggedTravel';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
@@ -74,6 +75,7 @@ export function computeReachableCells(
   if(speed===0&&mode!=='crawl')return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
+  const rugged = !isFlying && !blind && (mode==='step'||mode==='stride') && occupiedSquareKeys(actor).length===1 && hasReviewedRuggedTravel(actor);
   const maxCost =
     mode === 'step' || mode==='crawl'
       ? 5
@@ -92,7 +94,8 @@ export function computeReachableCells(
     }
   }
 
-  const stateKey=(key:string,diag:number,enemy?:string)=>JSON.stringify([key,diag%2,enemy??'']);
+  // The unused terrain allowance is part of path state, not a persistent resource.
+  const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false)=>JSON.stringify([key,diag%2,enemy??'',ruggedUsed]);
   const visited=new Map<string,number>();
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
@@ -103,8 +106,8 @@ export function computeReachableCells(
   visited.set(stateKey(startKey,initialDiagonalCount),0);
   bestCost.set(startKey, 0);
 
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0 },
+  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number; ruggedUsed:boolean }> = [
+    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0, ruggedUsed:false },
   ];
 
   const dirs = [
@@ -115,7 +118,7 @@ export function computeReachableCells(
   while (queue.length > 0) {
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
-    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed)))continue;
+    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed,curr.ruggedUsed)))continue;
     const currElev = getTileElevationFt(curr.x, curr.y, tileMap);
 
     for (const [dx, dy] of dirs) {
@@ -147,14 +150,19 @@ export function computeReachableCells(
       const isDiag = dx !== 0 && dy !== 0;
       const nextDiagCount = isDiag ? curr.diagCount + 1 : curr.diagCount;
       let moveCost = isDiag && nextDiagCount % 2 === 0 ? 10 : 5;
+      let ruggedUsed=curr.ruggedUsed;
 
       if (!isFlying) {
         if (tiles.some(t=>t?.terrain==='greater_difficult')) {
           if (mode === 'step') continue;
           moveCost += 10;
         } else if (tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='water') || blind) {
-          if (mode === 'step') continue;
-          moveCost += 5;
+          if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0){
+            ruggedUsed=true;
+          }else{
+            if (mode === 'step') continue;
+            moveCost += 5;
+          }
         } else if (enemyIdAtNext && mode === 'tumble') {
           // Tumble Through: the enemy's space is difficult terrain.
           moveCost += 5;
@@ -172,12 +180,12 @@ export function computeReachableCells(
       if (nextCost > maxCost) continue;
 
       const carryEnemy=curr.enemyPassed??enemyIdAtNext;
-      const key=stateKey(nk,nextDiagCount,carryEnemy);
+      const key=stateKey(nk,nextDiagCount,carryEnemy,ruggedUsed);
       if(nextCost>=(visited.get(key)??Infinity))continue;
       visited.set(key,nextCost);
       const dropFt=Math.max(curr.dropFt,!isFlying&&down<=-5?Math.abs(down):0);
       const path=[...curr.path,nk];
-      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt});
+      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt,ruggedUsed});
       if((mode!=='tumble'||carryEnemy)&&nextCost<(bestCost.get(nk)??Infinity)){
         bestCost.set(nk,nextCost);passedEnemy.set(nk,carryEnemy);
         if(dropFt)maxDropMap.set(nk,dropFt);else maxDropMap.delete(nk);

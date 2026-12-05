@@ -30,8 +30,11 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
+import {clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
+import {mistConstrictRequest} from '../lib/rules/integration/monsterConstrict';
+import {monsterGrabRequest} from '../lib/rules/integration/monsterGrab';
 import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
 import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
@@ -39,7 +42,7 @@ import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
 import {projectBattlefieldTiles,HEFT_CRATE} from '../lib/rules/integration/battlefieldObjects';
 import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
 import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
-import {DOCKHAND_BOTTLE_ID,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
+import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
 import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
 import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
 import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
@@ -156,7 +159,7 @@ import {
   removeCondition,
   tileKey,
   occupiedSquareKeys,
-  creatureDistanceFt, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
 } from '../lib/combatEngine';
 import {
   dcBoundToModBound,
@@ -566,6 +569,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           spawnFloat(t.x,t.y,String(event.data.condition),'condition');
           pushLog({actorName:a.name,side:a.side,action:'Critical specialization',detail:t.name+' gains '+String(event.data.condition)+'.'});
         }
+        if(event.type==='damage.after'&&event.actionId==='creature:bone-armor'&&a&&t){
+          const amount=Number(event.data.amount);
+          const col=vfxColorForDamageType('piercing');
+          spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:t.x,toY:t.y,color:col.primary,secondaryColor:col.secondary,damageType:'piercing',affectedCells:cellsForCombatant(t),diceCount:2},760);
+          spawnFloat(t.x,t.y,'-'+amount,amount?'hit':'miss');
+          pushLog({actorName:a.name,side:a.side,action:'Bone Armor',detail:t.name+' takes '+amount+' piercing damage.'});
+        }
         if(event.type==='damage.after'&&event.actionId==='basic:strike'&&a&&t){
           const amount=Number(event.data.amount);
           const strikeDmgType=typeof event.data.damageType==='string'?event.data.damageType:a.weapons[0]?.damageType??'slashing';
@@ -693,7 +703,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         playSfx('click');pushLog({actorName:actor.name,side:actor.side,action:'Reload (1◆)',detail:'Reloaded Crossbow with a carried bolt.'});
       }
       else if(receipt.request.actionId==='creature:dockhand-draw-bottle'){
-        pushLog({actorName:actor.name,side:actor.side,action:'Draw Bottle (1◆)',detail:'Draws a carried empty bottle.'});
+        const weaponId=receipt.changes.find(c=>c.type==='dockhand.bottle-draw')?.data.weaponId;
+        const label=actor.weapons.find(w=>w.id===weaponId)?.name??'Bottle';
+        pushLog({actorName:actor.name,side:actor.side,action:'Draw '+label+' (1◆)',detail:'Draws one carried '+label.toLowerCase()+'.'});
       }
       else if(receipt.request.actionId==='creature:wisp-go-dark'){
         pushLog({actorName:actor.name,side:actor.side,action:'Go Dark (1◆)',detail:wispDarkState(actor)?'Glow extinguished; Wisp is invisible.':'Glow reignited.'});
@@ -1017,7 +1029,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, ...destination } : c));
   };
 
-  const { applyDamageToCombatant, healCombatant, spendActions } = createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, spawnFloat, spawnVfx, setReachSpellActive });
+  const { applyDamageToCombatant, healCombatant, spendActions } = createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, tileMap, spawnFloat, spawnVfx, setReachSpellActive });
 
   /**
    * Core Strike Executor (handles Sure Strike, Devise a Stratagem, Concealed/Hidden flat checks,
@@ -1099,7 +1111,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
-    if(weapon.id===DOCKHAND_BOTTLE_ID||weapon.id===GUARD_CROSSBOW_ID)return false;
+    if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)return false;
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
@@ -1431,7 +1443,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id !== attacker.id &&
             !c.defeated &&
             creatureDistanceFt(c,target) === 5 &&
-            creatureDistanceFt(attacker,c) <= reach &&
+            withinCreatureReach(attacker,c,reach) &&
             c.side !== attacker.side &&
             getEffectiveAC(c, attacker, combatants, tileMap).ac < total
         );
@@ -2782,7 +2794,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const distFt = creatureDistanceFt(activeCombatant,target);
     const maneuverReachFt = meleeReachFt(activeCombatant,traitWeapon);
     const maxSkillDistFt = kind === 'demoralize' ? 30 : maneuverReachFt;
-    if (distFt > maxSkillDistFt) {
+    if (kind === 'demoralize' ? distFt > maxSkillDistFt : !withinCreatureReach(activeCombatant,target,maxSkillDistFt)) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -3295,7 +3307,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         // Retributive Strike: Strike the foe if it's within reach.
         if ((cause.includes('justice') || cause === '') && foe && !foe.defeated) {
           const melee = reactor.weapons.find((w) => !w.isRanged&&weaponReady(reactor,w));
-          if (melee && creatureDistanceFt(reactor,foe) <= meleeReachFt(reactor,melee)) {
+          if (melee && withinCreatureReach(reactor,foe,meleeReachFt(reactor,melee))) {
             window.setTimeout(() => {
               executeStrike(reactor, foe, melee, { actionCost: 0, mapIncrement: 0, mapOverride: 0, labelOverride: 'Retributive Strike' });
             }, 0);
@@ -3521,12 +3533,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
         return;
       }
+      if(decision.type==='mist-constrict'&&decision.targetId){
+        if(!dispatchBoardTransaction(mistConstrictRequest('board:mist-constrict:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='monster-grab'&&decision.targetId){
+        if(!dispatchBoardTransaction(monsterGrabRequest('board:monster-grab:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      }
       if(decision.type==='followup'&&decision.targetId&&decision.followup){
         const target=combatants.find(c=>c.id===decision.targetId);
         if(target){
           const kind=decision.followup;
           const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
-          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||creatureDistanceFt(activeCombatant,target)>meleeReachFt(activeCombatant,weapon)||checkCreatureLine(activeCombatant,target,tileMap).blocked){handleEndTurn();return;}
+          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,weapon))||checkCreatureLine(activeCombatant,target,tileMap,meleeReachFt(activeCombatant,weapon),true).blocked){handleEndTurn();return;}
           if(kind==='knockdown'&&reviewedWolfJaws(activeCombatant,weapon)){
             if(!dispatchBoardTransaction(wolfKnockdownRequest('board:wolf-knockdown:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry()))handleEndTurn();return;
           }
@@ -3550,7 +3568,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(decision.type==='feed'){
         if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
       }
-      if(decision.type==='pack-seek'){
+      if(decision.type==='clockwork-defense'){
+         if(!dispatchBoardTransaction(clockworkDefenseRequest('board:clockwork-defense:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+       }
+       if(decision.type==='pack-seek'){
         if(!dispatchBoardTransaction(packSeekRequest('board:pack-seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='astral-pounce'&&decision.pounce){
