@@ -1,3 +1,4 @@
+import { heldImplementBonus } from '../integration/thaumaturge';
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
@@ -62,7 +63,7 @@ export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)}]);
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
   if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
   const result = stackModifiers(candidates);
   return { base, total: base + result.total, trace: result.trace, issues: [] };
@@ -408,7 +409,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
  const result=resolveEffectSave(c,save,normalized,[...extra,
-   {source:'effect:save-fear',type:'status',value:fear?statusBonus(c,'save-fear'):0},
+   {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
  ]);
  const rollTotal=natural+result.total;

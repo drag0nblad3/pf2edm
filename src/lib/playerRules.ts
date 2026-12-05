@@ -1,3 +1,4 @@
+import { exploitChoices, personalAntithesisAmount, ammunitionThaumaturgy } from './rules/integration/thaumaturge';
 import { bestialWeaponAvailable } from './rules/integration/bestialRage';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
@@ -276,14 +277,8 @@ export function rangerPrecisionDice(level:number,hits:number):number{
 export function furyRageDamage(level:number,agile:boolean,fury:boolean):number{
  const damage=fury?(level>=15?13:level>=7?7:3):2;return agile?Math.floor(damage/2):damage;
 }
-export function personalAntithesis(level:number){return 2+Math.floor(level/2);}
-export function vulnerabilityChoices(level:number,degree:DegreeOfSuccess,weaknesses:readonly {type:string;value:number}[]){
- if(degree==='criticalFailure')return [];
- const choices=[{mode:'personal' as const,type:'personal antithesis',amount:personalAntithesis(level)}];
- if(degree==='failure')return choices;
- const highest=weaknesses.reduce((max,w)=>Math.max(max,w.value),0);
- return [...choices,...weaknesses.filter(w=>w.value===highest&&highest>0).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
-}
+export const personalAntithesis=personalAntithesisAmount;
+export const vulnerabilityChoices=exploitChoices;
 
 export const blastElements={air:{die:6,range:60,types:['electricity','slashing']},earth:{die:8,range:30,types:['bludgeoning','piercing']},fire:{die:6,range:60,types:['fire']},metal:{die:8,range:30,types:['piercing','slashing']},water:{die:8,range:30,types:['bludgeoning','cold']},wood:{die:8,range:30,types:['bludgeoning','vitality']}} as const;
 export type BlastElement=keyof typeof blastElements;
@@ -504,7 +499,7 @@ export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'
  if(weaponGripTraits(w).fatalAim&&weaponHands(w)===1)return held===2||held===1&&availableHands(actor)>0;
  return held+availableHands(actor)>=weaponAttackHands(w)&&held>=weaponHands(w);
 }
-export function canReloadWeapon(actor:HandState,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0);}
+export function canReloadWeapon(actor:HandState & Partial<Combatant>,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0||ammunitionThaumaturgy(actor));}
 export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
  if(!actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld!==undefined||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};

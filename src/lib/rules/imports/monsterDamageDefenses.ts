@@ -31,7 +31,7 @@ const defenseId=(kind:string,index:number)=>kind+':'+index;
  * sufficiently complete incoming context. Legacy targets stay on their
  * existing resolver. Unsupported/mixed/unknown events remain explicitly
  * unresolved rather than pretending exceptions are absent. */
-export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext){
+export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext,exploit?:{mode:'personal'|'mortal';type:string;amount:number}){
  const root=target.monsterSaveRoot;
  if(!root||target.side!=='enemy'||root.actorId!==target.id||root.placementId!==target.sourceEnemyId||
     root.revision!==monsterDamageRevision||!hasReviewedMonsterDamageDefense(root.parentId))return;
@@ -76,7 +76,17 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
   resistances.push({id,require:[row.type],value:row.value,except:row.except.map(t=>materialTokens.has(t)?sourceTag(t):t),doubleIf:row.doubleIf});
  }
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
- const result=mitigateDamage({components,tags},defenses);
+ let result=mitigateDamage({components,tags},defenses);
+ // A forced weakness must not fabricate the damage type or material for IWR,
+ // and the same mortal weakness can trigger only once in a Strike.
+ const primary=components.find(c=>c.category!=='precision');
+ if(exploit&&primary&&Number.isSafeInteger(exploit.amount)&&exploit.amount>0&&
+   (exploit.mode==='personal'||!result.weaknesses.some(w=>labels.get(w.id)===canonical(exploit.type)))){
+  const forced='thaumaturge:exploit';
+  labels.set(forced,exploit.type);
+  const tagged=components.map(c=>c===primary?{...c,tags:[...(c.tags??[]),forced]}:c);
+  result=mitigateDamage({components:tagged,tags},{...defenses,weaknesses:[...weaknesses,{id:forced,value:exploit.amount,require:[forced]}]});
+ }
  return {total:result.total,weaknesses:result.weaknesses.map(x=>({type:labels.get(x.id)!,value:x.amount})),
   resistances:result.resistances.map(x=>({type:labels.get(x.id)!,value:x.amount})),
   immunities:[...new Set(result.immunityTrace.flatMap(x=>x.immune).map(id=>labels.get(id)!))],

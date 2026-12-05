@@ -16,6 +16,7 @@ interface RecallKnowledgeModalProps {
   actor: Combatant;
   assessmentBonus?: number;
   target: Combatant;
+  combatants?: readonly Combatant[];
   onCancel: () => void;
   onConfirm: (
     primaryQuestion: RecallQuestionKey,
@@ -28,12 +29,13 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   actor,
   assessmentBonus,
   target,
+  combatants,
   onCancel,
   onConfirm,
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
-  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0), [actor, target, assessmentBonus]);
+  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0, combatants), [actor, target, assessmentBonus, combatants]);
   const pcFailedAlready = intel.rkFailedPcIds.includes(actor.id);
   const dubious = hasDubiousKnowledge(actor);
 
