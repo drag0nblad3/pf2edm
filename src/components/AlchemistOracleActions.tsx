@@ -71,7 +71,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; actionsRemaini
           {healVials.map(v => (
             <button key={v.id} type="button" className={btn} disabled={none} onClick={() => onVialHeal(v.id)}>Heal with {v.name}</button>
           ))}
-          <div className="text-[10px] text-[#9CA3AF]">Throw bombs and vials from Items. A Quick Vial is potent until the end of this turn.</div>
+          <div className="text-[10px] text-[#9CA3AF]">Throw bombs and vials from Tactics (Supplies &amp; Consumables). A Quick Vial is potent until the end of this turn.</div>
         </div>
       )}
       {mystery && (
