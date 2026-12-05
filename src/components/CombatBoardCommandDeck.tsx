@@ -101,6 +101,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+type ActionTab = TacticalBoardViewContext['actionTab'];
 import { CombatBoardActiveHeader } from './CombatBoardActiveHeader';
 import { CombatBoardCompanionStrip } from './CombatBoardCompanionStrip';
 import { CombatBoardStrikeTab } from './CombatBoardStrikeTab';
