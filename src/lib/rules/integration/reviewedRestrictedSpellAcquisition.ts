@@ -7,7 +7,7 @@ import type {NativeBuilderLandSpeedObservation} from './reviewedDerivedSpeed';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 import {installReviewedCurriculum} from './curriculumResources';
 import {bindReviewedFontChoice,fontChoiceEligible} from './fontChoice';
-import {bindNativeClericDomain,bindClericDeitySpells} from './clericDomains';
+import {bindNativeClericDomain,bindClericDeitySpells,bindNativeClericDeityBenefits} from './clericDomains';
 import {validateRestrictedSpellProfile,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
 
 export type RestrictedSpellSelection=
@@ -68,7 +68,9 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  const withGrants=request.kind==='font'?bindClericDeitySpells(bound,sheet.level):bound;
  if(!withGrants)return fail('invalid-cleric-deity-spell-grant');
  const materialized={...sheet,spellcasters:sheet.spellcasters.map((s,i)=>i===request.casterIndex?withGrants:s)};
- const completed=request.kind==='font'?bindNativeClericDomain(materialized,request.deityId,draft.clericDomain):materialized;
+ const withDeity=request.kind==='font'?bindNativeClericDeityBenefits(materialized,request.deityId,draft.clericSanctification):materialized;
+ if(!withDeity)return fail('invalid-cleric-deity-benefits');
+ const completed=request.kind==='font'?bindNativeClericDomain(withDeity,request.deityId,draft.clericDomain):withDeity;
  if(!completed)return fail('invalid-cleric-domain-selection');
  return {ok:true as const,sheet:completed,approval:{...request}};
 }

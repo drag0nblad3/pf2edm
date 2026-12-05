@@ -57,7 +57,7 @@ const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /de
 import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
 import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
-import {clericDomainOptions,hasNativeDomainInitiate} from '../lib/rules/integration/clericDomains';
+import {clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
 import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
@@ -103,7 +103,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', 2));
   const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
   const restrictedScope=restrictedSpellSelectionScope(draft);
-  useEffect(()=>{setRestrictedSelection(undefined);setDraft(d=>d.clericDomain?{...d,clericDomain:undefined}:d);},[restrictedScope]);
+  useEffect(()=>{setRestrictedSelection(undefined);setDraft(d=>d.clericDomain||d.clericSanctification?{...d,clericDomain:undefined,clericSanctification:undefined}:d);},[restrictedScope]);
   const [customFeatInput, setCustomFeatInput] = useState('');
   const [faInput, setFaInput] = useState('');
   const [faError, setFaError] = useState<string | null>(null);
@@ -130,7 +130,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const restrictedPick=resolveRestrictedSpellSelection(draft,restrictedSelection);
-  const domainDeity=restrictedPick?.kind==='font'&&hasNativeDomainInitiate(livePreview)?restrictedPick.deityId:undefined;
+  const chosenDeity=restrictedPick?.kind==='font'?restrictedPick.deityId:undefined;
+  const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
+  const domainDeity=chosenDeity&&hasNativeDomainInitiate(livePreview)?chosenDeity:undefined;
   const domainOptions=domainDeity?clericDomainOptions(domainDeity):[];
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
@@ -1025,7 +1027,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 </div>
               </div>
 
-              {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={value=>{setRestrictedSelection(value);setDraft(d=>({...d,clericDomain:undefined}));}} disabled={restrictedCreationPending}/>}
+              {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={value=>{setRestrictedSelection(value);setDraft(d=>({...d,clericDomain:undefined,clericSanctification:undefined}));}} disabled={restrictedCreationPending}/>}
+              {chosenDeity&&deityBenefits&&<label className="block text-xs text-[#B4BAC6]">
+                {deityBenefits.name} · Trained {deityBenefits.skill} · Favored weapon: {deityBenefits.weaponId}
+                <select className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]"
+                  disabled={restrictedCreationPending||deityBenefits.required}
+                  value={draft.clericSanctification?.deityId===chosenDeity?draft.clericSanctification.choice:deityBenefits.sanctification[0]}
+                  onChange={e=>{const choice=deityBenefits.sanctification.find(c=>c===e.target.value);if(choice)setDraft(d=>({...d,clericSanctification:{deityId:chosenDeity,choice}}));}}>
+                  {deityBenefits.sanctification.map(c=><option key={c} value={c}>Sanctification: {c}</option>)}
+                </select>
+              </label>}
               {domainDeity&&domainOptions.length>0&&<label className="block text-xs text-[#B4BAC6]">
                 Domain Initiate — primary domain
                 <select className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]" disabled={restrictedCreationPending}

@@ -1,7 +1,10 @@
-import type {CharacterSheet,SpellcasterProfile} from '../../../types/pf2e';
+import type {CharacterSheet,SpellcasterProfile,SkillKey} from '../../../types/pf2e';
 import type {CharacterBuilderDraft} from '../../pf2eBuilderData';
 import {lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
-import {resolveSpellEntry} from '../../pf2eCompendium';
+import {resolveSpellEntry,classifyImportedFeat} from '../../pf2eCompendium';
+import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
+import {getClassWeaponRank} from '../../pf2eClassProgression';
+import {ALL_SKILLS} from '../../pf2eRules';
 
 /** Primary domains of the three pinned, independently approved Font providers.
  * Source: deities-001.jsonl, revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
@@ -78,4 +81,46 @@ export function approvedClericPreparation(sc:SpellcasterProfile,name:string,rank
  return !!hit&&normalizeRulesName(hit.n)===key&&hit.tr.includes('divine')&&(!hit.ra||hit.ra==='common')&&
   !hit.fo&&!hit.t.includes('focus')&&(rank===0?hit.r===0||hit.t.includes('cantrip'):
   hit.r>0&&hit.r<=rank&&!hit.t.includes('cantrip'));
+}
+
+type Sanctification=NonNullable<CharacterSheet['sanctification']>;
+type DeityBenefits={name:string;skill:SkillKey;weaponId:string;sanctification:readonly Sanctification[];required:boolean};
+const benefits:Readonly<Record<string,DeityBenefits>>={
+ 'deities:BNycwu3I21dTh4D9':{name:'Sarenrae',skill:'medicine',weaponId:'scimitar',sanctification:['None','Holy'],required:false},
+ 'deities:QRkcFciCOmFoxF1B':{name:'Asmodeus',skill:'deception',weaponId:'mace',sanctification:['Unholy'],required:true},
+ 'deities:9EKyWmjLUu42evxC':{name:'Nethys',skill:'arcana',weaponId:'staff',sanctification:['None','Holy','Unholy'],required:false},
+};
+export function clericDeityBenefits(deityId:string):DeityBenefits|undefined{return benefits[deityId];}
+/** Deity (Cleric), class-features:DutW12WMFPHBoLTH; First Doctrine
+ * (Warpriest), class-features:xxkszluN9icAiTO4. Only native equipped
+ * catalog IDs are adjusted, never a guessed imported weapon name. */
+export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:string,choice:CharacterBuilderDraft['clericSanctification']):CharacterSheet|undefined{
+ const deity=clericDeityBenefits(deityId),sc=sheet.spellcasters.find(s=>s.fontAcquisition?.deityId===deityId&&s.fontAcquisition.ownerId===sheet.id);
+ if(!deity||!sc||sheet.source!=='builder'||sheet.className!=='Cleric'||sheet.level<1||sheet.level>5)return;
+ if(choice&&choice.deityId!==deityId)return;
+ const sanctification=choice?.choice??(deity.required?deity.sanctification[0]:'None');
+ if(!deity.sanctification.includes(sanctification))return;
+ const item=WEAPON_CATALOG.find(w=>w.id===deity.weaponId);
+ if(!item)return;
+ const skill=sheet.skills[deity.skill],ability=ALL_SKILLS.find(s=>s.key===deity.skill)?.ability;
+ if(!ability||!skill)return;
+ const skills={...sheet.skills,[deity.skill]:skill.profRank>=2?skill:{profRank:2 as const,modifier:sheet.attributes[ability]+sheet.level+2}};
+ const deadly=sheet.subclass==='Warpriest'&&(item.category==='simple'||item.category==='unarmed');
+ const feats=[...sheet.feats];
+ if(deadly&&!feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity')){
+  feats.push({...classifyImportedFeat('Deadly Simplicity','Feature',1),slot:'Subclass grant'});
+ }
+ // Use the actual class/category baseline so training does not stack with
+ // the Warpriest's level-three martial training.
+ const rank=getClassWeaponRank(sheet.className,sheet.level,item.category,item.group,undefined,sheet.subclass);
+ const training=rank===0?sheet.level+2:0;
+ const hasDeadly=deadly||feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity'&&f.category==='Class'&&!!f.slot&&f.level<=sheet.level);
+ const dieSteps=[4,6,8,10,12];
+ const weapons=sheet.weapons.map(w=>{
+  if(w.id!=='wpn-b-'+item.id)return w;
+  const i=dieSteps.indexOf(w.damageDie);
+  return {...w,attackBonus:w.attackBonus+training,
+   damageDie:hasDeadly&&i>=0?dieSteps[Math.min(i+1,dieSteps.length-1)]:w.damageDie};
+ });
+ return {...sheet,skills,weapons,feats,sanctification,specials:[...sheet.specials,'Deity: '+deity.name,'Favored Weapon: '+item.name]};
 }

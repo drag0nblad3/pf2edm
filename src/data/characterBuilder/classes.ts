@@ -31,7 +31,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     weaponProfLvl1: 2,
     armorProfLvl1: 2,
     baseTrainedSkills: 2,
-    autoSkills: ['religion', 'medicine'],
+    autoSkills: ['religion'],
     tradition: 'divine',
     castingType: 'prepared',
     autoFeats: ['Shield Block'],
