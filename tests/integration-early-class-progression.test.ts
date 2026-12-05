@@ -449,3 +449,24 @@ const nextSeoni=applyPf2eLevelUp(seoniSheet);
 assert.equal(nextSeoni.spellcasters[0].spells.filter(s=>s.rank===2).length,3);
 assert.ok(nextSeoni.spellcasters[0].spells.some(s=>s.rank===2&&s.name==='Dispel Magic'));
 console.log('Sorcerer progression: mandatory gift, retained expenditure, elective capacity and iconic repertoire passed.');
+
+// Real cast options and resource planning for the six explicit elemental influences.
+import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
+for(const [element,type] of [['Air','slashing'],['Earth','bludgeoning'],['Fire','fire'],['Metal','piercing'],['Water','bludgeoning'],['Wood','bludgeoning']]){
+ for(const level of [1,3]){
+  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',level),subclassName:`Elemental — ${element} (Primal)`,selectedFeats:[]});
+  const option=buildCastOptions(sheet).find(o=>o.kind==='focus')!;
+  assert.equal(option.spell.name,'Elemental Toss');
+  assert.equal(option.spell.actions,1);
+  assert.equal(option.spell.damageType,type);
+  assert.equal(option.spell.damageFormula,`${Math.ceil(level/2)}d8`);
+  assert.equal(option.spell.isSpellAttack,true);
+  assert.equal(option.spell.manualOnly,false);
+  const plan=planElementalToss(sheet,{actorId:sheet.id,optionKey:option.key,rank:Math.ceil(level/2),actionCost:1});
+  assert.ok(plan.ok);
+  if(plan.ok){assert.equal(plan.resources.focusPointsCurrent,0);assert.equal(plan.resources.spellcasters,undefined);}
+  assert.equal(planElementalToss({...sheet,focusPointsCurrent:0},{actorId:sheet.id,optionKey:option.key,rank:Math.ceil(level/2),actionCost:1}).ok,false);
+  assert.equal(buildCastOptions({...sheet,subclass:'Elemental (Primal)'}).find(o=>o.kind==='focus')?.spell.manualOnly,true);
+ }
+}
+console.log('Elemental Toss: six influences, rank scaling, resource debit and unknown influence passed.');
