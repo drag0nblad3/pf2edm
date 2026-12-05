@@ -422,3 +422,30 @@ assert.deepEqual(buildCastOptions(signatureSheet).find(o=>o.spell.name==='Fear')
 assert.equal(buildCharacterSheetFromDraft({...signatureDraft,level:2}).spellcasters[0].signatureSpells,undefined);
 assert.deepEqual(buildCharacterSheetFromDraft({...signatureDraft,sorcererSignatureChoices:{1:'Darkness',2:'Fear'}}).spellcasters[0].signatureSpells,[]);
 console.log('Sorcerer signature selection: rank, ownership, level gate, and higher-rank cast options passed.');
+
+// Campaign advancement grants the bloodline spell rather than unrelated
+// automatic repertoire choices; the player's elective choices stay pending.
+import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
+import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
+const lowSorcerer=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:'Imperial (Arcane)',selectedFeats:[],selectedRank1Spells:['Fear','Grease']});
+lowSorcerer.spellcasters[0].slotsUsed[1]=1;
+const midSorcerer=applyPf2eLevelUp(lowSorcerer);
+assert.equal(midSorcerer.level,2);
+assert.equal(midSorcerer.spellcasters[0].slotsMax[1],4);
+assert.equal(midSorcerer.spellcasters[0].slotsUsed[1],1);
+assert.equal(midSorcerer.spellcasters[0].spells.filter(s=>s.rank===1).length,3);
+const nextSorcerer=applyPf2eLevelUp(midSorcerer);
+assert.equal(nextSorcerer.level,3);
+assert.deepEqual(nextSorcerer.spellcasters[0].slotsMax,{1:4,2:3});
+assert.equal(nextSorcerer.spellcasters[0].spells.filter(s=>s.rank===2).length,1);
+assert.equal(nextSorcerer.spellcasters[0].spells.find(s=>s.rank===2)?.name,'Dispel Magic');
+assert.ok(nextSorcerer.feats.some(f=>f.name==='Signature Spells'&&f.level===3));
+assert.equal(nextSorcerer.spellcasters[0].slotsUsed[1],1);
+assert.equal(nextSorcerer.focusSpells[0].rank,2);
+const seoniSheet=createSeoni('2026-12-04T00:00:00Z');
+assert.equal(seoniSheet.spellcasters[0].spells.filter(s=>s.rank===0).length,7);
+assert.equal(seoniSheet.spellcasters[0].spells.filter(s=>s.rank===1).length,4);
+const nextSeoni=applyPf2eLevelUp(seoniSheet);
+assert.equal(nextSeoni.spellcasters[0].spells.filter(s=>s.rank===2).length,3);
+assert.ok(nextSeoni.spellcasters[0].spells.some(s=>s.rank===2&&s.name==='Dispel Magic'));
+console.log('Sorcerer progression: mandatory gift, retained expenditure, elective capacity and iconic repertoire passed.');
