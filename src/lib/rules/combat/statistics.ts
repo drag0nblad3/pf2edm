@@ -1,5 +1,5 @@
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
-import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
+import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst, raisedShieldACBonus } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -265,7 +265,7 @@ export function getEffectiveAC(
   ];
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
-    candidates.push({source:'Raised shield',type:'circumstance',value:shield.acBonus});
+    candidates.push({source:'Raised shield',type:'circumstance',value:raisedShieldACBonus(target)});
   else if(hasCondition(target,'Shield Raised')&&!shield)
     candidates.push({source:'Legacy shield spell',type:'circumstance',value:1});
   if(hasCondition(target,'Magic Shield'))candidates.push({source:'Magic Shield',type:'circumstance',value:1});

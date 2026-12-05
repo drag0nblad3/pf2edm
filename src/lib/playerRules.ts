@@ -188,6 +188,22 @@ export function styleBravado(style:string,kind:string):boolean{
  const action=kind.trim().toLowerCase().replace(/[ _]+/g,'-');
  return action==='tumble'||action==='tumble-through'||!!swashbucklerStyle(style)?.actions.includes(action);
 }
+/** Disarming Flair (Player Core 2): the existing Disarm check gains Bravado,
+ * including the normal Stylish Combatant modifier and degree-based panache. */
+export function swashbucklerBravado(actor:ClassFeatActor&Pick<Combatant,'playerSubclass'|'playerSpecials'>,kind:string):boolean{
+ if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='swashbuckler')return false;
+ const action=kind.trim().toLowerCase().replace(/[ _]+/g,'-');
+ return styleBravado([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '),action)||
+  action==='disarm'&&acquiredClassFeat(actor,'swashbuckler','disarming flair',1);
+}
+/** Raise a Shield with a buckler changes only the circumstance AC bonus.
+ * The caller owns the raised/held/broken shield legality checks. */
+export function raisedShieldACBonus(actor:ClassFeatActor&Pick<Combatant,'shield'>):number{
+ const shield=actor.shield;
+ if(!shield)return 0;
+ const elegant=acquiredClassFeat(actor,'swashbuckler','elegant buckler',1)||acquiredClassFeat(actor,'swashbuckler','buckler expertise',1);
+ return elegant&&shield.acBonus===1&&shield.name.trim().toLowerCase()==='buckler'?2:shield.acBonus;
+}
 export function rangerPrecisionDice(level:number,hits:number):number{
  if(hits===0)return level>=19?3:level>=11?2:1;
  if(level>=19)return hits===1?2:hits===2?1:0;

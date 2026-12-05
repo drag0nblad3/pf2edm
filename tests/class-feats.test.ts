@@ -78,7 +78,7 @@ assert.ok(!cleric.feats.some(f=>f.name==='Shield Block'));
 assert.equal(isRepeatableFeat(feat(undefined,{d:'You can take this feat up to three times.'})),true);
 console.log('Class feat slot and fixed subclass grant regressions passed.');
 
-import { styleBravado, swashbucklerStyle, swashbucklerStyleSkill, panacheAfterBravado } from '../src/lib/playerRules';
+import { styleBravado, swashbucklerStyle, swashbucklerStyleSkill, panacheAfterBravado, swashbucklerBravado, raisedShieldACBonus } from '../src/lib/playerRules';
 const styleCases = [
  ['Braggart','intimidation',['demoralize'],undefined],
  ['Fencer','deception',['feint','create-diversion'],undefined],
@@ -114,3 +114,18 @@ assert.equal(fullPanache[0].durationRounds,undefined);
 assert.deepEqual(panacheAfterBravado(fullPanache,'failure','swash'),fullPanache);
 assert.deepEqual(panacheAfterBravado([],'criticalFailure','swash'),[]);
 console.log('Swashbuckler style acquisition and Bravado membership regressions passed.');
+
+const swashActor={side:'pc' as const,className:'Swashbuckler',level:1,playerSubclass:'Fencer',playerSpecials:[],
+ feats:[classifyImportedFeat('Disarming Flair','Class',1),classifyImportedFeat('Elegant Buckler','Class',1)],
+ shield:{name:'Buckler',acBonus:1,hardness:3,maxHp:6,currentHp:6}};
+assert.equal(swashbucklerBravado(swashActor,'disarm'),true);
+assert.equal(swashbucklerBravado({...swashActor,feats:[]},'disarm'),false);
+assert.equal(swashbucklerBravado({...swashActor,className:'Fighter'},'disarm'),false);
+assert.equal(swashbucklerBravado({...swashActor,level:0},'disarm'),false);
+assert.equal(swashbucklerBravado(swashActor,'feint'),true);
+assert.equal(raisedShieldACBonus(swashActor),2);
+assert.equal(raisedShieldACBonus({...swashActor,feats:[]}),1);
+assert.equal(raisedShieldACBonus({...swashActor,className:'Fighter'}),1);
+assert.equal(raisedShieldACBonus({...swashActor,shield:{...swashActor.shield,name:'Wooden Shield'}}),1);
+assert.equal(raisedShieldACBonus({...swashActor,shield:undefined}),0);
+console.log('Disarming Flair and Elegant Buckler regressions passed.');
