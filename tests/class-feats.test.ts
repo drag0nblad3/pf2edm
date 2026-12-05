@@ -255,3 +255,17 @@ assert.equal(priorPool[1].rageTempHp,true);
 assert.equal(clearBardComposition(priorPool,'singer')[1].tempHp,8);
 const undeadHymn=beginHymn([hymnCaster,{...hymnTarget,voidHealing:true}],'singer',hymnTarget.id,1);
 assert.equal(undeadHymn[1].conditions.length,0);
+
+import { counterPerformanceModes, planCounterPerformance, betterCounterResult } from '../src/lib/rules/integration/bardReactions';
+assert.deepEqual(counterPerformanceModes(['mental','sonic']),[]);
+assert.deepEqual(counterPerformanceModes(['Auditory','visual']),['auditory','visual']);
+const counterActor={...etudeActor,focusSpells:maestro.focusSpells,focusPointsCurrent:1,conditions:[]};
+const counterPlan=planCounterPerformance(counterActor,[counterActor],[counterActor],new Map(),'auditory');
+assert.equal(counterPlan?.resources.focusPointsCurrent,0);
+assert.deepEqual(counterPlan?.recipientIds,[counterActor.id]);
+assert.equal(planCounterPerformance({...counterActor,focusPointsCurrent:0},[counterActor],[counterActor],new Map(),'auditory'),undefined);
+const saved={degree:'failure' as const,rollTotal:12,natural:5};
+assert.equal(betterCounterResult(saved,{natural:14,total:21},(nat,total)=>evaluateDegreeOfSuccess(nat,total,20)).degree,'success');
+assert.equal(betterCounterResult({...saved,degree:'success' as const},{natural:1,total:11},(nat,total)=>evaluateDegreeOfSuccess(nat,total,20)).degree,'success');
+
+import { evaluateDegreeOfSuccess } from '../src/lib/pf2eRules';

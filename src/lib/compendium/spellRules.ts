@@ -231,7 +231,7 @@ export function resolveSpellEntry(
     return {...base,traits:['bard','composition','focus','fortune','manipulate'],actions:'reaction',targetType:'singleAlly',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction when you or an ally attempts Recall Knowledge; roll twice and keep the higher result.'};
   }
   if (norm === 'counter performance') {
-    return { ...base, actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
+    return { ...base, traits:['bard','composition','concentrate','focus','fortune','manipulate','mental'],actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
   }
   if (norm === 'force bolt') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };

@@ -580,7 +580,7 @@ export interface PendingReaction {
   choices?:DefensiveReactionChoice[];
   /** Resume a paused attack before any d20 roll or action expenditure. */
   onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'counter_performance';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;
