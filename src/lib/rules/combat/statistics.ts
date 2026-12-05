@@ -1,5 +1,5 @@
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
-import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
+import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst, rangerPreyActive } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -110,7 +110,7 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
 }
 /** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
 export function resolveSeekPerception(c:Combatant,targetId:string){
- const hunting=c.side==='pc'&&c.className?.trim().toLowerCase()==='ranger'&&c.huntedPreyId===targetId;
+ const hunting=rangerPreyActive(c,targetId);
  return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},hunting?[{source:'Hunt Prey',type:'circumstance',value:2}]:[]);
 }
 /** Passive Perception DC is not a sensory check. Check-only conditions
@@ -314,7 +314,7 @@ export function getEffectiveAttackBonus(
   overrideAttacksThisTurn?: number,
   opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[] }
 ) {
-  const isFlurryTarget=attacker.rangerEdge==='flurry'&&Boolean(target&&attacker.huntedPreyId===target.id);
+  const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
   const candidates:NumericModifier[]=[
     {source:'MAP',type:'untyped',value:mapPenalty},
@@ -340,7 +340,7 @@ export function getEffectiveAttackBonus(
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       // Hunt Prey (actions:JYi4MnsdFu618hPm) waives the second increment only.
-      const huntedSecond=attacker.side==='pc'&&attacker.className?.trim().toLowerCase()==='ranger'&&attacker.huntedPreyId===target.id&&increments===1;
+      const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);

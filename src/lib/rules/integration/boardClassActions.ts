@@ -3,8 +3,8 @@ import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry'
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
-import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement } from '../../playerRules';
-import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
+import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey } from '../../playerRules';
+import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition, unseenStateFor } from '../../combatEngine';
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
@@ -274,8 +274,15 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     } else if (key === 'intimidating_strike' && activeActionsRemaining >= 2 && meleeWpn) {
       executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, frightenOnHit: true, labelOverride: 'Intimidating Strike' });
     } else if (key === 'hunt_prey' && activeActionsRemaining >= 1) {
+      if(activeCombatant.className?.trim().toLowerCase()!=='ranger'||!canPay(activeCombatant,1))return;
+      // Hidden targets can still be heard. Do not use a guessed square or
+      // omniscient board knowledge as proof of perception; tracking is manual.
+      if(unseenStateFor(target,activeCombatant)==='undetected'||checkCreatureLine(activeCombatant,target,tileMap).blocked){
+        setAdjNote('Hunt Prey requires seeing, hearing, or tracking the creature. Establish that prerequisite before designating this prey.');
+        setShowAdjudicate(true);return;
+      }
       spendActions(activeCombatant.id, 1);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, huntedPreyId: target.id } : c)));
+      setCombatants(prev=>designateRangerPrey(prev,activeCombatant.id,target.id));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Hunt Prey (1◆)', detail: `Designated ${target.name} as Hunted Prey!` });
     } else if (key === 'hunted_shot' && activeActionsRemaining >= 1 && feat.name.toLowerCase() === 'twin takedown') {
       const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w));

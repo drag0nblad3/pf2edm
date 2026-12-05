@@ -14,7 +14,7 @@ import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnima
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rageAppliesToWeapon, preciseStrikeWeaponEligible } from '../../playerRules';
+import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rangerPreyActive, rageAppliesToWeapon, preciseStrikeWeaponEligible } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
@@ -83,7 +83,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       precisionDmg+=formula(`${sDice}d6`).total;
     }
     if(preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
-    if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
+    if(attacker.rangerEdge==='precision'&&rangerPreyActive(attacker,target.id)){
       const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
       if(dice){baseDiceCount+=dice;precisionDmg+=formula(`${dice}d8`).total;}
       hunterUpdate={hunterHitRound:round,hunterHits:hits+1};
