@@ -264,6 +264,8 @@ export interface EnemyStatblock {
   hasReactiveStrike?: boolean;
   recallKnowledgeDC: number;
   recallKnowledgeSkills: SkillKey[];
+  /** Authored/reviewed Lore subjects; never inferred from the creature's display name. */
+  recallLoreSubjects?: {specific?: string[]; unspecific?: string[]};
   falseRecallFact?: string; // Plausible RAW misinformation on secret Crit Failure!
   tactics: 'melee_flanker' | 'ranged_skirmisher' | 'brute' | 'caster_support';
   /** Published Intelligence modifier; drives enemy cognition (src/lib/rules/combat/enemyCognition.ts). */
@@ -440,6 +442,7 @@ export interface Combatant {
   immunities?: string[];
   recallKnowledgeDC?: number;
   recallKnowledgeSkills?: SkillKey[];
+  recallLoreSubjects?: {specific?: string[]; unspecific?: string[]};
   falseRecallFact?: string;
   recalledIntel?: string[]; // Legacy fallback list
   intel?: EnemyKnowledge; // Deduced + Organized Play Recall Knowledge dossier
