@@ -215,6 +215,9 @@ export function resolveSpellEntry(
   if (norm === 'ki strike') {
     return { ...base, actions: 1, targetType: 'utility', rangeFt: 0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Make a Strike or Flurry of Blows as part of this focus spell; adjudicate its chosen damage type.' };
   }
+  if (norm === 'lingering composition') {
+    return {...base,traits:['bard','concentrate','focus','spellshape'],actions:'free',targetType:'utility',rangeFt:0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Free spellshape: extend the next one-round composition cantrip with a Performance check. Use the combined composition action on a supported cantrip.'};
+  }
   if (norm === 'counter performance') {
     return { ...base, actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
   }
