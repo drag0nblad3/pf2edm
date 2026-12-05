@@ -134,3 +134,20 @@ const unknownBaseline=shadowReviewedCombatCheck([{...actor,wornSkillState:undefi
 assert.equal(unknownBaseline.ok,false);
 assert.equal(shadowReviewedCombatCheck([actor,other],input,{...observation,total:native.total+1},evidence).ok,false);
 console.log('Single native check shadow adapter passed actual subject and receipt binding, provenance and parity failures.');
+
+// The compiler may propose literal suboptions, but only a complete reviewed
+// census and an explicit occurrence-scoped selection can authorize shadow output.
+const suboptionHandoff:NativeReviewHandoff={status:'native-shape-review',occurrence:hOption.occurrence,
+ option,selectors:['stealth'],toggle:'explicit',suboptions:[{value:'fire'},{value:'cold',predicate:{fact:'self:level',equals:99}}],reviewRequired:['fixture-review']};
+const suboptionRoot:ReviewedStandaloneRoot={...root,rows:root.rows.map((r,i)=>i===0?{...r,handoffs:[suboptionHandoff]}:r)};
+const suboptionInventory=[...producers,...['fire','cold'].map(value=>({option:option+':'+value,producerIds:[producerId],nativeCoverage:'no-native-producer' as const}))];
+const selection={ownerId:actor.id,occurrenceId:producerId,value:true,selection:'fire'};
+const suboptionProjection=projectReviewedRoll(scope,acquired.sources,[suboptionRoot],suboptionInventory,[selection]);
+assert.deepEqual(suboptionProjection.projection.issues,[]);
+assert.ok(suboptionProjection.scope.context.options.includes(option+':fire'));
+assert.ok(!suboptionProjection.scope.context.options.includes(option+':cold'));
+assert.ok(suboptionProjection.scope.knownOptions.includes(option+':cold'));
+assert.equal(suboptionProjection.projection.candidates.length,1);
+assert.equal(projectReviewedRoll(scope,acquired.sources,[suboptionRoot],producers,[selection]).projection.issues[0].code,'unreviewed-option-output');
+assert.equal(projectReviewedRoll(scope,acquired.sources,[suboptionRoot],suboptionInventory,[{...selection,selection:'cold'}]).projection.issues[0].code,'unavailable-option-selection');
+assert.equal(projectReviewedRoll(scope,acquired.sources,[suboptionRoot],suboptionInventory.map((p,i)=>i===1?{...p,producerIds:[]}:p),[selection]).projection.issues[0].code,'incomplete-producer-inventory');
