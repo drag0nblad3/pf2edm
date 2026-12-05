@@ -13,7 +13,7 @@ import {featKind} from '../src/lib/compendium/featFiltering';
 import {DEDICATIONS} from '../src/data/archetypes/dedications';
 import {BUILDER_CLASSES} from '../src/data/characterBuilder/classes';
 import {classStanceDefinitions} from '../src/lib/rules/integration/classStanceActions';
-import {classify, summarize, type Status, type Evidence, type Row} from './player-automation-summary';
+import {classify, summarize, summarizeMechanicalDependencies, type Status, type Evidence, type Row} from './player-automation-summary';
 import type {ImportedFeat,SpellEntry} from '../src/types/pf2e';
 
 const root=process.cwd();
@@ -113,8 +113,9 @@ for(const file of readdirSync(join(root,archive)).sort()){
 const unmatched=reviewed.filter(e=>!usedReviews.has(e.kind+'|'+norm(e.name)+'|'+e.source)).map(e=>e.kind+':'+e.name+' ('+e.source+')');
 rows.sort((a,b)=>a.id.localeCompare(b.id,'en'));
 const summary=summarize(rows);
+const mechanicalDependencies=summarizeMechanicalDependencies(rows);
 const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/player-automation-evidence.json','scripts/player-verification-queue.ts','scripts/player-verification-policy.ts','scripts/player-verification-probes.ts','scripts/player-verification-cases.json','tests'],{encoding:'utf8'}).trim();
-const result={schemaVersion:1,sourceCommit,scope:'Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.',summary,unmatchedReviews:unmatched,rows};
+const result={schemaVersion:1,sourceCommit,scope:'Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.',summary,mechanicalDependencies,unmatchedReviews:unmatched,rows};
 const esc=(s:string)=>s.replace(/\|/g,'\\|').replace(/\r?\n/g,' ');
 const table=(items:typeof summary.byCategory)=>['| Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |','|---|---:|---:|---:|---:|---:|---:|---:|',...items.map(x=>'| '+esc(x.group)+' | '+x.total+' | '+['engine','legacy','partial','manual','unimplemented','unverified'].map(k=>x.counts[k as Status]).join(' | ')+' |')].join('\n');
 const md=[
@@ -137,6 +138,16 @@ const md=[
  '',
  '## Runtime metadata signals (not coverage)',
  ...Object.entries(summary.signals).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>'- '+k+': '+v),
+ '',
+ '## Mechanical dependency priorities (independent of coverage status)',
+ '',
+ 'Explicit requirements: '+mechanicalDependencies.declaredSourceCount+' / '+mechanicalDependencies.sourceCount+' source rows. Requirements not declared are review gaps, not proof of absent mechanics. Provisional declarations are incomplete. Counts rank low-level dependency opportunities; do not sum them into coverage totals.',
+ '',
+ '| Concept | Stage | Reviewed sources | Provisional sources | Low-level sources |',
+ '|---|---|---:|---:|---:|',
+ ...mechanicalDependencies.unresolved.slice(0,50).map(d=>'| '+esc(d.id)+' | '+d.stage+' | '+d.reviewedSources.length+' | '+d.provisionalSources.length+' | '+d.lowLevelSources.length+' |'),
+ '',
+ 'The JSON report includes every declared dependency and source identity. No mechanical inventory entry overrides player automation classifications.',
  '',
  '## Reviewed options and remaining work',
  '| Option | Category | Status | Evidence / limitation | Verification |',
