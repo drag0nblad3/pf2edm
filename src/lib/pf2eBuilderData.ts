@@ -168,10 +168,15 @@ function defaultOracleSignatures(spells:readonly SpellEntry[],level:number):Reco
  for(let rank=1;rank<=Math.ceil(level/2);rank++){const s=spells.find(x=>x.rank===rank&&!x.isCantrip);if(s)out[rank]=s.name;}
  return out;
 }
-/** The alchemist's formula book: the research field's two formulas plus chosen ones, within budget. */
-export function alchemistFormulaBook(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'|'alchemistFormulas'>):string[]{
+/** The alchemist's formula book: the research field's two formulas plus chosen ones, within budget.
+ * Alchemist Dedication: Alchemical Crafting's 4 common formulas plus 4 more (feats:CJMkxlxHiHZQYDCz). */
+export function alchemistFormulaBook(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'|'alchemistFormulas'>,dedication=false):string[]{
  const field=draft.className==='Alchemist'?alchemistResearchField(draft.subclassName):undefined;
- if(!field)return [];
+ if(!field){
+  if(!dedication)return [];
+  const fallback=defaultFormulaBook('Bomber',1);
+  return [...new Set((draft.alchemistFormulas??[...fallback.field,...fallback.chosen]).map(formulaFamily))].slice(0,8);
+ }
  const defaults=defaultFormulaBook(field,draft.level);
  const chosen=(draft.alchemistFormulas??defaults.chosen).map(formulaFamily).filter(f=>!defaults.field.includes(f));
  return [...new Set([...defaults.field,...chosen])].slice(0,defaults.field.length+formulaBookBudget(draft.level).chosen);
@@ -1196,7 +1201,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     // Dedication choices that combat reads from specials (style bravado, blast element).
     ...dedications.applied.flatMap((a) => a.blocked || !a.option ? []
       : a.def.className === 'Swashbuckler' ? [`Style: ${a.option.name}`]
-      : a.def.className === 'Kineticist' ? [`Element: ${a.option.name}`] : []),
+      : a.def.className === 'Kineticist' ? [`Element: ${a.option.name}`]
+      : a.def.className === 'Oracle' ? (() => { const m = oracleMysteryName(a.option.name); return m ? [`Mystery: ${m}`, ORACLE_MYSTERIES[m].curse.name] : []; })() : []),
   ];
 
   const sheet: CharacterSheet = applyClassSpellRules({
@@ -1242,7 +1248,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    ...(cls.name === 'Alchemist' ? { formulaBook: alchemistFormulaBook(draft) } : {}),
+    ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
     languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...(order?['Wildsong']:[]),...dedications.languages])],
     equipment,
     consumables,

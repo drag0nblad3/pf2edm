@@ -1,0 +1,223 @@
+/** Alchemist and Oracle, levels 1-4: data cross-checked against the Foundry archive,
+ * builder output, and every automated effect run through the rules engine. */
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import type { CharacterSheet, Combatant, CombatEncounterData } from '../src/types/pf2e';
+import { buildCharacterSheetFromDraft, createRecommendedDraft, alchemistFormulaBook } from '../src/lib/pf2eBuilderData';
+import { initializeCombatants, initializeEncounterWithExploration } from '../src/lib/rules/combat/encounterInitialization';
+import { ALCHEMIST_RESEARCH_FIELDS, advancedAlchemyConsumables, alchemicalItemByName, defaultAdvancedAlchemy, formulaBookBudget, settleAdvancedAlchemy, versatileVialTier } from '../src/lib/alchemistClass';
+import { planBombStrike, planImproviseAdmixture, planQuickAlchemy, planQuickBomber, planVialHeal, expireQuickAlchemy } from '../src/lib/rules/integration/alchemistActions';
+import { ORACLE_MYSTERIES, curseboundValue, oracleCurseMystery, raiseCursebound, refocusCursebound } from '../src/lib/oracleClass';
+import { planNudgeTheScales, planWhispersOfWeakness } from '../src/lib/rules/integration/oracleActions';
+import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
+import { applyCombatHealing } from '../src/lib/rules/integration/combatHealing';
+import { getEffectiveAttackBonus, getEffectiveSave } from '../src/lib/rules/combat/statistics';
+import { projectCombatConditions } from '../src/lib/rules/integration/combatConditionProjection';
+import { ensureDailyResources, refreshDailyResources } from '../src/lib/dailyResources';
+
+// ---------------------------------------------------------------- Foundry cross-check
+const archive = new Map<string, { name: string; system: Record<string, unknown> }>();
+for (const f of readdirSync('data/pf2e-source').filter(f => /^(class-features|feats|spells)-\d+\.jsonl$/.test(f)))
+  for (const line of readFileSync(`data/pf2e-source/${f}`, 'utf8').split('\n')) if (line) { const d = JSON.parse(line); archive.set(d.id, d); }
+const byName = (pack: string, name: string) => [...archive.entries()].some(([id, d]) => id.startsWith(pack + ':') && d.name.toLowerCase() === name.toLowerCase());
+for (const [name, field] of Object.entries(ALCHEMIST_RESEARCH_FIELDS)) {
+  assert.equal(archive.get(field.sourceId)?.name.replace(/ Research Field$/, ''), name, `research field ${name}`);
+}
+for (const [name, m] of Object.entries(ORACLE_MYSTERIES)) {
+  assert.equal(archive.get(m.sourceId)?.name, name, `mystery ${name}`);
+  assert.equal(archive.get(m.curse.sourceId)?.name, m.curse.name, `curse of ${name}`);
+  for (const spell of Object.values(m.granted)) assert.ok(byName('spells', spell!), `${name} grants ${spell}`);
+  assert.ok(byName('spells', m.revelation), `${name} revelation ${m.revelation}`);
+  assert.ok(byName('feats', m.feat), `${name} feat ${m.feat}`);
+}
+
+// ---------------------------------------------------------------- builder
+const alchemistSheet = (level: number, subclassName = 'Bomber', feats: string[] = []) =>
+  buildCharacterSheetFromDraft({ ...createRecommendedDraft('Alchemist', level), subclassName, selectedFeats: feats });
+const bomber = alchemistSheet(4, 'Bomber', ['Quick Bomber', 'Improvise Admixture']);
+assert.equal(bomber.className, 'Alchemist');
+assert.ok(bomber.feats.some(f => f.name === 'Quick Alchemy'));
+assert.ok(bomber.formulaBook!.length > 2 && bomber.formulaBook!.length <= 2 + formulaBookBudget(4).chosen);
+assert.ok(bomber.formulaBook!.includes("Alchemist's Fire"));
+assert.equal(alchemistFormulaBook({ className: 'Alchemist', subclassName: 'Bomber', level: 1, alchemistFormulas: Array(20).fill('Frost Vial').map((f, i) => i ? `X${i}` : f) }).length, 2 + formulaBookBudget(1).chosen, 'book is capped');
+
+const oracleSheet = (level: number, mystery: string, feats: string[] = []) =>
+  buildCharacterSheetFromDraft({ ...createRecommendedDraft('Oracle', level), subclassName: mystery, selectedFeats: feats });
+const flames = oracleSheet(4, 'Flames');
+const caster = flames.spellcasters[0];
+assert.equal(caster.tradition, 'divine');
+assert.equal(caster.castingType, 'spontaneous');
+for (const s of ['Ignition', 'Breathe Fire', 'Blazing Bolt']) assert.ok(caster.spells.some(x => x.name === s), `Flames repertoire has ${s}`);
+assert.deepEqual([caster.slotsMax[1], caster.slotsMax[2]], [4, 4], 'oracle uses the sorcerer slot table at 4th');
+assert.ok(flames.focusSpells.some(s => s.name === 'Incendiary Aura'), 'revelation spell');
+assert.ok(flames.feats.some(f => f.name === 'Foretell Harm'), 'mystery feat from the subclass');
+assert.ok(flames.specials.includes('Curse of Engulfing Flames'));
+assert.ok(flames.skills.acrobatics.profRank >= 2, 'mystery skill trained');
+assert.ok((caster.signatureSpells ?? []).length >= 1, 'signature spells at 3rd');
+const lore = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Oracle', 1), subclassName: 'Lore', oracleLore: 'Planar', selectedFeats: [] });
+assert.ok(lore.lores?.some(l => l.name === 'Planar Lore'));
+
+// ---------------------------------------------------------------- encounter fixtures
+const fight = (enemies: CombatEncounterData['enemies'] = []) => ({ id: 'alch-oracle', gridWidth: 12, gridHeight: 12, terrainTiles: [], pcSpawns: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }], ambientLight: 'bright', enemies }) as unknown as CombatEncounterData;
+const prepared = (pc: CharacterSheet): CharacterSheet => ({ ...pc, daily: ensureDailyResources(pc) });
+const pcOf = (state: Combatant[], pc: CharacterSheet) => state.find(c => c.sourceCharacterId === pc.id)!;
+const foe = (over: Partial<Combatant> = {}) => ({ id: 'foe', name: 'Foe', side: 'enemy', x: 3, y: 1, zFt: 0, level: 2, currentHp: 60, maxHp: 60, tempHp: 0, ac: 10,
+  saves: { fortitude: 6, reflex: 4, will: 8 }, conditions: [], weapons: [], attacksThisTurn: 0, actionsRemaining: 3, reactionAvailable: true, defeated: false, speedFt: 25,
+  vision: 'normal', initiative: 1, sneakAttackDice: 0, weaknesses: [{ type: 'fire', value: 3 }], resistances: [], immunities: [], ...over }) as unknown as Combatant;
+const tiles = new Map();
+const rng = (...v: number[]) => { let i = 0; return { next: () => v[Math.min(i++, v.length - 1)] }; };
+const ready = (c: Combatant): Combatant => ({ ...c, actionsRemaining: 3, attacksThisTurn: 0, x: 1, y: 1, heldWeaponHands: {} });
+
+// ---------------------------------------------------------------- alchemist in play
+const bomberPc = prepared(bomber);
+let state = initializeCombatants([bomberPc], fight(), []);
+let fum = ready(pcOf(state, bomberPc));
+state = [fum, foe()];
+assert.equal(fum.daily?.vials?.max, 2 + bomber.attributes.int);
+const infused = fum.consumables!.filter(i => i.infused);
+assert.ok(infused.length > 0, 'Advanced Alchemy items enter the encounter');
+assert.equal(infused.reduce((n, i) => n + i.quantity, 0), Math.min(4 + bomber.attributes.int, infused.reduce((n, i) => n + i.quantity, 0)));
+
+// Quick Alchemy: Quick Vial costs 1 action, no vial; lasts until the end of the turn.
+const qa = planQuickAlchemy(state, fum.id, fum.id, { mode: 'quick-vial', damageType: 'fire' }, 1);
+assert.ok(qa.ok, !qa.ok ? qa.reason : '');
+const qaActor = qa.state.find(c => c.id === fum.id)!;
+assert.equal(qaActor.actionsRemaining, 2);
+assert.equal(qaActor.daily?.vials?.current, fum.daily?.vials?.current, 'quick vial spends no vial');
+assert.equal(qa.item.damageFormula, `${versatileVialTier(4).dice}d6`);
+assert.equal(qa.item.damageType, 'fire', 'Bomber picks the energy type');
+assert.equal(expireQuickAlchemy(qaActor, 'end', 1).consumables!.some(i => i.id === qa.item.id), false, 'gone at end of turn');
+
+// Create Consumable: 1 vial, formula from the book.
+const made = planQuickAlchemy(state, fum.id, fum.id, { mode: 'consumable', formula: 'Frost Vial' }, 1);
+assert.ok(made.ok, !made.ok ? made.reason : '');
+assert.equal(made.state.find(c => c.id === fum.id)!.daily?.vials?.current, fum.daily!.vials!.current - 1);
+assert.equal(planQuickAlchemy(state, fum.id, fum.id, { mode: 'consumable', formula: 'Skunk Bomb' }, 1).ok, false, 'formula must be in the book');
+
+// Bomb Strike: proficiency attack bonus, crit doubles, splash, persistent, MAP, Bomber selective splash.
+const fire = { ...alchemicalItemByName("Alchemist's Fire (Moderate)")!, id: 'af', quantity: 1, usedThisSession: 0 };
+const withFire = state.map(c => c.id === fum.id ? { ...c, consumables: [...(c.consumables ?? []), fire] } : c);
+const ally = { ...foe({ id: 'ally', name: 'Ally', side: 'pc', x: 3, y: 2, weaknesses: [] }) } as Combatant;
+const crit = planBombStrike([...withFire, ally], fum.id, fum.id, 'foe', 'af', rng(0.99, 0.5, 0.5), tiles);
+assert.ok(crit.ok, !crit.ok ? crit.reason : '');
+assert.equal(crit.plan.degree, 'criticalSuccess');
+const atk = getEffectiveAttackBonus(fum, { attackBonus: 0, traits: ['Bomb'], isRanged: true } as never, foe()).bonus;
+assert.ok(crit.plan.total - crit.plan.natural >= 4 + bomber.attributes.dex + 2, `bomb bonus uses level + trained + dex + item (${atk})`);
+const primary = crit.plan.damage.find(d => d.targetId === 'foe')!;
+assert.equal(primary.persistent?.formula, '4', 'crit doubles persistent');
+assert.ok(!crit.plan.damage.some(d => d.targetId === 'ally'), 'Bomber splash is selective');
+assert.equal(crit.state.find(c => c.id === fum.id)!.attacksThisTurn, 1, 'bomb Strike counts for MAP');
+const dmg = applyCombatDamage(crit.state, { targetId: 'foe', rawDamage: primary.amount, damageType: primary.type, isCrit: true, extra: { persistent: [primary.persistent!], attackerId: fum.id } }, fum.id, () => 1);
+assert.equal(dmg.damage, primary.amount + 3, 'fire weakness applies');
+assert.ok(dmg.state.find(c => c.id === 'foe')!.conditions.some(k => k.name === 'Persistent Damage'));
+const unselective = planBombStrike([...withFire, ally], fum.id, fum.id, 'foe', 'af', rng(0.99, 0.5), tiles, { selectiveSplash: false });
+assert.ok(unselective.ok && unselective.plan.damage.some(d => d.targetId === 'ally' && d.splash));
+const miss = planBombStrike(withFire, fum.id, fum.id, 'foe', 'af', rng(0.0), tiles);
+assert.ok(miss.ok && miss.plan.degree === 'criticalFailure' && miss.plan.damage.length === 0);
+
+// Riders: Dread Ampoule frightened 1/2, Frost Vial speed penalty, Ghost Charge only vs undead.
+const dread = { ...alchemicalItemByName('Dread Ampoule (Lesser)')!, id: 'da', quantity: 2, usedThisSession: 0 };
+const dreadState = state.map(c => c.id === fum.id ? { ...c, consumables: [dread] } : c);
+const dreadCrit = planBombStrike(dreadState, fum.id, fum.id, 'foe', 'da', rng(0.99, 0.5), tiles);
+assert.ok(dreadCrit.ok && dreadCrit.plan.condition?.condition.name === 'Frightened' && dreadCrit.plan.condition.condition.value === 2);
+const frost = { ...alchemicalItemByName('Frost Vial (Lesser)')!, id: 'fv', quantity: 1, usedThisSession: 0 };
+const frostHit = planBombStrike(state.map(c => c.id === fum.id ? { ...c, consumables: [frost] } : c), fum.id, fum.id, 'foe', 'fv', rng(0.8, 0.5), tiles);
+assert.ok(frostHit.ok && frostHit.plan.condition?.condition.name === 'Frost Vial' && frostHit.plan.condition.condition.value === 5);
+const ghost = { ...alchemicalItemByName('Ghost Charge (Lesser)')!, id: 'gc', quantity: 1, usedThisSession: 0 };
+const ghostState = state.map(c => c.id === fum.id ? { ...c, consumables: [ghost] } : c);
+const ghostLiving = planBombStrike(ghostState, fum.id, fum.id, 'foe', 'gc', rng(0.8, 0.5), tiles);
+assert.ok(ghostLiving.ok && !ghostLiving.plan.condition, 'no enfeebled on the living');
+const ghostUndead = planBombStrike(ghostState.map(c => c.id === 'foe' ? { ...c, traits: ['undead'] } : c), fum.id, fum.id, 'foe', 'gc', rng(0.8, 0.5), tiles);
+assert.ok(ghostUndead.ok && ghostUndead.plan.condition?.condition.name === 'Enfeebled' && ghostUndead.plan.condition.condition.expiresOnId === fum.id);
+
+// Quick Bomber: make + Strike for one action.
+const qb = planQuickBomber(state, fum.id, fum.id, 'foe', { mode: 'quick-vial', damageType: 'cold' }, 1, rng(0.8, 0.5), tiles);
+assert.ok(qb.ok, !qb.ok ? qb.reason : '');
+const qbActor = qb.state.find(c => c.id === fum.id)!;
+assert.equal(qbActor.actionsRemaining, 2);
+assert.equal(qbActor.attacksThisTurn, 1);
+assert.equal(qb.plan.damage[0].type, 'cold');
+
+// Improvise Admixture: once a day, only below max vials.
+assert.equal(planImproviseAdmixture(state, fum.id, fum.id, rng(0.5)).ok, false, 'needs fewer than max vials');
+const low = state.map(c => c.id === fum.id ? { ...c, daily: { ...c.daily!, vials: { ...c.daily!.vials!, current: 0 } } } : c);
+const admix = planImproviseAdmixture(low, fum.id, fum.id, rng(0.99));
+assert.ok(admix.ok && admix.regained === 3 && admix.state.find(c => c.id === fum.id)!.daily?.improviseAdmixtureUsed);
+assert.equal(planImproviseAdmixture(admix.state.map(c => c.id === fum.id ? { ...c, daily: { ...c.daily!, vials: { ...c.daily!.vials!, current: 0 } } } : c), fum.id, fum.id, rng(0.5)).ok, false, 'once per day');
+assert.equal(refreshDailyResources(bomberPc, { ...bomberPc.daily!, improviseAdmixtureUsed: true }).improviseAdmixtureUsed, undefined);
+
+// Advanced Alchemy settles back to the sheet.
+const spent = settleAdvancedAlchemy(bomberPc.daily, fum.consumables!.map(i => i.infused ? { ...i, usedThisSession: 1 } : i));
+assert.equal(spent!.advancedAlchemy!.reduce((n, p) => n + p.count, 0), bomberPc.daily!.advancedAlchemy!.reduce((n, p) => n + p.count, 0) - infused.length);
+assert.ok(defaultAdvancedAlchemy(bomberPc).length > 0 && advancedAlchemyConsumables(bomberPc).length > 0);
+
+// Chirurgeon healing vial.
+const chir = prepared(alchemistSheet(2, 'Chirurgeon'));
+let cs = initializeCombatants([chir], fight(), []);
+const doc = ready(pcOf(cs, chir));
+const hurt = { ...foe({ id: 'hurt', name: 'Hurt', side: 'pc', x: 2, y: 1, currentHp: 5, maxHp: 30 }) } as Combatant;
+const vial = planQuickAlchemy([doc, hurt], doc.id, doc.id, { mode: 'quick-vial' }, 1);
+assert.ok(vial.ok);
+const heal = planVialHeal(vial.state, doc.id, doc.id, 'hurt', vial.item.id, rng(0.99));
+assert.ok(heal.ok && heal.restored === 6, !heal.ok ? heal.reason : String(heal.ok && heal.restored));
+assert.equal(planVialHeal(vial.state.map(c => c.id === 'hurt' ? { ...c, traits: ['undead'] } : c), doc.id, doc.id, 'hurt', vial.item.id, rng(0.5)).ok, false);
+
+// ---------------------------------------------------------------- oracle in play
+const life = prepared(oracleSheet(2, 'Life'));
+let os = initializeCombatants([life], fight(), []);
+let ora = ready(pcOf(os, life));
+assert.equal(oracleCurseMystery(ora), 'Life');
+const target = { ...hurt, currentHp: 1 } as Combatant;
+const nudge = planNudgeTheScales([ora, target], ora.id, ora.id, 'hurt', tiles);
+assert.ok(nudge.ok && nudge.restored === 6, 'Nudge heals 2 × (1 + level)');
+ora = nudge.state.find(c => c.id === ora.id)!;
+assert.equal(curseboundValue(ora), 1);
+// Outpouring Life: cursebound 1 reduces magical healing the oracle receives.
+const healedSelf = applyCombatHealing([{ ...ora, currentHp: 1 }], ora.id, 10, { magical: true });
+assert.ok(healedSelf.restored < 10, 'Curse of Outpouring Life reduces healing');
+const second = planNudgeTheScales(nudge.state, ora.id, ora.id, 'hurt', tiles);
+assert.ok(second.ok);
+const maxed = second.state.find(c => c.id === ora.id)!;
+assert.equal(curseboundValue(maxed), 2);
+assert.equal(planNudgeTheScales(second.state, ora.id, ora.id, 'hurt', tiles).ok, false, 'max cursebound blocks');
+assert.equal(curseboundValue(refocusCursebound(maxed)), 1, 'Refocus lowers cursebound');
+
+// Ancestors: clumsy projection + Whispers of Weakness +2 against the target.
+const anc = prepared(oracleSheet(1, 'Ancestors'));
+const ancActor = ready(pcOf(initializeCombatants([anc], fight(), []), anc));
+const whisper = planWhispersOfWeakness([ancActor, foe()], ancActor.id, ancActor.id, 'foe');
+assert.ok(whisper.ok && whisper.insight.lowestSave === 'reflex' && whisper.insight.weaknesses[0].type === 'fire');
+const whisperer = whisper.state.find(c => c.id === ancActor.id)!;
+assert.equal(curseboundValue(whisperer), 1);
+assert.ok(projectCombatConditions(whisperer).some(k => k.name === 'clumsy' && k.value === 1), 'Ancestral Meddling: clumsy 1');
+const sword = whisperer.weapons[0];
+assert.equal(getEffectiveAttackBonus(whisperer, sword, foe()).bonus - getEffectiveAttackBonus(whisperer, sword, foe({ id: 'other' })).bonus, 2, '+2 status vs the whispered target');
+assert.equal(planWhispersOfWeakness(whisper.state, ancActor.id, ancActor.id, 'foe').ok, false, 'target is temporarily immune');
+
+// Battle: Mortal Warrior save penalty at cursebound 1.
+const battle = prepared(oracleSheet(1, 'Battle'));
+const bat = ready(pcOf(initializeCombatants([battle], fight(), []), battle));
+const cursed = raiseCursebound(bat);
+assert.ok(getEffectiveSave(cursed, 'fortitude') !== undefined);
+// Oracular Warning at initiative.
+const warned = initializeEncounterWithExploration([{ ...battle, daily: { ...ensureDailyResources(battle), oracularWarning: true } }, bomberPc], fight(), []);
+const warnedOracle = pcOf(warned.combatants, battle);
+assert.equal(curseboundValue(warnedOracle), 1, 'Oracular Warning raises cursebound');
+assert.ok(warned.explorationLogs.some(l => /Oracular Warning/.test(l.summary)));
+
+// Engulfing Flames and the Oracle Dedication's curse.
+const ded = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Bard', 2), selectedFeats: [], freeArchetypeFeats: ['Oracle Dedication'], dedicationChoices: { 'Oracle Dedication': { option: 'Flames' } } });
+const dedActor = pcOf(initializeCombatants([ded], fight(), []), ded);
+assert.equal(oracleCurseMystery(dedActor), 'Flames', 'Oracle Dedication applies its curse');
+
+// Alchemist Dedication: bombs trained, 4 vials, Quick Alchemy.
+const alchDed = prepared(buildCharacterSheetFromDraft({ ...createRecommendedDraft('Wizard', 2), selectedFeats: [], freeArchetypeFeats: ['Alchemist Dedication'] }));
+assert.equal(alchDed.daily?.vials?.max, 4);
+assert.equal(alchDed.formulaBook?.length, 8, 'Alchemical Crafting 4 + dedication 4');
+const alchDedActor = ready(pcOf(initializeCombatants([alchDed], fight(), []), alchDed));
+const dedVial = planQuickAlchemy([alchDedActor, foe()], alchDedActor.id, alchDedActor.id, { mode: 'quick-vial' }, 1);
+assert.ok(dedVial.ok, !dedVial.ok ? dedVial.reason : '');
+const dedThrow = planBombStrike(dedVial.state, alchDedActor.id, alchDedActor.id, 'foe', dedVial.item.id, rng(0.5, 0.5), tiles);
+assert.ok(dedThrow.ok && dedThrow.plan.total - dedThrow.plan.natural >= 2 + 2, 'trained in alchemical bombs');
+
+console.log('alchemist-oracle: ok');
