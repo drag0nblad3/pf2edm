@@ -1,6 +1,7 @@
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
+import { classCriticalEligibility } from '../lib/rules/integration/classCriticalPredicates';
 import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
 import {combatActionRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
@@ -1507,6 +1508,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Critical specialization (only for creatures with the feature)
     let critSpecText = '';
     const critSpecActive = criticalSpecializationActive(attacker,weapon,target,isOffGuard);
+    if (isCrit && !critSpecActive && attacker.criticalSpecializationFromClass && classCriticalEligibility(attacker,weapon,target,isOffGuard)===undefined) critSpecText = ' (Critical specialization: manual eligibility review.)';
     if (isCrit && critSpecActive) {
       const spec = getCritSpecDescription(weapon.group);
       if (spec.label) critSpecText = ` ${spec.label}`;
