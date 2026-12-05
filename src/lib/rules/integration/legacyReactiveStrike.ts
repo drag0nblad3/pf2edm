@@ -1,7 +1,7 @@
 import {kroothTailRestricted,reviewedKroothTail} from './krooth';
 import { meleeReachFt } from '../combat/sizeEffects';
 import { withinCreatureReach } from '../combat/gridGeometry';
-import { combatActionRestrictions } from './combatConditionProjection';
+import { combatReactionEligible } from './combatReactionDebit';
 import { hasActionGrant } from '../imports/actionGrants';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { RuleEvent, TraitRef } from '../core/contracts';
@@ -22,8 +22,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
   const found:{reactor:Combatant;weapon:WeaponAttack}[]=[];
   for(const reactor of combatants){
     // PC and ally belong to the same faction.
-    if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||!canOfferReaction(reactor)||
-      combatActionRestrictions(reactor,{id:'strike',traits:['attack']}).length||reactor.conditions.some(c=>c.name==='Confused')||
+    if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||!combatReactionEligible(reactor,{id:'strike',traits:['attack']})||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
     const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(!kroothTailRestricted(reactor)||reviewedKroothTail(reactor,w))&&
       withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))

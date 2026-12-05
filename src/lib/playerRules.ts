@@ -1,3 +1,4 @@
+import {combatReactionEligible} from './rules/integration/combatReactionDebit';
 import {inheritedResistance,resistanceActorOptions} from './rules/imports/inheritedResistance';
 import { exploitChoices, personalAntithesisAmount, ammunitionThaumaturgy } from './rules/integration/thaumaturge';
 import { bestialWeaponAvailable } from './rules/integration/bestialRage';
@@ -490,7 +491,7 @@ export function consumeSkillStratagem<T extends Pick<Combatant,'stratagemMode'|'
 
 /** Circumstance bonuses do not stack. */
 export function additionalCircumstanceBonus(existing:number,offered:number){return Math.max(0,offered-existing);}
-export function canOfferReaction(c:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>){return c.reactionAvailable&&!combatActionRestrictions(c,{id:'reaction',traits:[]}).length;}
+export function canOfferReaction(c:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>){return combatReactionEligible(c);}
 export function championReactionInRange(allyDistance:number,foeDistance:number,allyBlocked:boolean,foeBlocked:boolean){return allyDistance<=15&&foeDistance<=15&&!allyBlocked&&!foeBlocked;}
 
 export function weaponHands(w:WeaponAttack):0|1|2{

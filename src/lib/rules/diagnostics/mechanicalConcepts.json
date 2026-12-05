@@ -111,6 +111,20 @@
     "testCandidate": "tests/rules-basic-combat-actions.test.ts"
   },
   {
+    "id": "action.reaction-debit",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatReactionDebit.ts",
+      "symbol": "spendCombatReaction"
+    },
+    "testCandidate": "tests/rules-effects-checks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: strike.reaction mutation",
+      "src/lib/ancestryReactions.ts: magic save reactions",
+      "src/lib/rules/integration/combatDamage.ts: bone armor reaction"
+    ]
+  },
+  {
     "id": "action.reaction-window",
     "stage": "defined"
   },
@@ -419,7 +433,10 @@
     "testCandidate": "tests/rules-effects.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/combatConditionProjection.ts: combatActionRestrictions",
-      "src/lib/rules/integration/basicCombatActions.ts: standIssues and movement restrictions"
+      "src/lib/rules/integration/basicCombatActions.ts: standIssues and movement restrictions",
+      "src/lib/rules/integration/combatReactionDebit.ts: common reaction permission and payment",
+      "src/lib/rules/integration/atomicStrike.ts: reaction preview and debit",
+      "src/lib/ancestryReactions.ts: shared reaction permission and spending"
     ]
   },
   {
