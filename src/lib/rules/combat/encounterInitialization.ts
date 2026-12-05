@@ -1,3 +1,4 @@
+import {archiveAncestry} from '../../../data/characterBuilder/ancestryArchive';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
@@ -302,7 +303,7 @@ export function initializeEncounterWithExploration(
       sourceCharacterId: pc.id,
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
-      traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??[]),
+      traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??archiveAncestry(pc.ancestry)?.traits??[]),
       voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       heritageDiehard: projectHeritageDiehard(pc),
