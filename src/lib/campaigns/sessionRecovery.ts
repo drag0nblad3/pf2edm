@@ -1,3 +1,4 @@
+import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
@@ -217,6 +218,21 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
+  /** Spell Substitution occupies the wizard's own ten-minute activity. */
+  const handleWizardSubstitution=(pcId:string,selection:WizardSubstitutionSelection)=>{
+    if(!shortRestCheck.allowed)return;
+    const pc=party.find(p=>p.id===pcId);
+    if(!pc||(partyHp[pcId]??pc.currentHp)<=0||(partyConditions[pcId]??[]).some(c=>['Unconscious','Dying','Paralyzed'].includes(c.name)))return;
+    const plan=planWizardSubstitution({...pc,spellcasters:partyCasters[pc.id]??pc.spellcasters},selection,true);
+    if(!plan)return;
+    setPartyCasters(prev=>({...prev,[pc.id]:plan}));
+    const notes=runParallel10MinRecovery(pc.id);
+    const line=`${pc.name} substitutes ${selection.oldName} → ${selection.newName} (rank ${selection.rank}, 10 min).${notes.length?' Meanwhile: '+notes.join('; ')+'.':''}`;
+    setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
+    advanceClockWithFatigue(10,line);
+    setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
+  };
+
   /** Familiar Focus: once per day the familiar restores 1 Focus Point. */
   const handleFamiliarFocus = (pc: CharacterSheet) => {
     if (!familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day)) return;
@@ -297,5 +313,5 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     }
     setDailyPrep(null);
   };
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution };
 }

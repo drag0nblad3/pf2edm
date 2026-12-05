@@ -591,7 +591,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     </label>
                   )}
                   {draft.wizardThesis==='Improved Familiar Attunement'&&<p className="text-[11px] text-[#9CA3AF]">Grants Familiar without a class feat slot and one additional familiar ability. Drain Familiar replaces Drain Bonded Item.</p>}
-                  {['Spell Blending','Spell Substitution','Staff Nexus'].includes(draft.wizardThesis??'')&&<p className="text-[11px] text-[#9CA3AF]">Thesis is recorded; unsupported preparation or staff effects require manual adjudication.</p>}
+                  {draft.wizardThesis==='Spell Substitution'&&<p className="text-[11px] text-[#9CA3AF]">During a recovery window, spend 10 minutes to replace an uncast prepared spell with another eligible spell from your book.</p>}
+                  {['Spell Blending','Staff Nexus'].includes(draft.wizardThesis??'')&&<p className="text-[11px] text-[#9CA3AF]">Thesis is recorded; unsupported preparation or staff effects require manual adjudication.</p>}
                 </div>
               )}
 

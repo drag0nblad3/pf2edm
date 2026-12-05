@@ -164,3 +164,22 @@ assert.equal(applyWidenSpell({...breatheFire,ruleStatus:'custom'}).areaRadiusFt,
 const wider=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Widen Spell'});
 assert.equal(wider.feats.find(f=>f.name==='Widen Spell')?.combatActionKey,'widen_spell');
 console.log('Widen Spell source-backed instantaneous geometry and bonus feat wiring.');
+
+import {wizardSubstitutionSlots,planWizardSubstitution} from '../src/lib/rules/spellcasting/wizardSubstitution';
+const substitute=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),wizardThesis:'Spell Substitution'});
+const subCaster=ensurePreparedSlots(substitute.spellcasters[0]);
+const subActor={...substitute,spellcasters:[subCaster]};
+const subSlot=wizardSubstitutionSlots(subActor)[0];
+assert.ok(subSlot);
+const subSelection={...subSlot,newName:subSlot.choices[0]};
+assert.equal(planWizardSubstitution(subActor,subSelection,false),undefined,'interrupted substitution retains original preparation');
+assert.equal(planWizardSubstitution({...subActor,wizardThesis:'Staff Nexus'},subSelection,true),undefined);
+assert.equal(planWizardSubstitution(subActor,{...subSelection,newName:'Fireball'},true),undefined);
+assert.equal(planWizardSubstitution(subActor,{...subSelection,oldName:'forged'},true),undefined);
+const substituted=planWizardSubstitution(subActor,subSelection,true);
+assert.ok(substituted);
+assert.deepEqual(substituted[0].slotsUsed,subCaster.slotsUsed);
+assert.equal(substituted[0].preparedSlots?.[subSlot.rank][subSlot.slotIndex].spellName,subSelection.newName);
+const expired={...subActor,spellcasters:[{...subCaster,preparedSlots:{...subCaster.preparedSlots,[subSlot.rank]:subCaster.preparedSlots![subSlot.rank].map((s,i)=>i===subSlot.slotIndex?{...s,expended:true}:s)},slotsUsed:{...subCaster.slotsUsed,[subSlot.rank]:1}}]};
+assert.equal(planWizardSubstitution(expired,subSelection,true),undefined);
+console.log('Spell Substitution enforces unspent exact slots, known spells, interruption and thesis choice.');
