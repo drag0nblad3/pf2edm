@@ -33,12 +33,14 @@ export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuc
  * footprint, level ground, no crossing walls/creatures/water/unsupported
  * elevation. Landing on difficult terrain is legal, but intervening terrain
  * does not charge Stride costs. Hazard landing uses the existing board path. */
-export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounterData,tiles:Map<string,GridTile>,actors:readonly Combatant[]):Map<string,ReachableCell>{
+export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounterData,tiles:Map<string,GridTile>,actors:readonly Combatant[],assured=false):Map<string,ReachableCell>{
  const result=new Map<string,ReachableCell>();
  if(footprintWidth(actor)!==1||actor.mountedOnId||actor.mountedRiderId||actor.zFt!==getTileElevationFt(actor.x,actor.y,tiles)||
   ['Prone','Flying','Blinded','Confused','Fleeing'].some(c=>actor.conditions.some(e=>e.name===c))||
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
- const max=mode==='leap'?horizontalLeapDistance(actor):Math.max(horizontalLeapDistance(actor),jumpLandSpeed(actor)+powerfulLeapBonus(actor));
+ const fixed=assured&&mode==='quick_jump'?quickJumpAssurance(actor):undefined;
+ if(assured&&!fixed)return result;
+ const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree):mode==='leap'?horizontalLeapDistance(actor):Math.max(horizontalLeapDistance(actor),jumpLandSpeed(actor)+powerfulLeapBonus(actor));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    let from={...actor},cost=0,diags=diagonalSteps(actor);
    let path=[tileKey(actor.x,actor.y)];
