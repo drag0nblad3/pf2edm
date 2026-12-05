@@ -198,12 +198,12 @@ import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets,addSorcerousPotency,sorcerousPotency } from '../lib/spellEffects';
-import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
+import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
-import { loremasterEtudeOptions } from '../lib/rules/integration/bardReactions';
+import { loremasterEtudeOptions, counterPerformanceModes, planCounterPerformance, betterCounterResult, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
 import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
 import { beginHymn, hymnSustainTarget, sustainHymn } from '../lib/rules/integration/bardHymn';
 import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
@@ -1068,6 +1068,36 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         labelOverride: `Reactive Strike (${melee.name})`,
       });
     }
+  };
+
+  /** One Performance check per accepted reaction, shared across qualifying saves.
+   * The pending reaction owns the explicit opt-in before any save settles. */
+  const runCounterSaveBatch=(tasks:HeroCheckTask[],traits:readonly string[]|undefined,label:string,sourceId:string,results:Map<string,CounterPerformanceResult>,done?:()=>void)=>{
+    const modes=counterPerformanceModes(traits);
+    const offers=combatants.flatMap(c=>modes.map(mode=>({caster:c,mode,plan:planCounterPerformance(c,tasks.map(t=>t.pc),combatants,tileMap,mode)}))).filter(o=>o.plan);
+    const proceed=(index:number)=>{
+      const offer=offers[index];
+      if(!offer){runChecksWithHeroPoints(tasks,done);return;}
+      const {caster,mode,plan}=offer;
+      if(!plan){proceed(index+1);return;}
+      let decided=false;
+      setPendingReaction({type:'counter_performance',reactorId:caster.id,triggerActorId:sourceId,triggerActionLabel:caster.name+' can use Counter Performance ('+mode+', 1 Focus Point) against '+label+' for '+plan.recipientIds.length+' eligible saving throw(s).',onDecision:accept=>{
+        if(decided)return;decided=true;
+        if(!accept){proceed(index+1);return;}
+        const disrupted=!rollSpellDisruption(caster,plan.spell,()=>rollD20()).success;
+        setCombatants(prev=>{
+          const next=prev.map(c=>c.id===caster.id?{...c,...plan.resources,reactionAvailable:false,compositionUsedThisTurn:true}:c);
+          return disrupted?next:clearBardComposition(next,caster.id);
+        });
+        if(!disrupted){
+          const natural=rollD20(),total=natural+resolveCombatSkillCheck(caster,'performance').total;
+          for(const id of plan.recipientIds)results.set(id,{natural,total});
+          pushLog({actorName:caster.name,side:'pc',action:'Counter Performance',detail:'Performance '+total+'; eligible allies use the better saving throw result.'});
+        }else pushLog({actorName:caster.name,side:'pc',action:'Counter Performance',detail:'Composition disrupted; reaction and focus point spent.'});
+        runChecksWithHeroPoints(tasks,done);
+      }});
+    };
+    proceed(0);
   };
 
   const executeStrike = (
@@ -3717,6 +3747,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
             const caster=activeCombatant;
             const spellTasks:HeroCheckTask[]=[];
+            const counterSpellResults=new Map<string,CounterPerformanceResult>();
             for(const pc of candidates){
               if(isImmuneToSpell(pc,spell,caster.id,encounter.id)){spawnImmunityOverlay(pc);spawnFloat(pc.x,pc.y,'IMMUNE','miss');notes.push(pc.name+' temporarily immune');continue;}
               const immunities=spellEffectImmunity(pc,spell);
@@ -3726,7 +3757,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const save=spell.saveType??'will';
               const cover=!spell.isSpellAttack&&area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
               const spellDcTotal=resolveSpellDC(caster,ab.dc??0).total;
-              const saveOf=(n:number)=>resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover}]);
+              const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover}]),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
               const applyFor=(nat:number)=>{
                 let deg:DegreeOfSuccess;
                 let packets:DamagePacket[];
@@ -3759,9 +3790,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const nat=rollD20();
               // The caster's spell attack roll isn't the PC's check; a saving throw is, so it can be rerolled with a Hero Point.
               if(spell.isSpellAttack){applyFor(nat);continue;}
-              spellTasks.push({pc,label:spell.name+' ('+save+' save)',dc:spellDcTotal,nat,totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:applyFor});
+              spellTasks.push({pc,label:spell.name+' ('+save+' save)',dc:spellDcTotal,nat,fortuneApplied:()=>counterSpellResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:applyFor});
             }
-            runChecksWithHeroPoints(spellTasks,()=>{
+            runCounterSaveBatch(spellTasks,spell.traits,spell.name,caster.id,counterSpellResults,()=>{
               pushLog({actorName:caster.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
               showResultBanner({actorName:caster.name,actionName:spell.name,headline:spell.name+' cast',detail:notes.join(' · '),tone:'hit'});
             });
@@ -3830,11 +3861,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const conditionVictimIds: string[] = [];
             const sharedAbilityDamage=rollFormula(ab.damageFormula??'0').total;
             const aoeTasks:HeroCheckTask[]=[];
+            const counterAoeResults=new Map<string,CounterPerformanceResult>();
             for (const pc of victims) {
               const saveKey=ab.saveType??'reflex';
               const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
-              const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
-              aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
+              const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
+              aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),fortuneApplied:()=>counterAoeResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
               const deg=saveOf(n).degree;
               spawnSaveOverlay(pc,deg,saveKey);
               if(ab.frequency&&ab.conditionApplied&&(deg==='failure'||deg==='criticalFailure'))conditionVictimIds.push(pc.id);
@@ -3867,7 +3899,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               }});
             }
             const abilityName=ab.name;
-            runChecksWithHeroPoints(aoeTasks,()=>{
+            runCounterSaveBatch(aoeTasks,ab.traits,ab.name,activeCombatant.id,counterAoeResults,()=>{
             const parts: string[] = [];
             let maxDmg = 0;
             for (const res of poolResults.values()) {
@@ -3921,9 +3953,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const pc = combatants.find((c) => c.id === decision.targetId);
             const applied = ab.conditionApplied;
             if (pc) {
-              const debuffSaveOf=(n:number)=>resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits);
+              const counterDebuffResults=new Map<string,CounterPerformanceResult>();
+              const debuffSaveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits),counterDebuffResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??16));
               const firstNat=rollD20();
-              runChecksWithHeroPoints([{pc,label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
+              runCounterSaveBatch([{pc,label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,fortuneApplied:()=>counterDebuffResults.has(pc.id),totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
               const {total:saveMod,degree:deg}=debuffSaveOf(nat);
               const failed = deg === 'failure' || deg === 'criticalFailure';
               spawnSaveOverlay(pc, deg, ab.saveType ?? 'will');
@@ -3972,7 +4005,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 detail: `${pc.name} ${ab.saveType ?? 'Will'} ${nat + saveMod} vs DC ${ab.dc ?? 16} → ${degreeLabel(deg)}.`,
                 degree: deg,
               });
-              }}]);
+              }}],ab.traits,ab.name,activeCombatant.id,counterDebuffResults);
               return;
             }
           }
@@ -4482,7 +4515,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     <strong className="text-[#E5B85C]">Reaction ↺:</strong> {pendingReaction.triggerActionLabel}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
+                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='counter_performance'?'Counter Performance':pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
                     <button
                       type="button"
                       onClick={() => handleResolveReaction(false)}

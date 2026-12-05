@@ -16,6 +16,7 @@ export type HeroCheckTask = {
     totalOf: (nat: number) => number;
     degreeOf: (nat: number) => DegreeOfSuccess;
     apply: (nat: number) => void;
+    fortuneApplied?:()=>boolean;
   };
 
 interface BoardCheckContext {
@@ -34,7 +35,7 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
         const t = tasks[i];
         const deg = t.degreeOf(t.nat);
         const left = heroLeft.get(t.pc.id) ?? 0;
-        if (t.pc.side === 'pc' && left > 0 && (deg === 'failure' || deg === 'criticalFailure')) {
+        if (t.pc.side === 'pc' && left > 0 && !t.fortuneApplied?.() && (deg === 'failure' || deg === 'criticalFailure')) {
           let decided=false;
           setPendingHeroReroll({
             pcId: t.pc.id,
