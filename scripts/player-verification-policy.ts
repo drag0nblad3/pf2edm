@@ -41,3 +41,12 @@ export function validateFullCase(c:FullCase){
  if(!c.id||!/^[a-f0-9]{64}$/.test(c.sourceDigest)||!/^tests\/player-verification\/[a-z0-9_-]+\.test\.ts$/.test(c.test)||!c.review?.trim()||!Array.isArray(c.dependencies)||!c.dependencies.length||c.dependencies.some(p=>!/^src\/[\w./-]+$/.test(p)||p.split('/').includes('..')))throw Error('Invalid full case '+c.id);
  for(const d of requiredDimensions)if(typeof c.dimensions?.[d]!=='string'||!c.dimensions[d].trim())throw Error('Missing dimension '+d+' for '+c.id);
 }
+
+
+/** Direct invalidation is driven by declared concept identities, never by
+ * guessing mechanics from a source name or trait. Unknown concepts are
+ * retained so introducing a definition later changes the stamp. Shared
+ * invalidation remains the conservative fallback for undeclared dependencies. */
+export function declaredConceptStamp<T>(ids:readonly string[],lookup:(id:string)=>T|undefined){
+ return [...new Set(ids)].sort().map(id=>[id,lookup(id)??null] as const);
+}

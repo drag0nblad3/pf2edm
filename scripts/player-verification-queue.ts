@@ -2,8 +2,9 @@ import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {emptyState,planBatch,freshness,validateFullCase,type FullCase,type State,type Assessment} from './player-verification-policy';
+import {emptyState,planBatch,freshness,validateFullCase,declaredConceptStamp,type FullCase,type State,type Assessment} from './player-verification-policy';
 import {probe} from './player-verification-probes';
+import {mechanicalIndex} from '../src/lib/rules/diagnostics/mechanicalConceptRegistry';
 import type {Row} from './player-automation-summary';
 const output=process.argv[2]??'/tmp/player-report';
 const mode=process.argv[3]==='schedule'?'schedule':'push';
@@ -43,7 +44,21 @@ const candidates=report.rows.map(r=>{
  if(!r.sourceDigest)throw Error('Missing source fingerprint '+r.id);
  const c=cases.get(r.id);
  const dependencies=[r.review?.path,r.review?.test,...(c?.dependencies??[]),c?.test].filter((p):p is string=>!!p).sort();
- const fingerprint={source:r.sourceDigest,direct:digest([r.sourceDigest,r.review??null,r.signals,c??null,dependencies.map(p=>[p,fileHash(p)])])};
+ const directParts:unknown[]=[r.sourceDigest,r.review??null,r.signals,c??null,dependencies.map(p=>[p,fileHash(p)])];
+ const requirements=r.review?.mechanicalRequirements?.rules;
+ if(requirements?.length){
+  directParts.push(declaredConceptStamp(requirements,id=>{
+   const concept=mechanicalIndex.get(id);
+   if(!concept)return undefined;
+   // Record the concept declaration and its explicit implementation file.
+   // A changed concept or handler queues only declared dependents directly;
+   // all other affected consumers still become stale via shared hashing.
+   const path=concept.implementation?.path;
+   if(path&&(!/^src\/[\w./-]+$/.test(path)||path.split('/').includes('..')))throw Error('Unsafe concept dependency '+id);
+   return {concept,implementationDigest:path?fileHash(path):null};
+  }));
+ }
+ const fingerprint={source:r.sourceDigest,direct:digest(directParts)};
  // Core low-level reviewed items first, then core content; archive census is separate.
  const priority=c?0:r.review?.test?1:r.review?2:r.source==='Pathfinder Player Core'||r.source==='Pathfinder Player Core 2'?3:r.kind==='archive'?5:4;
  return {id:r.id,fingerprint,priority};
@@ -119,7 +134,7 @@ const lines=['# Incremental player verification','',
  '- A baseline pass checks real materialization or archive identity, not complete gameplay.',
  '- A scoped pass additionally reruns a linked regression suite.',
  '- A reviewed-case pass requires a unique dedicated test, reviewed source fingerprint and explicit coverage dimensions.',
- '- A shared-engine edit invalidates current results; scheduled batches restore freshness. Direct item edits get priority on push.',
+ '- A shared-engine edit invalidates current results; scheduled batches restore freshness. Exact source edits and changed declared mechanical dependencies get priority on push.',
  '- Full cases are added in scripts/player-verification-cases.json. Failed checks remain visible in the state and report.',
  '',
  '[Full per-item state](player-verification-state.json) · [Automation census](PLAYER_AUTOMATION_REPORT.md)'];

@@ -23,3 +23,23 @@ validateFullCase(full);
 assert.throws(()=>validateFullCase({...full,dimensions:{}}));
 assert.throws(()=>validateFullCase({...full,test:'tests/general.test.ts'}));
 console.log('Incremental player verification policy invariants passed');
+
+
+import {declaredConceptStamp} from '../scripts/player-verification-policy';
+const conceptIndex=new Map<string,{stage:string;implementationDigest:string}>([
+ ['check.degree',{stage:'integrated',implementationDigest:'file-a'}],
+ ['action.sustain',{stage:'defined',implementationDigest:'missing'}]
+]);
+const makeStamp=(ids:string[])=>JSON.stringify(declaredConceptStamp(ids,id=>conceptIndex.get(id)));
+const initial=makeStamp(['check.degree','missing.concept','check.degree']);
+assert.equal(initial,makeStamp(['missing.concept','check.degree']));
+conceptIndex.set('action.sustain',{stage:'integrated',implementationDigest:'file-b'});
+assert.equal(initial,makeStamp(['check.degree','missing.concept']),'Unrelated concept must not directly invalidate source');
+conceptIndex.set('check.degree',{stage:'integrated',implementationDigest:'file-c'});
+const changedConcept=makeStamp(['check.degree','missing.concept']);
+assert.notEqual(initial,changedConcept,'Declared implementation change must invalidate source');
+const directCandidate={...a,fingerprint:{source:a.fingerprint.source,direct:changedConcept}};
+const priorConceptState={...state,inventory:{a:{source:a.fingerprint.source,direct:initial},b:b.fingerprint},items:{a:{...assessment,direct:initial}}};
+assert.equal(planBatch([directCandidate,b],priorConceptState,shared,day,'push',1).chosen[0].id,'a');
+conceptIndex.set('missing.concept',{stage:'defined',implementationDigest:'missing'});
+assert.notEqual(changedConcept,makeStamp(['check.degree','missing.concept']),'Newly defined concept must invalidate previous unknown dependency');
