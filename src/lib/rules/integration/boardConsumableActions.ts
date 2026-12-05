@@ -4,6 +4,7 @@ import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getPf2eDistanceFt3D, getEffectiveAttackBonus, getEffectiveAC, addOrUpdateCondition, removeCondition } from '../../combatEngine';
 import { rollD20, rollFormula, evaluateDegreeOfSuccess, formatMod, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
+import { cellsForCombatant, countFormulaDice, effectiveVfxDiceCount } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -77,22 +78,26 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
 
       const dType = item.damageType || 'force';
       const elemCol = vfxColorForDamageType(dType);
-
-      spawnVfx(
-        {
-          kind: 'spell_bolt',
-          fromX: activeCombatant.x,
-          fromY: activeCombatant.y,
-          toX: target.x,
-          toY: target.y,
-          color: elemCol.primary,
-          secondaryColor: elemCol.secondary,
-        },
-        780
-      );
+      const targetCells = cellsForCombatant(target);
+      const baseConsumableDice = Math.max(1, countFormulaDice(item.damageFormula));
 
       if (item.autoHit) {
         const dmg = rollFormula(item.damageFormula).total;
+        spawnVfx(
+          {
+            kind: 'damage_icons',
+            fromX: activeCombatant.x,
+            fromY: activeCombatant.y,
+            toX: target.x,
+            toY: target.y,
+            color: elemCol.primary,
+            secondaryColor: elemCol.secondary,
+            damageType: dType,
+            affectedCells: targetCells,
+            diceCount: baseConsumableDice,
+          },
+          780
+        );
         applyDamageToCombatant(target.id, dmg, dType, false, item.name);
         playSfx('hit');
         showResultBanner({
@@ -149,6 +154,22 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
 
         if (isHit) {
           const totalDmg = (isCrit ? baseRoll * 2 : baseRoll) + splash;
+          spawnVfx(
+            {
+              kind: 'damage_icons',
+              fromX: activeCombatant.x,
+              fromY: activeCombatant.y,
+              toX: target.x,
+              toY: target.y,
+              color: elemCol.primary,
+              secondaryColor: elemCol.secondary,
+              damageType: dType,
+              affectedCells: targetCells,
+              isCrit,
+              diceCount: effectiveVfxDiceCount(baseConsumableDice, isCrit),
+            },
+            isCrit ? 860 : 780
+          );
           applyDamageToCombatant(target.id, totalDmg, dType, isCrit, item.name,{attackerId:activeCombatant.id,criticalAttack:isCrit});
           setCombatants((prev) =>
             prev.map((c) => {
@@ -191,7 +212,34 @@ export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, act
           });
         } else {
           if (deg === 'failure' && splash > 0) {
+            spawnVfx(
+              {
+                kind: 'damage_icons',
+                fromX: activeCombatant.x,
+                fromY: activeCombatant.y,
+                toX: target.x,
+                toY: target.y,
+                color: elemCol.primary,
+                secondaryColor: elemCol.secondary,
+                damageType: dType,
+                affectedCells: targetCells,
+                diceCount: 1,
+              },
+              760
+            );
             applyDamageToCombatant(target.id, splash, dType, false, `${item.name} Splash`);
+          } else {
+            spawnVfx(
+              {
+                kind: 'arrow',
+                fromX: activeCombatant.x,
+                fromY: activeCombatant.y,
+                toX: target.x,
+                toY: target.y,
+                color: '#94A3B8',
+              },
+              620
+            );
           }
           playSfx('miss');
           showResultBanner({
