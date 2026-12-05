@@ -18,6 +18,7 @@ import {lowerReviewOperation} from './foundry-review-operations.mjs';
 import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 
+import {joinSourceSupplements} from './foundry-source-supplement-join.mjs';
 import {joinSourceDatabases} from './foundry-source-database-join.mjs';
 import {buildCapabilityInventory} from './foundry-capability-inventory.mjs';
 import {runCompilerCLI} from './foundry-unified-cli.mjs';
@@ -32,7 +33,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-capability-inventory.mjs','foundry-source-database-join.mjs','build-source-databases.mjs','foundry-unified-cli.mjs','../src/lib/rules/diagnostics/mechanicalConcepts.json','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-capability-inventory.mjs','foundry-source-database-join.mjs','foundry-source-supplement-join.mjs','foundry-compact-feat-projection.mjs','foundry-compact-spell-projection.mjs','build-pf2e-bestiary.mjs','audit-content-fidelity.mjs','build-source-databases.mjs','foundry-unified-cli.mjs','../src/lib/rules/diagnostics/mechanicalConcepts.json','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -130,9 +131,10 @@ const indexUnique=(rows,label)=>{
 // Cache only pure, local syntax artifacts, keyed by exact input and compiler
 // bytes. Reference resolution, specialized translators, and coverage are
 // always recalculated against the complete current archive.
-export function compileArchive(archive,{previous=null,catalogs,automation,spells,effects,referenceApprovals=null,sourceDatabaseDirectory=null}={}){
+export function compileArchive(archive,{previous=null,catalogs,automation,spells,effects,referenceApprovals=null,sourceDatabaseDirectory=null,sourceSupplementDirectory=null,archiveRoot=null}={}){
  const compiler=compilerIdentity(),revision=archive.manifest.revision;
  const sourceDatabases=sourceDatabaseDirectory?joinSourceDatabases(archive,sourceDatabaseDirectory):null;
+ const supplements=sourceSupplementDirectory?joinSourceSupplements(archive,archiveRoot,sourceSupplementDirectory):null;
  const reviewer=makeReferenceReviewer(archive,referenceApprovals);
  const a=automation??buildAutomationReport(archive,catalogs);
  const s=spells??buildSpellReport(archive);
@@ -229,7 +231,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   const allTranslated=rows.length>0&&rows.every(x=>['disabled','translated-candidate'].includes(x.stages.translation))&&rows.some(x=>x.stages.translation==='translated-candidate');
   const draft=sp?.draftRankProfiles||ef?.draft||ef?.rankDrafts;
   const translation=(allTranslated||draft)&&rows.every(x=>x.stages.translation!=='blocked')?'translated-candidate':rows.some(x=>x.translations.length)||draft?'partial':rows.length||sp||ef||edges.length?'blocked':'no-rule-evidence';
-  const document={...meta,revision,low:low(meta),sourceDatabase:sourceDatabases?.joins.get(meta.id)??null,sourceFingerprint,archiveFingerprint:archive.documentFingerprints?.get(meta.id)??null,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
+  const document={...meta,revision,low:low(meta),sourceDatabase:sourceDatabases?.joins.get(meta.id)??null,sourceSupplement:supplements?.joins.get(meta.id)??null,sourceFingerprint,archiveFingerprint:archive.documentFingerprints?.get(meta.id)??null,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
    occurrenceIds:rows.map(x=>x.id),dependencyIds:edges.map(x=>x.id).sort(cmp),blockers:sorted(blockers)};
   documents.push(document);
   dependencies.push(...edges.map(x=>({...x,sourceId:meta.id})));
@@ -304,7 +306,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  const familyPriorities=[...byFamily.values()].map(g=>({key:g.key,roots:g.roots.size,lowRoots:g.lowRoots.size})).sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.key,b.key));
  const priorities=[...gaps.values()].map(x=>({key:x.key,reason:x.reason,occurrences:x.occurrences,sources:x.sources.size,roots:x.roots.size,lowRoots:x.lowRoots.size}))
   .sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||b.occurrences-a.occurrences||cmp(a.key+':'+a.reason,b.key+':'+b.reason));
- return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,capabilityInventory:buildCapabilityInventory(documents,occurrences),sourceDatabaseSummary:sourceDatabases?.summary??null,dependencyAnalysis,mutationReview,grantReview,derivedReview,grantClosure,progressionReview,itemReview,suppressionReview,
+ return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,capabilityInventory:buildCapabilityInventory(documents,occurrences),sourceDatabaseSummary:sourceDatabases?.summary??null,sourceSupplementSummary:supplements?.summary??null,dependencyAnalysis,mutationReview,grantReview,derivedReview,grantClosure,progressionReview,itemReview,suppressionReview,
   documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions,portableDefinitions};
 }
 // Compute an incremental publication set from two independently compiled
@@ -355,7 +357,7 @@ export function compilerDelta(previous,current){
   documents:current.documents.filter(d=>affectedSet.has(d.id)),
   occurrences:current.occurrences.filter(d=>affectedSet.has(d.sourceId)),
   dependencies:current.dependencies.filter(d=>affectedSet.has(d.sourceId)),
-  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),capabilityInventory:current.capabilityInventory,sourceDatabaseSummary:current.sourceDatabaseSummary,dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview,grantReview:(current.grantReview??[]).filter(d=>affectedSet.has(d.id)),removedGrantReview:sorted([...oldGrant.keys()].filter(id=>!newGrant.has(id))),derivedReview:(current.derivedReview??[]).filter(d=>affectedSet.has(d.id)),removedDerivedReview:sorted([...oldDerived.keys()].filter(id=>!newDerived.has(id))),grantClosure:(current.grantClosure??[]).filter(d=>affectedSet.has(d.id)),removedGrantClosure:sorted([...oldClosure.keys()].filter(id=>!newClosure.has(id))),progressionReview:(current.progressionReview??[]).filter(d=>affectedSet.has(d.id)),removedProgressionReview:sorted([...oldProgression.keys()].filter(id=>!newProgression.has(id))),itemReview:(current.itemReview??[]).filter(d=>affectedSet.has(d.id)),removedItemReview:sorted([...oldItem.keys()].filter(id=>!newItem.has(id))),suppressionReview:(current.suppressionReview??[]).filter(d=>affectedSet.has(d.id)),removedSuppressionReview:sorted([...oldSuppression.keys()].filter(id=>!newSuppression.has(id)))};
+  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),capabilityInventory:current.capabilityInventory,sourceDatabaseSummary:current.sourceDatabaseSummary,sourceSupplementSummary:current.sourceSupplementSummary,dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview,grantReview:(current.grantReview??[]).filter(d=>affectedSet.has(d.id)),removedGrantReview:sorted([...oldGrant.keys()].filter(id=>!newGrant.has(id))),derivedReview:(current.derivedReview??[]).filter(d=>affectedSet.has(d.id)),removedDerivedReview:sorted([...oldDerived.keys()].filter(id=>!newDerived.has(id))),grantClosure:(current.grantClosure??[]).filter(d=>affectedSet.has(d.id)),removedGrantClosure:sorted([...oldClosure.keys()].filter(id=>!newClosure.has(id))),progressionReview:(current.progressionReview??[]).filter(d=>affectedSet.has(d.id)),removedProgressionReview:sorted([...oldProgression.keys()].filter(id=>!newProgression.has(id))),itemReview:(current.itemReview??[]).filter(d=>affectedSet.has(d.id)),removedItemReview:sorted([...oldItem.keys()].filter(id=>!newItem.has(id))),suppressionReview:(current.suppressionReview??[]).filter(d=>affectedSet.has(d.id)),removedSuppressionReview:sorted([...oldSuppression.keys()].filter(id=>!newSuppression.has(id)))};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){runCompilerCLI(compileArchive,compilerDelta);}
