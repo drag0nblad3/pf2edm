@@ -29,7 +29,7 @@ export function resolveSpellEntry(
     return {id,name:rawName,rank:effRank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isInnate,isCantrip:false,actions:2,targetType:'singleAlly',rangeFt:30,description:hit?.d??'Change the size of a willing creature for 5 minutes.',sourceBook:hit?.src,ruleStatus:'automated',...sizeSpellPatch({name:rawName},effRank)};
   }
   // Player Core warden focus spells: companion ownership is checked before debit.
-  // Gravity Weapon still requires a round-scoped first-Strike ledger.
+  // Gravity Weapon uses the shared round-scoped weapon Strike ledger.
   if (isFocus && ['gravity weapon','heal companion','magic hide'].includes(norm)) {
     const hit=lookupCompendiumSpell(rawName);
     if(hit){
@@ -39,7 +39,7 @@ export function resolveSpellEntry(
         {actions:1,targetType:'singleAlly',rangeFt:5,healFormula:`${effRank}d10`},
         {actions:2,targetType:'singleAlly',rangeFt:30,healFormula:`${effRank}d10+${effRank*8}`}
       ]}};
-      return {...spellFromCompendium(hit,identity,effRank),manualOnly:true};
+      return {...identity,actions:1,targetType:'self',rangeFt:0,ruleStatus:'automated',conditionApplied:{name:'Gravity Weapon',durationRounds:10}};
     }
   }
   const cache = loadResolvedRulesCache();
