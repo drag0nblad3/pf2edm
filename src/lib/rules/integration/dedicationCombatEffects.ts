@@ -57,3 +57,52 @@ export function withMarshalAura(c: Combatant, all: readonly Combatant[], inAura:
 export function sheetHasFeat(pc: Pick<CharacterSheet, 'feats'>, name: string): boolean {
   return hasFeat(pc, name);
 }
+
+// ---------------------------------------------------------------------------
+// Class features gained through a dedication. Each check accepts the class
+// itself or the ability granted by its dedication, so the same combat rules run.
+// ---------------------------------------------------------------------------
+
+type FeatureOwner = { className?: string; feats?: ReadonlyArray<{ name: string }> };
+const isClass = (c: FeatureOwner, name: string) => c.className?.trim().toLowerCase() === name;
+
+/** Surprise Attack (rogue class feature; Rogue Dedication grants it). */
+export function hasSurpriseAttack(c: FeatureOwner): boolean {
+  return isClass(c, 'rogue') || hasFeat(c, 'Surprise Attack');
+}
+/** Hunt Prey (ranger; Ranger and Bounty Hunter Dedications grant it). Hunter's edge stays ranger-only. */
+export function hasHuntPrey(c: FeatureOwner): boolean {
+  return isClass(c, 'ranger') || hasFeat(c, 'Hunt Prey');
+}
+/** Barbarian Dedication: you have an instinct but none of its abilities, so Rage adds the base +2 only. */
+export function rageInstinctText(c: FeatureOwner & { playerSubclass?: string; playerSpecials?: readonly string[] }): string {
+  return isClass(c, 'barbarian') ? [c.playerSubclass ?? '', ...(c.playerSpecials ?? [])].join(' ') : '';
+}
+/** Panache and Stylish Combatant (swashbuckler; Swashbuckler Dedication grants both). */
+export function hasPanache(c: FeatureOwner): boolean {
+  return isClass(c, 'swashbuckler') || hasFeat(c, 'Panache');
+}
+/** Stylish Combatant: +1 to bravado skill checks; the class's later increase isn't part of the dedication. */
+export function stylishCombatantBonus(c: FeatureOwner & { level: number }, classBonus: (level: number) => number): number {
+  if (isClass(c, 'swashbuckler')) return classBonus(c.level);
+  return hasFeat(c, 'Stylish Combatant') ? 1 : 0;
+}
+/** Panache speed: Stylish Combatant gives +5 feet; Vivacious Speed (class only) raises it. */
+export function panacheSpeed(c: FeatureOwner & { level: number }, classSpeed: (level: number) => number): number {
+  return isClass(c, 'swashbuckler') ? classSpeed(c.level) : hasFeat(c, 'Stylish Combatant') ? 5 : 0;
+}
+/** Elemental Blast through Kineticist Dedication. */
+export function hasDedicationBlast(c: FeatureOwner): boolean {
+  return !isClass(c, 'kineticist') && hasFeat(c, 'Kineticist Dedication') && hasFeat(c, 'Elemental Blast');
+}
+/** Dedication blast: 1 die, +1 per Improved Elemental Blast (max 4). The class scales by level. */
+export function elementalBlastDice(c: FeatureOwner & { level: number }, classDice: (level: number) => number): number {
+  if (isClass(c, 'kineticist')) return classDice(c.level);
+  const improved = (c.feats ?? []).filter((f) => f.name.trim().toLowerCase() === 'improved elemental blast').length;
+  return Math.min(4, 1 + improved);
+}
+/** Dedication impulse attack: trained (level + 2) plus Constitution. The class uses its class DC. */
+export function impulseAttackModifier(c: FeatureOwner & { level: number; classDC?: number; conMod?: number }): number | undefined {
+  if (isClass(c, 'kineticist')) return c.classDC === undefined ? undefined : c.classDC - 10;
+  return hasDedicationBlast(c) ? c.level + 2 + (c.conMod ?? 0) : undefined;
+}
