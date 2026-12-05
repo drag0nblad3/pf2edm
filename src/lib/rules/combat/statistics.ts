@@ -388,7 +388,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
  const result=resolveEffectSave(c,save,normalized,[...extra,
-   {source:'effect:save-fear',type:'status',value:fear?statusBonus(c,'save-fear'):0},
+   {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
  ]);
  const rollTotal=natural+result.total;

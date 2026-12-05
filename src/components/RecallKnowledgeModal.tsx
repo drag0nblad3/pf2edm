@@ -15,6 +15,7 @@ import { DmOnly } from '../lib/dmMode';
 interface RecallKnowledgeModalProps {
   actor: Combatant;
   target: Combatant;
+  combatants?: readonly Combatant[];
   onCancel: () => void;
   onConfirm: (
     primaryQuestion: RecallQuestionKey,
@@ -26,12 +27,13 @@ interface RecallKnowledgeModalProps {
 export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   actor,
   target,
+  combatants,
   onCancel,
   onConfirm,
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
-  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target), [actor, target]);
+  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, combatants), [actor, target, combatants]);
   const pcFailedAlready = intel.rkFailedPcIds.includes(actor.id);
   const dubious = hasDubiousKnowledge(actor);
 

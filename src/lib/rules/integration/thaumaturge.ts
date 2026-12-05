@@ -1,4 +1,4 @@
-import type { Combatant, DegreeOfSuccess, WeaponAttack } from '../../../types/pf2e';
+import type { Combatant, DegreeOfSuccess, WeaponAttack, MapLightSource } from '../../../types/pf2e';
 import { weaponHands, weaponAttackHands } from '../../playerRules';
 const canonicalDamageType=(type:string)=>type.trim().toLowerCase().replace(/^positive$/,'vitality').replace(/^negative$/,'void');
 
@@ -121,4 +121,12 @@ export function acquiredThaumaturgeFeat(actor:Partial<Combatant>,name:string,min
 }
 export function diverseLoreQualified(actor:Combatant,degree:DegreeOfSuccess,total:number,dc:number):boolean{
  return acquiredThaumaturgeFeat(actor,'Diverse Lore',1)&&(degree==='success'||degree==='criticalSuccess')&&Number.isFinite(total)&&Number.isFinite(dc)&&total>=dc;
+}
+
+// The aura is derived from the live bearer, not a separate persistent map light.
+export function lanternActive(actor:Partial<Combatant>):boolean{
+ return heldImplementBonus(actor,'lantern')===1&&actor.lanternLit===true&&!actor.defeated&&(actor.currentHp??0)>0;
+}
+export function thaumaturgeLanternLights(state:readonly Combatant[]):MapLightSource[]{
+ return state.filter(lanternActive).map(c=>({id:'thaumaturge-lantern:'+c.id,x:c.x,y:c.y,brightRadiusFt:20,dimRadiusFt:40,magical:true,unoccludedBright:true,label:'Lantern implement',attachedToCombatantId:c.id}));
 }

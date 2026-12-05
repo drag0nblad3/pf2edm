@@ -1,3 +1,4 @@
+import {thaumaturgeLanternLights} from './thaumaturge';
 import type {Combatant,GridTile,MapLightSource,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -35,7 +36,7 @@ export function reviewedWispLights(state:readonly Combatant[]):MapLightSource[]{
 /** Reproject derived auras against the current working state. A pending
  * move or reaction may have moved or defeated a bearer since UI preflight. */
 export function combatLightsForState(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
- return [...lights.filter(l=>!l.id.startsWith('reviewed-wisp-glow:')),...reviewedWispLights(state)];
+ return [...lights.filter(l=>!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),...reviewedWispLights(state),...thaumaturgeLanternLights(state)];
 }
 type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;
 export function isReviewedWispShock(actor:ShockOwner,weapon:WeaponAttack):boolean{
