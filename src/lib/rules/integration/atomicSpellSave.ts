@@ -69,7 +69,7 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller){
  const caster=actorFor(state,casterId)!;
  const outcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId});
- const result=settleSaveOutcome(state,outcome,{originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false}},roll);
+ const result=settleSaveOutcome(state,outcome,{originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
  return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;
@@ -144,6 +144,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const change:StateChange={id:request.id+':outcome',type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[spell.saveType],basePackets:json(base),recoveryDice}};
      events.push(event('save','check.degree',{subjectId:target.id,degree:result.degree}));
      if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push(event('damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}));
+     if('boneArmor' in preview)for(const hit of preview.boneArmor?.hits??[]){
+       const reactionEvent=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event('bone-armor:'+phase+':'+hit.targetId,phase,data),actorId:target.id,actionId:'creature:bone-armor',targetIds:[hit.targetId]});
+       events.push(reactionEvent('check.degree',{degree:hit.degree,saveType:'reflex'}),reactionEvent('damage.after',{amount:hit.amount,hpLost:hit.hpLost}));
+     }
      for(const [i,condition] of preview.outcome.conditions.entries())events.push(event('condition:'+i,'condition.apply',{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}));
      return {changes:[change],events,trace:[]};
    }

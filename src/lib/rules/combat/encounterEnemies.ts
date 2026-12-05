@@ -1,6 +1,6 @@
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
 import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
-import { expectedMonsterSaveRoots } from '../imports/monsterSaveModifiers';
+import { expectedMonsterSaveRoots, orcScrapperRootId } from '../imports/monsterSaveModifiers';
 import {reviewedNpcLanguages} from '../integration/bosunCommand';
 import { publishedMonsterFeatures } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
@@ -65,6 +65,9 @@ export function spawnEncounterEnemies(
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id!==DOCKHAND_BOTTLE_ID })),
       abilities: enemy.abilities,
       ...features,
+      // The reviewed Scrapper uses exact acquired source at damage settlement,
+      // not the legacy name-only feature flag. Other authored profiles are unchanged.
+      hasFerocity: rawEnemy.compendiumId===orcScrapperRootId?false:features.hasFerocity,
       manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
       weaknesses: enemy.weaknesses,
       resistances,
