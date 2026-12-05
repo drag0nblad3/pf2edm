@@ -18,7 +18,8 @@ import {
 } from '../../types/pf2e';
 import { resolveSpellEntry } from '../pf2eCompendium';
 import { rescaleCompanionToLevel } from '../pf2eCompanions';
-import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from '../pf2eClassProgression';
+import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getReviewedEarlyClericRanks } from '../pf2eClassProgression';
+import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDomains';
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
 import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
@@ -205,7 +206,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
-  const fortProfBump = profile.fortBumpLevels.includes(toLevel) ? 2 : 0;
+  const oldDoctrine=pc.source==='builder'?getReviewedEarlyClericRanks(pc.className,fromLevel,pc.subclass):undefined;
+  const newDoctrine=oldDoctrine?getReviewedEarlyClericRanks(pc.className,toLevel,pc.subclass):undefined;
+  const fortProfBump = oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0;
   const refProfBump = profile.refBumpLevels.includes(toLevel) ? 2 : 0;
   const willProfBump = profile.willBumpLevels.includes(toLevel) ? 2 : 0;
   const percProfBump = profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0;
@@ -278,7 +281,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     const nextDice = Math.max(w.damageDice, strikingTargetDice);
     return {
       ...w,
-      attackBonus: w.attackBonus + 1 + weaponProfBump + weaponPotencyBump + atkAbilityDelta,
+      attackBonus: w.attackBonus + (earlyClericWeaponProficiencyDelta(pc,w.id,toLevel)??(1+weaponProfBump)) + weaponPotencyBump + atkAbilityDelta,
       damageDice: nextDice,
       damageBonus: w.damageBonus + dmgAbilityDelta + weaponSpecDmgBump,
     };
