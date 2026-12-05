@@ -16,7 +16,7 @@ import {
   WeaponAttack,
   WeaponGroup,
 } from '../types/pf2e';
-import { witchPatron,witchBasicLesson,witchFocusCapacity } from './rules/integration/witchPatrons';
+import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { ragingIntimidationGrantsGlare } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
@@ -66,6 +66,7 @@ export interface CharacterBuilderDraft {
   trainedSkills: SkillKey[];
   witchInitialHex?: 'Phase Familiar' | 'Patron’s Puppet';
   witchLesson?: string;
+  witchArmament?: WitchArmament;
   witchLessonSpell?: string;
   witchWildingSpell?: 'Summon Animal'|'Summon Plant or Fungus';
   selectedFeats: string[];
@@ -419,6 +420,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons.push(makeWeapon('dagger')!);
   }
 
+  if(cls.name==='Witch'&&feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name).replace(/[’']/g,'')==='witchs armaments')){
+    const choice=draft.witchArmament&&WITCH_ARMAMENTS.includes(draft.witchArmament)?draft.witchArmament:'Eldritch Nails';
+    const rank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',undefined,draft.subclassName);
+    weapons.push(witchArmamentAttack(choice,lvl,mods,rank,getWeaponSpecializationBonus(cls.name,lvl,rank)));
+  }
+
   // Skills
   const patron = cls.name==='Witch' ? witchPatron(draft.subclassName) : undefined;
   const basicLesson=patron&&lvl>=2&&feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='basic lesson')?witchBasicLesson(draft.witchLesson,draft.witchLessonSpell):undefined;
@@ -558,7 +565,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     cls.name === 'Rogue' ? (lvl >= 5 ? 2 : 1) : 0;
 
   const equipment: string[] = [
-    ...weapons.map((w) => w.name),
+    ...weapons.filter(w=>!w.id.startsWith('witch-armament-')).map((w) => w.name),
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
