@@ -1,5 +1,24 @@
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import type { SkillKey } from '../types/pf2e';
+
+/** Pinned ORC class-features archive: Druidic Order (8STJEFVJISujgpMR).
+ * Initial orders only; Order Explorer and Order Magic require separate choices. */
+export const DRUID_ORDERS = {
+  'Animal Order': { skill: 'athletics', feat: 'Animal Companion', spells: ['Heal Animal'], companion: 'animal_companion', source: 'POBvoXifa9HaejAg' },
+  'Leaf Order': { skill: 'diplomacy', feat: 'Leshy Familiar', spells: ['Cornucopia'], companion: 'familiar', source: 'u4nlOzPj2WHkIj9l' },
+  'Storm Order': { skill: 'acrobatics', feat: 'Storm Born', spells: ['Tempest Surge'], source: 'acqqlYmti8D9QJi0' },
+  'Untamed Order': { skill: 'intimidation', feat: 'Untamed Form', spells: ['Untamed Shift', 'Untamed Form'], source: 'v0EjtiwdeMj8ykI0' },
+  'Flame Order': { skill: 'acrobatics', feat: 'Fire Lung', spells: ['Wildfire'], source: 'NdeFvIXdHwKYLiUj' },
+  'Stone Order': { skill: 'crafting', feat: 'Steadying Stone', spells: ['Crushing Ground'], source: 'fKTewWlYgFuhl4KA' },
+  'Wave Order': { skill: 'medicine', feat: 'Shore Step', spells: ['Rising Surf'], source: 'FuUXyv2yBs7zRgqT' },
+} as const satisfies Record<string,{skill:SkillKey;feat:string;spells:readonly string[];companion?:'animal_companion'|'familiar';source:string}>;
+type DruidOrder = { skill:SkillKey;feat:string;spells:readonly string[];companion?:'animal_companion'|'familiar';source:string };
+export function druidOrder(className:string,subclassName:string):DruidOrder|undefined {
+  if(className.trim().toLowerCase()!=='druid')return undefined;
+  const key=Object.keys(DRUID_ORDERS).find(n=>n.toLowerCase()===subclassName.trim().toLowerCase()) as keyof typeof DRUID_ORDERS|undefined;
+  return key ? DRUID_ORDERS[key] : undefined;
+}
 
 export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' }
 export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[] }
@@ -27,10 +46,8 @@ const FIRST_LEVEL = new Set(['alchemist','barbarian','champion','commander','exe
 export function subclassFeatGrants(className: string, subclassName: string): string[] {
   const cls = className.toLowerCase(), sub = subclassName.toLowerCase();
   if (cls === 'druid') {
-    if (sub.includes('animal order')) return ['Animal Companion'];
-    if (sub.includes('leaf order')) return ['Leshy Familiar'];
-    if (sub.includes('storm order')) return ['Storm Born'];
-    if (sub.includes('untamed order')) return ['Untamed Form'];
+    const order=druidOrder(className,subclassName);
+    return order ? [order.feat] : [];
   }
   if (cls === 'bard') {
     if (sub.includes('maestro')) return ['Lingering Composition'];

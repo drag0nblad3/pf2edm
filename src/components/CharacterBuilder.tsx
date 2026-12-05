@@ -36,7 +36,7 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
-import { auditClassFeatSlots } from '../lib/classFeatSlots';
+import { auditClassFeatSlots, druidOrder } from '../lib/classFeatSlots';
 import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
@@ -133,13 +133,15 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
+  const order=druidOrder(draft.className,draft.subclassName);
+  const duplicateOrderSkill=order && (selectedClass.autoSkills.includes(order.skill)||selectedBackground.trainedSkill===order.skill);
   const maxExtraTrainedSkills = Math.max(
     1,
-    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
+    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0) + (duplicateOrderSkill?1:0)
   );
   const lockedSkills = useMemo(
-    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill]),
-    [selectedClass, selectedBackground]
+    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill, ...(order?[order.skill]:[])]),
+    [selectedClass, selectedBackground, order]
   );
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
@@ -531,7 +533,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         ...prev,
                         subclassName: sub,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
-                        attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
+                        attachCompanion: selectedClass.name==='Druid' ? Boolean(druidOrder(selectedClass.name,sub)?.companion) : prev.attachCompanion,
+                        companionKind: druidOrder(selectedClass.name,sub)?.companion ?? prev.companionKind,
                         selectedCantrips: pool ? pool.cantrips.slice(0, 5) : prev.selectedCantrips,
                         selectedRank1Spells: pool ? pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
                       }));
@@ -560,6 +563,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <p className="text-xs text-[#B4BAC6]">
                 {selectedClass.roleSummary}
               </p>
+
+              {order && <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#B4BAC6]">Voice of Nature</label>
+                <select value={draft.druidVoiceOfNature ?? 'Animal Empathy'} onChange={e=>setDraft({...draft,druidVoiceOfNature:e.target.value as 'Animal Empathy'|'Plant Empathy'})} className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                  <option>Animal Empathy</option><option>Plant Empathy</option>
+                </select>
+                <p className="text-xs text-[#B4BAC6]">Order grants {order.feat}, trained {order.skill}, and {order.spells.join(', ')}.</p>
+              </div>}
 
               {/* Remastered Attribute Boost Matrix */}
               <div className="space-y-3 pt-2 border-t border-white/10">
@@ -1109,16 +1120,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={draft.attachCompanion}
+                    checked={order&&draft.level<=3?Boolean(order.companion):draft.attachCompanion}
+                    disabled={Boolean(order&&draft.level<=3)}
                     onChange={(e) => setDraft({ ...draft, attachCompanion: e.target.checked })}
                   />
                   <span>Include Animal Companion, Summoner Eidolon, or Familiar</span>
                 </label>
 
-                {draft.attachCompanion && (
+                {(order&&draft.level<=3?Boolean(order.companion):draft.attachCompanion) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     <select
-                      value={draft.companionKind}
+                      value={order?.companion ?? draft.companionKind}
+                      disabled={Boolean(order?.companion)}
                       onChange={(e) => {
                         const k = e.target.value as CompanionKind;
                         setDraft((prev) => ({

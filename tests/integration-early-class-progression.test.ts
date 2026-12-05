@@ -380,3 +380,30 @@ for(const cls of ['Wizard','Sorcerer']){
  assert.equal(cantripExpansionBonus({...sheet,level:1}),0);
 }
 console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous cast option regressions passed.');
+
+// Druid initial order acquisition: source-backed options, no extra class slot,
+// fixed companion ownership and separate Voice of Nature selection.
+for(const [sub,skill,feat,spells,kind] of [
+ ['Animal Order','athletics','Animal Companion',['Heal Animal'],'animal_companion'],
+ ['Leaf Order','diplomacy','Leshy Familiar',['Cornucopia'],'familiar'],
+ ['Storm Order','acrobatics','Storm Born',['Tempest Surge'],undefined],
+ ['Untamed Order','intimidation','Untamed Form',['Untamed Shift','Untamed Form'],undefined],
+ ['Flame Order','acrobatics','Fire Lung',['Wildfire'],undefined],
+ ['Stone Order','crafting','Steadying Stone',['Crushing Ground'],undefined],
+ ['Wave Order','medicine','Shore Step',['Rising Surf'],undefined],
+] as const) for(const level of [1,2,3]){
+ const d=createRecommendedDraft('Druid',level);
+ const pc=buildCharacterSheetFromDraft({...d,subclassName:sub,selectedFeats:[],trainedSkills:[],attachCompanion:false,companionKind:'eidolon',companionMature:true,druidVoiceOfNature:'Plant Empathy'});
+ assert.ok(pc.skills[skill].profRank>=2,sub+' skill');
+ assert.equal(pc.feats.filter(f=>f.name===feat&&f.slot==='Subclass grant').length,1);
+ assert.ok(pc.feats.some(f=>f.name==='Plant Empathy'&&f.slot==='Voice of Nature grant'));
+ assert.ok(pc.languages.includes('Wildsong'));
+ assert.deepEqual(pc.focusSpells.map(s=>s.name),[...spells]);
+ assert.ok(pc.focusSpells.every(s=>s.isFocus&&s.rank===Math.ceil(level/2)));
+ assert.equal(pc.focusPointsMax,spells.length);
+ assert.equal(pc.focusPointsCurrent,spells.length);
+ assert.equal(pc.companions?.length??0,kind?1:0);
+ if(kind){assert.equal(pc.companions?.[0].kind,kind);assert.ok(!pc.companions?.[0].isMature);}
+ assert.equal(pc.spellcasters[0].slotsMax[1],level===1?2:3);
+ assert.equal(pc.spellcasters[0].slotsMax[2]??0,level===3?2:0);
+}

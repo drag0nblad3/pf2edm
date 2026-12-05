@@ -171,7 +171,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Druid',
     hpPerLevel: 8,
     keyAbilities: ['wis'],
-    subclasses: ['Animal Order', 'Storm Order', 'Leaf Order', 'Untamed Order'],
+    subclasses: ['Animal Order', 'Storm Order', 'Leaf Order', 'Untamed Order', 'Flame Order', 'Stone Order', 'Wave Order'],
     perceptionRank: 2,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
