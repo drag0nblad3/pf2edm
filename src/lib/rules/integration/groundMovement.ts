@@ -1,3 +1,5 @@
+import { scoundrelCanStepAfterFeint } from '../../playerRules';
+import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
 import { occupiedSquareKeys } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -44,4 +46,23 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
     }
   }
   return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path,suppressReactions:mode==='step'||!!mobility};
+}
+
+/** The caller owns the immediately-after-Feint choice window. Reuse the
+ * native Step planner and placement adapter; no action pool or MAP debit.
+ * Hazard/fall and mounted legacy routes are deliberately not offered here. */
+export function scoundrelStepOptions(state:readonly Combatant[],actorId:string,geometry:GroundGeometry){
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||!scoundrelCanStepAfterFeint(actor)||geometry.strike?.turnOwnerId!==actorId)return [];
+ const cells=computeReachableCells(actor,geometry.encounter,geometry.tileMap,[...state],'step');
+ return [...cells.keys()].flatMap(key=>{
+  const [x,y]=key.split(',').map(Number);
+  const plan=planGroundMovement(state,actorId,'step',x,y,geometry);
+  return plan.route==='resolver'&&plan.suppressReactions&&plan.path.length>1?[plan]:[];
+ });
+}
+export function settleScoundrelStep(state:Combatant[],actorId:string,x:number,y:number,geometry:GroundGeometry):Combatant[]{
+ const actor=state.find(c=>c.id===actorId);
+ const plan=scoundrelStepOptions(state,actorId,geometry).find(p=>p.x===x&&p.y===y);
+ return actor&&plan?applyLegacyMovementPlacement(state,actor,plan.x,plan.y,plan.zFt,plan.path):state;
 }

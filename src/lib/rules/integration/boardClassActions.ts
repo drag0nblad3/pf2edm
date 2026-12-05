@@ -1,3 +1,4 @@
+import {consumeFeintAttackEffects} from './feintAttackEffects';
 import { meleeReachFt } from '../combat/sizeEffects';
 import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
@@ -258,7 +259,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       let firstAttempt:TurnWeaponAttempt|undefined;
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},labelOverride:label+' (1st)'});
       if(!first)return false;
-      const secondActor={...activeCombatant,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
+      const secondActor={...consumeFeintAttackEffects(activeCombatant,target.id,!weapons[0].isRanged),weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
       executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,criticalAttack:allCrit});}
       if(label!=='Double Slice')markFlourish();
@@ -266,6 +267,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     };
     if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
       if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: activeCombatant.level >= 18 ? 3 : activeCombatant.level >= 10 ? 2 : 1, mapIncrement: 2, labelOverride: 'Vicious Swing' })&&flourish)markFlourish();
+    } else if (key === 'twin_feint') {
+      if(!canPay(activeCombatant,2))return;
+      const weapons=activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w)&&activeCombatant.heldWeaponHands?.[w.id]===1).slice(0,2);
+      const geometry=boardStrikeGeometry();
+      const issues=geometry.strike?pairedActivityIssues(storedCombatants,'twin-feint',activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike):['Missing Strike geometry'];
+      if(issues.length){pushLog({actorName:activeCombatant.name,side:'pc',action:'Twin Feint unavailable',detail:issues.join('; ')});return;}
+      dispatchBoardTransaction(pairedActivityRequest('board:twin-feint:'+(++pilotSequence.current),'twin-feint',activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
     } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
       // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
       const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w));

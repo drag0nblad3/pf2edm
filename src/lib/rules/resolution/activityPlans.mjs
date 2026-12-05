@@ -11,7 +11,7 @@ const movement=(action)=>({action,binding:{intent:'move'}});
 const interact=(intent,weaponRole)=>({action:'interact',binding:{intent,weaponRole}});
 const profile=(mapTiming,steps,extra={})=>({mapTiming,steps,...extra});
 const combine={scope:'same-target-within-activity',purpose:['resistance','weakness']};
-export const baselineActivityIds=Object.freeze(['sudden-charge','double-slice','flurry-of-blows','hunted-shot','twin-takedown','quick-draw','running-reload']);
+export const baselineActivityIds=Object.freeze(['sudden-charge','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','quick-draw','running-reload']);
 /** options are already validated selections from the parent action resolver, not
  * assertions of movement capability. Child legality is checked at execution.
  * A distinct registered definition is required for nonstandard variants.
@@ -49,6 +49,10 @@ export function buildBaselineActivityPlan(id,resolveActionId,options={}) {
     case 'twin-takedown':
       p=profile('sequential',[grouped('first-melee','hunted-prey'),grouped('second-distinct-melee','hunted-prey')],
         {requirements:['two-melee-weapons-in-distinct-hands'],combine});
+      break;
+    case 'twin-feint':
+      p=profile('sequential',[strike('first-melee','selected'),strike('second-distinct-melee','same-as-first',{offGuard:true})],
+        {requirements:['two-melee-weapons-in-distinct-hands']});
       break;
     case 'quick-draw':
       p=profile('sequential',[interact('draw','selected-weapon'),strike('drawn-by-first-step','selected')]);

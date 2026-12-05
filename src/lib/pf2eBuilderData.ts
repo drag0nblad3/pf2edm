@@ -1,3 +1,4 @@
+import { rogueRacketName } from './rules/integration/sneakAttack';
 import {
   AttributeKey,
   CharacterSheet,
@@ -65,6 +66,9 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl15?: AttributeKey[];
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
+  rogueMastermindSkill?: 'arcana'|'nature'|'occultism'|'religion';
+  /** Index zero is the level 2 skill increase; blank means not selected. */
+  rogueSkillIncreases?: (SkillKey|'')[];
   selectedFeats: string[];
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
@@ -93,6 +97,54 @@ export interface CharacterBuilderDraft {
   physicalDescription: string;
   backgroundSummary: string;
   personalHooks: string;
+}
+
+export const ROGUE_MASTERMIND_SKILLS=['arcana','nature','occultism','religion'] as const;
+export function rogueKeyAbilities(subclass:string):AttributeKey[]{
+ switch(rogueRacketName(subclass)){
+  case 'ruffian':return ['dex','str'];
+  case 'scoundrel':return ['dex','cha'];
+  case 'mastermind':return ['dex','int'];
+  default:return ['dex'];
+ }
+}
+function builderKeyAbility(draft:CharacterBuilderDraft):AttributeKey{
+ return draft.className==='Rogue'&&!rogueKeyAbilities(draft.subclassName).includes(draft.keyAbility)?'dex':draft.keyAbility;
+}
+function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]{
+ const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
+ const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+ let racketSkills:SkillKey[]=[];
+ if(cls.name==='Rogue')switch(rogueRacketName(draft.subclassName)){
+  case 'thief':racketSkills=['thievery'];break;
+  case 'ruffian':racketSkills=['intimidation'];break;
+  case 'scoundrel':racketSkills=['deception','diplomacy'];break;
+  case 'mastermind':racketSkills=['society',draft.rogueMastermindSkill&&ROGUE_MASTERMIND_SKILLS.includes(draft.rogueMastermindSkill)?draft.rogueMastermindSkill:'arcana'];break;
+ }
+ return [...cls.autoSkills,...racketSkills,bg.trainedSkill];
+}
+export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
+ return new Set(builderLockedSkillGrants(draft));
+}
+export function builderFreeSkillBudget(draft:CharacterBuilderDraft,int:number):number{
+ const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
+ const skilledHuman=draft.heritageName==='Skilled Human'?1:0;
+ if(cls.name!=='Rogue')return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+skilledHuman);
+ const grants=builderLockedSkillGrants(draft);
+ return Math.max(0,7+int+grants.length-new Set(grants).size+skilledHuman);
+}
+export function rogueSkillRanksThrough(draft:CharacterBuilderDraft,throughLevel:number):Record<SkillKey,ProficiencyRank>{
+ const ranks=Object.fromEntries(ALL_SKILLS.map(s=>[s.key,0])) as Record<SkillKey,ProficiencyRank>;
+ if(draft.className!=='Rogue')return ranks;
+ const locked=builderLockedSkills(draft);
+ const free=[...new Set(draft.trainedSkills)].filter(s=>!locked.has(s)&&ALL_SKILLS.some(k=>k.key===s)).slice(0,builderFreeSkillBudget(draft,computeDraftAttributes(draft).int));
+ for(const key of [...locked,...free])ranks[key]=2;
+ for(let level=2;level<=Math.min(20,draft.level,throughLevel);level++){
+  const key=draft.rogueSkillIncreases?.[level-2];
+  const cap=level>=15?8:level>=7?6:4;
+  if(key&&ALL_SKILLS.some(s=>s.key===key)&&ranks[key]<cap)ranks[key]=(ranks[key]+2) as ProficiencyRank;
+ }
+ return ranks;
 }
 
 export function resolveClassTradition(
@@ -133,7 +185,7 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
   }
 
   // Step 3: Class Key Ability
-  mods[draft.keyAbility] += 1;
+  mods[builderKeyAbility(draft)] += 1;
 
   // Step 4: 4 Free Level 1 Boosts (unique)
   for (const k of Array.from(new Set(draft.freeBoostsLvl1)).slice(0, 4)) {
@@ -197,6 +249,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
     trainedSkills: Array.from(new Set([...cls.autoSkills, bg.trainedSkill])),
+    ...(cls.name==='Rogue'?{rogueMastermindSkill:'arcana' as const,rogueSkillIncreases:['stealth','thievery'].slice(0,Math.max(0,level-1)) as SkillKey[]}:{}),
     selectedFeats: cls.recommendedFeats.filter(name => {
       const feat = lookupCompendiumFeat(name);
       return feat && featKind(feat) === 'class' && feat.l <= level && feat.t.includes(cls.name.toLowerCase()) && !feat.pre;
@@ -298,8 +351,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
   const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
   const baseTrained = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl):undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
-  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = baseTrained.has(sk.key) ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+  for (const sk of ALL_SKILLS) baseSkillRanks[sk.key] = rogueRanks?.[sk.key] ?? (baseTrained.has(sk.key) ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0);
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
     className: cls.name,
@@ -362,11 +416,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
   const classArmorCats = classArmorCategories(cls.name);
-  const classArmorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  // At levels 1–3 the Ruffian alone has native medium-armor training.
+  // A selected Armor Proficiency feat can grant the next category.
+  const rogueArmorProf:ProficiencyRank|undefined=cls.name==='Rogue'&&lvl<=3?
+    (armor.category==='unarmored'||armor.category==='light'||
+     armor.category==='medium'&&(rogueRacketName(draft.subclassName)==='ruffian'||feats.some(f=>f.name.toLowerCase()==='armor proficiency'))||
+     armor.category==='heavy'&&rogueRacketName(draft.subclassName)==='ruffian'&&feats.some(f=>f.name.toLowerCase()==='armor proficiency')?2:0):undefined;
+  const classArmorProf = doctrineRanks?.armor[armor.category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
   // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
   const classTrainsArmor = armor.category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
     || !classArmorCats || classArmorCats.includes(armor.category);
-  const armorProf = classTrainsArmor ? classArmorProf : (dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0);
+  const armorProf = rogueArmorProf!==undefined ? (Math.max(rogueArmorProf,dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0) as ProficiencyRank) : classTrainsArmor ? classArmorProf : (dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0);
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
@@ -386,7 +446,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
   const wpnDice = lvl >= 4 ? 2 : 1;
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
-  const isThief = cls.name === 'Rogue' && draft.subclassName.toLowerCase().includes('thief');
+  const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
@@ -409,12 +469,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
           : mods.str
         : 0
       : isThief && isFinesse
-      ? mods.dex
+      ? Math.max(mods.dex,mods.str)
       : mods.str;
     return {
       id: `wpn-b-${item.id}`,
       name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
       group: item.group,
+      weaponCategory: item.category,
       attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
       potency:wpnPotency,
       striking:wpnDice===2?1:0,
@@ -592,7 +653,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const cleanName = draft.name.trim() || `${anc.name} ${cls.name}`;
   const featLower = new Set(feats.map((f) => f.name.toLowerCase()));
   const classDCProf = lvl >= 9 ? 4 : 2;
-  const classDC = 10 + lvl + classDCProf + mods[draft.keyAbility];
+  const classDC = 10 + lvl + classDCProf + mods[builderKeyAbility(draft)];
 
   const rangerEdge: CharacterSheet['rangerEdge'] =
     cls.name === 'Ranger'
@@ -641,7 +702,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     xp: 0,
     faction: draft.faction,
     vision,
-    keyAbility: draft.keyAbility,
+    keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,
     currentHp: maxHp,

@@ -190,3 +190,74 @@ assert.equal(bruteDamage(actor),7);
 const burningWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashing'},{formula:'1d4+2',type:'fire',category:'persistent'}]};
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,false,false,false,undefined,die).persistentOnHit,[{formula:'1d4+2',type:'fire',category:'persistent'}]);
 assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,true,false,false,undefined,die).persistentOnHit,[{formula:'2d4+4',type:'fire',category:'persistent'}]);
+
+ // Ruffian racket: actual Strike damage, source-bound categories and live grip.
+ const ruffian:Combatant={...actor,className:'Rogue',playerSubclass:'Ruffian',sneakAttackDice:1,sneakAttackDie:6};
+ const ruffianDamage=(w:WeaponAttack,a:Combatant=ruffian,crit=false,offGuard=true)=>planStrikeDamage(a,target,w,[a,target],1,crit,offGuard,false,undefined,()=>4).precisionDmg;
+ const simpleRuffian:WeaponAttack={...weapon,weaponCategory:'simple'};
+ const martialRuffian:WeaponAttack={...weapon,weaponCategory:'martial',damageDie:6};
+ assert.equal(ruffianDamage(simpleRuffian),4);
+ assert.equal(ruffianDamage({...simpleRuffian,damageDie:10}),0);
+ assert.equal(ruffianDamage(martialRuffian),4);
+ assert.equal(ruffianDamage({...martialRuffian,weaponCategory:'advanced'}),4);
+ assert.equal(ruffianDamage({...martialRuffian,damageDie:8}),0);
+ assert.equal(ruffianDamage({...martialRuffian,weaponCategory:undefined}),0);
+ assert.equal(ruffianDamage({...martialRuffian,weaponCategory:'unarmed',traits:['Unarmed']}),0);
+ assert.equal(ruffianDamage(simpleRuffian,{...ruffian,playerSubclass:'Thief'}),0);
+ assert.equal(ruffianDamage(simpleRuffian,{...ruffian,className:'Investigator'}),0);
+ assert.equal(ruffianDamage(simpleRuffian,ruffian,false,false),0);
+ assert.equal(ruffianDamage({...simpleRuffian,traits:['Fatal d12']},ruffian,true),8);
+ const gripRuffian={...martialRuffian,traits:['Two-Hand d8']};
+ assert.equal(ruffianDamage(gripRuffian,{...ruffian,heldWeaponHands:{[gripRuffian.id]:1}}),4);
+ assert.equal(ruffianDamage(gripRuffian,{...ruffian,heldWeaponHands:{[gripRuffian.id]:2}}),0);
+ assert.equal(ruffianDamage({...martialRuffian,damageDie:8,traits:['Finesse']}),4);
+ assert.equal(ruffianDamage({...martialRuffian,damageDie:8,isRanged:true}),4);
+ console.log('Ruffian Sneak Attack: weapon category, grip, fatal, off-guard and ordinary eligibility passed.');
+
+ // Brutal Beating is a post-mitigation critical Strike rider, not a save
+ // failure or spell attack rider; temporary HP still counts as damage.
+ {
+ const feat={id:'brutal-beating',name:'Brutal Beating',category:'Class' as const,level:2,summary:'',ruleStatus:'resolved' as const,sourceBook:'Pathfinder Player Core'};
+ const rogue={...actor,level:2,className:'Rogue',feats:[feat]};
+ const base={...target,conditions:[],currentHp:20,maxHp:20,tempHp:0};
+ const hit=(a:Combatant=rogue,t:Combatant=base,crit=true,strike=true,amount=4,blockHardness?:number)=>applyCombatDamage([a,t],{targetId:t.id,rawDamage:amount,damageType:'slashing',isCrit:crit,extra:{attackerId:a.id,strike,physicalAttack:strike,criticalAttack:crit,blockHardness}},a.id,()=>{throw Error('unexpected roll')});
+ const frightened=(r:ReturnType<typeof hit>)=>r.state.find(c=>c.id===base.id)?.conditions.find(c=>c.name==='Frightened')?.value??0;
+ assert.equal(frightened(hit()),1);
+ assert.equal(frightened(hit(rogue,{...base,tempHp:10})),1);
+ assert.equal(frightened(hit(rogue,base,false)),0);
+ assert.equal(frightened(hit(rogue,base,true,false)),0);
+ assert.equal(frightened(hit({...rogue,level:1})),0);
+ assert.equal(frightened(hit({...rogue,feats:[]})),0);
+ assert.equal(frightened(hit({...rogue,className:'Fighter'})),0);
+ assert.equal(frightened(hit({...rogue,feats:[{...feat,sourceBook:'Homebrew'}]})),0);
+ assert.equal(frightened(hit(rogue,{...base,resistances:[{type:'slashing',value:10}]})),0);
+ assert.equal(frightened(hit(rogue,base,true,true,4,4)),0);
+ for(const immunity of ['mental','fear','emotion','frightened'])assert.equal(frightened(hit(rogue,{...base,immunities:[immunity]})),0);
+ assert.equal(frightened(hit(rogue,{...base,conditions:[{name:'Frightened',value:3}]})),3);
+ assert.equal(frightened(hit(rogue,{...base,hasBravery:true})),0);
+ console.log('Brutal Beating: settled Strike damage, temp HP, immunity, resistance, Hardness, stacking, ownership and non-Strike exclusion.');
+ }
+
+import {unbalancingBlowOffGuard} from '../src/lib/playerRules';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+{
+ const feat={id:'unbalancing-blow',name:'Unbalancing Blow',category:'Class' as const,level:2,summary:'',ruleStatus:'resolved' as const};
+ const rogue:Combatant={...actor,className:'Rogue',playerSubclass:'Thief Racket',level:2,feats:[feat]};
+ const hit=(a:Combatant=rogue,t:Combatant=target,crit=true,strike=true)=>applyCombatDamage([a,t],{targetId:t.id,rawDamage:4,damageType:'slashing',isCrit:crit,extra:{attackerId:a.id,strike,criticalAttack:crit}},a.id,()=>{throw Error('unexpected roll')}).state;
+ let marked=hit();
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ assert.equal(unbalancingBlowOffGuard(marked[0],'other'),false);
+ assert.equal(unbalancingBlowOffGuard({...marked[0],id:'ally'},target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit({...rogue,playerSubclass:'Ruffian'})[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit({...rogue,feats:[]})[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,target,false)[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,target,true,false)[0],target.id),false);
+ assert.equal(unbalancingBlowOffGuard(hit(rogue,{...target,resistances:[{type:'slashing',value:10}]})[0],target.id),false);
+ marked=tickConditionDurations(marked,[target.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ marked=tickConditionDurations(marked,[rogue.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),true);
+ marked=tickConditionDurations(marked,[rogue.id],'end').combatants;
+ assert.equal(unbalancingBlowOffGuard(marked[0],target.id),false);
+ console.log('Unbalancing Blow: Thief, damage gate, independent actor and target, next-turn expiry.');
+}

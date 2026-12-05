@@ -166,6 +166,7 @@ export function classifyImportedFeat(
     'dueling parry': { actions: 1, summary: '+2 circumstance AC until your next turn while wielding one one-handed melee weapon and nothing else.', combatActionKey: 'dueling_parry' },
     'vicious swing': { actions: 2, summary: 'Make a melee Strike adding +1 weapon damage die (+2 at level 10). Counts as 2 attacks for MAP.', combatActionKey: 'vicious_swing' },
     'power attack': { actions: 2, summary: 'Make a melee Strike adding +1 weapon damage die. Counts as 2 attacks for MAP.', combatActionKey: 'vicious_swing' },
+    'twin feint': { actions: 2, summary: 'Strike with each of two melee weapons against one target; the second Strike treats the target as off-guard.', combatActionKey: 'twin_feint' },
     'double slice': { actions: 2, summary: 'Make two melee Strikes at your current MAP (combine damage vs resistances).', combatActionKey: 'double_slice' },
     'slam down': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
     'knockdown': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },

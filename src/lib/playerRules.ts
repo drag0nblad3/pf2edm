@@ -1,4 +1,4 @@
-import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
+import { sneakAttackWeaponEligible, rogueRacketName } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
@@ -109,7 +109,7 @@ export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|
 /** Mastermind racket, class-features:RyOkmu0W9svavuAB. Independent owner/target
  * clocks mean a shorter later success never truncates an earlier critical success. */
 const mastermindSource='class-features:RyOkmu0W9svavuAB';
-const mastermindActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&actor.playerSubclass?.trim().toLowerCase()==='mastermind';
+const mastermindActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&rogueRacketName(actor.playerSubclass)==='mastermind';
 const mastermindScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:mastermindSource,option:critical?'mastermind-critical':'mastermind-success'});
 export function recordMastermindIdentification(actor:Combatant,targetId:string,degree:DegreeOfSuccess|undefined):Combatant{
  if(!mastermindActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
@@ -126,11 +126,55 @@ export function outwitSkillBonus(actor:Combatant,targetId:string|undefined,skill
 export function mastermindOffGuard(actor:Combatant,targetId:string):boolean{
  return mastermindActive(actor)&&[false,true].some(critical=>hasScopedEffect(actor.sourceScopedEffects??[],mastermindScope(actor,targetId,critical)));
 }
+/** Scoundrel's extended Feint window. The owner's clock survives saves;
+ * critical success is independently tracked so a later ordinary success
+ * cannot shorten its all-melee-attacker benefit. */
+const scoundrelFeintSource='native:rogue-scoundrel-feint';
+const scoundrelActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&rogueRacketName(actor.playerSubclass)==='scoundrel';
+const scoundrelScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:scoundrelFeintSource,option:critical?'critical':'success'});
+/** The free Step requires an actually wielded agile or finesse melee weapon,
+ * not merely a carried weapon or a qualifying unarmed attack. Feint outcome
+ * is deliberately irrelevant to this separate remaster racket benefit. */
+export function scoundrelCanStepAfterFeint(actor:Combatant):boolean{
+ return scoundrelActive(actor)&&!actor.defeated&&!!actor.heldWeaponHands&&actor.weapons.some(w=>!w.isRanged&&
+  weaponHands(w)>0&&weaponReady(actor,w)&&(actor.heldWeaponHands?.[w.id]??0)>0&&
+  w.traits.some(t=>/^(agile|finesse)$/i.test(t.trim()))&&!w.traits.some(t=>/^unarmed$/i.test(t.trim())));
+}
+export function recordScoundrelFeint(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
+ if(!scoundrelActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scoundrelScope(actor,targetId,degree==='criticalSuccess'),{kind:'turns',actorId:actor.id,boundary:'end',remaining:2})};
+}
+/** Distracting Feint shares the Scoundrel Feint's source-turn expiry. */
+export function applyDistractingFeint(actor:Combatant,target:Combatant,degree:DegreeOfSuccess):Combatant{
+ if(!scoundrelActive(actor)||!acquiredClassFeat(actor,'rogue','distracting feint',2)||actor.id===target.id||(degree!=='success'&&degree!=='criticalSuccess'))return target;
+ const conditions=target.conditions.filter(c=>c.name!=='Distracting Feint'||c.sourceId!==actor.id);
+ return {...target,conditions:[...conditions,{name:'Distracting Feint',sourceId:actor.id,expiresOnId:actor.id,expiresAt:'end',durationRounds:2}]};
+}
+export function scoundrelFeintOffGuard(targetId:string,attacker:Combatant,combatants:readonly Combatant[]):boolean{
+ if(targetId===attacker.id)return false;
+ return combatants.some(owner=>scoundrelActive(owner)&&(
+  hasScopedEffect(owner.sourceScopedEffects??[],scoundrelScope(owner,targetId,true))||
+  owner.id===attacker.id&&hasScopedEffect(owner.sourceScopedEffects??[],scoundrelScope(owner,targetId,false))));
+}
 export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
 type ClassFeatActor=Pick<Combatant,'side'|'className'|'level'|'feats'>;
 function acquiredClassFeat(actor:ClassFeatActor,className:string,name:string,level:number){
  return actor.side==='pc'&&actor.className?.trim().toLowerCase()===className&&actor.level>=level&&
   !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=actor.level);
+}
+const unbalancingScope=(actor:Combatant,targetId:string)=>({ownerId:actor.id,targetId,sourceId:'native:rogue-unbalancing-blow',option:'off-guard'});
+const unbalancingAvailable=(actor:Combatant)=>acquiredClassFeat(actor,'rogue','unbalancing blow',2)&&rogueRacketName(actor.playerSubclass)==='thief';
+export function recordUnbalancingBlow(actor:Combatant,targetId:string):Combatant{
+ if(!unbalancingAvailable(actor)||actor.id===targetId)return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],unbalancingScope(actor,targetId),{kind:'turns',actorId:actor.id,boundary:'end',remaining:2})};
+}
+export function unbalancingBlowOffGuard(actor:Combatant,targetId:string):boolean{
+ return unbalancingAvailable(actor)&&hasScopedEffect(actor.sourceScopedEffects??[],unbalancingScope(actor,targetId));
+}
+/** Brutal Beating's fear rider needs an acquired level-two class feat.
+ * Known unrelated publication sources cannot activate it by name alone. */
+export function brutalBeatingAvailable(actor:ClassFeatActor):boolean{
+ return acquiredClassFeat(actor,'rogue','brutal beating',2)&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='brutal beating'&&f.level<=actor.level&&(!f.sourceBook||['Pathfinder Player Core','Pathfinder Core Rulebook','Player Core','Core Rulebook'].includes(f.sourceBook)));
 }
 /** The active attack must be ranged; carrying a throwable melee weapon isn't enough. */
 export function isThrownStrike(weapon:WeaponAttack):boolean{

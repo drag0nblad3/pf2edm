@@ -1,5 +1,6 @@
+import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
-import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
+import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -85,7 +86,13 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
 
 /** Sensory facts must come from the executing action. Do not infer the
  * observer's senses from darkvision, damage type or the target's traits. */
+/** Trap Finder applies only to explicit trap contexts; a generic hazard is not necessarily a trap. */
+function trapFinderModifiers(c:Combatant,isTrap:boolean|undefined):NumericModifier[]{
+ const owned=c.side==='pc'&&c.level>=1&&c.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='trap finder'&&f.level<=c.level);
+ return isTrap===true&&owned?[{source:'Trap Finder',type:'circumstance',value:1}]:[];
+}
 export interface PerceptionCheckContext {
+ findingTrap?:boolean;
  initiative?:boolean;
  hearingBased?:boolean; // mixed-sense check, not a check requiring hearing
  requiresHearing?:boolean;
@@ -97,7 +104,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
  const effects=projectCombatConditions(c);
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
- const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception')]);
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative)]);
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -225,7 +232,7 @@ export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boole
   target.firstTurnStarted===false&&(attacker.initiativeStatistic==='stealth'||attacker.initiativeStatistic==='deception');
 }
 /** Is the target off-guard against this attacker? */
-export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], meleeAttack=false): {
   offGuard: boolean;
   flanked: boolean;
 } {
@@ -238,7 +245,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
-  const offGuard=flanked||hidden||surprise||!!attacker&&mastermindOffGuard(attacker,target.id)||names.has('off-guard')||names.has('climbing');
+  const offGuard=flanked||hidden||surprise||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
 }
 
@@ -247,14 +254,16 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean }
 ) {
-  const {offGuard:isOffGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants);
+  const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
+  const isOffGuard=offGuard||opts?.activityOffGuard===true;
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac'),
+    ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
@@ -320,6 +329,7 @@ export function getEffectiveAttackBonus(
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
   const candidates:NumericModifier[]=[
     {source:'MAP',type:'untyped',value:mapPenalty},
+    {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),
@@ -354,8 +364,8 @@ export function getEffectiveAttackBonus(
   return {bonus:weapon.attackBonus+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace};
 }
 
-export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return resolveEffectiveSave(c,save).total;
+export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', context?:{trap?:boolean}): number {
+  return resolveEffectiveSave(c,save,trapFinderModifiers(c,context?.trap)).total;
 }
 
 /** The base save already includes sheet/item/proficiency statistics; add only
@@ -365,6 +375,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...worn.candidates,
    ...combatConditionCandidates(c,save),
+   ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    ...extra,

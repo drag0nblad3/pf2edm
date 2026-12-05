@@ -1336,3 +1336,26 @@ assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastHero.id)?.spellcas
 assert.equal(armorCast.snapshot.receipts[0].events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,1);
 assert.equal(executeDirectSaveSpell(JSON.parse(JSON.stringify(armorCast.snapshot)),armorCastRequest,0,armorCastGeometry,{next:()=>{throw Error('Bone Armor duplicate replay rolled');}}).status,'replayed');
 console.log('Native direct save spell triggers Bone Armor in the same paid receipt and replays without rerolling.');
+
+ // Twin Feint: separate damage, sequential MAP, second-only Off-Guard.
+ {
+ const rogue={...dual,className:'Rogue',level:1,feats:[grant('Twin Feint')],attacksThisTurn:0,sneakAttackDice:1,sneakAttackDie:6,weapons:[{...firstWeapon,attackBonus:30},{...secondWeapon,attackBonus:30,traits:['finesse']}]};
+ const foe={...armoredEnemy,ac:15,currentHp:1000,maxHp:1000,conditions:[]};
+ const req=pairedActivityRequest('twin-feint','twin-feint',rogue.id,foe.id,['sword','other']);
+ const res=dispatchCombatAction(initialCombatantSnapshot([rogue,foe]),req,0,outcomeGeometry,new SeededRandom(42));
+ assert.ok(res.route.route==='resolver'&&res.route.result.status==='completed',JSON.stringify(res.route));
+ assert.equal(res.snapshot.state[0].actionsRemaining,1);
+ assert.equal(res.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(Boolean(res.snapshot.state[0].flourishUsed),false);
+ const checks=res.snapshot.receipts[0].events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+ assert.deepEqual(checks.map(e=>e.data.map),[0,1]);
+ assert.equal(Number(checks[1].data.ac),Number(checks[0].data.ac)-2);
+ const damage=res.snapshot.receipts[0].changes.filter(c=>c.type==='strike.damage');
+ assert.equal(damage.length,2);
+ const precision=(d:typeof damage[number])=>(d.data.packets as unknown as {precision?:number}[]).reduce((n,p)=>n+(p.precision??0),0);
+ assert.equal(precision(damage[0]),0);assert.ok(precision(damage[1])>0);
+ assert.equal(res.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),false);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...rogue,feats:[]},foe]),req,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([rogue,foe]),{...req,choices:{weaponIds:['sword','sword']}},0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+ console.log('Twin Feint: two actions, two independent Strikes, second-only Off-Guard and precision, no Flourish or persistent condition.');
+ }
