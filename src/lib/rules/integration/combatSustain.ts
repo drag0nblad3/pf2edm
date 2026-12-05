@@ -2,13 +2,22 @@ import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {renewTurnSustainClock,advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock} from '../effects/durations';
+import {advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
+import {settleEffectAction} from '../effects/effectActions';
+/** Both compiled and native clocks use the same lifecycle authorization. */
+export function renewCombatSustainClock(clock:TurnSustainClock,sourceId:string):TurnSustainClock|null{
+ const effect={id:'clock',duration:{...clock,kind:'sustained-turn' as const}};
+ const result=settleEffectAction([effect],{effectId:effect.id,actorId:sourceId,action:'sustain',outcome:'completed',duringOwnerTurn:true},{effectId:effect.id,ownerId:clock.ownerId});
+ if(!result.ok)return null;
+ const {kind,...renewed}=result.active[0].duration;
+ return renewed;
+}
 
 /** Universal action gateway. Special benefits belong to source adapters. */
 export function canSustainCombatEffect(actor:Combatant,turnOwnerId:string):boolean{
  return (actor.id===turnOwnerId||actor.companionKind==='eidolon'&&actor.masterCombatantId===turnOwnerId)&&
   !cannotAct(actor)&&!hasCondition(actor,'Confused')&&!hasCondition(actor,'Fleeing')&&!hasCondition(actor,'Raging')&&
-  !combatActionRestrictions(actor,{id:'sustain',traits:['concentrate']}).length;
+  !combatActionRestrictions(actor,{id:'sustain',traits:['concentrate'],relatedToFascination:false}).length;
 }
 export function planSustainDebit(state:readonly Combatant[],actorId:string,turnOwnerId:string){
  const actor=state.find(c=>c.id===actorId);
@@ -18,7 +27,7 @@ export function planSustainDebit(state:readonly Combatant[],actorId:string,turnO
 export function renewConditionSustain(c:ConditionInstance,sourceId:string):ConditionInstance|null{
  const clock=conditionSustainClock(c);
  if(!clock||clock.remainingEnds!==1)return null;
- const renewed=renewTurnSustainClock(clock,sourceId);
+ const renewed=renewCombatSustainClock(clock,sourceId);
  return renewed?writeConditionSustainClock(c,renewed):null;
 }
 
@@ -94,11 +103,11 @@ export function planSustainCondition(state:readonly Combatant[],sourceId:string,
 export function summonSustainReady(target:Combatant,sourceId:string):boolean{
  const clock=target.summonSustain;
  return target.isSummoned===true&&!target.defeated&&target.masterCombatantId===sourceId&&!target.commandedThisTurn&&
-  !!clock&&clock.remainingEnds===1&&renewTurnSustainClock(clock,sourceId)!==null;
+  !!clock&&clock.remainingEnds===1&&renewCombatSustainClock(clock,sourceId)!==null;
 }
 export function renewSummonSustain(target:Combatant,sourceId:string):Combatant|null{
  if(!summonSustainReady(target,sourceId))return null;
- const clock=renewTurnSustainClock(target.summonSustain!,sourceId)!;
+ const clock=renewCombatSustainClock(target.summonSustain!,sourceId)!;
  return {...target,summonSustain:clock,sustainedThisTurn:true,commandedThisTurn:true,actionsRemaining:2,reactionAvailable:false};
 }
 export function planSustainSummon(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string):Combatant[]|null{
