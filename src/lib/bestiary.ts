@@ -2,6 +2,7 @@ import {kroothRoot} from './rules/integration/krooth';
 import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
+import {creatureSourceFacts,type CreatureSourceFacts} from '../data/compendium/creature-facts';
 import {makeDockhandBottle,DOCKHAND_BOTTLE_ID,makeOrcJavelin,ORC_JAVELIN_ID,makeScavengerDagger,SCAVENGER_DAGGER_ID,SCAVENGER_ROOT} from './rules/integration/dockhandBottle';
 import {dockhandRootId} from './rules/integration/dockhandSwig';
 import {publishedEnemyCantrip} from './monsterSpells';
@@ -9,14 +10,14 @@ import {publishedMonsterSaveSource,orcScrapperRootId} from './rules/imports/mons
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf2e';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
-export interface CreatureRecord {
+export interface CreatureRecord extends Partial<CreatureSourceFacts> {
  id:string;name:string;level:number;source:string;license:string;remaster:boolean;rarity:string;size:string;traits:string[];intelligenceMod?:number;
  hp:number;ac:number;speed:number;perception:number;saves:EnemyStatblock['saves'];skills:EnemyStatblock['skills'];
  senses:{type:string;range?:number;acuity?:string}[];weaknesses:NonNullable<EnemyStatblock['weaknesses']>;
  resistances:NonNullable<EnemyStatblock['resistances']>;immunities:string[];strikes:Strike[];
  abilities:{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[];spells:{name:string;rank?:number}[];notes:string[];
 }
-const creatures=raw as unknown as CreatureRecord[];
+const creatures=(raw as unknown as CreatureRecord[]).map(c=>({...c,...creatureSourceFacts[c.id]}));
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
 /** Authored overrides win; older linked statblocks can recover published size by source ID. */
@@ -59,6 +60,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
   weapons,abilities:[...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))],
   hasReactiveStrike:c.abilities.some(a=>c.id===kroothRoot&&a.name==='Reactive Strike (Tail Only)'&&a.action==='reaction'&&a.text==='[Reference: ReactiveStrike]'||a.action==='reaction'&&['reactive-strike','attack-of-opportunity'].includes(a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-'))),
   recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),recallLoreSubjects:{specific:[c.name]},tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',intelligenceMod:ref.intelligenceMod??c.intelligenceMod,sentience:ref.sentience,
+  attributes:c.attributes?{...c.attributes}:undefined,alternateSpeeds:c.alternateSpeeds?.map(s=>({...s})),languages:c.languages?[...c.languages]:undefined,
   spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
  return applySubtierTemplate(enemy,ref.template??'none');
 }
