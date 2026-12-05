@@ -1,3 +1,4 @@
+import {temporaryPsychicDefenses} from './psychicDefenses';
 import {expireRestoreMind} from './psychicActions';
 import {reconcilePsychicUnconscious} from './psychicPsyche';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
@@ -49,8 +50,10 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
   const blocked=extra?.blockHardness!==undefined&&physical>0?resolveShieldBlock({blockableDamage:physical,otherDamage:result.total-physical,hardness:extra.blockHardness}):undefined;
   const dmg=blocked?.creatureDamage??result.total;
-  const triggeredWeaknesses = result.weaknesses;
-  const triggeredResistances = result.resistances;
+  const psychicDefenses=temporaryPsychicDefenses(target.conditions);
+  // Temporary sources are not evidence of an inherent monster statistic.
+  const triggeredWeaknesses = result.weaknesses.filter(w=>!psychicDefenses.weaknesses.some(d=>d.type===w.type&&d.value>=w.value));
+  const triggeredResistances = result.resistances.filter(r=>!psychicDefenses.resistances.some(d=>d.type===r.type&&d.value>=r.value));
   const triggeredImmunities = result.immunities;
 
   const absorbed=absorbTemporaryHP(dmg,target.currentHp,target.tempHp);

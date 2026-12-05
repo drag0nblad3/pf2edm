@@ -29,14 +29,24 @@ const amps:Record<string,string>={
  'warp step':'Resolve the enhanced movement as a single action.',
  'distortion lens':'Resolve the stationary lens and allied/enemy movement effects.'
 };
-export function psiBaseSpell(spell:SpellEntry):SpellEntry{
+function thermalStasis(spell:SpellEntry,level:number,amp:boolean):SpellEntry{
+ const rank=Math.max(1,Math.ceil(level/2));
+ return {...spell,actions:1,targetType:'singleAlly',rangeFt:60,traits:['cantrip','concentrate','psychic'],manualOnly:false,ruleStatus:'automated',compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined,damageFormula:undefined,damageComponents:undefined,damageType:undefined,saveType:undefined,saveOutcomes:undefined,isSpellAttack:undefined,conditionApplied:{name:'Thermal Stasis',value:2*rank,durationRounds:amp?10:1,expiresAt:'start'},description:'Resistance '+(2*rank)+' to fire and cold for '+(amp?'1 minute':'until your next turn')+'.'};
+}
+export function psiBaseSpell(spell:SpellEntry,level=1):SpellEntry{
+ if(norm(spell.name)==='thermal stasis'&&level<=3)return thermalStasis(spell,level,false);
  const range=ranges[norm(spell.name)];
  // Only reuse a known, executable base spell whose sole psi modification is range.
  if(range&&spell.ruleStatus==='automated'&&!spell.castVariants&&!spell.rankProfiles)return {...spell,rangeFt:range,manualOnly:false};
  return {...spell,manualOnly:true};
 }
-export function psiAmpSpell(spell:SpellEntry):SpellEntry{
+export function psiAmpSpell(spell:SpellEntry,level=1):SpellEntry{
  const name=norm(spell.name);
+ if(name==='thermal stasis'&&level<=3)return {...thermalStasis(spell,level,true),id:spell.id+'-amp',name:spell.name+' (Amp)'};
+ if(name==='daze'&&level<=3){
+  const weakness=(value:number)=>({name:'Daze Weakness' as const,value,durationRounds:1,expiresOn:'target' as const,expiresAt:'end' as const});
+  return {...spell,id:spell.id+'-amp',name:'Daze (Amp)',actions:2,targetType:'singleEnemy',rangeFt:120,saveType:'will',traits:['cantrip','concentrate','manipulate','mental','nonlethal'],damageFormula:'1d10',damageComponents:undefined,damageType:'mental',isSpellAttack:undefined,conditionApplied:undefined,compiledEffect:undefined,castVariants:undefined,rankProfiles:undefined,saveImmunity:undefined,manualOnly:false,ruleStatus:'automated',saveOutcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[weakness(1)]},criticalFailure:{damageMultiplier:2,conditions:[weakness(3),{name:'Stunned',value:1}]}},description:'Basic Will against 1d10 mental. Failure: weakness 1 to mental and −1 status to Will until end of next turn; critical failure: weakness 3 and Stunned 1. Weakness applies before damage.'};
+ }
  return {...spell,id:spell.id+'-amp',name:spell.name+' (Amp)',actions:name==='guidance'?'reaction':name==='warp step'?1:spell.actions,castVariants:undefined,rankProfiles:undefined,manualOnly:true,
  description:'Spend 1 Focus Point. '+(amps[name]??'Apply the published amp.')+' Base spell: '+spell.description};
 }

@@ -123,3 +123,26 @@ const mental=planPsycheAction([emotional,ally],emotional.id,emotional.id,'Restor
 assert.ok(mental.ok);if(mental.ok){assert.ok(mental.state[1].conditions.some(c=>c.name==='Restore the Mind'));assert.ok(!expireRestoreMind([{...mental.state[0],psychicPsyche:undefined},mental.state[1]])[1].conditions.some(c=>c.name==='Restore the Mind'));}
 const lore={...emotional,playerSpecials:['Gathered Lore']};
 const recalled=planPsycheAction([lore,ally],lore.id,lore.id,'Recall the Teachings',new Map());assert.ok(recalled.ok);if(recalled.ok)assert.ok(recallsTeachings(recalled.state[0],ally));
+
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {resolveSpellSaveOutcome} from '../src/lib/rules/integration/spellSaveOutcomes';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+const thermal=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),subclassName:'The Oscillating Wave',selectedFeats:[]});
+const thermalOptions=buildCastOptions(thermal).filter(o=>o.spell.name.startsWith('Thermal Stasis'));
+assert.equal(thermalOptions.length,2);
+assert.equal(thermalOptions[0].spell.conditionApplied?.value,4);
+assert.equal(thermalOptions[0].spell.conditionApplied?.durationRounds,1);
+assert.equal(thermalOptions[1].spell.conditionApplied?.durationRounds,10);
+const warded={...actor,conditions:[{name:'Thermal Stasis' as const,value:4}]};
+assert.equal(resolveDamagePackets(warded,[{amount:8,type:'fire'}]).total,4);
+assert.equal(resolveDamagePackets(warded,[{amount:8,type:'cold'}]).total,4);
+assert.equal(resolveDamagePackets(warded,[{amount:8,type:'mental'}]).total,8);
+const whisper=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),subclassName:'The Silent Whisper',selectedFeats:[]});
+const ampedDaze=buildCastOptions(whisper).find(o=>o.spell.name==='Daze (Amp)')!;
+assert.ok(!ampedDaze.spell.manualOnly);
+const foe={...ally,id:'daze-target',side:'enemy' as const,currentHp:20,maxHp:20,conditions:[],weaknesses:[],resistances:[],immunities:[]};
+const dazed=resolveSpellSaveOutcome(ampedDaze.spell,'failure',[{type:'mental',amount:4}],{casterId:actor.id,casterLevel:3,targetId:foe.id});
+const settled=settleSaveOutcome([actor,foe],dazed,{originId:actor.id,targetId:foe.id,turnOwnerId:actor.id,fallbackDamageType:'mental',criticalDamage:false,magical:true},()=>1);
+assert.equal(settled.damage,5);
+assert.equal(settled.state[1].currentHp,15);
+assert.equal(getEffectiveSave(settled.state[1],'will'),getEffectiveSave(foe,'will')-1);

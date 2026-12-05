@@ -1677,6 +1677,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const potency=sorcerousPotency(activeCombatant,castKind,spell.rank);
     const psychicDamage=psycheDamageBonus(activeCombatant,spell,castKind,castPlan?.ok?sc:undefined);
     const damageBonus=Math.max(potency,psychicDamage);
+    if(spell.conditionApplied?.name==='Thermal Stasis'&&(!castPlan?.ok||!chosenTarget||chosenTarget.side!==activeCombatant.side))return;
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
     if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&creatureDistanceFt(activeCombatant,c)<=spell.rangeFt&&!checkCreatureLine(activeCombatant,c,tileMap).blocked))return;
     if(!spell.manualOnly&&lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
@@ -2144,6 +2145,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (spell.targetType === 'emanation' && !spell.saveType && !spell.damageFormula)
     ) {
       if (spell.conditionApplied) {
+        if(spell.conditionApplied.name==='Thermal Stasis'&&chosenTarget){
+          const visibility=getTargetVisibilityState(activeCombatant,chosenTarget,encounter,tileMap,lightSources,darknessZones);
+          if(chosenTarget.id!==activeCombatant.id&&visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Targeting flat check failed.'});return;}
+          const condition={...spell.conditionApplied,expiresOnId:activeCombatant.id,sourceId:activeCombatant.id};
+          setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:[...c.conditions.filter(k=>k.name!=='Thermal Stasis'||k.sourceId!==activeCombatant.id),condition]}:c));
+          pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains fire and cold resistance '+condition.value+'.'});return;
+        }
         const isEidolonSpell = lowerSpellName.includes('eidolon');
         const linkedEidolon = isEidolonSpell
           ? combatants.find((c) => c.masterCombatantId === turnOwner?.id && c.companionKind === 'eidolon' && !c.defeated)
@@ -2478,13 +2486,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
 
       const outcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:foe.id});
+      const preDamage=outcome.conditions.filter(c=>c.name==='Daze Weakness');
+      if(preDamage.length)setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellOutcomeConditions(c,preDamage):c));
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
       totalDamageDealt+=dmg;
       if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
       if(outcome.conditions.length||spell.saveImmunity){
         const blockedConditionImmunity=outcome.conditions.some(condition=>Boolean(explicitConditionImmunity(foe,condition)));
         const appliedConditions=outcome.conditions.filter(condition=>!explicitConditionImmunity(foe,condition));
-        setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions),spell,deg,activeCombatant.id,encounter.id):c));
+        setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions.filter(k=>k.name!=='Daze Weakness')),spell,deg,activeCombatant.id,encounter.id):c));
         if(blockedConditionImmunity)spawnImmunityOverlay(foe);
         for(const condition of appliedConditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
         if(blockedConditionImmunity&&appliedConditions.length===0&&!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'IMMUNE','miss');
