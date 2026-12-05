@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {joinSourceDatabases} from '../scripts/foundry-source-database-join.mjs';
 import {buildCapabilityInventory} from '../scripts/foundry-capability-inventory.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
 export const revision='a'.repeat(40);
@@ -59,4 +64,31 @@ test('combat family review IR preserves alternatives and blocks unsafe combinati
   {...rules[0],predicate:[{not:{unknown:'option'}}]}
  ]));
  assert.ok(blocked.occurrences.every(row=>row.reviewOperation.status==='blocked'));
+});
+
+test('source database joins require exact archive fingerprints and nested owner paths',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'foundry-join-'));
+ try{
+  const child={id:'feats:owner/item:child',sourceId:'child',parentId:'feats:owner',pack:'feats',system:{rules:[flat]}};
+  const root={id:'feats:owner',sourceId:'owner',parentId:null,pack:'feats',system:{},items:[child]};
+  const archive={integrityVerified:true,manifest:{revision,packs:[{pack:'feats',rootDocuments:1,documents:2}]},docs:new Map([[root.id,root],[child.id,child]]),
+   documentFingerprints:new Map([root,child].map(r=>[r.id,createHash('sha256').update(JSON.stringify(r)).digest('hex')]))};
+  const loc={file:'feats-001.json',count:1,firstId:root.id,lastId:root.id};
+  const write=(name,x)=>fs.writeFileSync(path.join(dir,name),JSON.stringify(x));
+  write('index.json',{revision,databases:{feats:{count:1,files:[loc]}}});
+  const shard={revision,pack:'feats',records:{[root.id]:root}};
+  write(loc.file,shard);
+  const joined=joinSourceDatabases(archive,dir,{expectedPacks:['feats','spells']});
+  assert.equal(joined.summary.rootCount,1);assert.equal(joined.summary.documentCount,2);
+  assert.deepEqual(joined.summary.missingGeneratedPacks,['spells']);
+  assert.deepEqual(joined.joins.get(child.id).itemPath,['child']);
+  assert.equal(joined.joins.get(child.id).rootId,root.id);
+  assert.throws(()=>joinSourceDatabases({...archive,integrityVerified:false},dir),/verified archive/);
+  write('index.json',{revision,databases:{feats:{count:1,files:[{...loc,lastId:'bad'}]}}});
+  assert.throws(()=>joinSourceDatabases(archive,dir),/boundaries/);
+  write('index.json',{revision,databases:{feats:{count:1,files:[loc]}}});
+  const corrupt=structuredClone(shard);corrupt.records[root.id].items[0].system.rules[0].value=999;
+  write(loc.file,corrupt);
+  assert.throws(()=>joinSourceDatabases(archive,dir),/fingerprint/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
