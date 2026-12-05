@@ -5,7 +5,7 @@ export const statuses=['engine','legacy','partial','manual','unimplemented','unv
 export type Status=typeof statuses[number];
 export type Evidence={kind:string;name:string;source:string;status:Status;path:string;marker:string;note:string;test?:string;testMarker?:string;mechanicalRequirements?:{rules:string[];reviewed:boolean}};
 export type ArchiveSourceIdentity={id:string;revision:string;digest:string};
-export type ArchivedRoot={id:string;pack:string;type:string;parentId:string|null;[key:string]:unknown};
+export type ArchivedRoot={id:string;pack:string;type:string;parentId:string|null;name?:string;publication?:{title?:string;remaster?:boolean};system?:{level?:{value?:number};traits?:{value?:string[]};[key:string]:unknown};[key:string]:unknown};
 export type Row={id:string;kind:string;name:string;source:string;sourceDigest?:string;archiveSource?:ArchiveSourceIdentity;level?:number;category:string;groups:string[];signals:string[];status:Status;review?:Evidence;verification:string};
 /** Metadata and generic fallback are not evidence that every alternate execution route fails. */
 export function classify(signals:string[],review?:Evidence,suggested?:Status):Status{
@@ -56,7 +56,7 @@ const fingerprint=(value:unknown)=>createHash('sha256').update(JSON.stringify(va
  * Revision is recorded independently so an unchanged root is not a direct
  * source edit just because another root was updated in a new archive. */
 export function exactPlayerSourceFingerprint(
- display:{sourceId?:string},pack:'feats'|'spells',
+ display:{sourceId?:string;n?:string;src?:string;rm?:number;l?:number;r?:number},pack:'feats'|'spells',
  roots:ReadonlyMap<string,ArchivedRoot>,revision:string
 ):Pick<Row,'sourceDigest'|'archiveSource'>{
  const compact=fingerprint(display);
@@ -65,6 +65,29 @@ export function exactPlayerSourceFingerprint(
  if(!raw||raw.id!==display.sourceId||raw.pack!==pack||
   raw.type!==(pack==='feats'?'feat':'spell')||raw.parentId!==null||
   !raw.id.startsWith(pack+':'))throw Error('Invalid exact player source '+display.sourceId);
+ // Independently check identity metadata against the original source rather
+ // than trusting the link index to be correct merely because its ID exists.
+ const sourceLevel=pack==='spells'&&raw.system?.traits?.value?.includes('cantrip')?0:
+  raw.system?.level?.value??(pack==='feats'?0:1);
+ const displayLevel=pack==='feats'?display.l:display.r;
+ if(typeof display.n!=='string'||display.n!==raw.name||typeof display.src!=='string'||display.src!==raw.publication?.title||
+  display.rm!==Number(raw.publication?.remaster??false)||displayLevel!==sourceLevel)throw Error('Invalid exact player source metadata '+display.sourceId);
  const digest=fingerprint(raw);
  return {sourceDigest:fingerprint([compact,raw.id,digest]),archiveSource:{id:raw.id,revision,digest}};
+}
+
+
+/** Prove the catalog lookup consumed the same projection recorded by the
+ * inventory. This is not proof that downstream action materialization or
+ * source ownership honors the archive identity. */
+export function playerLookupEvidence(row:Row,display:{n:string;src:string;sourceId?:string}):string[]{
+ if(display.n!==row.name||display.src!==row.source||!row.sourceDigest)throw Error('Catalog lookup mismatch '+row.id);
+ const digest=fingerprint(display);
+ if(row.archiveSource){
+  if(display.sourceId!==row.archiveSource.id||
+   fingerprint([digest,row.archiveSource.id,row.archiveSource.digest])!==row.sourceDigest)throw Error('Exact catalog identity mismatch '+row.id);
+  return ['catalog-exact-archive-identity','catalog-projection-fingerprint'];
+ }
+ if(display.sourceId||digest!==row.sourceDigest)throw Error('Unlinked catalog fingerprint mismatch '+row.id);
+ return ['catalog-name-book-identity','catalog-projection-fingerprint','archive-identity-unverified'];
 }
