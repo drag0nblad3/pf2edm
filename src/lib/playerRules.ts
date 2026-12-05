@@ -1,4 +1,4 @@
-import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
+import { sneakAttackWeaponEligible, rogueRacketName } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
@@ -109,7 +109,7 @@ export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|
 /** Mastermind racket, class-features:RyOkmu0W9svavuAB. Independent owner/target
  * clocks mean a shorter later success never truncates an earlier critical success. */
 const mastermindSource='class-features:RyOkmu0W9svavuAB';
-const mastermindActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&actor.playerSubclass?.trim().toLowerCase()==='mastermind';
+const mastermindActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&rogueRacketName(actor.playerSubclass)==='mastermind';
 const mastermindScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:mastermindSource,option:critical?'mastermind-critical':'mastermind-success'});
 export function recordMastermindIdentification(actor:Combatant,targetId:string,degree:DegreeOfSuccess|undefined):Combatant{
  if(!mastermindActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
@@ -130,7 +130,7 @@ export function mastermindOffGuard(actor:Combatant,targetId:string):boolean{
  * critical success is independently tracked so a later ordinary success
  * cannot shorten its all-melee-attacker benefit. */
 const scoundrelFeintSource='native:rogue-scoundrel-feint';
-const scoundrelActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&actor.playerSubclass?.trim().toLowerCase()==='scoundrel';
+const scoundrelActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&rogueRacketName(actor.playerSubclass)==='scoundrel';
 const scoundrelScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:scoundrelFeintSource,option:critical?'critical':'success'});
 export function recordScoundrelFeint(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
  if(!scoundrelActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;

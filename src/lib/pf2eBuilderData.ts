@@ -1,3 +1,4 @@
+import { rogueRacketName } from './rules/integration/sneakAttack';
 import {
   AttributeKey,
   CharacterSheet,
@@ -313,7 +314,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
-  const armorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  // At levels 1–3 the Ruffian alone has native medium-armor training.
+  // A selected Armor Proficiency feat can grant the next category.
+  const rogueArmorProf:ProficiencyRank|undefined=cls.name==='Rogue'&&lvl<=3?
+    (armor.category==='unarmored'||armor.category==='light'||
+     armor.category==='medium'&&(rogueRacketName(draft.subclassName)==='ruffian'||feats.some(f=>f.name.toLowerCase()==='armor proficiency'))||
+     armor.category==='heavy'&&rogueRacketName(draft.subclassName)==='ruffian'&&feats.some(f=>f.name.toLowerCase()==='armor proficiency')?2:0):undefined;
+  const armorProf = doctrineRanks?.armor[armor.category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
@@ -333,7 +340,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
   const wpnDice = lvl >= 4 ? 2 : 1;
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
-  const isThief = cls.name === 'Rogue' && draft.subclassName.toLowerCase().includes('thief');
+  const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
