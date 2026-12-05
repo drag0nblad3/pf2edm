@@ -64,19 +64,42 @@ export function championAuraActive(actor:Combatant):boolean {
  return actor.hasChampionsReaction&&!actor.championAuraSuppressed&&!actor.defeated&&!actor.conditions.some(c=>c.name==='Unconscious');
 }
 export function championHitTargetEligible(actor:Combatant,targetId:string):boolean {
- return championAuraActive(actor)&&(actor.id===targetId?actor.championCause==='desecration':supportedAllyChampionReaction(actor.championCause));
+ return championAuraActive(actor)&&(actor.id===targetId?['desecration','obedience','iniquity'].includes(actor.championCause??''):supportedAllyChampionReaction(actor.championCause));
 }
 /** actions:enQieRrITuEQZxx2. */
 export function championSelfishResistance(level:number):number {
  return Number.isSafeInteger(level)&&level>=1&&level<=20?2+Math.floor(level/2):0;
 }
-const selfishSource='actions:enQieRrITuEQZxx2';
-const selfishScope=(ownerId:string,targetId:string)=>({ownerId,targetId,sourceId:selfishSource,option:'selfish-shield-spirit'});
+const selfSources = {desecration:'actions:enQieRrITuEQZxx2',obedience:'actions:M8RCbthRhB4bxO9t',iniquity:'actions:r5Uth6yvCoE4tr9z'} as const;
+function selfScope(actor:Combatant,targetId:string){
+ const cause=actor.championCause;
+ if(cause!=='desecration'&&cause!=='obedience'&&cause!=='iniquity')return undefined;
+ return {ownerId:actor.id,targetId,sourceId:selfSources[cause],option:'champion-spirit-strike'};
+}
+export function recordChampionSelfReaction(actor:Combatant,targetId:string,ownTurn:boolean):Combatant {
+ const scope=selfScope(actor,targetId);
+ if(!scope||!actor.hasChampionsReaction||actor.id===targetId)return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scope,{kind:'turns',actorId:actor.id,boundary:'end',remaining:ownTurn?2:1})};
+}
 export function recordSelfishShield(actor:Combatant,targetId:string,ownTurn:boolean):Combatant {
- if(actor.championCause!=='desecration'||!actor.hasChampionsReaction||actor.id===targetId)return actor;
- return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],selfishScope(actor.id,targetId),{kind:'turns',actorId:actor.id,boundary:'end',remaining:ownTurn?2:1})};
+ return actor.championCause==='desecration'?recordChampionSelfReaction(actor,targetId,ownTurn):actor;
 }
 export function championStrikeSpiritDamage(actor:Combatant,targetId:string):number {
- if(!actor.hasChampionsReaction||actor.championCause!=='desecration'||!hasScopedEffect(actor.sourceScopedEffects??[],selfishScope(actor.id,targetId)))return 0;
- return actor.level>=16?3:actor.level>=9?2:1;
+ const scope=selfScope(actor,targetId);
+ if(!scope||!actor.hasChampionsReaction||!hasScopedEffect(actor.sourceScopedEffects??[],scope))return 0;
+ return (actor.level>=16?3:actor.level>=9?2:1)*(actor.championCause==='iniquity'?2:1);
+}
+/** Iron Command and Destructive Vengeance scale at the same levels. */
+export function championReprisalDice(level:number):number{
+ return Number.isSafeInteger(level)&&level>=1&&level<=20?1+[5,9,12,16,19].filter(gate=>level>=gate).length:0;
+}
+/** Iron Command has mental and emotion traits. Mindless or immune enemies
+ * cannot be compelled. AI policy: kneel if already prone or likely to die
+ * from refusing, otherwise prefer retaining mobility. */
+export function ironCommandEligible(foe:Pick<Combatant,'traits'|'immunities'>):boolean{
+ return !(foe.traits??[]).some(t=>t.toLowerCase()==='mindless')&&!(foe.immunities??[]).some(t=>['mental','emotion'].includes(t.toLowerCase()));
+}
+export function ironCommandDecision(foe:Pick<Combatant,'conditions'|'currentHp'|'tempHp'|'immunities'>,dice:number):'kneel'|'refuse'{
+ if((foe.immunities??[]).some(t=>t.toLowerCase()==='prone'))return 'refuse';
+ return foe.conditions.some(c=>c.name==='Prone')||foe.currentHp+foe.tempHp<=dice*3.5?'kneel':'refuse';
 }

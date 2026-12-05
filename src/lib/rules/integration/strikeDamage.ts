@@ -133,7 +133,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
-    if(championSpirit){extraPackets.push({amount:championSpirit*(isCrit?2:1),type:'spirit'});runeNotes.push('Selfish Shield spirit damage');}
+    if(championSpirit){extraPackets.push({amount:championSpirit*(isCrit?2:1),type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;
