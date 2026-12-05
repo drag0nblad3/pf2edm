@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
+import type {RuleSource} from '../src/lib/rules/core/contracts';
+import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
+import type {CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {collectReviewedLiveEffects,type ReviewedEffectApplication} from '../src/lib/rules/integration/reviewedLiveEffectApplications';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {buildTileMap} from '../src/lib/combatEngine';
+import {registerEffectGroup,appendEffectMembers,detachEffectMember,advanceEffectGroups,removeEffectGroup,type EffectGroup} from '../src/lib/rules/effects/effectGroups';
+import {auraAnchor,planReviewedAuraMembership,type ReviewedAuraApplication} from '../src/lib/rules/integration/reviewedAuraMembership';
+const hero={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:1,actionsRemaining:3,currentHp:20,maxHp:20,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:20} as unknown as Combatant;
+const ally={...hero,id:'ally',name:'Ally',x:1,initiative:10};
+const encounter={id:'effect-aura-fixture',gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[],enemies:[]} as unknown as CombatEncounterData;
+const tileMap=new Map<string,GridTile>();
+const geometry={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:hero.id};
+const revision='fixture-pinned',fingerprint='a'.repeat(64);
+const source:RuleSource={id:'spell-effects:fixture',kind:'spell',name:'Fixture Blessing',origin:'archive@fixture'};
+const definition:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',seconds:12,rounds:2},members:[
+ {id:source.id+'/rule:0',kind:'modifier',selectors:['fortitude'],type:'status',value:2,predicate:{all:[]},requiresEffectTraits:false},
+ {id:source.id+'/rule:1',kind:'modifier',selectors:['will'],type:'circumstance',value:1,predicate:{option:'effect:trait:fear'},requiresEffectTraits:true}
+]};
+const spell:SpellEntry={id:'test:effect',name:'Synthetic Blessing',rank:1,actions:2,tradition:'arcane',targetType:'singleAlly',rangeFt:30,description:'Fixture',ruleStatus:'custom',traits:['manipulate','concentrate'],rankProfiles:[{rank:1,mode:'fixed',variants:[{actions:2,targetType:'singleAlly',rangeFt:30,compiledEffect:definition}]}]};
+const casterProfile:SpellcasterProfile={name:'Fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{1:1},slotsUsed:{},spells:[spell]};
+const caster={...hero,spellcasters:[casterProfile]};
+const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank:1,actionCost:2 as const};
+const request=compiledEffectSpellRequest('cast:fixture',selection,ally.id);
+const initial=initialCombatantSnapshot([caster,ally]);
+const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{throw Error('Unexpected die');}});
+assert.equal(cast.status,'completed',JSON.stringify(cast));
+const proof:ReviewedEffectApplication={requestId:request.id,originId:caster.id,recipientId:ally.id,rank:1,optionKey:selection.optionKey,spellSource:{id:spell.id,kind:'spell',name:spell.name},actionCost:2,revision,fingerprint,definition};
+const snapshot=cast.snapshot;
+const reviewed=collectReviewedLiveEffects(snapshot,[proof]);
+assert.deepEqual(reviewed.issues,[]);assert.equal(reviewed.occurrences.length,2);
+assert.ok(reviewed.occurrences.every(o=>o.ownership==='native-owned'&&o.acquisition.ownerId===ally.id&&o.acquisition.instanceId===request.id+':effect'));
+const checkpoint:EncounterCheckpoint={version:1,identity:'fixture',snapshot,ownerId:hero.id,round:1,sequence:1,presentedReceipts:1,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint),'fixture');
+assert.deepEqual(collectReviewedLiveEffects(restored.snapshot,[proof]),reviewed);
+assert.equal(collectReviewedLiveEffects(snapshot,[]).issues[0].code,'unreviewed-effect-application');
+assert.equal(collectReviewedLiveEffects({...snapshot,receipts:[]},[proof]).issues[0].code,'missing-effect-receipt');
+assert.equal(collectReviewedLiveEffects(snapshot,[{...proof,rank:2}]).issues[0].code,'missing-effect-receipt');
+assert.equal(collectReviewedLiveEffects(snapshot,[{...proof,recipientId:'other'}]).issues[0].code,'unreviewed-effect-application');
+assert.equal(collectReviewedLiveEffects(snapshot,[proof,proof]).issues[0].code,'invalid-effect-evidence');
+assert.equal(collectReviewedLiveEffects(snapshot,[{...proof,spellSource:{...proof.spellSource,id:'other-spell'}}]).issues[0].code,'invalid-effect-receipt');
+const copy=():RuleSnapshot<Combatant[]>=>JSON.parse(JSON.stringify(snapshot));
+const wrongMember=copy();
+wrongMember.state[1].compiledEffects!.modifiers[0].member.value=17;
+assert.equal(collectReviewedLiveEffects(wrongMember,[proof]).issues[0].code,'stale-effect-member');
+const incomplete=copy();
+incomplete.state[1].compiledEffects!.groups[0].members=incomplete.state[1].compiledEffects!.groups[0].members.slice(1);
+incomplete.state[1].compiledEffects!.modifiers.shift();
+assert.equal(collectReviewedLiveEffects(incomplete,[proof]).issues[0].code,'incomplete-effect-members');
+const tooLong=copy();const g=tooLong.state[1].compiledEffects!.groups[0];
+g.duration={kind:'turns',actorId:hero.id,boundary:'start',remaining:3};
+assert.equal(collectReviewedLiveEffects(tooLong,[proof]).issues[0].code,'invalid-effect-receipt');
+const withoutDebit={...snapshot,receipts:snapshot.receipts.map(r=>({...r,changes:r.changes.filter(c=>c.type!=='spell.debit')}))};
+assert.equal(collectReviewedLiveEffects(withoutDebit,[proof]).issues[0].code,'invalid-effect-receipt');
+const half={...snapshot,state:snapshot.state.map(a=>tickLiveCompiledEffects(a,[hero.id],'start'))};
+assert.deepEqual(collectReviewedLiveEffects(half,[proof]),reviewed);
+const expired={...half,state:half.state.map(a=>tickLiveCompiledEffects(a,[hero.id],'start'))};
+assert.deepEqual(collectReviewedLiveEffects(expired,[proof]),{occurrences:[],issues:[]});
+assert.deepEqual(collectReviewedLiveEffects({...snapshot,state:snapshot.state.map(a=>tickLiveCompiledEffects(a,[ally.id],'start'))},[proof]),reviewed);
+
+// Review-only native aura group membership planning, no new effect executor.
+const auraSource:RuleSource={id:'feats:aura-fixture',kind:'feat',name:'Fixture Aura',origin:'archive@fixture'};
+const aura:ReviewedAuraApplication={groupId:'aura:hero',originId:hero.id,source:{revision,fingerprint,acquisition:{ownerId:hero.id,instanceId:'feat:fixture',documentId:auraSource.id,kind:'intrinsic',activation:'active'}},
+ definition:{occurrence:{source:auraSource,revision,path:'system.rules.0'},sourceFingerprint:fingerprint,rawFingerprint:'b'.repeat(64),reviewId:'fixture review',radiusFt:10,policy:'native-creature-sides-active-combatants',effects:[
+ {target:{documentId:'spell-effects:ally',fingerprint,referenceId:auraSource.id+'/rule:0/ref:'+JSON.stringify(['effects',0,'uuid']),identity:'exact-id'},affects:'allies',includesSelf:true,events:['enter'],removeOnExit:true},
+ {target:{documentId:'feat-effects:enemy',fingerprint,referenceId:auraSource.id+'/rule:0/ref:'+JSON.stringify(['effects',1,'uuid']),identity:'exact-id'},affects:'enemies',includesSelf:false,events:['enter'],removeOnExit:true}
+ ]}};
+const foe={...ally,id:'foe',side:'enemy' as const,x:2};
+const outside={...ally,id:'outside',x:3};
+const high={...ally,id:'high',zFt:15};
+const actors=[hero,ally,foe,outside,high];
+const group:EffectGroup={id:aura.groupId,ownerId:hero.id,sourceId:auraSource.id,duration:{kind:'turns',actorId:hero.id,boundary:'start',remaining:2},members:[auraAnchor(aura)]};
+const groups=registerEffectGroup([],group);
+const plan=(state:readonly Combatant[],gs:readonly EffectGroup[],tiles=tileMap,app=aura)=>planReviewedAuraMembership(state,encounter,tiles,gs,app);
+const entered=plan(actors,groups);
+assert.deepEqual(entered.issues,[]);
+assert.deepEqual(entered.enter.map(i=>i.recipientId).sort(),['ally','foe','hero']);
+assert.equal(entered.exit.length,0);
+// The fixture simulates successful child application before registering
+// exact links via the real group API; no gameplay effect is fabricated.
+let settled=appendEffectMembers(groups,aura.groupId,entered.enter.map(i=>i.member));
+assert.deepEqual(settled[0].duration,group.duration);
+assert.equal(plan(actors,settled).enter.length,0);assert.equal(plan(actors,settled).retained.length,3);
+assert.deepEqual(plan(actors,JSON.parse(JSON.stringify(settled))),plan(actors,settled));
+const moved=actors.map(a=>a.id==='ally'?{...a,x:4}:a.id==='outside'?{...a,x:1}:a);
+const change=plan(moved,settled);
+assert.deepEqual(change.enter.map(i=>i.recipientId),['outside']);assert.deepEqual(change.exit.map(i=>i.recipientId),['ally']);
+for(const i of change.exit)settled=detachEffectMember(settled,i.groupId,i.member);
+settled=appendEffectMembers(settled,aura.groupId,change.enter.map(i=>i.member));
+assert.equal(plan(moved,settled).enter.length,0);
+assert.deepEqual(plan(actors,settled).enter.map(i=>i.recipientId),['ally']);
+assert.deepEqual(plan(actors,settled).exit.map(i=>i.recipientId),['outside']);
+const wall=buildTileMap([{x:1,y:0,terrain:'wall'}]);
+assert.ok(!plan(actors,groups,wall).enter.some(i=>i.recipientId==='foe'));
+const defeated=actors.map(a=>a.id===hero.id?{...a,defeated:true}:a);
+assert.equal(plan(defeated,settled).exit.length,3);
+assert.equal(plan(actors,[]).issues[0].code,'unbound-aura-group');
+assert.equal(plan(actors,[{...group,ownerId:'foe'}]).issues[0].code,'unbound-aura-group');
+assert.equal(plan(actors,[{...group,members:[...group.members,{kind:'modifier',entityId:'ally',occurrenceId:'foreign'}]}]).issues[0].code,'unknown-aura-member');
+assert.equal(plan(actors,groups,tileMap,{...aura,definition:{...aura.definition,effects:[{...aura.definition.effects[0],events:['turn-start'] as unknown as ['enter']}]}}).issues[0].code,'unsupported-aura-review');
+assert.equal(plan(actors,groups,tileMap,{...aura,definition:{...aura.definition,radiusFt:7}}).issues[0].code,'unsupported-aura-review');
+assert.equal(planReviewedAuraMembership(actors,{...encounter,gridWidth:NaN},tileMap,groups,aura).issues[0].code,'invalid-aura-geometry');
+assert.equal(plan([...actors,{...ally,id:'unknown-elevation',zFt:NaN}],groups).issues[0].code,'invalid-aura-geometry');
+assert.equal(plan(actors,groups,tileMap,{...aura,source:{...aura.source,acquisition:{...aura.source.acquisition,ownerId:'foe'}}}).issues[0].code,'unsupported-aura-review');
+const tick=advanceEffectGroups(settled,{kind:'turn',actorId:hero.id,boundary:'start'});
+assert.equal(tick.active[0].duration.kind,'turns');assert.equal(tick.cleanup.length,0);
+assert.equal(plan(moved,tick.active).retained.length,3);
+const end=advanceEffectGroups(tick.active,{kind:'turn',actorId:hero.id,boundary:'start'});
+assert.equal(end.active.length,0);assert.equal(end.cleanup[0].members.length,4);
+assert.equal(removeEffectGroup(settled,aura.groupId,'other').cleanup.length,0);
+assert.equal(removeEffectGroup(settled,aura.groupId,hero.id).cleanup[0].members.length,4);
+console.log('Reviewed native effect receipt identity and aura planning passed: actual cast/debit/checkpoint, complete exact members, expiration, movement, elevation, blocked line, shared native clock, and fail-closed evidence.');

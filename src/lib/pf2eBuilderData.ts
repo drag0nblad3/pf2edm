@@ -444,6 +444,28 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   };
 }
 
+/** Pre-alteration native rank baseline for a fresh draft, used by the shadow
+ * reviewed-derived path only. buildCharacterSheetFromDraft layers class,
+ * heritage and dedication rank features on top of this baseline; it is not a
+ * reconstruction of imported or already modified sheet totals. */
+export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
+  perception:ProficiencyRank;saves:Record<SaveKey,ProficiencyRank>;skills:Record<SkillKey,ProficiencyRank>
+}{
+  const lvl=Math.max(1,Math.min(20,draft.level));
+  const prog=getClassProgressionProfile(draft.className);
+  const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
+  const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+  const trained=new Set<SkillKey>([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]);
+  const rankAt=(start:ProficiencyRank,bumps:number[]):ProficiencyRank=>
+    Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;
+  const skills={} as Record<SkillKey,ProficiencyRank>;
+  for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
+  return {perception:rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels),
+    saves:{fortitude:rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels),
+      reflex:rankAt(cls.saves.reflex as ProficiencyRank,prog.refBumpLevels),
+      will:rankAt(cls.saves.will as ProficiencyRank,prog.willBumpLevels)},skills};
+}
+
 export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void,
   onDedications?: (result: DedicationResult)=>void): CharacterSheet {
