@@ -102,3 +102,22 @@ for(const [muse,grant] of [['Maestro Muse','Soothe'],['Enigma Muse','Sure Strike
   }
 }
 console.log('Bard muse, composition resource and signature acquisition regressions passed.');
+
+import { clearBardComposition, applyBardCompositionCondition, isBardComposition } from '../src/lib/rules/integration/bardComposition';
+import { tickConditionDurations } from '../src/lib/rules/combat/conditionState';
+import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
+import type { Combatant, ConditionInstance } from '../src/types/pf2e';
+const composition:ConditionInstance={name:'Courageous',durationRounds:1};
+const allied=applyBardCompositionCondition(applyBardCompositionCondition([],'bard-a',composition),'bard-b',composition);
+const ally={id:'ally',conditions:allied} as Combatant;
+assert.equal(allied.length,2);
+assert.equal(combatStatusBonus(ally,'attack'),1);
+assert.equal(combatStatusBonus(ally,'damage'),1);
+assert.equal(combatStatusBonus(ally,'save-fear'),1);
+assert.equal(tickConditionDurations([ally],['ally'],'end').combatants[0].conditions.length,2);
+assert.equal(tickConditionDurations([ally],['bard-a'],'start').combatants[0].conditions[0].sourceId,'bard-b');
+assert.equal(clearBardComposition([ally],'bard-a')[0].conditions[0].sourceId,'bard-b');
+assert.equal(isBardComposition({name:'Courageous Anthem'}),true);
+assert.equal(isBardComposition({name:'Song of Strength',traits:['composition']}),true);
+assert.equal(isBardComposition({name:'Soothe',traits:['mental']}),false);
+console.log('Bard composition source clocks and typed stacking regressions passed.');
