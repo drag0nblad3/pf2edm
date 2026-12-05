@@ -4,6 +4,7 @@
  * daily preparations already done.
  */
 import type { CharacterSheet, ImportedFeat, RestAvailability, SessionNode } from '../types/pf2e';
+import { ancestryIdentity } from './ancestryFeatSlots';
 import { normalizeRulesName } from './pf2eRulesCompendium';
 import { isPreparedCaster, isSpontaneousCaster } from './spellcasting';
 
@@ -189,9 +190,19 @@ export function formatClock(clock: RestClock): string {
   return `Day ${clock.day} · ${formatDuration(clock.minutesSinceDailyPrep)} since daily preparations`;
 }
 
-/** Hit Points regained from a full night's rest: Constitution modifier (minimum 1) × level. */
-export function nightlyRestHp(pc: Pick<CharacterSheet, 'level' | 'attributes'>): number {
-  return Math.max(1, pc.attributes?.con ?? 0) * Math.max(1, pc.level);
+type HillockPatient = Pick<CharacterSheet,'level'> & Partial<Pick<CharacterSheet,'ancestry'|'heritage'>>;
+ /** Pinned Hillock Halfling heritage Mj7uHxxVkRUlOFwJ. Exact pairing only. */
+export function hillockHealingBonus(pc:HillockPatient):number {
+  return ancestryIdentity(pc.ancestry??'')==='halfling'&&ancestryIdentity(pc.heritage??'')==='hillock halfling'&&
+    Number.isSafeInteger(pc.level)&&pc.level>=1&&pc.level<=20?pc.level:0;
+}
+/** The snack is an explicit player/GM choice; never grant extra healing on a failed treatment. */
+export function hillockTreatWoundsBonus(pc:HillockPatient,degree:string,snack=false):number {
+  return snack&&(degree==='success'||degree==='criticalSuccess')?hillockHealingBonus(pc):0;
+}
+/** Hit Points regained from a full night's rest: Constitution modifier (minimum 1) × level, plus reviewed heritage benefits. */
+export function nightlyRestHp(pc: Pick<CharacterSheet, 'level' | 'attributes'> & HillockPatient): number {
+  return Math.max(1, pc.attributes?.con ?? 0) * Math.max(1, pc.level)+hillockHealingBonus(pc);
 }
 
 // ---------------------------------------------------------------------------
