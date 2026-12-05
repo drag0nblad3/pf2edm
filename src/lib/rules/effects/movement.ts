@@ -1,3 +1,4 @@
+import {evaluateCheckDegree} from '../resolution/checks';
 import {effectiveConditions,type ConditionEffect} from './conditions';
 export type MovementMode='land'|'fly'|'swim'|'climb'|'burrow';
 export interface SpeedModifier {source:string;type:'untyped'|'status'|'circumstance'|'item';value:number}
@@ -21,11 +22,13 @@ export function proneApplication(mode:MovementMode):'apply'|'fall'|'immune'{
  * supplies DCs for all distinct active holding effects (not every condition).
  * One force check result may be compared against each applicable DC. */
 export interface HoldingRestraint {applicationId:string;dc:number}
-export function forcedMovementGate(restraints:readonly HoldingRestraint[],checkTotal?:number){
+export function forcedMovementGate(restraints:readonly HoldingRestraint[],checkTotal?:number,natural=10){
   if(restraints.some(r=>!Number.isSafeInteger(r.dc)||r.dc<0))throw new Error('Invalid holding DC');
   if(!restraints.length)return {allowed:true,requiredDC:null};
   const requiredDC=Math.max(...restraints.map(r=>r.dc));
-  return {allowed:checkTotal!==undefined&&checkTotal>=requiredDC,requiredDC};
+  if(checkTotal!==undefined&&(!Number.isSafeInteger(checkTotal)||!Number.isSafeInteger(natural)||natural<1||natural>20))throw Error('Invalid force check');
+  const degree=checkTotal===undefined?undefined:evaluateCheckDegree(natural,checkTotal,requiredDC);
+  return {allowed:degree==='success'||degree==='criticalSuccess',requiredDC};
 }
 
 /** Player Core falling: calculate damage after declared distance reductions.

@@ -37,7 +37,7 @@ import { executeBoardMovement } from '../lib/rules/integration/boardMovementActi
 import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
 import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
 import { buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid, type BoardMoveMode, type ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
-import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
+import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMovement, forcedMovementPermission } from '../lib/rules/combat/legacyBoardMovement';
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
 import { useTacticalCamera } from './useTacticalCamera';
@@ -3259,10 +3259,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
       } else if(kind==='reposition'&&repositionPath){
         const dest=repositionResult(repositionPath,deg==='criticalSuccess');
-        if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>applyLegacyMovementPlacement(prev,target,dest.x,dest.y,dest.zFt));appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
+        const forceCheck={total,natural:fixed?10:nat};
+        const permission=forcedMovementPermission(combatants,target,forceCheck);
+        if(permission.status==='manual'){setAdjNote('Reposition: '+permission.reason);setShowAdjudicate(true);extraNote=' GM adjudication: '+permission.reason;}
+        else if(permission.status==='blocked')extraNote=' '+permission.reason;
+        else if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>{
+          const live=prev.find(c=>c.id===target.id);
+          return live&&forcedMovementPermission(prev,live,forceCheck).status==='allowed'?reconcileReachBoundConditions(applyLegacyMovementPlacement(prev,live,dest.x,dest.y,dest.zFt)):prev;
+        });appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
       } else if (kind === 'shove') {
         const displacement={direction:'away' as const,feet:deg==='criticalSuccess'?10:5};
-        const preview=settleRadialForcedMovement(combatants,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true});
+        const preview=settleRadialForcedMovement(combatants,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true,forceCheck:{total,natural:fixed?10:nat}});
         const dest=preview.state.find(c=>c.id===target.id);
         if(preview.status==='manual'){
           extraNote=' GM adjudication: '+preview.reason;
@@ -3270,7 +3277,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         } else if(preview.status==='moved'&&dest){
           const destX=dest.x,destY=dest.y,nz=dest.zFt,prevZ=target.zFt;
           triggerUnitSlide([target.id],target.x,target.y,destX,destY,target.side);
-          setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true}).state);
+          setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true,forceCheck:{total,natural:fixed?10:nat}}).state);
           appliedLabel = `SHOVED ${preview.distanceFt}FT`;
           extraNote = ` Pushed back to (${destX}, ${destY})!`;
 
@@ -3307,9 +3314,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === target.id
               ? {
                   ...c,
-                  // Until the end of the grappler's next turn (or until the grappler moves or Escape succeeds).
+                  // Exact source and reach of the holding application.
                   conditions: addOrUpdateCondition(c.conditions, {
                     name: cond,
+                    holdingReachFt:maneuverReachFt,
                     durationRounds: 2,
                     expiresOnId: activeCombatant.id,
                     expiresAt: 'end',
@@ -3363,7 +3371,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // PF2e Remastered RAW Critical Failure penalties!
       if(kind==='reposition'){
         const choice=repositionOptions(target,activeCombatant,meleeReachFt(target),5,combatants,encounter,tileMap)[0];
-        if(choice){triggerUnitSlide([activeCombatant.id],activeCombatant.x,activeCombatant.y,choice.x,choice.y,activeCombatant.side);setCombatants(prev=>applyLegacyMovementPlacement(prev,activeCombatant,choice.x,choice.y,choice.zFt));extraNote=' Target repositions you 5 ft.';}
+        if(choice&&forcedMovementPermission(combatants,activeCombatant).status==='allowed'){triggerUnitSlide([activeCombatant.id],activeCombatant.x,activeCombatant.y,choice.x,choice.y,activeCombatant.side);setCombatants(prev=>reconcileReachBoundConditions(applyLegacyMovementPlacement(prev,activeCombatant,choice.x,choice.y,choice.zFt)));extraNote=' Target repositions you 5 ft.';}
+        else if(choice){setAdjNote('Counter-reposition requires a force check or adjudication.');setShowAdjudicate(true);extraNote=' Counter-reposition requires adjudication.';}
         else extraNote=' Target has no legal counter-reposition.';
       } else if (kind === 'trip' || kind === 'shove') {
         setCombatants((prev) =>

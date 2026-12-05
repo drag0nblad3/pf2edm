@@ -881,7 +881,9 @@
     "testCandidate": "tests/rules-published-spell-outcomes.test.ts",
     "integrationEvidence": [
       "src/components/TacticalCombatBoard.tsx: weapon critical specialization, spell push/pull and Shove use common radial planner",
-      "src/lib/rules/combat/legacyBoardMovement.ts: common placement and source reach reconciliation"
+      "src/lib/rules/combat/legacyBoardMovement.ts: common placement and source reach reconciliation",
+      "src/lib/rules/combat/legacyBoardMovement.ts: forcedMovementPermission delegates source-backed physical holding DC checks to forcedMovementGate",
+      "src/components/TacticalCombatBoard.tsx: Shove and Reposition carry explicit force check evidence"
     ]
   },
   {
