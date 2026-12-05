@@ -16,6 +16,7 @@ import {
   WeaponAttack,
   WeaponGroup,
 } from '../types/pf2e';
+import { witchPatron } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { ragingIntimidationGrantsGlare } from './playerRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
@@ -63,6 +64,7 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl15?: AttributeKey[];
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
+  witchInitialHex?: 'Phase Familiar' | 'Patron’s Puppet';
   selectedFeats: string[];
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
@@ -96,6 +98,7 @@ export function resolveClassTradition(
   subclassName: string
 ): 'arcane' | 'divine' | 'occult' | 'primal' | undefined {
   const sub = subclassName.toLowerCase();
+  if(cls.name==='Witch'){const patron=witchPatron(subclassName);if(patron)return patron.tradition;}
   if (sub.includes('divine')) return 'divine';
   if (sub.includes('primal')) return 'primal';
   if (sub.includes('occult')) return 'occult';
@@ -203,8 +206,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
-    selectedCantrips: spellPool ? spellPool.cantrips.slice(0, 5) : [],
-    selectedRank1Spells: spellPool ? spellPool.rank1.slice(0, cls.isBoundedCaster ? 2 : 3) : [],
+    selectedCantrips: spellPool ? spellPool.cantrips.slice(0, isWitch ? 10 : 5) : [],
+    selectedRank1Spells: spellPool ? spellPool.rank1.slice(0, isWitch ? 5 : cls.isBoundedCaster ? 2 : 3) : [],
     selectedRank2Spells: spellPool && level >= 3 ? spellPool.rank2.slice(0, 2) : [],
     selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
@@ -396,7 +399,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const patron = cls.name==='Witch' ? witchPatron(draft.subclassName) : undefined;
+  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills, ...(patron?[patron.skill]:[])]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
@@ -441,10 +445,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
 
     const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
-    const cantripNames=[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
+    const knownCantripNames=[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,patron?10:cantripMax);
+    const cantripNames=knownCantripNames.slice(0,cantripMax);
     const spells: SpellEntry[] = [
-      ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
-      ...draft.selectedRank1Spells.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
+      ...knownCantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
+      ...[...new Map([...draft.selectedRank1Spells,...(patron?[patron.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()].map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
       ...(maxRank >= 4 ? (draft.selectedRank4Spells ?? []).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
@@ -471,9 +476,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
 
+  if(patron){
+    focusSpells.push(resolveSpellEntry(patron.hex,0,patron.tradition,lvl,true));
+    focusSpells.push(resolveSpellEntry(draft.witchInitialHex==='Phase Familiar'?'Phase Familiar':'Patron’s Puppet',Math.ceil(lvl/2),patron.tradition,lvl,true));
+  }
+
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
-  if (draft.attachCompanion) {
+  if (cls.name==='Witch') {
+    const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
+    companions.push({...familiar,specialAbilities:[...familiar.specialAbilities,...(patron?[patron.familiarAbility]:[])]});
+  } else if (draft.attachCompanion) {
     if (draft.companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
       const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
