@@ -1,4 +1,4 @@
-import { exploitChoices, personalAntithesisAmount } from './rules/integration/thaumaturge';
+import { exploitChoices, personalAntithesisAmount, ammunitionThaumaturgy } from './rules/integration/thaumaturge';
 import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
@@ -269,7 +269,7 @@ export function weaponReady(actor:HandState,w:WeaponAttack){
  if(weaponGripTraits(w).fatalAim&&weaponHands(w)===1)return held===2||held===1&&availableHands(actor)>0;
  return held+availableHands(actor)>=weaponAttackHands(w)&&held>=weaponHands(w);
 }
-export function canReloadWeapon(actor:HandState,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0);}
+export function canReloadWeapon(actor:HandState & Partial<Combatant>,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0||ammunitionThaumaturgy(actor));}
 export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
  if(!actor.heldWeaponHands||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};
