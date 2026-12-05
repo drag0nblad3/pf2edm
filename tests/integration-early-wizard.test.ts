@@ -56,3 +56,37 @@ for(const [school] of schools)for(const level of [1,2,3]){
   assert.equal(sheet.spellcasters[0].spells.filter(s=>!s.isCantrip).length,wizardInitialRankedBudget(level,school));
 }
 console.log('Wizard school focus grants, ordinary slots and spellbook progression.');
+
+import { selectArcaneBond } from '../src/lib/rules/spellcasting/wizardArcaneBond';
+import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
+import { refreshDailyResources } from '../src/lib/dailyResources';
+
+for(const [school] of schools){
+  const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',3),subclassName:school});
+  const sc=ensurePreparedSlots(pc.spellcasters[0]);
+  const bonded=selectArcaneBond(pc,{},pc.equipment[0]);
+  assert.ok(bonded.arcaneBond);
+  const initial={...pc,spellcasters:[sc],daily:bonded};
+  assert.equal(buildCastOptions(initial).filter(o=>o.bondedRecall).length,0);
+  let actor=initial;
+  for(const rank of [1,2]){
+    const normal=buildCastOptions(actor).find(o=>o.kind==='prepared'&&o.defaultRank===rank&&!o.bondedRecall&&o.usable)!;
+    const used=planCastResources(actor,{actorId:pc.id,optionKey:normal.key,rank});
+    assert.ok(used.ok&&used.resources.spellcasters);
+    actor={...actor,spellcasters:used.resources.spellcasters};
+  }
+  const first=buildCastOptions(actor).find(o=>o.bondedRecall&&o.defaultRank===1)!;
+  assert.ok(first);
+  const wrongOwner={...actor,daily:{...bonded,arcaneBond:{...bonded.arcaneBond!,ownerId:'foreign'}}};
+  assert.equal(buildCastOptions(wrongOwner).some(o=>o.bondedRecall),false);
+  assert.equal(buildCastOptions({...actor,className:'Witch'}).some(o=>o.bondedRecall),false);
+  const used=planCastResources(actor,{actorId:pc.id,optionKey:first.key,rank:1});
+  assert.ok(used.ok&&used.resources.daily);
+  assert.equal(used.resources.spellcasters,undefined,'bond recall never restores or consumes a slot');
+  const spent={...actor,daily:used.resources.daily};
+  assert.equal(planCastResources(spent,{actorId:pc.id,optionKey:first.key,rank:1}).ok,false);
+  assert.equal(buildCastOptions(JSON.parse(JSON.stringify(spent))).some(o=>o.bondedRecall&&o.defaultRank===2),school==='School of Unified Magical Theory');
+  assert.equal(selectArcaneBond(pc,spent.daily,pc.equipment[1]),spent.daily,'switching items cannot reset uses');
+  assert.deepEqual(refreshDailyResources(pc,spent.daily).arcaneBond?.usedRanks,[]);
+}
+console.log('Arcane Bond recasts only spent preparations and persists daily limits.');

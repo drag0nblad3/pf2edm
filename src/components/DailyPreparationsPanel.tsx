@@ -1,3 +1,4 @@
+import { selectArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Moon, RotateCcw, Search, Sparkles, Star, Wand2, X } from 'lucide-react';
 import type { CharacterSheet, CompanionProfile, DailyResources, ImportedFeat, SpellcasterProfile } from '../types/pf2e';
@@ -242,6 +243,20 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         <p className="text-xs text-[#9CA3AF]">{pc.name} has no prepared spells or daily choices to change.</p>
       )}
 
+      {pc.className==='Wizard'&&pc.subclass&&draft.spellcasters.some(sc=>sc.name==='Wizard (Arcane)')&&(
+        <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
+          <label className="block text-xs font-semibold text-[#E5B85C]">Arcane Bond
+            <select value={daily.arcaneBond?.itemName??''}
+              disabled={Boolean(daily.arcaneBond?.usedRanks.length)}
+              onChange={e=>updateDaily(d=>selectArcaneBond(pc,d,e.target.value))}
+              className="block w-full mt-1 rounded bg-[#1A1F2B] border border-white/15 p-2 text-xs text-[#F3F4F6]">
+              <option value="">Select a bonded item you possess</option>
+              {[...new Set(pc.equipment)].filter(n=>n.trim()).map(n=><option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <p className="text-[11px] text-[#9CA3AF]">Drain Bonded Item recasts a spell already cast today. Confirm you still possess the bonded item before use. {pc.subclass==='School of Unified Magical Theory'?'One use per spell rank each day.':'One use each day.'} Used ranks: {daily.arcaneBond?.usedRanks.join(', ')||'none'}.</p>
+        </div>
+      )}
       {/* Prepared casters */}
       {opts.preparedCasters.map((ci) => {
         const sc = draft.spellcasters[ci];

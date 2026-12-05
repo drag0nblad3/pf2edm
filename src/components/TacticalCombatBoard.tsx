@@ -5664,6 +5664,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 const chosen = opt.ranks.find((r) => r.rank === chosenRank);
                                 const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
                                 const badge =
+                                  opt.bondedRecall ? `R${opt.defaultRank} · Drain Bonded Item` :
                                   opt.kind === 'cantrip'
                                     ? 'C'
                                     : opt.kind === 'focus'

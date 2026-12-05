@@ -1,3 +1,4 @@
+import { arcaneBondAvailable } from './wizardArcaneBond';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
@@ -33,6 +34,8 @@ export interface CastOption {
   prepared?: number;
   /** The exact prepared resource pool. Undefined is the ordinary legacy pool. */
   preparedPool?: 'ordinary' | 'divine-font' | 'curriculum';
+  /** Drain Bonded Item and cast the previously expended preparation together. */
+  bondedRecall?: true;
   isSignature?: boolean;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
@@ -42,6 +45,9 @@ export interface CastOption {
 export interface CasterLike {
   id?: string;
   sourceCharacterId?: string;
+  className?: string;
+  subclass?: string;
+  playerSubclass?: string;
   level: number;
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
@@ -117,6 +123,21 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
           preparedPool: g.pool,
           usable: g.free > 0,
         });
+        // Only actual saved preparations establish prior use; legacy aggregate
+        // counts reconstructed by ensurePreparedSlots cannot mint a recall.
+        const spent = rawSc.preparedSlots?.[g.rank]?.some(slot => slot.expended === true &&
+          !slot.font && Boolean(slot.curriculum)===(g.pool==='curriculum') &&
+          slot.spellName && normalizeRulesName(slot.spellName)===normalizeRulesName(g.name));
+        const known = sc.spells.some(sp=>normalizeRulesName(sp.name)===normalizeRulesName(g.name)&&
+          sp.rank>0&&sp.rank<=g.rank&&!sp.isFocus&&!sp.isInnate&&!sp.isCantrip&&sp.tradition==='arcane');
+        if (spent && known && g.pool!=='divine-font' && arcaneBondAvailable(pc,rawSc,g.rank)) {
+          out.push({
+            key: `bond-${ci}-${normalizeRulesName(g.name)}-${g.rank}-${g.pool}`,
+            kind: 'prepared', casterIndex:ci, spell:heightenSpell(base,g.rank),
+            ranks:[{rank:g.rank,free:1}],defaultRank:g.rank,remaining:1,
+            prepared:1,preparedPool:g.pool,bondedRecall:true,usable:true,
+          });
+        }
       }
       return;
     }
@@ -197,7 +218,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
-  if (option.kind !== 'prepared' && option.kind !== 'spontaneous') return spellcasters;
+  if (option.bondedRecall || (option.kind !== 'prepared' && option.kind !== 'spontaneous')) return spellcasters;
   return spellcasters.map((raw, i) => {
     if (i !== option.casterIndex || !curriculumShapeValid(raw) || !fontChoiceShapeValid(raw)) return raw;
     const sc = ensurePreparedSlots(raw);
