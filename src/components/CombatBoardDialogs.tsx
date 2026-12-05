@@ -48,6 +48,5 @@ export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}
         </div>
       </div>
     )}
-    </>
   </>);
 }
