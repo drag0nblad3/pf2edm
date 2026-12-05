@@ -25,5 +25,14 @@ try{
    node('scripts/build-runtime-feat-rules.mjs',dir,'src/data/compendium/runtime-feat-rules.json');
  }
  node('scripts/check-compendiums.mjs','--record-'+mode);
+ if(creatures){node('scripts/build-creature-facts.mjs');node('scripts/build-actor-mechanics.mjs');}
+ if(equipment)node('scripts/build-equipment-facts.mjs');
+ if(rules){
+   node('scripts/build-spell-facts.mjs');
+   node('scripts/build-feat-facts.mjs');
+   node('scripts/build-compact-source-links.mjs');
+   node('scripts/build-source-databases.mjs');
+ }
+ if(equipment&&!rules)node('scripts/build-source-databases.mjs');
 }catch(e){console.error('Refresh failed. Restore partial generated changes from Git before retrying.');throw e;}
 finally{fs.rmSync(temp,{recursive:true,force:true});}
