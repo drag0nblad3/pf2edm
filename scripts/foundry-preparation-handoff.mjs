@@ -121,7 +121,7 @@ export function buildPreparationHandoff(document,row,binding){
  const value={...checked.candidate};
  for(const [field,parsed] of Object.entries(checked.numbers)){
   // Runtime speed evaluator only accepts self:level, not other final speeds.
-  if(raw.key==='BaseSpeed'&&parsed.requiredReferences.some(r=>binding.contextualFacts?.get(r)!=='self:level'))return reject('unmapped-static-speed-fact');
+  if(raw.key==='BaseSpeed'&&parsed.requiredReferences.some(r=>!(binding.contextualFacts instanceof Map)||binding.contextualFacts.get(r)!=='self:level'))return reject('unmapped-static-speed-fact');
   const n=bindContextualNumber(field==='reach'?value.reach.value:raw[field],binding.contextualFacts);
   if(n.status!=='native-shape-review')return reject(n.code);
   if(field==='reach')value.reach={...value.reach,value:n.expression};

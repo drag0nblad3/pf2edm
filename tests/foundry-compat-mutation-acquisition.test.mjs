@@ -214,7 +214,7 @@ test('owned weapon and bounded feat query filters remain review-only',()=>{
  assert.equal(r.grantReview[0].status,'blocked'); // query is not an exact grant target
  const b={sourceFingerprint:d.sourceFingerprint,rawFingerprint:row.rawFingerprint,options:new Map([['eligible','native:eligible']])};
  const draft=buildOwnedWeaponChoiceDraft(d,row,b);assert.equal(draft.status,'native-owned-weapon-choice-shape-review');assert.equal(draft.inventoryComplete,false);
- assert.equal(draft.choice.ownedWeaponFilter.revision,d.revision);
+ assert.equal(draft.choice.catalogFilter.revision,d.revision);
  assert.equal(Object.hasOwn(draft.choice,'alternatives'),false);
  assert.equal(buildOwnedWeaponChoiceDraft(d,row,{...b,options:new Map()}).code,'unmapped-option');
  assert.equal(r.summary.executable,0);

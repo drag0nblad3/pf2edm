@@ -3,7 +3,6 @@
 // Pinned ChoiceSet schema/query implementation 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
 import {createHash} from 'node:crypto';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
-import {predicateShape} from './foundry-predicate-shape.mjs';
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const own=(v,k)=>Object.hasOwn(v,k);
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -11,7 +10,6 @@ const sorted=xs=>[...new Set(xs)].sort(cmp);
 const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
 const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
-const slug=x=>typeof x==='string'&&/^[a-z][a-z0-9-]*$/.test(x);
 const flag=x=>typeof x==='string'&&/^[A-Za-z0-9_-]+$/.test(x)&&!['__proto__','constructor','prototype'].includes(x);
 const weaponCategories=['simple','martial','advanced'];
 const featCategories=['class','ancestry','skill','general','bonus','archetype','classfeature','ancestryfeature','deity','pfsboon','curse'];
@@ -103,6 +101,6 @@ export function buildOwnedWeaponChoiceDraft(document,row,binding){
  const pred=translatePredicate(raw.predicate??[],binding.options,binding.numericFacts??new Map());
  if(pred.status!=='candidate')return reject(pred.code);
  return {status:'native-owned-weapon-choice-shape-review',choice:{occurrenceId:row.id,rawFingerprint:row.rawFingerprint,flag:raw.flag,
-  predicate:pred.predicate,...(raw.allowNoSelection===true?{allowNoSelection:true}:{}),ownedWeaponFilter:{...checked.filter,revision:document.revision}},
+  predicate:pred.predicate,...(raw.allowNoSelection===true?{allowNoSelection:true}:{}),catalogFilter:{...checked.filter,revision:document.revision}},
   inventoryComplete:false,reviewRequired:checked.reviewRequired};
 }
