@@ -67,6 +67,6 @@ export function planWitchPatronBenefit(state:readonly Combatant[],casterId:strin
    return applyCombatConditionGrants(c,[condition]);
   }
   const name:ConditionName=benefit==='flowing-script'?'Familiar Flowing Script':benefit==='luck-bonus'?'Familiar Luck Bonus':'Familiar Luck Penalty';
-  return applyCombatConditionGrants(c,[{name,value:1,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start'}]);
+  return applyCombatConditionGrants(c,[{name,value:1,refreshValue:'replace',sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start'}]);
  });
 }
