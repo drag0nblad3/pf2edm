@@ -13,7 +13,7 @@ import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, 
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
-import { lookupEquipmentByName } from '../../equipmentCompendium';
+import { lookupEquipmentByName, resolveEquipmentReference } from '../../equipmentCompendium';
 import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
 import { classifyImportedFeat } from '../../pf2eCompendium';
 
@@ -263,7 +263,7 @@ export function initializeEncounterWithExploration(
 
     const armorNames=pc.equipment.map(n=>n.replace(/^\+\d+\s+/,'').replace(/\s*\(×\d+\)$/,''));
     const armorRecords=armorNames.map(lookupEquipmentByName).filter(a=>a?.type==='armor');
-    const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||/\b(full plate|half plate|splint mail|banded mail)\b/i.test(armorNames.join(' '));
+    const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||ARMOR_CATALOG.some(a=>a.category==='heavy'&&armorNames.includes(a.name));
     // The native builder's ancestry + Fleet Speed has no baked class bonus.
     // A Pathbuilder/iconic total may already include it; never add to an opaque baseline.
     const armored=armorRecords.some(a=>a?.category!=='unarmored')||
@@ -276,7 +276,7 @@ export function initializeEncounterWithExploration(
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
     const playerWeapons=pc.weapons.map(w=>{
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
-      const item=lookupEquipmentByName(name),usage=item?.usage??'';
+      const item=resolveEquipmentReference(w.equipmentSourceId,[name],'weapon'),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
