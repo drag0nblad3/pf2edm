@@ -35,3 +35,24 @@ export function consumeFeintAttackEffects(actor:Combatant,targetId:string,melee:
  const next=effects.filter(e=>e.ownerId!==actor.id||!(e.sourceId===tumbleSource&&e.option==='next-attack'||melee&&e.targetId===targetId&&e.sourceId===feintSource&&e.option==='success'));
  return next.length===effects.length?actor:{...actor,sourceScopedEffects:next};
 }
+
+const overextendSource='native:rogue-overextending-feint';
+export function ownsOverextendingFeint(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.level>=1&&(actor.skillRanks?.deception??0)>=2&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='overextending feint'&&f.level<=actor.level);
+}
+/** This alternative Feint result is stored on the feinter, but expires on
+ * the affected opponent's next end turn. Ordinary success is consumed only
+ * when that opponent actually rolls an attack against the feinter. */
+export function recordOverextendingFeint(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
+ if(!ownsOverextendingFeint(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scope(actor,targetId,overextendSource,degree),{kind:'turns',actorId:targetId,boundary:'end',remaining:1})};
+}
+export function overextendingFeintPenalty(attacker:Pick<Combatant,'id'>,defender:Combatant|null|undefined):number{
+ return defender&&ownsOverextendingFeint(defender)&&['success','criticalSuccess'].some(option=>has(defender,attacker.id,overextendSource,option))?-2:0;
+}
+export function consumeOverextendingFeint(defender:Combatant,attackerId:string):Combatant{
+ const effects=defender.sourceScopedEffects;
+ if(!effects?.length)return defender;
+ const next=effects.filter(e=>e.ownerId!==defender.id||e.targetId!==attackerId||e.sourceId!==overextendSource||e.option!=='success');
+ return effects.length===next.length?defender:{...defender,sourceScopedEffects:next};
+}

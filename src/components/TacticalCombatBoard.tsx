@@ -67,7 +67,7 @@ import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
-import {recordBasicFeint,consumeFeintAttackEffects} from '../lib/rules/integration/feintAttackEffects';
+import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import { outwitSkillBonus, recordScoundrelFeint, applyDistractingFeint, scoundrelCanStepAfterFeint } from '../lib/playerRules';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
@@ -1244,8 +1244,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             targetsAttackedThisTurn: Array.from(new Set([...(c.targetsAttackedThisTurn ?? []), target.id])),
           };
         }
-        if (c.id === target.id && !weapon.isRanged) {
-          return { ...c, conditions: c.conditions.filter((k) => !(k.consumeOnAttack && k.vsId === attacker.id)) };
+        if (c.id === target.id) {
+          const next=consumeOverextendingFeint(c,attacker.id);
+          return weapon.isRanged?next:{ ...next, conditions: next.conditions.filter((k) => !(k.consumeOnAttack && k.vsId === attacker.id)) };
         }
         return c;
       })
@@ -2318,6 +2319,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const spellCaster = activeCombatant;
       const spellTarget = primaryTarget;
       const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true });
+      setCombatants(prev=>prev.map(c=>c.id===spellTarget.id?consumeOverextendingFeint(c,spellCaster.id):c));
       const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,attribute:sc?.ability,ignoreCircumstancePenalties:sure,guidance:true});
       setCombatants(prev=>prev.map(c=>c.id===spellCaster.id?{...c,conditions:consumeGuidance(removeCondition(c.conditions,'Sure Strike'))}:c));
       // Hero Point reroll on a missed spell attack (not with Sure Strike, which is already a fortune effect).
@@ -2550,10 +2552,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    */
   const handleTacticalSkill = (
     kind: 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
-    repositionKey?:string
+    repositionKey?:string,
+    overextend=false
   ) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
+
+    if(overextend&&(kind!=='feint'||!ownsOverextendingFeint(activeCombatant)))return;
 
     // Restrained PCs may only attempt Escape!
     if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
@@ -2868,7 +2873,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       reposition:{dc:10+getEffectiveSave(target,'fortitude'),stat:'fortitude' as const,label:'Reposition'},
       grapple: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
-      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: 'Feint' },
+      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: overextend?'Overextending Feint':'Feint' },
     }[kind];
 
     const bravado=activeCombatant.className?.toLowerCase()==='swashbuckler'&&styleBravado([activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' '),kind);
@@ -3035,6 +3040,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ? ' The weapon falls to the ground (it must be picked up with an Interact before it can Strike again).'
             : ' Weakened grip: -2 circumstance to attacks with that weapon until the start of its turn (and +2 to further Disarms).'
       } else if (kind === 'feint') {
+        if(overextend){
+          appliedLabel='OVEREXTENDED';
+          setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?recordOverextendingFeint(c,target.id,deg):c));
+          extraNote=deg==='criticalSuccess'?' -2 circumstance to all attacks against you until the end of the target’s next turn.':' -2 circumstance to the target’s next attack against you before the end of its next turn.';
+        }else{
         appliedLabel = 'OFF-GUARD';
         // Scoundrel uses the same owner/target duration engine as other
         // scoped class effects, rather than a global Off-Guard condition.
@@ -3044,6 +3054,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         } else {
           setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?recordBasicFeint(c,target.id,deg):c));
           extraNote=deg==='criticalSuccess'?' Off-guard against your melee attacks until the end of your next turn.':' Off-guard against your next melee attack against this target this turn.';
+        }
         }
       }
       if (appliedLabel) spawnFloat(target.x, target.y, appliedLabel, 'condition');
@@ -3100,7 +3111,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spawnFloat(target.x, target.y, 'RESISTED', 'miss');
     }
 
-    if(kind==='feint'&&scoundrelCanStepAfterFeint(activeCombatant)&&turnOwner?.id===activeCombatant.id&&scoundrelStepOptions(storedCombatants,activeCombatant.id,boardStrikeGeometry()).length){
+    if(kind==='feint'&&(!overextend||!succeeded)&&scoundrelCanStepAfterFeint(activeCombatant)&&turnOwner?.id===activeCombatant.id&&scoundrelStepOptions(storedCombatants,activeCombatant.id,boardStrikeGeometry()).length){
       setMoveMode('none');
       setScoundrelStepDraft({actorId:activeCombatant.id,round,x:activeCombatant.x,y:activeCombatant.y});
     }
@@ -3665,6 +3676,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 let saveOutcome:ReturnType<typeof resolveSpellSaveOutcome>|undefined;
                 if(spell.isSpellAttack){
                   deg=resolveSpellAttackRoll(caster,pc,spell,ab.spellAttackBonus??0,nat,getEffectiveAC(pc,caster,combatants,tileMap,{ranged:true}).ac,{onOwnTurn:true}).degree;
+                  setCombatants(prev=>prev.map(c=>c.id===pc.id?consumeOverextendingFeint(c,caster.id):c));
                   packets=scaleSpellAttackPackets(spellPackets,deg);
                 }else{
                   deg=saveOf(nat).degree;
@@ -4093,7 +4105,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ];
 
   const tacticalSkillInfos: Record<
-    'recall' | 'hide' | 'seek' | 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
+    'recall' | 'hide' | 'seek' | 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'overextending_feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
     { title: string; subtitle: string; body: string }
   > = {
     recall: {
@@ -4141,6 +4153,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       title: 'Feint (1◆)',
       subtitle: 'Deception vs Target Perception DC (Melee)',
       body: 'Success: Target is Off-Guard (-2 AC) against your next melee Strike. Crit Success: Off-Guard until end of next turn. Crit Failure: You become Off-Guard!',
+    },
+    overextending_feint: {
+      title:'Overextending Feint (1◆)',subtitle:'Deception vs Perception DC · Alternate Feint',body:'Success: target takes -2 circumstance to its next attack against you before the end of its next turn. Critical success: penalty applies to all those attacks. Replaces normal successful Feint effects.'
     },
     escape: {
       title: 'Escape (1◆)',
@@ -5772,6 +5787,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   { key: 'grapple', label: 'Grapple (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('grapple') },
                                   { key: 'disarm', label: 'Disarm (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('disarm') },
                                   { key: 'feint', label: 'Feint (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('feint') },
+                                  ...(ownsOverextendingFeint(activeCombatant)?[{key:'overextending_feint' as const,label:'Overextending Feint (1◆)',needsEnemy:true,secret:false,onClick:()=>handleTacticalSkill('feint',undefined,true)}]:[]),
                                   { key: 'aid', label: 'Aid Ally (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('aid') },
                                   { key: 'take_cover', label: 'Take Cover (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('take_cover') },
                                   ...(hasCondition(activeCombatant, 'Grabbed') ||

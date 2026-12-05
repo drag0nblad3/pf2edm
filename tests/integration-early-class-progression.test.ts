@@ -536,3 +536,22 @@ import {recordBasicFeint,recordTumbleBehind,feintAttackOffGuard,consumeFeintAtta
  assert.equal(feintAttackOffGuard(foe,tickConditionDurations([tumble],[rogue.id],'end').combatants[0],true),false);
  console.log('Feint and Tumble Behind: distinct clocks, exact owner and target, melee versus ranged, independent consumption.');
 }
+
+import {ownsOverextendingFeint,recordOverextendingFeint,overextendingFeintPenalty,consumeOverextendingFeint} from '../src/lib/rules/integration/feintAttackEffects';
+{
+ const owner:Combatant={...scoundrel,id:'overextend',skillRanks:{...scoundrel.skillRanks,deception:2},sourceScopedEffects:[],feats:[{id:'overextend',name:'Overextending Feint',category:'Class',level:1,summary:'',ruleStatus:'resolved'}]};
+ const foe={...feintTarget,id:'overextended-foe'};
+ assert.equal(ownsOverextendingFeint(owner),true);
+ let marked=recordOverextendingFeint(owner,foe.id,'success');
+ assert.equal(overextendingFeintPenalty(foe,marked),-2);
+ assert.equal(overextendingFeintPenalty({...foe,id:'other'},marked),0);
+ assert.equal(overextendingFeintPenalty(foe,consumeOverextendingFeint(marked,'other')),-2);
+ assert.equal(overextendingFeintPenalty(foe,consumeOverextendingFeint(marked,foe.id)),0);
+ marked=recordOverextendingFeint(marked,foe.id,'criticalSuccess');
+ assert.equal(overextendingFeintPenalty(foe,consumeOverextendingFeint(marked,foe.id)),-2);
+ assert.equal(overextendingFeintPenalty(foe,tickConditionDurations([marked],[owner.id],'end').combatants[0]),-2);
+ assert.equal(overextendingFeintPenalty(foe,tickConditionDurations([marked],[foe.id],'end').combatants[0]),0);
+ assert.equal(overextendingFeintPenalty(foe,recordOverextendingFeint({...owner,skillRanks:{...owner.skillRanks,deception:0}},foe.id,'success')),0);
+ assert.equal(feintAttackOffGuard(foe,marked,true),false);
+ console.log('Overextending Feint: alternate outcome, scoped typed attack penalty, opponent clock, consumption and ownership.');
+}

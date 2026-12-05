@@ -1,4 +1,4 @@
-import {consumeFeintAttackEffects} from './feintAttackEffects';
+import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {isSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -142,7 +142,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
      if(c.id===change.entityId)return {...c,conditions:removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
-     if(c.id===d.targetId&&d.ranged!==true)return {...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId))};
+     if(c.id===d.targetId){const next=consumeOverextendingFeint(c,change.entityId);return d.ranged===true?next:{...next,conditions:next.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId))};}
      return c;
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
