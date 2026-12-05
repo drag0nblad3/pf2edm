@@ -8,6 +8,8 @@ import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
 import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
+import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
+
 type Setter<T> = Dispatch<SetStateAction<T>>;
 type ByPc<T> = Record<string, T>;
 
@@ -187,31 +189,37 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
-  /** Repair (10 minutes, Crafting): restores HP to a damaged shield. */
-  const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet) => {
+  /** Repair uses the session's existing shield DC approximation and recovery-window limit. */
+  const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet, fixed=false) => {
     if (!shortRestCheck.allowed) return;
-    if (!owner.shield) return;
-    const rank = crafter.skills?.crafting?.profRank ?? 0;
-    if (rank < 2) return;
-    const mod = crafter.skills?.crafting?.modifier ?? 0;
-    // The Repair DC is the item's level DC; the app assumes a level 0 shield (DC 14).
-    const dc = getLevelDC(0);
-    const nat = rollD20();
-    const deg = evaluateDegreeOfSuccess(nat, nat + mod, dc);
-    const steps = rank / 2; // trained 1, expert 2, master 3, legendary 4
-    const delta =
-      deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -rollFormula('2d6').total : 0;
-    const cur = partyShieldHp[owner.id] ?? owner.shield.currentHp;
-    const next = Math.max(0, Math.min(owner.shield.maxHp, cur + delta));
-    setPartyShieldHp((prev) => ({ ...prev, [owner.id]: next }));
-    const parallelNotes = runParallel10MinRecovery(crafter.id);
-    playSfx(delta > 0 ? 'heal' : 'miss');
-    const line = `${crafter.name} Repairs ${owner.name}'s ${owner.shield.name} (Crafting ${nat + mod} vs DC ${dc} → ${degreeLabel(deg)}): ${
-      delta >= 0 ? `+${delta}` : delta
-    } HP (${next}/${owner.shield.maxHp}).${parallelNotes.length ? ` Meanwhile: ${parallelNotes.join('; ')}.` : ''}`;
-    setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
-    setRestClock((c) => takeShortRest(c, line));
-    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
+    const practitioner=party.find(p=>p.id===crafter.id),patient=party.find(p=>p.id===owner.id);
+    if(!practitioner||!patient?.shield)return;
+    const shield=patient.shield;
+    const cur=partyShieldHp[patient.id]??shield.currentHp;
+    if(cur<=0||cur>=shield.maxHp||(practitioner.skills?.crafting?.profRank??0)<2)return;
+    // ShieldProfile does not contain item level; retain the existing level-0 approximation.
+    const dc=getLevelDC(0);
+    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20());
+    if(!check)return;
+    const delta=repairHpDelta(check.rank,check.degree,shield.hardness,check.degree==='criticalFailure'?rollFormula('2d6').total:0);
+    const next=Math.max(0,Math.min(shield.maxHp,cur+delta));
+    const minutes=repairMinutes(practitioner);
+    setPartyShieldHp(prev=>({...prev,[patient.id]:next}));
+    // One minute is insufficient for Refocus or other ten-minute activities.
+    const parallelNotes=minutes===10?runParallel10MinRecovery(practitioner.id):[];
+    playSfx(delta>0?'heal':'miss');
+    const line=practitioner.name+' Repairs '+patient.name+"'s "+shield.name+
+      ' (Crafting '+(fixed?'Assurance ':'')+check.total+' vs DC '+dc+' → '+degreeLabel(check.degree)+', '+minutes+' min): '+
+      (delta>=0?'+':'')+delta+' HP ('+next+'/'+shield.maxHp+').'+(parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');
+    setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
+    const wasFatigued=isFatiguedFromAwakeTime(restClock);
+    const nextClock=takeShortRest(restClock,line,minutes);
+    setRestClock(nextClock);
+    if(!wasFatigued&&isFatiguedFromAwakeTime(nextClock))setPartyConditions(prev=>Object.fromEntries(party.map(p=>{
+      const cur=prev[p.id]??[];
+      return [p.id,cur.some(c=>c.name==='Fatigued')?cur:[...cur,{name:'Fatigued'}]];
+    })));
+    setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
   /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point). Shields need the Repair action. */
