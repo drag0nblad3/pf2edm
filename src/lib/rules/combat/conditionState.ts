@@ -50,6 +50,8 @@ export function addOrUpdateCondition(
     next.push({
       ...incoming,
       value: Math.max(existing.value, effectiveValue),
+      // Refreshing a still-active condition is not a new case for Misery.
+      ...(existing.miseryExtended?{miseryExtended:true}:{}),
     });
   } else {
     next.push({ ...incoming, value: effectiveValue });
