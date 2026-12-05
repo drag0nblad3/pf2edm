@@ -16,7 +16,7 @@ export function planBatch(candidates:Candidate[],state:State,shared:string,day:s
  const pending=new Set(state.pending);
  for(const c of candidates){
   const prior=state.inventory[c.id];
-  if(prior&&(prior.source!==c.fingerprint.source||prior.direct!==c.fingerprint.direct))pending.add(c.id);
+  if(prior?(prior.source!==c.fingerprint.source||prior.direct!==c.fingerprint.direct):Object.keys(state.inventory).length>0)pending.add(c.id);
  }
  const classified=candidates.map(c=>({...c,freshness:freshness(state.items[c.id],c.fingerprint,shared,day,pending.has(c.id))}));
  const cmp=(a:Candidate,b:Candidate)=>a.priority-b.priority||a.id.localeCompare(b.id,'en');

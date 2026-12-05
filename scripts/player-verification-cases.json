@@ -1,1 +1,53 @@
-[]
+[
+  {
+    "id": "feat:far shot",
+    "sourceDigest": "96751eaddd72b3b3bb0c42721fd1d34451fac625753e4d9e37536678883468af",
+    "test": "tests/player-verification/far-shot.test.ts",
+    "dependencies": [
+      "src/lib/playerRules.ts",
+      "src/lib/rules/combat/statistics.ts",
+      "src/lib/rules/integration/strikeCheck.ts",
+      "src/lib/pf2eBuilderData.ts",
+      "src/lib/compendium/characterRules.ts"
+    ],
+    "review": "Player Core text: double weapon range increments. Reviewed shared Strike range and attack-statistic paths; arbitrary imported pre-adjusted statistics and alternate non-Strike actions are not certified.",
+    "dimensions": {
+      "acquisition": "Native builder legal selection at level 4; level 3 rejection.",
+      "eligibility": "Ranged weapons with a range increment; melee excluded.",
+      "cost": "Passive, no separate action; asserts no mutation of action count.",
+      "resolution": "Exact doubling, attack penalty difference and maximum-range gate.",
+      "degrees": "Not applicable: passive effect has no independent check.",
+      "duration": "Passive recomputation; no stored modifier or duration.",
+      "ownership": "Owned feat only, below-level and alternate archetype acquisition checks.",
+      "negative": "Absent feat, below-level, out-of-range and melee cases.",
+      "persistence": "JSON-restored combatant preserves passive behavior; checkpoint machinery separately tested.",
+      "variants": "Ranged and thrown weapon, different base increments.",
+      "interactions": "Range increment consumed by shared attack statistic and Strike preflight."
+    }
+  },
+  {
+    "id": "feat:dread striker",
+    "sourceDigest": "f760172b9a3d867e60946ddb4455e38b5e591dea8f9b447d810973da0386b6ba",
+    "test": "tests/player-verification/dread-striker.test.ts",
+    "dependencies": [
+      "src/lib/playerRules.ts",
+      "src/lib/rules/combat/statistics.ts",
+      "src/lib/pf2eBuilderData.ts",
+      "src/lib/compendium/characterRules.ts"
+    ],
+    "review": "Player Core text: frightened creatures are off-guard against your attacks. Reviewed shared attack AC and off-guard paths; alternate special attack adapters not independently certified.",
+    "dimensions": {
+      "acquisition": "Native builder legal selection at level 4; level 3 rejection.",
+      "eligibility": "Frightened target and owned feat.",
+      "cost": "Passive, no separate action; asserts no mutation of action count.",
+      "resolution": "Shared target AC and off-guard projection, -2 circumstance.",
+      "degrees": "Not applicable: passive effect has no independent check.",
+      "duration": "Recomputes after Frightened removal.",
+      "ownership": "Owned feat only, below-level and alternate archetype acquisition checks.",
+      "negative": "Other attacker, below-level, unfearful target.",
+      "persistence": "JSON-restored combatant preserves passive behavior; checkpoint machinery separately tested.",
+      "variants": "Frightened 1–3, melee and ranged attack AC.",
+      "interactions": "Existing off-guard does not stack with feat."
+    }
+  }
+]
