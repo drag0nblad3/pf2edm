@@ -17,7 +17,7 @@ const read=(dir,file)=>JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));
 const config=[
  {kind:'feat',pack:'feats',type:'feat',pattern:/^feats-\d+\.json$/},
  {kind:'spell',pack:'spells',type:'spell',pattern:/^spells-\d+\.json$/},
- {kind:'equipment',pack:'equipment',type:'equipment',pattern:/^equipment-\d+\.json$/},
+ {kind:'equipment',pack:'equipment',pattern:/^equipment-\d+\.json$/},
  {kind:'creature',packs:creaturePacks,type:'npc',pattern:/^[a-z0-9-]+\.json$/}
 ];
 function readSnapshot(dir,snapshots,kind,revision,pinned){
@@ -85,7 +85,7 @@ export function joinSourceSupplements(archive,archiveRoot,compact){
    if(shard.revision!==revision||!obj(shard.records))throw Error('Supplement revision/shape '+file);
    for(const [id,record] of Object.entries(shard.records)){
     const source=byId.get(id);
-    if(!expected.delete(id)||!source||source.type!==type||joins.has(id))throw Error('Supplement identity/duplicate '+id);
+    if(!expected.delete(id)||!source||(type!==undefined&&source.type!==type)||joins.has(id))throw Error('Supplement identity/duplicate '+id);
     checkSupplementFields(source,record,kind);
     joins.set(id,{kind,file,recordFingerprint:fingerprint(record),archiveFingerprint:archive.documentFingerprints.get(id),compactLinks:[]});count++;
    }
@@ -95,7 +95,7 @@ export function joinSourceSupplements(archive,archiveRoot,compact){
   if(pinned){
    for(const row of display){
     const source=byId.get(row.id),entry=joins.get(row.id);
-    if(!source||!entry||source.name!==(kind==='creature'?row.name:row.n)||source.type!==(kind==='creature'?'npc':row.type))throw Error('Pinned compact identity '+row.id);
+    if(!source||!entry||source.name!==(kind==='creature'?row.name:row.n)||source.type!==(kind==='creature'?'npc':row.type)||source.license!=='ORC')throw Error('Pinned compact identity '+row.id);
     entry.compactLinks.push({key:row.id,projectionFingerprint:fingerprint(row),heighteningCorrection:false});compactLinks++;
    }
   }else{
