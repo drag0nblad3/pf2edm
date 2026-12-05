@@ -207,6 +207,7 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
 import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
+import { supportedAllyChampionReaction } from '../lib/rules/progression/champion';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
@@ -1470,7 +1471,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+target.shield.hardness+' Hardness)'});
       }
       for(const c of combatants){
-        if(c.side!=='pc'||c.id===target.id||!canOfferReaction(c)||cannotAct(c)||!c.hasChampionsReaction)continue;
+        if(c.side!=='pc'||c.id===target.id||!canOfferReaction(c)||cannotAct(c)||!c.hasChampionsReaction||!supportedAllyChampionReaction(c.championCause))continue;
         if(!championReactionInRange(creatureDistanceFt(c,target),creatureDistanceFt(c,attacker),checkCreatureLine(c,target,tileMap).blocked,checkCreatureLine(c,attacker,tileMap).blocked))continue;
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
       }
@@ -3239,7 +3240,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       } else if (pr.type === 'champions_reaction') {
         // Each champion cause has its own reaction. Most give the ally resistance 2 + level.
-        const cause = (reactor.championCause ?? 'justice').toLowerCase();
+        const cause = (reactor.championCause ?? '').toLowerCase();
         const res = 2 + reactor.level;
         const protectedUnit = combatants.find((c) => c.id === targetId) ?? reactor;
         const foe = combatants.find((c) => c.id === pr.triggerActorId);

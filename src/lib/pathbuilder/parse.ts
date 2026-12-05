@@ -1,5 +1,6 @@
 import { normalizeCreatureSize, defaultAncestrySize } from '../rules/combat/gridGeometry';
 import { reviewedDoctrineShieldGrant } from '../classFeatSlots';
+import { resolveChampionCause, CHAMPION_REACTIONS } from '../rules/progression/champion';
 import { classGrantsShieldBlock } from '../rules/imports/actionGrants';
 import { importedArmorRunes, explicitRuneTier } from '../rules/imports/equipmentProvenance';
 import {
@@ -267,9 +268,9 @@ export function parsePathbuilderJson(
     Boolean(confirmedDoctrine && reviewedDoctrineShieldGrant(className,confirmedDoctrine,level)) ||
     allFeatureLower.some((t) => t.includes('shield block'));
   const hasNimbleDodge = allFeatureLower.some((t) => t.includes('nimble dodge'));
-  const hasChampionsReaction =
-    classLower === 'champion' ||
-    allFeatureLower.some((t) => t.includes('retributive strike') || t.includes('glimpse of redemption'));
+  const championCause = resolveChampionCause(undefined, [...specials, ...featNameStrings]);
+  const hasChampionsReaction = classLower === 'champion' ||
+    Boolean(championCause && allFeatureLower.includes(CHAMPION_REACTIONS[championCause].toLowerCase()));
   const hasBattleMedicine = allFeatureLower.some((t) => t.includes('battle medicine'));
   const hasGangUp = allFeatureLower.some((t) => t.includes('gang up'));
   const hasCatFall = allFeatureLower.some((t) => t.includes('cat fall'));
@@ -437,7 +438,7 @@ export function parsePathbuilderJson(
     background: String(build.background ?? 'Field Commissioned'),
     className,
     fighterWeaponGroup: level >= 5 ? confirmedFighterGroup : undefined,
-    subclass: confirmedDoctrine,
+    subclass: confirmedDoctrine ?? (classLower === 'champion' && championCause ? championCause + ' cause' : undefined),
     level,
     xp: isSlicedDown ? 0 : typeof build.xp === 'number' ? build.xp : 0,
     faction: 'Grand Archive',
