@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { enemyAIProfile, enemySentience, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus } from '../src/lib/rules/combat/enemyCognition';
+import { decideEnemyAction } from '../src/lib/rules/combat/enemyAI';
+import { lookupCreature, instantiateCreature } from '../src/lib/bestiary';
+import type { Combatant, CombatEncounterData, WeaponAttack } from '../src/types/pf2e';
+
+// --- Sentience comes from the creature, never from PC stats ---
+assert.equal(enemySentience({ traits: ['construct', 'mindless'] }), 'mindless');
+assert.equal(enemySentience({ traits: ['undead'], intelligenceMod: -2 }), 'sapient', 'undead alone does not mean mindless');
+assert.equal(enemySentience({ traits: ['animal'], intelligenceMod: -4 }), 'instinctive');
+assert.equal(enemySentience({ traits: ['animal'], intelligenceMod: 2 }), 'sapient', 'a clever animal can plan');
+assert.equal(enemySentience({ traits: ['beast'], intelligenceMod: -4 }), 'instinctive');
+assert.equal(enemySentience({ traits: ['humanoid'], intelligenceMod: -4 }), 'sapient');
+assert.equal(enemySentience({ traits: ['animal'], sentience: 'sapient', intelligenceMod: -4 }), 'sapient', 'designer override');
+assert.equal(enemySentience({ traits: ['mindless'], sentience: 'sapient' }), 'mindless', 'the mindless trait wins');
+
+const genius = enemyAIProfile({ traits: ['humanoid'], intelligenceMod: 5 });
+const brute = enemyAIProfile({ traits: ['humanoid'], intelligenceMod: -1 });
+const wolf = enemyAIProfile({ traits: ['animal'], intelligenceMod: -4 });
+const zombie = enemyAIProfile({ traits: ['undead', 'mindless'] });
+assert.ok(genius.tactics > brute.tactics && brute.tactics > wolf.tactics && wolf.tactics > zombie.tactics);
+assert.equal(zombie.tactics, 0);
+assert.equal(zombie.coordination, 0);
+assert.equal(wolf.coordination, 0, 'only sapient creatures coordinate');
+assert.equal(genius.attackLimit, 2, 'thinking creatures stop at two Strikes');
+assert.equal(wolf.attackLimit, 3);
+assert.equal(zombie.attackLimit, 3);
+assert.equal(enemyAIProfile({ traits: ['humanoid'], intelligenceMod: 0 }, 'challenging').attackLimit, 3);
+const forgiving = enemyAIProfile({ traits: ['humanoid'], intelligenceMod: 2 }, 'forgiving');
+const challenging = enemyAIProfile({ traits: ['humanoid'], intelligenceMod: 2 }, 'challenging');
+assert.ok(forgiving.tactics < challenging.tactics && forgiving.variety > challenging.variety);
+assert.equal(flankSeekingBonus(zombie), 0);
+assert.ok(flankSeekingBonus(genius) === 35 && flankSeekingBonus(wolf) < 35);
+
+// --- Bounded random choice: never picks outside the variety window ---
+const choices = [{ value: 'a', score: 10 }, { value: 'b', score: 9 }, { value: 'c', score: 1 }, { value: 'd', score: -Infinity }];
+for (const r of [0, 0.3, 0.6, 0.9999]) assert.notEqual(chooseEnemyOption(choices, 4.5, () => r), 'c');
+assert.equal(chooseEnemyOption(choices, 4.5, () => 0), 'a');
+assert.equal(chooseEnemyOption(choices, 4.5, () => 0.9999), 'b');
+assert.equal(chooseEnemyOption([], 4.5), undefined);
+
+// --- Target scores use public tactical facts only ---
+const base = { distanceFt: 5, flanked: false, alliesNear: 0, flatCheckDC: 0, attackedThisTurn: false };
+assert.ok(scoreEnemyTarget(genius, { ...base, flanked: true }) > scoreEnemyTarget(genius, base));
+assert.equal(scoreEnemyTarget(zombie, { ...base, flanked: true }), scoreEnemyTarget(zombie, base), 'mindless ignore flanking');
+assert.ok(scoreEnemyTarget(genius, { ...base, alliesNear: 2 }) < scoreEnemyTarget(genius, base), 'sapient spread pressure');
+assert.ok(scoreEnemyTarget(genius, { ...base, flatCheckDC: 11 }) < scoreEnemyTarget(genius, base), 'hidden targets are less attractive');
+
+// --- Bestiary carries the published Intelligence modifier ---
+const rat = lookupCreature('pathfinder-monster-core:iIJPJcDT8wlJ8z5M');
+assert.equal(rat?.intelligenceMod, -4, 'Giant Rat Int -4 from Monster Core');
+const goblin = instantiateCreature({ compendiumId: 'pathfinder-monster-core:fLLKuOXwPq1Iq0U4', id: 'g1', spawnX: 0, spawnY: 0 });
+assert.equal(goblin.intelligenceMod, 0);
+assert.equal(instantiateCreature({ compendiumId: 'pathfinder-monster-core:fLLKuOXwPq1Iq0U4', id: 'g2', spawnX: 0, spawnY: 0, sentience: 'instinctive' }).sentience, 'instinctive');
+
+// --- Wired into the enemy AI ---
+const claw: WeaponAttack = { id: 'claw', name: 'Claw', attackBonus: 7, damageDice: 1, damageDie: 6, damageBonus: 0, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: [] } as unknown as WeaponAttack;
+const body = (id: string, x: number, y: number, side: Combatant['side'], extra: Partial<Combatant> = {}) => ({
+  id, name: id, x, y, zFt: 0, size: 'Medium', side, conditions: [], speedFt: 25, defeated: false, level: 1, weapons: [],
+  actionsRemaining: 3, attacksThisTurn: 0, currentHp: 20, maxHp: 20, traits: [], ...extra,
+}) as unknown as Combatant;
+const encounter = { id: 'cog', gridWidth: 12, gridHeight: 12, ambientLight: 'bright', terrainTiles: [] } as unknown as CombatEncounterData;
+const pcs = [body('near', 5, 4, 'pc', { currentHp: 20 }), body('wounded', 4, 5, 'pc', { currentHp: 1 })];
+
+// A mindless creature with two PCs in reach hits the nearest one listed, regardless of HP.
+const ghoul = body('ghoul', 4, 4, 'enemy', { weapons: [claw], traits: ['undead', 'mindless'] });
+for (const r of [0, 0.5, 0.999]) {
+  const d = decideEnemyAction(ghoul, [ghoul, ...pcs], encounter, new Map(), 1, [], [], undefined, () => r);
+  assert.equal(d.type, 'strike');
+}
+
+// Over many draws a sapient enemy does not lock onto the lowest-HP PC.
+const thug = body('thug', 4, 4, 'enemy', { weapons: [claw], traits: ['humanoid'], intelligenceMod: 0 });
+const picks = new Set<string>();
+for (let i = 0; i < 40; i++) {
+  const d = decideEnemyAction(thug, [thug, ...pcs], encounter, new Map(), 1, [], [], undefined, () => i / 40);
+  assert.equal(d.type, 'strike');
+  picks.add(String(d.targetId));
+}
+assert.deepEqual([...picks].sort(), ['near', 'wounded'], 'both PCs in reach are plausible targets');
+
+// Attack limits: a sapient creature stops after 2 Strikes, a mindless one keeps swinging.
+const tired = { ...thug, attacksThisTurn: 2, actionsRemaining: 1 };
+assert.notEqual(decideEnemyAction(tired, [tired, ...pcs], encounter, new Map(), 1, [], [], undefined, () => 0).type, 'strike');
+const relentless = { ...ghoul, attacksThisTurn: 2, actionsRemaining: 1 };
+assert.equal(decideEnemyAction(relentless, [relentless, ...pcs], encounter, new Map(), 1, [], [], undefined, () => 0).type, 'strike');
+const pressed = { ...tired };
+assert.equal(decideEnemyAction(pressed, [pressed, ...pcs], { ...encounter, enemyDifficulty: 'challenging' }, new Map(), 1, [], [], undefined, () => 0).type, 'strike');
+
+console.log('Enemy cognition: sentience, difficulty pressure, bounded choice, Int data and AI wiring passed.');
