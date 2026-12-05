@@ -39,7 +39,7 @@ jobs:
       # These pure runtime regression scripts consume checked-in data and
       # require no third-party packages. Existing frozen install/build gates remain.
       - run: bun tests/class-feats.test.ts
-      - run: bun tests/rest-tracking.test.ts
+      - run: bun test tests/rest-tracking.test.ts
       - run: bun tests/rules-effects-lifecycle.test.ts
       - run: bun tests/bestiary-runtime.test.ts
       - run: bun tests/rules-combat-damage.test.ts
