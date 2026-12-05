@@ -5,8 +5,7 @@ export interface WitchPatron {
   name:string; tradition:WitchTradition; skill:SkillKey;
   hex:string; spell:string; familiarAbility:string;
 }
-// Player Core patrons. The Wilding Steward's alternate granted spell is not
-// yet selectable; Summon Animal is the default for the native builder.
+// Player Core patrons. Summon Animal is the default Wilding Steward grant.
 export const WITCH_PATRONS:readonly WitchPatron[] = [
   {name:'Silence in Snow',tradition:'primal',skill:'nature',hex:'Clinging Ice',spell:'Gust of Wind',familiarAbility:'Familiar of Freezing Rime'},
   {name:'Spinner of Threads',tradition:'occult',skill:'occultism',hex:'Nudge Fate',spell:'Sure Strike',familiarAbility:'Familiar of Balanced Luck'},
