@@ -234,7 +234,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
-        return {...c,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
+        const spiritEnded=hasCondition(before??c,'Familiar Restored Spirit')&&!hasCondition(c,'Familiar Restored Spirit');
+        return {...c,tempHp:ended&&c.rageTempHp||spiritEnded&&!c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
     });
     setTurnIndex(nextIdx);
