@@ -17,6 +17,8 @@ export function runNativeContextCases(foe:Combatant,saveActor:Combatant,source:R
   effectTraits:[{id:'fear'}],
  });
  assert.ok(nativeSaveContext.ok);
+ assert.equal(nativeSaveContext.domains.item,undefined);
+ assert.deepEqual(nativeSaveContext.scope.selectors,['will','saving-throw','check']);
  const fixtureSaveModifier:OwnedModifier={...modifier,
   acquisition:{...modifier.acquisition,ownerId:saveActor.id,instanceId:'save-fixture'},
   modifier:{...modifier.modifier,selector:'will',type:'untyped',value:2,predicate:{all:[
@@ -39,6 +41,8 @@ export function runNativeContextCases(foe:Combatant,saveActor:Combatant,source:R
   weaponId:fixtureWeapon.id};
  const nativeStrikeContext=bindCombatRuntimeContext([fixtureAttacker,fixtureCaster],nativeStrikeInput);
  assert.ok(nativeStrikeContext.ok);
+ assert.deepEqual(nativeStrikeContext.domains,{actor:['actor:'+fixtureAttacker.id],action:['action:strike'],item:['item:'+fixtureWeapon.id]});
+ assert.ok(nativeStrikeContext.scope.selectors.includes('check'));
  const fixtureStrikeModifier:OwnedModifier={...modifier,itemScope:'source-item',
   acquisition:{...modifier.acquisition,ownerId:fixtureAttacker.id,instanceId:'strike-fixture',kind:'equipment',itemInstanceId:fixtureWeapon.id},
   modifier:{...modifier.modifier,selector:'attack-roll',type:'untyped',value:2,predicate:{option:'item:trait:agile'}}};

@@ -69,3 +69,13 @@ const opposingRow:RuntimeContribution={...row,scope:{...row.scope,ownerRole:'opp
 assert.equal(projectBeforeRollContributions(dispatch.scope,[opposingRow],[],[]).projection.issues[0].code,'unsupported-before-roll-role');
 assert.equal(projectBeforeRollContributions(dispatch.scope,[{...optionRow,acquisition:{...optionRow.acquisition,activation:'inactive'}},dependentRow],['fixture:enabled'],[]).projection.candidates.length,0);
 assert.equal(projectBeforeRollContributions(dispatch.scope,[optionRow,dependentRow],[],[]).projection.issues[0].code,'invalid-option-producer');
+
+import { nativeRollSelectors, nativeIdentityDomains } from '../src/lib/rules/core/runtimeSelectors';
+const trustedRoll=dispatch.scope.context.roll!;
+assert.deepEqual(nativeRollSelectors(trustedRoll),['will','saving-throw','check']);
+assert.deepEqual(nativeRollSelectors({...trustedRoll,kind:'flat',selector:'flat-check'}),['flat-check']);
+assert.deepEqual(nativeRollSelectors({...trustedRoll,kind:'damage',selector:'damage'}),['damage']);
+assert.equal(nativeRollSelectors({...trustedRoll,kind:'other',selector:'all'}),undefined);
+assert.equal(nativeRollSelectors({...trustedRoll,kind:'attack',selector:'spell-attack'}),undefined);
+assert.deepEqual(nativeIdentityDomains('defender','strike'),{actor:['actor:defender'],action:['action:strike']});
+assert.deepEqual(nativeIdentityDomains('defender','strike','selected'),{actor:['actor:defender'],action:['action:strike'],item:['item:selected']});

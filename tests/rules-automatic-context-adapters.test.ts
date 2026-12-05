@@ -24,7 +24,7 @@ const save=bind(roll);
 assert.equal(save.context.actorId,'hero');
 assert.equal(save.context.roll?.subjectId,'foe');
 assert.equal(save.context.roll?.opposingId,'hero');
-assert.deepEqual(save.selectors,['will','saving-throw']);
+assert.deepEqual(save.selectors,['will','saving-throw','check']);
 assert.equal(save.context.facts['target:distance'],10);
 assert.equal(save.context.facts['self:hp:current'],13);
 assert.equal(save.context.facts['origin:id'],'hero');

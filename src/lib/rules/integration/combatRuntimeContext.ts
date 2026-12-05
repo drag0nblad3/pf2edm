@@ -6,6 +6,7 @@ import { creatureDistanceFt } from '../../combatEngine';
 import { normalizeTraits } from '../traits/traitRegistry';
 import { toCoreTraitRefs } from '../traits/coreProjection';
 import { weaponTurnId } from './weaponHistory';
+import { nativeRollSelectors, nativeIdentityDomains, type NativeSelectorDomains } from '../core/runtimeSelectors';
 
 /** A narrow adapter for a trusted transaction, never ActionRequest. Choices,
  * arbitrary user options, action aliases and source-specific facts are not
@@ -19,23 +20,10 @@ export type CombatContextInput = {
   /** Exact initiative snapshot supplied by the native transaction owner. */
   readonly turn?: {readonly ownerId:string;readonly round:number};
 };
-const saves = ['fortitude','reflex','will'];
-const skills = ['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 const conditionNames = ['blinded','clumsy','confused','dazzled','deafened','doomed','drained','dying','encumbered','enfeebled','fascinated','fatigued','fleeing','frightened','grabbed','immobilized','paralyzed','petrified','prone','restrained','sickened','slowed','stunned','stupefied','unconscious','wounded'];
 const literal = /^[a-z][a-z0-9-]*$/;
 const validTraits = (traits:readonly TraitRef[]) => traits.every(t=>literal.test(t.id)&&(t.parameter===undefined||typeof t.parameter==='string'||typeof t.parameter==='number'&&Number.isFinite(t.parameter)));
-function selectorsFor(roll:RuleRollScope):string[]|undefined {
-  switch(roll.kind){
-    case 'save': return saves.includes(roll.selector)?[roll.selector,'saving-throw']:undefined;
-    case 'skill': return skills.includes(roll.selector)?[roll.selector,'skill-check']:undefined;
-    case 'perception': return roll.selector==='perception'?['perception']:undefined;
-    case 'attack': return roll.selector==='attack'?['attack','attack-roll']:undefined;
-    case 'damage': return roll.selector==='damage'?['damage']:undefined;
-    case 'flat': return roll.selector==='flat-check'?['flat-check']:undefined;
-    default:return undefined;
-  }
-}
-export type CombatContextResult={readonly ok:true;readonly scope:RuntimeContext}|{readonly ok:false;readonly reason:string};
+export type CombatContextResult={readonly ok:true;readonly scope:RuntimeContext;readonly domains:NativeSelectorDomains}|{readonly ok:false;readonly reason:string};
 export function bindCombatRuntimeContext(state:readonly Combatant[],input:CombatContextInput):CombatContextResult {
   const fail=(reason:string):CombatContextResult=>({ok:false,reason});
   const {action,roll}=input;
@@ -48,7 +36,7 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     !action.instance.id?.trim()||!action.instance.rootId?.trim()))return fail('Invalid action instance binding');
   if(input.turn&&(!actors.has(input.turn.ownerId)||!Number.isSafeInteger(input.turn.round)||input.turn.round<1))
     return fail('Invalid initiative snapshot');
-  const selectors=selectorsFor(roll);
+  const selectors=nativeRollSelectors(roll);
   if(!selectors)return fail('Unsupported roll selector binding');
   const subject=actors.get(roll.subjectId)!;
   const opposing=roll.opposingId===undefined?undefined:actors.get(roll.opposingId);
@@ -158,6 +146,6 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     }
   }
   const context:RuleContext={...action,roll:{...roll},traits:traits as TraitSets,options:[...options].sort(),facts};
-  return {ok:true,scope:{context,selectors,knownOptions:[...knownOptions].sort(),completeTraits,actorFactsById,
+  return {ok:true,domains:nativeIdentityDomains(subject.id,action.actionId,input.weaponId),scope:{context,selectors,knownOptions:[...knownOptions].sort(),completeTraits,actorFactsById,
     ...(input.weaponId===undefined?{}:{itemInstanceId:input.weaponId})}};
 }
