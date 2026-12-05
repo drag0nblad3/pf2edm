@@ -77,3 +77,12 @@ assert.equal(burnItSpellBonus({ ...goblin, feats: [] }, 6, [{ type: 'fire', amou
 assert.equal(addSpellStatusDamage([{ type: 'fire', amount: 10 }], 2, goblin, 6)[0].amount, 13);
 assert.equal(addSpellStatusDamage([{ type: 'fire', amount: 10 }], 4, goblin, 6)[0].amount, 14);
 console.log('Burn It! passed');
+
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
+import { spellTargetCount } from '../src/lib/rules/integration/spellTargetSelection';
+// Heightened Fear (3rd) and Slow (6th) target several creatures.
+assert.equal(spellTargetCount(resolveSpellEntry('Fear', 1, 'arcane', 5)), undefined);
+assert.deepEqual(spellTargetCount(resolveSpellEntry('Fear', 3, 'arcane', 5)), { min: 1, max: 5 });
+assert.equal(resolveSpellEntry('Slow', 3, 'arcane', 5).targetType, 'singleEnemy');
+assert.deepEqual(spellTargetCount(resolveSpellEntry('Slow', 6, 'arcane', 11)), { min: 1, max: 10 });
+console.log('Heightened Fear and Slow targets passed');

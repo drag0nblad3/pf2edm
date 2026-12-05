@@ -2424,7 +2424,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }else if(spell.targetType==='multiEnemy'){
       const others=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==primaryTarget?.id&&
         validateSpellPoint(activeCombatant,c,effectiveRange,encounter,tileMap).ok);
-      targets=selectedTargets??[...targets,...others].slice(0,2);
+      targets=selectedTargets??[...targets,...others].slice(0,spellTargetCount(spell)?.max??2);
     }
 
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, originTile], 950);
