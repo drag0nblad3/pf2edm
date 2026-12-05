@@ -199,6 +199,7 @@ import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets,addSorcerousPotency,sorcerousPotency } from '../lib/spellEffects';
+import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
@@ -387,6 +388,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [vfxEvents, setVfxEvents] = useState<CombatVfxEvent[]>([]);
   const [resultBanner, setResultBanner] = useState<CombatResultBanner | null>(null);
   const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
+  const [bloodMagicSelection,setBloodMagicSelection]=useState('');
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
   const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
   const castChoiceRef = useRef<CastSelection | null>(null);
@@ -1653,8 +1655,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Spell Casting Entry Point: enters interactive target selection on the Flip-Mat
    * for targeted / AoE / Darkness / Summon / Single-Ally spells, or casts immediately for Self/Emanation/Light.
    */
-  const initiateSpellCast = (spellOrOption: SpellEntry | CastOption, actionOverride?: 1 | 2 | 3, slotRank?: number) =>
+  const initiateSpellCast = (spellOrOption: SpellEntry | CastOption, actionOverride?: 1 | 2 | 3, slotRank?: number) => {
+    setBloodMagicSelection('');
     initiateBoardSpellCast({ activeCombatant, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }, spellOrOption, actionOverride, slotRank);
+  };
 
   /**
    * Spell Casting Execution Engine (called after target selection or immediately for Self/Emanation spells)
@@ -1811,7 +1815,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // that rejects never falls back to a second execution.
     if(castChoice&&castPlan?.ok&&chosenTarget&&!reachSpellActive&&!selection?.weaponId&&!selection?.targetIds){
       const geometry=boardStrikeGeometry().strike;
-      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id);
+      const bloodChoice=bloodMagicSelection&&bloodMagicChoices(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}).some(c=>c.id===bloodMagicSelection)?bloodMagicSelection:undefined;
+      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id,bloodChoice);
       if(geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
@@ -1829,6 +1834,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setReachSpellActive(false);
         return;
       }
+    }
+    if(castPlan?.ok&&bloodMagicSelection&&bloodMagicEligible(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex})){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Automatic Blood Magic is not yet supported for this casting route. Select manual Blood Magic before casting.'});return;
     }
     // Clear targeting mode once validated
     setPendingSpellCast(null);
@@ -4552,6 +4560,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       <X className="w-3 h-3" /> Cancel
                     </button>
                   </div>
+                  {(()=>{const selection=castChoiceRef.current;if(!selection)return null;const plan=planCastExecution(activeCombatant,{...selection,actionCost:pendingSpellCast.actionCost});if(!plan.ok)return null;const cast={spell:plan.spell,castKind:plan.option.kind,casterIndex:plan.option.casterIndex};if(!bloodMagicEligible(activeCombatant,cast))return null;const choices=bloodMagicChoices(activeCombatant,cast);return <label className="block text-xs text-[#F5C563]">Blood Magic (direct-save automation only) <select className="bg-[#11141B] text-[#F3F4F6]" value={bloodMagicSelection} onChange={e=>setBloodMagicSelection(e.target.value)}><option value="">Resolve manually</option>{choices.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>;})()}
                   {runicTargetId&&(()=>{const target=combatants.find(c=>c.id===runicTargetId);return target?<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Choose {target.name}'s weapon: {target.weapons.filter(runicWeaponEligible).map(w=><button key={w.id} type="button" className="px-2 py-1 rounded border border-[#62C38E]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,target,{x:target.x,y:target.y},{weaponId:w.id})}>{w.name}</button>)}</div>:null;})()}
                   {(()=>{const projectileRule=forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost);if(!projectileRule)return null;
                     const first=combatants.find(c=>c.id===multiSpellTargetIds[0]);

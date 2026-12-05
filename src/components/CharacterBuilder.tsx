@@ -35,6 +35,7 @@ import {
   builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
+import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
 import type { DedicationResult } from '../lib/archetypeDedications';
 import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -149,6 +150,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = builderFreeSkillBudget(draft,liveMods.int);
+  const bloodline = sorcererBloodline(selectedClass.name, draft.subclassName);
   const lockedSkills = useMemo(()=>builderLockedSkills(draft),[draft]);
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
@@ -536,14 +538,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       const sub = e.target.value;
                       const nextTrad = resolveClassTradition(selectedClass, sub);
                       const pool = nextTrad ? SPELL_POOL_BY_TRADITION[nextTrad] : null;
+                      const nextBloodline = sorcererBloodline(selectedClass.name, sub);
                       setDraft((prev) => ({
                         ...prev,
                         subclassName: sub,
                         keyAbility:selectedClass.name==='Rogue'&&!rogueKeyAbilities(sub).includes(prev.keyAbility)?'dex':prev.keyAbility,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
                         attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
-                        selectedCantrips: pool ? pool.cantrips.slice(0, 5) : prev.selectedCantrips,
-                        selectedRank1Spells: pool ? pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
+                        selectedCantrips: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 0, prev.level, pool.cantrips) : pool.cantrips.slice(0, 5) : prev.selectedCantrips,
+                        selectedRank1Spells: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 1, prev.level, pool.rank1) : pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
+                        ...(pool && nextBloodline ? { selectedRank2Spells: sorcererFreeChoices(nextBloodline, 2, prev.level, pool.rank2), sorcererSignatureChoices: {} } : {}),
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -1080,9 +1084,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </div>
 
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
-                    const selected = draft[row.field] ?? [];
-                    const pickMax=row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):row.max;
-                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected]));
+                    const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
+                    const giftRank = row.rank <= 2 ? row.rank as 0 | 1 | 2 : undefined;
+                    const gift = bloodline && giftRank !== undefined ? bloodline.gifts[giftRank] : undefined;
+                    const selected = bloodline && giftRank !== undefined ? sorcererFreeChoices(bloodline, giftRank, draft.level, draft[row.field] ?? [], bonus) : draft[row.field] ?? [];
+                    const pickMax = gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) : row.rank===0?row.max+bonus:row.max;
+                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected])).filter(sp => !gift || normalizeRulesName(sp) !== normalizeRulesName(gift));
                     return (
                       <div key={row.rank} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
@@ -1097,6 +1104,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             {spellBrowserRank === row.rank ? 'Close browser' : `Browse all ${tradition} ${row.rank === 0 ? 'cantrips' : `rank ${row.rank}`}`}
                           </button>
                         </div>
+                        {gift && <p className="text-xs text-[#E5B85C]">Bloodline gift (always known): {gift}</p>}
+                        {bloodline && draft.level >= 3 && row.rank > 0 && (
+                          <label className="block text-xs text-[#9CA3AF]">Signature spell
+                            <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={[...selected, ...(gift ? [gift] : [])].includes(draft.sorcererSignatureChoices?.[row.rank] ?? '') ? draft.sorcererSignatureChoices?.[row.rank] : ''}
+                              onChange={e => setDraft(prev => ({ ...prev, sorcererSignatureChoices: { ...prev.sorcererSignatureChoices, [row.rank]: e.target.value } }))}>
+                              <option value="">Choose one</option>
+                              {[...selected, ...(gift ? [gift] : [])].map(n => <option key={n} value={n}>{n}</option>)}
+                            </select>
+                          </label>
+                        )}
                         <div className="flex flex-wrap gap-1.5">
                           {pool.map((sp) => {
                             const on = selected.includes(sp);
@@ -1105,7 +1122,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                                 key={sp}
                                 type="button"
                                 onClick={() =>
-                                  setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp, pickMax) }))
+                                  setDraft((prev) => ({ ...prev, [row.field]: toggleInList(selected, sp, pickMax) }))
                                 }
                                 className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
                                   on
@@ -1130,11 +1147,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             }}
                             lockTraditions
                             maxRank={maxSpellRank}
-                            ownedNames={selected}
+                            ownedNames={gift ? [...selected, gift] : selected}
                             pickLabel={selected.length >= pickMax ? 'Swap in' : 'Add'}
-                            onPick={(sp) =>
-                              setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp.n, pickMax) }))
-                            }
+                            onPick={(sp) => {
+                              if (gift && normalizeRulesName(sp.n) === normalizeRulesName(gift)) return;
+                              setDraft((prev) => ({ ...prev, [row.field]: toggleInList(selected, sp.n, pickMax) }));
+                            }}
                             onClose={() => setSpellBrowserRank(null)}
                           />
                         )}
