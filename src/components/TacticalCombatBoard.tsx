@@ -28,7 +28,7 @@ import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw'
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
 import { resolveScopedModifier } from '../lib/rules/imports/scopedModifiers';
 import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
-import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
+import { planEquipmentAction, CROSSBOW_ACE_COVER,hasCrossbowAce, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
@@ -666,9 +666,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const drawn=receipt.changes.find(c=>c.type==='equipment.change');
         pushLog({actorName:actor.name,side:actor.side,action:'Quick Draw (1◆)',detail:receipt.status==='disrupted'?(drawn?'Weapon drawn; Strike interrupted.':'Draw disrupted; action spent.'):'Drew '+String(drawn?.data.name??'weapon')+' and made a Strike.'});
       }
-      else if(['basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip'].includes(receipt.request.actionId)){
+      else if([CROSSBOW_ACE_COVER,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip'].includes(receipt.request.actionId)){
         const change=receipt.changes.find(c=>c.type==='equipment.change');
-        const action=receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
+        const action=receipt.request.actionId===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover + Reload)':receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
         pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?(receipt.request.actionId==='basic:release-grip'?'Release disrupted.':'Manipulate action disrupted; action spent.'):String(change?.data.name??'Equipment updated')});
       }
       else if(['basic:step','basic:stride','basic:fly','basic:crawl'].includes(receipt.request.actionId)){
@@ -5383,6 +5383,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                         onClick={()=>{setReloadMoveChoice({actorId:activeCombatant.id,weaponId:w.id});setMoveMode(mode==='stride'?'running_reload_stride':'running_reload_step');}}>Reload + {mode}</button>)}
                                     </div>
                                   )}
+                                  {needsReload&&w.group==='crossbow'&&w.reload===1&&hasCrossbowAce(activeCombatant)&&<button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,CROSSBOW_ACE_COVER,{kind:'weapon',weaponId:w.id},boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,CROSSBOW_ACE_COVER,{kind:'weapon',weaponId:w.id})}>Crossbow Ace: Cover + Reload (1◆)</button>}
                                   {needsReload && (
                                     <button
                                       type="button"

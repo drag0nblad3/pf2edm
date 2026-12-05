@@ -12,15 +12,17 @@ import type { EffectHandler } from '../core/effectRegistry';
 import { actionDisruption } from '../effects/conditionChecks';
 import { dieRollerFromRandom, resolveFlatCheck } from '../resolution/checks';
 import { canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, duelingParryBonus } from '../../playerRules';
-import { checkLineAndCover, hasCondition, removeCondition } from '../../combatEngine';
+import { checkLineAndCover, hasCondition, removeCondition,addOrUpdateCondition,getEffectiveAC } from '../../combatEngine';
 import { combatActionRestrictions, projectCombatConditions } from './combatConditionProjection';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
+import {occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
 import type { GroundGeometry } from './groundMovement';
 
-export const equipmentActionIds=['basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip'] as const;
+export const CROSSBOW_ACE_COVER='activity:crossbow-ace-cover' as const;
+export const equipmentActionIds=[CROSSBOW_ACE_COVER,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip'] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
 export type EquipmentSelection={kind:'shield'}|{kind:'weapon';weaponId:string};
-const label=(id:EquipmentActionId)=>id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':id==='basic:reload'?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
+const label=(id:EquipmentActionId)=>id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':id==='basic:reload'?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
 const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip';
 function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefined,id:EquipmentActionId){
@@ -29,7 +31,7 @@ function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefine
  if(id==='basic:grip-one'&&!fatal||id==='basic:release-grip'&&fatal)return null;
  return changeWeaponGrip(actor,weapon,id==='basic:grip-two'?2:1);
 }
-const source=(id:EquipmentActionId)=>({id,kind:'basic' as const,name:label(id)});
+const source=(id:EquipmentActionId)=>({id,kind:id===CROSSBOW_ACE_COVER?'feat' as const:'basic' as const,name:label(id)});
 const definition=(id:EquipmentActionId):ActionDefinition=>({
  id,source:source(id),automation:'automated',traits:{action:[{id:'manipulate'}]},
  costs:isRelease(id)?[]:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
@@ -37,6 +39,19 @@ const definition=(id:EquipmentActionId):ActionDefinition=>({
 });
 export const equipmentActionDefinitions=equipmentActionIds.map(definition);
 type Plan={route:'rejected'|'legacy';reason:string}|{route:'resolver';selection:EquipmentSelection;name:string};
+export function canTakeCoverForCrossbow(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry):boolean{
+ if(hasCondition(actor,'Prone'))return true;
+ const adjacent=[[-1,0],[1,0],[0,-1],[0,1]];
+ for(const key of occupiedSquareKeys(actor)){
+   const [x,y]=key.split(',').map(Number);
+   if(adjacent.some(([dx,dy])=>['cover','wall'].includes(geometry.tileMap.get(tileKey(x+dx,y+dy))?.terrain??'')))return true;
+ }
+ const uncovered={...actor,conditions:removeCondition(actor.conditions,'Taking Cover')};
+ return state.some(c=>!c.defeated&&c.side!==actor.side&&getEffectiveAC(uncovered,c,[...state],geometry.tileMap).coverBonus>0);
+}
+export function hasCrossbowAce(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='crossbow ace'&&f.level<=actor.level)===true;
+}
 export function planEquipmentAction(state:readonly Combatant[],actorId:string,id:EquipmentActionId,selection:EquipmentSelection,geometry?:GroundGeometry):Plan{
  const actor=state.find(c=>c.id===actorId);
  if(!actor||!equipmentActionIds.includes(id))return {route:'rejected',reason:'Equipment owner unavailable'};
@@ -44,10 +59,11 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
    return {route:'rejected',reason:'Actor cannot voluntarily Interact'};
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)return {route:'rejected',reason:'Selected equipment is unavailable'};
+ if(id===CROSSBOW_ACE_COVER&&(!geometry||!hasCrossbowAce(actor)||!weapon||weapon.group!=='crossbow'||weapon.reload!==1||weapon.loaded!==false||!actor.heldWeaponHands||!canReloadWeapon(actor,weapon)||!canTakeCoverForCrossbow(state,actor,geometry)))return {route:'rejected',reason:'Requires Crossbow Ace, held unloaded reload-1 crossbow, and a valid Take Cover position'};
  if(!actor.heldWeaponHands)return id==='basic:reload'&&weapon&&weapon.isRanged&&weapon.loaded===false&&weapon.reload>0?{route:'legacy',reason:'Legacy save without explicit hand state'}:{route:'rejected',reason:'Explicit held equipment state is required'};
  if(isGripAction(id)){
    if(!gripChange(actor,weapon,id))return {route:'rejected',reason:'Grip change unavailable'};
- }else if(id==='basic:reload'){
+ }else if(id==='basic:reload'||id===CROSSBOW_ACE_COVER){
    if(!weapon||!weapon.isRanged||weapon.loaded!==false||!canReloadWeapon(actor,weapon)||weapon.reload<1)
      return {route:'rejected',reason:'Requires a held unloaded weapon and available hands'};
    if(weapon.reload!==1)return {route:'legacy',reason:'Multi-action reload not migrated'};
@@ -56,19 +72,20 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};
  const threats=isRelease(id)?[]:manipulateThreats(state,actor,geometry);
  if(threats.length&&(!geometry.strike||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)))
-   return {route:'legacy',reason:'Unsupported Manipulate reaction'};
+   return {route:id===CROSSBOW_ACE_COVER?'rejected':'legacy',reason:'Unsupported Manipulate reaction'};
  return {route:'resolver',selection,name:weapon?.name??actor.shield!.name};
 }
 export function applyEquipmentChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId);
  if(!actor)throw Error('Missing equipment owner');
+ if(change.type==='equipment.cover')return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Taking Cover'})}:c);
  const id=change.data.actionId as EquipmentActionId;
  if(!equipmentActionIds.includes(id))throw Error('Unknown equipment action');
  const selection=change.data.kind==='shield'?{kind:'shield' as const}:change.data.kind==='weapon'&&typeof change.data.weaponId==='string'?{kind:'weapon' as const,weaponId:change.data.weaponId}:null;
  if(!selection)throw Error('Invalid equipment selection');
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)throw Error('Missing equipment');
- if(id==='basic:reload'){
+ if(id==='basic:reload'||id===CROSSBOW_ACE_COVER){
    if(!weapon||!weapon.isRanged||weapon.reload!==1||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
    return state.map(c=>c.id===actor.id?{...c,weapons:c.weapons.map(w=>w.id===weapon.id?{...w,loaded:true}:w)}:c);
  }
@@ -149,6 +166,14 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    const trigger:RuleEvent={id:invocation.occurrenceId+':manipulate',type:'action.started',transactionId:context.instance.rootId,actorId:context.actorId,actionId:context.actionId,targetIds:[],instance:context.instance,data:{window:'equipment-manipulate'}};
    // Release is still Manipulate (including Grabbed checks) but specifically does not provoke Manipulate reactions.
    if(isRelease(context.actionId as EquipmentActionId))return settle(state,invocation,random,{status:'continue',changes:[],events:[],trace:[]});
+   if(context.actionId===CROSSBOW_ACE_COVER){
+     // Cover is the first subordinate action: it survives a disrupted reload,
+     // and is already active during Reactive Strike's attack roll.
+     const cover:StateChange={id:invocation.occurrenceId+':cover',type:'equipment.cover',entityId:context.actorId,source:context.source,data:{}};
+     const working=applyEquipmentChange(state,cover);
+     const result=settle(working,invocation,random,driver.open(working,invocation.action,trigger,random).resolution as EventResolution,trigger);
+     return {...result,changes:[cover,...result.changes??[]]};
+   }
    return settle(state,invocation,random,driver.open(state,invocation.action,trigger,random).resolution as EventResolution,trigger);
  },
  resume(state,invocation,value,decision:ReactionDecision,random){

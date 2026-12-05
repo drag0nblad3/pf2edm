@@ -181,7 +181,7 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
   if(change.type==='dockhand.bottle-draw')return applyDockhandBottleDraw(state,change);
   if(change.type==='dockhand.swig')return applyDockhandSwigChange(state,change);
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
-  if(change.type==='equipment.change')return applyEquipmentChange(state,change);
+  if(change.type==='equipment.change'||change.type==='equipment.cover')return applyEquipmentChange(state,change);
   if(change.type.startsWith('strike.'))return applyStrikeChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
