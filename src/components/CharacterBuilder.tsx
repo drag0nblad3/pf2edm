@@ -1,3 +1,5 @@
+import {witchPatron} from '../lib/rules/integration/witchPatrons';
+import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -137,9 +139,10 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     1,
     selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
   );
+  const patron=selectedClass.name==='Witch'?witchPatron(draft.subclassName):undefined;
   const lockedSkills = useMemo(
-    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill]),
-    [selectedClass, selectedBackground]
+    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill,...(patron?[patron.skill]:[])]),
+    [selectedClass, selectedBackground,patron]
   );
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
@@ -527,6 +530,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       const sub = e.target.value;
                       const nextTrad = resolveClassTradition(selectedClass, sub);
                       const pool = nextTrad ? SPELL_POOL_BY_TRADITION[nextTrad] : null;
+                      const witchBook=selectedClass.name==='Witch'?recommendedWitchBook(sub,draft.level):undefined;
                       setDraft((prev) => ({
                         ...prev,
                         subclassName: sub,
@@ -534,6 +538,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                         attachCompanion: sub.includes('Animal Order') ? true : prev.attachCompanion,
                         selectedCantrips: pool ? pool.cantrips.slice(0, 5) : prev.selectedCantrips,
                         selectedRank1Spells: pool ? pool.rank1.slice(0, selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
+                        ...(witchBook??{}),
                       }));
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -1035,9 +1040,17 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     </span>
                   </div>
 
+                  {patron && <div className="space-y-2 rounded border border-white/15 p-2 text-xs">
+                    <p>Patron grants {patron.hex}, {patron.spell}, and {patron.familiarAbility}. Choose the familiar's known spells below; the first prepared cantrips are selected from that library.</p>
+                    <label className="block">Initial focus hex
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchInitialHex??'Patron’s Puppet'} onChange={e=>setDraft(prev=>({...prev,witchInitialHex:e.target.value as 'Phase Familiar'|'Patron’s Puppet'}))}>
+                        <option>Patron’s Puppet</option><option>Phase Familiar</option>
+                      </select>
+                    </label>
+                  </div>}
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const selected = draft[row.field] ?? [];
-                    const pickMax=row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):row.max;
+                    const pickMax=patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:row.rank===0?row.max+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)}):row.max;
                     const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected]));
                     return (
                       <div key={row.rank} className="space-y-1.5">
@@ -1109,16 +1122,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={draft.attachCompanion}
+                    checked={selectedClass.name==='Witch'||draft.attachCompanion}
+                    disabled={selectedClass.name==='Witch'}
                     onChange={(e) => setDraft({ ...draft, attachCompanion: e.target.checked })}
                   />
                   <span>Include Animal Companion, Summoner Eidolon, or Familiar</span>
                 </label>
 
-                {draft.attachCompanion && (
+                {(selectedClass.name==='Witch'||draft.attachCompanion) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     <select
-                      value={draft.companionKind}
+                      value={selectedClass.name==='Witch'?'familiar':draft.companionKind}
+                      disabled={selectedClass.name==='Witch'}
                       onChange={(e) => {
                         const k = e.target.value as CompanionKind;
                         setDraft((prev) => ({
