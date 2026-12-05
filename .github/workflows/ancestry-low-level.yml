@@ -12,6 +12,12 @@ on:
       - 'src/data/characterBuilder/**'
       - 'tests/class-feats.test.ts'
       - 'tests/bestiary-runtime.test.ts'
+      - 'tests/rules-dying-state.test.ts'
+      - 'tests/rules-atomic-strike.test.ts'
+      - 'src/lib/rules/integration/strikeWindows.ts'
+      - 'src/lib/rules/integration/atomicStrike.ts'
+      - 'src/lib/rules/integration/combatDamage.ts'
+      - 'src/lib/rules/integration/boardCheckActions.ts'
       - '.github/workflows/ancestry-low-level.yml'
   workflow_dispatch:
 permissions:
