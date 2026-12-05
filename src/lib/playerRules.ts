@@ -116,6 +116,13 @@ export function recordMastermindIdentification(actor:Combatant,targetId:string,d
  const critical=degree==='criticalSuccess';
  return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],mastermindScope(actor,targetId,critical),{kind:'turns',actorId:actor.id,boundary:'start',remaining:critical?10:1})};
 }
+/** Outwit edge, class-features:NBHyoTrI8q62uDsU; the observed opponent must be the current prey. */
+export function outwitAgainst(actor:Combatant,targetId:string|undefined):boolean{
+ return !!targetId&&actor.side==='pc'&&actor.className?.trim().toLowerCase()==='ranger'&&actor.rangerEdge==='outwit'&&actor.huntedPreyId===targetId;
+}
+export function outwitSkillBonus(actor:Combatant,targetId:string|undefined,skill:string,recall=false):number{
+ return outwitAgainst(actor,targetId)&&(recall||['deception','intimidation','stealth'].includes(skill))?2:0;
+}
 export function mastermindOffGuard(actor:Combatant,targetId:string):boolean{
  return mastermindActive(actor)&&[false,true].some(critical=>hasScopedEffect(actor.sourceScopedEffects??[],mastermindScope(actor,targetId,critical)));
 }

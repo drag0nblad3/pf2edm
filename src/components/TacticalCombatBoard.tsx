@@ -64,6 +64,7 @@ import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
+import { outwitSkillBonus } from '../lib/playerRules';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
@@ -2863,6 +2864,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
       {source:'aid',type:'circumstance',value:aidCircBonus},
       {source:'stylish',type:'circumstance',value:bravado?stylishBonus(activeCombatant.level):0},
+      {source:'Outwit',type:'circumstance',value:outwitSkillBonus(activeCombatant,target.id,maneuverSkill)},
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
