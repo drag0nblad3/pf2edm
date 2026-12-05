@@ -30,6 +30,7 @@ on:
       - 'data/pf2e-source/heritages-001.jsonl'
       - 'data/pf2e-source/ancestry-features-001.jsonl'
       - 'scripts/build-ancestry-natural-strikes.mjs'
+      - 'scripts/build-heritage-passives.mjs'
       - 'scripts/build-ancestry-catalog.mjs'
       - 'tests/ancestry-archive-catalog.test.ts'
       - 'tests/class-feats.test.ts'
@@ -55,6 +56,7 @@ jobs:
       # require no third-party packages. Existing frozen install/build gates remain.
       - run: bun scripts/build-ancestry-catalog.mjs --check
       - run: bun scripts/build-ancestry-natural-strikes.mjs --check
+      - run: bun scripts/build-heritage-passives.mjs --check
       - run: bun tests/ancestry-archive-catalog.test.ts
       - run: bun tests/ancestry-passive-batch.test.ts
       - run: bun tests/level1-ancestry-rules.test.ts

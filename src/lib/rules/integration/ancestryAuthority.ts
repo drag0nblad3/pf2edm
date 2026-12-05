@@ -6,6 +6,7 @@ import {ancestryIdentity} from '../../ancestryFeatSlots';
 const diehardGrants=[
  {ancestry:'orc',heritage:'hold scarred orc',sourceId:'heritages:MTTU2t7x6TjvUDnE'},
  {ancestry:'catfolk',heritage:'nine lives catfolk',sourceId:'heritages:hOPOyyt7qZXYYCOU'},
+ {ancestry:'skeleton',heritage:'sturdy skeleton',sourceId:'heritages:P8Rl3dUsq8AzXLHC'},
 ] as const;
 export type HeritageDiehardAcquisition={characterId:string;sourceId:string;kind:'heritage-diehard'};
 type AuthorityActor=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'masterCombatantId'|'feats'|'daily'>;

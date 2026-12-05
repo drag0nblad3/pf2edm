@@ -1,4 +1,4 @@
-import { archiveAncestry } from '../data/characterBuilder/ancestryArchive';
+import { archiveAncestry, archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import {
@@ -43,7 +43,7 @@ import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpe
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
 import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
-import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
+import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
@@ -621,7 +621,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Skills: fixed ancestry training precedes free choices; duplicate Lore
   // training contributes an extra free choice in the same native budget.
   // The witch patron skill is part of builderLockedSkills.
-  const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats);
+  const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats,replaceableHeritageSkills(anc.name,heritage.name));
   for(const grant of ancestryFeatBonusGrants(feats,training.fallbackFeats)){
     const key=canonicalFeatName(grant.name);
     if(seen.has(key))continue;
@@ -1171,7 +1171,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ancestry: anc.name,
     ancestryTraits: [...(archiveAncestry(anc.name)?.traits??[])],
     ancestryManualReview: [...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
-    size: defaultAncestrySize(anc.name),
+    size: archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name),
     heritage: heritage.name,
     background: bg.name,
     className: cls.name,
@@ -1192,7 +1192,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     tempHp: 0,
     ac,
     armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
-    speedFt: anc.speedFt + nativeBuilderSpeedBonus(feats),
+    speedFt: archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt) + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
@@ -1235,6 +1235,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     portraitColor: cls.portraitColor,
     sessionsPlayed: [],
   });
-  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,anc.speedFt,feats,sheet.speedFt));
+  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
   return sheet;
 }
