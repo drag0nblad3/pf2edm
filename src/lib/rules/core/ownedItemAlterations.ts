@@ -234,3 +234,64 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
  return {items:items.map(i=>({...i,values:values.get(i.itemId)!,
   ...(damageProfiles.has(i.itemId)?{weaponDamageProfile:{twoHandFaces:damageProfiles.get(i.itemId)!.twoHandFaces}}:{})})),trace,nativeOwnedOccurrenceIds:nativeOwnedOccurrenceIds.sort(),issues};
 }
+
+/** Expand a reviewed target selector into exact instance bindings before
+ * numeric preparation. The same native predicate evaluator is used by the
+ * existing projector; selection never grants acquisition or activation.
+ * A complete inventory is required even when there are no matching items. */
+export type ItemAlterationSelection =
+ | {readonly kind:'source-item'}
+ | {readonly kind:'selected-item';readonly itemId:string}
+ | {readonly kind:'all-matching';readonly type:ItemKind;readonly predicate?:Predicate};
+export type UnboundItemAlteration=Omit<OwnedItemAlteration,'target'> & {readonly selection:ItemAlterationSelection};
+export function bindOwnedItemAlterations(ownerId:string,items:readonly FreshItemBase[],
+ rows:readonly UnboundItemAlteration[],scopeFor:(item:FreshItemBase,row:UnboundItemAlteration)=>RuntimeContext|undefined,
+ inventoryComplete:boolean):{readonly rows:readonly OwnedItemAlteration[];readonly issues:readonly RuleIssue[]}{
+ const bound:OwnedItemAlteration[]=[],issues:RuleIssue[]=[];
+ const fail=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
+ const reject=()=>({rows:[],issues});
+ if(inventoryComplete!==true||!text(ownerId)||items.length>4096||rows.length>4096||
+  new Set(items.map(i=>i.itemId)).size!==items.length||items.some(i=>i.ownerId!==ownerId||!text(i.itemId)||!['weapon','armor','shield'].includes(i.type))){
+  fail('incomplete-selection-inventory',ownerId,'Complete unique owned physical inventory required');return reject();
+ }
+ const seen=new Set<string>();
+ for(const row of rows){
+  const a=row.stamp.acquisition;
+  if(a.ownerId!==ownerId)continue;
+  let id:string;
+  try{id=sourceOccurrenceId(row.occurrence,a);}catch{fail('invalid-selection-source',row.occurrence.path,'Invalid occurrence');continue;}
+  if(seen.has(id)||row.stamp.revision!==row.occurrence.revision||!hash(row.stamp.fingerprint)){
+   fail('invalid-selection-source',id,'Duplicate or stale source');continue;
+  }
+  seen.add(id);
+  if(a.activation==='inactive')continue;
+  if(a.activation!=='active'){fail('unknown-selection-activation',id,'Source activation not proven');continue;}
+  const {selection,...payload}=row;
+  let targets:readonly FreshItemBase[];
+  if(selection?.kind==='source-item'||selection?.kind==='selected-item'){
+   const itemId=selection.kind==='source-item'?a.itemInstanceId:selection.itemId;
+   const item=items.find(i=>i.itemId===itemId);
+   if(!item||(selection.kind==='source-item'&&a.kind!=='equipment')){
+    fail('unbound-selection',id,'Exact owned source or selected item required');continue;
+   }
+   targets=[item];
+  }else if(selection?.kind==='all-matching'&&['weapon','armor','shield'].includes(selection.type)){
+   const matches:FreshItemBase[]=[];
+   for(const item of items.filter(i=>i.type===selection.type)){
+    const scope=scopeFor(item,row);
+    if(!scope||scope.context.actorId!==ownerId||scope.itemInstanceId!==item.itemId||scope.context.roll!==undefined||scope.context.targetIds.length){
+     fail('unknown-selection-context',id,'Exact item context required');continue;
+    }
+    const applies=evaluateRuntimePredicate(selection.predicate,{...scope,context:{...scope.context,source:row.occurrence.source}});
+    if(applies===undefined){fail('unknown-selection-predicate',id,'Selection facts incomplete');continue;}
+    if(applies)matches.push(item);
+   }
+   targets=matches;
+  }else{fail('unsupported-selection',id,'Unsupported typed selection');continue;}
+  for(const item of [...targets].sort((a,b)=>a.itemId<b.itemId?-1:a.itemId>b.itemId?1:0)){
+   if(bound.length>=4096){fail('selection-budget',id,'Expanded binding budget exceeded');return reject();}
+   bound.push({...payload,target:{ownerId,itemId:item.itemId,type:item.type}});
+  }
+ }
+ return issues.length?reject():{rows:bound,issues};
+}
