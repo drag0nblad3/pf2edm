@@ -70,7 +70,8 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller){
  const caster=actorFor(state,casterId)!;
  const outcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId});
- const result=settleSaveOutcome(state,outcome,{originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
+ const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
+ const result=settleSaveOutcome(consumed,outcome,{originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
  return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;
@@ -102,7 +103,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      }
      if(change.type==='spell.save-outcome'){
        const tape=[...(change.data.recoveryDice as readonly number[])];
-       const result=settle(state.map(c=>c.id===change.entityId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',selection.actorId)}:c),spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
+       const result=settle(state,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
          const n=tape.shift();
          if(n===undefined||n<1||n>sides||!Number.isInteger(n))throw Error('Invalid recovery die');
          return n;
