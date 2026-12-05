@@ -23,3 +23,7 @@ Verification: dedicated acquisition workflow runs both acquisition/choice tests 
 
 ## Cantrip pool wave
 Nine published dedications now have explicit native cantrip choices: Bard, Cleric, Druid, Wizard, Magus (legacy), Oracle, Necromancer, Animist and Captivator. Dedicated caster profiles carry the correct attribute and tradition, book/repertoire limits, separate preparation limits, and no ranked slots. Captivator is restricted to occult illusion/mental cantrips. Common published cantrips only; special access and subclass features remain manual. Level advancement refreshes the cantrip pool and its statistics without granting full-class slots or spells. Daily preparation and cast option construction respect the pool limits. Unmarked imported caster records remain unchanged. Focus spells, Witch/Sorcerer variable tradition choice, higher archetype casting feats and detailed subclass choices remain follow-up.
+
+## Variable-tradition cantrip wave
+
+Witch and Sorcerer dedications now require an explicit tradition choice in native creation. Witch learns two common cantrips and prepares one; Sorcerer has two common cantrips in a spontaneous repertoire. A change of tradition clears the old choices, incomplete choices cannot produce a caster, and the runtime guard validates the persisted tradition marker. No ranked slots, full-class features, familiar or bloodline-specific skills/spells are inferred. Patron and bloodline identity are still manual. Source: Player Core p. 222 and Player Core 2 Sorcerer Dedication (including errata); common tradition cantrips only.
