@@ -11,6 +11,7 @@ import {projectCompactFeat} from '../scripts/foundry-compact-feat-projection.mjs
 import {createHash} from 'node:crypto';
 import {joinSourceDatabases} from '../scripts/foundry-source-database-join.mjs';
 import {buildCapabilityInventory} from '../scripts/foundry-capability-inventory.mjs';
+import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
 export const revision='a'.repeat(40);
 export const flat={key:'FlatModifier',selector:'initiative',type:'circumstance',value:2};
@@ -163,4 +164,32 @@ test('embedded rules use root cohort eligibility and canonical candidate phases'
  const documents=[{id:'r',parentId:null,low:false,occurrenceIds:[],blockers:[]},{id:'c',parentId:'r',low:true,occurrenceIds:['c/rule:0'],blockers:[]}];
  const i=buildCapabilityInventory(documents,[{id:'c/rule:0',sourceId:'c',key:'FastHealing',raw:{key:'FastHealing',value:5},stages:{translation:'blocked'}}]);
  assert.equal(i.families[0].lowRoots,0);assert.equal(i.families[0].phaseCandidate,'turn-start');
+});
+
+test('roll option explicit suboption inventory, predicate scope and mapped outputs',()=>{
+ const raw={key:'RollOption',option:'stance',toggleable:true,domain:'all',selection:'guard',suboptions:[
+  {label:'Guard',value:'guard',predicate:['known']},{label:'Ready',value:'ready',predicate:[{not:'blocked'}]}]};
+ const r=compileArchive(fixture([raw])),row=r.occurrences[0],doc=r.documents.find(d=>d.id===row.sourceId);
+ assert.equal(row.reviewOperation.status,'lowered-review',JSON.stringify(row.reviewOperation));
+ assert.deepEqual(row.reviewOperation.operation.requiredOptions,['blocked','known']);
+ const options=new Map([['stance','native:stance'],['stance:guard','native:stance:guard'],['stance:ready','native:stance:ready'],['known','native:known'],['blocked','native:blocked']]);
+ const binding={sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,sourceDomain:'all',domainSelectors:['initiative'],options};
+ const out=buildNativeHandoff(doc,row,revision,binding);
+ assert.equal(out.status,'native-shape-review');
+ assert.deepEqual(out.completeOutputs,['native:stance','native:stance:guard','native:stance:ready']);
+ assert.deepEqual(out.suboptions[0].predicate,{all:[{option:'native:known'}]});
+ assert.equal(out.sourceSelectionHint,'guard');assert.equal(Object.hasOwn(out,'selected'),false);
+ const missing=new Map(options);missing.delete('stance:ready');
+ assert.equal(buildNativeHandoff(doc,row,revision,{...binding,options:missing}).code,'unmapped-suboption-output');
+ const bad=compileArchive(fixture([{...raw,suboptions:[raw.suboptions[0],raw.suboptions[0]]},{...raw,selection:'unknown'},{...raw,suboptions:{config:'something'}},{...raw,suboptions:[{...raw.suboptions[0],predicate:null}]}]));
+ assert.ok(bad.occurrences.every(x=>x.reviewOperation.status==='blocked'));
+});
+test('flat modifier bounds and provenance are review-only',()=>{
+ const r=compileArchive(fixture([{...flat,min:1,max:4,fromEquipment:false},{...flat,min:4,max:1},{...flat,force:true}]));
+ assert.equal(r.occurrences[0].reviewOperation.status,'lowered-review');
+ assert.ok(r.occurrences[0].reviewOperation.capabilityNeeds.includes('modifier-clamping'));
+ assert.ok(r.occurrences[0].reviewOperation.capabilityNeeds.includes('equipment-stat-provenance'));
+ assert.ok(r.occurrences.slice(1).every(x=>x.reviewOperation.status==='blocked'));
+ const row=r.occurrences[0],doc=r.documents.find(d=>d.id===row.sourceId);
+ assert.equal(buildNativeHandoff(doc,row,revision,{sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,options:new Map()}).code,'modifier-fields');
 });

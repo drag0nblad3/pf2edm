@@ -50,7 +50,7 @@ export function buildNativeHandoff(document,row,revision,binding){
    type:raw.type??'untyped',value,predicate:predicate.predicate},reviewRequired:['scope','ownership','base-stat-provenance','native-stacking','source-prose']};
  }
  if(raw.key==='RollOption'){
-  if(!Object.keys(raw).every(k=>['key','option','domain','toggleable','predicate','ignored','label'].includes(k))||
+  if(!Object.keys(raw).every(k=>['key','option','domain','toggleable','predicate','ignored','label','suboptions','selection'].includes(k))||
    !lit(raw.option)||typeof raw.toggleable!=='boolean'&&raw.toggleable!==undefined)
    return reject('option-fields');
   // Domain omitted upstream is not guessed here. A reviewed mapping must
@@ -58,10 +58,27 @@ export function buildNativeHandoff(document,row,revision,binding){
   if(!lit(binding.sourceDomain)||raw.domain!==undefined&&raw.domain!==binding.sourceDomain||
    !Array.isArray(binding.domainSelectors)||!binding.domainSelectors.length||
    !binding.domainSelectors.every(lit)||!lit(options.get(raw.option)))return reject('unmapped-option-domain');
-  return {status:'native-shape-review',occurrence,option:options.get(raw.option),
+  const option=options.get(raw.option),suboptions=[];
+  if(own(raw,'suboptions')){
+   if(raw.toggleable!==true||!Array.isArray(raw.suboptions)||!raw.suboptions.length||raw.suboptions.length>128)return reject('suboption-shape');
+   const seen=new Set();
+   for(const sub of raw.suboptions){
+    if(!sub||typeof sub.value!=='string'||!/^[a-z0-9][a-z0-9-]*$/.test(sub.value)||seen.has(sub.value)||
+      Object.keys(sub).some(k=>!['value','label','predicate'].includes(k))||typeof sub.label!=='string'||!sub.label.trim())return reject('suboption-shape');
+    seen.add(sub.value);
+    if(options.get(raw.option+':'+sub.value)!==option+':'+sub.value)return reject('unmapped-suboption-output');
+    const p=translatePredicate(own(sub,'predicate')?sub.predicate:[],options,numericFacts);
+    if(p.status!=='candidate')return reject(p.code);
+    suboptions.push({value:sub.value,predicate:p.predicate});
+   }
+   if(own(raw,'selection')&&!seen.has(raw.selection))return reject('invalid-source-suboption-selection');
+  }else if(own(raw,'selection'))return reject('selection-without-suboptions');
+  return {status:'native-shape-review',occurrence,option,
+   ...(suboptions.length?{suboptions,completeOutputs:[option,...suboptions.map(s=>option+':'+s.value)]}:{}),
+   ...(own(raw,'selection')?{sourceSelectionHint:raw.selection}:{}),
    selectors:[...new Set(binding.domainSelectors)].sort(),predicate:predicate.predicate,
    toggle:raw.toggleable===true?'explicit':'constant',
-   reviewRequired:['complete-producer-inventory','domain-default','scope','ownership','toggle-confirmation','source-prose']};
+   reviewRequired:['complete-producer-inventory','domain-default','scope','ownership','toggle-confirmation','source-prose',...(suboptions.length?['explicit-suboption-selection']:[])]};
  }
  return reject('no-native-handoff-contract');
 }
