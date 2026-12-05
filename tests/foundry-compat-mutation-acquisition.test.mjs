@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture,flat,grant,revision} from './foundry-capability-inventory.test.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
+import {buildPreparationHandoff} from '../scripts/foundry-preparation-handoff.mjs';
 import {buildDerivedHandoff} from '../scripts/foundry-derived-handoff.mjs';
 import {buildItemHandoff} from '../scripts/foundry-item-handoff.mjs';
 import {buildGrantHandoff,buildGrantClosureIndex} from '../scripts/foundry-grant-handoff.mjs';
@@ -106,4 +107,49 @@ test('C intrinsic source kinds extend review without granting physical ownership
   const out=buildGrantHandoff(doc,entry,{sourceFingerprint:doc.sourceFingerprint,edgePolicies:new Map(entry.edges.map(e=>[e.occurrenceId,{rawFingerprint:e.rawFingerprint,lifecycle:'derived-cascade-no-duplicates',minLevel:1}]))});
   assert.equal(out.draft.source.kind,kind);assert.equal(out.inventoryComplete,false);
  }
+});
+
+test('D preparation and martial candidate shapes require distinct fact scopes and owner evidence',()=>{
+ const r=compileArchive(fixture([
+  {key:'BaseSpeed',selector:'land',value:0,force:true},
+  {key:'BaseSpeed',selector:'fly',value:'@actor.level * 5'},
+  {key:'Sense',selector:'darkvision'},
+  {key:'Sense',selector:'scent',acuity:'imprecise',range:30},
+  {key:'CreatureSize',value:'lg',maximumSize:'huge',reach:{upgrade:10},resizeEquipment:false},
+  {key:'DexterityModifierCap',value:2},
+  {key:'MartialProficiency',slug:'specific-weapon',definition:['item:group:sword'],predicate:['trained'],sameAs:'martial',maxRank:'expert'}
+ ]));
+ const d=r.documents.find(d=>d.id==='feats:owner');
+ assert.ok(r.occurrences.every(row=>row.reviewOperation.status==='lowered-review'),JSON.stringify(r.occurrences.map(x=>x.reviewOperation?.issues)));
+ const bind=(i,extra={})=>buildPreparationHandoff(d,r.occurrences[i],{sourceFingerprint:d.sourceFingerprint,rawFingerprint:r.occurrences[i].rawFingerprint,phase:i===6?'applyAEs':'beforeDerived',priority:10,order:i,options:new Map([['trained','native:trained']]),...extra});
+ assert.equal(bind(0).contribution.value,0);
+ assert.equal(bind(0).contribution.force,true);
+ assert.equal(bind(1,{contextualFacts:new Map([['@actor.level','self:level']])}).status,'native-preparation-shape-review');
+ assert.equal(bind(1,{contextualFacts:new Map([['@actor.level','target:level']])}).code,'unmapped-static-speed-fact');
+ assert.equal(bind(2).contribution.range,null);
+ assert.equal(bind(2).contribution.acuity,'precise');
+ assert.equal(bind(3).contribution.range,30);
+ assert.equal(bind(4).code,'explicit-source-polymorph-provenance-required');
+ assert.equal(bind(4,{polymorph:false}).contribution.value,'Large');
+ assert.equal(bind(5).contribution.value,2);
+ assert.equal(bind(6).code,'explicit-item-definition-domain-required');
+ const out=bind(6,{definitionOptions:new Map([['item:group:sword','weapon:group:sword']])});
+ assert.equal(out.contribution.maxRank,4);
+ assert.deepEqual(out.contribution.definition,{all:[{option:'weapon:group:sword'}]});
+ assert.deepEqual(out.contribution.predicate,{all:[{option:'native:trained'}]});
+ assert.equal(Object.hasOwn(out,'stamp'),false);assert.equal(r.summary.executable,0);
+});
+test('preparation review rejects unknown siblings, dynamic speed, resize, invalid ranks and ambiguous reach',()=>{
+ const r=compileArchive(fixture([
+  {key:'BaseSpeed',selector:'fly',value:'@actor.system.attributes.speed.total'},
+  {key:'BaseSpeed',selector:'land',value:30,unexpected:true},
+  {key:'Sense',selector:'scent',range:30},
+  {key:'CreatureSize',value:'lg',resizeEquipment:true},
+  {key:'CreatureSize',value:1,reach:{add:5,upgrade:10}},
+  {key:'DexterityModifierCap',value:101},
+  {key:'MartialProficiency',slug:'martial',definition:[],value:1},
+  {key:'MartialProficiency',slug:'test',definition:['known'],sameAs:'light'},
+  {key:'MartialProficiency',slug:'test',definition:[{not:{bad:1}}]}
+ ]));
+ assert.ok(r.occurrences.every(row=>row.reviewOperation.status==='blocked'),JSON.stringify(r.occurrences.map(x=>x.reviewOperation)));
 });

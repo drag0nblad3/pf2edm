@@ -1,5 +1,6 @@
 // Review IR, not a second runtime. Every accepted operation retains the
 // original source fields; no default, predicate or injected property executes.
+import {preparationSchemas,preparationNeeds,inspectPreparation} from './foundry-preparation-handoff.mjs';
 import {predicateShape} from './foundry-predicate-shape.mjs';
 import {parseContextualNumber} from './foundry-contextual-number.mjs';
 import {reviewTarget,pinnedTarget} from './foundry-reference-review.mjs';
@@ -14,6 +15,7 @@ const stringList=x=>Array.isArray(x)&&x.length>0&&x.every(lit)&&new Set(x).size=
 const types=['item','status','circumstance','untyped'];
 const common=['key','ignored','label','slug','predicate'];
 const schemas={
+ ...preparationSchemas,
  FlatModifier:['selector','type','value','min','max','fromEquipment','hideIfDisabled','force','removeAfterRoll'],
  RollOption:['option','domain','toggleable','value','disabledIf','disabledValue','suboptions','selection','alwaysActive','mergeable','phase','placement','count','removeAfterRoll'],
  ActiveEffectLike:['mode','path','value','priority','phase','testDomains','merge'],
@@ -29,6 +31,7 @@ const schemas={
 };
 const modes=new Set(['add','subtract','multiply','override','upgrade','downgrade','remove']);
 const requirements={
+ ...preparationNeeds,
  FlatModifier:['owner-lifecycle','statistic-selector','modifier-stacking','base-stat-provenance'],
  RollOption:['owner-lifecycle','roll-option-domain','option-activation'],
  ActiveEffectLike:['owner-lifecycle','typed-derived-path','mutation-order','base-stat-provenance'],
@@ -60,6 +63,16 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
  // All fields remain explicit. Missing values whose upstream defaults matter
  // are not invented. The operation is a handoff, not an engine command.
  switch(key){
+  case 'BaseSpeed':case 'Sense':case 'CreatureSize':case 'DexterityModifierCap':case 'MartialProficiency': {
+   const p=inspectPreparation(raw);
+   for(const issue of p.issues)issues.add(issue);
+   op.preparation=p.candidate;
+   if(Object.keys(p.numbers).length)op.contextualNumbers=p.numbers;
+   if(p.definition?.status==='syntax-only'){
+    op.itemDefinition={ast:p.definition.ast,requiredOptions:p.definition.requiredOptions,requiredNumericDomains:p.definition.requiredNumericDomains};
+   }
+   break;
+  }
   case 'FlatModifier':
    need(!!syntax.selectors,'literal-selector');need(int(raw.value)&&raw.value!==0||typeof raw.value==='string'&&contextual('value'),'integer-or-contextual-modifier');
    need(raw.type===undefined||types.includes(raw.type),'modifier-type');
