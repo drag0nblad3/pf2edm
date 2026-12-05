@@ -443,8 +443,9 @@ export function getReviewedEarlyClericRanks(className:string,level:number,subcla
   };
 }
 export type WeaponProficiencyCategory = 'simple' | 'martial' | 'advanced' | 'unarmed';
-const simpleOnly = new Set(['psychic','cleric','druid','monk','sorcerer','summoner','witch','wizard','kineticist']);
-const martialClasses = new Set(['barbarian','bard','champion','investigator','magus','ranger','rogue','swashbuckler','thaumaturge']);
+// This gate denotes reviewed progression coverage, not weapon eligibility.
+// Category eligibility and starting ranks come from the source class record.
+const reviewedWeaponProgression = new Set(['psychic','cleric','druid','monk','sorcerer','summoner','witch','wizard','kineticist','barbarian','bard','champion','investigator','magus','ranger','rogue','swashbuckler','thaumaturge']);
 export const FIGHTER_WEAPON_GROUPS: readonly WeaponGroup[] = ['sword','axe','hammer','flail','knife','bow','spear','polearm','pick','brawling','club','firearm','sling','crossbow','dart','shield','bomb'];
 export function isFighterWeaponGroup(value: unknown): value is WeaponGroup {
   return typeof value === 'string' && FIGHTER_WEAPON_GROUPS.some(group => group === value);
@@ -454,22 +455,22 @@ export function getClassWeaponRank(
   group: WeaponGroup, selectedGroup?: WeaponGroup, subclass?: string
 ): ProficiencyRank {
   const name = className.trim().toLowerCase();
-  if (name === 'fighter') {
-    const advanced = category === 'advanced';
+  const source=classSourceFacts(name);
+  const startingRank=clampProfRank(2*(source?.attacks[category]??0));
+  if (name === 'fighter' && source) {
     const selected = isFighterWeaponGroup(selectedGroup) && selectedGroup === group;
     // Fighter Weapon Mastery (5) and Weapon Legend (13).
-    return clampProfRank((advanced ? 2 : 4) + (level >= 13 ? 2 : 0) + (selected && level >= 5 ? 2 : 0));
+    return clampProfRank(startingRank + (level >= 13 ? 2 : 0) + (selected && level >= 5 ? 2 : 0));
   }
-  if (simpleOnly.has(name) || martialClasses.has(name)) {
-    if (category === 'advanced') return 0;
+  if (reviewedWeaponProgression.has(name) && source) {
     const doctrine = getReviewedEarlyClericRanks(className,level,subclass);
     if (category === 'martial' && doctrine) return doctrine.martial;
     if (name === 'cleric' && subclass === 'Warpriest' && level >= 7) return 4;
-    if (category === 'martial' && simpleOnly.has(name)) return 0;
+    if (startingRank===0) return 0;
     // The summoner's level-five upgrade is eidolon-only. Kinetic Expertise
     // is likewise not a weapon upgrade. Both have weapon expertise at 11.
     const bumps = name === 'summoner' || name === 'kineticist' ? [11] : getClassProgressionProfile(name).weaponBumpLevels;
-    return computeProfAtLevel(2, bumps, level);
+    return computeProfAtLevel(startingRank, bumps, level);
   }
   // No new claims about classes outside the current native builder roster.
   return 0;
