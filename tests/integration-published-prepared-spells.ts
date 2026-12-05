@@ -238,6 +238,6 @@ console.log('Independent rank-three Agonizing Despair: four planned degree/damag
 
 export const publishedPreparedSpellChecks=cases.map(c=>({
  id:c.id,sourceFile:source.find(r=>r.id===c.id)!.file,
- scope:'native-builder-prepared-spell-cast-and-turn-expiration',variants:[c.rank],
+ scope:'native-builder-prepared-spell-cast-and-turn-expiration',variants:[Number(c.rank)],
  test:'tests/integration-published-prepared-spells.ts'
 })).concat([{id:agonyId,sourceFile:agonyRaw.file,scope:'native-builder-prepared-spell-cast-and-turn-expiration',variants:[3],test:'tests/integration-published-prepared-spells.ts'}]);
