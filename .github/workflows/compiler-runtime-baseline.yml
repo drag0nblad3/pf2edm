@@ -6,6 +6,7 @@ on:
     paths:
       - 'src/lib/rules/**'
       - 'src/types/pf2e.ts'
+      - 'src/types/pf2e/**'
       - 'src/lib/characterSync.ts'
       - 'scripts/foundry-*.mjs'
       - 'scripts/integration-compiler-crosscheck.mjs'
@@ -35,6 +36,7 @@ on:
     paths:
       - 'src/lib/rules/**'
       - 'src/types/pf2e.ts'
+      - 'src/types/pf2e/**'
       - 'src/lib/characterSync.ts'
       - 'scripts/foundry-*.mjs'
       - 'scripts/integration-compiler-crosscheck.mjs'
