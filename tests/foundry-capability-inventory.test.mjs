@@ -6,12 +6,14 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
 import {actorDatabaseOptions,buildActorDatabases} from '../scripts/build-actor-mechanics.mjs';
-import {buildDatabases,packs,committedPacks,sourceDatabaseOptions} from '../scripts/build-source-databases.mjs';
+import {buildDatabases,packs,fullPacks,committedPacks,sourceDatabaseOptions} from '../scripts/build-source-databases.mjs';
 import {checkSupplementFields,validateCompactLink} from '../scripts/foundry-source-supplement-join.mjs';
 import {projectCompactFeat} from '../scripts/foundry-compact-feat-projection.mjs';
 import {createHash} from 'node:crypto';
 import {joinSourceDatabases} from '../scripts/foundry-source-database-join.mjs';
 import {buildCapabilityInventory} from '../scripts/foundry-capability-inventory.mjs';
+import {buildDerivedHandoff} from '../scripts/foundry-derived-handoff.mjs';
+import {buildItemHandoff} from '../scripts/foundry-item-handoff.mjs';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
 export const revision='a'.repeat(40);
@@ -143,7 +145,8 @@ test('compact links require unique exact full display projection, not a name can
 test('committed database generation and explicit offline full scope differ',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'foundry-db-scope-'));
  try{
-  assert.deepEqual(packs.filter(p=>!committedPacks.includes(p)).sort(),['equipment','feats','spells']);
+  assert.deepEqual(packs,committedPacks);
+  assert.deepEqual(fullPacks.filter(p=>!packs.includes(p)).sort(),['equipment','feats','spells']);
   assert.equal(committedPacks.length,24);
   const defaultOutput=sourceDatabaseOptions([],root);
   assert.equal(defaultOutput.full,false);
@@ -151,11 +154,11 @@ test('committed database generation and explicit offline full scope differ',()=>
   assert.throws(()=>sourceDatabaseOptions(['--full'],root),/together/);
   assert.throws(()=>sourceDatabaseOptions(['--full','--out',path.join(root,'src/raw')],root),/outside/);
   const archive=path.join(root,'archive');fs.mkdirSync(archive);
-  fs.writeFileSync(path.join(archive,'manifest.json'),JSON.stringify({revision,packs:packs.map(pack=>({pack,rootDocuments:0,source:{count:0,files:[]}}))}));
+  fs.writeFileSync(path.join(archive,'manifest.json'),JSON.stringify({revision,packs:fullPacks.map(pack=>({pack,rootDocuments:0,source:{count:0,files:[]}}))}));
   assert.deepEqual(Object.keys(buildDatabases(archive,defaultOutput.output)),committedPacks);
   buildDatabases(archive,defaultOutput.output,{check:true});
   const offline=sourceDatabaseOptions(['--full','--out',path.join(root,'review')],root);
-  assert.deepEqual(Object.keys(buildDatabases(archive,offline.output,offline)),packs);
+  assert.deepEqual(Object.keys(buildDatabases(archive,offline.output,offline)),fullPacks);
   buildDatabases(archive,offline.output,{full:true,check:true});
   assert.throws(()=>buildDatabases(archive,defaultOutput.output,{full:true,check:true}),/Stale database/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
@@ -243,4 +246,37 @@ test('field mapping rejects inherited keys',()=>{
  const fields=r.capabilityInventory.families[0].fields;
  assert.deepEqual(fields.find(f=>f.path[0]==='constructor').conceptCandidates,[]);
  assert.deepEqual(fields.find(f=>f.path[0]==='__proto__').conceptCandidates,[]);
+});
+
+test('D rank and HP slots preserve source phase and unconverted rank operand',()=>{
+ const r=compileArchive(fixture([
+  {key:'ActiveEffectLike',path:'system.proficiencies.attacks.martial.rank',mode:'upgrade',value:2,phase:'beforeDerived'},
+  {key:'ActiveEffectLike',path:'system.proficiencies.defenses.light.rank',mode:'override',value:1},
+  {key:'ActiveEffectLike',path:'system.attributes.hp.recoveryMultiplier',mode:'remove',value:1},
+  {key:'ActiveEffectLike',path:'system.attributes.hp.recoveryMultiplier',mode:'add',value:1,phase:'beforeDerived'}
+ ]));
+ const e=r.derivedReview[0],doc=r.documents.find(d=>d.id===e.id),row=r.occurrences[0];
+ assert.equal(e.candidates.length,3);assert.equal(e.issues[0].code,'unsupported-derived-phase-or-priority');
+ assert.deepEqual(e.candidates.map(c=>c.slots[0]),['rank:attack:martial','rank:defense:light','hp:recovery-multiplier']);
+ const binding={sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,phase:'beforeDerived',priority:40,order:0,options:new Map()};
+ const out=buildDerivedHandoff(doc,row,e,binding);
+ assert.equal(out.status,'native-derived-shape-review');assert.equal(out.binding.value,2);
+ assert.equal(buildDerivedHandoff(doc,row,e,{...binding,phase:'applyAEs'}).code,'explicit-reviewed-phase-order-required');
+ assert.equal(r.summary.executable,0);
+});
+test('D item operands preserve explicit die steps and reject unsupported selection',()=>{
+ const rules=[
+  {key:'ItemAlteration',property:'damage-dice-faces',itemType:'weapon',mode:'upgrade',value:null},
+  {key:'ItemAlteration',property:'damage-dice-faces',itemType:'weapon',mode:'override',value:8},
+  {key:'ItemAlteration',property:'range-increment',itemType:'weapon',mode:'multiply',value:2},
+  {key:'ItemAlteration',property:'strength',itemType:'armor',mode:'remove',value:1},
+  {key:'ItemAlteration',property:'damage-dice-faces',itemType:'weapon',mode:'upgrade',value:8},
+  {key:'ItemAlteration',property:'strength',itemType:'armor',mode:'add',value:0},
+  {key:'ItemAlteration',property:'range-increment',itemType:'weapon',mode:'add',value:5,itemId:'unknown'}
+ ];
+ const r=compileArchive(fixture(rules)),e=r.itemReview[0],doc=r.documents.find(d=>d.id===e.id),row=r.occurrences[0];
+ assert.equal(e.candidates.length,4);assert.equal(e.issues.length,3);
+ const b={sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,sourceProperty:'damage-dice-faces',nativeProperty:'damage-dice-faces',target:{ownerId:'owner',itemId:'weapon-1',type:'weapon'},priority:40,order:0,options:new Map()};
+ const out=buildItemHandoff(doc,row,e,b);assert.equal(out.status,'native-item-shape-review');assert.equal(out.value,null);
+ assert.equal(r.summary.verified,0);
 });

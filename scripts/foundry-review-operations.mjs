@@ -16,7 +16,7 @@ const common=['key','ignored','label','slug','predicate'];
 const schemas={
  FlatModifier:['selector','type','value','min','max','fromEquipment','hideIfDisabled','force','removeAfterRoll'],
  RollOption:['option','domain','toggleable','value','disabledIf','disabledValue','suboptions','selection','alwaysActive','mergeable','phase','placement','count','removeAfterRoll'],
- ActiveEffectLike:['mode','path','value','priority'],
+ ActiveEffectLike:['mode','path','value','priority','phase','testDomains','merge'],
  ItemAlteration:['mode','property','itemType','value','priority'],
  DamageDice:['selector','diceNumber','dieSize','damageType','category','critical'],
  GrantItem:['uuid','flag','allowDuplicate','inMemoryOnly','onDeleteActions','reevaluateOnUpdate','nestFeat'],
@@ -106,7 +106,12 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
   case 'ItemAlteration':
    need(modes.has(raw.mode),'mutation-mode');
    need(typeof raw.value==='string'&&(/[@{}]/.test(raw.value)||/^(?:floor|ceil|abs|min|max|ternary|match|clamp)\(/.test(raw.value))?contextual('value'):scalar(raw.value),'literal-or-contextual-mutation-value');
-   if(key==='ActiveEffectLike')need(lit(raw.path)&&raw.path.split('.').every(x=>/^[A-Za-z0-9_-]+$/.test(x)&&!['__proto__','constructor','prototype'].includes(x)),'typed-path-required');
+   if(key==='ActiveEffectLike'){
+    need(lit(raw.path)&&raw.path.split('.').every(x=>/^[A-Za-z0-9_-]+$/.test(x)&&!['__proto__','constructor','prototype'].includes(x)),'typed-path-required');
+    need(raw.phase===undefined||['applyAEs','beforeDerived'].includes(raw.phase),'mutation-phase-context');
+    if(raw.testDomains!==undefined)issues.add('mutation-test-domains-context');
+    if(raw.merge!==undefined&&raw.merge!==false)issues.add('mutation-merge-context');
+   }
    else {need(lit(raw.property),'literal-property');need(lit(raw.itemType),'literal-item-type');}
    need(raw.priority===undefined||int(raw.priority),'mutation-priority');break;
   case 'DamageDice':

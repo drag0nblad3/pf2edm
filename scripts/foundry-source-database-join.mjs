@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {packs as generatedPacks,committedPacks} from './build-source-databases.mjs';
+import {fullPacks as generatedPacks,committedPacks} from './build-source-databases.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const read=(dir,file)=>JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));

@@ -4,14 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
-export const packs=['feats','spells','equipment','classes','class-features','ancestries','ancestry-features','heritages','backgrounds','deities','actions','adventure-specific-actions','familiar-abilities','conditions','spell-effects','feat-effects','equipment-effects','bestiary-effects','campaign-effects','other-effects','boons-and-curses','bestiary-ability-glossary-srd','bestiary-family-ability-glossary','hazards','vehicles','kingmaker-features','pathfinder-society-boons'];
+export const fullPacks=['feats','spells','equipment','classes','class-features','ancestries','ancestry-features','heritages','backgrounds','deities','actions','adventure-specific-actions','familiar-abilities','conditions','spell-effects','feat-effects','equipment-effects','bestiary-effects','campaign-effects','other-effects','boons-and-curses','bestiary-ability-glossary-srd','bestiary-family-ability-glossary','hazards','vehicles','kingmaker-features','pathfinder-society-boons'];
 // Deliberately preserve the committed index order. Extra raw packs duplicate
 // existing supplements and belong only in an explicit offline review export.
 export const committedPacks=['classes','ancestries','ancestry-features','heritages','backgrounds','conditions','actions','bestiary-ability-glossary-srd','bestiary-family-ability-glossary','bestiary-effects','spell-effects','feat-effects','equipment-effects','campaign-effects','other-effects','boons-and-curses','class-features','deities','familiar-abilities','adventure-specific-actions','hazards','vehicles','kingmaker-features','pathfinder-society-boons'];
+// Existing callers of packs inspect the default generated scope.
+export const packs=committedPacks;
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 export function buildDatabases(archive,output,{check=false,full=false}={}){
  const manifest=JSON.parse(fs.readFileSync(path.join(archive,'manifest.json'),'utf8'));
- const selected=full?packs:committedPacks;
+ const selected=full?fullPacks:packs;
  const seen=new Set(),index={},expected=new Set();
  if(!check)fs.mkdirSync(output,{recursive:true});
  function write(name,value){
@@ -34,7 +36,7 @@ export function buildDatabases(archive,output,{check=false,full=false}={}){
  write('index.json',{revision:manifest.revision,databases:index});
  for(const file of fs.readdirSync(output))if(file.endsWith('.json')&&!expected.has(file)){
   const match=/^([a-z0-9-]+)-[0-9]{3}\.json$/.exec(file);
-  if(check||full||!match||!packs.includes(match[1]))throw Error('Unexpected stale source database '+file);
+  if(check||full||!match||!fullPacks.includes(match[1]))throw Error('Unexpected stale source database '+file);
   fs.unlinkSync(path.join(output,file));
  }
  return index;
