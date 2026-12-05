@@ -1,7 +1,7 @@
-import type { RuleIssue, RuleSource } from './contracts';
+import type { RuleIssue, RuleSource, RuleTrace } from './contracts';
 import { isPredicate } from './predicates';
-import { projectOwnedModifiers, reconcileOwnedStatistic, sourceOccurrenceId,
-  type ModifierProjection, type OwnedModifier, type RuntimeContext, type RuntimeSource, type SourceOccurrence, type StatisticBaseline, type StatisticReconciliation } from './runtimeOwnership';
+import { collectDeferredContributions, projectOwnedModifiers, reconcileOwnedStatistic, sourceOccurrenceId,
+  type RuntimeContribution, type ModifierProjection, type OwnedModifier, type RuntimeContext, type RuntimeSource, type SourceOccurrence, type StatisticBaseline, type StatisticReconciliation } from './runtimeOwnership';
 import { projectOwnedRollOptions, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
 import type { NumericModifier } from '../resolution/modifiers';
 
@@ -42,6 +42,8 @@ export interface ReviewedRollProjection {
  readonly scope:RuntimeContext;
  readonly projection:ModifierProjection;
  readonly nativeOwnedOccurrenceIds:readonly string[];
+ /** Preflight only; observed means deferred, not applied to gameplay. */
+ readonly deferredTrace?:readonly RuleTrace[];
 }
 const nonempty=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const hash=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -92,9 +94,10 @@ const issue=(code:string,ruleId:string,message:string):RuleIssue=>({code,ruleId,
 export function projectReviewedRoll(scope:RuntimeContext,acquisitions:readonly StampedRuntimeSource[],
  roots:readonly ReviewedStandaloneRoot[],producerInventory:readonly ReviewedProducerInventory[],
  toggles:readonly RuntimeToggle[]):ReviewedRollProjection{
- const issues:RuleIssue[]=[],nativeOwnedOccurrenceIds:string[]=[],modifiers:OwnedModifier[]=[],options:OwnedRollOption[]=[];
+ const issues:RuleIssue[]=[],nativeOwnedOccurrenceIds:string[]=[],modifiers:OwnedModifier[]=[],options:OwnedRollOption[]=[],contributions:RuntimeContribution[]=[];
+ let deferredTrace:readonly RuleTrace[]|undefined;
  const fail=(code:string,id:string,message:string)=>issues.push(issue(code,id,message));
- const result=():ReviewedRollProjection=>({scope,projection:{candidates:[],issues},nativeOwnedOccurrenceIds:[]});
+ const result=():ReviewedRollProjection=>({scope,projection:{candidates:[],issues},nativeOwnedOccurrenceIds:[],...(deferredTrace?{deferredTrace}:{})});
  const subject=scope.context.roll?.subjectId,selector=scope.context.roll?.selector;
  if(!nonempty(subject)||!nonempty(selector)||!scope.selectors.includes(selector)){fail('unbound-roll',scope.context.actionId,'Trusted roll scope required');return result();}
  const seen=new Set<string>();
@@ -116,10 +119,20 @@ export function projectReviewedRoll(scope:RuntimeContext,acquisitions:readonly S
      }
      if(entry.disposition==='disabled')continue;
      for(const h of entry.handoffs){
+       const shared={phase:'before-roll' as const,priority:0,occurrence:{...h.occurrence,fingerprint:entry.rawFingerprint},
+         acquisition:a,ownership:'disjoint' as const};
        if('modifier'in h){
-         if(h.modifier.selector===selector)modifiers.push({occurrence:h.occurrence,acquisition:a,modifier:h.modifier,ownership:'disjoint'});
+         // The reviewed handoff authorizes a concrete roll selector only.
+         // Do not broaden review to other aliases merely because they match.
+         if(h.modifier.selector===selector){
+           modifiers.push({occurrence:h.occurrence,acquisition:a,modifier:h.modifier,ownership:'disjoint'});
+           contributions.push({...shared,kind:'modifier',scope:{domain:'roll',selectors:[h.modifier.selector],ownerRole:'subject'},
+             predicate:h.modifier.predicate,payload:{type:h.modifier.type,value:h.modifier.value}});
+         }
        }else if(h.selectors.some(s=>scope.selectors.includes(s))){
          options.push({occurrence:h.occurrence,acquisition:a,option:h.option,selectors:h.selectors,predicate:h.predicate,toggle:h.toggle,ownership:'disjoint'});
+         contributions.push({...shared,kind:'roll-option',scope:{domain:'roll',selectors:h.selectors,ownerRole:'subject'},
+           predicate:h.predicate,payload:{option:h.option,toggle:h.toggle}});
        }
      }
    }
@@ -135,11 +148,31 @@ export function projectReviewedRoll(scope:RuntimeContext,acquisitions:readonly S
  }
  if(options.some(o=>!producerInventory.some(p=>p.option===o.option)))fail('unreviewed-option-output',scope.context.actionId,'Option producer missing from reviewed census');
  if(issues.length)return result();
- const projected=projectOwnedRollOptions(scope,options,producerInventory.map(p=>p.option),toggles);
+ // Census includes inactive reviewed acquisitions; common preflight selects
+ // the actual phase/owner/item scope without granting compiler authority.
+ const collected=collectDeferredContributions({phase:'before-roll',scope,subjectId:subject,domains:{}},contributions);
+ deferredTrace=collected.trace;
+ if(collected.issues.length){issues.push(...collected.issues);return result();}
+ const modifierById=new Map(modifiers.map(m=>[sourceOccurrenceId(m.occurrence,m.acquisition),m]));
+ const optionById=new Map(options.map(o=>[sourceOccurrenceId(o.occurrence,o.acquisition),o]));
+ const selectedModifiers:OwnedModifier[]=[],selectedOptions:OwnedRollOption[]=[];
+ for(const deferred of collected.deferred){
+   if(deferred.row.kind==='modifier'){
+     const modifier=modifierById.get(deferred.id);
+     if(!modifier){fail('missing-native-projection',deferred.id,'Reviewed modifier payload missing');continue;}
+     selectedModifiers.push(modifier);
+   }else if(deferred.row.kind==='roll-option'){
+     const option=optionById.get(deferred.id);
+     if(!option){fail('missing-native-projection',deferred.id,'Reviewed roll option payload missing');continue;}
+     selectedOptions.push(option);
+   }else fail('unsupported-contribution-kind',deferred.id,'No reviewed native projector');
+ }
+ if(issues.length)return result();
+ const projected=projectOwnedRollOptions(scope,selectedOptions,producerInventory.map(p=>p.option),toggles);
  if(projected.issues.length){issues.push(...projected.issues);return result();}
- const projection=projectOwnedModifiers(projected.scope,modifiers);
+ const projection=projectOwnedModifiers(projected.scope,selectedModifiers);
  if(projection.issues.length){issues.push(...projection.issues);return result();}
- return {scope:projected.scope,projection,nativeOwnedOccurrenceIds:nativeOwnedOccurrenceIds.sort()};
+ return {scope:projected.scope,projection,nativeOwnedOccurrenceIds:nativeOwnedOccurrenceIds.sort(),deferredTrace};
 }
 /** Compare against the unchanged native resolution; never commit this total.
  * Native candidates must be the complete current trace (not winners only). */

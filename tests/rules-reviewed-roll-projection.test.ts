@@ -59,6 +59,9 @@ const projected=projectReviewedRoll(scope,acquired.sources,[root],producers,[]);
 assert.deepEqual(projected.projection.issues,[]);
 assert.equal(projected.projection.candidates.length,1);assert.equal(projected.projection.candidates[0].value,2);
 assert.equal(projected.nativeOwnedOccurrenceIds.length,1);
+assert.equal(projected.deferredTrace?.length,2);
+assert.ok(projected.deferredTrace?.every(t=>t.phase==='before-roll'&&t.outcome==='observed'));
+assert.ok(projected.deferredTrace?.some(t=>t.ruleId===producerId));
 assert.ok(projected.scope.context.options.includes(option));
 assert.ok(!scope.context.options.includes(option));
 const native=resolveCombatSkillCheck(actor,'stealth');
@@ -121,6 +124,7 @@ const observation={rollId:'roll:1',subjectId:actor.id,selector:'stealth',total:n
 const evidence={acquisitions:[approved],roots:[root],producers,toggles:[]};
 const integrated=shadowReviewedCombatCheck([actor,other],input,observation,evidence);
 assert.ok(integrated.ok);assert.ok(integrated.comparison.shadow.ok);
+assert.equal(integrated.projection.deferredTrace?.length,2);
 assert.equal(integrated.comparison.shadow.total,native.total+2);
 const invalid=shadowReviewedCombatCheck([actor,other],input,{...observation,subjectId:'foe'},evidence);
 assert.equal(invalid.ok,false);
