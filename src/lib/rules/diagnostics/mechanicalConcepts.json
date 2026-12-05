@@ -62,12 +62,17 @@
   },
   {
     "id": "action.midturn-stun",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/resolution/resources.ts",
       "symbol": "applyMidTurnStun"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-recovery.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/actionResolver.ts: finalize after completed/disrupted root activity, including resume",
+      "src/lib/rules/integration/basicCombatActions.ts: finalizer emits source-owned stun settlement",
+      "src/lib/rules/integration/atomicSpellSave.ts: same finalizer"
+    ]
   },
   {
     "id": "action.move",

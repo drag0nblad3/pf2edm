@@ -1,3 +1,4 @@
+import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {witchConditionValue} from './witchHexEffects';
 import {psycheDamageBonus} from './psychicPsyche';
 import {combatLightsForState} from './wispAbilities';
@@ -102,7 +103,9 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(!selection||!spell||action.costs.length!==1||action.costs[0].amount!==selection.actionCost)throw Error('Invalid cast payment');
      return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
    },
+   finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
    mutate:(state,change)=>{
+     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
      if(!spell||!selection)throw Error('Spell definition unavailable');
      if(change.type==='spell.debit'){
        const result=planSpellCastDebit(state,selection,spell);

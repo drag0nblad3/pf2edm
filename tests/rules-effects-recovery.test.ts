@@ -100,3 +100,18 @@ assert.equal(expiredOwned.conditions.length,2);
 assert.equal(getConditionValue(expiredOwned,'Clumsy'),3);
 assert.equal(addOrUpdateCondition(owned,{...ownA,value:0}).length,3);
 assert.equal(addOrUpdateCondition(owned,{...ownC,value:1,refreshValue:'replace'}).find(c=>c.applicationId==='grant-2')?.value,1);
+
+import {planMidTurnStunSettlement,applyMidTurnStunSettlement,settleMidTurnStun} from '../src/lib/rules/integration/combatTurnSettlement';
+const beforeStun={...turnActor,actionsRemaining:2,quickenedAction:true,reactionAvailable:true,conditions:[hasteGrant]};
+const gainedStun={...beforeStun,conditions:[hasteGrant,{name:'Stunned' as const,value:4,sourceId:'reaction'}]};
+const settledStun=settleMidTurnStun(gainedStun);
+assert.equal(settledStun.actionsRemaining,0);assert.equal(settledStun.quickenedAction,false);
+assert.equal(getConditionValue(settledStun,'Stunned'),1);assert.equal(settledStun.reactionAvailable,true);
+const requestStun={id:'activity',actorId:beforeStun.id,actionId:'test:activity',targetIds:[]};
+const sourceStun={id:'test:activity',kind:'basic-action' as const,name:'Activity'};
+const stunChanges=planMidTurnStunSettlement([beforeStun],[gainedStun],beforeStun.id,requestStun,sourceStun);
+assert.equal(stunChanges.length,1);assert.deepEqual(applyMidTurnStunSettlement([gainedStun],stunChanges[0]),[settledStun]);
+assert.deepEqual(planMidTurnStunSettlement([beforeStun],[gainedStun],'another',requestStun,sourceStun),[]);
+assert.deepEqual(planMidTurnStunSettlement([gainedStun],[gainedStun],beforeStun.id,requestStun,sourceStun),[]);
+const timedStun={...beforeStun,conditions:[{name:'Stunned' as const,durationRounds:1}]};
+assert.equal(settleMidTurnStun(timedStun),timedStun);
