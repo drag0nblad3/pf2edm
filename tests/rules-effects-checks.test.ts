@@ -47,7 +47,7 @@ assert.equal(improvedRest.maxHp,16);
 
 import {combatReactionEligible,spendCombatReaction} from '../src/lib/rules/integration/combatReactionDebit';
 import type {Combatant} from '../src/types/pf2e';
-const reactor={reactionAvailable:true,defeated:false,conditions:[]} as Combatant;
+const reactor:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>={reactionAvailable:true,defeated:false,conditions:[]};
 const strikeReaction={id:'basic:strike',traits:['attack']};
 assert.equal(combatReactionEligible(reactor,strikeReaction),true);
 assert.equal(spendCombatReaction(reactor,strikeReaction).reactionAvailable,false);
