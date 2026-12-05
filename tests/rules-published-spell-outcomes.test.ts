@@ -11,8 +11,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,16);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,16);
+assert.equal(catalog.records.length,19);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,19);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -157,3 +157,20 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
  const timberBase:Pick<SpellEntry,'id'|'name'|'rank'|'tradition'|'isFocus'|'isCantrip'|'isInnate'>={id:'timber',name:'Timber',rank:0,tradition:'primal',isCantrip:true};
  assert.equal(spellFromCompendium({...timber,b:0},timberBase,2).saveOutcomes,undefined);
  assert.equal(spellFromCompendium(timber,{...timberBase,isCantrip:false},2).saveOutcomes,undefined);
+
+ // Wave 03: shared basic saves for three area spells and exact persistent acid.
+ for(let rank=1;rank<=10;rank++){
+   const acid=heightenSpell(resolveSpellEntry('Acidic Burst',1,'arcane',1),rank);
+   const fire=heightenSpell(resolveSpellEntry('Breathe Fire',1,'arcane',1),rank);
+   const caustic=resolveSpellEntry('Caustic Blast',0,'arcane',rank*2);
+   assert.equal(acid.damageFormula,`${2*rank}d6`);
+   assert.equal(acid.targetType,'emanation');
+   assert.equal(acid.areaRadiusFt,5);
+   assert.equal(fire.damageFormula,`${2*rank}d6`);
+   assert.equal(fire.targetType,'aoeCone');
+   assert.equal(fire.areaRadiusFt,15);
+   assert.equal(caustic.damageFormula,`${Math.ceil(rank/2)}d8`);
+   assert.equal(caustic.targetType,'aoeBurst');
+   assert.equal(caustic.areaRadiusFt,5);
+   for(const degree of degrees)assert.deepEqual(resolveSpellSaveOutcome(caustic,degree,[],{...context,casterLevel:rank*2}).persistent,degree==='criticalFailure'?[{formula:String(Math.ceil(rank/2)),type:'acid'}]:[]);
+ }
