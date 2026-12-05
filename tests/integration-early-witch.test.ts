@@ -43,3 +43,60 @@ assert.equal(witchBasicLesson('Lesson of Elements','Hydraulic Push')?.spell,'Hyd
 assert.equal(witchFocusCapacity([{rank:0,isCantrip:true},{rank:1},{rank:1}]),2);
 assert.equal(witchHex({name:'Evil Eye',isFocus:false}),false);
 console.log('Early witch integration tests passed');
+
+import {initializeCombatants,tickConditionDurations,statusBonus} from '../src/lib/combatEngine';
+import type {CombatEncounterData} from '../src/types/pf2e';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {resolveSpellSaveOutcome,validateSpellSaveOutcomes} from '../src/lib/rules/integration/spellSaveOutcomes';
+import {sustainedHexCondition,lifeBoostCondition,sustainHexChoices,planSustainHex,applyLifeBoostAtTurnStart,planFreeWitchHex} from '../src/lib/rules/integration/witchHexEffects';
+
+const encounter:CombatEncounterData={id:'witch-effects',title:'Witch test',subtitle:'Fixture',description:'Hex effects',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Witch',3),selectedFeats:[],witchInitialHex:'Patron’s Puppet'});
+const initial=initializeCombatants([sheet],encounter,[]);
+const witch=initial.find(c=>!c.masterCombatantId)!;
+const familiar=initial.find(c=>c.companionKind==='familiar')!;
+assert.ok(witch&&familiar);
+const ice=resolveSpellEntry('Clinging Ice',0,'primal',3,true);
+assert.equal(ice.damageFormula,'2d4');
+assert.equal(validateSpellSaveOutcomes(ice,3),undefined);
+for(const [degree,damage,penalty] of [['criticalSuccess',0,0],['success',3,0],['failure',6,5],['criticalFailure',12,10]] as const){
+ const outcome=resolveSpellSaveOutcome(ice,degree,[{amount:6,type:'cold'}],{casterId:witch.id,casterLevel:3,targetId:familiar.id});
+ assert.equal(outcome.packets.reduce((n,p)=>n+p.amount,0),damage);
+ assert.equal(outcome.conditions[0]?.value??0,penalty);
+ if(penalty)assert.equal(outcome.conditions[0].sourceId,witch.id);
+}
+const stoked={...familiar,conditions:[sustainedHexCondition('Stoke the Heart',2,witch.id),{name:'Courageous' as const}]};
+assert.equal(statusBonus(stoked,'damage'),2);
+let state=[{...witch,actionsRemaining:3},stoked];
+assert.equal(sustainHexChoices(state,witch.id).length,0);
+state=tickConditionDurations(state,[witch.id],'end').combatants;
+state=tickConditionDurations(state,[witch.id],'start').combatants;
+assert.equal(sustainHexChoices(state,witch.id).length,1);
+assert.equal(planSustainHex(state,witch.id,familiar.id,familiar.id,'Stoke the Heart'),null);
+const sustained=planSustainHex(state,witch.id,witch.id,familiar.id,'Stoke the Heart');
+assert.ok(sustained);
+assert.equal(sustained[0].actionsRemaining,2);
+assert.equal(planSustainHex(sustained,witch.id,witch.id,familiar.id,'Stoke the Heart'),null);
+assert.equal(tickConditionDurations(state,[witch.id],'end').combatants[1].conditions.some(c=>c.name==='Stoke the Heart'),false);
+let healing=[{...witch,currentHp:1,conditions:[lifeBoostCondition(2,witch.id)]}];
+for(let i=0;i<4;i++){
+ healing=applyLifeBoostAtTurnStart(healing,[witch.id]);
+ assert.equal(healing[0].currentHp,Math.min(witch.maxHp,1+4*(i+1)));
+ healing=tickConditionDurations(healing,[witch.id],'start').combatants;
+}
+assert.equal(healing[0].conditions.length,0);
+assert.equal(applyLifeBoostAtTurnStart(healing,[witch.id])[0].currentHp,healing[0].currentHp);
+const puppet=planFreeWitchHex([{...witch,witchPuppetWindow:true,focusPointsCurrent:1},familiar],witch.id,witch.id,'puppet',familiar.id,undefined,20);
+assert.ok(puppet&&!puppet.disrupted);
+assert.equal(puppet.state[0].focusPointsCurrent,0);
+assert.equal(puppet.state[0].actionsRemaining,witch.actionsRemaining);
+assert.equal(puppet.state[0].hexCastThisTurn,true);
+assert.equal(puppet.state[1].actionsRemaining,2);
+assert.equal(planFreeWitchHex(puppet.state,witch.id,witch.id,'puppet',familiar.id,undefined,20),null);
+const cackler={...state[0],focusSpells:[resolveSpellEntry('Cackle',1,'primal',3,true)],focusPointsCurrent:1,hexCastThisTurn:false};
+const cackle=planFreeWitchHex([cackler,state[1]],witch.id,witch.id,'cackle',familiar.id,'Stoke the Heart',20);
+assert.ok(cackle&&!cackle.disrupted);
+assert.equal(cackle.state[0].actionsRemaining,cackler.actionsRemaining);
+assert.equal(cackle.state[0].focusPointsCurrent,0);
+assert.equal(sustainHexChoices(cackle.state,witch.id).length,0);
+console.log('Witch live hex effect regressions passed');
