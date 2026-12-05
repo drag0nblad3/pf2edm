@@ -1,5 +1,5 @@
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
-import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, outwitAgainst } from '../../playerRules';
+import { duelingParryBonus, strikeRangeIncrement, mastermindOffGuard, scoundrelFeintOffGuard, outwitAgainst } from '../../playerRules';
 import { meleeReachFt } from './sizeEffects';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
@@ -224,7 +224,7 @@ export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boole
   target.firstTurnStarted===false&&(attacker.initiativeStatistic==='stealth'||attacker.initiativeStatistic==='deception');
 }
 /** Is the target off-guard against this attacker? */
-export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], meleeAttack=false): {
   offGuard: boolean;
   flanked: boolean;
 } {
@@ -237,7 +237,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
   const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
-  const offGuard=flanked||hidden||surprise||!!attacker&&mastermindOffGuard(attacker,target.id)||names.has('off-guard')||names.has('climbing');
+  const offGuard=flanked||hidden||surprise||!!attacker&&mastermindOffGuard(attacker,target.id)||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
 }
 
@@ -248,7 +248,7 @@ export function getEffectiveAC(
   tileMap: Map<string, GridTile>,
   opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
 ) {
-  const {offGuard:isOffGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants);
+  const {offGuard:isOffGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[

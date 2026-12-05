@@ -126,6 +126,22 @@ export function outwitSkillBonus(actor:Combatant,targetId:string|undefined,skill
 export function mastermindOffGuard(actor:Combatant,targetId:string):boolean{
  return mastermindActive(actor)&&[false,true].some(critical=>hasScopedEffect(actor.sourceScopedEffects??[],mastermindScope(actor,targetId,critical)));
 }
+/** Scoundrel's extended Feint window. The owner's clock survives saves;
+ * critical success is independently tracked so a later ordinary success
+ * cannot shorten its all-melee-attacker benefit. */
+const scoundrelFeintSource='native:rogue-scoundrel-feint';
+const scoundrelActive=(actor:Combatant)=>actor.side==='pc'&&actor.level>=1&&actor.className?.trim().toLowerCase()==='rogue'&&actor.playerSubclass?.trim().toLowerCase()==='scoundrel';
+const scoundrelScope=(actor:Combatant,targetId:string,critical:boolean)=>({ownerId:actor.id,targetId,sourceId:scoundrelFeintSource,option:critical?'critical':'success'});
+export function recordScoundrelFeint(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
+ if(!scoundrelActive(actor)||actor.id===targetId||(degree!=='success'&&degree!=='criticalSuccess'))return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scoundrelScope(actor,targetId,degree==='criticalSuccess'),{kind:'turns',actorId:actor.id,boundary:'end',remaining:2})};
+}
+export function scoundrelFeintOffGuard(targetId:string,attacker:Combatant,combatants:readonly Combatant[]):boolean{
+ if(targetId===attacker.id)return false;
+ return combatants.some(owner=>scoundrelActive(owner)&&(
+  hasScopedEffect(owner.sourceScopedEffects??[],scoundrelScope(owner,targetId,true))||
+  owner.id===attacker.id&&hasScopedEffect(owner.sourceScopedEffects??[],scoundrelScope(owner,targetId,false))));
+}
 export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
 type ClassFeatActor=Pick<Combatant,'side'|'className'|'level'|'feats'>;
 function acquiredClassFeat(actor:ClassFeatActor,className:string,name:string,level:number){

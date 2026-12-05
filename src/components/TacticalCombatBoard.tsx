@@ -67,7 +67,7 @@ import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
-import { outwitSkillBonus } from '../lib/playerRules';
+import { outwitSkillBonus, recordScoundrelFeint } from '../lib/playerRules';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
@@ -3032,7 +3032,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             : ' Weakened grip: -2 circumstance to attacks with that weapon until the start of its turn (and +2 to further Disarms).'
       } else if (kind === 'feint') {
         appliedLabel = 'OFF-GUARD';
-        // Success: off-guard against your next melee attack this turn. Crit: against your melee attacks until the end of your next turn.
+        // Scoundrel uses the same owner/target duration engine as other
+        // scoped class effects, rather than a global Off-Guard condition.
+        if(recordScoundrelFeint(activeCombatant,target.id,deg)!==activeCombatant){
+          setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?recordScoundrelFeint(c,target.id,deg):c));
+          extraNote=deg==='criticalSuccess'?' Off-guard against all melee attacks until the end of your next turn.':' Off-guard against your melee attacks until the end of your next turn.';
+        } else {
+        // Standard Feint.
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === target.id
@@ -3050,6 +3056,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               : c
           )
         );
+        }
       }
       if (appliedLabel) spawnFloat(target.x, target.y, appliedLabel, 'condition');
     } else if (deg === 'criticalFailure') {

@@ -354,7 +354,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
           : mods.str
         : 0
       : isThief && isFinesse
-      ? mods.dex
+      ? Math.max(mods.dex,mods.str)
       : mods.str;
     return {
       id: `wpn-b-${item.id}`,
