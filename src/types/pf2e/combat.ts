@@ -170,6 +170,8 @@ export interface ConditionInstance {
   damageFormula?: string;
   damageType?: string;
   auraRadiusFt?: number;
+  /** Optional fixed-duration aura expansion, independent of duration renewal. */
+  auraSustain?: {expandFt:number;save?:'will'};
   sustainedRound?: number;
   /** Caster-end clock and once-per-turn Sustain state for witch hexes. */
   hexSustainRemaining?: number;
