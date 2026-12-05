@@ -63,11 +63,22 @@ import tokenHarmonicArchitectFullbody from '../assets/images/token_harmonic_arch
 import tokenKelpieFullbody from '../assets/images/token_kelpie_1796395072286.jpg';
 import tokenBrineSharkFullbody from '../assets/images/token_brine_shark_1796395073534.jpg';
 import tokenWillOWispFullbody from '../assets/images/token_will_o_wisp_1796395073817.jpg';
+import tokenWaterElementalFullbody from '../assets/images/token_water_elemental_1796436632303.jpg';
+import tokenGiantMorayEelFullbody from '../assets/images/token_giant_moray_eel_1796436633403.jpg';
+import tokenHalflingSmugglerFullbody from '../assets/images/token_halfling_smuggler_1796436634736.jpg';
+import tokenMistStalkerFullbody from '../assets/images/token_mist_stalker_1796436637681.jpg';
+import tokenSeaDevilSpeakerFullbody from '../assets/images/token_sea_devil_speaker_1796436637597.jpg';
+import tokenKholoScavengerFullbody from '../assets/images/token_kholo_scavenger_1796436636651.jpg';
 
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
 import tokenBrambleFullbody from '../assets/images/token_bramble_fullbody.jpg';
 import tokenDajiFullbody from '../assets/images/token_daji_fullbody.jpg';
+import tokenHorseCompanionFullbody from '../assets/images/token_horse_companion_1796426846254.jpg';
+import tokenBirdCompanionFullbody from '../assets/images/token_bird_companion_1796429136402.jpg';
+import tokenBearCompanionFullbody from '../assets/images/token_bear_companion_1796429137920.jpg';
+import tokenBeastEidolonFullbody from '../assets/images/token_beast_eidolon_1796429139859.jpg';
+import tokenAngelEidolonFullbody from '../assets/images/token_angel_eidolon_1796429141920.jpg';
 
 import npcAmbrusValsin from '../assets/images/npc_ambrus_valsin_1796062574844.jpg';
 import npcTessaVane from '../assets/images/npc_tessa_vane_1796062575743.jpg';
@@ -131,6 +142,18 @@ import arodenVaultMap from '../assets/images/aroden_vault_battlemap_179633496100
 import alkenstarLedgerVaultMap from '../assets/images/alkenstar_ledger_vault_1796395068107.jpg';
 import bonekeepRaiderCampMap from '../assets/images/bonekeep_raider_camp_1796395070157.jpg';
 import cairnlandsWatchfortBreachMap from '../assets/images/cairnlands_watchfort_breach_1796395071126.jpg';
+import azlantAbyssalSanctumMap from '../assets/images/azlant_abyssal_sanctum_1796426837473.jpg';
+import vaultOfKeysMap from '../assets/images/vault_of_keys_1796426839989.jpg';
+import axisConjunctionMap from '../assets/images/axis_conjunction_battlemap_1796426841214.jpg';
+import ascendantCourtMap from '../assets/images/ascendant_court_battlemap_1796426842852.jpg';
+import starstoneChasmMap from '../assets/images/starstone_chasm_battlemap_1796426844804.jpg';
+import lanternAlleyMap from '../assets/images/lantern_alley_battlemap_1796429142556.jpg';
+import smugglerPierMap from '../assets/images/smuggler_pier_battlemap_1796429143242.jpg';
+import surveyStakeMap from '../assets/images/survey_stake_battlemap_1796433101400.jpg';
+import customsLockupMap from '../assets/images/customs_lockup_battlemap_1796433103219.jpg';
+import signalCliffMap from '../assets/images/signal_cliff_battlemap_1796433105671.jpg';
+import highTideReefMap from '../assets/images/high_tide_reef_1796433108457.jpg';
+import sluiceGateGearworksMap from '../assets/images/sluice_gate_gearworks_1796433108220.jpg';
 
 export const FULLBODY_TOKEN_ASSETS = {
   // All 14 Iconic Pregens
@@ -199,11 +222,22 @@ export const FULLBODY_TOKEN_ASSETS = {
   kelpie: tokenKelpieFullbody,
   brineShark: tokenBrineSharkFullbody,
   willOWisp: tokenWillOWispFullbody,
+  waterElemental: tokenWaterElementalFullbody,
+  giantMorayEel: tokenGiantMorayEelFullbody,
+  halflingSmuggler: tokenHalflingSmugglerFullbody,
+  mistStalker: tokenMistStalkerFullbody,
+  seaDevilSpeaker: tokenSeaDevilSpeakerFullbody,
+  kholoScavenger: tokenKholoScavengerFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,
   bramble: tokenBrambleFullbody,
   daji: tokenDajiFullbody,
+  horseCompanion: tokenHorseCompanionFullbody,
+  birdCompanion: tokenBirdCompanionFullbody,
+  bearCompanion: tokenBearCompanionFullbody,
+  beastEidolon: tokenBeastEidolonFullbody,
+  angelEidolon: tokenAngelEidolonFullbody,
 };
 
 export const NPC_GENERATED_PORTRAITS = {
@@ -271,6 +305,18 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   alkenstarLedgerVaultMap,
   bonekeepRaiderCampMap,
   cairnlandsWatchfortBreachMap,
+  azlantAbyssalSanctumMap,
+  vaultOfKeysMap,
+  axisConjunctionMap,
+  ascendantCourtMap,
+  starstoneChasmMap,
+  lanternAlleyMap,
+  smugglerPierMap,
+  surveyStakeMap,
+  customsLockupMap,
+  signalCliffMap,
+  highTideReefMap,
+  sluiceGateGearworksMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -292,12 +338,12 @@ export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: st
   17: { url: expeditionShipMap, label: 'Arcadian Ocean Expedition Ship Deck', key: 'expedition_ship' },
   18: { url: clockworkLibraryMap, label: 'Clockwork Library of Talmandor’s Wake', key: 'clockwork_library' },
   19: { url: azlantChoirMap, label: 'Citadel of the Glass Choir', key: 'azlant_choir' },
-  20: { url: azlantChoirMap, label: 'Sunken Azlant Abyssal Sanctum', key: 'azlant_choir' },
-  21: { url: starstoneNexusMap, label: 'Vault of Keys Harmonic Reliquary', key: 'starstone_nexus' },
+  20: { url: azlantAbyssalSanctumMap, label: 'Sunken Azlant Abyssal Sanctum', key: 'azlant_abyssal_sanctum' },
+  21: { url: vaultOfKeysMap, label: 'Vault of Keys Harmonic Reliquary', key: 'vault_of_keys' },
   22: { url: mazeOpenRoadMap, label: 'Maze of the Open Road Sanctuary', key: 'maze_open_road' },
-  23: { url: starstoneNexusMap, label: 'Planar Fold of Axis Conjunction', key: 'starstone_nexus' },
-  24: { url: starstoneNexusMap, label: 'Ascendant Court & Starstone Ring', key: 'starstone_nexus' },
-  25: { url: starstoneNexusMap, label: 'Starstone Chasm Sub-Cathedral', key: 'starstone_nexus' },
+  23: { url: axisConjunctionMap, label: 'Planar Fold of Axis Conjunction', key: 'axis_conjunction' },
+  24: { url: ascendantCourtMap, label: 'Ascendant Court & Starstone Ring', key: 'ascendant_court' },
+  25: { url: starstoneChasmMap, label: 'Starstone Chasm Sub-Cathedral', key: 'starstone_chasm' },
   26: { url: starstoneNexusMap, label: 'First Age Harmonic Nexus', key: 'starstone_nexus' },
 };
 
@@ -310,6 +356,9 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
     return hint;
   }
   const h = (hint ?? '').toLowerCase();
+  if (h.includes('lantern_alley') || h.includes('lantern-alley') || h.includes('debt_broker') || h.includes('approach_avenue')) {
+    return lanternAlleyMap;
+  }
   if (h.includes('precipice_alley') || h.includes('alley') || h.includes('fountain') || h.includes('plaza') || h.includes('street')) {
     return precipiceAlleyMap;
   }
@@ -325,6 +374,9 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   }
   if (h.includes('ledger_vault') || h.includes('ledger vault') || h.includes('alkenstar_ledger_vault')) return alkenstarLedgerVaultMap;
   if (h.includes('bonded_yard') || h.includes('bonded yard') || h.includes('lockup')) return puddlesBondedYardMap;
+  if (h.includes('smuggler_pier') || h.includes('smuggler pier') || h.includes('smugglers_pier') || h.includes('pier_ambush')) {
+    return smugglerPierMap;
+  }
   if (h.includes('transfer') || h.includes('ledger') || h.includes('warehouse')) return puddlesTransferMap;
   if (h.includes('bonekeep_raider') || h.includes('raider_camp') || h.includes('raider camp')) return bonekeepRaiderCampMap;
   if (h.includes('watchfort_breach') || h.includes('watch-fort') || h.includes('watchfort') || h.includes('demolitionist')) return cairnlandsWatchfortBreachMap;
@@ -332,9 +384,13 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
     return cairnlandsWagonCampMap;
   }
   if (h.includes('wolf_gully') || h.includes('wolf gully') || h.includes('shale gully')) return cairnlandsWolfGullyMap;
+  if (h.includes('survey_stake') || h.includes('survey pedestal') || h.includes('stake_climax')) return surveyStakeMap;
   if (h.includes('watchroad') || h.includes('watch-road') || h.includes('wolves') || h.includes('survey')) return cairnlandsWatchroadMap;
   if (h.includes('fogfen') || h.includes('salt_marsh') || h.includes('marsh') || h.includes('bog') || h.includes('boardwalk')) {
     return fogfenMarshMap;
+  }
+  if (h.includes('high_tide_reef') || h.includes('high_tide') || h.includes('apex_predator') || h.includes('krooth')) {
+    return highTideReefMap;
   }
   if (h.includes('otari_reef') || h.includes('otari') || h.includes('reef') || h.includes('sea_cave') || h.includes('cartographer')) {
     return otariReefMap;
@@ -348,8 +404,11 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('salvage_brig') || h.includes('gilded_barnacle') || h.includes('brig_deck') || h.includes('boarding_deck')) {
     return salvageBrigDeckMap;
   }
+  if (h.includes('customs_lockup') || h.includes('customs_slip') || h.includes('prism_crate')) return customsLockupMap;
+  if (h.includes('signal_cliff') || h.includes('cove_picket') || h.includes('anchorage_channel')) return signalCliffMap;
   if (h.includes('diobel_docks') || h.includes('oyster') || h.includes('diobel_harbor') || h.includes('wharf')) return diobelDocksMap;
   if (h.includes('diobel') || h.includes('cove') || h.includes('brig') || h.includes('smuggler')) return diobelCoveMap;
+  if (h.includes('sluice_gate') || h.includes('gearworks') || h.includes('warden_solo')) return sluiceGateGearworksMap;
   if (h.includes('aroden_vault') || h.includes('relay_vault') || h.includes('submerged_vault')) return arodenVaultMap;
   if (h.includes('aroden') || h.includes('beacon') || h.includes('arch') || h.includes('sunken_tower')) return arodenBeaconMap;
   if (h.includes('alkenstar_gala') || h.includes('gala') || h.includes('auction') || h.includes('bazaar') || h.includes('embassy') || h.includes('quantium')) {
@@ -376,10 +435,25 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('maze_open_road') || h.includes('maze') || h.includes('open_road') || h.includes('labyrinth') || h.includes('fallen_pathfinders')) {
     return mazeOpenRoadMap;
   }
-  if (h.includes('starstone') || h.includes('nexus') || h.includes('axis') || h.includes('vault_of_keys') || h.includes('chasm') || h.includes('ascendant') || h.includes('convergence') || h.includes('crown')) {
+  if (h.includes('vault_of_keys') || h.includes('vault of keys') || h.includes('reliquary') || h.includes('skyreach')) {
+    return vaultOfKeysMap;
+  }
+  if (h.includes('axis_conjunction') || h.includes('planar_fold') || /\baxis\b/.test(h)) {
+    return axisConjunctionMap;
+  }
+  if (h.includes('ascendant_court') || h.includes('ascendant') || h.includes('starstone_ring') || h.includes('convergence')) {
+    return ascendantCourtMap;
+  }
+  if (h.includes('starstone_chasm') || h.includes('sub-cathedral') || h.includes('sub_cathedral') || h.includes('chasm')) {
+    return starstoneChasmMap;
+  }
+  if (h.includes('starstone') || h.includes('nexus') || h.includes('crown')) {
     return starstoneNexusMap;
   }
-  if (h.includes('azlant') || h.includes('choir') || h.includes('citadel') || h.includes('abyssal') || h.includes('glass')) return azlantChoirMap;
+  if (h.includes('azlant_abyssal') || h.includes('abyssal_sanctum') || h.includes('abyssal_trench') || h.includes('abyssal')) {
+    return azlantAbyssalSanctumMap;
+  }
+  if (h.includes('azlant') || h.includes('choir') || h.includes('citadel') || h.includes('glass')) return azlantChoirMap;
   if (
     h.includes('tavern_commonroom') ||
     h.includes('tavern') ||
@@ -461,6 +535,26 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('fumbus')) return tokenFumbusFullbody;
   if (hay.includes('feiya')) return tokenFeiyaFullbody;
 
+  // Custom PC Class Fallbacks (only when className is explicitly provided for a player character)
+  const cls = (input.className ?? '').trim().toLowerCase();
+  if (cls) {
+    if (cls.includes('fighter') || cls.includes('magus')) return tokenValerosFullbody;
+    if (cls.includes('cleric')) return tokenKyraFullbody;
+    if (cls.includes('wizard') || cls.includes('thaumaturge')) return tokenEzrenFullbody;
+    if (cls.includes('rogue') || cls.includes('swashbuckler')) return tokenMerisielFullbody;
+    if (cls.includes('ranger')) return tokenHarskFullbody;
+    if (cls.includes('barbarian')) return tokenAmiriFullbody;
+    if (cls.includes('champion')) return tokenSeelahFullbody;
+    if (cls.includes('bard')) return tokenLemFullbody;
+    if (cls.includes('druid')) return tokenLiniFullbody;
+    if (cls.includes('sorcerer') || cls.includes('kineticist')) return tokenSeoniFullbody;
+    if (cls.includes('monk')) return tokenSajanFullbody;
+    if (cls.includes('alchemist')) return tokenFumbusFullbody;
+    if (cls.includes('witch')) return tokenFeiyaFullbody;
+    if (cls.includes('summoner') || cls.includes('investigator')) return tokenTaliaFullbody;
+    return tokenValerosFullbody;
+  }
+
   // Companions, Eidolons & Familiars
   if (hay.includes('droogami') || hay.includes('snow leopard') || (hay.includes('cat') && hay.includes('companion'))) {
     return tokenDroogamiFullbody;
@@ -471,8 +565,48 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('aurex') || hay.includes('emberwing') || hay.includes('dragon eidolon')) {
     return tokenEmberwingFullbody;
   }
+  if (hay.includes('beast eidolon') || (hay.includes('vael') && hay.includes('eidolon'))) {
+    return tokenBeastEidolonFullbody;
+  }
+  if (
+    hay.includes('angel eidolon') ||
+    hay.includes('seraphiel') ||
+    hay.includes('celestial eidolon') ||
+    (/\bangel(ic)?\b/.test(hay) && hay.includes('eidolon'))
+  ) {
+    return tokenAngelEidolonFullbody;
+  }
   if (hay.includes('daji') || hay.includes('fox') || hay.includes('familiar')) {
     return tokenDajiFullbody;
+  }
+  if (
+    hay.includes('horse') ||
+    hay.includes('warhorse') ||
+    hay.includes('pony') ||
+    hay.includes('steed') ||
+    hay.includes('destrier')
+  ) {
+    return tokenHorseCompanionFullbody;
+  }
+  if (
+    /\bbird(s)?\b/.test(hay) ||
+    hay.includes('hawk') ||
+    hay.includes('falcon') ||
+    hay.includes('eagle') ||
+    hay.includes('owl') ||
+    hay.includes('raven') ||
+    hay.includes('raptor') ||
+    (hay.includes('talon') && hay.includes('companion'))
+  ) {
+    return tokenBirdCompanionFullbody;
+  }
+  if (
+    /\bbear(s)?\b/.test(hay) ||
+    hay.includes('grizzly') ||
+    hay.includes('ursine') ||
+    (hay.includes('koda') && hay.includes('companion'))
+  ) {
+    return tokenBearCompanionFullbody;
   }
 
   // Named Lodge NPCs
@@ -674,15 +808,70 @@ export function resolveGeneratedTokenUrl(input: {
     return tokenBrineSharkFullbody;
   }
   if (
+    hay.includes('moray') ||
+    /\beel(s)?\b/.test(hay) ||
+    hay.includes('sea snake') ||
+    hay.includes('viper') ||
+    hay.includes('python') ||
+    hay.includes('cobra') ||
+    hay.includes('anaconda') ||
+    hay.includes('adder') ||
+    hay.includes('mamba') ||
+    /\bsnake(s)?\b/.test(hay) ||
+    hay.includes('serpent')
+  ) {
+    return tokenGiantMorayEelFullbody;
+  }
+  if (
     hay.includes('brine predator') ||
     hay.includes('reef predator') ||
-    hay.includes('sea serpent') ||
+    hay.includes('krooth') ||
     hay.includes('sea drake') ||
     hay.includes('kraken') ||
     hay.includes('leviathan') ||
     hay.includes('brine beast')
   ) {
     return tokenBrinePredatorFullbody;
+  }
+  if (
+    hay.includes('mist stalker') ||
+    hay.includes('fog stalker') ||
+    hay.includes('fogfen mist') ||
+    hay.includes('vapor') ||
+    hay.includes('cloud elemental') ||
+    hay.includes('air elemental') ||
+    hay.includes('zephyr')
+  ) {
+    return tokenMistStalkerFullbody;
+  }
+  if (
+    hay.includes('living waterfall') ||
+    hay.includes('water elemental') ||
+    hay.includes('sluice-surge') ||
+    hay.includes('sluice surge') ||
+    hay.includes('tidal elemental') ||
+    hay.includes('brine elemental') ||
+    hay.includes('ice elemental') ||
+    hay.includes('wave elemental') ||
+    (hay.includes('elemental') && (hay.includes('water') || hay.includes('cold') || hay.includes('aquatic') || hay.includes('ice')))
+  ) {
+    return tokenWaterElementalFullbody;
+  }
+  if (
+    hay.includes('kholo') ||
+    hay.includes('gnoll') ||
+    hay.includes('bone scavenger') ||
+    hay.includes('bonekeep scavenger')
+  ) {
+    return tokenKholoScavengerFullbody;
+  }
+  if (
+    hay.includes('halfling smuggler') ||
+    hay.includes('halfling street') ||
+    hay.includes('factor-mastermind pip') ||
+    (hay.includes('halfling') && (hay.includes('smuggler') || hay.includes('watcher') || hay.includes('rogue') || hay.includes('scout') || hay.includes('troublemaker') || hay.includes('thief') || hay.includes('bandit')))
+  ) {
+    return tokenHalflingSmugglerFullbody;
   }
   if (
     hay.includes('wastes mutant') ||
@@ -712,6 +901,9 @@ export function resolveGeneratedTokenUrl(input: {
     hay.includes('ugril')
   ) {
     return tokenAlghollthuMasterFullbody;
+  }
+  if (/\brat(s)?\b/.test(hay) || hay.includes('plague rat') || hay.includes('sewer rat') || hay.includes('rodent') || hay.includes('skitter')) {
+    return tokenGiantRatFullbody;
   }
   if (
     hay.includes('assassin') ||
@@ -850,7 +1042,17 @@ export function resolveGeneratedTokenUrl(input: {
     return tokenUndeadSpecterFullbody;
   }
   if (
+    hay.includes('sedacthy speaker') ||
+    hay.includes('reef-speaker') ||
+    hay.includes('reef speaker') ||
+    ((hay.includes('sedacthy') || hay.includes('sea devil') || hay.includes('sahuagin')) &&
+      (hay.includes('speaker') || hay.includes('priest') || hay.includes('shaman') || hay.includes('caster') || hay.includes('mage')))
+  ) {
+    return tokenSeaDevilSpeakerFullbody;
+  }
+  if (
     hay.includes('sea devil') ||
+    hay.includes('sedacthy') ||
     hay.includes('sahuagin') ||
     hay.includes('aquatic') ||
     hay.includes('skum') ||
@@ -886,7 +1088,6 @@ export function resolveGeneratedTokenUrl(input: {
     hay.includes('hyena') ||
     hay.includes('jackal') ||
     hay.includes('boar') ||
-    /\bbear(s)?\b/.test(hay) ||
     hay.includes('panther') ||
     hay.includes('cougar') ||
     hay.includes('tiger')
@@ -944,6 +1145,68 @@ export function resolveGeneratedTokenUrl(input: {
   }
   if (hay.includes('aspis') || hay.includes('duelist') || hay.includes('mercenary') || hay.includes('bronze blade')) {
     return tokenAspisAgentFullbody;
+  }
+
+  // Broad Bestiary & Summon Archetype Coverage (ensures every published creature resolves cleanly)
+  if (hay.includes('fungus') || hay.includes('myceloid') || hay.includes('mi-go') || hay.includes('terotricus')) {
+    return tokenFeyStalkerFullbody;
+  }
+  if (hay.includes('cockroach') || hay.includes('mosquito') || hay.includes('ant') || hay.includes('locust') || hay.includes('moth') || hay.includes('fly')) {
+    return tokenGiantSpiderFullbody;
+  }
+  if (hay.includes('dinosaur') || hay.includes('crocodile') || hay.includes('alligator') || hay.includes('frog') || hay.includes('toad') || hay.includes('turtle') || hay.includes('slurk') || hay.includes('ankhrav') || hay.includes('platecarpus')) {
+    return tokenBrinePredatorFullbody;
+  }
+  if (hay.includes('bat') || hay.includes('vulture') || hay.includes('crow') || /\broc\b/.test(hay) || hay.includes('griffon') || hay.includes('hippogriff') || hay.includes('harpy') || hay.includes('cockatrice') || hay.includes('pteranodon') || hay.includes('tengu') || hay.includes('pegasus')) {
+    return tokenBirdCompanionFullbody;
+  }
+  if (hay.includes('leopard') || hay.includes('lion') || hay.includes('cat') || hay.includes('lynx') || hay.includes('cheetah') || hay.includes('jaguar') || hay.includes('sphinx')) {
+    return tokenDroogamiFullbody;
+  }
+  if (hay.includes('dolphin') || hay.includes('whale') || hay.includes('orca') || hay.includes('octopus') || hay.includes('squid') || hay.includes('fish') || hay.includes('crab')) {
+    return tokenBrineSharkFullbody;
+  }
+  if (hay.includes('camel') || hay.includes('moose') || hay.includes('elk') || hay.includes('deer') || hay.includes('stag') || hay.includes('bison') || hay.includes('ox') || hay.includes('mammoth') || hay.includes('elephant') || hay.includes('rhino') || hay.includes('centaur')) {
+    return tokenHorseCompanionFullbody;
+  }
+  if (hay.includes('gorilla') || hay.includes('ape') || hay.includes('baboon') || hay.includes('werebear') || hay.includes('wolverine') || hay.includes('sloth')) {
+    return tokenBearCompanionFullbody;
+  }
+  if (hay.includes('animal')) {
+    return tokenDireWolfFullbody;
+  }
+  if (hay.includes('beast') || hay.includes('gargoyle') || hay.includes('basilisk') || hay.includes('hydra') || hay.includes('barghest') || hay.includes('chupacabra') || hay.includes('hodag') || hay.includes('carbuncle') || hay.includes('poracha')) {
+    return tokenWastesMutantFullbody;
+  }
+  if (hay.includes('psychopomp') || hay.includes('monitor') || hay.includes('protean') || hay.includes('kami') || hay.includes('astral') || hay.includes('shining child')) {
+    return tokenAxiomiteHeraldFullbody;
+  }
+  if (hay.includes('shade') || hay.includes('spirit') || hay.includes('dream') || hay.includes('illusion') || hay.includes('incorporeal') || hay.includes('brainchild')) {
+    return tokenMistStalkerFullbody;
+  }
+  if (hay.includes('puppet')) {
+    return tokenTrainingAutomatonFullbody;
+  }
+  if (hay.includes('halfling') || hay.includes('gnome') || hay.includes('tripkee')) {
+    return tokenHalflingSmugglerFullbody;
+  }
+  if (hay.includes('dwarf') || hay.includes('duergar') || hay.includes('hryngar')) {
+    return npcDwarvenArtificer;
+  }
+  if (hay.includes('priest') || hay.includes('cleric') || hay.includes('acolyte') || hay.includes('druid') || hay.includes('witch') || hay.includes('sorcerer') || hay.includes('oracle') || hay.includes('adept') || hay.includes('apprentice') || hay.includes('necromancer') || hay.includes('illusionist') || hay.includes('bard') || hay.includes('harrow') || hay.includes('scholar') || hay.includes('historian') || hay.includes('librarian') || hay.includes('philomath')) {
+    return tokenAspisArcanistFullbody;
+  }
+  if (hay.includes('guard') || hay.includes('soldier') || hay.includes('knight') || hay.includes('captain') || hay.includes('watch') || hay.includes('warrior') || hay.includes('champion') || hay.includes('paladin') || hay.includes('infantry') || hay.includes('phalanx') || hay.includes('battalion') || hay.includes('squadron') || hay.includes('troop') || hay.includes('bodyguard') || hay.includes('gladiator') || hay.includes('monk') || hay.includes('brawler') || hay.includes('combatant') || hay.includes('caligni') || hay.includes('urdefhan')) {
+    return tokenAspisAgentFullbody;
+  }
+  if (hay.includes('dockhand') || hay.includes('miner') || hay.includes('farmer') || hay.includes('fisher') || hay.includes('drover') || hay.includes('smith') || hay.includes('bosun') || hay.includes('mob')) {
+    return tokenDockBruiserFullbody;
+  }
+  if (hay.includes('humanoid') || hay.includes('human') || hay.includes('elf') || hay.includes('aiuvarin')) {
+    return npcFreightClerkMarek;
+  }
+  if (hay.includes('swarm')) {
+    return tokenGiantRatFullbody;
   }
 
   return undefined;
