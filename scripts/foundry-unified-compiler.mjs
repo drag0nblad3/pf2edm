@@ -19,6 +19,7 @@ import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 
 import {joinSourceSupplements} from './foundry-source-supplement-join.mjs';
+import {committedPacks} from './build-source-databases.mjs';
 import {joinSourceDatabases} from './foundry-source-database-join.mjs';
 import {buildCapabilityInventory} from './foundry-capability-inventory.mjs';
 import {runCompilerCLI} from './foundry-unified-cli.mjs';
@@ -133,7 +134,7 @@ const indexUnique=(rows,label)=>{
 // always recalculated against the complete current archive.
 export function compileArchive(archive,{previous=null,catalogs,automation,spells,effects,referenceApprovals=null,sourceDatabaseDirectory=null,sourceSupplementDirectory=null,archiveRoot=null}={}){
  const compiler=compilerIdentity(),revision=archive.manifest.revision;
- const sourceDatabases=sourceDatabaseDirectory?joinSourceDatabases(archive,sourceDatabaseDirectory):null;
+ const sourceDatabases=sourceDatabaseDirectory?joinSourceDatabases(archive,sourceDatabaseDirectory,{requiredPacks:committedPacks}):null;
  const supplements=sourceSupplementDirectory?joinSourceSupplements(archive,archiveRoot,sourceSupplementDirectory):null;
  const reviewer=makeReferenceReviewer(archive,referenceApprovals);
  const a=automation??buildAutomationReport(archive,catalogs);
@@ -156,7 +157,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   entry.occurrences+=Number(occurrence);entry.sources.add(meta.id);
   let root=meta;
   while(root.parentId){root=archive.docs.get(root.parentId);if(!root)throw Error('Missing source parent');}
-  entry.roots.add(root.id);if(low(meta))entry.lowRoots.add(root.id);gaps.set(k,entry);
+  entry.roots.add(root.id);if(low(root))entry.lowRoots.add(root.id);gaps.set(k,entry);
  };
  for(const meta of [...archive.docs.values()].sort((x,y)=>cmp(x.id,y.id))){
   const r=rawDocs.get(meta.id)?.record,rows=[],edges=[],blockers=new Set();

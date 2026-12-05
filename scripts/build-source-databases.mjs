@@ -33,7 +33,9 @@ export function buildDatabases(archive,output,{check=false,full=false}={}){
  }
  write('index.json',{revision:manifest.revision,databases:index});
  for(const file of fs.readdirSync(output))if(file.endsWith('.json')&&!expected.has(file)){
-  if(check||full||!packs.some(pack=>new RegExp('^'+pack+'-[0-9]{3}\\.json
+  const match=/^([a-z0-9-]+)-[0-9]{3}\.json$/.exec(file);
+  if(check||full||!match||!packs.includes(match[1]))throw Error('Unexpected stale source database '+file);
+  fs.unlinkSync(path.join(output,file));
  }
  return index;
 }
@@ -63,15 +65,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const root=fileURLToPath(new URL('../',import.meta.url));
  const {output,...options}=sourceDatabaseOptions(process.argv.slice(2),root);
  const index=buildDatabases(path.join(root,'data/pf2e-source'),output,options);
- console.log(JSON.stringify(index,null,2));
-}
-).test(file)))throw Error('Unexpected stale source database '+file);
-  fs.unlinkSync(path.join(output,file));
- }
- return index;
-}
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const root=fileURLToPath(new URL('../',import.meta.url));
- const index=buildDatabases(path.join(root,'data/pf2e-source'),path.join(root,'src/data/compendium/source-databases'),{check:process.argv.includes('--check')});
  console.log(JSON.stringify(index,null,2));
 }
