@@ -96,3 +96,58 @@ export function reconcileRegenerationSuppressions(grants:readonly RegenerationGr
  validateRegenerationSuppressions(grants,next);
  return next;
 }
+
+/** Saved only in the native combatant snapshot, never in a second clock or UI store.
+ * Boundary stamps are replay guards against the caller's authoritative turn index. */
+export interface RegenerationActorState {
+ ownerId:string;
+ encounterId:string;
+ suppressions:RegenerationSuppression[];
+ lastStart?:number;
+ lastEnd?:number;
+}
+export function validateRegenerationActorState(actor:Pick<Combatant,'id'|'regenerationState'>,grants:readonly RegenerationGrant[],encounterId:string,turnIndex:number):void{
+ const state=actor.regenerationState;
+ if(!id(encounterId)||!integer(turnIndex)||!Number.isSafeInteger(turnIndex+1))throw Error('Invalid regeneration encounter clock');
+ const own=grants.filter(g=>g.recipientId===actor.id);
+ validateGrants(own);
+ if(!state)return;
+ if(state.ownerId!==actor.id||state.encounterId!==encounterId||!Array.isArray(state.suppressions)||
+  state.lastStart!==undefined&&(!integer(state.lastStart)||state.lastStart>turnIndex)||
+  state.lastEnd!==undefined&&(!integer(state.lastEnd)||state.lastEnd>turnIndex)||
+  state.lastStart!==undefined&&state.lastEnd!==undefined&&Math.abs(state.lastStart-state.lastEnd)>1||
+  state.lastStart!==undefined&&state.lastEnd!==undefined&&state.lastEnd>state.lastStart)
+  throw Error('Invalid regeneration actor state');
+ validateRegenerationSuppressions(own,state.suppressions);
+ if(state.suppressions.some(s=>s.recipientId!==actor.id||s.throughTurnEnd>turnIndex+1||
+  s.throughTurnEnd<turnIndex||state.lastEnd!==undefined&&s.throughTurnEnd<=state.lastEnd))
+  throw Error('Regeneration suppression outside authoritative turn window');
+}
+export function regenerationActorState(actor:Combatant,grants:readonly RegenerationGrant[],encounterId:string,turnIndex:number):RegenerationActorState{
+ validateRegenerationActorState(actor,grants,encounterId,turnIndex);
+ return actor.regenerationState??{ownerId:actor.id,encounterId,suppressions:[]};
+}
+/** Authoritative per-recipient boundaries are applied once. Start healing uses
+ * the existing native healing transition; end removes suppression only after
+ * the recipient's turn. A grant first acquired mid-turn can receive end first. */
+export function settleRegenerationActorBoundary(actors:Combatant[],grants:readonly RegenerationGrant[],
+ recipientId:string,encounterId:string,turnIndex:number,boundary:'start'|'end',clock?:DurationClockContext):Combatant[]{
+ if(new Set(actors.map(a=>a.id)).size!==actors.length)throw Error('Duplicate regeneration actor');
+ const actor=actors.find(a=>a.id===recipientId);
+ if(!actor)throw Error('Missing regeneration recipient');
+ const own=grants.filter(g=>g.recipientId===recipientId);
+ if(!own.length&&!actor.regenerationState)return actors;
+ if(actor.masterCombatantId||actor.companionKind||actor.isSummoned)throw Error('Linked regeneration turn requires reviewed authority');
+ const state=regenerationActorState(actor,own,encounterId,turnIndex);
+ if(boundary==='start'){
+  if(state.lastStart===turnIndex||state.lastEnd===turnIndex)return actors;
+  if(state.lastStart!==undefined&&state.lastEnd!==state.lastStart)throw Error('Previous regeneration turn not ended');
+  if(state.lastEnd!==undefined&&turnIndex!==state.lastEnd+1)throw Error('Skipped regeneration turn boundary');
+  const next=settleRegenerationHealing(actors,[recipientId],own,state.suppressions,clock);
+  return next.map(a=>a.id===recipientId?{...a,regenerationState:{...state,lastStart:turnIndex}}:a);
+ }
+ if(state.lastEnd===turnIndex)return actors;
+ if(state.lastStart!==undefined&&state.lastStart!==turnIndex)throw Error('Mismatched regeneration turn end');
+ const suppressions=finishRegenerationTurn(own,state.suppressions,recipientId,turnIndex);
+ return actors.map(a=>a.id===recipientId?{...a,regenerationState:{...state,lastEnd:turnIndex,suppressions}}:a);
+}
