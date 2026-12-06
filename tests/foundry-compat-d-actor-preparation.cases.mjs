@@ -1,4 +1,4 @@
-import {projectOwnedItemAlterations} from '../src/lib/rules/core/ownedItemAlterations';
+import {projectOwnedItemAlterations,bindOwnedItemAlterations} from '../src/lib/rules/core/ownedItemAlterations';
 import assert from 'node:assert/strict';
 import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
 import {projectOwnedActorPreparation,projectedOrdinaryVision,projectedDexterityContribution,projectedCreatureTraitOptions} from '../src/lib/rules/core/ownedActorPreparation';
@@ -13,6 +13,28 @@ import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
 /** Synthetic source rows exercise actual native consumers without authorizing
  * any published content or persisting a projected actor. */
 export function runFoundryActorPreparationCases(sheets){
+ // Selector expansion is exact, deterministic and atomic before projection.
+ {
+  const ownerId='selection:owner',source={id:'fixture:selector',name:'Fixture',kind:'item',origin:'fixture'},revision='fixture';
+  const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:selector',traits:{},options:[],facts:{}},selectors:[],knownOptions:['item:trait:agile'],completeTraits:[]};
+  const item=(itemId,type)=>({ownerId,itemId,type,provenance:'fresh-native',values:type==='weapon'?{'range-increment':30}:{'dex-cap':2}});
+  const items=[item('b','weapon'),item('a','weapon'),item('c','armor'),item('d','weapon')];
+  const row={occurrence:{source,revision,path:'system.rules.0'},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:source',kind:'equipment',itemInstanceId:'b',activation:'active'}},ownership:'disjoint',property:'range-increment',mode:'add',value:10,priority:20,order:0};
+  const scopeFor=i=>({...scope,itemInstanceId:i.itemId,context:{...scope.context,options:i.itemId==='d'?[]:['item:trait:agile']}});
+  const bind=(selection,inventory=items,complete=true,context=scopeFor)=>bindOwnedItemAlterations(ownerId,inventory,[{...row,selection}],context,complete);
+  const all={kind:'all-matching',type:'weapon',predicate:{option:'item:trait:agile'}};
+  const matched=bind(all);assert.deepEqual(matched.issues,[]);assert.deepEqual(matched.rows.map(r=>r.target.itemId),['a','b']);
+  assert.deepEqual(matched,bind(all,[...items].reverse()));
+  const p=projectOwnedItemAlterations(ownerId,items,matched.rows,scopeFor);assert.deepEqual(p.issues,[]);assert.deepEqual(p.items.map(i=>i.values['range-increment']),[40,40,undefined,30]);
+  assert.equal(bind({kind:'source-item'}).rows[0].target.itemId,'b');
+  assert.equal(bind({kind:'selected-item',itemId:'a'}).rows[0].target.itemId,'a');
+  assert.deepEqual(bind({kind:'all-matching',type:'shield'}),{rows:[],issues:[]});
+  for(const bad of [bind(all,items,false),bind(all,[...items,items[0]]),bind(all,items,true,i=>({...scopeFor(i),knownOptions:[]})),bind({kind:'selected-item',itemId:'missing'}),bind({kind:'source-item'},items.filter(i=>i.itemId!=='b'))]){
+   assert.ok(bad.issues.length);assert.deepEqual(bad.rows,[]);
+  }
+  assert.deepEqual(items.map(i=>i.values['range-increment']),[30,30,undefined,30]);
+ }
+
  // Independent source and target physical requirements, evaluated afresh.
  {
   const ownerId='physical:owner',source={id:'fixture:equipment',name:'Fixture',kind:'item',origin:'fixture'},revision='fixture';
