@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {compileEffectDuration,buildEffectReport,emitEffectDraft} from '../scripts/foundry-effect-compiler.mjs';
+import {buildRecipientEffectPlan} from '../src/lib/rules/integration/recipientEffectPlan.mjs';
 test('bounded duration templates retain origin and reject unsupported expiry',()=>{
  assert.deepEqual(compileEffectDuration({unit:'minutes',value:1,expiry:'turn-start',sustained:false}),{template:{kind:'origin-start-or-elapsed',seconds:60,rounds:10}});
  assert.deepEqual(compileEffectDuration({unit:'encounter',value:-1,expiry:null,sustained:false}),{template:{kind:'encounter'}});
@@ -19,8 +20,13 @@ test('full pinned effects, source occurrence links and exact approvals',()=>{
  assert.deepEqual(flames.draft.members[0].selectors,['fortitude']);
  assert.equal(flames.draft.members[0].value,1);
  assert.equal(flames.draft.duration.seconds,60);
+ assert.deepEqual(flames.recipientApplicationCandidate.effects,buildRecipientEffectPlan());
+ assert.equal(flames.recipientApplicationCandidate.runtimeSupport,'unverified');
+ assert.ok(flames.recipientApplicationCandidate.requires.includes('legal recipient and native eligibility'));
+ assert.throws(()=>buildRecipientEffectPlan({gateId:'apply'}),/identity/);
  const bless=report.effects.find(e=>e.id==='spell-effects:Gqy7K6FnbLtwGpud');
  assert.equal(bless.draft,undefined);
+ assert.equal(bless.recipientApplicationCandidate,undefined);
  assert.ok(bless.blockers.includes('spatial-membership-and-radius'));
  assert.ok(bless.rows.some(r=>r.status==='candidate'&&r.member.value===1));
  const approval={revision:report.revision,effects:[{id:flames.id,fingerprint:flames.sourceFingerprint,reviewed:true}]};
@@ -43,6 +49,8 @@ test('pinned Heroism source produces complete literal definitions, not a live ex
  const heroism=report.effects.find(e=>e.id==='spell-effects:l9HRQggofFGIxEse');
  assert.equal(heroism.draft,undefined);
  assert.equal(heroism.rankDrafts.length,10);
+ assert.deepEqual(heroism.recipientApplicationCandidate.effects,buildRecipientEffectPlan());
+ assert.equal(heroism.recipientApplicationCandidate.runtimeSupport,'unverified');
  assert.deepEqual(heroism.rankDrafts.map(r=>r.definition.members[0].value),[1,1,1,1,1,2,2,2,3,3]);
  assert.ok(heroism.rankDrafts[0].definition.members[0].selectors.includes('attack'));
  assert.ok(heroism.rankDrafts[0].definition.members[0].selectors.includes('will'));

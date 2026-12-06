@@ -80,10 +80,20 @@ export interface RuleElement {
   readonly predicate?: Predicate;
   readonly data: Readonly<Record<string, Json>>;
 }
+/** Declarative branch over a preceding registered effect's typed outcome.
+ * The runtime handler owns the outcome domain; content only selects values.
+ * Unknown, missing or forward dependencies fail preflight. */
+export interface EffectOutcomeGate {
+  readonly effectId: RuleId;
+  readonly outcomes: readonly string[];
+}
 export interface EffectDefinition {
   readonly id: RuleId;
   readonly type: string;
   readonly traits?: readonly TraitRef[];
+  readonly when?: EffectOutcomeGate;
+  /** Target scope repeats this primitive for each authoritative target, not each action. */
+  readonly scope?: 'action' | 'target';
   readonly data: Readonly<Record<string, Json>>;
 }
 export interface ActionDefinition {
@@ -146,6 +156,7 @@ export type RuleEventType =
   | 'action.declared' | 'action.started' | 'action.completed' | 'action.disrupted'
   | 'movement.leave' | 'movement.enter' | 'movement.crossReach'
   | 'check.before' | 'check.after' | 'check.degree'
+  | 'effect.outcome'
   | 'damage.before' | 'damage.after' | 'damage.hpLost'
   | 'condition.apply' | 'condition.increase' | 'condition.reduce' | 'condition.remove'
   | 'creature.dying' | 'creature.unconscious' | 'creature.defeated'
