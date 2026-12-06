@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+
+import {abilityResourceIssue,spendAbilityResource,abilityResourceCheckpointIssue,type AbilityFrequency} from '../src/lib/rules/integration/abilityResources';
+const abilityClock={encounterId:'fixture',round:4,actorTurnIndex:8};
+const scopedFrequency:AbilityFrequency={kind:'scope',scope:'round',limit:1};
+const fixedFrequency:AbilityFrequency={kind:'recharge',delay:{kind:'fixed',rounds:2}};
+const usedScoped=spendAbilityResource(undefined,'owner','a',scopedFrequency,abilityClock);
+assert.equal(abilityResourceIssue(usedScoped,'owner','b',scopedFrequency,{...abilityClock,round:3}),'Reversed encounter resource clock');
+assert.throws(()=>spendAbilityResource(usedScoped,'owner','b',scopedFrequency,{...abilityClock,round:3}));
+const usedRecharge=spendAbilityResource(usedScoped,'owner','b',fixedFrequency,abilityClock,2);
+assert.equal(abilityResourceIssue(usedRecharge,'owner','c',fixedFrequency,{...abilityClock,actorTurnIndex:7}),'Reversed encounter resource clock');
+assert.equal(abilityResourceIssue(usedRecharge,'owner','c',scopedFrequency,{...abilityClock,actorTurnIndex:-1}),'Invalid ability resource binding');
+assert.equal(abilityResourceIssue(usedRecharge,'owner','b',fixedFrequency,{...abilityClock,round:5,actorTurnIndex:10}),undefined);
+assert.equal(abilityResourceIssue(usedRecharge,'owner','a',scopedFrequency,{encounterId:'fixture',round:5}),undefined);
+assert.equal(abilityResourceCheckpointIssue(usedRecharge,'owner',3,'fixture'),'Ability resource debit is after the checkpoint round');
+assert.equal(abilityResourceCheckpointIssue(usedRecharge,'owner',4,'other'),'Ability resource encounter differs from authoritative checkpoint');
+assert.equal(abilityResourceCheckpointIssue(JSON.parse(JSON.stringify(usedRecharge)),'owner',4,'fixture'),undefined);
+
+// Special resource pools are exact acquisition-owned occurrences, not slugs.
+import {ownedResourceId,reconcileOwnedResources,spendOwnedResources,recoverOwnedResources,validateOwnedResources,type OwnedResourceDefinition} from '../src/lib/rules/integration/ownedSpecialResources';
+const specialA:OwnedResourceDefinition={ownerId:'special-owner',instanceId:'instance-a',sourceId:'feat:resource',slug:'fixture',maximum:3,recovery:'daily-preparations'};
+const specialB:OwnedResourceDefinition={...specialA,instanceId:'instance-b',recovery:'none'};
+const specialDefs=[specialA,specialB],specialId=ownedResourceId(specialA),specialIdB=ownedResourceId(specialB);
+const specialInitial=reconcileOwnedResources([],specialA.ownerId,specialDefs);
+assert.equal(specialInitial.length,2);
+assert.notEqual(specialId,specialIdB);
+assert.equal(spendOwnedResources(specialInitial,specialA.ownerId,specialDefs,[{id:specialId,amount:2},{id:specialId,amount:2}]).ok,false);
+assert.equal(specialInitial[0].current,3);
+const specialSpent=spendOwnedResources(specialInitial,specialA.ownerId,specialDefs,[{id:specialId,amount:2},{id:specialIdB,amount:1}]);
+assert.ok(specialSpent.ok);
+const specialCurrent=(entries:typeof specialInitial,id:string)=>entries.find(e=>e.id===id)?.current;
+assert.equal(specialCurrent(specialSpent.entries,specialId),1);
+assert.equal(specialCurrent(specialSpent.entries,specialIdB),2);
+const specialRestored=recoverOwnedResources(JSON.parse(JSON.stringify(specialSpent.entries)),specialA.ownerId,specialDefs,{kind:'daily-preparations',actorId:specialA.ownerId});
+assert.equal(specialCurrent(specialRestored,specialId),3);
+assert.equal(specialCurrent(specialRestored,specialIdB),2);
+assert.throws(()=>recoverOwnedResources(specialSpent.entries,specialA.ownerId,specialDefs,{kind:'daily-preparations',actorId:'foreign'}));
+const specialExpanded=reconcileOwnedResources(specialSpent.entries,specialA.ownerId,[{...specialA,maximum:5},specialB]);
+assert.equal(specialCurrent(specialExpanded,specialId),1);
+assert.equal(reconcileOwnedResources(specialExpanded,specialA.ownerId,[{...specialA,maximum:0}])[0].current,0);
+assert.deepEqual(reconcileOwnedResources(specialSpent.entries,specialA.ownerId,[specialB]),specialSpent.entries.filter(e=>e.id===specialIdB));
+assert.throws(()=>spendOwnedResources(specialSpent.entries,specialA.ownerId,[specialB],[{id:specialId,amount:1}]));
+assert.throws(()=>validateOwnedResources([...specialInitial,specialInitial[0]],specialA.ownerId));
+assert.throws(()=>validateOwnedResources([{...specialInitial[0],id:'forged'}],specialA.ownerId));
