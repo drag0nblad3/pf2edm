@@ -64,14 +64,14 @@ export function settleReviewedAuraChildren(actors:readonly Combatant[],encounter
  const plan=planReviewedAuraMembership(actors,encounter,tileMap,groups,app,nowSeconds);
  if(plan.issues.length)throw Error(plan.issues.map(i=>i.code).join(', '));
  const byId=reviewedBindings(app,bindings);
- const existing=[...plan.exit,...plan.retained],expectedIds=new Set(existing.map(i=>i.member.occurrenceId));
+ const existing=[...plan.exit,...plan.retained],expectedRecipients=new Map(existing.map(i=>[i.member.occurrenceId,i.recipientId]));
  // A saved child must not exist independently of its exact parent link.
  for(const actor of actors){
   const state=actor.compiledEffects;
   if(!state)continue;
   const issue=validateEffectGroups(state.groups);
   if(issue)throw Error(issue);
-  if(state.groups.some(g=>g.auraParent?.groupId===app.groupId&&!expectedIds.has(g.id)))
+  if(state.groups.some(g=>g.auraParent?.groupId===app.groupId&&expectedRecipients.get(g.id)!==actor.id))
    throw Error('Orphan aura child application');
  }
  for(const intent of existing){
