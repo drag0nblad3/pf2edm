@@ -50,7 +50,12 @@ test('explicit compound outcomes and independent sequences lower without discard
  assert.equal(rows[0].family,'damage-and-condition');
  assert.deepEqual(rows[0].steps.map(x=>x.primitive),['damage.combat-application','condition.apply']);
  assert.equal(rows[2].family,'explicit-sequence');
- assert.equal(rows[3].status,'unresolved');
+ assert.equal(rows[3].status,'candidate');
+ assert.equal(rows[3].steps[0].primitive,'damage.combat-application');
+ assert.equal(rows[3].steps[1].primitive,'composition.branch');
+ assert.equal(rows[3].steps[1].input.when.recipient.trait,'living');
+ assert.equal(rows[3].steps[1].input.then[0].primitive,'vitality.healing');
+ assert.equal(rows[3].steps[1].input.then[0].input.recipient,'origin');
  assert.equal(rows[4].steps[0].input.basic,true);
 });
 
