@@ -1,3 +1,4 @@
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {RuleIssue} from '../core/contracts';
 import type {SourceOccurrence} from '../core/runtimeOwnership';
@@ -16,6 +17,9 @@ export interface ReviewedAuraDefinition{
  readonly rawFingerprint:string;
  readonly reviewId:string;
  readonly radiusFt:number;
+ /** Reviewed incoming effect traits with native whole-effect immunity semantics.
+  * Action traits and sensory/complex immunity policies are not inferred. */
+ readonly immunityTraits?:readonly ('mental'|'poison'|'disease'|'death'|'sleep'|'fear')[];
  /** Independently reviewed special Sustain; fixed source radius is immutable. */
  readonly growth?:{readonly expandFt:number;readonly maximumRadiusFt:number;readonly frequency:'once-per-round'|'each-action'};
  readonly ownerMayDismiss?:boolean;
@@ -82,7 +86,7 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  const a=source.acquisition,o=d.occurrence;
  const index=/^system\.rules\.(0|[1-9][0-9]*)$/.exec(o.path)?.[1];
  if(!text(application.groupId)||!text(application.originId)||!text(d.reviewId)||!text(o.source.origin)||
-  !index||radius===undefined||(d.ownerMayDismiss!==undefined&&typeof d.ownerMayDismiss!=='boolean')||d.policy!=='native-creature-sides-active-combatants'||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
+  !index||(d.immunityTraits!==undefined&&(!Array.isArray(d.immunityTraits)||new Set(d.immunityTraits).size!==d.immunityTraits.length||d.immunityTraits.some(t=>!['mental','poison','disease','death','sleep','fear'].includes(t))))||radius===undefined||(d.ownerMayDismiss!==undefined&&typeof d.ownerMayDismiss!=='boolean')||d.policy!=='native-creature-sides-active-combatants'||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
   source.revision!==o.revision||a.documentId!==o.source.id||a.ownerId!==application.originId||
   !['active','inactive'].includes(a.activation)||!text(a.instanceId)||!Number.isSafeInteger(d.radiusFt)||d.radiusFt<=0||d.radiusFt%5!==0||d.radiusFt>500||
   !d.effects.length||d.effects.length>64||new Set(d.effects.map(e=>e.target.referenceId)).size!==d.effects.length||
@@ -120,6 +124,7 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  for(const e of d.effects)for(const recipient of actors){
   const intent=memberFor(application,e,recipient.id);all.set(intent.member.occurrenceId,intent);
   if(a.activation!=='active'||durationActive!==true||!origin||origin.defeated||recipient.defeated||recipient.id===origin.id&&!e.includesSelf)continue;
+  if(explicitEffectTraitImmunities(recipient,d.immunityTraits).length)continue;
   const allied=(origin.side==='enemy')===(recipient.side==='enemy');
   if(e.affects==='allies'&&!allied||e.affects==='enemies'&&allied)continue;
   const point=validateSpellPoint(origin,recipient,radius!,encounter,tileMap);

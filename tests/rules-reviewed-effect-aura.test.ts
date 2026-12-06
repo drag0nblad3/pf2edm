@@ -244,3 +244,6 @@ verifyAuraCheckpointBoundary({checkpoint,applied,executableAura,bindings,encount
 
 import {verifyIntrinsicAuraAcquisition} from './rules-intrinsic-aura-acquisition.cases';
 verifyIntrinsicAuraAcquisition(actors,encounter,tileMap,executableAura,bindings,ally);
+
+import {verifyAuraImmunity} from './rules-aura-immunity.cases';
+verifyAuraImmunity(actors,encounter,tileMap,executableAura,bindings,groups,hero,ally);
