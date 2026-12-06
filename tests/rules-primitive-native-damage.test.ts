@@ -16,7 +16,8 @@ const damage=nativePrimitiveDamage(id=>rules.action(id),(_state,origin,target)=>
 const registry=new PrimitiveNativeRegistry<Combatant[],NativeDamageReview&NativeSaveReview>();
 registry.register('check.save',save);registry.register('damage.apply',damage.contract);
 const ctx={resolveRef:()=>({status:'missing'}),getDocument:()=>undefined};
-const steps:Json=[{primitive:'check.roll',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:true}},{primitive:'damage.combat-application',input:{recipient:'recipient',formula:'1d6',type:'fire',multiplierBinding:'basic-save-degree'}}];
+const translated=translateProse('The target takes 1d6 fire damage (basic Reflex save).',ctx)[0]?.steps;
+assert.ok(isJson(translated));const steps=translated as readonly Json[];
 const source={id:'fixture-basic-damage',name:'Reviewed basic damage',kind:'spell' as const};
 const action:Omit<ActionDefinition,'effects'|'automation'>={id:'basic-damage',source,traits:{spell:[{id:'fire'}]},target:{kind:'single',min:1,max:1},costs:[]};
 const review:PrimitiveActionReview={sourceId:source.id,sourceFingerprint:'f'.repeat(64),steps,fullActionReview:'approved',action};
