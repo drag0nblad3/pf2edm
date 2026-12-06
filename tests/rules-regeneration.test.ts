@@ -37,3 +37,21 @@ assert.throws(()=>validateRegenerationSuppressions(grants,[...both,both[0]]));
 assert.throws(()=>validateRegenerationSuppressions(grants,[{...both[0],recipientId:'foreign'}]));
 assert.throws(()=>suppressRegenerationFromDamage(grants,[],a.id,[{type:'fire',amount:-1}],4));
 assert.throws(()=>suppressRegenerationFromDamage(grants,[],a.id,[{type:'fire',amount:1}],-1));
+
+import {settleZeroHpDamage,resolveRecovery,type Vitality} from '../src/lib/rules/effects/vitality';
+const dying:Vitality={hp:0,maxHp:20,temporaryHp:0,dying:3,wounded:0,doomed:0,drained:0,dead:false};
+assert.deepEqual(settleZeroHpDamage(dying,true,true,4,true),dying);
+assert.equal(settleZeroHpDamage(dying,false,true,4,false).dead,true);
+assert.deepEqual(resolveRecovery(dying,'criticalFailure',4,true),dying);
+assert.equal(resolveRecovery(dying,'failure',4,false).dead,true);
+const doomed={...dying,doomed:1,dying:2};
+assert.deepEqual(settleZeroHpDamage(doomed,false,true,4,true),doomed);
+assert.equal(settleZeroHpDamage({...dying,doomed:4},false,true,4,true).dead,true);
+assert.equal(settleZeroHpDamage({...dying,dead:true},true,true,4,true).dead,true);
+assert.equal(resolveRecovery({...dying,dying:1},'success',4,true).wounded,1);
+// Deactivation is settled before the triggering damage's lethal decision.
+const one=[first];
+const fire=suppressRegenerationFromDamage(one,[],a.id,[{type:'fire',amount:1}],4);
+assert.equal(settleZeroHpDamage(dying,false,true,4,regenerationPreventsDeath(one,fire,a.id)).dead,true);
+const ordinary=suppressRegenerationFromDamage(one,[],a.id,[{type:'slashing',amount:1}],4);
+assert.equal(settleZeroHpDamage(dying,false,true,4,regenerationPreventsDeath(one,ordinary,a.id)).dead,false);
