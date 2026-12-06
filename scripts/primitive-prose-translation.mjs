@@ -10,7 +10,7 @@ import {saveEventProse} from './primitive-prose-save-events.mjs';
 import {compositionProse} from './primitive-prose-composition.mjs';
 import {fragmentEvidence,nestedPrimitiveIds,sentenceSpans} from './primitive-prose-fragments.mjs';
 import {semanticProse} from './primitive-prose-semantic.mjs';
-import {descriptiveSentence} from './primitive-prose-classification.mjs';
+import {descriptiveSentence,descriptiveLead} from './primitive-prose-classification.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
@@ -116,10 +116,34 @@ function mandatorySaveRefinement(legacy,semantic){
  const {dc,...left}=a.input,{optional,dcBinding,...right}=b.input;
  return JSON.stringify(canonical(left))===JSON.stringify(canonical(right));
 }
+// Retry the complete mechanical remainder, not just independently parsed
+// fragments. Never promote a subset of an unresolved rule paragraph.
+function retryMechanicalBody(body,scope,context){
+ if(scope.degree||scope.heightened||scope.section||scope.list)return null;
+ const spans=sentenceSpans(body);
+ if(!spans.length)return null;
+ const retained=[],excluded=[];
+ for(const span of spans){
+  if(descriptiveSentence(span.raw,scope)){excluded.push({...span,kind:'descriptive'});continue;}
+  const lead=descriptiveLead(span.raw);
+  if(lead){
+   excluded.push({start:span.start,end:span.start+lead.offset,raw:span.raw.slice(0,lead.offset),kind:'descriptive-prefix'});
+   retained.push({start:span.start+lead.offset,end:span.end,raw:lead.remainder});
+  }else retained.push(span);
+ }
+ if(!excluded.length||!retained.length)return null;
+ // Removing narrative can change antecedents; leave pronoun-dependent
+ // remainders to the semantic parser that retains original context.
+ if(retained.some(s=>/^(?:It|They|This|These|That|Those|Its|Their)\b/i.test(s.raw)))return null;
+ const mechanicalBody=retained.map(s=>s.raw).join(' ');
+ const parsed=legacyBody(mechanicalBody,scope,context);
+ if(!parsed)return null;
+ return {...parsed,descriptiveRetry:{mechanicalBody,excluded,retained,offsetSpace:'paragraph-body'},parserComparison:{status:'descriptive-retry'}};
+}
 function matchBody(body,scope,context){
  const legacy=legacyBody(body,scope,context);
  const semantic=semanticProse(body,scope,context,lowerAtomic);
- if(!semantic)return legacy;
+ if(!semantic)return legacy??retryMechanicalBody(body,scope,context);
  if(!legacy)return {...semantic,parserComparison:{status:'semantic-only'}};
  const equivalent=sameSteps(legacy,semantic);
  const comparison={status:equivalent?'equivalent-operations':'different-operations-review',legacyFamily:legacy.family,semanticFamily:semantic.family,legacyRequires:legacy.requires,semanticRequires:semantic.requires};
@@ -208,7 +232,7 @@ export function makeClauseInventory(){
     if(r.status==='structural')continue;
     if(r.parserComparison){const k=r.parserComparison.status;parserComparisonCounts[k]=(parserComparisonCounts[k]??0)+1;if(!parserComparisonGroups.has(k))parserComparisonGroups.set(k,new Set());parserComparisonGroups.get(k).add(entry.reviewKey);}
     if(r.status==='candidate')candidates++;else if(r.status==='descriptive')descriptive++;else unresolved++;
-    descriptiveIntroductions+=(r.semantic?.evidence??[]).filter(e=>['descriptive-prefix','descriptive','reviewed-narrative'].includes(e.kind)).length;
+    descriptiveIntroductions+=(r.semantic?.evidence??[]).filter(e=>['descriptive-prefix','descriptive','reviewed-narrative'].includes(e.kind)).length+(r.descriptiveRetry?.excluded.length??0);
     if(r.status==='unresolved'&&r.partial){
      const excluded=r.partial.segments.flatMap(s=>s.status==='descriptive-fragment'?[s.raw]:s.descriptivePrefix?[s.descriptivePrefix.raw]:[]);
      if(excluded.length){
@@ -221,7 +245,7 @@ export function makeClauseInventory(){
     // Identical unresolved wording shares review work, not contextual meaning.
     // Include candidate semantics in key to separate context-dependent UUIDs.
     const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.scope.layerKind??null,r.scope.layerKey??null,r.scope.list??null,r.status,r.steps??null,r.requires??null,r.parserComparison??null]));
-    if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,partial:r.partial??null,triage:classifyUnresolvedClause(r),parserComparison:r.parserComparison??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
+    if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,partial:r.partial??null,descriptiveRetry:r.descriptiveRetry??null,triage:classifyUnresolvedClause(r),parserComparison:r.parserComparison??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
     const row=map.get(key);row.occurrences++;row.groups.add(entry.reviewKey);if(low)row.lowGroups.add(entry.reviewKey);
     if(row.examples.length<5)row.examples.push({id:entry.id,start:r.start,end:r.end,sourceLayer:r.scope.sourceLayer??'base',localizationKey:r.scope.localizationKey??null,rankModes:r.scope.rankModes??null,layerKind:r.scope.layerKind??null,layerKey:r.scope.layerKey??null});
    }
