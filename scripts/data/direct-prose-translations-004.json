@@ -1,0 +1,1039 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "baselineRun": 47682255514,
+  "authoring": "direct semantic review of full database artifact",
+  "entries": [
+    {
+      "id": "swallow-whole-eligibility",
+      "raw": "<p>The monster attempts to swallow a creature of the listed size or smaller that it has grabbed or restrained in its jaws or mouth. If a swallowed creature is of the maximum size listed, the monster can't use Swallow Whole again. If the creature is smaller than the maximum, the monster can usually swallow more creatures; the GM determines the maximum. The monster attempts an @Check[athletics|defense:reflex] check opposed by the grabbed creature's Reflex DC. If it succeeds, it swallows the creature. The monster's mouth or jaws no longer grab a creature it has swallowed, so the monster is free to use them to Strike or Grab once again. The monster can't attack creatures it has swallowed.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.SwallowWhole"
+      },
+      "baselineOccurrences": 173,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "actor": "origin",
+            "targetKind": "creature",
+            "predicate": {
+              "all": [
+                {
+                  "sizeAtMostBinding": "source-listed-size-review"
+                },
+                {
+                  "anyConditions": [
+                    "Grabbed",
+                    "Restrained"
+                  ],
+                  "conditionOwner": "origin",
+                  "grappleLimb": [
+                    "jaws",
+                    "mouth"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-swallow-action",
+            "not": {
+              "containsCreatureOfMaximumSize": true
+            },
+            "capacityBinding": "GM-adjudicated-smaller-creature-capacity"
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "skill",
+            "actor": "origin",
+            "statistic": "athletics",
+            "dcBinding": "selected-recipient-reflex-dc"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "on": "check-degree",
+            "when": {
+              "degreeAtLeast": "success"
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "selected-recipient",
+                  "statistic": "contained-by",
+                  "policy": "add",
+                  "valueBinding": "origin",
+                  "sourceBinding": "owning-swallowed-instance"
+                }
+              },
+              {
+                "primitive": "composition.suppression",
+                "input": {
+                  "target": "origin-mouth-or-jaws-grab",
+                  "recipient": "selected-recipient",
+                  "preserve": "owning-swallowed-condition"
+                }
+              },
+              {
+                "primitive": "composition.action-restriction",
+                "input": {
+                  "actor": "origin",
+                  "policy": "prohibit",
+                  "predicate": {
+                    "actionKind": "attack",
+                    "targetBinding": "owned-swallowed-creatures"
+                  },
+                  "durationBinding": "while-contained"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Containment is not another mouth grab. Check uses the target's Reflex DC; actual size and capacity are source/GM-bound.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "swallow-whole-containment",
+      "raw": "<p>A swallowed creature is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}, is @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1}, and has to hold its breath or start suffocating. The swallowed creature takes the listed amount of damage when first swallowed and at the end of each of its turns while it's swallowed. If the victim @UUID[Compendium.pf2e.actionspf2e.Item.SkZAQRkLLkmBQNB9]{Escapes} this ability's grabbed condition, it exits through the monster's mouth. This frees any other creature grabbed in the monster's mouth or jaws. A swallowed creature can attack the monster that has swallowed it, but only with unarmed attacks or with weapons of light Bulk or less. The swallowing creature is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} against the attack. If the monster takes piercing or slashing damage equaling or exceeding the listed Rupture value from a single attack or spell, the swallowed creature cuts itself free. A creature that gets free by either Escaping or cutting itself free can immediately breathe and exits the swallowing monster's space.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.SwallowWhole"
+      },
+      "baselineOccurrences": 173,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "swallowed-creature",
+            "name": "Grabbed",
+            "reference": "Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei",
+            "durationBinding": "owning-swallowed-instance"
+          }
+        },
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "swallowed-creature",
+            "name": "Slowed",
+            "value": 1,
+            "reference": "Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3",
+            "durationBinding": "owning-swallowed-instance"
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "swallowed-creature",
+            "statistic": "breathing-access",
+            "value": false,
+            "durationBinding": "while-contained",
+            "nativeRuleBinding": "holding-breath-and-suffocation"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "any": [
+              {
+                "event": "swallowed"
+              },
+              {
+                "event": "turn-end",
+                "actor": "swallowed-creature",
+                "when": {
+                  "owningEffectActive": true
+                }
+              }
+            ],
+            "then": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "swallowed-creature",
+                  "damageBinding": "source-instance-listed-value"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.action-restriction",
+          "input": {
+            "actor": "swallowed-creature",
+            "policy": "restrict",
+            "predicate": {
+              "actionKind": "attack",
+              "against": "origin"
+            },
+            "allowed": {
+              "any": [
+                {
+                  "attackKind": "unarmed"
+                },
+                {
+                  "attackKind": "weapon",
+                  "maxBulk": "light"
+                }
+              ]
+            },
+            "durationBinding": "while-contained"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "attack-target-state",
+            "when": {
+              "actor": "swallowed-creature",
+              "target": "origin"
+            },
+            "condition": "Off-Guard",
+            "reference": "Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "successful-escape",
+            "actor": "swallowed-creature",
+            "when": {
+              "conditionBinding": "owning-swallowed-grabbed"
+            },
+            "then": [
+              {
+                "primitive": "composition.suppression",
+                "input": {
+                  "target": "origin-mouth-or-jaws-grab",
+                  "recipient": "other-creatures-grabbed-by-mouth"
+                }
+              },
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-swallowed-instance",
+                  "releaseLocationBinding": "through-origin-mouth-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "damage-settlement",
+            "actor": "swallowed-creature",
+            "target": "origin",
+            "when": {
+              "anyDamageTypes": [
+                "piercing",
+                "slashing"
+              ],
+              "qualifyingDamageAtLeastBinding": "source-listed-rupture-value",
+              "aggregation": "single-attack-or-spell"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-swallowed-instance",
+                  "releaseLocationBinding": "outside-origin-space-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-swallowed-instance-ended",
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "swallowed-creature",
+                  "statistic": "breathing-access",
+                  "policy": "remove-owning-restriction"
+                }
+              },
+              {
+                "primitive": "composition.teleport",
+                "input": {
+                  "recipient": "swallowed-creature",
+                  "destinationBinding": "valid-exit-from-origin-space-review",
+                  "policy": "release-from-containment"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Rupture uses one qualifying attack or spell, not accumulated unrelated damage; bind attacker and release location before execution. Remove only containment-owned effects.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "troop-grid-segments",
+      "raw": "<p>Troops are composed of many individuals, represented by four \"segments\" on a battle grid. Each segment is 10 feet on each side and as tall as the individual members of the troop. Segments must remain contiguous. Each one has to share at least 5 feet of one of its edges with another segment—being adjacent on a diagonal isn't sufficient! You can measure flanking, cover, and the like using the center of any segment.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.TroopDefenses"
+      },
+      "baselineOccurrences": 165,
+      "steps": [
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "origin",
+            "statistic": "grid-footprint",
+            "policy": "segmented",
+            "value": {
+              "segmentCount": 4,
+              "segmentWidthFt": 10,
+              "segmentLengthFt": 10,
+              "heightBinding": "individual-member-height",
+              "adjacency": "edge-connected",
+              "minimumSharedEdgeFt": 5
+            }
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "grid-segment-placement",
+            "predicate": {
+              "allSegmentsContiguous": true,
+              "minimumSharedEdgeFt": 5,
+              "diagonalOnlyAllowed": false
+            }
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "flanking-cover-and-related-measurements",
+            "originBinding": "any-segment-center",
+            "choiceBinding": "native-measurement-review"
+          }
+        }
+      ],
+      "notes": "Segments represent one troop actor, not four independent creatures.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "troop-health-thresholds",
+      "raw": "<p>A troop has two Hit Point thresholds in its HP entry and loses segments as it crosses thresholds. Typically, the higher threshold is at 2/3 of the troop's maximum Hit Points and the lower is at 1/3 of its maximum. Once the troop drops below the higher threshold, it loses one segment, leaving three segments (12 squares) remaining and setting the first threshold as the troop's new maximum Hit Points. This repeats when the troop drops below the lower threshold, leaving two segments (8 squares). At 0 Hit Points, the troop disperses entirely, with the few remaining members surrendering, @UUID[Compendium.pf2e.conditionitems.Item.sDPxOjQ9kx2RZE8D]{Fleeing}, or easily dispatched, as determined by the GM. Typically the creature who caused the troop to lose a segment decides which to remove, or the GM decides when a specific creature wasn't responsible. To restore lost segments and maximum Hit Points, a troop needs to spend downtime to use long-term treatment on casualties or recruit new members to replace the fallen.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.TroopDefenses"
+      },
+      "baselineOccurrences": 165,
+      "steps": [
+        {
+          "primitive": "composition.value-binding",
+          "input": {
+            "id": "troop-thresholds",
+            "sourceBinding": "origin-hp-entry-listed-thresholds-review",
+            "typicalFractions": [
+              0.6666666666666666,
+              0.3333333333333333
+            ],
+            "typicalNotAuthoritative": true
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "hp-threshold-crossed-downward",
+            "actor": "origin",
+            "occurrence": "once-per-listed-threshold",
+            "then": [
+              {
+                "primitive": "composition.choice",
+                "input": {
+                  "kind": "segment-to-remove",
+                  "actorBinding": "causing-creature-or-GM-review",
+                  "predicate": {
+                    "remainingFootprintContiguous": true
+                  }
+                }
+              },
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "origin",
+                  "statistic": "grid-footprint",
+                  "policy": "remove-segment",
+                  "selectionBinding": "preceding-choice"
+                }
+              },
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "origin",
+                  "statistic": "maximum-hp",
+                  "policy": "set",
+                  "valueBinding": "crossed-threshold"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "hp-reaches-zero",
+            "actor": "origin",
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "origin",
+                  "statistic": "grid-footprint",
+                  "policy": "remove-all-segments"
+                }
+              },
+              {
+                "primitive": "composition.choice",
+                "input": {
+                  "actor": "GM",
+                  "kind": "survivor-disposition",
+                  "options": [
+                    "surrender",
+                    "flee",
+                    "easily-dispatched"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "restore-lost-segments-and-max-hp",
+            "requiresDowntime": true,
+            "anyMethods": [
+              "long-term-casualty-treatment",
+              "recruit-replacements"
+            ],
+            "durationBinding": "GM-adjudicated-downtime-review"
+          }
+        }
+      ],
+      "notes": "Use listed thresholds, not hard-coded fractions. Process each crossed threshold in order and preserve segment history.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "troop-targeting-effects",
+      "raw": "<p>Troops are typically immune to non-damaging effects that target a single creature, such as a @UUID[Compendium.pf2e.spells-srd.Item.vLA0q0WOK2YPuJs6]{Charm} spell or the @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} action. An ability that can target 5 or more creatures can target an entire segment, increasing to two segments if it can target 10 or more creatures and to the entire troop if it can target 20 or more creatures. An ability that affects all creatures in a certain range affects all segments in range (make any checks or saves separately for each segment). As examples, an 8th rank <em>charm</em> spell (with 10 targets) can affect two segments, and an ability that Demoralizes all creatures within 30 feet of you would affect all segments that are fully within that range. A non-damaging ability that would prevent a segment from acting, cause them to flee, or otherwise make them unable to function as part of the troop for a round or more removes the segment entirely. The troop loses a number of HP required to bring it to the next threshold. If an ability both deals damage and has a non-damaging effect, apply the damage then the rest of the effect.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.TroopDefenses"
+      },
+      "baselineOccurrences": 165,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "troop",
+            "defaultExceptionBinding": "source-specific-override-review",
+            "predicate": {
+              "nonDamageSingleTarget": "immune"
+            },
+            "segmentTargetCountByCapacity": [
+              {
+                "minimum": 5,
+                "segments": 1
+              },
+              {
+                "minimum": 10,
+                "segments": 2
+              },
+              {
+                "minimum": 20,
+                "segments": "all"
+              }
+            ],
+            "allInRangePolicy": "fully-in-range-segments"
+          }
+        },
+        {
+          "primitive": "composition.target-fanout",
+          "input": {
+            "groupBy": "eligible-segment",
+            "checkPolicy": "separate-checks-and-saves-per-segment",
+            "sourceBinding": "incoming-effect-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "incoming-effect-settlement",
+            "actor": "origin",
+            "order": "damage-before-nondamage",
+            "when": {
+              "nonDamageEffectDisablesSegmentAtLeastRounds": 1
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "origin",
+                  "statistic": "grid-footprint",
+                  "policy": "remove-affected-segment"
+                }
+              },
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "origin",
+                  "damageBinding": "amount-to-next-hp-threshold-review",
+                  "thresholdSettlementBinding": "avoid-duplicate-segment-removal-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Single-target immunity is typical and subject to source overrides. Avoid removing a segment twice when the HP threshold changes.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "image-disbelief-linked",
+      "raw": "<p>Any creature that touches the image or uses the @UUID[Compendium.pf2e.actionspf2e.Item.Seek] action to examine it can attempt to disbelieve your illusion.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 51,
+      "steps": [
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "any": [
+              {
+                "event": "touch",
+                "target": "owning-illusion-image"
+              },
+              {
+                "event": "action-use",
+                "action": "seek",
+                "reference": "Compendium.pf2e.actionspf2e.Item.Seek",
+                "target": "owning-illusion-image"
+              }
+            ],
+            "actor": "interacting-creature",
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "disbelief",
+                  "actor": "event-creature",
+                  "optional": true,
+                  "statisticBinding": "illusion-disbelief-rule-review",
+                  "dcBinding": "owning-illusion-review",
+                  "costBinding": "source-and-native-rule-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Touch or Seek grants an attempt, not automatic disbelief.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "image-sensory-auditory-olfactory",
+      "raw": "<p><strong>Heightened (2nd)</strong> Your image makes appropriate sounds, generates normal smells, and feels right to the touch. The spell gains the auditory and olfactory traits. The duration increases to 1 hour.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (2nd)",
+        "section": null
+      },
+      "baselineOccurrences": 51,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (2nd)",
+            "duration": {
+              "value": 1,
+              "unit": "hour"
+            },
+            "traitAdditions": [
+              "auditory",
+              "olfactory"
+            ]
+          }
+        },
+        {
+          "primitive": "composition.derived-mutation",
+          "input": {
+            "recipient": "owning-illusion-image",
+            "statistic": "sensory-capabilities",
+            "policy": "extend",
+            "value": {
+              "sound": "appropriate",
+              "smell": "normal",
+              "touch": "appropriate"
+            }
+          }
+        }
+      ],
+      "notes": "This source version explicitly adds both traits.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sanctuary-attack-gate",
+      "raw": "<p>You ward a creature with protective energy that deters attacks. Creatures attempting to attack the target must attempt a Will save each time. If the target uses a hostile action, the spell ends.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 116,
+      "steps": [
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "before-attack-attempt",
+            "actor": "attacking-creature",
+            "target": "recipient",
+            "when": {
+              "not": {
+                "history": {
+                  "event": "owning-ward-permission",
+                  "actor": "attacking-creature",
+                  "window": "current-turn"
+                }
+              }
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "attacking-creature",
+                  "statistic": "will",
+                  "dcBinding": "owning-spell-review",
+                  "degreeBinding": "owning-outcome-block-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "hostile-action",
+            "actor": "recipient",
+            "timingBinding": "source-trigger-timing-review",
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Resolve outcome-specific attack restrictions and exceptions before attack settlement.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sanctuary-critical-failure",
+      "raw": "<p><strong>Critical Failure</strong> The creature wastes the action and can't attempt to attack the target for the rest of <em>sanctuary</em>'s duration.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 116,
+      "steps": [
+        {
+          "primitive": "action.disrupt",
+          "input": {
+            "actor": "attacking-creature",
+            "targetBinding": "triggering-attack-action",
+            "costPolicy": "spent"
+          }
+        },
+        {
+          "primitive": "composition.action-restriction",
+          "input": {
+            "actor": "attacking-creature",
+            "policy": "prohibit",
+            "predicate": {
+              "actionKind": "attack",
+              "target": "protected-recipient"
+            },
+            "durationBinding": "remaining-owning-ward-duration"
+          }
+        }
+      ],
+      "notes": "Restriction is per attacker and protected target.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sanctuary-critical-success",
+      "raw": "<p><strong>Critical Success</strong> <em>Sanctuary</em> ends.</p>",
+      "scope": {
+        "degree": "criticalSuccess",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 116,
+      "steps": [
+        {
+          "primitive": "effect.duration",
+          "input": {
+            "policy": "end-owning-effect"
+          }
+        }
+      ],
+      "notes": "The ward ends, rather than only granting one attacker permission.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sanctuary-failure",
+      "raw": "<p><strong>Failure</strong> The creature can't attack the target and wastes the action. It can't attempt further attacks against the target this turn.</p>",
+      "scope": {
+        "degree": "failure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 116,
+      "steps": [
+        {
+          "primitive": "action.disrupt",
+          "input": {
+            "actor": "attacking-creature",
+            "targetBinding": "triggering-attack-action",
+            "costPolicy": "spent"
+          }
+        },
+        {
+          "primitive": "composition.action-restriction",
+          "input": {
+            "actor": "attacking-creature",
+            "policy": "prohibit",
+            "predicate": {
+              "actionKind": "attack",
+              "target": "protected-recipient"
+            },
+            "duration": {
+              "kind": "turn-boundary",
+              "owner": "attacking-creature",
+              "boundary": "end",
+              "occurrence": "current"
+            }
+          }
+        }
+      ],
+      "notes": "Consume triggering action; prohibit only attacks against warded target this turn.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "sanctuary-success",
+      "raw": "<p><strong>Success</strong> The creature can attempt its attack and any other attacks against the target this turn.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 116,
+      "steps": [
+        {
+          "primitive": "composition.target-history",
+          "input": {
+            "actor": "attacking-creature",
+            "target": "protected-recipient",
+            "event": "owning-ward-permission",
+            "duration": {
+              "kind": "turn-boundary",
+              "owner": "attacking-creature",
+              "boundary": "end",
+              "occurrence": "current"
+            },
+            "scopeBinding": "owning-effect-instance"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-ward-save-gate",
+            "policy": "waive-for-authorized-attacker-this-turn"
+          }
+        }
+      ],
+      "notes": "No additional free attack; continue original action and ordinary later attacks.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "bleed-vendetta-base",
+      "raw": "<p>You curse the target, punishing it for having the audacity to spill your blood. The target takes 2d6 persistent bleed damage and must attempt a Will save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 80,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "will",
+            "dcBinding": "owning-source-review",
+            "degreeBinding": "source-outcome-block-review"
+          }
+        },
+        {
+          "primitive": "damage.persistent-apply",
+          "input": {
+            "recipient": "recipient",
+            "type": "bleed",
+            "formula": "2d6",
+            "policy": "declare-owning-damage-packet",
+            "settlementBinding": "source-outcome-block-review"
+          }
+        }
+      ],
+      "notes": "Outcomes determine damage; do not apply unconditional damage first.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "bleed-vendetta-trigger",
+      "raw": "<p><strong>Trigger</strong> A creature deals piercing, slashing, or persistent bleed damage to you.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Trigger"
+      },
+      "baselineOccurrences": 80,
+      "steps": [
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "damage-settlement",
+            "actor": "triggering-creature",
+            "target": "origin",
+            "when": {
+              "any": [
+                {
+                  "damageType": "piercing"
+                },
+                {
+                  "damageType": "slashing"
+                },
+                {
+                  "all": [
+                    {
+                      "damageType": "bleed"
+                    },
+                    {
+                      "persistent": true
+                    }
+                  ]
+                }
+              ]
+            },
+            "timingBinding": "native-reaction-window-review"
+          }
+        }
+      ],
+      "notes": "Trigger is an incoming damage event, not an outgoing attack.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "bleed-vendetta-requirement",
+      "raw": "<p><strong>Requirements</strong> You can bleed.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Requirements"
+      },
+      "baselineOccurrences": 80,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "actor": "origin",
+            "capability": "can-bleed",
+            "binding": "actor-immunity-and-physiology-review"
+          }
+        }
+      ],
+      "notes": "Do not assume all living creatures bleed.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "bleed-vendetta-success",
+      "raw": "<p><strong>Success</strong> The target takes half the persistent bleed damage.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 80,
+      "steps": [
+        {
+          "primitive": "damage.persistent-apply",
+          "input": {
+            "recipient": "recipient",
+            "type": "bleed",
+            "multiplier": 0.5,
+            "damageBinding": "owning-persistent-packet-review"
+          }
+        }
+      ],
+      "notes": "Apply half persistent packet, not half recovery DC.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "bleed-vendetta-failure",
+      "raw": "<p><strong>Failure</strong> The target takes the full persistent bleed damage. Until the bleeding stops, the target has weakness 1 to piercing and slashing damage. @UUID[Compendium.pf2e.spell-effects.Item.Spell Effect: Blood Vendetta (Failure)]</p>",
+      "scope": {
+        "degree": "failure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 80,
+      "steps": [
+        {
+          "primitive": "damage.persistent-apply",
+          "input": {
+            "recipient": "recipient",
+            "type": "bleed",
+            "multiplier": 1,
+            "damageBinding": "owning-persistent-packet-review",
+            "instanceBinding": "owning-bleed-instance"
+          }
+        },
+        {
+          "primitive": "damage.iwr",
+          "input": {
+            "recipient": "recipient",
+            "kind": "weakness",
+            "value": 1,
+            "types": [
+              "piercing",
+              "slashing"
+            ],
+            "durationBinding": "while-owning-persistent-bleed-active"
+          }
+        },
+        {
+          "primitive": "composition.source-reference",
+          "input": {
+            "reference": "Compendium.pf2e.spell-effects.Item.Spell Effect: Blood Vendetta (Failure)",
+            "policy": "alternate-effect-representation",
+            "arbitrationBinding": "avoid-duplicate-weakness-review"
+          }
+        }
+      ],
+      "notes": "Weakness ends when associated bleeding stops. Linked effect is alternative implementation evidence, not extra damage.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "bleed-vendetta-critical-failure",
+      "raw": "<p><strong>Critical Failure</strong> As failure, but the target takes double the persistent bleed damage.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 80,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "policy": "inherit-outcome",
+            "sourceDegree": "failure",
+            "targetDegree": "criticalFailure",
+            "sourceBlockBinding": "owning-check-outcomes-review",
+            "override": {
+              "primitive": "damage.persistent-apply",
+              "multiplier": 2
+            }
+          }
+        }
+      ],
+      "notes": "Replace failure multiplier, retaining weakness and lifecycle.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "bleed-vendetta-heightening",
+      "raw": "<p><strong>Heightened (+2)</strong> The persistent bleed damage increases by 2d6.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+2)",
+        "section": null
+      },
+      "baselineOccurrences": 80,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+2)",
+            "statistic": "persistent-damage",
+            "formula": "2d6",
+            "type": "bleed",
+            "packetBinding": "owning-persistent-packet-review"
+          }
+        }
+      ],
+      "notes": "Apply heightening before outcome multiplier.",
+      "descriptive": [],
+      "status": "candidate"
+    }
+  ]
+}
