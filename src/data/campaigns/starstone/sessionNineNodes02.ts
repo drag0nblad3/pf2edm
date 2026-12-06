@@ -181,11 +181,17 @@ export const nodes: Record<string, SessionNode> = {
         skill: 'occultism',
         dc: 23,
         setFlagOnSuccess: 's9_mod_dead_magic_baffles',
+        lootFound: {
+          name: "Staff of Illumination",
+          gpValue: 425,
+          equipmentSourceId: 'equipment:8No84rsBOCVCkXJK',
+          description: "A gem-tipped staff of illumination recovered intact from behind the dead-magic baffles.",
+        },
         outcomes: {
           criticalSuccess:
-            'Two heavy steel blast-baffles drop smoothly into cover positions along your approach while violet primal-surge pockets crackle straight under the Brimoraks’ north benches (enemies start Off-Guard on Round 1)!',
+            'Two heavy steel blast-baffles drop smoothly into cover positions along your approach while violet primal-surge pockets crackle straight under the Brimoraks’ north benches (enemies start Off-Guard on Round 1)! You recover Staff of Illumination.',
           success:
-            'Dead-magic baffles shifted! Your squad gains steel Cover forward while unstable force-hazard pockets rattle the northern enemies Off-Guard on Round 1!',
+            'Dead-magic baffles shifted! Your squad gains steel Cover forward while unstable force-hazard pockets rattle the northern enemies Off-Guard on Round 1! You recover Staff of Illumination.',
           failure:
             'Primal sparks force your hands back before the baffle gears engage.',
         },

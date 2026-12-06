@@ -314,10 +314,11 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
   ],
   lootDrops: [
     {
-      name: 'Greater Elixir of Life',
-      gpValue: 75,
-      description: 'Restores 5d6+12 HP and grants a +2 item bonus to saves against diseases and poisons for 10 minutes.',
+      name: 'Lesser Elixir of Life',
+      gpValue: 30,
+      description: 'Restores 3d6+6 HP and grants a +1 item bonus to saves against diseases and poisons for 10 minutes.',
     },
+    { name: 'Lesser Elixir of Life', gpValue: 30, description: 'Second intact restorative from the surveyor’s cache.' },
     {
       name: 'Mire-Caked Silver Compass & Salvage Coin (45 gp)',
       gpValue: 45,
@@ -526,9 +527,10 @@ const RAW_APEX_PREDATOR_ENCOUNTER: CombatEncounterData = {
   ],
   lootDrops: [
     {
-      name: 'Ring of Energy Resistance (Cold, Level 6 Permanent)',
+      name: 'Charm of Resistance (Cold)',
+      equipmentSourceId: 'equipment:EkZVXMdtqTTgahiJ',
       gpValue: 245,
-      description: 'Silver Azlanti dive-ring recovered from the krooth’s coral nest—grants Resistance 5 to cold damage.',
+      description: 'Silver Azlanti dive-charm recovered from the krooth’s coral nest—grants Resistance 5 to cold damage.',
     },
     {
       name: 'Brass Hydrographic Sextant & Salvage Bounty (95 gp)',

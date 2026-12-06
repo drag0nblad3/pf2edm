@@ -103,6 +103,7 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
   lootDrops: [
     {
       name: 'Sturdy Shield (Minor)',
+      equipmentSourceId: 'equipment:f9ygr5Cjrmop8LWV',
       gpValue: 100,
       description: 'Level 4 reinforced steel shield (Hardness 8, HP 64, BT 32)—a premier defensive upgrade for your frontline.',
     },
@@ -307,8 +308,9 @@ export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   lootDrops: [
     {
       name: 'Striking Rune (Transferable)',
+      equipmentSourceId: 'equipment:DxCuJKynlnMQZHgp',
       gpValue: 65,
-      description: 'Level 4 fundamental Striking runestone pried from Vexen’s repeating musket—etch onto any squad weapon at the Grand Lodge Rune Forge (6.5 gp fee)!',
+      description: 'Level 4 fundamental Striking runestone pried from Vexen’s repeating musket—etch onto any squad weapon at the Grand Lodge Rune Forge (no transfer fee from a runestone)!',
     },
     {
       name: 'Lesser Healing Potion',

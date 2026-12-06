@@ -158,11 +158,17 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'stealth',
           dc: 15,
           setFlagOnSuccess: 's2_cellar_flank_found',
+          lootFound: {
+            name: "Aeon Stone (Western Star)",
+            gpValue: 150,
+            equipmentSourceId: 'equipment:V5kv7e1r2qV2k3lf',
+            description: "A star-cut blue aeon stone recovered from a concealed courier niche; its resonant power aids Deception and it can cast illusory disguise once per day.",
+          },
           outcomes: {
             criticalSuccess:
-              'You map a dry masonry ledge leading straight to a collapsed opening in House Vaelen’s southern cellar wall—when you strike the Sunken Lantern Sanctum, its defenders will be caught completely **Off-Guard on Round 1**!',
+              'You map a dry masonry ledge leading straight to a collapsed opening in House Vaelen’s southern cellar wall—when you strike the Sunken Lantern Sanctum, its defenders will be caught completely **Off-Guard on Round 1**! You recover Aeon Stone (Western Star).',
             success:
-              'You pry loose two weathered bricks to open a silent flanking sightline into House Vaelen’s cellar (**enemies Off-Guard on Round 1** in the climax).',
+              'You pry loose two weathered bricks to open a silent flanking sightline into House Vaelen’s cellar (**enemies Off-Guard on Round 1** in the climax). You recover Aeon Stone (Western Star).',
             failure:
               'Loose scree clatters into the dark culvert; the passage is tight, though you still mark the safe footing back to the main street.',
           },
