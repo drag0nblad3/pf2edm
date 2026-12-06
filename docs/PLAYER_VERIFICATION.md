@@ -2,24 +2,24 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: a0dd2387fe3f6b464cff2e1dbd635c307ada2ff1
+Input revision: 84a6467e9f4b14417324e6e43cbc7851366a1ab3
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 64 | 0 |
-| changed | 3462 | 0 |
+| baseline-pass-needs-case | 128 | 0 |
+| changed | 3398 | 0 |
 | never | 85 | 916 |
 | stale | 0 | 82 |
 
-Pending direct changes: 3462
+Pending direct changes: 3398
 
 ## Current failures and source-review blockers
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.
 - A scoped pass additionally reruns a linked regression suite.
-- A reviewed-case pass requires a unique dedicated test, reviewed source fingerprint and explicit coverage dimensions.
-- A shared-engine edit invalidates current results; scheduled batches restore freshness. Direct item edits get priority on push.
+- A dedicated scoped pass has a unique source-reviewed fixture but does not certify the entire source. A reviewed-case pass requires explicit whole-source coverage, matching exact archive identity and fingerprint, and all coverage dimensions.
+- A shared-engine edit invalidates current results; scheduled batches restore freshness. Exact source edits and changed declared mechanical dependencies get priority on push.
 - Full cases are added in scripts/player-verification-cases.json. Failed checks remain visible in the state and report.
 
 [Full per-item state](player-verification-state.json) · [Automation census](PLAYER_AUTOMATION_REPORT.md)

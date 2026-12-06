@@ -1,9 +1,12 @@
+import {createHash} from 'node:crypto';
 import {assessMechanicalDependencies} from '../src/lib/rules/diagnostics/coverageFromInventory';
 import type {SourceKind} from '../src/lib/rules/diagnostics/coverage';
 export const statuses=['engine','legacy','partial','manual','unimplemented','unverified'] as const;
 export type Status=typeof statuses[number];
 export type Evidence={kind:string;name:string;source:string;status:Status;path:string;marker:string;note:string;test?:string;testMarker?:string;mechanicalRequirements?:{rules:string[];reviewed:boolean}};
-export type Row={id:string;kind:string;name:string;source:string;sourceDigest?:string;level?:number;category:string;groups:string[];signals:string[];status:Status;review?:Evidence;verification:string};
+export type ArchiveSourceIdentity={id:string;revision:string;digest:string};
+export type ArchivedRoot={id:string;pack:string;type:string;parentId:string|null;name?:string;publication?:{title?:string;remaster?:boolean};system?:{level?:{value?:number};traits?:{value?:string[]};[key:string]:unknown};[key:string]:unknown};
+export type Row={id:string;kind:string;name:string;source:string;sourceDigest?:string;archiveSource?:ArchiveSourceIdentity;level?:number;category:string;groups:string[];signals:string[];status:Status;review?:Evidence;verification:string};
 /** Metadata and generic fallback are not evidence that every alternate execution route fails. */
 export function classify(signals:string[],review?:Evidence,suggested?:Status):Status{
   if(review){
@@ -43,4 +46,48 @@ export function summarizeMechanicalDependencies(rows:readonly Row[]){
   return [[row.id,{requiredRules:declaration.rules,reviewed:declaration.reviewed}] as const];
  }));
  return assessMechanicalDependencies(inventory,evidence);
+}
+
+
+const fingerprint=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+/** Compact snapshots can remain identical when archived structured mechanics
+ * change. Use an exact source ID, not a name candidate, and include the
+ * complete verified raw root (including prose and nested rule fields).
+ * Revision is recorded independently so an unchanged root is not a direct
+ * source edit just because another root was updated in a new archive. */
+export function exactPlayerSourceFingerprint(
+ display:{sourceId?:string;n?:string;src?:string;rm?:number;l?:number;r?:number},pack:'feats'|'spells',
+ roots:ReadonlyMap<string,ArchivedRoot>,revision:string
+):Pick<Row,'sourceDigest'|'archiveSource'>{
+ const compact=fingerprint(display);
+ if(!display.sourceId)return {sourceDigest:compact};
+ const raw=roots.get(display.sourceId);
+ if(!raw||raw.id!==display.sourceId||raw.pack!==pack||
+  raw.type!==(pack==='feats'?'feat':'spell')||raw.parentId!==null||
+  !raw.id.startsWith(pack+':'))throw Error('Invalid exact player source '+display.sourceId);
+ // Independently check identity metadata against the original source rather
+ // than trusting the link index to be correct merely because its ID exists.
+ const sourceLevel=pack==='spells'&&raw.system?.traits?.value?.includes('cantrip')?0:
+  raw.system?.level?.value??(pack==='feats'?0:1);
+ const displayLevel=pack==='feats'?display.l:display.r;
+ if(typeof display.n!=='string'||display.n!==raw.name||typeof display.src!=='string'||display.src!==raw.publication?.title||
+  display.rm!==Number(raw.publication?.remaster??false)||displayLevel!==sourceLevel)throw Error('Invalid exact player source metadata '+display.sourceId);
+ const digest=fingerprint(raw);
+ return {sourceDigest:fingerprint([compact,raw.id,digest]),archiveSource:{id:raw.id,revision,digest}};
+}
+
+
+/** Prove the catalog lookup consumed the same projection recorded by the
+ * inventory. This is not proof that downstream action materialization or
+ * source ownership honors the archive identity. */
+export function playerLookupEvidence(row:Row,display:{n:string;src:string;sourceId?:string}):string[]{
+ if(display.n!==row.name||display.src!==row.source||!row.sourceDigest)throw Error('Catalog lookup mismatch '+row.id);
+ const digest=fingerprint(display);
+ if(row.archiveSource){
+  if(display.sourceId!==row.archiveSource.id||
+   fingerprint([digest,row.archiveSource.id,row.archiveSource.digest])!==row.sourceDigest)throw Error('Exact catalog identity mismatch '+row.id);
+  return ['catalog-exact-archive-identity','catalog-projection-fingerprint'];
+ }
+ if(display.sourceId||digest!==row.sourceDigest)throw Error('Unlinked catalog fingerprint mismatch '+row.id);
+ return ['catalog-name-book-identity','catalog-projection-fingerprint','archive-identity-unverified'];
 }

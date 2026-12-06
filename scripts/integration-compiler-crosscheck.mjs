@@ -13,26 +13,36 @@ const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest
 const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const unique=xs=>[...new Set(xs)].sort(cmp);
-/** The pinned Foundry pack conversion also visits several non-rule fields.
- * These are separate coverage opportunities, not missing declared rule edges.
- * The checker retains paths/IDs only; no prose is emitted. */
-export function additionalReferencePaths(record){
- const result=[],s=record.system??{};
- const add=(at,value,kind)=>{if(typeof value==='string'&&value.startsWith('Compendium.'))result.push({sourceId:record.id,path:at,reference:value,kind});};
- if(record.type==='feat'&&Array.isArray(s.subfeatures?.suppressedFeatures))
-  s.subfeatures.suppressedFeatures.forEach((value,i)=>add(['system','subfeatures','suppressedFeatures',i],value,'suppressed-feature'));
- if(['feat','action'].includes(record.type)&&s.selfEffect)
-  add(['system','selfEffect','uuid'],s.selfEffect.uuid,'self-effect');
- if(['ancestry','background','class','kit'].includes(record.type)&&object(s.items)){
-  for(const [k,item] of Object.entries(s.items)){
-   // Top-level root class/ancestry/background progression is already audited.
-   if(record.type==='kit'||record.parentId)add(['system','items',k,'uuid'],item?.uuid,'additional-progression');
-   if(object(item?.items))for(const [j,sub] of Object.entries(item.items))add(['system','items',k,'items',j,'uuid'],sub?.uuid,'nested-progression');
-  }
- }
- if(record.type==='deity'&&object(s.spells))
-  for(const [k,value] of Object.entries(s.spells))add(['system','spells',k],value,'deity-spell');
- return result;
+import {additionalReferencePaths,ruleReferencePaths} from './integration-compiler-reference-census.mjs';
+export {additionalReferencePaths} from './integration-compiler-reference-census.mjs';
+// Independent review boundary for the typed item-property contract. This
+// validates archived shape only; no physical inventory, fresh base, ownership
+// or actual native consumption is certified here.
+const numericModes=['add','subtract','remove','upgrade','downgrade','override'];
+const itemReviewContract=new Map([
+ ['check-penalty',[['armor'],numericModes]],['speed-penalty',[['armor','shield'],numericModes]],
+ ['dex-cap',[['armor'],numericModes]],['runes-potency',[['weapon'],['upgrade']]],
+ ['damage-dice',[['weapon'],numericModes]],['range-increment',[['weapon'],['add','multiply','override','remove','subtract']]],
+ ['strength',[['armor'],numericModes]],['damage-dice-faces',[['weapon'],['upgrade','downgrade','override']]],
+]);
+function validItemReviewShape(c,raw,meta){
+ const allowed=itemReviewContract.get(c.nativeProperty);
+ if(!allowed||!allowed[0].includes(c.itemType)||!allowed[1].includes(c.mode)||meta.parentId||
+    !['feat','equipment','weapon','armor','shield','consumable','effect'].includes(meta.type)||
+    meta.type==='effect'&&meta.pack!=='spell-effects'||!object(raw)||
+    Object.keys(raw).some(k=>!['key','itemType','property','mode','value','predicate','priority','ignored','label'].includes(k))||
+    raw.ignored!==undefined&&raw.ignored!==false||
+    raw.priority!==undefined&&!Number.isSafeInteger(raw.priority))return false;
+ const value=raw.value;
+ if(c.nativeProperty==='damage-dice-faces')
+  return c.mode==='override'?[4,6,8,10,12].includes(value):value===null;
+ // Nonliteral operands remain review-only contextual expressions; a literal
+ // must meet the exact typed operand bounds without treating a step as a die.
+ if(typeof value==='string')return value.trim().length>0;
+ if(!Number.isSafeInteger(value))return false;
+ if(c.nativeProperty==='runes-potency')return value>=0&&value<=3;
+ if(c.nativeProperty==='damage-dice')return value>=1&&value<=64;
+ return c.nativeProperty!=='strength'||value>0;
 }
 export function crosscheckUnifiedReport(archive,report){
  if(report.schemaVersion!==1||report.revision!==archive.manifest.revision||!hex(report.compiler))throw Error('Compiler report schema, revision or identity mismatch');
@@ -62,22 +72,8 @@ export function crosscheckUnifiedReport(archive,report){
   for(const [i,raw] of (r.system.rules??[]).entries()){
    const id=r.id+'/rule:'+i;
    expectedRows.set(id,{id,sourceId:r.id,index:i,key:typeof raw?.key==='string'?raw.key:'<malformed>',raw});
-   if(!object(raw)||raw.ignored===true)continue;
-   const add=(at,value,kind)=>addEdge(id+'/ref:'+JSON.stringify(at),r.id,kind,at,value,id);
-   const walk=(v,at)=>{
-    if(Array.isArray(v)){v.forEach((x,j)=>walk(x,[...at,j]));return;}
-    if(identityMode&&typeof v==='string'&&v.startsWith('Compendium.')){add(at,v,raw.key==='ChoiceSet'&&at[0]==='choices'?'choice':'reference');return;}
-    if(!object(v))return;
-    for(const [k,x] of Object.entries(v)){
-     const p=[...at,k];
-     if(['uuid','itemUuid','effectUuid'].includes(k))add(p,x,raw.key==='GrantItem'&&!at.length&&k==='uuid'?'grant':raw.key==='Aura'?'aura':'reference');
-     else if(raw.key==='ChoiceSet'&&k==='value'&&typeof x==='string'&&x.startsWith('Compendium.'))add(p,x,'choice');
-     else walk(x,p);
-    }
-   };
-   walk(raw,[]);
-   if(raw.key==='GrantItem'&&!Object.hasOwn(raw,'uuid'))add(['uuid'],undefined,'grant');
-   if(!identityMode&&raw.key==='ChoiceSet'&&Array.isArray(raw.choices))raw.choices.forEach((x,j)=>{if(typeof x==='string'&&x.startsWith('Compendium.'))add(['choices',j],x,'choice');});
+   for(const ref of ruleReferencePaths(raw,{identityMode}))
+    addEdge(id+'/ref:'+JSON.stringify(ref.path),r.id,ref.kind,ref.path,ref.reference,id);
   }
   if(!r.parentId&&['class','ancestry','heritage','background'].includes(r.type)){
    for(const [key,item] of Object.entries(r.system.items??{}))addEdge(r.id+'/progression:'+key,r.id,'progression',['system','items',key],item?.uuid);
@@ -260,8 +256,7 @@ export function crosscheckUnifiedReport(archive,report){
    for(const [key,c] of candidates){
     const row=expectedRows.get(key),raw=row?.raw;
     if(row?.sourceId!==id||row.key!=='ItemAlteration'||raw?.ignored===true||c.rawFingerprint!==digest(raw??null)||c.sourceProperty!==raw?.property||c.nativeProperty!==raw?.property||c.itemType!==raw?.itemType||c.mode!==raw?.mode||!eq(c.value,raw?.value)||c.sourcePriority!==(raw?.priority??null)||c.selection!=='reviewed-physical-instance-required')issue('item-candidate-fidelity',key,'Candidate changes archived property, selector, operand or order');
-    const allowed={ 'check-penalty':[['armor'],['add','subtract','upgrade','downgrade','override']], 'speed-penalty':[['armor','shield'],['add','subtract','upgrade','downgrade','override']], 'dex-cap':[['armor'],['add','subtract','upgrade','downgrade','override']], 'runes-potency':[['weapon'],['upgrade']], 'damage-dice':[['weapon'],['upgrade']] }[c.nativeProperty];
-    if(!allowed||!allowed[0].includes(c.itemType)||!allowed[1].includes(c.mode)||meta.parentId||!['feat','equipment','weapon','armor','shield','consumable','effect'].includes(meta.type)||meta.type==='effect'&&meta.pack!=='spell-effects'||!object(raw)||Object.keys(raw).some(k=>!['key','itemType','property','mode','value','predicate','priority','ignored','label'].includes(k)))issue('item-candidate-outside-contract',key,'Unsupported source/property/target shape');
+    if(!validItemReviewShape(c,raw,meta))issue('item-candidate-outside-contract',key,'Unsupported source/property/target shape');
     represented.add(key);handoffCoverage.itemCandidates++;properties[c.nativeProperty]=(properties[c.nativeProperty]??0)+1;
    }
    if(e.runic){

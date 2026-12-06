@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {loadArchive,buildAutomationReport,resolveReference,catalogSources} from './foundry-content-automation.mjs';
+import {buildAutomationReport,resolveReference} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {buildEffectReport} from './foundry-effect-compiler.mjs';
 import {collectAdditionalSourceReferences,relationshipCapability} from './foundry-source-relationships.mjs';
@@ -16,12 +16,17 @@ import {buildGrantReviewIndex,buildGrantClosureIndex} from './foundry-grant-hand
 import {describeMutation,summarizeMutations} from './foundry-mutation-review.mjs';
 import {lowerReviewOperation} from './foundry-review-operations.mjs';
 import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
-import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
+import {predicateShape} from './foundry-predicate-shape.mjs';
 
+import {joinSourceSupplements} from './foundry-source-supplement-join.mjs';
+import {committedPacks} from './build-source-databases.mjs';
+import {joinSourceDatabases} from './foundry-source-database-join.mjs';
+import {buildCapabilityInventory} from './foundry-capability-inventory.mjs';
+import {runCompilerCLI} from './foundry-unified-cli.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const literal=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
-const families=new Set(['FlatModifier','RollOption','ActiveEffectLike','ItemAlteration','DamageDice','GrantItem','Aura','ChoiceSet']);
+const families=new Set(['FlatModifier','RollOption','ActiveEffectLike','ItemAlteration','DamageDice','GrantItem','Aura','ChoiceSet','AdjustModifier','AdjustDegreeOfSuccess','RollTwice','SubstituteRoll','BaseSpeed','Sense','CreatureSize','DexterityModifierCap','MartialProficiency','TempHP','FastHealing','LoseHitPoints','SpecialResource','EphemeralEffect','Resistance','Weakness','Immunity','DamageAlteration']);
 const sorted=xs=>[...new Set(xs)].sort(cmp);
 const canonical=x=>Array.isArray(x)?x.map(canonical):object(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
 const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
@@ -29,32 +34,11 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-capability-inventory.mjs','foundry-source-database-join.mjs','foundry-source-supplement-join.mjs','foundry-compact-feat-projection.mjs','foundry-compact-spell-projection.mjs','build-pf2e-bestiary.mjs','audit-content-fidelity.mjs','build-source-databases.mjs','foundry-unified-cli.mjs','../src/lib/rules/diagnostics/mechanicalConcepts.json','foundry-item-handoff.mjs','foundry-suppression-handoff.mjs','foundry-progression-review.mjs','foundry-derived-handoff.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-predicate-shape.mjs','foundry-preparation-handoff.mjs','foundry-lifecycle-review.mjs','foundry-choice-query-review.mjs','foundry-choice-root-review.mjs','foundry-damage-review.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
 
-function predicateShape(raw){
- if(!Array.isArray(raw))return {status:'blocked',code:'malformed-predicate'};
- const opts=new Map(),numericFacts=new Map();
- // Identity mappings here are syntax placeholders, NOT authoritative context.
- const walk=(p,depth=0)=>{
-  if(depth>16)return;
-  if(typeof p==='string'){if(literal(p))opts.set(p,p);return;}
-  if(!object(p))return;
-  for(const [k,v] of Object.entries(p)){
-   if(k==='eq'&&Array.isArray(v)&&literal(v[0])&&typeof v[1]==='number'&&Number.isFinite(v[1])){
-    const o=v[0]+':'+v[1];opts.set(o,o);
-   }else if(['gt','gte','lt','lte'].includes(k)&&Array.isArray(v)){
-    for(const operand of v)if(typeof operand==='string'&&/^[a-z][a-z0-9:_-]*$/.test(operand))numericFacts.set(operand,operand);
-   }else if(['and','or','nand','nor','xor','iff'].includes(k)&&Array.isArray(v))v.forEach(x=>walk(x,depth+1));
-   else if(['if','then','not'].includes(k))walk(v,depth+1);
-  }
- };
- raw.forEach(p=>walk(p));
- const r=translatePredicate(raw,opts,numericFacts);
- return r.status==='candidate'?{status:'syntax-only',ast:r.predicate,requiredOptions:sorted(opts.keys()),requiredNumericDomains:sorted(numericFacts.keys())}:{status:'blocked',code:r.code,message:r.message};
-}
 function syntax(raw){
  if(!object(raw)||!literal(raw.key))return {status:'blocked',code:'malformed-rule'};
  if(raw.ignored===true)return {status:'disabled'};
@@ -104,8 +88,8 @@ function references(raw,archive,id){
   if(!object(v))return;
   for(const k of Object.keys(v).sort(cmp)){
    const x=v[k],p=[...at,k];
-   if(['uuid','itemUuid','effectUuid'].includes(k)){
-    add(x,p,raw.key==='GrantItem'&&at.length===0&&k==='uuid'?'grant':raw.key==='Aura'?'aura':'reference');
+   if(['uuid','itemUuid','itemUUID','effectUuid'].includes(k)){
+    add(x,p,raw.key==='GrantItem'&&at.length===0&&k==='uuid'?'grant':raw.key==='Aura'?'aura':raw.key==='EphemeralEffect'&&at.length===0&&k==='uuid'?'ephemeral-effect':raw.key==='SpecialResource'&&at.length===0&&k==='itemUUID'?'resource-item':'reference');
    }else if(raw.key==='ChoiceSet'&&k==='value'&&typeof x==='string'&&x.startsWith('Compendium.'))add(x,p,'choice');
    else walk(x,p);
   }
@@ -127,8 +111,10 @@ const indexUnique=(rows,label)=>{
 // Cache only pure, local syntax artifacts, keyed by exact input and compiler
 // bytes. Reference resolution, specialized translators, and coverage are
 // always recalculated against the complete current archive.
-export function compileArchive(archive,{previous=null,catalogs,automation,spells,effects,referenceApprovals=null}={}){
+export function compileArchive(archive,{previous=null,catalogs,automation,spells,effects,referenceApprovals=null,sourceDatabaseDirectory=null,sourceSupplementDirectory=null,archiveRoot=null}={}){
  const compiler=compilerIdentity(),revision=archive.manifest.revision;
+ const sourceDatabases=sourceDatabaseDirectory?joinSourceDatabases(archive,sourceDatabaseDirectory,{requiredPacks:committedPacks}):null;
+ const supplements=sourceSupplementDirectory?joinSourceSupplements(archive,archiveRoot,sourceSupplementDirectory):null;
  const reviewer=makeReferenceReviewer(archive,referenceApprovals);
  const a=automation??buildAutomationReport(archive,catalogs);
  const s=spells??buildSpellReport(archive);
@@ -150,7 +136,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   entry.occurrences+=Number(occurrence);entry.sources.add(meta.id);
   let root=meta;
   while(root.parentId){root=archive.docs.get(root.parentId);if(!root)throw Error('Missing source parent');}
-  entry.roots.add(root.id);if(low(meta))entry.lowRoots.add(root.id);gaps.set(k,entry);
+  entry.roots.add(root.id);if(low(root))entry.lowRoots.add(root.id);gaps.set(k,entry);
  };
  for(const meta of [...archive.docs.values()].sort((x,y)=>cmp(x.id,y.id))){
   const r=rawDocs.get(meta.id)?.record,rows=[],edges=[],blockers=new Set();
@@ -225,7 +211,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   const allTranslated=rows.length>0&&rows.every(x=>['disabled','translated-candidate'].includes(x.stages.translation))&&rows.some(x=>x.stages.translation==='translated-candidate');
   const draft=sp?.draftRankProfiles||ef?.draft||ef?.rankDrafts;
   const translation=(allTranslated||draft)&&rows.every(x=>x.stages.translation!=='blocked')?'translated-candidate':rows.some(x=>x.translations.length)||draft?'partial':rows.length||sp||ef||edges.length?'blocked':'no-rule-evidence';
-  const document={...meta,revision,low:low(meta),sourceFingerprint,archiveFingerprint:archive.documentFingerprints?.get(meta.id)??null,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
+  const document={...meta,revision,low:low(meta),sourceDatabase:sourceDatabases?.joins.get(meta.id)??null,sourceSupplement:supplements?.joins.get(meta.id)??null,sourceFingerprint,archiveFingerprint:archive.documentFingerprints?.get(meta.id)??null,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
    occurrenceIds:rows.map(x=>x.id),dependencyIds:edges.map(x=>x.id).sort(cmp),blockers:sorted(blockers)};
   documents.push(document);
   dependencies.push(...edges.map(x=>({...x,sourceId:meta.id})));
@@ -300,7 +286,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  const familyPriorities=[...byFamily.values()].map(g=>({key:g.key,roots:g.roots.size,lowRoots:g.lowRoots.size})).sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.key,b.key));
  const priorities=[...gaps.values()].map(x=>({key:x.key,reason:x.reason,occurrences:x.occurrences,sources:x.sources.size,roots:x.roots.size,lowRoots:x.lowRoots.size}))
   .sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||b.occurrences-a.occurrences||cmp(a.key+':'+a.reason,b.key+':'+b.reason));
- return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,dependencyAnalysis,mutationReview,grantReview,derivedReview,grantClosure,progressionReview,itemReview,suppressionReview,
+ return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,capabilityInventory:buildCapabilityInventory(documents,occurrences),sourceDatabaseSummary:sourceDatabases?.summary??null,sourceSupplementSummary:supplements?.summary??null,dependencyAnalysis,mutationReview,grantReview,derivedReview,grantClosure,progressionReview,itemReview,suppressionReview,
   documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions,portableDefinitions};
 }
 // Compute an incremental publication set from two independently compiled
@@ -351,26 +337,7 @@ export function compilerDelta(previous,current){
   documents:current.documents.filter(d=>affectedSet.has(d.id)),
   occurrences:current.occurrences.filter(d=>affectedSet.has(d.sourceId)),
   dependencies:current.dependencies.filter(d=>affectedSet.has(d.sourceId)),
-  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview,grantReview:(current.grantReview??[]).filter(d=>affectedSet.has(d.id)),removedGrantReview:sorted([...oldGrant.keys()].filter(id=>!newGrant.has(id))),derivedReview:(current.derivedReview??[]).filter(d=>affectedSet.has(d.id)),removedDerivedReview:sorted([...oldDerived.keys()].filter(id=>!newDerived.has(id))),grantClosure:(current.grantClosure??[]).filter(d=>affectedSet.has(d.id)),removedGrantClosure:sorted([...oldClosure.keys()].filter(id=>!newClosure.has(id))),progressionReview:(current.progressionReview??[]).filter(d=>affectedSet.has(d.id)),removedProgressionReview:sorted([...oldProgression.keys()].filter(id=>!newProgression.has(id))),itemReview:(current.itemReview??[]).filter(d=>affectedSet.has(d.id)),removedItemReview:sorted([...oldItem.keys()].filter(id=>!newItem.has(id))),suppressionReview:(current.suppressionReview??[]).filter(d=>affectedSet.has(d.id)),removedSuppressionReview:sorted([...oldSuppression.keys()].filter(id=>!newSuppression.has(id)))};
+  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),capabilityInventory:current.capabilityInventory,sourceDatabaseSummary:current.sourceDatabaseSummary,sourceSupplementSummary:current.sourceSupplementSummary,dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview,grantReview:(current.grantReview??[]).filter(d=>affectedSet.has(d.id)),removedGrantReview:sorted([...oldGrant.keys()].filter(id=>!newGrant.has(id))),derivedReview:(current.derivedReview??[]).filter(d=>affectedSet.has(d.id)),removedDerivedReview:sorted([...oldDerived.keys()].filter(id=>!newDerived.has(id))),grantClosure:(current.grantClosure??[]).filter(d=>affectedSet.has(d.id)),removedGrantClosure:sorted([...oldClosure.keys()].filter(id=>!newClosure.has(id))),progressionReview:(current.progressionReview??[]).filter(d=>affectedSet.has(d.id)),removedProgressionReview:sorted([...oldProgression.keys()].filter(id=>!newProgression.has(id))),itemReview:(current.itemReview??[]).filter(d=>affectedSet.has(d.id)),removedItemReview:sorted([...oldItem.keys()].filter(id=>!newItem.has(id))),suppressionReview:(current.suppressionReview??[]).filter(d=>affectedSet.has(d.id)),removedSuppressionReview:sorted([...oldSuppression.keys()].filter(id=>!newSuppression.has(id)))};
 }
 
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const root=path.resolve(fileURLToPath(new URL('../',import.meta.url))),opts={},args=process.argv.slice(2);
- for(let i=0;i<args.length;i++){
-  const key=args[i];if(!['--out','--previous','--delta-out','--reference-approvals'].includes(key)||Object.hasOwn(opts,key)||!args[i+1]||args[i+1].startsWith('--'))throw Error('Usage: node scripts/foundry-unified-compiler.mjs [--out report.json] [--previous report.json --delta-out delta.json] [--reference-approvals approvals.json]');
-  opts[key]=args[++i];
- }
- const previous=opts['--previous']?JSON.parse(fs.readFileSync(opts['--previous'],'utf8')):null;
- if(opts['--delta-out']&&!previous)throw Error('--delta-out requires --previous');
- const archive=loadArchive(path.join(root,'data/pf2e-source'));
- const referenceApprovals=opts['--reference-approvals']?JSON.parse(fs.readFileSync(opts['--reference-approvals'],'utf8')):null;
- const report=compileArchive(archive,{previous,referenceApprovals,catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
- const write=(file,value)=>{
-  const target=path.resolve(file),parent=fs.realpathSync(path.dirname(target));
-  if(['src','data'].some(d=>parent===path.join(root,d)||parent.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');
-  fs.writeFileSync(target,JSON.stringify(value,null,2)+'\n',{flag:'wx'});
- };
- if(opts['--out'])write(opts['--out'],report);
- if(opts['--delta-out'])write(opts['--delta-out'],compilerDelta(previous,report));
- console.log(JSON.stringify({revision:report.revision,summary:report.summary,mutationPriorities:report.mutationReview.families.slice(0,15),capabilityImpact:report.dependencyAnalysis.capabilityImpact,familyPriorities:report.familyPriorities.slice(0,25),priorities:report.priorities.slice(0,25)},null,2));
-}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){runCompilerCLI(compileArchive,compilerDelta);}

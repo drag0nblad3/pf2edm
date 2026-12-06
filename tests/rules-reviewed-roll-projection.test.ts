@@ -59,6 +59,9 @@ const projected=projectReviewedRoll(scope,acquired.sources,[root],producers,[]);
 assert.deepEqual(projected.projection.issues,[]);
 assert.equal(projected.projection.candidates.length,1);assert.equal(projected.projection.candidates[0].value,2);
 assert.equal(projected.nativeOwnedOccurrenceIds.length,1);
+assert.equal(projected.deferredTrace?.length,2);
+assert.ok(projected.deferredTrace?.every(t=>t.phase==='before-roll'&&t.outcome==='observed'));
+assert.ok(projected.deferredTrace?.some(t=>t.ruleId===producerId));
 assert.ok(projected.scope.context.options.includes(option));
 assert.ok(!scope.context.options.includes(option));
 const native=resolveCombatSkillCheck(actor,'stealth');
@@ -121,6 +124,7 @@ const observation={rollId:'roll:1',subjectId:actor.id,selector:'stealth',total:n
 const evidence={acquisitions:[approved],roots:[root],producers,toggles:[]};
 const integrated=shadowReviewedCombatCheck([actor,other],input,observation,evidence);
 assert.ok(integrated.ok);assert.ok(integrated.comparison.shadow.ok);
+assert.equal(integrated.projection.deferredTrace?.length,2);
 assert.equal(integrated.comparison.shadow.total,native.total+2);
 const invalid=shadowReviewedCombatCheck([actor,other],input,{...observation,subjectId:'foe'},evidence);
 assert.equal(invalid.ok,false);
@@ -130,3 +134,30 @@ const unknownBaseline=shadowReviewedCombatCheck([{...actor,wornSkillState:undefi
 assert.equal(unknownBaseline.ok,false);
 assert.equal(shadowReviewedCombatCheck([actor,other],input,{...observation,total:native.total+1},evidence).ok,false);
 console.log('Single native check shadow adapter passed actual subject and receipt binding, provenance and parity failures.');
+
+// The compiler may propose literal suboptions, but only a complete reviewed
+// census and an explicit occurrence-scoped selection can authorize shadow output.
+const suboptionHandoff:NativeReviewHandoff={status:'native-shape-review',occurrence:hOption.occurrence,
+ option,selectors:['stealth'],toggle:'explicit',suboptions:[{value:'fire'},{value:'cold',predicate:{fact:'self:level',equals:99}}],reviewRequired:['fixture-review']};
+const suboptionRoot:ReviewedStandaloneRoot={...root,rows:root.rows.map((r,i)=>i===0?{...r,handoffs:[suboptionHandoff]}:r)};
+const suboptionInventory=[...producers,...['fire','cold'].map(value=>({option:option+':'+value,producerIds:[producerId],nativeCoverage:'no-native-producer' as const}))];
+const selection={ownerId:actor.id,occurrenceId:producerId,value:true,selection:'fire'};
+const suboptionProjection=projectReviewedRoll(scope,acquired.sources,[suboptionRoot],suboptionInventory,[selection]);
+assert.deepEqual(suboptionProjection.projection.issues,[]);
+assert.ok(suboptionProjection.scope.context.options.includes(option+':fire'));
+assert.ok(!suboptionProjection.scope.context.options.includes(option+':cold'));
+assert.ok(suboptionProjection.scope.knownOptions.includes(option+':cold'));
+assert.equal(suboptionProjection.projection.candidates.length,1);
+assert.equal(projectReviewedRoll(scope,acquired.sources,[suboptionRoot],producers,[selection]).projection.issues[0].code,'unreviewed-option-output');
+assert.equal(projectReviewedRoll(scope,acquired.sources,[suboptionRoot],suboptionInventory,[{...selection,selection:'cold'}]).projection.issues[0].code,'unavailable-option-selection');
+assert.equal(projectReviewedRoll(scope,acquired.sources,[suboptionRoot],suboptionInventory.map((p,i)=>i===1?{...p,producerIds:[]}:p),[selection]).projection.issues[0].code,'incomplete-producer-inventory');
+
+// Worker B emits optional advisory completeOutputs and sourceSelectionHint.
+// Neither can replace the independently reviewed census or actual choice.
+const bHandoff:NativeReviewHandoff={...suboptionHandoff,completeOutputs:[option,option+':fire',option+':cold'],sourceSelectionHint:'cold'};
+const withHandoff=(handoff:NativeReviewHandoff):ReviewedStandaloneRoot=>({...suboptionRoot,rows:suboptionRoot.rows.map((r,i)=>i===0?{...r,handoffs:[handoff]}:r)});
+const bRoot=withHandoff(bHandoff);
+assert.deepEqual(projectReviewedRoll(scope,acquired.sources,[bRoot],suboptionInventory,[selection]).projection.issues,[]);
+assert.equal(projectReviewedRoll(scope,acquired.sources,[bRoot],suboptionInventory,[]).projection.issues[0].code,'unconfirmed-option-toggle');
+assert.equal(projectReviewedRoll(scope,acquired.sources,[withHandoff({...bHandoff,completeOutputs:[option]})],suboptionInventory,[selection]).projection.issues[0].code,'invalid-root-review');
+assert.equal(projectReviewedRoll(scope,acquired.sources,[withHandoff({...bHandoff,sourceSelectionHint:'not-a-choice'})],suboptionInventory,[selection]).projection.issues[0].code,'invalid-root-review');
