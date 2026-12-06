@@ -111,7 +111,7 @@ const newFight={...guardEncounter,id:'next-fight'};
 const freshGuard=initializeCombatants([],newFight,[]).find(c=>c.side==='enemy')!;
 assert.deepEqual(npcCombatInventory(freshGuard,newFight.id).map(i=>[i.id,i.remaining,i.ready]),[['bolt',10,true]]);
 assert.equal(freshGuard.abilityResources,undefined);
-assert.ok(npcCombatStockIssue(spentGuard,newFight.id,11));
+assert.equal(npcCombatStockIssue(spentGuard,newFight.id,11),'Enemy resource history belongs to another fight');
 assert.ok(npcCombatStockIssue(spentGuard,guardEncounter.id,1));
 assert.ok(npcCombatStockIssue({...spentGuard,weapons:spentGuard.weapons.map(w=>w.id===guardBow.id?{...w,loaded:true}:w)},guardEncounter.id,11));
 assert.ok(npcCombatStockIssue({...spentGuard,monsterSaveRoot:undefined},guardEncounter.id,11));
@@ -121,7 +121,7 @@ assert.deepEqual(npcCombatInventory(JSON.parse(JSON.stringify(spentGuard)),guard
 const guardSave:EncounterCheckpoint={...crateCheckpoint,identity:'guard-stock',snapshot:{...guardSnapshot,state:guardSnapshot.state.map(c=>({...c,wornSaveAcquisition:undefined,wornSkillState:undefined,eidolonWeaponLink:undefined}))},ownerId:spentGuard.id,round:11,presentedReceipts:0};
 const guardSaveRaw=JSON.stringify(guardSave),guardAuthority=expectedMonsterSaveRoots(guardEncounter.enemies);
 assert.equal(npcCombatInventory(decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,guardEncounter).snapshot.state[0],guardEncounter.id)[0].remaining,0);
-assert.throws(()=>decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,newFight),/another fight/);
+assert.throws(()=>decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,newFight),/Ability resource encounter differs from authoritative checkpoint/);
 console.log('Encounter-only stock, independent owners, fresh battle, checkpoint and DM quantities passed.');
 
 const blinkEncounter={...defenseEncounter('Stalker Automaton'),id:'blink-fight',terrainTiles:[{x:2,y:1,terrain:'greater_difficult' as const}]};
