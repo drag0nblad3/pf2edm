@@ -37,3 +37,12 @@ test('passive and Strike declarations retain separate evidence without becoming 
  assert.equal(r.lowGroupsWithCandidates,0);
  assert.equal(r.lowGroupsWithNativeLeafShape,0);
 });
+
+import {canonicalBacklogRow} from '../scripts/primitive-batch-backlog.mjs';
+test('canonical work queue excludes nonmechanical sources and does not demand action prose for a structured passive',()=>{
+ const group={key:'group',low:true,representative:{id:'feat',sourceFingerprint:'a'},aliases:[{id:'feat'},{id:'copy'}],definition:{type:'feat',name:'Fixture',mechanical:true,fields:[],structured:[{key:'FlatModifier',status:'lowered'}],layers:[],gaps:[],blockers:[],profileChecks:{materialized:0,blocked:[]}}};
+ assert.equal(canonicalBacklogRow({...group,definition:{...group.definition,mechanical:false}}),null);
+ const b=makeContentBacklog();b.add(canonicalBacklogRow(group));
+ const out=b.finish();assert.equal(out.lowRecords,1);assert.equal(out.lowGroups,1);assert.equal(out.groups[0].members.length,2);
+ assert.ok(!out.batches.some(b=>b.key==='source:no-candidate-prose'));
+});

@@ -3,6 +3,7 @@
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import fs from 'node:fs';
 import readline from 'node:readline';
+import path from 'node:path';
 const degrees=['criticalFailure','failure','success','criticalSuccess'];
 // Mechanical availability is not leaf binding or source approval. Keep this
 // audit map synchronized with the native owner/entry points below; never
@@ -27,7 +28,7 @@ export function makeContentBacklog(){
   counts.lowRecords++;
   const group=row.reviewKey||row.id;
   if(!groups.has(group))groups.set(group,{id:group,types:new Set(),members:[],reasons:new Set(),candidate:false,completeProse:true,syntax:true,nativeShape:true});
-  const g=groups.get(group);g.types.add(row.type);g.members.push({id:row.id,name:row.name,type:row.type,level:row.level,priorityLevel:row.priorityLevel,sourceFingerprint:row.sourceFingerprint});
+  const g=groups.get(group);g.types.add(row.type);g.members.push(...(row.canonicalAliases??[{id:row.id,name:row.name,type:row.type,level:row.level,priorityLevel:row.priorityLevel,sourceFingerprint:row.sourceFingerprint}]));
   // Source declarations are evidence lanes, not inferred prose roles or
   // executable entry points. A record may contribute to more than one lane.
   const lanes=new Set();
@@ -107,7 +108,13 @@ export function makeContentBacklog(){
    const entry=roleEvidence.get(lane);entry.records++;entry.groups.add(group);
    if(!candidateCount)entry.noProseGroups.add(group);
   }
-  if(!candidateCount||unresolved){g.completeProse=false;addReason('source',unresolved?'unresolved-prose':'no-candidate-prose');}
+  if(!candidateCount||unresolved){
+   g.completeProse=false;
+   // In canonical mode, source declarations, structured rules and native
+   // Strike/state definitions do not require an invented prose action.
+   const otherEvidence=row.canonicalDefinition===true&&(row.structuredRuleReview?.length||row.operations?.length||row.strikeSource||row.profiles?.length||row.rankSource||row.sourceDependencies?.length);
+   if(unresolved||!otherEvidence)addReason('source',unresolved?'unresolved-prose':'no-candidate-prose');
+  }
   if(!mechanical)g.nativeShape=false;
   for(const gap of cr.gaps??[])addReason('review',gap);
   for(const b of row.blockers??[])if(b!=='source-and-runtime-review-required'&&b!=='complete-prose-review')addReason('source',b);
@@ -133,13 +140,35 @@ export function makeContentBacklog(){
   return {schemaVersion:1,scope:'Low-level whole-source review backlog, not executable certification. Structural link candidates and leaf shapes do not authorize a source.',...counts,roleEvidence:[...roleEvidence.values()].map(e=>({lane:e.lane,records:e.records,groupCount:e.groups.size,groupsWithAtLeastOneRecordWithoutProse:e.noProseGroups.size})).sort((a,b)=>b.groupCount-a.groupCount||a.lane.localeCompare(b.lane)),batches:batchList,groups:queue};
  }};
 }
+/** Existing batch analysis, but one canonical definition instead of every
+ * source alias. Raw evidence counts remain available via the old input.
+ * Do not report nonmechanical definitions as missing action translations. */
+export function canonicalBacklogRow(group){
+ const d=group.definition;
+ if(!d.mechanical||!group.low)return null;
+ const r=group.representative;
+ return {id:r.id,reviewKey:group.key,name:d.name,type:d.type,priorityLevel:0,
+  sourceFingerprint:r.sourceFingerprint,canonicalDefinition:true,canonicalAliases:group.aliases,
+  operations:d.fields,structuredRuleReview:d.structured,strikeSource:d.strike,rankSource:d.rank,sourceDependencies:d.dependencies,
+  // One materialized profile family is evidence, not one queue entry per rank.
+  profiles:[...(d.profileChecks.materialized?[{status:'structured-candidate'}]:[]),...d.profileChecks.blocked],
+  blockers:d.blockers,compositionReview:{layers:d.layers,gaps:d.gaps}};
+}
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
  const [, , input, output]=process.argv;
  if(!input||!output)throw Error('Usage: node scripts/primitive-batch-backlog.mjs content.jsonl batch-backlog.json');
  const backlog=makeContentBacklog();
- for await(const line of readline.createInterface({input:fs.createReadStream(input),crlfDelay:Infinity}))if(line.trim())backlog.add(JSON.parse(line));
+ const canonical=path.basename(input)==='mechanical-definitions.jsonl';
+ for await(const line of readline.createInterface({input:fs.createReadStream(input),crlfDelay:Infinity}))if(line.trim()){
+  const raw=JSON.parse(line),row=canonical?canonicalBacklogRow(raw):raw;
+  if(row)backlog.add(row);
+ }
  const result=backlog.finish();
+ if(canonical){
+  result.scope='Canonical low-level mechanical review backlog; one definition per exact reuse group. Alias bindings and raw evidence are not independent translation tasks.';
+  result.countingUnit='canonical-definition';
+ }else result.countingUnit='raw-record-diagnostic';
  fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  const {groups,batches,...summary}=result;
- console.log('WHOLE_CONTENT_BACKLOG '+JSON.stringify({...summary,topBatches:batches.slice(0,20).map(({groups,...b})=>b),nearTerm:groups.filter(g=>g.candidate&&g.completeProse&&g.syntax&&g.nativeShape).slice(0,15).map(g=>({id:g.id,members:g.members.slice(0,2),reasons:g.reasons}))}));
+ console.log((canonical?'CANONICAL_MECHANICAL_BACKLOG ':'WHOLE_CONTENT_BACKLOG ')+JSON.stringify({...summary,topBatches:batches.slice(0,20).map(({groups,...b})=>b),nearTerm:groups.filter(g=>g.candidate&&g.completeProse&&g.syntax&&g.nativeShape).slice(0,15).map(g=>({id:g.id,members:g.members.slice(0,2),reasons:g.reasons}))}));
 }

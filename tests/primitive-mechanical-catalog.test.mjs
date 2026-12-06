@@ -23,3 +23,12 @@ test('structured evidence is not duplicated as declarations; rank materializatio
  assert.equal(d.rank.corroborated.length,1);assert.deepEqual(d.rank.corroborated[0].verifiedRanks,[1,2]);assert.equal(summary.descriptiveOrStructural,1);assert.equal(summary.proseFreeStructuredDefinitions,1);
  assert.equal(d.executable,false);
 });
+
+test('corroborated rank clause is supporting evidence, not another mechanical operation',()=>{
+ const c=makeMechanicalCatalog();
+ const rank={rawHeightening:{type:'interval',interval:1,damage:{a:'1d6'}},rawOverlays:null,layers:[]};
+ const clause={clauseKey:'same',start:0,end:10,steps:[{primitive:'composition.rank-mode',input:{}}]};
+ c.add(row('r','r',{rankSource:rank,compositionReview:{layers:[{sourceLayer:'base',segments:[{kind:'ordinary',heightened:'Heightened (+1)',section:null,list:null,clauses:[clause],unresolved:[],branches:{}}]}],gaps:[]}}),[{status:'source-corroborated',clauseKey:'same',selector:{kind:'interval',value:1},bindings:[{id:'a',baseFormula:'2d6',delta:'1d6'}],ranks:[{rank:1}]}]);
+ const d=c.finish().definitions[0].definition;
+ assert.equal(d.candidateClauses,0);assert.equal(d.rankCorroboration.length,1);assert.equal(d.rank.corroborated.length,1);
+});
