@@ -8,7 +8,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {areaSaveSpellRequest,executeDirectSaveSpell,canRouteDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
-import type {ActionRequest} from '../src/lib/rules/core/contracts';
+import type {ActionRequest,StateChange,RuleEvent} from '../src/lib/rules/core/contracts';
 import type {ExecutionResult} from '../src/lib/rules/core/resolverContracts';
 
 // Independent expected dice scaling; imported-style explicit prepared slot
@@ -46,14 +46,15 @@ for(const test of cases)for(let rank=3;rank<=10;rank++){
   const result:ExecutionResult<Combatant[]>=executeDirectSaveSpell(initial,tx,0,g,{next:()=>{draws++;return draws===1||draws===test.count(rank)+2?(natural-.5)/20:2.5/test.sides;}});
   assert.equal(result.status,'completed',JSON.stringify(result));
   if(result.status!=='completed')throw Error('Missing heightened receipt');
-  for(const id of request.targetIds as readonly string[]){
-   assert.equal(result.snapshot.state.find(a=>a.id===id)?.currentHp,1000-Math.floor(raw*multiplier));
-   assert.equal(result.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(id))?.data.degree,degree);
-  }
+  const targetIds:readonly string[]=request.targetIds;
+  targetIds.forEach((id:string):void=>{
+   assert.equal(result.snapshot.state.find((a:Combatant):boolean=>a.id===id)?.currentHp,1000-Math.floor(raw*multiplier));
+   assert.equal(result.receipt.events.find((e:RuleEvent):boolean=>e.type==='check.degree'&&e.targetIds.includes(id))?.data.degree,degree);
+  });
   const casterAfter:Combatant=result.snapshot.state.find(a=>a.id===caster.id)!;
   assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
-  const changes=result.receipt.changes.filter(c=>c.type==='spell.save-outcome');assert.equal(changes.length,2);
-  assert.ok(changes.every(c=>c.source.id===test.id));assert.deepEqual(changes[0].data.basePackets,changes[1].data.basePackets);
+  const changes:readonly StateChange[]=result.receipt.changes.filter((c:StateChange):boolean=>c.type==='spell.save-outcome');assert.equal(changes.length,2);
+  assert.ok(changes.every((c:StateChange):boolean=>c.source.id===test.id));assert.deepEqual(changes[0].data.basePackets,changes[1].data.basePackets);
   assert.equal(draws,request.targetIds.length+test.count(rank));
   assert.equal(result.snapshot.state.find(a=>a.side==='enemy'&&!request.targetIds.includes(a.id))?.currentHp,1000);
   assert.equal(executeDirectSaveSpell(result.snapshot,tx,0,g,{next:()=>{throw Error('Heightened replay consumed die');}}).status,'replayed');
