@@ -185,8 +185,7 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
   }else{
    if(row.value===null){fail('invalid-item-operand',id,'Numeric alteration requires a number');continue;}
    const resolved=typeof row.value==='number'?{ok:true as const,value:row.value}:resolveContextualNumber(row.value,bound);
-   if(!resolved.ok||!Number.isFinite(resolved.value)||
-    (property!=='hp-max'&&!Number.isSafeInteger(resolved.value))||
+   if(!resolved.ok||!Number.isSafeInteger(resolved.value)||
     (['ac-bonus','capacity','hp-max'].includes(property)&&resolved.value<=0)||
     ((property==='runes-potency'||property==='damage-dice')&&!valid(property,item.type,resolved.value))||
     (property==='strength'&&resolved.value<=0)){
