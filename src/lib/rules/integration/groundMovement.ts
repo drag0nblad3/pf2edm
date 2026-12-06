@@ -6,7 +6,7 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, hasCondition } from '../../combatEngine';
-import { reactiveStrikeCandidates } from './legacyReactiveStrike';
+import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import { reviewedHorizontalFlightCells } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';
 export type BoardMoveMode=GroundMoveMode|'fly';
@@ -34,8 +34,8 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
     return {route:mode==='fly'?'rejected':'legacy',reason:'Special movement requires legacy handling'};
   if(cell.dropFt||cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');}))
     return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires falling or hazard handling'};
-  const mobility=mode==='stride'&&cell.cost<=actor.speedFt/2&&actor.feats?.some(f=>f.name.toLowerCase()==='mobility');
-  if(mode!=='step'&&!mobility){
+  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost);
+  if(!suppressReactions){
     for(const key of cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
@@ -48,7 +48,7 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
       }
     }
   }
-  return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path,suppressReactions:mode==='step'||!!mobility};
+  return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path,suppressReactions};
 }
 
 /** The caller owns the immediately-after-Feint choice window. Reuse the

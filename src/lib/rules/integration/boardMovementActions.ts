@@ -12,7 +12,7 @@ import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './
 import { planSuddenCharge } from './suddenCharge';
 import { planRunningReload } from './runningReload';
 import { runningReloadRequest } from './basicCombatActions';
-import type { LegacyTriggerPhase } from './legacyReactiveStrike';
+import { movementSuppressesReactions, type LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
 import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
@@ -282,8 +282,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     }
 
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
-    const mobility=moveMode==='stride'&&cellInfo.cost<=activeCombatant.speedFt/2&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='mobility');
-    if (moveMode !== 'step'&&!mobility) {
+    if (!movementSuppressesReactions(activeCombatant,moveMode,cellInfo.cost)) {
       // Resolved as the creature leaves its square, so the Strike uses its starting position.
       triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
     }

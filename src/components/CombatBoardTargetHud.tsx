@@ -1,3 +1,4 @@
+import {visiblePlanningTarget} from '../lib/rules/integration/boardActionPlanning';
 import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
 import {
   addOrUpdateCondition,
@@ -78,7 +79,7 @@ import { CombatAvatarThumb, CombatantStandeeToken } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTargetHud({context}: {context:TacticalBoardViewContext}) {
-  const { encounter, inspect, longPressProps, dmMode, combatants, onPointerDown, activeCombatant, selectedTarget } = context;
+  const { encounter, inspect, longPressProps, dmMode, combatants, onPointerDown, activeCombatant, selectedTarget, tileMap, lightSources, darknessZones } = context;
   return (<>
             {/* TOP-LEFT FLOATING COMPACT TARGET HUD (Zero page space wasted between map & controls!) */}
             {selectedTarget && (() => {
@@ -88,6 +89,9 @@ export function CombatBoardTargetHud({context}: {context:TacticalBoardViewContex
                   isFlankedBy(selectedTarget, activeCombatant, combatants)
               );
               const targetSummary = getCombatantConditionSummary(selectedTarget, targetFlanked);
+              const known=activeCombatant&&visiblePlanningTarget(activeCombatant,selectedTarget);
+              const line=known&&activeCombatant.id!==selectedTarget.id?checkCreatureLine(activeCombatant,selectedTarget,tileMap):undefined;
+              const visibility=known&&activeCombatant.id!==selectedTarget.id?getTargetVisibilityState(activeCombatant,selectedTarget,encounter,tileMap,lightSources,darknessZones):undefined;
               const distFt =
                 activeCombatant && activeCombatant.id !== selectedTarget.id
                   ? creatureDistanceFt(activeCombatant,selectedTarget)
@@ -147,6 +151,7 @@ export function CombatBoardTargetHud({context}: {context:TacticalBoardViewContex
                         </div>
                       </div>
                     </div>
+                    {line&&<div className="text-[10px] mt-1 font-medium text-[#FDE68A]">{line.blocked?'Line of effect blocked':line.coverBonus?'Terrain cover +'+line.coverBonus:'Clear line of effect'}{visibility?.flatCheckDC?' · '+visibility.state+' DC '+visibility.flatCheckDC:''}</div>}
                     {(targetSummary.persistentDamages.length > 0 || targetSummary.statBadges.length > 0) && (
                       <div className="flex flex-wrap items-center gap-1 mt-1 pt-1 border-t border-white/10">
                         {targetSummary.persistentDamages.map((pd) => (

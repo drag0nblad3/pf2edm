@@ -1,19 +1,21 @@
+import {BoardActionConfirm} from './BoardActionConfirm';
 import {Footprints} from 'lucide-react';
 import {suddenChargeRequest} from '../lib/rules/integration/basicCombatActions';
 import {suddenChargeStrikeChoices} from '../lib/rules/integration/suddenCharge';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 export function CombatBoardMovementOverlay({context}:{context:TacticalBoardViewContext}){
- const {pendingSpellCast,moveMode,activeCombatant,chargeDraft,canDrawMovement,drawnPath,movementPreview,confirmMovementAim,setMoveMode,boardStrikeGeometry,storedCombatants,dispatchBoardTransaction,pilotSequence,setChargeDraft}=context;
+ const {pendingSpellCast,moveMode,activeCombatant,chargeDraft,canDrawMovement,drawnPath,movementPreview,movementDraft,routeDetails,clearMovementPreview,confirmMovementAim,setMoveMode,boardStrikeGeometry,storedCombatants,dispatchBoardTransaction,pilotSequence,setChargeDraft}=context;
  return <>              {/* Active Movement Mode Strip */}
               {!pendingSpellCast && moveMode !== 'none' && activeCombatant && (
-                <div className="pointer-events-auto rounded-lg bg-[#0F1E18]/94 backdrop-blur-md border border-[#62C38E]/65 px-3 py-1.5 flex items-center gap-2.5 text-xs shadow-lg">
+                <div className="pointer-events-auto rounded-lg bg-[#0F1E18]/94 backdrop-blur-md border border-[#62C38E]/65 px-3 py-1.5 flex flex-wrap items-center gap-2.5 text-xs shadow-lg">
                   <Footprints className="w-3.5 h-3.5 text-[#62C38E] shrink-0" />
                   <span className="text-[#D1FAE5] font-medium">
                     {moveMode==='sudden_charge'?(chargeDraft?.second?'Choose a melee Strike or finish without attacking.':chargeDraft?.first?'Choose second Stride destination.':'Choose first Stride destination.'):<span>Tap to preview; double-tap to confirm  <strong className="capitalize">{moveMode.replace(/_/g, ' ')}</strong></span>}
                   </span>
                   {canDrawMovement&&<span className="text-[10px]">Drag from your token to draw.</span>}
-                  {drawnPath&&!movementPreview&&<span className="text-red-300">Invalid route</span>}
-                  {movementPreview&&<button type="button" onClick={confirmMovementAim} className="px-2 py-1 rounded bg-[#62C38E] text-[#11141B] font-bold">Confirm · {movementPreview.cost} ft</button>}
+                  {routeDetails&&<span className="font-mono text-[#D1FAE5]">{routeDetails.costFt}{routeDetails.budgetFt===undefined?'':' / '+routeDetails.budgetFt} ft{routeDetails.extraFt>0?' · +'+routeDetails.extraFt+' ft terrain cost':''}{routeDetails.remainingFt===undefined?'':' · '+routeDetails.remainingFt+' ft left'}{routeDetails.dropFt?' · '+routeDetails.dropFt+' ft drop':''}</span>}
+                  {(drawnPath||movementPreview)&&<button type="button" onClick={clearMovementPreview} className="px-2 py-1 rounded bg-white/10">Redraw</button>}
+                  {movementDraft&&!(moveMode==='sudden_charge'&&chargeDraft?.second)&&<BoardActionConfirm draft={movementDraft} onConfirm={confirmMovementAim} verb={moveMode==='sudden_charge'?'Set waypoint':'Confirm movement'}/>}
                   <button
                     type="button"
                     onClick={() => setMoveMode('none')}

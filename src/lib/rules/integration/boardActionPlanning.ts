@@ -1,0 +1,70 @@
+import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
+import {diagonalSteps,occupiedSquareKeys,getTileElevationFt} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {detectionFor} from '../combat/stealthDetection';
+import {getEnemyKnowledge} from '../combat/enemyDeduction';
+import {hasCondition} from '../combat/conditionState';
+import {movementAllowanceFt,type ReachableCell} from '../combat/reachability';
+import {reactiveStrikeCandidates,movementSuppressesReactions} from './legacyReactiveStrike';
+import {forceBarrageProjectiles,planProjectileAllocation} from './spellAllocation';
+import {spellTargetCount,resolveSpellTargetSelection} from './spellTargetSelection';
+import type {BoardMoveMode} from './combatTargetingPreview';
+
+export type BoardActionDraft={
+ actorId:string;label:string;actionCost:number;ready:boolean;
+ kind:'movement'|'spell'|'ability';aim?:{x:number;y:number}|null;targetIds?:readonly string[];
+ warnings?:readonly string[];resource?:string;issue?:string;
+};
+export function visiblePlanningTarget(observer:Combatant,target:Combatant):boolean{
+ return !target.defeated&&((observer.side==='enemy')===(target.side==='enemy')||detectionFor(target.conditions,observer.id)!=='undetected');
+}
+export type RouteWarning={kind:'hazard'|'reaction';key:string;label:string};
+/** Project the already validated route, without spending resources or rolling. */
+export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:ReachableCell,actors:readonly Combatant[],tiles:Map<string,GridTile>,hazardsDisabled=false){
+ const movementMode=mode==='sudden_charge'||mode==='running_reload_stride'?'stride':mode==='running_reload_step'?'step':mode;
+ const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'?undefined:movementAllowanceFt(actor,actors,movementMode);
+ const airborne=movementMode==='fly'||hasCondition(actor,'Flying'),jumping=movementMode==='leap'||movementMode==='quick_jump';
+ const warnings:RouteWarning[]=[],warned=new Set<string>();
+ const knownReactors=actors.filter(a=>a.side==='enemy'&&getEnemyKnowledge(a).knownReactiveStrike&&visiblePlanningTarget(actor,a));
+ const points=cell.path.map(key=>{const [x,y]=key.split(',').map(Number);return {...actor,x,y,zFt:airborne?Math.max(actor.zFt,getTileElevationFt(x,y,tiles)):getTileElevationFt(x,y,tiles)};});
+ let diagonals=diagonalSteps(actor),distanceFt=0;
+ for(let i=1;i<points.length;i++){
+   const from=points[i-1],to=points[i];
+   distanceFt+=from.x!==to.x&&from.y!==to.y&&++diagonals%2===0?10:5;
+   if(!hazardsDisabled&&!airborne&&(!jumping||i===points.length-1)){
+     const previous=new Set(occupiedSquareKeys(from));
+     for(const entered of occupiedSquareKeys(to)){
+       const tile=tiles.get(entered);
+       // No trap discovery state yet: preview only explicit environmental hazards.
+       if(!previous.has(entered)&&tile?.terrain==='hazard'&&tile.hazardKind==='environmental'&&!warned.has('hazard:'+entered)){
+         warned.add('hazard:'+entered);warnings.push({kind:'hazard',key:entered,label:tile.label??'Environmental hazard'});
+       }
+     }
+   }
+   if(!movementSuppressesReactions(actor,movementMode,cell.cost)&&(!jumping||i===1)){
+     for(const {reactor} of reactiveStrikeCandidates(actor,from,knownReactors,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},tiles).blocked)){
+       if(warned.has('reaction:'+reactor.id))continue;
+       warned.add('reaction:'+reactor.id);warnings.push({kind:'reaction',key:cell.path[i-1],label:'Possible reaction: '+reactor.name});
+     }
+   }
+ }
+ return {distanceFt,costFt:cell.cost,budgetFt,extraFt:Math.max(0,cell.cost-distanceFt),remainingFt:budgetFt===undefined?undefined:Math.max(0,budgetFt-cell.cost),warnings,dropFt:cell.dropFt};
+}
+/** Read-only target selection: allocation is distinct from execution. */
+export function previewSpellTargetPick(actor:Combatant,spell:SpellEntry,cost:number,target:Combatant,ids:readonly string[],actors:readonly Combatant[],rangeFt:number,encounter:CombatEncounterData,tiles:Map<string,GridTile>):
+ {ok:true;targetIds?:string[];weaponTargetId?:string}|{ok:false;reason:string}{
+ if(!visiblePlanningTarget(actor,target))return {ok:false,reason:'Target is not available'};
+ const name=spell.name.toLowerCase();
+ if(name==='runic weapon'||name==='magic weapon')return {ok:true,weaponTargetId:target.id};
+ const projectile=forceBarrageProjectiles(spell,actor.level,cost);
+ if(projectile){
+   const next=[...ids,target.id],p=planProjectileAllocation(projectile,actor,next,actors,rangeFt,encounter,tiles,true);
+   return p.ok?{ok:true,targetIds:next}:{ok:false,reason:p.reason};
+ }
+ if(!spell.manualOnly&&spellTargetCount(spell)){
+   const next=ids.includes(target.id)?ids.filter(id=>id!==target.id):[...ids,target.id];
+   const p=resolveSpellTargetSelection(actor,spell,next,actors,rangeFt,encounter,tiles,true);
+   return p.ok?{ok:true,targetIds:next}:{ok:false,reason:p.reason};
+ }
+ return {ok:true};
+}
