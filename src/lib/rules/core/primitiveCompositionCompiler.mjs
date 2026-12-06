@@ -108,7 +108,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||reference.scope!==leaf.scope||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
    if(gate&&leaf.scope!=='target'){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
    const effectId=namespace+':'+p;
-   const op={id:effectId,type:leaf.operation,scope:leaf.scope,data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
+   const op={id:effectId,type:leaf.operation,scope:leaf.scope,requirements:[...leaf.requires],data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
    out.push(op);need(leaf.requires);
    if(leaf.scope==='target')need(['recipient-identity','target-eligibility']);
    if(leaf.data.actor==='each-recipient'||leaf.data.recipient==='each-recipient')need(['target-fanout']);
