@@ -56,6 +56,21 @@ const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,
 function matchBody(body,scope,context){
  const atomic=metadataProse(body,scope)??lowerAtomic(body,scope,context)??commonCompound(body,scope,context,lowerAtomic);
  if(atomic)return atomic;
+ // High-demand source clauses from census run 47667027520.
+ // Keep narrative introductions intact; these bounded forms expose the
+ // explicit check without inferring a condition from the narrative.
+ const fear=/^You plant fear in the target; it must attempt a (Fortitude|Reflex|Will) save\.$/.exec(body);
+ if(fear)return {family:'narrative-save-declaration',steps:[op('check.roll',{kind:'save',statistic:fear[1].toLowerCase(),actor:'recipient',dcBinding:'requires-review'})],requires:['check.dc','check.degree']};
+ const restriction=scope.degree&&/^(The target|The creature) (?:is|becomes) (@UUID\[[^\]]+\](?:\{[^}]+\})?) and can't use reactions\.$/.exec(body);
+ if(restriction){
+  const condition=lowerAtomic(restriction[1]+' is '+restriction[2]+'.',scope,context);
+  if(condition)return {family:'condition-and-reaction-restriction',steps:[...condition.steps,op('composition.action-restriction',{actor:'recipient',policy:'prohibit',predicate:{actionCost:'reaction'},durationBinding:'owning-effect-review'})],requires:unique([...condition.requires,'composition.sequence','composition.instance-state','composition.predicate','composition.action-restriction','effect.duration'])};
+ }
+ const inherited=scope.degree&&/^As (critical success|success|failure|critical failure), but the effect lasts ([1-9][0-9]{0,3}) (rounds?|minutes?|hours?|days?)\.$/.exec(body);
+ if(inherited){
+  const from=degreeNames[inherited[1].replace(/\b\w/g,x=>x.toUpperCase())];
+  if(from!==scope.degree)return {family:'outcome-duration-inheritance',steps:[op('composition.branch',{policy:'inherit-outcome-with-patch',sourceDegree:from,targetDegree:scope.degree,sourceBlockBinding:'owning-check-outcomes-review',patch:{duration:{value:Number(inherited[2]),unit:inherited[3]}}})],requires:['check.degree','effect.duration','composition.instance-state']};
+ }
  // Only a fully matched conjunction of explicit damage multiplier and a
  // condition qualifies. An extra qualifier anywhere rejects the whole clause.
  const both=scope.degree&&/^(The target|The creature) takes (half|full|double|the) damage and (is|becomes) (@UUID\[[^\]]+\](?:\{[^}]+\})?(?: for [1-9][0-9]{0,2} (?:rounds?|minutes?|hours?|days?))?)\.$/.exec(body);
