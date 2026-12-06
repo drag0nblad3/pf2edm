@@ -45,20 +45,24 @@ export function rankSourceDeclarations(record){
 // Preserve disabled rule references as source history, not active dependencies.
 export function sourceReferences(record,resolveRef){
  const out=[];
- const add=(reference,path,kind,disabled=false)=>{
+ const add=(reference,path,kind,disabled=false,upstreamNameField=false)=>{
   const resolution=resolveRef(reference);
-  out.push({reference,path,kind,disabled,...resolution});
+  out.push({reference,path,kind,disabled,upstreamNameField,...resolution});
  };
  function walk(value,path,disabled){
   if(typeof value==='string'){
-   for(const m of value.matchAll(/@UUID\[([^\]]+)\]/g))add(m[1],[...path,m.index],'inline-uuid',disabled);
+   for(const m of value.matchAll(/@UUID\[([^\]]+)\]/g))add(m[1],[...path,m.index],'inline-uuid',disabled,true);
    return;
   }
   if(Array.isArray(value)){value.forEach((v,i)=>walk(v,[...path,i],disabled));return;}
   if(!obj(value))return;
   const off=disabled||value.ignored===true;
   for(const [key,child] of Object.entries(value)){
-   if(referenceFields.has(key)&&typeof child==='string')add(child,[...path,key],'structured-reference',off);
+   if(referenceFields.has(key)&&typeof child==='string'){
+    const ruleField=path[0]==='system'&&path[1]==='rules';
+    const selfEffect=path.length===2&&path[0]==='system'&&path[1]==='selfEffect'&&['action','feat'].includes(record.type)&&key==='uuid';
+    add(child,[...path,key],'structured-reference',off,ruleField||selfEffect);
+   }
    else walk(child,[...path,key],off);
   }
  }
@@ -67,14 +71,16 @@ export function sourceReferences(record,resolveRef){
  return out;
 }
 export function makeDependencyIndex(){
- const byTarget=new Map(),byStatus={},kindCounts={},edges=[];
+ const byTarget=new Map(),byStatus={},identityCounts={},kindCounts={},edges=[];
  return {
   add(row,refs,low){
    for(const ref of refs){
     const e={sourceId:row.id,reviewKey:row.reviewKey,low,...ref};
     edges.push(e);
     const status=ref.disabled?'disabled-source-reference':ref.status;
-    byStatus[status]=(byStatus[status]??0)+1;kindCounts[ref.kind]=(kindCounts[ref.kind]??0)+1;
+    byStatus[status]=(byStatus[status]??0)+1;
+    const identity=ref.disabled?'disabled-source-reference':ref.identity?.disposition??(ref.status==='exact-source'?'exact-id':ref.status==='name-review'?'unique-name-candidate':'unresolved');
+    identityCounts[identity]=(identityCounts[identity]??0)+1;kindCounts[ref.kind]=(kindCounts[ref.kind]??0)+1;
     if(ref.disabled||!ref.targetId)continue;
     if(!byTarget.has(ref.targetId))byTarget.set(ref.targetId,{targetId:ref.targetId,exact:new Set(),nameReview:new Set(),lowGroups:new Set(),groups:new Set(),occurrences:0});
     const d=byTarget.get(ref.targetId);d.occurrences++;d.groups.add(row.reviewKey);
@@ -84,7 +90,7 @@ export function makeDependencyIndex(){
   },
   finish(selected){
    const targets=[...byTarget.values()].map(d=>({targetId:d.targetId,selected:selected.has(d.targetId),exactSources:d.exact.size,nameReviewSources:d.nameReview.size,groups:d.groups.size,lowGroups:d.lowGroups.size,occurrences:d.occurrences})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||cmp(a.targetId,b.targetId));
-   return {edges,targets,summary:{occurrences:edges.length,statuses:byStatus,kinds:kindCounts,targets:targets.length,targetsOutsideSelected:targets.filter(t=>!t.selected).length}};
+   return {edges,targets,summary:{occurrences:edges.length,statuses:byStatus,identities:identityCounts,kinds:kindCounts,targets:targets.length,targetsOutsideSelected:targets.filter(t=>!t.selected).length}};
   }
  };
 }

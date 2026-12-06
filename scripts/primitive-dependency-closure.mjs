@@ -1,22 +1,24 @@
 // Dependency review graph, not a runtime grant or execution graph.
-// Only selected exact references participate in exact closure; name matches
-// are an explicit separate candidate layer. Source-origin is provenance.
+// Exact references and identity-reviewed pinned upstream names participate;
+// unresolved name matches are separate. Source-origin is provenance.
+import {pinnedTarget} from './foundry-reference-review.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const sorted=x=>[...x].sort(cmp);
 const set=(map,id)=>{if(!map.has(id))map.set(id,new Set());return map.get(id);};
 export function dependencyClosure(edges,records){
  const nodes=new Set(records.keys()),adj=new Map(),rev=new Map(),direct=new Map();
- const stats={exactEdges:0,nameReviewEdges:0,blockedEdges:0,externalEdges:0,provenanceEdges:0,disabledEdges:0};
+ const stats={exactEdges:0,pinnedNameEdges:0,nameReviewEdges:0,blockedEdges:0,externalEdges:0,provenanceEdges:0,disabledEdges:0};
  for(const e of edges){
   if(e.disabled){stats.disabledEdges++;continue;}
   if(e.kind==='source-origin'){stats.provenanceEdges++;continue;}
   const d=direct.get(e.sourceId)??{exact:new Set(),nameReview:new Set(),outside:new Set(),blocked:new Set()};
   direct.set(e.sourceId,d);
-  if(e.status==='name-review'){stats.nameReviewEdges++;d.nameReview.add(e.targetId??e.reference);if(e.targetId&&!nodes.has(e.targetId))d.outside.add(e.targetId);continue;}
-  if(e.status!=='exact-source'||!e.targetId){stats.blockedEdges++;d.blocked.add(e.reference);continue;}
+  if(e.status==='name-review'&&!pinnedTarget(e)){stats.nameReviewEdges++;d.nameReview.add(e.targetId??e.reference);if(e.targetId&&!nodes.has(e.targetId))d.outside.add(e.targetId);continue;}
+  if(!pinnedTarget(e)||!e.targetId){stats.blockedEdges++;d.blocked.add(e.reference);continue;}
   if(!nodes.has(e.targetId)){stats.externalEdges++;d.outside.add(e.targetId);continue;}
   if(!nodes.has(e.sourceId))continue;
-  stats.exactEdges++;d.exact.add(e.targetId);
+  if(e.status==='exact-source')stats.exactEdges++;else stats.pinnedNameEdges++;
+  d.exact.add(e.targetId);
   set(adj,e.sourceId).add(e.targetId);set(rev,e.targetId).add(e.sourceId);
  }
  // Iterative Kosaraju avoids recursion depth limits on long chains.
@@ -65,7 +67,7 @@ export function dependencyClosure(edges,records){
   const own=new Set(records.get(id)),additional=sorted([...c.needs].filter(x=>!own.has(x)));
   if(additional.length)withTransitiveNeeds++;
   if(c.unresolved.size)withUnresolved++;
-  rows.push({id,status:'dependency-review-only',directExact:sorted(d?.exact??[]),directNameReview:sorted(d?.nameReview??[]),directOutsideSelected:sorted(d?.outside??[]),directBlocked:sorted(d?.blocked??[]),additionalRequirements:additional,closureBlockers:sorted(c.unresolved),cycleId:c.cyclic?c.ids[0]:null});
+  rows.push({id,status:'dependency-review-only',directPinned:sorted(d?.exact??[]),directNameReview:sorted(d?.nameReview??[]),directOutsideSelected:sorted(d?.outside??[]),directBlocked:sorted(d?.blocked??[]),additionalRequirements:additional,closureBlockers:sorted(c.unresolved),cycleId:c.cyclic?c.ids[0]:null});
  }
  const cycles=components.filter(c=>c.cyclic).map(c=>({id:c.ids[0],members:c.ids,requirements:sorted(c.needs),blockers:sorted(c.unresolved)})).sort((a,b)=>cmp(a.id,b.id));
  return {rows,cycles,summary:{...stats,recordsWithDependencies:rows.length,recordsWithTransitiveNeeds:withTransitiveNeeds,recordsWithClosureBlockers:withUnresolved,cycleComponents:cycles.length,cycleMembers:cycles.reduce((n,c)=>n+c.members.length,0)}};
