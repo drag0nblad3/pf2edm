@@ -502,6 +502,7 @@ export const RAW_CUSTOMS_LOCKUP_ENCOUNTER: CombatEncounterData = {
   lootDrops: [
     {
       name: '+1 Armor Potency Rune (Transfer Runestone)',
+      equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr',
       gpValue: 160,
       description: 'Fundamental armor rune etched onto an oyster-shell runestone—grants +1 item bonus to AC when etched at the Rune Forge.',
     },

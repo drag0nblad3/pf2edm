@@ -39,7 +39,7 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
   ],
   lootDrops: [
     { name: 'Clockwork Wayfinder Core', gpValue: 45, description: 'Confirmation Relic — engraved with a tiny split brass astrolabe mark.' },
-    { name: '+1 Weapon Potency Rune (Transferable)', gpValue: 35, description: 'Recovered from Factor Korvyn’s gilded dueling rapier.' },
+    { name: '+1 Weapon Potency Rune (Transferable)', equipmentSourceId: 'equipment:DKWuJb2rSgiotOG7', gpValue: 35, description: 'Recovered from Factor Korvyn’s gilded dueling rapier.' },
     { name: 'Lesser Healing Potion', gpValue: 12, description: 'Restores 2d8+5 HP (1◆ Interact).' },
   ],
   flagEffects: [

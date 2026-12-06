@@ -251,14 +251,16 @@ export const nodes: Record<string, SessionNode> = {
         label: 'Claim the First Age Beacon-Tender’s Waterproof Coffer',
         description: 'Unlatch the bronze service box before descending into the Gearworks Airlock.',
         setFlagOnSuccess: 's7_outer_ring_cleared',
-        lootFound: {
-          name: 'Azlanti Compass-Key, Silver & Two Moderate Sea Touch Elixirs (135 gp)',
-          gpValue: 135,
-          description: 'An engraved First Age bronze compass-key with 75 gp in Azlanti silver plus two Moderate Sea Touch Elixirs (60 gp).',
-        },
+        lootFound: { name: 'Azlanti Bronze Compass-Key', gpValue: 0, description: 'First Age beacon service key.' },
+        additionalLootFound: [
+          { name: 'Lesser Sea Touch Elixir', gpValue: 22, description: 'Grants a 20-foot swim Speed for 10 minutes.' },
+          { name: 'Lesser Sea Touch Elixir', gpValue: 22, description: 'Grants a 20-foot swim Speed for 10 minutes.' },
+          { name: 'Scroll of Water Breathing (Rank 2)', gpValue: 12, description: 'Waterproof scroll for the submerged descent.' },
+        ],
+        goldFoundGp: 75,
         outcomes: {
           success:
-            'You pocket the Azlanti compass-key and both Sea Touch Elixirs without spending a single spell slot or hit point on the outer ring!',
+            'You pocket the Azlanti compass-key, 75 gp, both Sea Touch Elixirs and a Water Breathing scroll without spending a single spell slot or hit point on the outer ring!',
         },
       },
     ],
@@ -307,11 +309,17 @@ export const nodes: Record<string, SessionNode> = {
         skill: 'medicine',
         dc: 21,
         setFlagOnSuccess: 's7_diver_stabilized',
+        lootFound: {
+          name: "Staff of Protection",
+          gpValue: 230,
+          equipmentSourceId: 'equipment:4O00N0HoPz5ywNyz',
+          description: "Rina reveals a dry emergency equipment niche containing a staff of protection in gratitude for her rescue.",
+        },
         outcomes: {
           criticalSuccess:
-            'Grateful to be left alive, Rina whispers Selene Varr’s exact crossfire layout in the Relay Vault (+1 Blessed in the climax) and reveals Selene came straight from Escadar’s naval signal tower!',
+            'Grateful to be left alive, Rina whispers Selene Varr’s exact crossfire layout in the Relay Vault (+1 Blessed in the climax) and reveals Selene came straight from Escadar’s naval signal tower! You recover Staff of Protection.',
           success:
-            'Rina steadies her breathing and warns you that Tide-Archivist Selene Varr rewired two First Age clockworks with an Alkenstar pyrite rod.',
+            'Rina steadies her breathing and warns you that Tide-Archivist Selene Varr rewired two First Age clockworks with an Alkenstar pyrite rod. You recover Staff of Protection.',
           failure:
             'You bandage her bruises cleanly, though shock keeps her shivering too hard to give tactical details.',
         },

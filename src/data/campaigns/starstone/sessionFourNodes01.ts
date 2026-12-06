@@ -36,11 +36,12 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'crafting',
           dc: 19,
           setFlagOnSuccess: 's4_hound_weakness_known',
+          lootFound: { name: "Hunter's Bow", gpValue: 60, equipmentSourceId: 'equipment:RapaDb10oJZOjujo', description: "A +1 magic shortbow rescued from the damaged wagon's concealed scout compartment." },
           outcomes: {
             criticalSuccess:
-              'Masterwork diagnosis! The jaw geometry matches First Age clockwork siege-hounds refitted with modern Alkenstar mainsprings—their exposed copper relay coils suffer Weakness 5 electricity and let you bypass their physical armor plating!',
+              'Masterwork diagnosis! The jaw geometry matches First Age clockwork siege-hounds refitted with modern Alkenstar mainsprings—their exposed copper relay coils suffer Weakness 5 electricity and let you bypass their physical armor plating! You recover Hunter\'s Bow.',
             success:
-              'The jaw geometry matches First Age clockwork siege-hounds—refitted with modern Alkenstar mainsprings! Their exposed copper relay coils are vulnerable to electricity (Weakness 5 electricity).',
+              'The jaw geometry matches First Age clockwork siege-hounds—refitted with modern Alkenstar mainsprings! Their exposed copper relay coils are vulnerable to electricity (Weakness 5 electricity). You recover Hunter\'s Bow.',
             failure:
               'The heavy tooth marks are definitely mechanical, though you cannot pin down their exact internal weakness yet.',
           },
@@ -54,11 +55,17 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'stealth',
           dc: 19,
           setFlagOnSuccess: 's4_perimeter_deduced',
+          lootFound: {
+            name: "Lifting Belt",
+            gpValue: 80,
+            equipmentSourceId: 'equipment:g2oaOGSpttfH1q6W',
+            description: "An enchanted lifting belt recovered from an abandoned scout's equipment cache while tracing the raiders.",
+          },
           outcomes: {
             criticalSuccess:
-              'You trace the shale strata straight to the Bonekeep Watch-Road and spot the exact herding pattern—the raiders aren’t looting caravans clean, they are driving witnesses away from a guarded perimeter!',
+              'You trace the shale strata straight to the Bonekeep Watch-Road and spot the exact herding pattern—the raiders aren’t looting caravans clean, they are driving witnesses away from a guarded perimeter! You recover Lifting Belt.',
             success:
-              'You trace the shale strata straight to the twin basalt spires flanking the Bonekeep Watch-Road—and notice the raiders are herding caravans south rather than looting them clean. They are guarding a fixed perimeter!',
+              'You trace the shale strata straight to the twin basalt spires flanking the Bonekeep Watch-Road—and notice the raiders are herding caravans south rather than looting them clean. They are guarding a fixed perimeter! You recover Lifting Belt.',
             failure:
               'The tracks point generally toward the Bonekeep Watch-Road, though windblown dust blurs the exact perimeter.',
           },

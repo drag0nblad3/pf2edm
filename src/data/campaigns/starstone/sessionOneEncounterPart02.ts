@@ -40,7 +40,7 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
     { x: 15, y: 13 },
   ],
   lootDrops: [
-    { name: '+1 Handwraps of Mighty Blows', gpValue: 35, description: 'Recovered from the Aspis expedition satchel.' },
+    { name: '+1 Handwraps of Mighty Blows', equipmentSourceId: 'equipment:FNDq4NFSN0g2HKWO', gpValue: 35, description: 'Recovered from the Aspis expedition satchel.' },
     { name: 'Minor Healing Potion', gpValue: 4, description: 'Restores 1d8 HP (1◆ Interact).' },
   ],
   flagEffects: [

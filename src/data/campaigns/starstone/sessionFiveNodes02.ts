@@ -147,14 +147,12 @@ export const nodes: Record<string, SessionNode> = {
           description: 'Sign Lady Varn’s seizure tally and collect the +1 Armor Potency Runestone, bullion, and Escadar cipher-slip.',
           setFlagOnSuccess: 's5_customs_secured',
           noticesSeedId: 'seed-s5-escadar-relay',
-          lootFound: {
-            name: '+1 Armor Potency Runestone & Bonded Silver (195 gp)',
-            gpValue: 195,
-            description: 'Fundamental +1 Armor Potency Runestone (160 gp) plus 35 gp in confiscated Kortos customs bars.',
-          },
+          lootFound: { name: 'Armor Potency (+1)', gpValue: 160, description: 'Fundamental armor potency runestone recovered by legal seizure.', equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr' },
+          additionalLootFound: [{ name: 'Scroll of Water Breathing (Rank 2)', gpValue: 12, description: 'Waterproof scroll from the bonded crate.' }],
+          goldFoundGp: 35,
           outcomes: {
             success:
-              'You pocket the +1 Armor Potency Runestone, 35 gp in customs silver, and the exact cove bearings without spilling a drop of blood!',
+              'You pocket the +1 Armor Potency Runestone, 35 gp in customs silver, a Water Breathing scroll, and the exact cove bearings without spilling a drop of blood!',
           },
         },
       ],
