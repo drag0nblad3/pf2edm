@@ -36,7 +36,7 @@ export function makeInventory(registry){
 export function buildDatabase(archiveRoot,out,registry,options={}){
  const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
- const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
+ const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},embeddedFieldMatches={},embeddedFieldChanges={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
  const context={resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
  const directRequirements=new Map(),dependencyIndex=makeDependencyIndex(),rankCounts={records:0,layers:0,describedLayers:0,byKind:{}};
  const localization=makeLocalizationIndex(options.localization?loadLocalization(options.localization,archive.manifest.revision):null,context);
@@ -67,13 +67,16 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
        embeddedLinks[sourceLink.status]=(embeddedLinks[sourceLink.status]??0)+1;
        row.blockers.push('embedded-spell:'+sourceLink.status);
        for(const field of sourceLink.differingFields??[])embeddedDifferences[field]=(embeddedDifferences[field]??0)+1;
-       if(sourceLink.status==='profile-review-link'){
-        const id=sourceLink.targetId;
-        if(!profileNeeds.has(id)){
+       for(const field of sourceLink.fieldEvidence?.matched??[])embeddedFieldMatches[field]=(embeddedFieldMatches[field]??0)+1;
+       for(const field of sourceLink.fieldEvidence?.changed??[])embeddedFieldChanges[field]=(embeddedFieldChanges[field]??0)+1;
+       if(['profile-review-link','rank-profile-review-link'].includes(sourceLink.status)){
+        const id=sourceLink.targetId,key=JSON.stringify([id,sourceLink.requestedRank]);
+        if(!profileNeeds.has(key)){
          const sourceRow=lowerContent(sourceSpells.get(id),spells.get(id),context.resolveRef);
-         profileNeeds.set(id,[...new Set(sourceRow.profiles.flatMap(p=>p.requirements))].sort());
+         const profiles=sourceLink.requestedRank===null?sourceRow.profiles:sourceRow.profiles.filter(p=>p.rank===sourceLink.requestedRank);
+         profileNeeds.set(key,[...new Set(profiles.flatMap(p=>p.requirements))].sort());
         }
-        row.requirements.push('composition.source-reference',...profileNeeds.get(id));
+        row.requirements.push('composition.source-reference',...profileNeeds.get(key));
        }
       }
       const strike=strikeSource(r,siblings);
@@ -167,7 +170,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  writeLines('source-dependency-closure.jsonl',closure.rows);
  writeLines('source-dependency-cycles.jsonl',closure.cycles);
  const topUnresolved=clauseResult.rows.filter(r=>r.status==='unresolved').slice(0,30).map(({kind,raw,scope,groups,lowGroups,occurrences,examples})=>({kind,sample:raw.slice(0,350),scope,groups,lowGroups,occurrences,examples:examples.slice(0,1)}));
- const summary={schemaVersion:6,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,strikes:strikeCounts,rankDeclarations:rankCounts,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
+ const summary={schemaVersion:6,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,embeddedFieldMatches,embeddedFieldChanges,strikes:strikeCounts,rankDeclarations:rankCounts,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
   blockers:[...blockers].map(([reason,ids])=>({reason,roots:ids.size})).sort((a,b)=>b.roots-a.roots||cmp(a.reason,b.reason))};
  fs.writeFileSync(path.join(out,'primitive-inventory.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
  return summary;
@@ -179,5 +182,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  for(const d of ['src','data']){const forbidden=path.join(root,d);if(parent===forbidden||parent.startsWith(forbidden+path.sep)||out===forbidden)throw Error('Refusing runtime/source output');}
  const registry=JSON.parse(fs.readFileSync(path.join(root,'src/lib/rules/diagnostics/mechanicalConcepts.json'),'utf8'));
  const summary=buildDatabase(path.join(root,'data/pf2e-source'),out,registry,{localization:args[3]});
- console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,embeddedSpells:summary.embeddedSpells,embeddedDifferences:summary.embeddedDifferences,strikes:summary.strikes,rankDeclarations:summary.rankDeclarations,dependencies:summary.dependencies,topDependencyTargets:summary.topDependencyTargets,topUnresolved:summary.topUnresolved,topRequirements:summary.primitives.slice(0,15)},null,2));
+ console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,embeddedSpells:summary.embeddedSpells,embeddedDifferences:summary.embeddedDifferences,embeddedFieldMatches:summary.embeddedFieldMatches,embeddedFieldChanges:summary.embeddedFieldChanges,strikes:summary.strikes,rankDeclarations:summary.rankDeclarations,dependencies:summary.dependencies,topDependencyTargets:summary.topDependencyTargets,topUnresolved:summary.topUnresolved,topRequirements:summary.primitives.slice(0,15)},null,2));
 }
