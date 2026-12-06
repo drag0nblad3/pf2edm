@@ -5,6 +5,7 @@ import type {ActionRequest,RandomSource,RuleSource,RuleEvent} from '../core/cont
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {EffectRegistry,type EffectInvocation} from '../core/effectRegistry';
+import {buildRecipientEffectPlan} from './recipientEffectPlan.mjs';
 import {registerCompiledRecipientPrimitives,applyCompiledRecipientChange,type CompiledRecipientBinding} from './compiledRecipientEffect';
 import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
@@ -24,8 +25,7 @@ const registry=new RuleRegistry();
 const applyEffectId='apply';
 for(const cost of costs)registry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
  costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},
- effects:[{id:'recipient',type:'recipient.eligibility',data:{}},
-  {id:applyEffectId,type:'recipient.compiled-effect',data:{applicationSuffix:'effect',changeType:'spell.compiled-effect'},when:{effectId:'recipient',outcomes:['eligible']}}]});
+ effects:buildRecipientEffectPlan({applyId:applyEffectId})});
 export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string):ActionRequest{
  return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:[targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
 }
@@ -65,7 +65,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const event=(suffix:string,data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
  const bind=():CompiledRecipientBinding=>{
   if(!definition)throw Error('Effect definition unavailable');
-  return {definition,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
+  return {definition,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,changeType:'spell.compiled-effect'};
  };
  // The shared primitive owns the change payload. Retain the exact legacy
  // application and receipt identity; mutation revalidates the same invocation.

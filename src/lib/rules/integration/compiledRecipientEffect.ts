@@ -9,6 +9,8 @@ export interface CompiledRecipientBinding {
  readonly definition:CompiledEffectDefinition;
  readonly encounterId:string;
  readonly turnOwnerId:string;
+ /** Exact mutation channel selected by the authoritative native owner. */
+ readonly changeType:string;
 }
 /** The native target owner establishes immunity, visibility, and any
  * targeting check. The reusable gate does not infer those facts from names
@@ -43,16 +45,16 @@ export function registerCompiledRecipientPrimitives(registry:EffectRegistry<Comb
 }
 export function compiledRecipientApplication(v:EffectInvocation,binding:CompiledRecipientBinding){
  const c=v.action.context,instance=c.instance,data=v.effect.data;
- if(!instance||c.targetIds.length!==1||!isRecord(data)||Object.keys(data).length!==2||
-   !isNonemptyString(data.applicationSuffix)||!isNonemptyString(data.changeType)||
-   !/^[a-z][a-z0-9-]*$/.test(data.applicationSuffix)||!/^[a-z][a-z0-9.-]*$/.test(data.changeType)||
+ if(!instance||c.targetIds.length!==1||!isRecord(data)||Object.keys(data).length!==1||
+   !isNonemptyString(data.applicationSuffix)||!isNonemptyString(binding.changeType)||
+   !/^[a-z][a-z0-9-]*$/.test(data.applicationSuffix)||!/^[a-z][a-z0-9.-]*$/.test(binding.changeType)||
    !isNonemptyString(binding.encounterId)||!isNonemptyString(binding.turnOwnerId))
   throw Error('Invalid compiled recipient operation');
  return {id:instance.id+':'+data.applicationSuffix,originId:c.actorId,recipientId:c.targetIds[0],encounterId:binding.encounterId,turnOwnerId:binding.turnOwnerId};
 }
 function compiledRecipientChange(v:EffectInvocation,b:CompiledRecipientBinding,a:ReturnType<typeof compiledRecipientApplication>):StateChange{
  const d=b.definition;
- return {id:v.action.context.instance!.id+':'+v.effect.id,entityId:a.recipientId,type:String(v.effect.data.changeType),source:d.source,
+ return {id:v.action.context.instance!.id+':'+v.effect.id,entityId:a.recipientId,type:b.changeType,source:d.source,
   data:{groupId:a.id,originId:a.originId,effectName:d.source.name,rounds:d.duration.kind==='origin-start-or-elapsed'?d.duration.rounds:0}};
 }
 /** Exact native receipt and independently bound definition are the authority,
