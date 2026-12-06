@@ -1,5 +1,5 @@
-import type {SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey} from '../../types/pf2e';
-import {gameTimeTicks} from '../restTracking';
+import type {SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
+import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration} from '../restTracking';
 
 /** Authorable estimates, never wall-clock UI timing. Six-second resolution. */
 export const EXPLORATION_TIME={
@@ -24,6 +24,20 @@ export function hotspotMinutes(h:ExplorationHotspot):number{
  h.skill==='arcana'||h.skill==='religion'||h.skill==='occultism'||h.skill==='society'||h.skill==='nature'?EXPLORATION_TIME.recall:
  EXPLORATION_TIME.inspect;
  return actionMinutes(h.animalEmpathy?.minutes??h.timeMinutes,fallback);
+}
+/** A normal one-to-three-action Cast a Spell fits into one six-second tick.
+ * Longer authored activities supply their own explicit minutes. */
+export function utilityCastMinutes(spell:Pick<SpellEntry,'actions'>,override?:number):number{
+ return actionMinutes(override,typeof spell.actions==='number'||spell.actions==='free'?0.1:1);
+}
+export function initialSessionClock(session:Pick<SessionModule,'nodes'|'startNodeId'>){
+ const start=session.nodes[session.startNodeId];
+ const minutes=start?.type==='exploration'&&valid(start.travelMinutes)?start.travelMinutes:0;
+ return advanceMinutes(newRestClock(),minutes,minutes>0?`Opening journey: ${start.title} (${formatDuration(minutes)}).`:undefined);
+}
+export interface LeadTimeWindow {hubId:string;leadId:string;startedAtMinutes:number;minimumMinutes:number}
+export function remainingLeadMinutes(window:LeadTimeWindow,nowMinutes:number):number{
+ return Math.max(0,gameTimeTicks(window.minimumMinutes)-Math.max(0,gameTimeTicks(nowMinutes)-gameTimeTicks(window.startedAtMinutes)))/10;
 }
 export interface TravelEstimate{minutes:number;basis:'authored'|'same-location'|'local-estimate'|'district-estimate'|'none'}
 /** Edge overrides win; a destination's legacy authored entry cost applies on
