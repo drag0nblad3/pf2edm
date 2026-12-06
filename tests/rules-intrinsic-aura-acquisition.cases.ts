@@ -14,7 +14,7 @@ export function verifyIntrinsicAuraAcquisition(actors:readonly Combatant[],encou
  const first=activate(actors,empty,[stamped]);
  assert.equal(first.authority.groups.length,1);
  assert.equal(first.authority.groups[0].duration.kind,'encounter');
- assert.equal(liveCompiledModifiers(first.actors.find(a=>a.id===ally.id)!,'fortitude',undefined,{auraGroups:first.authority.groups})[0].value,2);
+ assert.equal(liveCompiledModifiers(first.actors.find(a=>a.id===ally.id)!,'fortitude',undefined,{auraGroups:first.authority.groups,encounterId:encounter.id})[0].value,2);
  assert.deepEqual(activate(first.actors,first.authority,[stamped]),first);
  assert.throws(()=>activate(actors,empty,[{...stamped,fingerprint:'b'.repeat(64)}]),/Stale/);
  assert.throws(()=>activate(actors,empty,[stamped,stamped]),/Duplicate/);
