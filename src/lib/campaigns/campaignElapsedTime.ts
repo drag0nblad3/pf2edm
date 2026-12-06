@@ -14,6 +14,7 @@ function validTime(value:unknown):value is SessionGameTime{
  * trial timing and wall time never participate. Unsupported clock data is
  * absent rather than guessed. */
 export function completeSessionGameTime(clock:Pick<RestClock,'totalMinutes'>):SessionGameTime|undefined{
+ if(typeof clock.totalMinutes!=='number')return;
  const elapsedSeconds=clock.totalMinutes*60;
  if(!nonnegative(elapsedSeconds))return;
  return {elapsedSeconds,downtimeDays:0};
@@ -23,12 +24,12 @@ export function completeSessionGameTime(clock:Pick<RestClock,'totalMinutes'>):Se
  * completed record, not the bounded UI activity log, retains that maximum. */
 export function recordDowntimeGameTime(records:CompletedSessionRecord[],sessionNumber:number,usedDays:number):CompletedSessionRecord[]{
  if(!nonnegative(usedDays)||records.filter(r=>r.sessionNumber===sessionNumber).length!==1)return records;
- return records.map(r=>r.sessionNumber===sessionNumber&&validTime(r.gameTime)&&usedDays>r.gameTime.downtimeDays
+ return records.map(r=>r.sessionNumber===sessionNumber&&validTime(r.gameTime)&&usedDays>r.gameTime.downtimeDays&&nonnegative(r.gameTime.elapsedSeconds+usedDays*secondsPerDay)
   ? {...r,gameTime:{...r.gameTime,downtimeDays:usedDays}}:r);
 }
 /** Exact recorded game time for this save slot. Missing or duplicate legacy
  * history cannot authorize an elapsed-duration mechanic. */
-export function campaignElapsedSeconds(campaign:Pick<CampaignState,'completedSessions'>,active?:{sessionId:string;clock:Pick<RestClock,'totalMinutes'>}):number|undefined{
+export function campaignElapsedSeconds(campaign:Pick<CampaignState,'completedSessions'|'activeSessionId'>,active?:{sessionId:string;clock:Pick<RestClock,'totalMinutes'>}):number|undefined{
  let total=0;
  const ids=new Set<string>();
  for(const r of campaign.completedSessions){
@@ -38,7 +39,7 @@ export function campaignElapsedSeconds(campaign:Pick<CampaignState,'completedSes
   if(!nonnegative(total))return;
  }
  if(active){
-  if(!active.sessionId||ids.has(active.sessionId))return;
+  if(!active.sessionId||campaign.activeSessionId!==active.sessionId||ids.has(active.sessionId))return;
   const time=completeSessionGameTime(active.clock);
   if(!time)return;
   total+=time.elapsedSeconds;
@@ -47,7 +48,7 @@ export function campaignElapsedSeconds(campaign:Pick<CampaignState,'completedSes
 }
 /** Consumers may dispatch this only at their committed native boundary. No
  * event is fabricated for absent authority or a reversed session clock. */
-export function campaignElapsedEvent(campaign:Pick<CampaignState,'completedSessions'>,active:{sessionId:string;clock:Pick<RestClock,'totalMinutes'>},previousSeconds:number):Extract<DurationEvent,{kind:'time'}>|undefined{
+export function campaignElapsedEvent(campaign:Pick<CampaignState,'completedSessions'|'activeSessionId'>,active:{sessionId:string;clock:Pick<RestClock,'totalMinutes'>},previousSeconds:number):Extract<DurationEvent,{kind:'time'}>|undefined{
  const nowSeconds=campaignElapsedSeconds(campaign,active);
  if(!nonnegative(previousSeconds)||nowSeconds===undefined||nowSeconds<previousSeconds)return;
  return {kind:'time',nowSeconds};
