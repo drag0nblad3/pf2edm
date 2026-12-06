@@ -1,9 +1,8 @@
 import { decodeEncounterCheckpoint } from './rules/integration/encounterCheckpoint';
 import type { CampaignState } from '../types/pf2e';
 export interface CampaignSlotStore { activeCampaignId: string; campaigns: CampaignState[] }
-export const SLOT_KEY = 'wayfinder_chronicle_slots_v1';
-export const LEGACY_KEY = 'wayfinder_chronicle_pf2e_v2';
-export const PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
+import { SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX, LEGACY_SESSION_CAMPAIGN_ID, campaignProgressPrefix, sessionProgressKey, legacySessionProgressKey, combatProgressKey, matchingStorageKeys } from './campaigns/storageKeys';
+export { SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX } from './campaigns/storageKeys';
 const RULE_CACHE_KEY = 'wayfinder_resolved_rules_cache_v1';
 const format = 'wayfinder-device-backup-v1';
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -31,7 +30,7 @@ export function validateBackupCampaign(c: unknown): CampaignState {
   return c as unknown as CampaignState;
 }
 function progressKeys(store: CampaignSlotStore): Map<string, CampaignState['sessions'][number]> {
-  return new Map(store.campaigns.flatMap(c => c.sessions.map(s => [PROGRESS_PREFIX+c.id+':'+s.id,s] as const)));
+  return new Map(store.campaigns.flatMap(c => c.sessions.map(s => [sessionProgressKey(c.id,s.id),s] as const)));
 }
 function validateProgress(raw: unknown, session: CampaignState['sessions'][number]) {
   if (!record(raw) || typeof raw.currentNodeId !== 'string' || !session.nodes[raw.currentNodeId] || (raw.schemaVersion ?? 0) !== (session.schemaVersion ?? 0)) fail('Session progress is incompatible with its saved session.');
@@ -42,7 +41,7 @@ function combatKey(key:string,session:CampaignState['sessions'][number],parent:u
   if(!record(parent)||typeof parent.currentNodeId!=='string')return null;
   const node=session.nodes[parent.currentNodeId];
   if(node?.type!=='combat')return null;
-  return {key:key+':combat:'+encodeURIComponent(node.id)+':v'+(session.schemaVersion??0),encounterId:node.encounter.id};
+  return {key:combatProgressKey(key,node.id,session.schemaVersion),encounterId:node.encounter.id};
 }
 function validateCombatCheckpoint(value:unknown,expected:{key:string;encounterId:string}){
   if(!record(value)||typeof value.identity!=='string')fail('Invalid encounter checkpoint');
@@ -53,7 +52,8 @@ function validateCombatCheckpoint(value:unknown,expected:{key:string;encounterId
 export function buildDeviceBackup(store: CampaignSlotStore, storage: Storage = localStorage): string {
   const progress: Record<string, unknown> = {};
   for (const [key,session] of progressKeys(store)) {
-    const raw = storage.getItem(key) ?? (key.startsWith(PROGRESS_PREFIX+'camp-starstone-echoes:') ? storage.getItem(PROGRESS_PREFIX+session.id) : null);
+    const legacy = key.startsWith(campaignProgressPrefix(LEGACY_SESSION_CAMPAIGN_ID)) ? legacySessionProgressKey(LEGACY_SESSION_CAMPAIGN_ID, session.id) : null;
+    const raw = storage.getItem(key) ?? (legacy === null ? null : storage.getItem(legacy));
     if (raw) {
       const value: unknown = JSON.parse(raw);
       // Ignore only obsolete schema-version saves, which the app cannot resume either.
@@ -102,10 +102,7 @@ export function parseDeviceBackup(raw: string) {
 export function restoreDeviceBackup(backup: ReturnType<typeof parseDeviceBackup>, storage: Storage = localStorage) {
   const before = new Map<string,string|null>();
   const changes = new Map<string,string|null>();
-  for (let i=0;i<storage.length;i++) {
-    const k=storage.key(i);
-    if (k?.startsWith(PROGRESS_PREFIX)) changes.set(k,null);
-  }
+  for (const key of matchingStorageKeys(storage, key => key.startsWith(PROGRESS_PREFIX))) changes.set(key,null);
   changes.set(SLOT_KEY,JSON.stringify(backup.store));
   changes.set(LEGACY_KEY,null);
   changes.set(RULE_CACHE_KEY,backup.resolvedRules === null ? null : JSON.stringify(backup.resolvedRules));

@@ -1,3 +1,4 @@
+import { checkCampaignStorageKeys } from './campaign-storage.cases';
 import {checkCampaignElapsedTime} from './campaign-elapsed-time.cases';
 import { INITIAL_SESSION_ONE as pack1 } from '../src/data/campaigns/starstone/sessionOne';
 import { INITIAL_SESSION_ONE as legacy1 } from '../src/data/initialCampaign';
@@ -339,3 +340,5 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
 
 
 checkCampaignElapsedTime(original,custom);
+
+checkCampaignStorageKeys();
