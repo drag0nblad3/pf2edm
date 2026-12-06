@@ -1,3 +1,4 @@
+import {useReceiptMovement} from './useReceiptMovement';
 import {
   addOrUpdateCondition,
   resolveRolledEffectSave,
@@ -53,6 +54,10 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewContext}) {
   const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
+  // A pending transaction owns its tentative position; no action input reads
+  // this display projection. Keep the committed state untouched until receipt.
+  const displayedCombatants=context.combatantSnapshot.pending?.workingState??combatants;
+  const motions=useReceiptMovement(context.combatantSnapshot);
   return (<>
               {/* Localized Light Sources */}
               {lightSources.map((ls) => (
@@ -68,32 +73,35 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
               ))}
 
               {/* Whole-Body Transparent Standee Combat Tokens (Long-press any token to inspect!) */}
-              {combatants
+              {displayedCombatants
                 .filter((c) => !c.defeated)
                 .map((c) => {
                   const isActive = activeCombatant?.id === c.id;
-                  const isTarget = pendingSpellCast ? multiSpellTargetIds.includes(c.id)||!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
+                  const isTarget = context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||context.spellAimTargetId===c.id||spellTargetingInfo.mode==='tile'&&!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
                   const flanked = Boolean(
                     activeCombatant &&
                       c.side !== activeCombatant.side &&
-                      isFlankedBy(c, activeCombatant, combatants)
+                      isFlankedBy(c, displayedCombatants.find(a=>a.id===activeCombatant.id)??activeCombatant, displayedCombatants)
                   );
                   const isSpellTargetable =
-                    Boolean(pendingSpellCast) &&
+                    context.mapFocus==='spell' && Boolean(pendingSpellCast) &&
                     spellTargetingInfo.validTargets.some((t) => t.id === c.id);
                   return (
                     <CombatantStandeeToken
                       key={c.id}
                       combatant={c}
                       tilePx={tilePx}
-                      tinySlot={c.size==='Tiny'?Math.max(0,combatants.filter(t=>!t.defeated&&t.size==='Tiny'&&t.x===c.x&&t.y===c.y&&!t.mountedOnId).findIndex(t=>t.id===c.id)):0}
+                      tinySlot={c.size==='Tiny'?Math.max(0,displayedCombatants.filter(t=>!t.defeated&&t.size==='Tiny'&&t.x===c.x&&t.y===c.y&&!t.mountedOnId).findIndex(t=>t.id===c.id)):0}
                       isActive={isActive}
                       isTarget={isTarget}
                       flanked={flanked}
                       moveTransitionMs={movingUnits[c.id]}
+                      routeMotion={motions[c.id]}
                       isSpellTargetable={isSpellTargetable}
+                      highRules={context.mapLayerMode==='rules_high'}
                       spellTargetTone={spellTargetingInfo.mode === 'ally' ? 'ally' : 'enemy'}
                       onSelect={() => {
+                        if(context.mapFocus==='spell'&&context.spellTargetingInfo.mode!=='tile'&&context.spellTargetingInfo.mode!=='fixed'){context.selectSpellTargetId(c.id);return;}
                         handleTileClick(c.x,c.y);
                       }}
                     />
@@ -113,9 +121,9 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                 <div
                   key={ft.id}
                   style={{ left: (ft.x + 0.5) * tilePx, top: ft.y * tilePx - 6 }}
-                  className={`absolute z-45 pointer-events-none font-mono font-extrabold text-base md:text-lg tracking-tight whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.98)] animate-combat-float ${
+                  className={`absolute z-45 pointer-events-none font-mono font-extrabold text-xs md:text-base tracking-tight whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.98)] animate-combat-float ${
                     ft.tone === 'crit'
-                      ? 'text-[#F5C563] text-lg md:text-xl'
+                      ? 'text-[#F5C563] text-sm md:text-lg'
                       : ft.tone === 'heal'
                       ? 'text-[#6EE7B7]'
                       : ft.tone === 'condition'

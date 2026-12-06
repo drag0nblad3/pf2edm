@@ -1,17 +1,16 @@
+import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { stanceSpeedModifierFt } from '../../earlyClassFeatures';
 import { combatActionRestrictions,projectCombatConditions } from '../integration/combatConditionProjection';
-import { ancestrySpeedPenalties, ignoresAncestryTerrain, verySneakyMaxDistance } from '../../ancestryFeatEffects';
-import { adjustedSpeed,conditionSpeedModifiers,conditionTerrain } from '../effects/movement';
+import { ancestrySpeedPenalties, verySneakyMaxDistance } from '../../ancestryFeatEffects';
+import { adjustedSpeed,conditionSpeedModifiers } from '../effects/movement';
 import { panacheSpeedBonus } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 import { isWall } from './visibility';
 
-import {ignoresRangerTerrain} from '../integration/rangerTerrain';
-import { hasReviewedRuggedTravel } from '../integration/ruggedTravel';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
@@ -19,14 +18,13 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
   return hasReviewedWispImmunity(actor)?50:undefined;
 }
-/** This first flight slice uses the board's existing tile-elevation model.
- * Restrict it to horizontal moves at ground elevation; no invented ascent,
- * hover, falling, or vertical occupancy semantics. */
-export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[]):Map<string,ReachableCell>{
+/** Binary airborne movement: terrain reference follows the map, without an altitude field.
+ * The reviewed fly-only source ignores ground hazards and terrain penalties. */
+export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[],exactPath?:readonly string[]):Map<string,ReachableCell>{
   const speed=reviewedFlySpeed(actor);
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
     actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
-  return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,true);
+  return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,false,exactPath);
 }
 
 /** Crawl keeps the normal Prone requirement and uses the same adjusted land
@@ -67,6 +65,33 @@ export function nativeClassLandSpeedBonus(actor:Combatant):number{
   }
   return 0;
 }
+export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'crawl'|'sneak';
+/** Shared effective movement allowance; legality is checked separately. */
+export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number):number{
+  const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
+  // Encumbered: -10 ft Speed (minimum 5 ft).
+  const effects=projectCombatConditions(actor);
+  const baseSpeed = customSpeedFt ?? actor.speedFt;
+  const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
+  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
+    customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
+    customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
+    customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
+    + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
+    - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return 0;
+  const maxCost =
+    mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
+      ? 5
+      : mode === 'sneak'
+      ? verySneakyMaxDistance(actor,speed)
+      : mode === 'climb'
+      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
+      : speed;
+
+  return maxCost;
+}
+
 export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
 export function computeReachableCells(
   actor: Combatant,
@@ -83,29 +108,9 @@ export function computeReachableCells(
 
   if(reviewedFlySpeed(actor)!==undefined&&mode!=='fly')return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
-  const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
-  // Encumbered: -10 ft Speed (minimum 5 ft).
-  const effects=projectCombatConditions(actor);
-  const baseSpeed = customSpeedFt ?? actor.speedFt;
-  const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
-  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
-    customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
-    customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
-    customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
-  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return new Map();
-  // Blinded: all normal terrain is difficult terrain.
-  const blind = conditionTerrain(effects,true)==='difficult';
-  const rugged = !isFlying && !blind && (mode==='step'||mode==='stride'||mode==='sneak') && occupiedSquareKeys(actor).length===1 && hasReviewedRuggedTravel(actor);
-  const maxCost =
-    mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
-      ? 5
-      : mode === 'sneak'
-      ? verySneakyMaxDistance(actor,speed)
-      : mode === 'climb'
-      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
-      : speed;
+  const profile=movementTraversalProfile(actor,mode);
+  const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt);
+  if(maxCost===0)return new Map();
 
   const occupiedByEnemy = new Map<string, Set<string>>();
 
@@ -144,7 +149,6 @@ export function computeReachableCells(
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
     if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed,curr.ruggedUsed)))continue;
-    const currElev = getTileElevationFt(curr.x, curr.y, tileMap);
 
     for (const [dx, dy] of dirs) {
       const nx = curr.x + dx;
@@ -153,55 +157,14 @@ export function computeReachableCells(
       if(!footprintStepFits({...actor,x:curr.x,y:curr.y},next,encounter,tileMap))continue;
       const nk=tileKey(nx,ny),keys=occupiedSquareKeys(next);
       if(exactPath&&exactPath[curr.path.length]!==nk)continue;
-      const previous=new Set(occupiedSquareKeys({...actor,x:curr.x,y:curr.y}));
-      const entered=keys.filter(k=>!previous.has(k));
       const enemyIds=[...new Set(keys.flatMap(k=>[...(occupiedByEnemy.get(k)??[])]))];
       if(enemyIds.length&&(mode!=='tumble'||enemyIds.length>1||(curr.enemyPassed&&curr.enemyPassed!==enemyIds[0])))continue;
       const enemyIdAtNext=enemyIds[0];
-      const tiles=entered.map(k=>tileMap.get(k));
       const nextElev=getTileElevationFt(nx,ny,tileMap);
       if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
-      const deltaZ=nextElev-currElev;
-      const deltas=entered.map(k=>(tileMap.get(k)?.elevationFt??0)-currElev);
-      const up=Math.max(deltaZ,...deltas),down=Math.min(deltaZ,...deltas);
-      if(!isFlying&&mode!=='climb'&&up>5)continue;
-      if(mode==='step'&&(up!==0||down!==0))continue;
-
-      // Elevation check (2.5-ft granular rules!)
-      if (!isFlying && mode !== 'climb') {
-        if (deltaZ > 5) continue; // > 5 ft requires Climb or Fly!
-      }
-      if (mode === 'step' && deltaZ !== 0) continue; // Cannot Step up an elevation ledge!
-
-      const isDiag = dx !== 0 && dy !== 0;
-      const nextDiagCount = isDiag ? curr.diagCount + 1 : curr.diagCount;
-      let moveCost = isDiag && nextDiagCount % 2 === 0 ? 10 : 5;
-      let ruggedUsed=curr.ruggedUsed;
-
-      if (!isFlying) {
-        if (tiles.some(t=>t?.terrain==='greater_difficult')) {
-          if (mode === 'step') continue;
-          moveCost += 10;
-        } else if (tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t))||t?.terrain==='water') || blind) {
-          if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0){
-            ruggedUsed=true;
-          }else{
-            if (mode === 'step') continue;
-            moveCost += 5;
-          }
-        } else if (enemyIdAtNext && mode === 'tumble') {
-          // Tumble Through: the enemy's space is difficult terrain.
-          moveCost += 5;
-        }
-
-        // Granular 2.5-ft elevation movement costs!
-        if (up > 2.5 && up <= 5) {
-          moveCost += 10; // +5 ft step-up = Greater Difficult Terrain
-        } else if (up > 0 && up <= 2.5) {
-          moveCost += 5; // +2.5 ft step-up = Difficult Terrain
-        }
-      }
-
+      const step=movementTraversalStep(actor,curr,next,tileMap,profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext);
+      if(!step)continue;
+      const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
 
@@ -209,7 +172,7 @@ export function computeReachableCells(
       const key=stateKey(nk,nextDiagCount,carryEnemy,ruggedUsed);
       if(nextCost>=(visited.get(key)??Infinity))continue;
       visited.set(key,nextCost);
-      const dropFt=Math.max(curr.dropFt,!isFlying&&down<=-5?Math.abs(down):0);
+      const dropFt=Math.max(curr.dropFt,step.dropFt);
       const path=[...curr.path,nk];
       queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt,ruggedUsed});
       if((mode!=='tumble'||carryEnemy)&&nextCost<(bestCost.get(nk)??Infinity)){

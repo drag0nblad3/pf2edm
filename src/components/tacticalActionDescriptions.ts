@@ -1,3 +1,4 @@
+import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import type {Combatant} from '../types/pf2e';
 import {horizontalLeapDistance} from '../lib/rules/combat/jumping';
 /** Player-facing movement and skill descriptions. No rule settlement. */
@@ -52,7 +53,7 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     {
       mode: 'fly',
       label: 'Fly',
-      shortDesc: 'Ignore floor',
+      shortDesc: activeCombatant&&reviewedFlySpeed(activeCombatant)!==undefined?reviewedFlySpeed(activeCombatant)+' ft · airborne':'Unavailable',
       rules: 'Move through the air ignoring ground difficult terrain, hazards, and elevation step-ups.',
     },
   ];

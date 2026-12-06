@@ -1,0 +1,53 @@
+import type {Combatant,GridTile} from '../../../types/pf2e';
+import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
+import {hasCondition} from './conditionState';
+import {projectCombatConditions} from '../integration/combatConditionProjection';
+import {conditionTerrain} from '../effects/movement';
+import {ignoresRangerTerrain} from '../integration/rangerTerrain';
+import {ignoresAncestryTerrain} from '../../ancestryFeatEffects';
+import {hasReviewedRuggedTravel} from '../integration/ruggedTravel';
+import type {ReachableMovementMode} from './reachability';
+
+export interface MovementTraversalProfile {
+ mode:ReachableMovementMode;
+ flying:boolean;
+ blind:boolean;
+ rugged:boolean;
+}
+export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode):MovementTraversalProfile{
+ const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
+ const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
+ return {mode,flying,blind,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&hasReviewedRuggedTravel(actor)};
+}
+type Point={x:number;y:number};
+/** Single terrain-cost primitive shared by search and live square traversal.
+ * Occupancy/line/effect legality is handled by the caller. The diagonal and
+ * once-per-move Rugged Travel allowance are explicit path state. */
+export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMap:Map<string,GridTile>,profile:MovementTraversalProfile,diagonalCount:number,ruggedUsed:boolean,enemyAtNext=false){
+ const dx=to.x-from.x,dy=to.y-from.y;
+ if(Math.max(Math.abs(dx),Math.abs(dy))!==1)return;
+ const previous=new Set(occupiedSquareKeys({...actor,...from}));
+ const entered=occupiedSquareKeys({...actor,...to}).filter(k=>!previous.has(k));
+ const tiles=entered.map(k=>tileMap.get(k));
+ const currElev=getTileElevationFt(from.x,from.y,tileMap),nextElev=getTileElevationFt(to.x,to.y,tileMap);
+ const deltas=entered.map(k=>(tileMap.get(k)?.elevationFt??0)-currElev);
+ const up=Math.max(nextElev-currElev,...deltas),down=Math.min(nextElev-currElev,...deltas);
+ const {mode,flying,blind,rugged}=profile;
+ if(!flying&&mode!=='climb'&&up>5)return;
+ if(mode==='step'&&(up!==0||down!==0))return;
+ const isDiag=dx!==0&&dy!==0;
+ const nextDiagCount=diagonalCount+Number(isDiag);
+ let cost=isDiag&&nextDiagCount%2===0?10:5;
+ if(!flying){
+   if(tiles.some(t=>t?.terrain==='greater_difficult')){
+     if(mode==='step')return;
+     cost+=10;
+   }else if(tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t))||t?.terrain==='water')||blind){
+     if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
+     else {if(mode==='step')return;cost+=5;}
+   }else if(enemyAtNext&&mode==='tumble')cost+=5;
+   if(up>2.5&&up<=5)cost+=10;
+   else if(up>0&&up<=2.5)cost+=5;
+ }
+ return {cost,diagonalCount:nextDiagCount,ruggedUsed,dropFt:!flying&&down<=-5?Math.abs(down):0};
+}
