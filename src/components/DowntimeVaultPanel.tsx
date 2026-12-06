@@ -1,16 +1,16 @@
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
 import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles } from 'lucide-react';
-import { CampaignState, CampaignVaultItem, CharacterSheet, SkillKey } from '../types/pf2e';
+import { CampaignState, CampaignVaultItem, CharacterSheet } from '../types/pf2e';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
 import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkills, vaultResaleGp, type IncomeSkill } from '../lib/campaignEngine';
 import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
-import { weaponCanHoldFundamentalRunes, detectVaultFundamentalRunes, formatWeaponNameWithRunes, FUNDAMENTAL_RUNE_SPECS, FundamentalRuneKind, getArmorPotencyTier, getArmorResilientTier, getWeaponPotencyTier, getWeaponStrikingTier, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
+import { detectVaultFundamentalRunes, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
 
 /* =========================================================================
    2. DOWNTIME, LEVEL-UP BENCH, QUARTERMASTER & PARTY VAULT
