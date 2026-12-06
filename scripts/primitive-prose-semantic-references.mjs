@@ -21,6 +21,16 @@ export function referenceAtom(body,scope,prior){
  if((m=new RegExp('^(The target|The creature|Each creature|You|The monster) (?:regains?|recovers?) (?:the listed number of|the listed amount of) Hit Points$').exec(body))){
   return make('listed-healing',actor(m[1]),[op('vitality.healing',{recipient:actor(m[1]),valueBinding:'source-instance-listed-value'})],['composition.value-binding','composition.source-reference']);
  }
+ // A basic save governs the damage packet; do not interpret the damage
+ // as unconditional and then separately request a saving throw.
+ if((m=new RegExp('^You deal ('+quantity+'|that amount of|the same amount of) ('+damage+') damage to (?:the target|the creature|it), and (?:it|the target|the creature) gets a basic (Fortitude|Reflex|Will) save$').exec(body))){
+  if(body.includes('damage to it,')&&prior!=='recipient')return null;
+  return make('basic-save-bound-damage','recipient',[op('check.roll',{kind:'save',actor:'recipient',statistic:m[3].toLowerCase(),basic:true,dcBinding:'owning-effect-review'}),op('damage.combat-application',{recipient:'recipient',type:m[2],...(m[1].includes('amount')?{formulaBinding:'preceding-amount-review'}:{formula:m[1].replace(/\s/g,'')}),multiplierBinding:'basic-save-degree'})],['composition.value-binding','composition.sequence','check.dc','check.degree','damage.basic-save']);
+ }
+ // Declarative source range is a parameter, not a movement instruction.
+ if((m=/^The spell has a range of ([1-9][0-9]*) feet$/.exec(body))){
+  return make('range-declaration',null,[op('composition.target-eligibility',{rangeFt:Number(m[1]),modeBinding:'owning-source-mode-review',...(scope.heightened?{heading:scope.heightened}:{})})],['composition.rank-mode','composition.source-reference']);
+ }
  // Explicit recipient of an origin's effect is not the origin itself.
  if((m=new RegExp('^You (?:restore|heal) ('+quantity+'|that amount of|the same amount of) Hit Points(?: to the target)?$').exec(body))){
   // Without a named recipient, only an explicit preceding target
