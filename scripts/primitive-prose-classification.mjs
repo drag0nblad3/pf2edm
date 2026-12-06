@@ -23,11 +23,26 @@ export function descriptiveLead(text){
  if(!reviewedSentence&&(!conceptual||ruleSignals.test(lead)))return null;
  return {prefix:lead,remainder:m[2][0].toUpperCase()+m[2].slice(1),offset:text.indexOf(m[2],m[1].length)};
 }
+// Positive discourse signals: provenance, social reputation, appearance,
+// sensory imagery, and figurative conceptual framing. These categories
+// are independent of particular item or spell names.
+const lorePatterns=[
+ /^(?:According to (?:legend|folklore|tradition|myth|local tales)|Legend has it that|Stories tell of|It is said that|Some believe that|Many believe that|Scholars believe that)\b/i,
+ /^(?:The|This|These|Such|Many|Most|Some|A|An) .{1,100}\b(?:is|are|was|were) (?:traditionally |historically |widely |especially )?(?:prized|revered|celebrated|renowned|famous|notorious|popular|favored|cherished|associated with|named after|inspired by|fashioned from|crafted from|adorned with|engraved with|embroidered with|painted|carved from)\b/i,
+ /^(?:The|This|These|A|An) .{1,100}\b(?:originated in|dates? back to|takes? its name from|owes? its name to|symbolizes?|represents?|commemorates?)\b/i,
+ /^(?:The|This|These|A|An) .{1,100}\b(?:smells? of|smells? like|resembles?|looks? like|glimmers?|glows?|shimmers?|sparkles?|gleams?)\b/i,
+ /^(?:The|This|These|A|An) .{1,100}\b(?:is|are) (?:a |an )?(?:ornate|beautiful|elegant|intricate|decorative|weathered|rustic|colorful|colourful|polished|elaborate|delicate|finely crafted|finely wrought)\b/i,
+ /^(?:You|The caster) (?:conjure|summon|channel|invoke|weave|call forth|draw upon|infuse|surround|envelop) (?:a |an |the )?(?:swirling|shimmering|spectral|ethereal|otherworldly|glittering|radiant|shadowy|mystical|eldritch|faint|brilliant) .{1,130}$/i
+];
+ // These verbs can declare meaningful capabilities without a number,
+ // even within otherwise descriptive prose. Do not suppress them.
+const capabilitySignals=/\b(?:allow(?:s|ed|ing)?|enable(?:s|d)?|grant(?:s|ed|ing)?|provide(?:s|d)?|require(?:s|d)?|cause(?:s|d)?|force(?:s|d)?|deal(?:s|t)?|take(?:s)?|gain(?:s|ed)?|lose(?:s|lost)?|remove(?:s|d)?|apply|applies|become(?:s)?|transform(?:s|ed)?|teleport(?:s|ed)?|move(?:s|d)?|push(?:es|ed)?|pull(?:s|ed)?|block(?:s|ed)?|protect(?:s|ed)?|detect(?:s|ed)?|reveal(?:s|ed)?|conceal(?:s|ed)?|create(?:s|d)?|summon(?:s|ed)?|cast(?:s)?|activate(?:s|d)?|wield(?:s|ed)?|throw(?:s|n)?|fly|flies|swim(?:s)?|burrow(?:s)?|climb(?:s)?|speak(?:s)?|understand(?:s)?|hear(?:s)?|see(?:s)?|touch(?:es)?|carry|carries|hold(?:s)?|contain(?:s)?|store(?:s)?|fit(?:s)?|consume(?:s)?|expend(?:s)?|destroy(?:s)?|break(?:s)?|end(?:s)?|expire(?:s)?|last(?:s)?|function(?:s)?|counts? as|treated as)\b/i;
 export function descriptiveSentence(text,scope={}){
  if(scope.degree||scope.heightened||scope.section||scope.list)return false;
  if(reviewed.has(text))return true;
  // Positive evidence of visual/material/aesthetic description. Absence
  // of keywords alone is insufficient to classify arbitrary rules prose.
- if(ruleSignals.test(text)||/[<>{}\[\]]/.test(text))return false;
+ if(ruleSignals.test(text)||capabilitySignals.test(text)||/[<>{}\[\]]/.test(text))return false;
+ if(text.length<=450&&lorePatterns.some(p=>p.test(text)))return true;
  return /^(?:The|This|These|A|An) [\p{L}\s'’-]{1,65} (?:is|are|looks?|appears?|resembles?|shimmers?|glitters?|gleams?) (?:[a-z]+ly )?(?:beautiful|ornate|elegant|strange|strangely|plain|decorative|colorful|colourful|rustic|weathered|polished|intricate|eerie|mysterious|made of [\p{L}\s'’-]+|decorated with [\p{L}\s'’-]+)\.$/iu.test(text);
 }
