@@ -267,11 +267,17 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'arcana',
           dc: 18,
           setFlagOnSuccess: 's3_vault_cipher_known',
+          lootFound: {
+            name: "Staff of Air",
+            gpValue: 60,
+            equipmentSourceId: 'equipment:8TEundYBdonchDj1',
+            description: "Kreighton awards a white-ash staff from the Scrolls Wing for successful field research.",
+          },
           outcomes: {
             criticalSuccess:
-              'Your Wayfinders hum in perfect counter-resonance! When Vexen activates his split-astrolabe inside Transfer House Four, the feedback will catch his whole squad Off-Guard!',
+              'Your Wayfinders hum in perfect counter-resonance! When Vexen activates his split-astrolabe inside Transfer House Four, the feedback will catch his whole squad Off-Guard! You recover Staff of Air.',
             success:
-              'You lock in the harmonic counter-tone, priming your Wayfinders to disrupt Vexen’s vault defenses.',
+              'You lock in the harmonic counter-tone, priming your Wayfinders to disrupt Vexen’s vault defenses. You recover Staff of Air.',
             failure:
               'The crystal needles waver in the rain-damp air, offering only partial harmonic readings.',
           },

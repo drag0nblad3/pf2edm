@@ -508,11 +508,17 @@ export const nodes: Record<string, SessionNode> = {
         skill: 'nature',
         dc: 23,
         setFlagOnSuccess: 's8_dragon_breath_read',
+        lootFound: {
+          name: "Resilient",
+          gpValue: 340,
+          equipmentSourceId: 'equipment:eSjQgsl3pYkirOwk',
+          description: "Careful inspection of the reef reveals a sealed armor runestone among a wrecked naval survey kit.",
+        },
         outcomes: {
           criticalSuccess:
-            'Corin gasps as you point out iridescent shed scales wedged in the coral—a Young Coral Dragon! You map its preferred swoop lane and spot a camouflaged Sargassum Heap lurking beside the landing dock.',
+            'Corin gasps as you point out iridescent shed scales wedged in the coral—a Young Coral Dragon! You map its preferred swoop lane and spot a camouflaged Sargassum Heap lurking beside the landing dock. You recover Resilient.',
           success:
-            'Shed coral-pink scales and crushed kelp prove a territorial Coral Dragon guards the grotto channel alongside a predatory kelp mass.',
+            'Shed coral-pink scales and crushed kelp prove a territorial Coral Dragon guards the grotto channel alongside a predatory kelp mass. You recover Resilient.',
           failure:
             'Churning moonlight hides what moved beneath the reef ledges.',
         },

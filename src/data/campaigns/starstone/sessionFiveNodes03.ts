@@ -413,9 +413,15 @@ export const nodes: Record<string, SessionNode> = {
           dc: 20,
           alternateLore: { names: ['Azlanti', 'Engineering'], dc: 18 },
           setFlagOnSuccess: 's5_prism_quieted',
+          lootFound: {
+            name: "Wand of Legerdemain (1st-rank)",
+            gpValue: 100,
+            equipmentSourceId: 'equipment:z2QXO8vl0VsXaI1E',
+            description: "A ribbon-wrapped magical wand safely recovered from the brig's confiscated arcane equipment.",
+          },
           outcomes: {
             success:
-              'The blue shimmer ebbs into harmless moonlight; the prism is safe for overland or sea transport.',
+              'The blue shimmer ebbs into harmless moonlight; the prism is safe for overland or sea transport. You recover Wand of Legerdemain (1st-rank).',
             failure:
               'The box still buzzes faintly, requiring extra cork packing from Calisro’s stores.',
           },
