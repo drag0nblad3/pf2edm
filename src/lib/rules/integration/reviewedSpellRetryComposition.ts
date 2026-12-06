@@ -37,9 +37,10 @@ function prepare(state:readonly Combatant[],review:ReviewedSpellRetry,request:Ac
  const b=review.decision.binding;
  const ids=new Set(state.map(a=>a.id));
  const recipient=state.find(a=>a.id===b.recipientId),origin=state.find(a=>a.id===b.originId);
- if(ids.size!==state.length||!recipient||!origin||recipient.defeated||!recipient.compiledEffects||
+ if(ids.size!==state.length||!recipient||!origin||recipient.defeated||
   recipient.masterCombatantId||recipient.companionKind||origin.masterCombatantId||origin.companionKind||
   state.some(a=>a.compiledEffects?.groups.some(g=>g.auraParent)))throw Error('Unsupported retry participants or effect inventory');
+ if(!recipient.compiledEffects)return {status:'no-match' as const};
  const issue=validateCompiledActionState(recipient.compiledEffects,recipient.id,ids);
  if(issue)throw Error(issue);
  const groups=recipient.compiledEffects.groups;
