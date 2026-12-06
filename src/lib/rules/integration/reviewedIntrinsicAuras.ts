@@ -68,3 +68,30 @@ export function reconcileReviewedIntrinsicAuras(actors:readonly Combatant[],enco
  }
  return settleReviewedAuraBoundary(actors,encounter,tiles,{...authority,groups,applications});
 }
+
+/** Checkpoint authority originates outside the encounter snapshot. Only fixed
+ * intrinsic applications are reconstructible from this complete source census.
+ * A cast/stance needs its own independently authorized lifecycle evidence. */
+export interface IntrinsicAuraCheckpointAuthority {
+ readonly kind:'intrinsic-aura-census';
+ readonly census:readonly StampedRuntimeSource[];
+ readonly reviewed:readonly ReviewedIntrinsicAura[];
+ readonly nowSeconds?:number;
+}
+/** Derive expected parent/member identities from trusted acquisitions and
+ * restored geometry, never from saved child values, group clocks or links.
+ * Strip children on a private projection only; the decoder must validate the
+ * ORIGINAL snapshot against the derived authority and must never repair it. */
+export function deriveIntrinsicAuraCheckpointAuthority(actors:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,
+ input:IntrinsicAuraCheckpointAuthority):ReviewedAuraAuthority{
+ if(input.nowSeconds!==undefined&&(!Number.isSafeInteger(input.nowSeconds)||input.nowSeconds<0))throw Error('Invalid intrinsic aura clock');
+ const bare=actors.map(actor=>{
+  const state=actor.compiledEffects;
+  if(!state)return actor;
+  const childIds=new Set(state.groups.filter(g=>g.auraParent).map(g=>g.id));
+  if(!childIds.size)return actor;
+  const groups=state.groups.filter(g=>!childIds.has(g.id)),modifiers=state.modifiers.filter(m=>!childIds.has(m.groupId));
+  return {...actor,compiledEffects:groups.length||modifiers.length||state.conditions.length?{...state,groups,modifiers}:undefined};
+ });
+ return reconcileReviewedIntrinsicAuras(bare,encounter,tiles,{groups:[],applications:[],nowSeconds:input.nowSeconds},input.census,input.reviewed).authority;
+}
