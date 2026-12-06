@@ -81,6 +81,13 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
  return {contract:{
   maxPlanOccurrences:1,fanout:'independent',degreeInput:{producerType:'check.save',outcomes:degrees},
   handler:{type,targetScoped:true,
+   numericOutputs:['damage','hp-lost'],
+   readNumericOutputs(v,changes){
+    const matches=changes.filter(c=>c.id===v.occurrenceId+':damage'&&c.type===type&&c.entityId===v.targetId&&c.source.id===v.action.definition.source.id);
+    const d=matches[0]?.data;
+    if(matches.length!==1||!d||d.effectId!==v.effect.id||typeof d.damage!=='number'||typeof d.hpDamage!=='number')throw Error('Missing exact native damage settlement');
+    return {damage:d.damage,'hp-lost':d.hpDamage};
+   },
    validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-damage-preflight',ruleId:v.effect.id,message:String(e)}];}},
    begin(state,v,random){
     const {data,recipientId,instance}=invoke(state,v);

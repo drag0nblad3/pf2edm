@@ -169,3 +169,23 @@ assert.equal(mixedResult.receipt.changes.filter(c=>c.type==='primitive.native-he
 assert.deepEqual(mixedResult.receipt.events.filter(e=>e.type==='check.degree').map(e=>e.targetIds[0]),['target','other']);
 assert.equal(mixedResolver.execute(mixedResult.snapshot,mixedReq,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
 console.log('Mixed scopes execute origin once and individual target damage without custom runtime logic');
+
+// Damage and HP loss are separate native values: resistance and temporary HP
+// are applied before the dependent healing reads the exact prior occurrence.
+for(const [measure,expected] of [['prior-damage',23],['prior-hp-lost',22]] as const){
+ const drainSteps=[{...packet('1d6'),result:'settled'},{primitive:'vitality.healing',using:'settled',input:{recipient:'origin',valueBinding:measure}}];
+ assert.ok(isJson(drainSteps));
+ const drainReview:PrimitiveActionReview={...review,steps:drainSteps,action:{...action,id:'drain-'+measure}};
+ const drain=mixedRegistry.bind({...candidate,steps:drainSteps},drainReview,mixedAuthority);
+ assert.ok(drain.ok,JSON.stringify(drain));mixedRules.registerAction(drain.definition);
+ const tx={...req,id:'drain-tx-'+measure,actionId:drainReview.action.id};
+ let dice=0;
+ const result=mixedResolver.execute(mixedInitial,tx,0,{next:()=>{dice++;return .5;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing value receipt');
+ assert.equal(dice,1);assert.equal(result.snapshot.state[0].currentHp,expected);
+ assert.equal(result.snapshot.state[1].currentHp,28);
+ assert.deepEqual(result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.effectId===drain.definition.effects[0].id)?.data.values,{damage:3,'hp-lost':2});
+ assert.equal(mixedResolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
+ assert.equal(mixedRegistry.bind({...candidate,steps:drainSteps},{...drainReview,targetFanout:'independent',targetOrder:'effect-major',action:{...drainReview.action,target:{kind:'multi',min:1,max:2}}},mixedAuthority).ok,false);
+}

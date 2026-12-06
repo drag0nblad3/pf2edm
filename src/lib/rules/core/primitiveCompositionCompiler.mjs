@@ -28,9 +28,10 @@ const leafContracts={
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
   if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||
-   (Object.hasOwn(i,'formula')?!formula(i.formula):i.valueBinding!=='source-instance-listed-value'))return problem('unsupported-input','Expected one reviewed healing amount');
-  const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:'source-instance-listed-value'};
-  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:['source-instance-listed-value'])]};
+   (Object.hasOwn(i,'formula')?!formula(i.formula):!['source-instance-listed-value','prior-damage','prior-hp-lost'].includes(i.valueBinding)))return problem('unsupported-input','Expected one reviewed healing amount');
+  const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:i.valueBinding};
+  const prior=['prior-damage','prior-hp-lost'].includes(value.kind);
+  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:'damage-amount',explicit:true}}:{})};
  },
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
@@ -41,7 +42,7 @@ const leafContracts={
   return {scope:'target',operation:'effect.immunity-window',data:{recipient:i.recipient,sourceBinding:i.sourceBinding,duration:i.duration,outcomePolicy:i.outcomePolicy??'current-scope-review'},requires:['immunity-source-scope','duration-policy','owning-application','outcome-policy']};
  },
  'damage.persistent-apply':i=>exact(i,['recipient','formula','type'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)?{scope:scopeOf(i.recipient),operation:'damage.persistent',data:{recipient:i.recipient,formula:i.formula,type:i.type},requires:['damage-policy','owning-application','persistent-recovery-policy']}:problem('unsupported-input','Expected literal persistent damage packet'),
- 'damage.combat-application':i=>exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding','formulaBinding'])&&(i.formulaBinding===undefined||i.formulaBinding===null)&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{})}:problem('unsupported-input','Expected literal damage packet'),
+ 'damage.combat-application':i=>exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding','formulaBinding'])&&(i.formulaBinding===undefined||i.formulaBinding===null)&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{output:{kind:'damage-amount',aliases:[]}})}:problem('unsupported-input','Expected literal damage packet'),
 };
 /** Registry admits only independently declared single-operation contracts.
  * No special case for a spell, prose family or whole subtree. */
@@ -183,7 +184,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(leaf.requiresGate&&!gate){fail(p,id,'outcome-scope-required','Owning packet scaling requires an explicit degree branch');continue;}
    if(Object.hasOwn(step,'using')&&!leaf.input){fail(p,id,'invalid-value-reference','Leaf does not consume a prior result');continue;}
    const reference=leaf.input?env.get(step.using??leaf.input.alias):undefined;
-   if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||reference.scope!==leaf.scope||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
+   if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||leaf.input.explicit&&!step.using||reference.scope!==leaf.scope&&!(leaf.input.kind==='damage-amount'&&reference.scope==='target'&&leaf.scope==='action')||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
    if(gate&&leaf.scope!=='target'){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
    const effectId=namespace+':'+p;
    const op={id:effectId,type:leaf.operation,scope:leaf.scope,requirements:[...leaf.requires],data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
