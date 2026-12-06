@@ -74,13 +74,14 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId])+':heal'||
    data.recipient==='origin'&&d.originId!==change.entityId)throw Error('Unbound healing change identity');
   target(state,d.originId as string,change.entityId,change.source);
+  const dice=d.dice;
   let index=0;
   const rolled=amount(data.formula,sides=>{
-   const die=d.dice[index++];
+   const die=dice[index++];
    if(!exact(die,['sides','value'])||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid healing replay die');
    return die.value;
   });
-  if(index!==d.dice.length||rolled.total!==d.amount)throw Error('Healing roll evidence mismatch');
+  if(index!==dice.length||rolled.total!==d.amount)throw Error('Healing roll evidence mismatch');
   const result=applyCombatHealing([...state],change.entityId,rolled.total,{magical:data.magical});
   if(result.restored!==d.restored||result.recoveredFromDying!==d.recoveredFromDying)throw Error('Healing settlement evidence mismatch');
   return result.state;

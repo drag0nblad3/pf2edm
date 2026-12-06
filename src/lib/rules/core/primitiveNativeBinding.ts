@@ -67,7 +67,7 @@ export class PrimitiveNativeRegistry<S,A>{
    const contract=this.contracts.get(op.type);
    if(!contract){fail(op.id,'missing-native-handler','No native binding for '+op.type);continue;}
    const bound=contract.bind(op,review,authority);
-   if(!bound.ok){fail(op.id,'native-binding-rejected',bound.reason);continue;}
+   if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);continue;}
    if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');continue;}
    effects.push({id:op.id,type:contract.handler.type,data:bound.data});
   }
