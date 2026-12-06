@@ -25,7 +25,7 @@ try{
    node('scripts/build-runtime-feat-rules.mjs',dir,'src/data/compendium/runtime-feat-rules.json');
  }
  node('scripts/check-compendiums.mjs','--record-'+mode);
- if(creatures){node('scripts/build-creature-facts.mjs');node('scripts/build-actor-mechanics.mjs');}
+ if(creatures)node('scripts/build-creature-facts.mjs');
  if(equipment)node('scripts/build-equipment-facts.mjs');
  if(rules){
    node('scripts/build-spell-facts.mjs');

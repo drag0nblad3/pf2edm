@@ -1,6 +1,7 @@
 // Structured class and ancestry data, plus explicit progression source entries.
 // This is source review evidence, not a character builder or progression engine.
 import {createHash} from 'node:crypto';
+import {buildGrantHandoff} from './foundry-grant-handoff.mjs';
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
@@ -121,4 +122,50 @@ export function summarizeProgressionReview(entries){
   byKind[d.kind]=g;
  }
  return byKind;
+}
+
+// Compose an exact structured progression packet with the root's literal
+// draft. C's literal-only manifest intentionally cannot accept this packet as
+// an already reviewed root. Its independent progression approval and root
+// review must bind the complete combined inventory atomically.
+export function buildProgressionRootHandoff(document,entry,packet,binding){
+ const reject=code=>({status:'blocked',code});
+ const prefix=packet?.kind==='class'?'classes:':packet?.kind==='ancestry'?'ancestries:':packet?.kind==='heritage'?'heritages:':null;
+ if(!prefix||!document||!entry||!binding||!document.id.startsWith(prefix)||!(/^[A-Za-z0-9]+$/.test(document.id.slice(prefix.length)))||
+  document.type!==packet.kind||document.parentId||packet.id!==document.id||entry.id!==document.id||packet.revision!==document.revision||
+  packet.fingerprint!==document.sourceFingerprint||binding.sourceFingerprint!==document.sourceFingerprint||
+  !hash(packet.fingerprint)||packet.status!=='progression-shape-review'||packet.inventoryComplete!==false||
+  !Array.isArray(packet.issues)||packet.issues.length||!Array.isArray(packet.progression)||!packet.progression.length||packet.progression.length>4096||
+  !Array.isArray(entry.issues)||entry.issues.length!==1||entry.issues[0].code!=='progression-contract-requires-source-path')
+  return reject('stale-or-blocked-progression-root');
+ const listed=entry.issues[0].dependencyIds;
+ const ids=new Set(),targetIds=new Set(),structuredEdges=[];
+ for(const row of packet.progression){
+  const p=row.sourcePath,key=p?.[2],raw=row.raw,t=row.target;
+  if(row.status!=='progression-shape-review'||!Array.isArray(row.issues)||row.issues.length||!Array.isArray(p)||p.length!==3||p[0]!=='system'||p[1]!=='items'||
+   typeof key!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(key)||['__proto__','constructor','prototype'].includes(key)||
+   row.referenceId!==document.id+'/progression:'+key||ids.has(row.referenceId)||!document.dependencyIds.includes(row.referenceId)||
+   !obj(raw)||Object.keys(raw).some(k=>!['uuid','level','name','img'].includes(k))||!lit(raw.uuid)||!level(row.level)||raw.level!==row.level||
+   row.rawFingerprint!==digest(raw)||!t||Object.keys(t).length!==4||!(/^(class-features|ancestry-features|feats):[A-Za-z0-9]+$/.test(t.documentId))||
+   t.referenceId!==row.referenceId||!hash(t.fingerprint)||!identityKinds.has(t.identity))
+   return reject('invalid-progression-root-entry');
+  if(targetIds.has(t.documentId))return reject('possible-duplicate-progression-target');
+  ids.add(row.referenceId);targetIds.add(t.documentId);
+  structuredEdges.push({occurrenceId:row.referenceId,sourcePath:[...p],rawFingerprint:row.rawFingerprint,minLevel:row.level,lifecycle:'derived-cascade-no-duplicates',target:{...t}});
+ }
+ // Nested/additional progression is intentionally not a top-level schedule.
+ if(!Array.isArray(listed)||listed.length!==ids.size||new Set(listed).size!==listed.length||listed.some(id=>!ids.has(id))||
+  packet.otherDependencyIds.some(id=>ids.has(id))||[...ids].some(id=>!entry.otherDependencyIds.includes(id)))
+  return reject('incomplete-progression-root-inventory');
+ const literal=buildGrantHandoff(document,{...entry,status:'grant-shape-review',issues:[]},binding);
+ if(literal.status!=='native-grant-shape-review')return literal;
+ for(const e of literal.draft.edges){
+  const potential=e.target.documentId?[e.target.documentId]:literal.draft.choices.find(c=>c.occurrenceId===e.target.choiceOccurrenceId)?.alternatives.map(a=>a.target?.documentId)??[];
+  if(potential.some(id=>targetIds.has(id)))return reject('possible-duplicate-literal-progression-target');
+ }
+ // Explicit distinct status; never disguise this combined shape as the
+ // currently literal-only C manifest input or manufacture a reviewId.
+ return {status:'native-progression-root-shape-review',literalDraft:literal.draft,progressionPacket:packet,structuredEdges,
+  inventoryComplete:false,siblingIds:literal.siblingIds,otherDependencyIds:literal.otherDependencyIds,
+  reviewRequired:[...literal.reviewRequired,'independent-progression-schedule-approval','combined-grant-root-and-target-review']};
 }
