@@ -5,7 +5,7 @@ import {formatDuration,FATIGUE_WARNING_MINUTES,FATIGUE_THRESHOLD_MINUTES} from '
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
 
 export function SessionTimePanel({context}:{context:SessionRunnerViewContext}){
- const {campaign,session,restClock,currentNode,currentRestRules,waitInScene}=context;
+ const {campaign,session,restClock,currentNode,currentRestRules,waitInScene,activeLeadTime}=context;
  const [expanded,setExpanded]=useState(false);
  const [wait,setWait]=useState<number>(10);
  const [confirm,setConfirm]=useState(false);
@@ -25,6 +25,7 @@ export function SessionTimePanel({context}:{context:SessionRunnerViewContext}){
     <span>Campaign elapsed: {elapsed===undefined?'Unavailable':formatDuration(elapsed/60)}</span>
     <span>Until fatigue: {formatDuration(Math.max(0,FATIGUE_THRESHOLD_MINUTES-restClock.minutesSinceDailyPrep))}</span>
    </div>
+   {activeLeadTime&&<p className="text-[#E5B85C]">Lead time reserved: {formatDuration(activeLeadTime.minimumMinutes)} minimum, actual activities count toward it.</p>}
    <p className="text-[#9CA3AF]">Walking, travel, checks, conversations, puzzles, casting and recovery advance game time when committed. Browsing and planning do not.</p>
    {canWait&&<div className="flex flex-wrap items-center gap-2">
     <Hourglass size={15}/><label htmlFor="session-wait">Wait</label>
