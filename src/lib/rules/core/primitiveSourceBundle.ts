@@ -49,10 +49,11 @@ export function bindReviewedSourceBundle<S,A>(candidate:SourceBundleCandidate,re
   !Array.isArray(review.entries)||!review.entries.length||!Array.isArray(candidate.actions)){
    fail(review?.source?.id??'source','source-bundle-mismatch','Independent complete source evidence inventory required');return rejected();
  }
+ const entries:readonly ReviewedBundleEntry[]=review.entries;
  const assigned=new Set<string>(),ids=new Set<string>();
  const candidateIds=candidate.actions.map(a=>a.entryId);
  if(!unique(candidateIds)){fail(review.source.id,'duplicate-action-candidate','Unique action evidence required');return rejected();}
- for(const entry of review.entries){
+ for(const entry of entries){
   if(!entry||!isNonemptyString(entry.id)||ids.has(entry.id)||!isNonemptyString(entry.evidence)||!unique(entry.evidenceIds)||!entry.evidenceIds.length){
    fail(review.source.id,'invalid-source-entry','Malformed or duplicate source entry');continue;
   }
@@ -69,7 +70,7 @@ export function bindReviewedSourceBundle<S,A>(candidate:SourceBundleCandidate,re
    const bound=registry.bind({sourceId:review.source.id,sourceFingerprint:review.fingerprint,steps:raw.steps},a,authorityFor(entry.id));
    if(!bound.ok)issues.push(...bound.issues);else actions.push(bound.definition);
   }else if(entry.role==='passive'){
-   const r=entry.root;
+   const r:ReviewedStandaloneRoot=entry.root;
    if(!r||!same(r.source,review.source)||r.revision!==review.revision||r.fingerprint!==review.fingerprint||
      reviewedStandaloneRootIssue(r)||!r.inventory.every(i=>entry.evidenceIds.includes(i.id))){
     fail(entry.id,'passive-source-mismatch','Exact reviewed passive inventory required');continue;
@@ -80,7 +81,7 @@ export function bindReviewedSourceBundle<S,A>(candidate:SourceBundleCandidate,re
   }
  }
  if(review.evidenceIds.some(id=>!assigned.has(id)))fail(review.source.id,'unassigned-source-evidence','Every source evidence row needs a reviewed owner');
- if(!equalIds(candidateIds,review.entries.filter(e=>e.role==='action').map(e=>e.id)))fail(review.source.id,'action-inventory-mismatch','Unexpected or missing action entry');
+ if(!equalIds(candidateIds,entries.filter(e=>e.role==='action').map(e=>e.id)))fail(review.source.id,'action-inventory-mismatch','Unexpected or missing action entry');
  if(!unique(actions.map(a=>a.id)))fail(review.source.id,'duplicate-action-id','Action IDs must be unique');
  if(passiveRoots.length>1)fail(review.source.id,'duplicate-passive-root','Use one existing standalone passive root per source');
  return issues.length?rejected():{ok:true,source:review.source,actions,passiveRoots};
