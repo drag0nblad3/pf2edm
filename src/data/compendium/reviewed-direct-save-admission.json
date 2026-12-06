@@ -4,7 +4,14 @@
     {
       "id": "spells:sxQZ6yqTn0czJxVd",
       "ranks": [
-        3
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
       "kind": "primitive-reviewed-profile",
       "profileFingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc"
@@ -12,7 +19,14 @@
     {
       "id": "spells:9AAkVUCwF6WVNNY2",
       "ranks": [
-        3
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ],
       "kind": "primitive-reviewed-profile",
       "profileFingerprint": "4b228a406a590b043f64bcac6cdd561bddcb846ce83f88cde01a1f831189fa2d"
