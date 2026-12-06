@@ -1,3 +1,4 @@
+import { readSessionModuleSource } from './starstone-session-source.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -63,7 +64,7 @@ const cases=[
 ];
 test('optional Starstone treasure is linked to exact published equipment and prices',()=>{
  for(const {f,id,name,gp,eid} of cases){
-  const source=readFileSync(new URL('campaigns/starstone/'+f,root),'utf8');
+  const source=readSessionModuleSource(f);
   const start=source.indexOf("id: '"+id+"'"); assert.ok(start>=0,id);
   const block=source.slice(start,source.indexOf('outcomes: {',start));
   assert.ok(block.includes('lootFound: {'),id);
@@ -74,7 +75,7 @@ test('optional Starstone treasure is linked to exact published equipment and pri
 });
 
 test('noncombat customs route retains the rune, scroll and actual currency',()=>{
- const source=readFileSync(new URL('campaigns/starstone/sessionFiveNodes02.ts',root),'utf8');
+ const source=readSessionModuleSource('sessionFiveNodes02.ts');
  const start=source.indexOf("id: 'hs-s5-walkin-crate'");
  const block=source.slice(start,source.indexOf('outcomes: {',start));
  assert.ok(block.includes("equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr'"));
@@ -82,7 +83,7 @@ test('noncombat customs route retains the rune, scroll and actual currency',()=>
  assert.ok(block.includes('additionalLootFound:') && block.includes('Scroll of Water Breathing'));
 });
 test('the rescued scout bow is a published ranged weapon',()=>{
- const source=readFileSync(new URL('campaigns/starstone/sessionFourNodes01.ts',root),'utf8');
+ const source=readSessionModuleSource('sessionFourNodes01.ts');
  const record=catalog.find(e=>e.id==='equipment:RapaDb10oJZOjujo');
  assert.equal(record.n,"Hunter's Bow"); assert.equal(record.priceGp,60); assert.equal(record.type,'weapon');
  assert.ok(source.includes("equipmentSourceId: 'equipment:RapaDb10oJZOjujo'"));
