@@ -187,3 +187,11 @@ test('recurring save requests retain event ownership and explicit success expiry
  assert.ok(proseRequirements(rows).includes('composition.target-fanout'));
  assert.equal(translateProse('The target must attempt a Will save at the end of its turn unless it is immune.',ctx)[0].status,'unresolved');
 });
+
+test('retry grammar accepts a new save and another save without inventing an article',()=>{
+ for(const wording of ['a new','another']){
+  const [row]=translateProse('The target can attempt '+wording+' Will save at the end of its next turn.',ctx);
+  assert.equal(row.family,'save-retry-event');
+ }
+ assert.notEqual(translateProse('The target can attempt a another Will save at the end of its next turn.',ctx)[0].family,'save-retry-event');
+});
