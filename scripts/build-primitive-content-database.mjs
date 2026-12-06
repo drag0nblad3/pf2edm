@@ -40,7 +40,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
  const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},embeddedFieldMatches={},embeddedFieldChanges={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
- const context={resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
+ const context={sourceRevision:archive.manifest.revision,resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
  const compositionCensus=makeCompositionCensus(),registeredPrimitives=new Set(registry.map(x=>x.id));
  const structuredReviewer=makeStructuredReviewer(archive),referenceBinding=makePrimitiveReferenceBinding(archive),directRequirements=new Map(),dependencyIndex=makeDependencyIndex(),rankCounts={records:0,layers:0,describedLayers:0,byKind:{}};
  const localization=makeLocalizationIndex(options.localization?loadLocalization(options.localization,archive.manifest.revision):null,context);
