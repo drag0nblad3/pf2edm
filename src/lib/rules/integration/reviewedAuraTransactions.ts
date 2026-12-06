@@ -4,10 +4,10 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {reviewedAuraRadius} from './reviewedAuraMembership';
 import {removeReviewedAuraApplication} from './reviewedAuraEffects';
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionRequest,Json,RuleEventType} from '../core/contracts';
+import type {ActionRequest,Json,RuleEventType,RandomSource} from '../core/contracts';
 import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
 import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
-import {dispatchCombatAction,moveRequest} from './basicCombatActions';
+import {dispatchCombatAction,moveRequest,strikeRequest,previewBasicAction} from './basicCombatActions';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import type {GroundGeometry} from './groundMovement';
 import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from './reviewedAuraBoundary';
@@ -98,5 +98,23 @@ export function executeReviewedAuraLifecycle(value:ReviewedAuraEncounter,expecte
   const source={id:d.occurrence.source.id,kind:d.occurrence.source.kind,name:d.occurrence.source.name};
   const result=commitResolution(value.snapshot,next.actors,request,{changes:[{id:id+':debit',entityId:actorId,type:'effect-action.debit',source,data:{amount:1}},{id:id+':aura',entityId:actorId,type:'aura.lifecycle',source,data:{groupId,kind,radiusFt:kind==='dismiss'?0:Math.min(growth?.maximumRadiusFt??radius,radius+(grow?growth!.expandFt:0))}}],events:[],trace:[]},'completed');
   return {status:'completed',value:{snapshot:result.snapshot,authority:next.authority}};
+ }catch(e){return reject(value,failure(e));}
+}
+
+/** Native ordinary Strike with complete aura authority. No pending window
+ * is supported in this slice. Validate before rolling; publish the native
+ * receipt and the post-vitality aura graph together at one revision. */
+export function executeReviewedAuraStrike(value:ReviewedAuraEncounter,expectedRevision:number,id:string,actorId:string,targetId:string,weaponId:string,g:GroundGeometry,random:RandomSource):Result{
+ const request=strikeRequest(id,actorId,targetId,weaponId);
+ try{
+  const old=replay(value,request,expectedRevision,g);if(old)return old;
+  if(!g.strike||g.strike.turnOwnerId!==actorId||g.strike.nowSeconds!==value.authority.nowSeconds)return reject(value,'Missing Strike turn or clock authority');
+  const geometry={...g,strike:{...g.strike,reviewedAuras:value.authority,defensiveWindows:false,outcomeWindows:false}};
+  const preview=previewBasicAction(value.snapshot,request,geometry);
+  if(preview.route!=='resolver'||!preview.result.allowed)return reject(value,'Reviewed Strike unavailable');
+  const result=dispatchCombatAction(value.snapshot,request,expectedRevision,geometry,random);
+  if(result.route.route!=='resolver'||result.route.result.status!=='completed'||result.snapshot.pending)return reject(value,'Native Strike not completed');
+  const settled=settleReviewedAuraBoundary(result.snapshot.state,g.encounter,tiles({...value,snapshot:result.snapshot},g),value.authority);
+  return {status:'completed',value:{snapshot:{...result.snapshot,state:settled.actors},authority:settled.authority}};
  }catch(e){return reject(value,failure(e));}
 }
