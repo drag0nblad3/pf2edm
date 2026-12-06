@@ -1,3 +1,4 @@
+import {withStarstoneTiming} from './timing';
 import { nodes as nodes1 } from './sessionTwoNodes01';
 import { nodes as nodes2 } from './sessionTwoNodes02';
 import { nodes as nodes3 } from './sessionTwoNodes03';
@@ -101,11 +102,11 @@ export const INITIAL_SESSION_TWO: SessionModule = {
   startNodeId: 'node-s2-archive-briefing',
   authoredBy: 'builtin',
   createdAt: new Date().toISOString(),
-  nodes: {
+  nodes: withStarstoneTiming({
     ...nodes1,
     ...nodes2,
     ...nodes3,
     ...nodes4,
     ...nodes5,
-  },
+  }),
 };
