@@ -1,5 +1,6 @@
 import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { carryFeatSourceHints } from './rules/integration/persistedFeatSources';
+import { carryIntrinsicChoiceHints } from './rules/integration/reviewedChoiceSelections';
 import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 import { divineFontCount, ensurePreparedSlots, slotRanks } from './spellcasting';
 import { resliceReviewedCurriculum } from './rules/integration/curriculumResources';
@@ -155,6 +156,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     spellcasters, focusSpells: next.focusSpells.map(s => preserveSpell(old.focusSpells,s)),
     // Source links are inert hints until independently revalidated at runtime.
     feats: carryFeatSourceHints(old.id === next.id ? old.feats : [], feats),
+    intrinsicGrantChoices: carryIntrinsicChoiceHints(old,next),
     companions: next.companions?.length ? next.companions.map(c => {
       const prior = old.companions?.find(o => o.id === c.id || (o.kind === c.kind && norm(o.name) === norm(c.name)));
       return prior ? { ...c, id: prior.id, portraitUrl: prior.portraitUrl ?? c.portraitUrl, tokenArtRequest: prior.tokenArtRequest, dailyAbilities: prior.dailyAbilities } : c;
