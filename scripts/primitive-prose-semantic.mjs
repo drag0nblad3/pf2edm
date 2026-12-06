@@ -79,6 +79,26 @@ function splitConjunction(text){
  }
  return null;
 }
+// A predicate is parsed independently of its consequence. Keep the actor
+// and trait subject distinct; negation is explicit rather than inverted
+// by string substitution. Unknown predicates remain unresolved.
+function traitPredicate(text,prior){
+ const m=/^(the target|the creature|it) is (not )?(a |an )?(willing )?(living|undead|construct)(?: creature)?$/i.exec(text);
+ if(!m||m[1].toLowerCase()==='it'&&prior!=='recipient'||m[2]&&m[4])return null;
+ return {recipient:{trait:m[5].toLowerCase(),...(m[4]?{willing:true}:{})},...(m[2]?{negated:true}:{})};
+}
+function conditionalParts(body,prior){
+ let m=/^(If|Unless) (.+?), (.+)$/.exec(body),test,consequence,unless;
+ if(m){test=m[2];consequence=m[3];unless=m[1]==='Unless';}
+ else {
+  m=/^(.+?) (if|unless) (.+)$/.exec(body);
+  if(!m)return null;
+  consequence=m[1];test=m[3];unless=m[2]==='unless';
+ }
+ const predicate=traitPredicate(test,prior??(subject(consequence,null).actor==='recipient'?'recipient':null));
+ if(!predicate)return null;
+ return {predicate,unless,consequence:consequence[0].toUpperCase()+consequence.slice(1)};
+}
 function parseAtom(raw,prior,scope,ctx,lower){
  if(!raw.endsWith('.'))return null;
  const body=raw.slice(0,-1),sub=subject(body,prior);
@@ -88,6 +108,11 @@ function parseAtom(raw,prior,scope,ctx,lower){
  }
  if((m=/^Attempt to counteract the affliction if it is a (curse|disease|poison)(?:, (curse|disease|poison))?(?:,? or (curse|disease|poison))?$/.exec(body))){
   return {kind:'conditional-counteract',actor:'origin',traits:unique(m.slice(1).filter(Boolean))};
+ }
+ const conditional=conditionalParts(body,prior);
+ if(conditional){
+  const child=parseAtom(conditional.consequence+'.',prior,scope,ctx,lower);
+  if(child&&['damage','healing','modifier','condition','reaction-restriction','conjunction'].includes(child.kind)&&!child.event)return {kind:'conditional',actor:child.actor,predicate:conditional.predicate,unless:conditional.unless,child};
  }
  if(sub.actor){
   const outcome=/, ending the (spell|effect) on a success$/.exec(sub.rest);
@@ -119,6 +144,10 @@ function parseAtom(raw,prior,scope,ctx,lower){
 }
 function lowerNode(n){
  if(n.kind==='existing-atom')return n.translation;
+ if(n.kind==='conditional'){
+  const child=lowerNode(n.child);
+  return {steps:[op('composition.branch',{when:n.unless?{not:n.predicate}:n.predicate,then:child.steps})],requires:unique(['composition.predicate','composition.branch',...child.requires])};
+ }
  if(n.kind==='conjunction'){
   const children=n.children.map(lowerNode);
   return {steps:children.flatMap(c=>c.steps),requires:unique(['composition.sequence',...children.flatMap(c=>c.requires)])};
