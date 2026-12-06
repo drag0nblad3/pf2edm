@@ -231,6 +231,7 @@ export const nodes: Record<string, SessionNode> = {
       type: 'exploration',
       title: 'Pilgrims in Peril',
       location: 'Northern Cairnlands · Bonekeep Defile',
+      backdropUrl: FUTURE_SESSION_BATTLEMAPS.cairnlandsWagonCampMap,
       narration: 'The overturned wagon has trapped pilgrims on the far side of the road. The clockwork hound patrol is closing. Choose one rescue approach, or confront the patrol directly. An unsuccessful rescue attempt leaves combat as the fallback.',
       allowExplorationActivityPick: true,
       hotspots: [

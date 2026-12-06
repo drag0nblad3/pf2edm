@@ -766,7 +766,7 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
       template: 'weak',
       spawnX: 8,
       spawnY: 5,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.brimorakDemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:6UrgCT8MwC8CeGbu',
@@ -775,7 +775,7 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
       template: 'weak',
       spawnX: 15,
       spawnY: 5,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.brimorakDemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:6UrgCT8MwC8CeGbu',
@@ -784,7 +784,7 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
       template: 'weak',
       spawnX: 19,
       spawnY: 17,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.brimorakDemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:6UrgCT8MwC8CeGbu',
@@ -793,7 +793,7 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
       template: 'weak',
       spawnX: 14,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.brimorakDemon,
     }),
   ],
   objectives: [

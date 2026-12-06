@@ -165,7 +165,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Causeway Thanadaemon Commander',
       spawnX: 11,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
       falseRecallFact: 'Thanadaemons are mindless brutes without draining gazes or planar magic.',
     }),
     instantiateCreature({
@@ -174,7 +174,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Bridge Leukodaemon (Northwest)',
       spawnX: 6,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:bb5Z4z4EHb5LbCLK',
@@ -182,7 +182,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Bridge Leukodaemon (Northeast)',
       spawnX: 15,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:bb5Z4z4EHb5LbCLK',
@@ -190,7 +190,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Bridge Leukodaemon (Southwest)',
       spawnX: 7,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:bb5Z4z4EHb5LbCLK',
@@ -198,7 +198,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Bridge Leukodaemon (Southeast)',
       spawnX: 14,
       spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.planarFiend,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
     }),
   ],
   flagEffects: [
@@ -317,7 +317,7 @@ const RAW_S16_SOLAR_MONOLITH_GATE_ENCOUNTER: CombatEncounterData = {
       name: 'Gilded Pharaonic Iron Warden',
       spawnX: 8,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.vaultClockworkWarden,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.osirianGuardian,
       falseRecallFact: 'Iron Wardens melt instantly when struck by fire magic.',
     }),
     instantiateCreature({
@@ -326,7 +326,7 @@ const RAW_S16_SOLAR_MONOLITH_GATE_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Terrace Viper Vine',
       spawnX: 14,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.arborealRegent,
       falseRecallFact: 'Viper Vines have short 5-foot reach and emit no bewildering pollen clouds.',
     }),
   ],
@@ -388,7 +388,7 @@ const RAW_S16_PILLARS_SUMMIT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Crest Resurrection Dragon (Adult)',
       spawnX: 7,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.starstoneDrake,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.resurrectionDragon,
       falseRecallFact: 'Resurrection Dragons breathe fire and cannot unleash divine vitality blasts.',
     }),
     instantiateCreature({
