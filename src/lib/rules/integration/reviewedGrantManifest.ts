@@ -54,7 +54,7 @@ const MAX=4096;
 const requirements=['complete-root-inventory','grant-lifecycle-and-level','source-prose','choice-decision','ownership','native-overlap','dependency-root-review'];
 const progressionRequirements=[...requirements,'independent-progression-schedule-approval','combined-grant-root-and-target-review'];
 const ownedRequirements=[...requirements,...ownedChoiceRequirements];
-type AcquisitionHandoff=CompilerGrantHandoff|CompilerProgressionRootHandoff|CompilerOwnedChoiceRootHandoff;
+export type AcquisitionHandoff=CompilerGrantHandoff|CompilerProgressionRootHandoff|CompilerOwnedChoiceRootHandoff;
 const sameList=(a:unknown,b:unknown):boolean=>Array.isArray(a)&&Array.isArray(b)&&a.length<=MAX&&b.length===a.length&&
  Array.from(a).every(text)&&Array.from(b).every(text)&&new Set(a).size===a.length&&new Set(b).size===b.length&&a.every(x=>b.includes(x));
 const sameDraft=(a:unknown,b:unknown):boolean=>isJson(a)&&isJson(b)&&equalJson(a,b);

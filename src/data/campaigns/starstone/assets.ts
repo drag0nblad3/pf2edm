@@ -113,6 +113,19 @@ export const NPC_PORTRAITS: Record<string, string> = {
   'master artificer bruga flintgear': NPC_GENERATED_PORTRAITS.dwarvenArtificer,
   'bruga flintgear': NPC_GENERATED_PORTRAITS.dwarvenArtificer,
   'arclord’s envoy (quantium)': NPC_GENERATED_PORTRAITS.nexianEnvoy,
+  'envoy vaelor of quantium': NPC_GENERATED_PORTRAITS.nexianEnvoy,
+  'inf-s12-envoy-vaelor': NPC_GENERATED_PORTRAITS.nexianEnvoy,
+  'auctioneer lady selvara': NPC_GENERATED_PORTRAITS.oysterBaron,
+  'inf-s12-lady-selvara': NPC_GENERATED_PORTRAITS.oysterBaron,
+  'shieldmarshal inspector dax': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
+  'inf-s12-inspector-dax': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
+  'high sun-scholar nefreti': NPC_GENERATED_PORTRAITS.sorrinaWestyr,
+  'inf-s13-scholar-nefreti': NPC_GENERATED_PORTRAITS.sorrinaWestyr,
+  'river-captain khafra': NPC_GENERATED_PORTRAITS.calisroBenarry,
+  'inf-s13-captain-khafra': NPC_GENERATED_PORTRAITS.calisroBenarry,
+  'inf-s13-norden-balentiir': NPC_GENERATED_PORTRAITS.nordenBalentiir,
+  'sage-pharaoh akhet-ra': FULLBODY_TOKEN_ASSETS.lichPharaoh,
+  'chief harmonic architect setep-khar': FULLBODY_TOKEN_ASSETS.harmonicArchitect,
 };
 
 export const ASSET_IMAGES = {

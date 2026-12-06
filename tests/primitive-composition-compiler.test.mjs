@@ -159,3 +159,60 @@ test('legacy null DC sentinel may corroborate a reviewed dynamic DC, literal con
  assert.equal(compilePrimitiveSteps([step]).status,'compiled-unbound');
  assert.equal(compilePrimitiveSteps([{...step,input:{...step.input,dc:20}}]).status,'blocked');
 });
+
+test('nested outcomes narrow one native gate and named producers preserve exact result identity',()=>{
+ const save=(result,statistic='will')=>({...op('check.roll',{kind:'save',statistic,actor:'recipient',dc:20}),result});
+ const branch=(on,when,then,otherwise)=>op('composition.branch',{on,when,then,...(otherwise?{otherwise}:{})});
+ const heal=op('vitality.healing',{recipient:'recipient',formula:'2'});
+ const hit=op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'});
+ const nested=compilePrimitiveSteps([save('first'),branch('first',{degreeAtMost:'failure'},[branch('first',{degree:'criticalFailure'},[hit],[heal])])]);
+ assert.equal(nested.status,'compiled-unbound',JSON.stringify(nested.issues));
+ assert.deepEqual(nested.operations.slice(1).map(o=>o.when),[{effectId:nested.operations[0].id,outcomes:['criticalFailure']},{effectId:nested.operations[0].id,outcomes:['failure']}]);
+ const dependent=compilePrimitiveSteps([save('first'),branch('first',{degreeAtMost:'failure'},[save('second','reflex'),branch('second',{degreeAtMost:'failure'},[hit])])]);
+ assert.equal(dependent.status,'compiled-unbound',JSON.stringify(dependent.issues));
+ assert.equal(dependent.operations[1].when.effectId,dependent.operations[0].id);
+ assert.equal(dependent.operations[2].when.effectId,dependent.operations[1].id);
+ const sequential=compilePrimitiveSteps([save('first'),save('second','reflex'),branch('first',{degree:'failure'},[heal]),branch('second',{degree:'success'},[hit])]);
+ assert.equal(sequential.status,'compiled-unbound',JSON.stringify(sequential.issues));
+ assert.equal(sequential.operations[2].when.effectId,sequential.operations[0].id);
+ assert.equal(sequential.operations[3].when.effectId,sequential.operations[1].id);
+ for(const steps of [
+  [save('first'),save('first')],
+  [save('recipient-save-degree')],
+  [{...heal,result:'not-a-producer'}],
+  [save('first'),branch('first',{degree:'failure'},[save('local')]),branch('local',{degree:'failure'},[hit])],
+  [save('first'),save('second'),branch('first',{degree:'failure'},[branch('missing',{degree:'failure'},[hit])])],
+  [save('first'),branch('first',{degree:'failure'},[branch('first',{degree:'success'},[hit])])]
+ ])assert.equal(compilePrimitiveSteps(steps).status,'blocked',JSON.stringify(steps));
+});
+
+test('independent nested result gates retain both dependencies, and named values bind exactly',()=>{
+ const save=(result,basic=false)=>({...op('check.roll',{kind:'save',statistic:'reflex',actor:'recipient',dc:20,basic}),result});
+ const branch=(on,then)=>op('composition.branch',{on,when:{degreeAtMost:'failure'},then});
+ const hit=op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'});
+ const plan=compilePrimitiveSteps([save('a'),save('b'),branch('a',[branch('b',[hit])])]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.deepEqual(plan.operations[2].when,{effectId:plan.operations[0].id,outcomes:['criticalFailure','failure'],and:[{effectId:plan.operations[1].id,outcomes:['criticalFailure','failure']}]});
+ const scaled={...op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire',multiplierBinding:'basic-save-degree'}),using:'b'};
+ const value=compilePrimitiveSteps([save('a'),save('b',true),branch('a',[scaled])]);
+ assert.equal(value.status,'compiled-unbound',JSON.stringify(value.issues));
+ assert.equal(value.operations[2].data.producerId,value.operations[1].id);
+ assert.equal(compilePrimitiveSteps([save('a'),{...scaled,using:'a'}]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([save('a'),{...hit,using:'a'}]).status,'blocked');
+});
+
+test('actual translated recipient condition compiles to one native predicate producer and a dependent leaf',()=>{
+ const [clause]=translateProse('If the target is a willing living creature, you restore 2d6 Hit Points.',ctx);
+ assert.equal(clause.status,'candidate',JSON.stringify(clause));
+ const plan=compilePrimitiveSteps(clause.steps);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations[0].type,'context.predicate');
+ assert.deepEqual(plan.operations[1].when,{effectId:plan.operations[0].id,outcomes:['match']});
+ const hit=op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire',formulaBinding:null});
+ const branch=op('composition.branch',{when:{recipient:{trait:'construct'}},then:[hit],otherwise:[op('vitality.healing',{recipient:'recipient',formula:'2'})]});
+ const alternative=compilePrimitiveSteps([branch]);
+ assert.equal(alternative.status,'compiled-unbound',JSON.stringify(alternative.issues));
+ assert.deepEqual(alternative.operations.slice(1).map(o=>o.when.outcomes),[['match'],['no-match']]);
+ assert.equal(compilePrimitiveSteps([op('composition.branch',{when:{recipient:{trait:'unknown'}},then:[hit]})]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire',formulaBinding:'prior-amount-review'})]).status,'blocked');
+});

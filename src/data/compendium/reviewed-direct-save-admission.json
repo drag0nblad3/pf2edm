@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "id": "spells:sxQZ6yqTn0czJxVd",
+      "ranks": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc"
+    },
+    {
+      "id": "spells:9AAkVUCwF6WVNNY2",
+      "ranks": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "kind": "primitive-reviewed-profile",
+      "profileFingerprint": "4b228a406a590b043f64bcac6cdd561bddcb846ce83f88cde01a1f831189fa2d"
+    },
+    {
+      "id": "spells:nplNt08TvokZUxtR",
+      "ranks": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:J7Y7tl0bbdz7TcCc",
+      "ranks": [
+        1,
+        2,
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:CQb8HtQ1BPeZmu9h",
+      "ranks": [
+        2,
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:4gBIw4IDrSfFHik4",
+      "ranks": [
+        1,
+        2
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:kBhaPuzLUSwS6vVf",
+      "ranks": [
+        1,
+        2
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:9I8mp7RkjeXbkYfx",
+      "ranks": [
+        1,
+        2,
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:thAHF1zxNplLCJPO",
+      "ranks": [
+        1,
+        2,
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:y6rAdMK6EFlV6U0t",
+      "ranks": [
+        1,
+        2,
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:IxhGEKl63R4QBvkj",
+      "ranks": [
+        1
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:3GXU3ugrwLv0P7AH",
+      "ranks": [
+        2
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:8TQiFzGf4feoHeH0",
+      "ranks": [
+        1
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:wzLkNU3AAqOSKFPR",
+      "ranks": [
+        2
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:S708JF3E0kuhuRzG",
+      "ranks": [
+        2
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:alG1y2mnNZGRywad",
+      "ranks": [
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:cB17yFc9456Pyfec",
+      "ranks": [
+        2
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:dgMauNKWeRIu8pMN",
+      "ranks": [
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
+    }
+  ]
+}

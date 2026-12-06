@@ -1,7 +1,7 @@
 import type { EffectDefinition, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleIssue, RuleTrace, StateChange } from './contracts';
 import type { PreparedAction, ResolverPorts } from './actionResolver';
 import { equalJson, isJson, isRecord, isNonemptyString } from './predicates';
-import { validEffectOutcomeGate } from './definitionValidation';
+import { effectOutcomeTests, validEffectOutcomeGate } from './definitionValidation';
 import { applyChanges, type MutationPort } from './transactions';
 
 export interface EffectInvocation {
@@ -13,6 +13,8 @@ export interface EffectInvocation {
   readonly targetId?: string;
   /** Stable namespace for this effect occurrence, independent of display name. */
   readonly occurrenceId: string;
+  /** Resolved only by the transaction runner, never request input. */
+  readonly inputValue?:number;
 }
 /** Completed declared producers return exactly one of their outcomes.
  * Pending/disrupted results cannot manufacture a completed outcome. */
@@ -20,6 +22,10 @@ export type RegisteredEffectResolution = EventResolution & {readonly outcome?:st
 export interface EffectHandler<S> {
   readonly type: string;
   readonly outcomes?:readonly string[];
+  /** Named nonnegative integer outputs reconstructed from native deltas. */
+  readonly numericOutputs?:readonly string[];
+  readNumericOutputs?(invocation:EffectInvocation,changes:readonly StateChange[]):Readonly<Record<string,number>>;
+  readonly numericInput?:true;
   /** Explicit opt-in: handler must use targetId and occurrenceId for recipient authority. */
   readonly targetScoped?: true;
   /** Pure preflight: schema, supported variants and required dependencies.
@@ -30,27 +36,48 @@ export interface EffectHandler<S> {
     decision: ReactionDecision, random: RandomSource): RegisteredEffectResolution;
 }
 type EffectPorts<S> = Pick<ResolverPorts<S>, 'effectSupport' | 'effectOutcomeSupport' | 'resolvePhased' | 'resumeResolution'>;
-type OutcomeState={readonly status:'completed'|'skipped';readonly outcome?:string};
+type OutcomeState={readonly status:'completed'|'skipped';readonly outcome?:string;readonly values?:Readonly<Record<string,number>>};
 const outcomeKey=(v:unknown):v is string=>typeof v==='string'&&/^[a-z][a-zA-Z0-9-]*$/.test(v);
 const json=(v:unknown):Json=>JSON.parse(JSON.stringify(v)) as Json;
 const outcomeEvent=(v:EffectInvocation,result:OutcomeState):RuleEvent=>{
   const {instance,actorId,targetIds,actionId}=v.action.context;
   if(!instance)throw Error('Missing composed effect execution instance');
   return {id:v.occurrenceId+':outcome',type:'effect.outcome',transactionId:instance.rootId,actorId,actionId,targetIds:v.targetId===undefined?[...targetIds]:[v.targetId],instance,
-    data:{effectId:v.effect.id,occurrenceId:v.occurrenceId,status:result.status,...(result.outcome===undefined?{}:{outcome:result.outcome})}};
+    data:{effectId:v.effect.id,occurrenceId:v.occurrenceId,status:result.status,...(result.outcome===undefined?{}:{outcome:result.outcome}),...(result.values===undefined?{}:{values:result.values})}};
 };
 const occurrenceKey=(instanceId:string,effectId:string,targetId?:string):string=>
   JSON.stringify(targetId===undefined?[instanceId,effectId]:[instanceId,effectId,targetId]);
 const gateAllows=(invocation:EffectInvocation,outcomes:ReadonlyMap<string,OutcomeState>):boolean=>{
   const {effect,action,targetId}=invocation;
   if(!effect.when)return true;
-  const dependency=action.definition.effects.find(e=>e.id===effect.when!.effectId);
-  const prior=outcomes.get(occurrenceKey(action.context.instance!.id,effect.when.effectId,
-    dependency?.scope==='target'?targetId:undefined));
-  if(!prior)throw Error('Missing required preceding effect outcome');
-  return prior.status==='completed'&&prior.outcome!==undefined&&effect.when.outcomes.includes(prior.outcome);
+  return effectOutcomeTests(effect.when).every(test=>{
+    const dependency=action.definition.effects.find(e=>e.id===test.effectId);
+    const prior=outcomes.get(occurrenceKey(action.context.instance!.id,test.effectId,
+      dependency?.scope==='target'?targetId:undefined));
+    if(!prior)throw Error('Missing required preceding effect outcome');
+    return prior.status==='completed'&&prior.outcome!==undefined&&test.outcomes.includes(prior.outcome);
+  });
 };
 
+/** Only the exact prior native occurrence may supply an input. A single
+ * target can feed one action-wide consumer; no implicit multi-target sum. */
+function withInput(v:EffectInvocation,results:ReadonlyMap<string,OutcomeState>):EffectInvocation{
+ const read=v.effect.read;if(!read)return v;
+ const producer=v.action.definition.effects.find(e=>e.id===read.effectId)!;
+ const target=producer.scope==='target'?(v.targetId??v.action.context.targetIds[0]):undefined;
+ const prior=results.get(occurrenceKey(v.action.context.instance!.id,read.effectId,target));
+ const value=prior?.values?.[read.output];
+ if(prior?.status!=='completed'||typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw Error('Missing prior native numeric output');
+ return {...v,inputValue:value};
+}
+function readsFrom(v:EffectInvocation){return v.action.definition.effects.some(e=>e.read?.effectId===v.effect.id);}
+function numericOutputs<S>(handler:EffectHandler<S>,v:EffectInvocation,changes:readonly StateChange[]){
+ if(!readsFrom(v))return undefined;
+ const names=handler.numericOutputs,values=handler.readNumericOutputs?.(v,changes);
+ if(!names||!isRecord(values)||Object.keys(values).length!==names.length||
+  !names.every(k=>Object.hasOwn(values,k)&&typeof values[k]==='number'&&Number.isSafeInteger(values[k])&&values[k]>=0))throw Error('Invalid native numeric output');
+ return values;
+}
 export class EffectRegistry<S> {
   private readonly handlers = new Map<string, EffectHandler<S>>();
   private readonly domains = new Map<string,readonly string[]>();
@@ -59,6 +86,9 @@ export class EffectRegistry<S> {
     const outcomes=handler.outcomes;
     if(outcomes!==undefined&&(!Array.isArray(outcomes)||!outcomes.length||outcomes.length>64||
       !Array.from(outcomes).every(outcomeKey)||new Set(outcomes).size!==outcomes.length))throw Error('Invalid effect outcome domain: '+handler.type);
+    if(handler.numericOutputs!==undefined&&(!Array.isArray(handler.numericOutputs)||!handler.numericOutputs.length||
+      handler.numericOutputs.length>32||!handler.numericOutputs.every(outcomeKey)||new Set(handler.numericOutputs).size!==handler.numericOutputs.length||!handler.readNumericOutputs))
+      throw Error('Invalid numeric output contract: '+handler.type);
     this.handlers.set(handler.type,handler);
     if(outcomes!==undefined)this.domains.set(handler.type,[...outcomes]);
   }
@@ -84,9 +114,23 @@ export class EffectRegistry<S> {
       if(target&&this.handlers.get(effect.type)?.targetScoped!==true)
         issues.push({code:'unsupported-effect-scope',ruleId:effect.id,message:'Handler has not declared target-scope support'});
       if(effect.when!==undefined){
-        const gate=effect.when,producer=validEffectOutcomeGate(gate)?prior.get(gate.effectId):undefined;
-        if(!producer?.domain||(!target&&producer.target)||!gate.outcomes.every(o=>producer.domain!.includes(o)))
+        const gate=effect.when;
+        if(!validEffectOutcomeGate(gate)||!effectOutcomeTests(gate).every(test=>{
+          const producer=prior.get(test.effectId);
+          return !!producer?.domain&&(target||!producer.target)&&test.outcomes.every(o=>producer.domain!.includes(o));
+        }))
           issues.push({code:'invalid-effect-dependency',ruleId:effect.id,source:action.definition.source,message:'Gate requires an earlier compatible outcome producer and declared values'});
+      }
+      if(effect.read!==undefined){
+        const read=effect.read,producer=action.definition.effects.find(e=>e.id===read.effectId),p=prior.get(read.effectId);
+        const singleton=action.definition.target.min===1&&action.definition.target.max===1&&targets.length===1;
+        const guard=producer?.when?effectOutcomeTests(producer.when):[];
+        const consumer=effect.when?effectOutcomeTests(effect.when):[];
+        if(!p||!producer||!this.handlers.get(effect.type)?.numericInput||
+           !this.handlers.get(producer.type)?.numericOutputs?.includes(read.output)||
+           p.target&&!target&&!singleton||
+           !guard.every(g=>consumer.some(c=>c.effectId===g.effectId&&c.outcomes.every(o=>g.outcomes.includes(o)))))
+          issues.push({code:'invalid-effect-value-dependency',ruleId:effect.id,message:'Numeric input needs an earlier compatible native producer, scope and reachable gate'});
       }
       prior.set(effect.id,{domain:this.domains.get(effect.type),target});
     }
@@ -96,18 +140,20 @@ export class EffectRegistry<S> {
    * not a second mutable map serialized inside the effect continuation.
    * Validates the prefix and rejects missing, extra or inconsistent events.
    * The enclosing snapshot/checkpoint owner still authenticates the history. */
-  private restoreOutcomes(schedule:readonly EffectInvocation[],from:number,history:readonly RuleEvent[]):Map<string,OutcomeState>{
+  private restoreOutcomes(schedule:readonly EffectInvocation[],from:number,history:readonly RuleEvent[],priorChanges:readonly StateChange[]):Map<string,OutcomeState>{
     const results=new Map<string,OutcomeState>(),recorded=history.filter(e=>e.type==='effect.outcome');
     let next=0;
     for(let i=0;i<from;i++){
       const invocation=schedule[i],effect=invocation.effect,handler=this.handlers.get(effect.type);
       if(!handler)throw Error('Effect handler unavailable: '+effect.type);
       const domain=this.domains.get(effect.type);
-      if(!domain&&!effect.when&&invocation.targetId===undefined)continue;
+      if(!domain&&!effect.when&&!effect.read&&!readsFrom(invocation)&&invocation.targetId===undefined)continue;
       const allowed=gateAllows(invocation,results),event=recorded[next++];
       const outcome=event?.data.outcome;
       if(allowed&&domain&&(typeof outcome!=='string'||!domain.includes(outcome)))throw Error('Invalid preceding effect outcome');
-      const state:OutcomeState=allowed?{status:'completed',...(domain?{outcome:outcome as string}:{})}:{status:'skipped'};
+      if(allowed)withInput(invocation,results);
+      const values=allowed?numericOutputs(handler,invocation,priorChanges):undefined;
+      const state:OutcomeState=allowed?{status:'completed',...(domain?{outcome:outcome as string}:{}),...(values?{values}:{})}:{status:'skipped'};
       if(!event||!equalJson(json(event),json(outcomeEvent(invocation,state))))throw Error('Malformed preceding effect outcome receipt');
       results.set(invocation.occurrenceId,state);
     }
@@ -130,9 +176,9 @@ export class EffectRegistry<S> {
    * Handlers own actual PF2e mechanics and intra-effect timing. */
   ports(mutate: MutationPort<S>): EffectPorts<S> {
     const run = (state: Readonly<S>, action: PreparedAction, random: RandomSource,
-      from: number, response?: { continuation: Json; decision: ReactionDecision }, history:readonly RuleEvent[]=[]): EventResolution => {
+      from: number, response?: { continuation: Json; decision: ReactionDecision }, history:readonly RuleEvent[]=[],priorChanges:readonly StateChange[]=[]): EventResolution => {
       const invalid=this.compositionIssues(action);if(invalid.length)throw Error(invalid.map(i=>i.message).join('; '));
-      const schedule=this.schedule(action),outcomes=this.restoreOutcomes(schedule,from,history);
+      const schedule=this.schedule(action),outcomes=this.restoreOutcomes(schedule,from,history,priorChanges);
       let working = structuredClone(state) as S;
       const changes: StateChange[] = [], events: RuleEvent[] = [], trace: RuleTrace[] = [];
       const seen = new Set<string>();
@@ -146,20 +192,22 @@ export class EffectRegistry<S> {
           outcomes.set(invocation.occurrenceId,skipped);events.push(outcomeEvent(invocation,skipped));
           continue;
         }
+        const input=withInput(invocation,outcomes);
         const result = index === from && response
           ? (() => {
             if (!handler.resume) throw new Error('Effect continuation handler unavailable');
-            return handler.resume(working, invocation, response.continuation, response.decision, random);
+            return handler.resume(working, input, response.continuation, response.decision, random);
           })()
-          : handler.begin(working, invocation, random);
+          : handler.begin(working, input, random);
         if(result.events?.some(e=>e.type==='effect.outcome'))throw Error('Effect outcome events are registry-owned');
         const domain=this.domains.get(invocation.effect.type);
         let branchEvent:RuleEvent|undefined;
         if(result.status==='continue'){
           if(domain?(typeof result.outcome!=='string'||!domain.includes(result.outcome)):result.outcome!==undefined)
             throw Error('Effect result outside declared outcome domain: '+invocation.effect.type);
-          if(domain||invocation.effect.when||invocation.targetId!==undefined){
-            const completed:OutcomeState={status:'completed',...(result.outcome===undefined?{}:{outcome:result.outcome})};
+          if(domain||invocation.effect.when||invocation.effect.read||readsFrom(invocation)||invocation.targetId!==undefined){
+            const values=numericOutputs(handler,invocation,[...priorChanges,...changes,...(result.changes??[])]);
+            const completed:OutcomeState={status:'completed',...(result.outcome===undefined?{}:{outcome:result.outcome}),...(values?{values}:{})};
             outcomes.set(invocation.occurrenceId,completed);
             branchEvent=outcomeEvent(invocation,completed);
           }
@@ -190,7 +238,7 @@ export class EffectRegistry<S> {
         const invocation = this.schedule(action)[continuation.index];
         if(!invocation)throw Error('Effect continuation position out of range');
         if (continuation.effectId !== invocation.effect.id || continuation.occurrenceId !== invocation.occurrenceId) throw new Error('Effect continuation identity mismatch');
-        return run(state, action, random, continuation.index, { continuation: continuation.inner, decision },history?.events??[]);
+        return run(state, action, random, continuation.index, { continuation: continuation.inner, decision },history?.events??[],history?.changes??[]);
       },
     };
   }

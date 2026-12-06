@@ -83,15 +83,21 @@ export interface RuleElement {
 /** Declarative branch over a preceding registered effect's typed outcome.
  * The runtime handler owns the outcome domain; content only selects values.
  * Unknown, missing or forward dependencies fail preflight. */
-export interface EffectOutcomeGate {
+export interface EffectOutcomeTest {
   readonly effectId: RuleId;
   readonly outcomes: readonly string[];
+}
+export interface EffectOutcomeGate extends EffectOutcomeTest {
+  /** Additional distinct preceding producers; every test must match. */
+  readonly and?: readonly EffectOutcomeTest[];
 }
 export interface EffectDefinition {
   readonly id: RuleId;
   readonly type: string;
   readonly traits?: readonly TraitRef[];
   readonly when?: EffectOutcomeGate;
+  /** Named numeric output of a preceding native occurrence. */
+  readonly read?: {readonly effectId:RuleId;readonly output:string};
   /** Target scope repeats this primitive for each authoritative target, not each action. */
   readonly scope?: 'action' | 'target';
   readonly data: Readonly<Record<string, Json>>;

@@ -55,3 +55,24 @@ test('separator boundaries are preserved even between candidate blocks',()=>{
  const plan=reviewComposition(row,[clause(null,[op('check.roll')]),{...clause(null,[],'structural'),kind:'separator'},clause('failure',[op('condition.apply')])],ids);
  assert.equal(plan.layers[0].segments[1].separatorBefore,true);
 });
+
+test('one exact evidence inventory covers prose, native rule rows, profiles and dependencies without assuming execution or ownership',()=>{
+ const row={id:'feats:multi',reviewKey:'multi',sourceFingerprint:'a'.repeat(64),
+ structuredRuleReview:[{id:'feats:multi/rule:0',index:0,key:'FlatModifier',status:'lowered',sourceFingerprint:'b'.repeat(64)}],
+ operations:[{evidence:'system.rules.0',primitive:'condition.apply',status:'review-required'},{evidence:'system.actionType/actions/time',primitive:'resource.cost',status:'review-required'},{evidence:'description.prose-signal',status:'hypothesis'}],
+ profiles:[{rank:2,overlayId:null,status:'structured-candidate'}],
+ sourceDependencies:[{id:'reference:0',targetId:'effects:other'}]};
+ const clauses=[clause(null,[],'descriptive'),clause(null,[op('condition.apply')]),clause(null,[op('condition.apply')],'candidate',{sourceLayer:'rank-mode',rankModes:[{rank:2}]})];
+ const p=reviewComposition(row,clauses,ids),e=p.entryEvidence;
+ assert.equal(e.inventoryComplete,false);assert.equal(e.sourceFingerprint,row.sourceFingerprint);
+ assert.equal(e.evidenceIds.length,7);
+ assert.equal(e.mechanicalEvidenceIds.length,5);assert.equal(e.supportingEvidenceIds.length,2);assert.equal(new Set(e.evidenceIds).size,7);
+ assert.equal(e.evidence.filter(x=>x.lane==='structured-rule').length,1);
+ assert.ok(e.evidenceIds.includes('feats:multi/rule:0'));
+ assert.equal(e.evidence.filter(x=>x.lane==='declaration').length,1);
+ assert.equal(e.evidence.find(x=>x.status==='descriptive').lane,'prose');
+ assert.deepEqual(reviewComposition(row,clauses,ids).entryEvidence,e);
+ assert.equal(p.executable,false);
+ const census=makeCompositionCensus();census.add(row,p,true);
+ assert.equal(census.finish().multiEvidenceRecords,1);assert.equal(census.finish().entryEvidenceRows,7);
+});

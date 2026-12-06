@@ -28,9 +28,10 @@ const leafContracts={
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
   if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||
-   (Object.hasOwn(i,'formula')?!formula(i.formula):i.valueBinding!=='source-instance-listed-value'))return problem('unsupported-input','Expected one reviewed healing amount');
-  const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:'source-instance-listed-value'};
-  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:['source-instance-listed-value'])]};
+   (Object.hasOwn(i,'formula')?!formula(i.formula):!['source-instance-listed-value','prior-damage','prior-hp-lost'].includes(i.valueBinding)))return problem('unsupported-input','Expected one reviewed healing amount');
+  const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:i.valueBinding};
+  const prior=['prior-damage','prior-hp-lost'].includes(value.kind);
+  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:'damage-amount',explicit:true}}:{})};
  },
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
@@ -41,7 +42,7 @@ const leafContracts={
   return {scope:'target',operation:'effect.immunity-window',data:{recipient:i.recipient,sourceBinding:i.sourceBinding,duration:i.duration,outcomePolicy:i.outcomePolicy??'current-scope-review'},requires:['immunity-source-scope','duration-policy','owning-application','outcome-policy']};
  },
  'damage.persistent-apply':i=>exact(i,['recipient','formula','type'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)?{scope:scopeOf(i.recipient),operation:'damage.persistent',data:{recipient:i.recipient,formula:i.formula,type:i.type},requires:['damage-policy','owning-application','persistent-recovery-policy']}:problem('unsupported-input','Expected literal persistent damage packet'),
- 'damage.combat-application':i=>exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{})}:problem('unsupported-input','Expected literal damage packet'),
+ 'damage.combat-application':i=>exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding','formulaBinding'])&&(i.formulaBinding===undefined||i.formulaBinding===null)&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{output:{kind:'damage-amount',aliases:[]}})}:problem('unsupported-input','Expected literal damage packet'),
 };
 /** Registry admits only independently declared single-operation contracts.
  * No special case for a spell, prose family or whole subtree. */
@@ -52,6 +53,15 @@ export function primitiveCompilationRegistry(additions={}){
   registry.set(id,lower);
  }
  return registry;
+}
+// Shape check only. Native binding owns the authoritative predicate
+// lowering and evaluation; do not introduce a second predicate evaluator.
+function recipientPredicateShape(raw){
+ if(exact(raw,['not']))raw=raw.not;
+ return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
+  ['living','undead','construct'].includes(raw.recipient.trait)&&
+  (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&
+  (!Object.hasOwn(raw,'negated')||raw.negated===true)&&!(raw.negated&&raw.recipient.willing);
 }
 function degreeSet(when){
  if(!exact(when,[],['degreeAtLeast','degreeAtMost','degree']))return;
@@ -64,20 +74,44 @@ function degreeSet(when){
  * operation descriptors. Branches carry typed producer edges; event bodies
  * form isolated schedules. Unknown syntax fails closed with exact paths.
  * No output is executable until source review and actual native registration.
- * Current backend supports one outcome gate per leaf; nested gates are
- * intentionally reported, not silently flattened or discarded. */
+ * Preserve the existing single native gate format when nested conditions
+ * can be proven equivalent to one gate; otherwise retain a conjunction.
+ * Explicit result names allow distinct producers without implicit shadowing. */
 export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegistry(),namespace='clause'}={}){
  const issues=[],schedules=[],declarations=[],requirements=new Set(),operations=[],outcomeMarkers=[];
  const fail=(path,primitive,code,message)=>issues.push({path,primitive,code,message});
  const need=xs=>xs.forEach(x=>requirements.add(x));
  let count=0;
+ const reservedResults=new Set(['retry-save-degree','defender-degree','recipient-save-degree']);
+ const tests=gate=>gate?[{effectId:gate.effectId,outcomes:gate.outcomes},...(gate.and??[])]:[];
+ // Same producer => intersection; independent producers => conjunction.
+ // A conditional producer that implies the entire outer gate can stand alone.
+ function combineGate(outer,producer,values){
+  const inner={effectId:producer.id,outcomes:values};
+  if(!outer)return inner;
+  const outerTests=tests(outer),guard=tests(producer.guard);
+  if(outerTests.every(t=>guard.some(g=>g.effectId===t.effectId&&g.outcomes.every(v=>t.outcomes.includes(v)))))return inner;
+  const prior=outerTests.find(t=>t.effectId===inner.effectId);
+  if(prior)prior.outcomes=prior.outcomes.filter(v=>values.includes(v));
+  else outerTests.push(inner);
+  // Empty intersection is explicitly unreachable, never a dropped condition.
+  if(outerTests.some(t=>!t.outcomes.length))return {...inner,outcomes:[]};
+  const [first,...and]=outerTests;
+  return {...first,...(and.length?{and}:{})};
+ }
  function compile(list,path,env,out,gate,depth,inEvent,optionalEvent=false){
   if(depth>24||!Array.isArray(list)||!list.length){fail(path,'composition.sequence','invalid-sequence','Expected bounded nonempty sequence');return;}
   for(let index=0;index<list.length;index++){
    const p=path+'.'+index,step=list[index];
    if(++count>512){fail(p,'composition.sequence','size-limit','Composition exceeds operation budget');return;}
-   if(!exact(step,['primitive','input'])||!text(step.primitive)||!record(step.input)){fail(p,'unknown','invalid-operation','Expected primitive/input object');continue;}
+   if(!exact(step,['primitive','input'],['result','using'])||!text(step.primitive)||!record(step.input)||Object.hasOwn(step,'result')&&(typeof step.result!=='string'||! /^[a-z][a-zA-Z0-9-]{0,63}$/.test(step.result)||reservedResults.has(step.result))){fail(p,'unknown','invalid-operation','Expected primitive/input object');continue;}
    const {primitive:id,input:i}=step;
+   if(Object.hasOwn(step,'using')&&(!text(step.using)||['composition.sequence','composition.branch','composition.event-trigger'].includes(id))){
+    fail(p,id,'invalid-value-reference','Expected named producer on a consuming leaf');continue;
+   }
+   if(Object.hasOwn(step,'result')&&['composition.sequence','composition.branch','composition.event-trigger'].includes(id)){
+    fail(p,id,'invalid-result-name','Only an outcome-producing leaf can name a result');continue;
+   }
    if(id==='composition.sequence'){
     if(!exact(i,['steps'])){fail(p,id,'unsupported-input','Expected sequence steps');continue;}
     compile(i.steps,p+'.steps',env,out,gate,depth+1,inEvent,optionalEvent);continue;
@@ -91,31 +125,49 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
     compile(i.then,p+'.then',new Map(),schedule.operations,undefined,depth+1,true,schedule.optional);continue;
    }
    if(id==='composition.branch'){
+    if(exact(i,['when','then'],['otherwise'])&&recipientPredicateShape(i.when)){
+     const effectId=namespace+':'+p+':predicate';
+     out.push({id:effectId,type:'context.predicate',scope:'target',requirements:['recipient-predicate-authority','recipient-identity','target-eligibility'],data:{predicate:i.when},...(gate?{when:gate}:{})});
+     need(['recipient-predicate-authority','recipient-identity','target-eligibility']);
+     // This producer is only reached under the outer gate. Its match/no-match
+     // outcomes can gate either branch without repeating the parent test.
+     compile(i.then,p+'.then',new Map(env),out,{effectId,outcomes:['match']},depth+1,inEvent,optionalEvent);
+     if(Object.hasOwn(i,'otherwise')){
+      if(!Array.isArray(i.otherwise))fail(p,id,'invalid-sequence','Expected optional predicate alternative');
+      else if(i.otherwise.length)compile(i.otherwise,p+'.otherwise',new Map(env),out,{effectId,outcomes:['no-match']},depth+1,inEvent,optionalEvent);
+     }
+     continue;
+    }
     if(exact(i,['recipient','outcome'])&&i.recipient==='recipient'&&['unaffected','no-damage'].includes(i.outcome)){
      if(!gate){fail(p,id,'outcome-scope-required','Explicit no-effect marker requires a reviewed outcome branch');continue;}
      outcomeMarkers.push({id:namespace+':'+p,scope:'target',outcome:i.outcome,when:gate});continue;
     }
     if(exact(i,['on','branches'])&&record(i.branches)){
      const producer=env.get(i.on);
-     if(gate||!producer||producer.kind!=='degree'||!exact(i.branches,degrees)||!Object.values(i.branches).every(Array.isArray)){
+     if(!producer||producer.kind!=='degree'||!exact(i.branches,degrees)||!Object.values(i.branches).every(Array.isArray)){
       fail(p,id,'invalid-outcome-table','Expected all four explicit outcomes and one preceding degree producer');continue;
      }
      for(const degree of degrees){
-      const body=i.branches[degree],edge={effectId:producer.id,outcomes:[degree]};
+      const body=i.branches[degree],edge=combineGate(gate,producer,[degree]);
+      if(!edge){fail(p,id,'nested-gate','Independent outcome conjunction requires native support');break;}
+      if(!edge.outcomes.length){if(body.length)fail(p+'.branches.'+degree,id,'unreachable-branch','Nonempty branch contradicts enclosing outcome');continue;}
       if(body.length)compile(body,p+'.branches.'+degree,new Map(env),out,edge,depth+1,inEvent,optionalEvent);
       else outcomeMarkers.push({id:namespace+':'+p+'.branches.'+degree,scope:'target',outcome:'explicit-empty',when:edge});
      }
      continue;
     }
     const values=degreeSet(i.when),producer=env.get(i.on);
-    if(!exact(i,['on','when','then'],['otherwise'])||!values||!producer||producer.kind!=='degree'||gate){
-     fail(p,id,gate?'nested-gate':'unbound-outcome','Branch requires a preceding compatible degree producer and a single gate');continue;
+    if(!exact(i,['on','when','then'],['otherwise'])||!values||!producer||producer.kind!=='degree'){
+     fail(p,id,'unbound-outcome','Branch requires a preceding compatible degree producer');continue;
     }
-    compile(i.then,p+'.then',new Map(env),out,{effectId:producer.id,outcomes:values},depth+1,inEvent,optionalEvent);
+    const edge=combineGate(gate,producer,values);
+    if(!edge){fail(p,id,'nested-gate','Independent outcome conjunction requires native support');continue;}
+    if(!edge.outcomes.length){fail(p,id,'unreachable-branch','Branch contradicts enclosing outcome');continue;}
+    compile(i.then,p+'.then',new Map(env),out,edge,depth+1,inEvent,optionalEvent);
     if(Object.hasOwn(i,'otherwise')){
-     const rest=degrees.filter(d=>!values.includes(d));
-     if(!rest.length)fail(p,id,'unreachable-branch','Empty complement');
-     else compile(i.otherwise,p+'.otherwise',new Map(env),out,{effectId:producer.id,outcomes:rest},depth+1,inEvent,optionalEvent);
+     const rest=degrees.filter(d=>!values.includes(d)),alternative=combineGate(gate,producer,rest);
+     if(!alternative||!alternative.outcomes.length)fail(p,id,'unreachable-branch','Empty complement within enclosing outcome');
+     else compile(i.otherwise,p+'.otherwise',new Map(env),out,alternative,depth+1,inEvent,optionalEvent);
     }
     continue;
    }
@@ -123,14 +175,16 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(!lower){fail(p,id,'missing-contract','No primitive compilation contract');continue;}
    const leaf=lower(i);
    if(leaf.code){fail(p,id,leaf.code,leaf.message);continue;}
+   if(Object.hasOwn(step,'result')&&(!leaf.output||leaf.declaration)){fail(p,id,'invalid-result-name','Only an outcome-producing leaf can name a result');continue;}
    if(leaf.operation==='check.save'&&leaf.data.optional===true&&!optionalEvent){fail(p,id,'optional-check-authority','Optional check requires explicit decision continuation');continue;}
    if(leaf.declaration){
     if(gate||inEvent){fail(p,id,'declaration-scope','Declarations must be bound outside executable effect bodies');continue;}
     declarations.push({id:namespace+':'+p,type:leaf.declaration,data:leaf.data,requirements:[...leaf.requires]});need(leaf.requires);continue;
    }
    if(leaf.requiresGate&&!gate){fail(p,id,'outcome-scope-required','Owning packet scaling requires an explicit degree branch');continue;}
-   const reference=leaf.input?env.get(leaf.input.alias):undefined;
-   if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||reference.scope!==leaf.scope||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
+   if(Object.hasOwn(step,'using')&&!leaf.input){fail(p,id,'invalid-value-reference','Leaf does not consume a prior result');continue;}
+   const reference=leaf.input?env.get(step.using??leaf.input.alias):undefined;
+   if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||leaf.input.explicit&&!step.using||reference.scope!==leaf.scope&&!(leaf.input.kind==='damage-amount'&&reference.scope==='target'&&leaf.scope==='action')||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
    if(gate&&leaf.scope!=='target'){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
    const effectId=namespace+':'+p;
    const op={id:effectId,type:leaf.operation,scope:leaf.scope,requirements:[...leaf.requires],data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
@@ -138,9 +192,9 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(leaf.scope==='target')need(['recipient-identity','target-eligibility']);
    if(leaf.data.actor==='each-recipient'||leaf.data.recipient==='each-recipient')need(['target-fanout']);
    if(leaf.output){
-    for(const alias of leaf.output.aliases){
+    for(const alias of step.result===undefined?leaf.output.aliases:[step.result]){
      if(env.has(alias)){fail(p,id,'ambiguous-output','Multiple preceding producers for '+alias);continue;}
-     env.set(alias,{id:effectId,kind:leaf.output.kind,scope:leaf.scope,basic:leaf.data.basic});
+     env.set(alias,{id:effectId,kind:leaf.output.kind,scope:leaf.scope,basic:leaf.data.basic,guard:gate});
     }
    }
   }

@@ -227,7 +227,7 @@ export const nodes: Record<string, SessionNode> = {
       type: 'hub',
       title: 'Northern Cairnlands · Watch-Road Sweep',
       location: 'The Cairnlands · Bonekeep Ridge & Milepost Six',
-      backdropUrl: mapAbsalomDistrictsHub,
+      backdropUrl: FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap,
       narration:
         'Wind whistles through shattered First Age siege towers as thunderheads gather over the Bonekeep road. Follow at least 3 of Dalen Korr’s 4 field leads before the next pilgrim caravan rolls into the siege-hounds’ kill-zone! (Completing all 4 earns +80 bonus XP.)',
       maxTimeSegments: 4,
