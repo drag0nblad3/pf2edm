@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource,StateChange} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {MutationPort} from '../core/transactions';
-import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
+import type {PrimitiveNativeContract,PrimitiveOperation} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
@@ -46,6 +46,38 @@ function policy(v:unknown){
  if(!validSpellOutcomeCondition(condition))return;
  return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,duration:v.duration as DurationTemplate|undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{})}};
 }
+export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:NativeConditionReview,hasClock:boolean):ReturnType<PrimitiveNativeContract<Combatant[],NativeConditionReview>['bind']>{
+   const d=op.data;
+   if(!authority||!isNonemptyString(d.conditionId)||!isNonemptyString(d.name)||!Object.hasOwn(authority.identities,d.conditionId)||
+    authority.identities[d.conditionId]!==d.name)
+    return {ok:false,reason:'Unknown or mismatched canonical condition identity'};
+   if(d.referenceStatus==='name-review'){
+    const unique=Object.entries(authority.identities).filter(([,name])=>name===d.name);
+    if(unique.length!==1||unique[0][0]!==d.conditionId||d.reference!=='Compendium.pf2e.conditionitems.Item.'+d.name)
+     return {ok:false,reason:'Ambiguous or mismatched named condition reference'};
+   }else if(d.referenceStatus!==undefined&&d.referenceStatus!=='exact-source')
+    return {ok:false,reason:'Unknown condition reference'};
+   const timing=authority.durations?.[op.id];
+   const explicit=d.duration!==undefined&&d.duration!==null;
+   let duration:DurationTemplate|undefined;
+   if(explicit){
+    if(timing?.kind!=='explicit')return {ok:false,reason:'Explicit condition duration requires native clock binding'};
+    const lowered=lowerReviewedDuration(d.duration,timing.policy);
+    if(!lowered.ok||!turnTemplate(lowered.template))return {ok:false,reason:'Condition duration needs supported native turn policy'};
+    duration=lowered.template;
+   }else if(timing?.kind==='inherited'){
+    if(!turnTemplate(timing.template))return {ok:false,reason:'Inherited condition duration needs supported native turn policy'};
+    duration=timing.template;
+   }else if(timing)return {ok:false,reason:'Unexpected explicit duration review'};
+   if(duration&&!hasClock)return {ok:false,reason:'Native condition clock provider not installed'};
+   if(!duration&&!intrinsicRecovery.has(d.name)&&authority.lifetime!=='native-recovery')
+    return {ok:false,reason:'Condition requires owning effect lifetime'};
+   if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
+    return {ok:false,reason:'Sickened requires original save DC'};
+   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(duration?{duration:json(duration)}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
+   if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
+   return {ok:true,data};
+  }
 export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
@@ -95,38 +127,8 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
  };
  return {contract:{
   handler,fanout:'independent',
-  bind(op,_review,authority){
-   const d=op.data;
-   if(!authority||!isNonemptyString(d.conditionId)||!isNonemptyString(d.name)||!Object.hasOwn(authority.identities,d.conditionId)||
-    authority.identities[d.conditionId]!==d.name)
-    return {ok:false,reason:'Unknown or mismatched canonical condition identity'};
-   if(d.referenceStatus==='name-review'){
-    const unique=Object.entries(authority.identities).filter(([,name])=>name===d.name);
-    if(unique.length!==1||unique[0][0]!==d.conditionId||d.reference!=='Compendium.pf2e.conditionitems.Item.'+d.name)
-     return {ok:false,reason:'Ambiguous or mismatched named condition reference'};
-   }else if(d.referenceStatus!==undefined&&d.referenceStatus!=='exact-source')
-    return {ok:false,reason:'Unknown condition reference'};
-   const timing=authority.durations?.[op.id];
-   const explicit=d.duration!==undefined&&d.duration!==null;
-   let duration:DurationTemplate|undefined;
-   if(explicit){
-    if(timing?.kind!=='explicit')return {ok:false,reason:'Explicit condition duration requires native clock binding'};
-    const lowered=lowerReviewedDuration(d.duration,timing.policy);
-    if(!lowered.ok||!turnTemplate(lowered.template))return {ok:false,reason:'Condition duration needs supported native turn policy'};
-    duration=lowered.template;
-   }else if(timing?.kind==='inherited'){
-    if(!turnTemplate(timing.template))return {ok:false,reason:'Inherited condition duration needs supported native turn policy'};
-    duration=timing.template;
-   }else if(timing)return {ok:false,reason:'Unexpected explicit duration review'};
-   if(duration&&!clock)return {ok:false,reason:'Native condition clock provider not installed'};
-   if(!duration&&!intrinsicRecovery.has(d.name)&&authority.lifetime!=='native-recovery')
-    return {ok:false,reason:'Condition requires owning effect lifetime'};
-   if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
-    return {ok:false,reason:'Sickened requires original save DC'};
-   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(duration?{duration:json(duration)}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
-   if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
-   return {ok:true,data};
-  }
+  bind(op,_review,authority){return bindReviewedConditionOperation(op,authority,!!clock);}
+
  },mutate(state,change:StateChange){
   const d=change.data;
   if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','applied'])||

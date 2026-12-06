@@ -154,7 +154,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
  count('publishedLowRankSpells');
  if(hash(s)!==row.sourceFingerprint){count('sourceFingerprintMismatch');continue;}
  const prose=row.prose??[],html=s.system.description?.value??'';
- const base=prose.filter(c=>c.scope.heightened===null&&!c.scope.sourceLayer&&c.status!=='structural');
+ const base=prose.filter(c=>c.scope.heightened===null&&!c.scope.sourceLayer&&c.status!=='structural'&&c.status!=='descriptive');
  const candidates=base.filter(c=>c.status==='candidate');
  const plans=candidates.map(c=>compilePrimitiveSteps(c.steps));
  const unresolved=base.filter(c=>c.status!=='candidate').length;
