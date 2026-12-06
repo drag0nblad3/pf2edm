@@ -2,7 +2,7 @@ import type { DegreeOfSuccess,SaveKey,SkillKey } from '../../../types/pf2e';
 import type { RuleContext,RuleIssue,RuleSource } from '../core/contracts';
 import { isPredicate,matchesPredicate } from '../core/predicates';
 import { applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
-import { resolveInheritedStatistic,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
+import { resolveInheritedStatistic,combatFeatCatalog,newCombatFlatRuleIds,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
 import { effectTraitScope } from './effectTraitScope';
 import { translatePredicate } from './foundryTranslation.mjs';
 import raw from '../../../data/compendium/runtime-check-feat-rules.json';
@@ -23,6 +23,7 @@ const saveModifierIds=new Set([
  'feats:eEVZ19G2BAnHQZpa/rule:0','feats:g3oJlWGHc74qX2z5/rule:0',
  'feats:gJDTS7eeIxZws5Lr/rule:0','feats:ojykhaQkT8IU7ouc/rule:0',
  'feats:aJUXbe9HJVvv0Mxa/rule:0',
+ ...newCombatFlatRuleIds,
 ]);
 export const reviewedDegreeIds:ReadonlySet<string>=new Set([
  'feats:GNMy7NYfF3AQwHpN/rule:1','feats:WYEjiUZQJP3uMk4Z/rule:0','feats:uuD8Z9jUG61GmenX/rule:1','feats:uuD8Z9jUG61GmenX/rule:2',
@@ -38,7 +39,7 @@ export const reviewedDegreeIds:ReadonlySet<string>=new Set([
 
 type DegreeScope={selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
 function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
- return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual'])};
+ return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap'])};
 }
 
 /** Save bonuses are tied to the effect being resisted, never to the
@@ -48,8 +49,8 @@ export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits
  const result=resolveInheritedStatistic(owner,{
    selector:save,baseIncludesFeatModifiers:false,options:scope.options,
    activeOptions:scope.activeOptions,sourceSelectors:scope.selectors,
-   ruleIds:saveModifierIds,allowDisplayLabel:true,
- },0,[],catalog);
+   ruleIds:saveModifierIds,allowDisplayLabel:true,requireCompendiumId:true,
+ },0,[],combatFeatCatalog);
  return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
 }
 
