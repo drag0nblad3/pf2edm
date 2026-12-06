@@ -1,4 +1,4 @@
-import {executeReviewedAuraStep,commitReviewedAuraBoundary} from '../src/lib/rules/integration/reviewedAuraTransactions';
+import {executeReviewedAuraStep,commitReviewedAuraBoundary,executeReviewedAuraLifecycle} from '../src/lib/rules/integration/reviewedAuraTransactions';
 
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
@@ -87,4 +87,33 @@ assert.equal(boundary(actors,{groups,applications:auraAuthority.applications}).a
  assert.equal(second.value.authority.groups.length,0);
  assert.ok(second.value.snapshot.state.every(a=>!a.compiledEffects));
  assert.equal(commitReviewedAuraBoundary(back.value,2,'foreign',ally.id,turn(hero.id),stepGeometry).status,'rejected');
+
+ // Special Sustain changes membership, not the fixed duration cap.
+ const growing={...executableAura,definition:{...executableAura.definition,growth:{expandFt:5,maximumRadiusFt:20,frequency:'once-per-round' as const},ownerMayDismiss:true},expansion:{count:0,castRound:1}};
+ const growGroup={...absoluteAura,duration:{kind:'elapsed' as const,expiresAtSeconds:60}};
+ const growActors=[{...hero,x:0,y:0},{...ally,x:3,y:0},{...outside,x:4,y:0}];
+ const initialGrowth=boundary(growActors,{groups:[growGroup],applications:[{application:growing,bindings}],nowSeconds:6});
+ const growValue={snapshot:initialCombatantSnapshot(initialGrowth.actors),authority:initialGrowth.authority};
+ const growGeometry={...stepGeometry,strike:{...stepGeometry.strike,turnOwnerId:hero.id,round:2,nowSeconds:6}};
+ const lifecycle=(v:typeof growValue,rev:number,id:string,kind:'sustain'|'dismiss',geo=growGeometry)=>executeReviewedAuraLifecycle(v,rev,id,hero.id,growing.groupId,kind,geo);
+ assert.equal(lifecycle(growValue,0,'same-cast-round','sustain',{...growGeometry,strike:{...growGeometry.strike,round:1}}).status,'rejected');
+ const grown=lifecycle(growValue,0,'grow-once','sustain');
+ assert.equal(grown.status,'completed',JSON.stringify(grown));
+ assert.equal(grown.value.snapshot.state.find(a=>a.id===hero.id)?.actionsRemaining,hero.actionsRemaining-1);
+ assert.deepEqual(grown.value.authority.groups[0].duration,growGroup.duration);
+ assert.equal(mod({actors:grown.value.snapshot.state,authority:grown.value.authority},ally.id)[0].value,2);
+ assert.equal(mod({actors:grown.value.snapshot.state,authority:grown.value.authority},outside.id).length,0);
+ assert.equal(lifecycle(grown.value,0,'grow-once','sustain').status,'replayed');
+ assert.equal(lifecycle(grown.value,1,'grow-again','sustain').status,'rejected');
+ const nextRound=commitReviewedAuraBoundary(grown.value,1,'grow-time',hero.id,{kind:'time',nowSeconds:12},growGeometry);
+ assert.equal(nextRound.status,'completed');
+ const nextGeometry={...growGeometry,strike:{...growGeometry.strike,round:3,nowSeconds:12}};
+ const max=lifecycle(nextRound.value,2,'grow-to-cap','sustain',nextGeometry);
+ assert.equal(max.status,'completed',JSON.stringify(max));
+ assert.equal(mod({actors:max.value.snapshot.state,authority:max.value.authority},outside.id)[0].value,2);
+ assert.equal(lifecycle(max.value,3,'grow-past-cap','sustain',nextGeometry).status,'rejected');
+ const dismissed=lifecycle(max.value,3,'dismiss-growth','dismiss',nextGeometry);
+ assert.equal(dismissed.status,'completed',JSON.stringify(dismissed));
+ assert.equal(dismissed.value.authority.groups.length,0);
+ assert.ok(dismissed.value.snapshot.state.every(a=>!a.compiledEffects));
 }

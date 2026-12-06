@@ -1,3 +1,8 @@
+import {settleGroupedEffectAction} from '../effects/effectGroups';
+import {canSustainCombatEffect,planSustainDebit} from './combatSustain';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {reviewedAuraRadius} from './reviewedAuraMembership';
+import {removeReviewedAuraApplication} from './reviewedAuraEffects';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,Json,RuleEventType} from '../core/contracts';
 import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
@@ -57,5 +62,41 @@ export function commitReviewedAuraBoundary(value:ReviewedAuraEncounter,expectedR
   const settled=settleReviewedAuraBoundary(value.snapshot.state,g.encounter,tiles(value,g),value.authority,event);
   const result=commitResolution(value.snapshot,settled.actors,request,{changes:[],events:[{id:id+':aura-boundary',transactionId:id,type:boundaryType(event),actorId,actionId:request.actionId,targetIds:[],data:{event:request.choices!.event}}],trace:[]},'completed');
   return {status:'completed',value:{snapshot:result.snapshot,authority:settled.authority}};
+ }catch(e){return reject(value,failure(e));}
+}
+
+/** Paid special Sustain/Dismiss for an already authorized application.
+ * A growth benefit never resets an independent duration cap. Round and
+ * clock must come from the same trusted encounter owner as membership.
+ * The narrow adapter only supports completed, uninterrupted actions. */
+export function executeReviewedAuraLifecycle(value:ReviewedAuraEncounter,expectedRevision:number,id:string,actorId:string,groupId:string,kind:'sustain'|'dismiss',g:GroundGeometry):Result{
+ const request:ActionRequest={id,actorId,actionId:'basic:'+kind,targetIds:[],choices:{groupId}};
+ try{
+  const old=replay(value,request,expectedRevision,g);if(old)return old;
+  const actor=value.snapshot.state.find(a=>a.id===actorId),clock=g.strike,entry=value.authority.applications.find(e=>e.application.groupId===groupId);
+  const group=value.authority.groups.find(e=>e.id===groupId);
+  if(!actor||!clock||clock.turnOwnerId!==actorId||!Number.isSafeInteger(clock.round)||clock.round<1||clock.nowSeconds!==value.authority.nowSeconds||!entry||!group||group.ownerId!==actorId||actor.masterCombatantId||actor.companionKind||actor.mountedOnId||actor.mountedRiderId||!canSustainCombatEffect(actor,actorId,kind))return reject(value,'Unsupported aura action owner or clock');
+  const app=entry.application,d=app.definition,exp=app.expansion,radius=reviewedAuraRadius(app),growth=d.growth;
+  if(radius===undefined||kind==='dismiss'&&!d.ownerMayDismiss)return reject(value,'Unreviewed lifecycle action');
+  if(exp&&(clock.round<exp.castRound||exp.lastRound!==undefined&&clock.round<exp.lastRound))return reject(value,'Reversed aura round');
+  const grow=kind==='sustain'&&!!growth&&!!exp&&clock.round>exp.castRound&&radius<growth.maximumRadiusFt&&(growth.frequency==='each-action'||exp.lastRound!==clock.round);
+  const renewal=group.duration.kind==='sustained'?group.duration.remaining===1:group.duration.kind==='sustained-turn'?group.duration.remainingEnds===1:false;
+  if(kind==='sustain'&&!grow&&!renewal)return reject(value,'No available Sustain benefit');
+  const outcome=settleGroupedEffectAction(value.authority.groups,{effectId:groupId,actorId,action:kind,outcome:'completed',nowSeconds:clock.nowSeconds,duringOwnerTurn:true},{effectId:groupId,ownerId:actorId,specialSustain:grow,dismissActors:d.ownerMayDismiss?[actorId]:undefined});
+  if(!outcome.ok)return reject(value,outcome.reason);
+  const debit=kind==='sustain'?planSustainDebit(value.snapshot.state,actorId,actorId):planCombatActionDebit(value.snapshot.state,actorId,1,0,'basic:dismiss');
+  if(!debit)return reject(value,'Insufficient actions');
+  const paid=applyCombatActionDebit(value.snapshot.state,debit),map=tiles(value,g);
+  let next:{actors:Combatant[];authority:ReviewedAuraAuthority};
+  if(kind==='dismiss'){
+   const removed=removeReviewedAuraApplication(paid,g.encounter,map,value.authority.groups,app,entry.bindings);
+   next=settleReviewedAuraBoundary(removed.actors,g.encounter,map,{...value.authority,groups:removed.groups,applications:value.authority.applications.filter(e=>e!==entry)});
+  }else{
+   const expanded=grow&&exp?{...app,expansion:{...exp,count:exp.count+1,lastRound:clock.round}}:app;
+   next=settleReviewedAuraBoundary(paid,g.encounter,map,{...value.authority,groups:outcome.active,applications:value.authority.applications.map(e=>e===entry?{...e,application:expanded}:e)});
+  }
+  const source={id:d.occurrence.source.id,kind:d.occurrence.source.kind,name:d.occurrence.source.name};
+  const result=commitResolution(value.snapshot,next.actors,request,{changes:[{id:id+':debit',entityId:actorId,type:'effect-action.debit',source,data:{amount:1}},{id:id+':aura',entityId:actorId,type:'aura.lifecycle',source,data:{groupId,kind,radiusFt:kind==='dismiss'?0:Math.min(growth?.maximumRadiusFt??radius,radius+(grow?growth!.expandFt:0))}}],events:[],trace:[]},'completed');
+  return {status:'completed',value:{snapshot:result.snapshot,authority:next.authority}};
  }catch(e){return reject(value,failure(e));}
 }
