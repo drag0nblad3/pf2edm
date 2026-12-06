@@ -64,6 +64,7 @@ jobs:
           bun tests/rules-effects-recovery.test.ts
           bun tests/rules-effects-declarations.test.ts
           bun tests/rules-reviewed-effect-aura.test.ts
+          bun tests/rules-effect-composition.test.ts
       - name: Reactions, activities and source fidelity
         if: ${{ !cancelled() }}
         run: node --test tests/agent-e-*.test.mjs tests/foundry-*.test.mjs tests/rules-runtime-catalog-fidelity.test.mjs

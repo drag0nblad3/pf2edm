@@ -35,6 +35,10 @@ export function validException(v: unknown): boolean {
     ((v.operation.type === 'suppress' && Object.keys(v.operation).length === 1) ||
       (v.operation.type === 'replace' && Object.keys(v.operation).length === 2 && isJson(v.operation.value)));
 }
+export function validEffectOutcomeGate(v:unknown):boolean {
+  return record(v)&&Object.keys(v).length===2&&str(v.effectId)&&Array.isArray(v.outcomes)&&v.outcomes.length>0&&v.outcomes.length<=64&&
+    Array.from(v.outcomes).every(str)&&new Set(v.outcomes).size===v.outcomes.length;
+}
 function integer(v: unknown): v is number { return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0; }
 
 /** Structural validation, NOT a declaration of full mechanical support. Unknown element
@@ -66,7 +70,8 @@ export function validateActionDefinition(input: unknown): RuleIssue[] {
     }
   };
   entries('costs', c => record(c) && str(c.id) && str(c.resource) && integer(c.amount));
-  entries('effects', e => record(e) && str(e.id) && str(e.type) && data(e.data) && (e.traits === undefined || traits(e.traits)));
+  entries('effects', e => record(e) && str(e.id) && str(e.type) && data(e.data) && (e.traits === undefined || traits(e.traits)) &&
+    (e.when === undefined || validEffectOutcomeGate(e.when)));
   entries('elements', validElement, true);
   entries('requirements', r => validRequirement(r) || isPredicate(r), true);
   entries('exceptions', validException, true);

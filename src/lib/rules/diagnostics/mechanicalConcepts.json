@@ -811,6 +811,24 @@
     ]
   },
   {
+    "id": "effect.composition-branch",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "effect.composition-outcome",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
     "id": "effect.counteract",
     "stage": "implemented",
     "implementation": {

@@ -42,7 +42,7 @@ export interface ResolverPorts<S> {
   /** Optional phased effect runner. When present it is the sole effect executor. */
   resolvePhased?(state: Readonly<S>, action: PreparedAction, random: RandomSource): EventResolution;
   resumeResolution?(state: Readonly<S>, action: PreparedAction, continuation: Json,
-    decision: ReactionDecision, random: RandomSource): EventResolution;
+    decision: ReactionDecision, random: RandomSource, history?: Readonly<ResolutionOutput>): EventResolution;
   /** Derive roll-specific facts/options from current state, not a previous roll's context. */
   /** E validates the child against the active activity/trigger and paid parent costs.
    * Missing policy means no child execution is authorized.
@@ -322,7 +322,9 @@ export class ActionResolver<S> {
       if (!resume) return reject('resume-unsupported', 'Event continuation handler unavailable for ' + phase);
       const work = structuredClone(pending), response = structuredClone(decision);
       const tape = new RecordedRandom(random, work.random);
-      const window = resume.call(this.ports, work.workingState, work.action, work.continuation, response, tape);
+      const window = phase==='resolution'
+        ? this.ports.resumeResolution!(work.workingState,work.action,work.continuation,response,tape,{changes:work.changes,events:work.events,trace:work.trace})
+        : this.ports.resumeStart!(work.workingState,work.action,work.continuation,response,tape);
       return this.advance(snapshot, work.request, work.action, work.workingState, work, [...work.decisions, response], tape, window, phase);
     } catch (error) {
       return reject('transaction-failed', String(error));
