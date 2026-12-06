@@ -1,0 +1,150 @@
+import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
+import type {StateChange} from '../core/contracts';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import type {BoneArmorPlan} from './ruggedTravel';
+import {spendCombatReaction} from './combatReactionDebit';
+import {consumeWhispersOfWeakness} from '../../oracleClass';
+import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
+import {reviewedBosunPike} from './bosunPike';
+import {meleeReachFt} from '../combat/sizeEffects';
+import {spendGuardBolt} from './guardWeapons';
+import {spendCarriedThrow,SCAVENGER_DAGGER_ID,ORC_JAVELIN_ID,DOCKHAND_BOTTLE_ID} from './dockhandBottle';
+import {isReviewedWispShock} from './wispAbilities';
+import {revealWispShock} from './wispVisibility';
+import {getPf2eDistanceFt3D,withinCreatureReach,footprintsOverlap} from '../combat/gridGeometry';
+import {consumeMonsterHunterReward} from './monsterHunter';
+import {recordWeaponAttempt} from './weaponHistory';
+import {hasCondition,isShieldBroken,addOrUpdateCondition,removeCondition} from '../../combatEngine';
+import {consumeGuidance} from '../../playerRules';
+import {applyCombatDamage} from './combatDamage';
+import {mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {reconcileReachBoundConditions} from '../combat/conditionState';
+
+/** Apply deterministic deltas emitted by the planner. No live dice or UI
+ * calls here. Damage reuses the same post-reaction state transition. */
+export function applyStrikeChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ return reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change));
+}
+function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const d=change.data;
+ if(change.type==='strike.debit'){
+   const debit=planCombatActionDebit(state,change.entityId,Number(d.cost),Number(d.map),d.kind==='strike'?'strike':'ordinary');
+   if(!debit)throw Error('Strike debit unavailable');
+   return applyCombatActionDebit(state,debit);
+ }
+ if(change.type==='strike.ferocity-choice'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor||actor.orcFerocityChoice===true)throw Error('Invalid Ferocity choice');
+   return state.map(c=>c.id===actor.id?{...c,orcFerocityChoice:true}:c);
+ }
+ if(change.type==='strike.cringe-choice'){
+   const actor=state.find(c=>c.id===change.entityId);
+   const attackerId=typeof d.attackerId==='string'?d.attackerId:undefined;
+   const penalty=Number(d.penalty);
+   if(!actor||!attackerId||!Number.isSafeInteger(penalty)||penalty<1||actor.cringeImmuneByActorId?.includes(attackerId))throw Error('Invalid Cringe choice');
+   return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:penalty,cringeImmuneByActorId:[...(c.cringeImmuneByActorId??[]),attackerId]}:c);
+ }
+ if(change.type==='strike.cringe-clear'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor)throw Error('Missing Cringe actor');
+   return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:undefined}:c);
+ }
+ if(change.type==='strike.reaction'){
+   const a=state.find(c=>c.id===change.entityId);
+   if(!a)throw Error('Reaction unavailable');
+   return state.map(c=>c.id===a.id?spendCombatReaction(c,{id:'strike',traits:['attack']}):c);
+ }
+ if(change.type==='strike.flourish'){
+   const a=state.find(c=>c.id===change.entityId);
+   if(!a||a.flourishUsed)throw Error('Flourish already used');
+   return state.map(c=>c.id===a.id?{...c,flourishUsed:true}:c);
+ }
+ if(change.type==='strike.hero'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor||actor.side!=='pc'||actor.heroPoints<1)throw Error('Hero Point unavailable');
+   return state.map(c=>c.id===actor.id?{...c,heroPoints:c.heroPoints-1}:c);
+ }
+ if(change.type==='strike.raiseShield'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor?.shield||actor.shieldHeld===false||isShieldBroken(actor.shield)||hasCondition(actor,'Shield Raised'))throw Error('Shield unavailable');
+   return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})}:c);
+ }
+ if(change.type==='strike.guard-bolt'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid Guard bolt expenditure');
+   const next=spendGuardBolt(actor,{encounterId:d.encounterId,round:d.round});
+   return state.map(c=>c.id===actor.id?next:c);
+ }
+ if(change.type==='strike.bottle-throw'||change.type==='strike.javelin-throw'||change.type==='strike.dagger-throw'){
+    const actor=state.find(c=>c.id===change.entityId);
+    if(!actor||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid Bottle throw');
+    const next=spendCarriedThrow(actor,{encounterId:d.encounterId,round:d.round},change.type==='strike.dagger-throw'?SCAVENGER_DAGGER_ID:change.type==='strike.javelin-throw'?ORC_JAVELIN_ID:DOCKHAND_BOTTLE_ID);
+    return state.map(c=>c.id===actor.id?next:c);
+  }
+  if(change.type==='strike.consume'){
+   return state.map(c=>c.id===change.entityId?{...consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),
+     conditions:consumeWhispersOfWeakness((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.targetId)),
+     lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
+     devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
+     weapons:d.reload===true?c.weapons.map(w=>w.id===d.weaponId?{...w,loaded:false}:w):c.weapons,
+   }:c);
+ }
+ if(change.type==='strike.attempt'){
+   const actor=state.find(c=>c.id===change.entityId);
+   const outcome=d.outcome;
+   if(!actor||typeof d.turnId!=='string'||typeof d.weaponId!=='string'||typeof d.targetId!=='string'||(outcome!=='success'&&outcome!=='criticalSuccess'&&outcome!=='failure'&&outcome!=='criticalFailure'))throw Error('Invalid weapon attempt');
+   const entry:TurnWeaponAttempt={id:change.id,turnId:d.turnId,weaponId:d.weaponId,targetId:d.targetId,outcome};
+   return state.map(c=>c.id===actor.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
+ }
+ if(change.type==='strike.check'){
+   let next=state.map(c=>{
+     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
+       targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
+       ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
+     if(c.id===d.targetId){const next=consumeOverextendingFeint(c,change.entityId);const conditions=d.ranged===true?next.conditions:next.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId));return {...next,conditions:consumeMonsterHunterReward(conditions,'Monster Warden',change.entityId)};}
+     return c;
+   });
+   const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
+   if(attacker?.side==='enemy')next=updateCombatantsWithEnemyIntel(next,attacker.id,intel=>({...intel,observedWeapons:[...new Set([...intel.observedWeapons,String(d.weaponName)])]}));
+   if(target?.side==='enemy'){
+     const incoming=deduceBaseTargetFromRoll(Number(d.nat),Number(d.total),d.degree as Parameters<typeof deduceBaseTargetFromRoll>[2],Number(d.ac)-target.ac);
+     next=updateCombatantsWithEnemyIntel(next,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
+   }
+   return next;
+ }
+ if(change.type==='strike.shield'){
+   const t=state.find(c=>c.id===change.entityId),hp=Number(d.hp);
+   if(!t?.shield||!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield delta');
+   return state.map(c=>c.id===t.id?{...c,shield:{...t.shield!,currentHp:hp}}:c);
+ }
+ if(change.type==='strike.assessment'){
+    const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);
+    if(!actor||!target||target.combatAssessmentUsed||actor.combatAssessmentOffer||![-1,0,2].includes(Number(d.bonus)))throw Error('Invalid Combat Assessment occurrence');
+    return state.map(c=>c.id===target.id?{...c,combatAssessmentUsed:true}:c.id===actor.id&&Number(d.bonus)>=0?{...c,combatAssessmentOffer:{id:change.id,targetId:target.id,bonus:Number(d.bonus)}}:c);
+  }
+  if(change.type==='strike.assisting-shot-consume'){
+    return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>k.name!=='Assisting Shot'||k.sourceId===d.actorId)}:c);
+  }
+  if(change.type==='strike.condition'){
+   const condition=d.condition as unknown as ConditionInstance;
+   if(!condition?.name)throw Error('Missing critical condition');
+   return state.map(c=>c.id===change.entityId?{...c,conditions:addOrUpdateCondition(c.conditions,condition,c.hasBravery)}:c);
+ }
+ if(change.type==='strike.pike-shift'){
+   const actor=state.find(c=>c.id===d.actorId),target=state.find(c=>c.id===change.entityId);
+   const weapon=actor&&reviewedBosunPike(actor);
+   if(!actor||!weapon||!target||target.defeated||target.x!==d.originX||target.y!==d.originY||target.zFt!==d.originZ||typeof d.x!=='number'||typeof d.y!=='number'||typeof d.zFt!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,d.x,d.y,d.zFt)!==5||!withinCreatureReach(actor,{...target,x:d.x,y:d.y,zFt:d.zFt},meleeReachFt(actor,weapon))||state.some(c=>c.id!==target.id&&!c.defeated&&footprintsOverlap(c,{...target,x:Number(d.x),y:Number(d.y)})))throw Error('Invalid pike reposition delta');
+   return state.map(c=>c.id===target.id?{...c,x:Number(d.x),y:Number(d.y),zFt:Number(d.zFt),conditions:removeCondition(c.conditions,'Taking Cover')}:c);
+ }
+ if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
+ if(change.type==='strike.damage'){
+   const tape=[...(d.recoveryDice as readonly number[])];
+   const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
+     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{})}},
+     String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;});
+   if(tape.length)throw Error('Unused recovery die');
+   return result.state;
+ }
+ throw Error('Unknown Strike change '+change.type);
+}
