@@ -1,0 +1,471 @@
+{
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "kind": "source-metadata-observation-only",
+  "scope": "remaining encounter root files, indexes 0–15",
+  "entries": [
+    {
+      "file": "abomination-vaults-bestiary-001.jsonl",
+      "sha256": "77179287efe9ceafeb3d158ee79d5987a09dca91735cc9e353dadf84feacddc9",
+      "first": 1,
+      "last": 112,
+      "rootTypeCounts": {
+        "npc": 97,
+        "hazard": 15
+      },
+      "embeddedTypeActionCounts": {
+        "spell/-": 580,
+        "action/passive": 382,
+        "spellcastingEntry/-": 66,
+        "melee/-": 194,
+        "action/reaction": 55,
+        "effect/-": 2,
+        "equipment/-": 33,
+        "action/action": 146,
+        "weapon/-": 62,
+        "treasure/-": 9,
+        "lore/-": 10,
+        "consumable/-": 16,
+        "action/free": 8,
+        "armor/-": 19,
+        "ammo/-": 14,
+        "shield/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "age-of-ashes-bestiary-001.jsonl",
+      "sha256": "bbd16271de933924cbce1c0dfef1817bade4bb7aa9d1380d48d996a73fcf311d",
+      "first": 1,
+      "last": 130,
+      "rootTypeCounts": {
+        "npc": 103,
+        "hazard": 27
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 244,
+        "consumable/-": 40,
+        "action/reaction": 100,
+        "armor/-": 45,
+        "action/passive": 298,
+        "action/action": 170,
+        "weapon/-": 110,
+        "equipment/-": 55,
+        "lore/-": 37,
+        "ammo/-": 22,
+        "spell/-": 667,
+        "spellcastingEntry/-": 59,
+        "shield/-": 5,
+        "treasure/-": 5,
+        "action/free": 20,
+        "backpack/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "agents-of-edgewatch-bestiary-001.jsonl",
+      "sha256": "d202abd702b35b248a160977d7f8ec930334c8d1112e72f2a620b2b8a6e1b1fe",
+      "first": 1,
+      "last": 184,
+      "rootTypeCounts": {
+        "npc": 147,
+        "hazard": 37
+      },
+      "embeddedTypeActionCounts": {
+        "spell/-": 756,
+        "melee/-": 317,
+        "action/passive": 383,
+        "lore/-": 51,
+        "spellcastingEntry/-": 73,
+        "action/action": 250,
+        "action/free": 21,
+        "action/reaction": 116,
+        "armor/-": 53,
+        "weapon/-": 135,
+        "equipment/-": 64,
+        "consumable/-": 40,
+        "ammo/-": 26,
+        "shield/-": 5,
+        "treasure/-": 6,
+        "effect/-": 1,
+        "condition/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "bastion-of-blasphemies-bestiary-001.jsonl",
+      "sha256": "7e8f9dfeaf18bc64c0d3d5c3c60ea92e7d7276ec31bfe9a7572120de76b666d8",
+      "first": 1,
+      "last": 90,
+      "rootTypeCounts": {
+        "npc": 68,
+        "hazard": 22
+      },
+      "embeddedTypeActionCounts": {
+        "equipment/-": 19,
+        "melee/-": 117,
+        "action/action": 129,
+        "action/passive": 239,
+        "armor/-": 7,
+        "action/reaction": 41,
+        "weapon/-": 17,
+        "lore/-": 19,
+        "spell/-": 484,
+        "spellcastingEntry/-": 50,
+        "treasure/-": 4,
+        "action/free": 7,
+        "effect/-": 1,
+        "ammo/-": 1,
+        "consumable/-": 7,
+        "backpack/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "battlecry-bestiary-001.jsonl",
+      "sha256": "0de94a63ad24a840dc6f3e5ba8b6cf06355a09941efee9902590887b07d6dac1",
+      "first": 1,
+      "last": 55,
+      "rootTypeCounts": {
+        "npc": 55
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 179,
+        "action/action": 142,
+        "spellcastingEntry/-": 18,
+        "lore/-": 4,
+        "spell/-": 117,
+        "action/reaction": 15,
+        "action/free": 3,
+        "effect/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "blog-bestiary-001.jsonl",
+      "sha256": "640285d92e387f738c1e12dfbf339c785765796316989b206582d32175e1b98b",
+      "first": 1,
+      "last": 31,
+      "rootTypeCounts": {
+        "npc": 31
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 17,
+        "melee/-": 70,
+        "action/action": 45,
+        "spell/-": 77,
+        "spellcastingEntry/-": 14,
+        "ammo/-": 2,
+        "action/passive": 59,
+        "weapon/-": 27,
+        "lore/-": 15,
+        "equipment/-": 14,
+        "armor/-": 7,
+        "action/free": 4,
+        "consumable/-": 15,
+        "treasure/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "blood-lords-bestiary-001.jsonl",
+      "sha256": "e87182d283c92bd385d773db86c75a6ee1daca99a3dfd878e0553428f025e4c9",
+      "first": 1,
+      "last": 191,
+      "rootTypeCounts": {
+        "hazard": 56,
+        "npc": 135
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 128,
+        "action/action": 231,
+        "armor/-": 26,
+        "weapon/-": 80,
+        "melee/-": 271,
+        "lore/-": 38,
+        "ammo/-": 14,
+        "action/passive": 445,
+        "spell/-": 905,
+        "shield/-": 6,
+        "spellcastingEntry/-": 91,
+        "equipment/-": 39,
+        "consumable/-": 10,
+        "condition/-": 9,
+        "action/free": 29,
+        "treasure/-": 7,
+        "backpack/-": 4
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "book-of-the-dead-bestiary-001.jsonl",
+      "sha256": "55b1e54d0758ee52015b7e6c24ef668ce821d0c2b1556f7b3058e7874535448f",
+      "first": 1,
+      "last": 104,
+      "rootTypeCounts": {
+        "npc": 79,
+        "hazard": 25
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 284,
+        "melee/-": 129,
+        "action/action": 132,
+        "action/reaction": 48,
+        "spell/-": 306,
+        "spellcastingEntry/-": 35,
+        "equipment/-": 11,
+        "weapon/-": 28,
+        "lore/-": 15,
+        "armor/-": 8,
+        "shield/-": 2,
+        "action/free": 11,
+        "condition/-": 5,
+        "consumable/-": 8,
+        "backpack/-": 1,
+        "treasure/-": 1,
+        "ammo/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "claws-of-the-tyrant-bestiary-001.jsonl",
+      "sha256": "55cc13fa0cd6333bbe1c8f1010b6f6851d05a93c55332eab846b7222f548ec08",
+      "first": 1,
+      "last": 42,
+      "rootTypeCounts": {
+        "npc": 27,
+        "hazard": 15
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 49,
+        "lore/-": 13,
+        "equipment/-": 4,
+        "ammo/-": 2,
+        "weapon/-": 21,
+        "action/action": 58,
+        "spellcastingEntry/-": 17,
+        "action/passive": 84,
+        "spell/-": 136,
+        "action/reaction": 29,
+        "consumable/-": 4,
+        "action/free": 3,
+        "armor/-": 8,
+        "shield/-": 3
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "crown-of-the-kobold-king-bestiary-001.jsonl",
+      "sha256": "9a3c252f438af00232e33a2a95fdb9ed00bc25b4e4990d4ba026799eaa1e340d",
+      "first": 1,
+      "last": 42,
+      "rootTypeCounts": {
+        "hazard": 15,
+        "npc": 27
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 43,
+        "action/action": 30,
+        "action/reaction": 21,
+        "action/passive": 48,
+        "spell/-": 88,
+        "spellcastingEntry/-": 12,
+        "weapon/-": 15,
+        "equipment/-": 8,
+        "lore/-": 5,
+        "action/free": 1,
+        "armor/-": 7,
+        "consumable/-": 4,
+        "ammo/-": 2,
+        "backpack/-": 1,
+        "treasure/-": 3
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "curtain-call-bestiary-001.jsonl",
+      "sha256": "f033f4243153dfd48c311892119149afa4354245643145e2ef488aed3bf05122",
+      "first": 1,
+      "last": 74,
+      "rootTypeCounts": {
+        "hazard": 13,
+        "npc": 61
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 115,
+        "action/free": 19,
+        "action/reaction": 44,
+        "action/action": 109,
+        "action/passive": 199,
+        "spell/-": 532,
+        "lore/-": 33,
+        "spellcastingEntry/-": 55,
+        "weapon/-": 34,
+        "equipment/-": 25,
+        "armor/-": 17,
+        "backpack/-": 3,
+        "consumable/-": 15,
+        "shield/-": 1,
+        "ammo/-": 3,
+        "treasure/-": 3
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "extinction-curse-bestiary-001.jsonl",
+      "sha256": "5d761fee1b2158ec6a74ce1a5edac28ee68ad5108b557a2b32969451c317d736",
+      "first": 1,
+      "last": 162,
+      "rootTypeCounts": {
+        "npc": 134,
+        "hazard": 28
+      },
+      "embeddedTypeActionCounts": {
+        "action/passive": 408,
+        "melee/-": 322,
+        "action/action": 224,
+        "action/reaction": 91,
+        "weapon/-": 108,
+        "equipment/-": 59,
+        "spell/-": 674,
+        "spellcastingEntry/-": 74,
+        "lore/-": 36,
+        "ammo/-": 22,
+        "consumable/-": 23,
+        "armor/-": 43,
+        "action/free": 13,
+        "shield/-": 4,
+        "condition/-": 1,
+        "treasure/-": 3
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "feybound-bestiary-001.jsonl",
+      "sha256": "a277fde036f9b70875978d3b115f51213f6240f9ac81c017e878b57462719621",
+      "first": 1,
+      "last": 87,
+      "rootTypeCounts": {
+        "npc": 87
+      },
+      "embeddedTypeActionCounts": {
+        "action/reaction": 33,
+        "spellcastingEntry/-": 74,
+        "action/passive": 234,
+        "melee/-": 158,
+        "spell/-": 511,
+        "action/action": 173,
+        "action/free": 16,
+        "weapon/-": 36,
+        "equipment/-": 13,
+        "armor/-": 12,
+        "lore/-": 21,
+        "ammo/-": 9,
+        "backpack/-": 2,
+        "consumable/-": 5,
+        "treasure/-": 1,
+        "condition/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "fists-of-the-ruby-phoenix-bestiary-001.jsonl",
+      "sha256": "58425bf863d399f9f8b0e3c39d1f2db97bca7bc069b6141bcf8cc141a54e3dae",
+      "first": 1,
+      "last": 138,
+      "rootTypeCounts": {
+        "npc": 127,
+        "hazard": 11
+      },
+      "embeddedTypeActionCounts": {
+        "melee/-": 278,
+        "action/passive": 256,
+        "weapon/-": 137,
+        "consumable/-": 32,
+        "action/action": 277,
+        "action/reaction": 101,
+        "armor/-": 30,
+        "ammo/-": 12,
+        "equipment/-": 31,
+        "spellcastingEntry/-": 82,
+        "spell/-": 816,
+        "action/free": 37,
+        "lore/-": 41,
+        "shield/-": 5
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "gatewalkers-bestiary-001.jsonl",
+      "sha256": "68ed858c98af40cc903c3c0ea4f443e4409f3363bde86803dffb1c985fd5d4bc",
+      "first": 1,
+      "last": 89,
+      "rootTypeCounts": {
+        "npc": 64,
+        "hazard": 25
+      },
+      "embeddedTypeActionCounts": {
+        "action/action": 90,
+        "action/passive": 148,
+        "melee/-": 112,
+        "action/reaction": 43,
+        "spell/-": 195,
+        "spellcastingEntry/-": 32,
+        "lore/-": 23,
+        "weapon/-": 34,
+        "equipment/-": 31,
+        "ammo/-": 4,
+        "armor/-": 16,
+        "action/free": 8,
+        "shield/-": 2,
+        "effect/-": 1,
+        "consumable/-": 9
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    },
+    {
+      "file": "hellbreakers-bestiary-001.jsonl",
+      "sha256": "6f1204ac839373df214d9fe9756401d7da1633008797a74953b5825c7a7da238",
+      "first": 1,
+      "last": 78,
+      "rootTypeCounts": {
+        "npc": 58,
+        "hazard": 20
+      },
+      "embeddedTypeActionCounts": {
+        "spell/-": 314,
+        "lore/-": 34,
+        "melee/-": 121,
+        "action/passive": 153,
+        "treasure/-": 3,
+        "equipment/-": 33,
+        "action/action": 98,
+        "spellcastingEntry/-": 42,
+        "consumable/-": 4,
+        "armor/-": 29,
+        "ammo/-": 16,
+        "weapon/-": 62,
+        "action/reaction": 53,
+        "shield/-": 7,
+        "action/free": 7,
+        "backpack/-": 1
+      },
+      "additionalNestedItems": 0,
+      "invalidParentIds": 0
+    }
+  ]
+}
