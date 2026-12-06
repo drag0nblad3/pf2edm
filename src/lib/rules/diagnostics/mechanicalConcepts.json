@@ -1393,5 +1393,149 @@
       "src/lib/rules/integration/combatDamage.ts: active shared current HP baseline",
       "src/lib/rules/integration/combatHealing.ts: same active shared current HP baseline"
     ]
+  },
+  {
+    "id": "composition.sequence",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.branch",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.target-fanout",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.shared-roll",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.source-reference",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.prose-review",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.value-binding",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.choice",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.predicate",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.event-trigger",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.instance-state",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.target-history",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.zone",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.grant",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.suppression",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.roll-option",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.derived-mutation",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.item-mutation",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.damage-adjustment",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.check-adjustment",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.spawn",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.teleport",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.transform",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.inventory-mutation",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.action-restriction",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.immunity-window",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.time-cost",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.rank-mode",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.target-eligibility",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.unknown-rule",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.counter",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.checkpoint",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.preview",
+    "stage": "defined"
+  },
+  {
+    "id": "action.disrupt",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.attitude",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.knowledge-state",
+    "stage": "defined"
   }
 ]

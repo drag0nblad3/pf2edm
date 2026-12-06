@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makePrimitiveReferenceBinding} from '../scripts/primitive-reference-binding.mjs';
+import {sourceReferences} from '../scripts/primitive-source-declarations.mjs';
+const target={id:'conditions:abcdefghijklmnop',sourceId:'abcdefghijklmnop',name:'Example Condition',type:'condition',pack:'conditions',parentId:null};
+const source={id:'source',name:'Example'};
+const ref='Compendium.pf2e.conditionitems.Item.Example Condition';
+const archive={manifest:{upstream:'foundryvtt/pf2e',revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',packs:[{type:'Item',pack:'conditions',collection:'pf2e.conditionitems',exclusions:0,rejects:{count:0},inputFiles:1,rootDocuments:1,source:{count:1}}]},integrityVerified:true,docs:new Map([[target.id,target],['source',source]]),collections:new Map([['pf2e.conditionitems','conditions']]),nameIndex:new Map([[JSON.stringify(['conditions',target.name]),[target]]]),documentFingerprints:new Map([[target.id,'target-hash'],['source','source-hash']])};
+test('qualified inline source and recognized rule field names use existing pinned evidence contract',()=>{
+ const r={id:'source',type:'action',sourceIdReference:ref,system:{description:{value:'<p>@UUID['+ref+']</p>'},rules:[{key:'GrantItem',uuid:ref},{ignored:true,uuid:ref}],custom:{uuid:ref}}};
+ const refs=sourceReferences(r,()=>({status:'name-review',targetId:target.id}));
+ const binding=makePrimitiveReferenceBinding(archive),rows=binding.bind('source',refs);binding.finish();
+ assert.equal(rows[0].identity.disposition,'upstream-compiled-name');
+ assert.equal(rows[0].identity.upstream.compiledUuid,'Compendium.pf2e.conditionitems.Item.abcdefghijklmnop');
+ assert.equal(rows[1].identity.disposition,'upstream-compiled-name');
+ assert.equal(rows[2].identity,undefined);assert.equal(rows[3].identity,undefined);assert.equal(rows[4].identity,undefined);
+ assert.equal(rows[0].status,'name-review');
+ const incomplete={...archive,manifest:{...archive.manifest,packs:[{...archive.manifest.packs[0],exclusions:1}]}};
+ assert.equal(makePrimitiveReferenceBinding(incomplete).bind('source',refs)[0].identity.disposition,'unique-name-candidate');
+});
