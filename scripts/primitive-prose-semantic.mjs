@@ -160,6 +160,8 @@ function parseAtom(raw,prior,scope,ctx,lower){
   if(node&&!node.duration&&!node.durationBinding)return {...node,actor:sub.actor,duration:qualifier.duration};
   if(/^(?:can't|cannot|can not) use reactions$/.test(qualifier.rest))return {kind:'reaction-restriction',actor:sub.actor,duration:qualifier.duration};
  }
+ const packet=scope.degree&&/^(The target|The creature) takes (half|full|double) initial and persistent damage$/.exec(body);
+ if(packet)return {kind:'packet-multiplier',actor:'recipient',multiplier:{half:0.5,full:1,double:2}[packet[2]]};
  const conditional=conditionalParts(body,prior);
  if(conditional){
   const child=parseAtom(conditional.consequence+'.',prior,scope,ctx,lower);
@@ -188,13 +190,14 @@ function parseAtom(raw,prior,scope,ctx,lower){
  const parts=sub.actor&&splitConjunction(sub.rest);
  if(parts&&parts.every(p=>p&&!/\b(?:if|unless|until|or|but|except|when)\b/i.test(p))){
   const prefix=sub.actor==='recipient'?'The target ':sub.actor==='each-recipient'?'Each creature ':sub.actor==='origin'?'You ':null;
-  const children=prefix&&parts.map(p=>parseAtom(prefix+p+'.',null,scope,ctx,lower));
-  if(children&&children.every(n=>n&&['damage','healing','modifier','condition','reaction-restriction','conjunction'].includes(n.kind)&&!n.event))return {kind:'conjunction',actor:sub.actor,children};
+  const children=prefix&&parts.map(p=>{const explicit=subject(p,null);if(explicit.subject&&explicit.actor!==sub.actor)return null;return parseAtom((explicit.actor?p[0].toUpperCase()+p.slice(1):prefix+p)+'.',null,scope,ctx,lower);});
+  if(children&&children.every(n=>n&&['damage','healing','modifier','condition','reaction-restriction','conjunction','packet-multiplier'].includes(n.kind)&&!n.event))return {kind:'conjunction',actor:sub.actor,children};
  }
  return null;
 }
 function lowerNode(n){
  if(n.kind==='existing-atom')return n.translation;
+ if(n.kind==='packet-multiplier')return {steps:[op('damage.combat-application',{recipient:n.actor,multiplier:n.multiplier,damageBinding:'owning-initial-packet-review'}),op('damage.persistent-apply',{recipient:n.actor,multiplier:n.multiplier,damageBinding:'owning-persistent-packet-review'})],requires:['composition.value-binding','composition.sequence','composition.instance-state','damage.persistent-tick','damage.persistent-recovery','check.degree']};
  if(n.kind==='end-persistent-packet')return {steps:[op('effect.duration',{policy:'end-associated-persistent-damage',packetBinding:'owning-persistent-packet-review'})],requires:['damage.persistent-apply','composition.instance-state','composition.value-binding']};
  if(n.kind==='recovery-event'){
   const children=n.children.map(lowerNode);
