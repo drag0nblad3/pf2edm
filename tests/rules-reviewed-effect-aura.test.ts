@@ -241,3 +241,26 @@ assert.throws(()=>settleReviewedAuraChildren(actors,encounter,tileMap,groups,exe
 
 import {verifyAuraCheckpointBoundary} from './rules-aura-boundary-fixtures';
 verifyAuraCheckpointBoundary({checkpoint,applied,executableAura,bindings,encounter,tileMap,actors,hero,ally,foe,outside,groups,absoluteAura});
+
+import {reconcileReviewedIntrinsicAuras} from '../src/lib/rules/integration/reviewedIntrinsicAuras';
+{
+ const review={definition:executableAura.definition,bindings};
+ const stamped=executableAura.source;
+ const empty={groups:[],applications:[]};
+ const activate=(state:readonly Combatant[],authority:import('../src/lib/rules/integration/reviewedAuraEffects').ReviewedAuraAuthority,census:readonly typeof stamped[])=>reconcileReviewedIntrinsicAuras(state,encounter,tileMap,authority,census,[review]);
+ const first=activate(actors,empty,[stamped]);
+ assert.equal(first.authority.groups.length,1);
+ assert.equal(first.authority.groups[0].duration.kind,'encounter');
+ assert.equal(auraMods(first.actors,first.authority.groups,ally.id)[0].value,2);
+ assert.deepEqual(activate(first.actors,first.authority,[stamped]),first);
+ assert.throws(()=>activate(actors,empty,[{...stamped,fingerprint:'b'.repeat(64)}]),/Stale/);
+ assert.throws(()=>activate(actors,empty,[stamped,stamped]),/Duplicate/);
+ assert.throws(()=>activate(first.actors,first.authority,[{...stamped,acquisition:{...stamped.acquisition,activation:'unknown'}}]),/Unknown/);
+ const removed=activate(first.actors,first.authority,[]);
+ assert.equal(removed.authority.groups.length,0);
+ assert.ok(removed.actors.every(a=>!a.compiledEffects));
+ const inactive=activate(first.actors,first.authority,[{...stamped,acquisition:{...stamped.acquisition,activation:'inactive'}}]);
+ assert.deepEqual(inactive,removed);
+ assert.equal(activate(removed.actors,removed.authority,[stamped]).authority.groups[0].id,first.authority.groups[0].id);
+ console.log('Reviewed intrinsic aura acquisition: exact stamps, stable parent, idempotent source activation and complete-census removal.');
+}
