@@ -42,7 +42,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContext}) {
-  const { encounter, longPressProps, tileMap, moveMode, chargeDraft, completedObjectiveIds, hazardsDisabled, tilePx, mapLayerMode, inspectedTile, pendingSpellCast, setSpellHoverTile, activeCombatant, spellTargetingInfo, reachableCells, lightGrid, handleTileClick, inspectTileDetail } = context;
+  const { encounter, longPressProps, tileMap, moveMode, chargeDraft, completedObjectiveIds, hazardsDisabled, tilePx, mapLayerMode, inspectedTile, pendingSpellCast, setSpellHoverTile, activeCombatant, spellTargetingInfo, movementAim, movementPreview, boardAim, reachableCells, lightGrid, handleTileClick, inspectTileDetail } = context;
   return (<>
               {/* Grid Tiles (24x30) with Functional Terrain Recognition & Long-Press Inspect */}
               <div
@@ -153,7 +153,9 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
 
                     const chargeWaypoint=moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant?.id
                       ?chargeDraft?.second?.x===x&&chargeDraft.second.y===y?2:chargeDraft?.first?.x===x&&chargeDraft.first.y===y?1:0:0;
-                    const isSpellPreview = spellTargetingInfo.previewCells.has(k);
+                    const isSpellPreview = spellTargetingInfo.previewCells.has(k)||(boardAim?.x===x&&boardAim?.y===y);
+                    const isPath=movementPreview?.path.includes(k);
+                    const isDestination=movementAim?.x===x&&movementAim?.y===y;
                     const tileLp = longPressProps(() => inspectTileDetail(x, y));
 
                     return (
@@ -161,18 +163,13 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                         key={k}
                         {...tileLp}
                         onClick={() => handleTileClick(x, y)}
-                        onMouseEnter={() => {
-                          if (pendingSpellCast && spellTargetingInfo.mode === 'tile') {
-                            setSpellHoverTile({ x, y });
-                          }
-                        }}
                         style={extraStyle}
                         className={`relative border ${
                           cleanArt ? 'border-white/[0.03]' : highRules ? 'border-white/[0.11]' : 'border-white/[0.06]'
                         } ${bgClass} ${
                           isSpellPreview
                             ? 'ring-2 ring-inset ring-[#F5C563] bg-[#F5C563]/30 cursor-crosshair z-[6]'
-                            : reach
+                            : isDestination ? 'ring-2 ring-inset ring-cyan-200 bg-cyan-500/60 z-[6]' : isPath ? 'ring-2 ring-inset ring-cyan-300 bg-cyan-500/40 z-[6]' : reach
                             ? 'ring-2 ring-inset ring-[#62C38E] bg-[#62C38E]/28 cursor-pointer'
                             : pendingSpellCast && spellTargetingInfo.mode === 'tile'
                             ? 'cursor-crosshair'
