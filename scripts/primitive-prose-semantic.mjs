@@ -103,7 +103,7 @@ function conditionalParts(body,prior){
  }
  const predicate=traitPredicate(test,prior??(subject(consequence,null).actor==='recipient'?'recipient':null));
  if(!predicate)return null;
- return {predicate,unless,consequence:consequence[0].toUpperCase()+consequence.slice(1)};
+ return {predicate,unless,antecedent:/^(?:If|Unless) (?:the target|the creature) is /i.test(body)?'recipient':prior,consequence:consequence[0].toUpperCase()+consequence.slice(1)};
 }
 // Duration qualifiers are separate from application and event timing.
 // A shared duration on coordinated effects is ambiguous unless the
@@ -172,8 +172,14 @@ function parseAtom(raw,prior,scope,ctx,lower){
  if(packet)return {kind:'packet-multiplier',actor:'recipient',multiplier:{half:0.5,full:1,double:2}[packet[2]]};
  const conditional=conditionalParts(body,prior);
  if(conditional){
-  const child=parseAtom(conditional.consequence+'.',prior,scope,ctx,lower);
+  const child=parseAtom(conditional.consequence+'.',conditional.antecedent,scope,ctx,lower);
   if(child&&['damage','healing','modifier','condition','reaction-restriction','conjunction'].includes(child.kind)&&!child.event)return {kind:'conditional',actor:child.actor,predicate:conditional.predicate,unless:conditional.unless,child};
+ }
+ // Applicability across all degrees is a mechanical scope, not flavor.
+ const allDegrees=/^Regardless of (?:the|your) (?:outcome|result)(?: of the (?:saving throw|save|check))?, (.+)$/.exec(body);
+ if(allDegrees&&!scope.degree){
+  const child=parseAtom(allDegrees[1][0].toUpperCase()+allDegrees[1].slice(1)+'.',prior,scope,ctx,lower);
+  if(child&&child.kind!=='all-degrees')return {kind:'all-degrees',actor:child.actor,child};
  }
  if(sub.actor){
   const outcome=/, ending the (spell|effect) on a success$/.exec(sub.rest);
@@ -193,6 +199,7 @@ function parseAtom(raw,prior,scope,ctx,lower){
  // Reuse bounded atom grammar with a resolved pronoun, but never guess a
  // referent without an explicit compatible preceding subject.
  const normalized=sub.subject&&/^(it|they)$/i.test(sub.subject)&&sub.actor?(sub.actor==='recipient'?'The target ':'Each creature ')+sub.rest+'.':raw;
+ if(sub.subject&&/^(it|they)$/i.test(sub.subject)&&!sub.actor)return null;
  const legacy=lower(normalized,scope,ctx);
  if(legacy)return {kind:'existing-atom',actor:sub.actor,translation:legacy};
  const parts=sub.actor&&splitConjunction(sub.rest);
@@ -205,6 +212,10 @@ function parseAtom(raw,prior,scope,ctx,lower){
 }
 function lowerNode(n){
  if(n.kind==='existing-atom')return n.translation;
+ if(n.kind==='all-degrees'){
+  const child=lowerNode(n.child);
+  return {steps:[op('composition.branch',{on:'owning-check-degree-review',when:{anyDegree:['criticalSuccess','success','failure','criticalFailure']},then:child.steps})],requires:unique(['check.degree','composition.predicate','composition.source-reference',...child.requires])};
+ }
  if(n.steps&&n.requires)return {steps:n.steps,requires:n.requires};
  if(n.kind==='packet-multiplier')return {steps:[op('damage.combat-application',{recipient:n.actor,multiplier:n.multiplier,damageBinding:'owning-initial-packet-review'}),op('damage.persistent-apply',{recipient:n.actor,multiplier:n.multiplier,damageBinding:'owning-persistent-packet-review'})],requires:['composition.value-binding','composition.sequence','composition.instance-state','damage.persistent-tick','damage.persistent-recovery','check.degree']};
  if(n.kind==='end-persistent-packet')return {steps:[op('effect.duration',{policy:'end-associated-persistent-damage',packetBinding:'owning-persistent-packet-review'})],requires:['damage.persistent-apply','composition.instance-state','composition.value-binding']};
