@@ -181,7 +181,22 @@ test('nested outcomes narrow one native gate and named producers preserve exact 
   [save('recipient-save-degree')],
   [{...heal,result:'not-a-producer'}],
   [save('first'),branch('first',{degree:'failure'},[save('local')]),branch('local',{degree:'failure'},[hit])],
-  [save('first'),save('second'),branch('first',{degree:'failure'},[branch('second',{degree:'failure'},[hit])])],
+  [save('first'),save('second'),branch('first',{degree:'failure'},[branch('missing',{degree:'failure'},[hit])])],
   [save('first'),branch('first',{degree:'failure'},[branch('first',{degree:'success'},[hit])])]
  ])assert.equal(compilePrimitiveSteps(steps).status,'blocked',JSON.stringify(steps));
+});
+
+test('independent nested result gates retain both dependencies, and named values bind exactly',()=>{
+ const save=(result,basic=false)=>({...op('check.roll',{kind:'save',statistic:'reflex',actor:'recipient',dc:20,basic}),result});
+ const branch=(on,then)=>op('composition.branch',{on,when:{degreeAtMost:'failure'},then});
+ const hit=op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'});
+ const plan=compilePrimitiveSteps([save('a'),save('b'),branch('a',[branch('b',[hit])])]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.deepEqual(plan.operations[2].when,{effectId:plan.operations[0].id,outcomes:['criticalFailure','failure'],and:[{effectId:plan.operations[1].id,outcomes:['criticalFailure','failure']}]});
+ const scaled={...op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire',multiplierBinding:'basic-save-degree'}),using:'b'};
+ const value=compilePrimitiveSteps([save('a'),save('b',true),branch('a',[scaled])]);
+ assert.equal(value.status,'compiled-unbound',JSON.stringify(value.issues));
+ assert.equal(value.operations[2].data.producerId,value.operations[1].id);
+ assert.equal(compilePrimitiveSteps([save('a'),{...scaled,using:'a'}]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([save('a'),{...hit,using:'a'}]).status,'blocked');
 });

@@ -83,9 +83,13 @@ export interface RuleElement {
 /** Declarative branch over a preceding registered effect's typed outcome.
  * The runtime handler owns the outcome domain; content only selects values.
  * Unknown, missing or forward dependencies fail preflight. */
-export interface EffectOutcomeGate {
+export interface EffectOutcomeTest {
   readonly effectId: RuleId;
   readonly outcomes: readonly string[];
+}
+export interface EffectOutcomeGate extends EffectOutcomeTest {
+  /** Additional distinct preceding producers; every test must match. */
+  readonly and?: readonly EffectOutcomeTest[];
 }
 export interface EffectDefinition {
   readonly id: RuleId;
