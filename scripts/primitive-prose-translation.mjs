@@ -3,6 +3,7 @@
 // explicit branch scope and every unmatched span. Do not split arbitrary
 // prose at periods: conditional sentences can change the meaning of a clause.
 import {createHash} from 'node:crypto';
+import {commonProse} from './primitive-prose-common.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
@@ -47,14 +48,15 @@ function matchAtomicBody(body,scope,context){
  if((m=/^You (?:can )?(Stride|Step|Strike|Stand|Leap)\.$/.exec(body)))return {family:'subordinate-action',steps:[op('action.subordinate',{actor:'origin',action:m[1].toLowerCase(),optional:body.includes('can '),costBinding:'requires-review'})],requires:[m[1]==='Strike'?'action.strike':m[1]==='Stand'?'action.stand':m[1]==='Leap'?'movement.leap':'action.move']};
 }
 function matchBody(body,scope,context){
- const atomic=matchAtomicBody(body,scope,context);
+ const atomic=matchAtomicBody(body,scope,context)??commonProse(body,scope,context);
  if(atomic)return atomic;
  // Only a fully matched conjunction of explicit damage multiplier and a
  // condition qualifies. An extra qualifier anywhere rejects the whole clause.
  const both=scope.degree&&/^(The target|The creature) takes (half|full|double|the) damage and (is|becomes) (@UUID\[[^\]]+\](?:\{[^}]+\})?(?: for [1-9][0-9]{0,2} (?:rounds?|minutes?|hours?|days?))?)\.$/.exec(body);
  if(both){
   const damage=matchAtomicBody(both[1]+' takes '+both[2]+' damage.',scope,context);
-  const condition=matchAtomicBody(both[1]+' '+both[3]+' '+both[4]+'.',scope,context);
+  const conditionBody=both[1]+' '+both[3]+' '+both[4]+'.';
+  const condition=matchAtomicBody(conditionBody,scope,context)??commonProse(conditionBody,scope,context);
   if(damage&&condition)return {family:'damage-and-condition',steps:[...damage.steps,...condition.steps],requires:unique([...damage.requires,...condition.requires,'composition.sequence'])};
  }
  // Split only a narrow sequence of complete independent sentences, all
@@ -62,7 +64,7 @@ function matchBody(body,scope,context){
  // subset as the complete paragraph. Raw parent paragraph remains intact.
  const parts=body.split(/(?<=\.)\s+(?=The target |The creature |You )/);
  if(parts.length>1&&parts.length<=8){
-  const parsed=parts.map(part=>matchAtomicBody(part,scope,context));
+  const parsed=parts.map(part=>matchAtomicBody(part,scope,context)??commonProse(part,scope,context));
   if(parsed.every(Boolean))return {family:'explicit-sequence',steps:parsed.flatMap(x=>x.steps),requires:unique(['composition.sequence',...parsed.flatMap(x=>x.requires)]),clauseFamilies:parsed.map(x=>x.family)};
  }
 }
@@ -76,6 +78,7 @@ export function translateProse(html,context){
   const status=result?'candidate':kind==='separator'?'structural':'unresolved';
   rows.push({start,end,raw,scope,status,kind,...(result??{}),clauseKey:hash(JSON.stringify([scope,kind,body??raw]))});
  };
+ if(!/[<>]/.test(html)&&!html.includes('@Localize[')){push(0,html.length,html,'paragraph',html.trim());return rows;}
  // Match full flat paragraphs/list items only. Nested markup/other tags are
  // captured as unresolved source spans; they are not silently discarded.
  const token=/<(p|li)>([\s\S]*?)<\/\1>|<hr\s*\/?>/gi;
@@ -111,10 +114,10 @@ export function makeClauseInventory(){
     if(r.status==='candidate')candidates++;else unresolved++;
     // Identical unresolved wording shares review work, not contextual meaning.
     // Include candidate semantics in key to separate context-dependent UUIDs.
-    const key=hash(JSON.stringify([r.clauseKey,r.status,r.steps??null,r.requires??null]));
+    const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.status,r.steps??null,r.requires??null]));
     if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
     const row=map.get(key);row.occurrences++;row.groups.add(entry.reviewKey);if(low)row.lowGroups.add(entry.reviewKey);
-    if(row.examples.length<5)row.examples.push({id:entry.id,start:r.start,end:r.end});
+    if(row.examples.length<5)row.examples.push({id:entry.id,start:r.start,end:r.end,sourceLayer:r.scope.sourceLayer??'base',localizationKey:r.scope.localizationKey??null,rankModes:r.scope.rankModes??null});
    }
   },
   finish(){
