@@ -41,8 +41,8 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   const data=policy(v.effect.data),context=v.action.context,instance=context.instance;
   const registered=lookup(v.action.definition.id);
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
-   data.recipient==='recipient'&&context.targetIds.length!==1)throw Error('Invalid condition invocation');
-  const recipientId=data.recipient==='origin'?context.actorId:context.targetIds[0];
+   data.recipient==='recipient'&&(v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))||data.recipient==='origin'&&(v.effect.scope==='target'||v.targetId!==undefined))throw Error('Invalid condition invocation');
+  const recipientId=data.recipient==='origin'?context.actorId:v.targetId!;
   target(state,context.actorId,recipientId,context.source);
   return {data,recipientId,instance};
  }
@@ -55,7 +55,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   return {state:next,applied:next.find(a=>a.id===recipientId)!.conditions.some(c=>c.name===data.condition.name&&c.sourceId===originId&&c.applicationId===applicationId)};
  }
  const handler:PrimitiveNativeContract<Combatant[],NativeConditionReview>['handler']={
-  type,
+  type,targetScoped:true,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-condition-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v){
    const {data,recipientId,instance}=invoke(state,v);
@@ -82,7 +82,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','applied'])||
    ![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString)||typeof d.applied!=='boolean')throw Error('Invalid native condition change');
   const action=lookup(d.actionId as string),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type),data=policy(effect?.data);
-  const applicationId=JSON.stringify([d.transactionId,d.effectId]);
+  const applicationId=JSON.stringify(effect?.scope==='target'?[d.transactionId,d.effectId,change.entityId]:[d.transactionId,d.effectId]);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==applicationId+':condition'||
    data.recipient==='origin'&&d.originId!==change.entityId)throw Error('Unbound condition change identity');
   const result=transition(state,action,d.originId as string,change.entityId,data,applicationId);

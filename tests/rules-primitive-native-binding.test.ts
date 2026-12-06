@@ -75,7 +75,7 @@ assert.equal(fear.status,'completed',JSON.stringify(fear));
 if(fear.status!=='completed')throw Error('Missing condition receipt');
 const applied=fear.snapshot.state[1].conditions[0];
 assert.equal(applied.name,'Frightened');assert.equal(applied.value,2);assert.equal(applied.sourceId,'caster');
-assert.equal(applied.applicationId,JSON.stringify([fearReq.id,conditionBound.definition.effects[0].id]));
+assert.equal(applied.applicationId,JSON.stringify([fearReq.id,conditionBound.definition.effects[0].id,'target']));
 assert.equal(initial.state[1].conditions.length,0);
 const brave={...initial,state:initial.state.map(a=>a.id==='target'?{...a,hasBravery:true}:a)};
 assert.equal(conditionResolver.execute(brave,fearReq,0,noDie).snapshot.state[1].conditions[0].value,1);
@@ -118,3 +118,38 @@ const paid=paidResolver.execute(paidInitial,{...fearReq,id:'paid-tx',actionId:'p
 assert.equal(paid.status,'completed',JSON.stringify(paid));assert.equal(paid.snapshot.state[0].actionsRemaining,1);
 assert.equal(paid.snapshot.state[1].conditions[0].value,2);
 console.log('Translated activation corroborates one existing native action cost');
+
+import {nativePrimitiveSave,type NativeSaveReview} from '../src/lib/rules/integration/nativePrimitiveSave';
+const outcomeRules=new RuleRegistry();
+const grants=nativePrimitiveCondition(id=>outcomeRules.action(id),(_state,origin,recipient)=>origin==='caster'&&recipient==='target');
+const saves=nativePrimitiveSave(id=>outcomeRules.action(id),(_state,origin,recipient)=>origin.id==='caster'&&recipient.id==='target'?{ordinaryRollAuthorized:true,dc:18}:undefined);
+const outcomeRegistry=new PrimitiveNativeRegistry<Combatant[],NativeConditionReview&NativeSaveReview>();
+outcomeRegistry.register('condition.apply',grants.contract);outcomeRegistry.register('check.save',saves);
+const outcomeSteps=translateProse('The target must attempt a Will save or become @UUID[fixture]{Frightened 2}.',conditionCtx)[0].steps;
+if(!isJson(outcomeSteps))throw Error('Expected actual translated outcome composition');
+const outcomeReview:PrimitiveActionReview={...conditionReview,steps:outcomeSteps,action:{...conditionReview.action,id:'outcome-fear'}};
+const outcomeCandidate={...conditionCandidate,steps:outcomeSteps};
+const outcomeAuthority:NativeConditionReview&NativeSaveReview={...conditionAuthority,normalSpellSave:true,castRank:1};
+const outcomeBound=outcomeRegistry.bind(outcomeCandidate,outcomeReview,outcomeAuthority);
+assert.ok(outcomeBound.ok,JSON.stringify(outcomeBound));outcomeRules.registerAction(outcomeBound.definition);
+assert.equal(outcomeBound.definition.effects.length,3);
+assert.deepEqual(outcomeBound.definition.effects.slice(1).map(e=>e.when?.outcomes),[['criticalFailure'],['failure']]);
+const outcomeResolver=new ActionResolver(outcomeRules,{
+ ...outcomeRegistry.effects.ports(grants.mutate),mutate:grants.mutate,
+ context:(_state,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),
+ validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native outcome registry');}
+});
+const outcomeInitial={...initial,state:initial.state.map(a=>({...a,saves:{fortitude:5,reflex:5,will:5},feats:[],weapons:[],traits:[]}))};
+for(const [natural,degree,frightened] of [[2,'criticalFailure',2],[10,'failure',2],[13,'success',0],[20,'criticalSuccess',0]] as const){
+ let count=0;
+ const tx={...fearReq,id:'outcome-'+natural,actionId:'outcome-fear'};
+ const result=outcomeResolver.execute(outcomeInitial,tx,0,{next:()=>{count++;return (natural-0.5)/20;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing outcome receipt');
+ assert.equal(count,1);
+ assert.equal(result.snapshot.state[1].conditions[0]?.value??0,frightened);
+ assert.equal(result.receipt.events.find(e=>e.type==='check.degree')?.data.degree,degree);
+ assert.equal(result.receipt.events.filter(e=>e.type==='effect.outcome'&&e.data.status==='skipped').length,frightened?1:2);
+ assert.equal(outcomeResolver.execute(result.snapshot,tx,0,noDie).status,'replayed');
+}
+console.log('Actual translated four-degree condition composition executes through existing target outcome registry');

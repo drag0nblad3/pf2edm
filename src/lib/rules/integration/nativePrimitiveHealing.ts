@@ -35,8 +35,8 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   const data=policy(v.effect.data),context=v.action.context,instance=context.instance;
   const registered=lookup(v.action.definition.id);
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
-   data.recipient==='recipient'&&context.targetIds.length!==1)throw Error('Invalid healing invocation');
-  const recipientId=data.recipient==='origin'?context.actorId:context.targetIds[0];
+   data.recipient==='recipient'&&(v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))||data.recipient==='origin'&&(v.effect.scope==='target'||v.targetId!==undefined))throw Error('Invalid healing invocation');
+  const recipientId=data.recipient==='origin'?context.actorId:v.targetId!;
   target(state,context.actorId,recipientId,context.source);
   return {data,recipientId,instance};
  }
@@ -46,7 +46,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   return {total,dice};
  }
  const handler:PrimitiveNativeContract<Combatant[],NativeHealingReview>['handler']={
-  type,
+  type,targetScoped:true,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-healing-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
    const {data,recipientId,instance}=invoke(state,v);
@@ -71,7 +71,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','amount','dice','restored','recoveredFromDying'])||
    ![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString)||!Array.isArray(d.dice))throw Error('Invalid native healing change');
   const action=lookup(d.actionId as string),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type),data=policy(effect?.data);
-  if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId])+':heal'||
+  if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify(effect.scope==='target'?[d.transactionId,d.effectId,change.entityId]:[d.transactionId,d.effectId])+':heal'||
    data.recipient==='origin'&&d.originId!==change.entityId)throw Error('Unbound healing change identity');
   target(state,d.originId as string,change.entityId,change.source);
   const dice=d.dice;
