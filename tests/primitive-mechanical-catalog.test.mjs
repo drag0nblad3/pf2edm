@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeMechanicalCatalog} from '../scripts/primitive-mechanical-catalog.mjs';
 const fp='a'.repeat(64);
-const row=(id,key,extra={})=>({id,name:id,type:'spell',parentId:null,reviewKey:key,level:1,sourceFingerprint:fp,requirements:['damage.combat-application'],operations:[{evidence:'system.damage.a',primitive:'damage.combat-application',status:'review-required'}],compositionReview:{layers:[],gaps:[],entryEvidence:{evidence:[]}},...extra});
+const row=(id,key,extra={})=>({id,name:id,type:'spell',parentId:null,reviewKey:key,level:1,sourceFingerprint:fp,profileFingerprint:'c'.repeat(64),requirements:['damage.combat-application'],operations:[{evidence:'system.damage.a',primitive:'damage.combat-application',status:'review-required'}],compositionReview:{layers:[],gaps:[],entryEvidence:{evidence:[]}},...extra});
 const linked=(id,key,target,rank=3)=>row(id,key,{parentId:'npc',profileSource:{status:'rank-profile-review-link',targetId:target,sourceFingerprint:'c'.repeat(64),documentFingerprint:fp,fieldEvidence:{sourceFingerprint:'c'.repeat(64)},differingFields:[],requestedRank:rank,instanceFields:{location:{value:'entry',heightenedLevel:rank}}}});
 test('reuse exact group and independently verified canonical rank links without merging changed sources',()=>{
  const c=makeMechanicalCatalog();
@@ -28,7 +28,7 @@ test('corroborated rank clause is supporting evidence, not another mechanical op
  const c=makeMechanicalCatalog();
  const rank={rawHeightening:{type:'interval',interval:1,damage:{a:'1d6'}},rawOverlays:null,layers:[]};
  const clause={clauseKey:'same',start:0,end:10,steps:[{primitive:'composition.rank-mode',input:{}}]};
- c.add(row('r','r',{rankSource:rank,compositionReview:{layers:[{sourceLayer:'base',segments:[{kind:'ordinary',heightened:'Heightened (+1)',section:null,list:null,clauses:[clause],unresolved:[],branches:{}}]}],gaps:[]}}),[{status:'source-corroborated',clauseKey:'same',selector:{kind:'interval',value:1},bindings:[{id:'a',baseFormula:'2d6',delta:'1d6'}],ranks:[{rank:1}]}]);
+ c.add(row('r','r',{rankSource:rank,compositionReview:{layers:[{sourceLayer:'base',segments:[{kind:'ordinary',heightened:'Heightened (+1)',section:null,list:null,clauses:[clause],unresolved:[],branches:{}}]}],gaps:[]}}),[{status:'source-corroborated',clauseKey:'same',start:0,end:10,selector:{kind:'interval',value:1},bindings:[{id:'a',baseFormula:'2d6',delta:'1d6'}],ranks:[{rank:1}]}]);
  const d=c.finish().definitions[0].definition;
  assert.equal(d.candidateClauses,0);assert.equal(d.rankCorroboration.length,1);assert.equal(d.rank.corroborated.length,1);
 });
@@ -60,4 +60,21 @@ test('capability demand counts each definition once and uses existing registry s
  c.add(row('a','group',{requirements:['damage.combat-application','damage.combat-application','composition.prose-review']}));
  c.add(row('b','group'));
  const {summary}=c.finish();assert.deepEqual(summary.capabilityDemand,[{id:'damage.combat-application',stage:'integrated',definitions:1,lowDefinitions:1}]);assert.deepEqual(summary.capabilityStages,{integrated:1});
+});
+
+test('stale profile hashes fail closed and all source aliases remain exactly once',()=>{
+ const c=makeMechanicalCatalog();
+ c.add(linked('stale','stale','root'));c.add(row('root','root',{profileFingerprint:'d'.repeat(64)}));
+ const {summary,definitions}=c.finish();
+ assert.equal(summary.rejectedCanonicalLinks,1);assert.equal(summary.uniqueDefinitions,2);
+ assert.equal(summary.canonicalSpellAliases,0);assert.equal(definitions.find(d=>d.key==='stale').aliases[0].canonical,undefined);
+ assert.equal(definitions.find(d=>d.key==='stale').aliases[0].unresolvedCanonical.reason,'missing-or-stale-canonical-source');
+ assert.deepEqual(definitions.flatMap(d=>d.aliases.map(a=>a.id)).sort(),['root','stale']);
+});
+test('rank corroboration never consumes another equal clause at a different span',()=>{
+ const c=makeMechanicalCatalog();
+ const clause={clauseKey:'same',start:0,end:10,steps:[{primitive:'composition.rank-mode',input:{}}]};
+ c.add(row('r','r',{rankSource:{rawHeightening:{},rawOverlays:null,layers:[]},compositionReview:{layers:[{sourceLayer:'base',segments:[{kind:'ordinary',heightened:'Heightened (+1)',section:null,list:null,clauses:[clause,{...clause,start:11,end:21}],unresolved:[],branches:{}}]}],gaps:[]}}),[{status:'source-corroborated',clauseKey:'same',start:0,end:10,selector:{kind:'interval',value:1},bindings:[],ranks:[{rank:1}]}]);
+ const d=c.finish().definitions[0].definition;
+ assert.equal(d.rankCorroboration.length,1);assert.equal(d.layers[0].segments[0].clauses[0].start,11);
 });

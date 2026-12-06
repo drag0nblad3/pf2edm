@@ -41,7 +41,13 @@ export function makeContentBacklog(){
   if(row.structuredRuleReview?.length)lanes.add('structured-rule-evidence');
   if(row.profiles?.some(p=>p.status==='structured-candidate'))lanes.add('materialized-profile-evidence');
   const reasons=new Set();
-  const addReason=(lane,key)=>reasons.add(lane+':'+key);
+  const addReason=(lane,key)=>{
+   // The old raw diagnostic has overlapping evidence reasons. In the
+   // canonical working queue retain one unresolved-prose task, not a
+   // second review task for the same span.
+   if(row.canonicalDefinition===true&&lane==='review'&&key==='unresolved-source-span')return;
+   reasons.add(lane+':'+key);
+  };
   const inspect=(steps,linked=false)=>{
    const plan=compilePrimitiveSteps(steps);
    for(const i of plan.issues)addReason('compile',i.primitive+'/'+i.code);

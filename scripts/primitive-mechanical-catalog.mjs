@@ -16,11 +16,11 @@ const member=row=>({id:row.id,parentId:row.parentId??null,rootId:row.rootId??row
 const clausesOf=s=>[...(s.clauses??[]),...Object.values(s.branches??{}).flat()];
 function compactLayer(l){
  const segments=l.segments.map(s=>{
-  const clause=c=>({clauseKey:c.clauseKey,start:c.start,end:c.end,steps:c.steps,...(c.parserComparison?{parserComparison:c.parserComparison}:{})});
+  const clause=c=>({clauseKey:c.clauseKey,index:c.index,start:c.start,end:c.end,family:c.family,sourceLayer:c.sourceLayer,steps:c.steps,...(c.parserComparison?{parserComparison:c.parserComparison}:{})});
   return {kind:s.kind,section:s.section,heightened:s.heightened,list:s.list,...(s.separatorBefore?{separatorBefore:true}:{}),
    clauses:(s.clauses??[]).map(clause),branches:Object.fromEntries(Object.entries(s.branches??{}).map(([d,cs])=>[d,cs.map(clause)])),
-   unresolved:(s.unresolved??[]).map(u=>({clauseKey:u.clauseKey,start:u.start,end:u.end,degree:u.degree,kind:u.kind})),
-   ...(s.kind==='outcomes'?{missingDegrees:s.missingDegrees,checkBinding:s.checkBinding}:{})};
+   unresolved:(s.unresolved??[]).map(u=>({clauseKey:u.clauseKey,index:u.index,start:u.start,end:u.end,degree:u.degree,kind:u.kind,fragmentCount:u.fragmentCount})),
+   ...(s.kind==='outcomes'?{explicitDegrees:s.explicitDegrees,coveredDegrees:s.coveredDegrees,missingDegrees:s.missingDegrees,checkBinding:s.checkBinding}:{})};
  });
  return {sourceLayer:l.sourceLayer,localizationKey:l.localizationKey,layerKey:l.key,segments};
 }
@@ -31,7 +31,7 @@ function definition(row,rankComponents){
  // materializer's source-corroborated scaling relationships.
  const rank=row.rankSource?{baseRank:row.level,heightening:row.rankSource.rawHeightening,overlays:row.rankSource.rawOverlays,
   layers:row.rankSource.layers.map(({kind,key,fingerprint,fields,unknownFields})=>({kind,key,fingerprint,fields,unknownFields})),
-  corroborated:rankComponents.filter(c=>c.status==='source-corroborated').map(({clauseKey,selector,bindings,ranks,unboundPacketIds,overlayReviewRequired})=>({clauseKey,selector,bindings,verifiedRanks:ranks.map(r=>r.rank),unboundPacketIds,overlayReviewRequired})),
+  corroborated:rankComponents.filter(c=>c.status==='source-corroborated').map(({clauseKey,start,end,selector,bindings,ranks,unboundPacketIds,overlayReviewRequired})=>({clauseKey,start,end,selector,bindings,verifiedRanks:ranks.map(r=>r.rank),unboundPacketIds,overlayReviewRequired})),
   unresolved:rankComponents.filter(c=>c.status!=='source-corroborated').map(({clauseKey,reason})=>({clauseKey,reason}))}:null;
  // Structured rule occurrence and its raw declaration are the same evidence;
  // references, source fields and profile snapshots do not become effects.
@@ -44,11 +44,12 @@ function definition(row,rankComponents){
  // identities against the original archive, then materialized all ranks.
  // A corroborated standalone base heightening clause is supporting evidence
  // for the scaling declaration, not a separate effect or review task.
- const rankSupport=new Set(rank?.corroborated.map(c=>c.clauseKey)??[]);
+ const spanKey=c=>JSON.stringify([c.clauseKey,c.start,c.end]);
+ const rankSupport=new Set(rank?.corroborated.filter(c=>Number.isSafeInteger(c.start)&&Number.isSafeInteger(c.end)).map(spanKey)??[]);
  const rankCorroboration=[];
  for(const l of layers)if(l.sourceLayer==='base')for(const s of l.segments)if(s.heightened&&s.kind==='ordinary'&&!s.section&&!s.list){
   s.clauses=s.clauses.filter(c=>{
-   if(!rankSupport.has(c.clauseKey))return true;
+   if(!rankSupport.has(spanKey(c)))return true;
    rankCorroboration.push({clauseKey:c.clauseKey,start:c.start,end:c.end});return false;
   });
  }
@@ -94,7 +95,7 @@ export function makeMechanicalCatalog(registry=[]){
   }
   if(link){a.canonical={id:link.targetId,documentFingerprint:link.documentFingerprint,profileFingerprint:link.sourceFingerprint,rank:link.requestedRank??null,instanceFields:link.instanceFields??{}};links.push(a);}
   const key=row.reviewKey??row.id;
-  records.set(row.id,{key,alias:a});
+  records.set(row.id,{key,alias:a,profileFingerprint:row.profileFingerprint??null});
   let g=groups.get(key);
   const preferred=!g||Boolean(g.representative.parentId)>Boolean(a.parentId)||
     Boolean(g.representative.parentId)===Boolean(a.parentId)&&cmp(a.id,g.representative.id)<0;
@@ -106,17 +107,23 @@ export function makeMechanicalCatalog(registry=[]){
   // Resolve exact canonical source only after all records are seen. If a
   // canonical source is absent/stale, retain the original definition.
   const originalGroups=groups.size;
+  let rejectedCanonicalLinks=0,alreadySharedCanonicalLinks=0;
   for(const a of links){
    const own=records.get(a.id),target=records.get(a.canonical.id);
-   if(!target||target.alias.parentId||target.alias.sourceFingerprint!==a.canonical.documentFingerprint||target.key===own.key)continue;
+   if(!target||target.alias.parentId||target.alias.sourceFingerprint!==a.canonical.documentFingerprint||target.profileFingerprint!==a.canonical.profileFingerprint){
+    a.unresolvedCanonical={...a.canonical,reason:'missing-or-stale-canonical-source'};delete a.canonical;rejectedCanonicalLinks++;continue;
+   }
+   if(target.key===own.key){alreadySharedCanonicalLinks++;continue;}
    const from=groups.get(own.key),to=groups.get(target.key);
    // Only move this independently checked alias, not its entire review group.
    from.aliases=from.aliases.filter(x=>x.id!==a.id);to.aliases.push(a);stats.canonicalSpellAliases++;
   }
-  const rows=[];const capabilityDemand=new Map();let lowDefinitions=0,mechanicalDefinitions=0,lowMechanicalDefinitions=0,unresolvedDefinitions=0,arbitrationDefinitions=0,proseFreeStructuredDefinitions=0;
+  const rows=[],seenAliases=new Set();const capabilityDemand=new Map();let lowDefinitions=0,mechanicalDefinitions=0,lowMechanicalDefinitions=0,unresolvedDefinitions=0,arbitrationDefinitions=0,proseFreeStructuredDefinitions=0;
   for(const g of groups.values()){
    if(!g.aliases.length)continue;
    g.aliases.sort((a,b)=>cmp(a.id,b.id));
+   for(const a of g.aliases){if(seenAliases.has(a.id)||!records.has(a.id))throw Error('Invalid mechanical alias partition '+a.id);seenAliases.add(a.id);}
+   if(records.get(g.representative.id)?.key!==g.key)throw Error('Invalid mechanical representative '+g.representative.id);
    // A removed representative remains a valid exact review-key source of
    // definition text; do not make a different alias's fingerprint its own.
    const low=g.aliases.some(a=>a.low),d=g.definition;
@@ -138,13 +145,14 @@ export function makeMechanicalCatalog(registry=[]){
    }
    rows.push({...g,low});
   }
+  if(seenAliases.size!==records.size)throw Error('Mechanical catalog lost source aliases');
   rows.sort((a,b)=>cmp(a.key,b.key));
   stats.exactAliasRecords=stats.records-originalGroups;
   stats.canonicalGroupsEliminated=originalGroups-rows.length;
   stats.totalAliasRecords=stats.records-rows.length;
   const demand=[...capabilityDemand.values()].sort((a,b)=>b.lowDefinitions-a.lowDefinitions||b.definitions-a.definitions||cmp(a.id,b.id));
   const capabilityStages={};for(const c of demand)capabilityStages[c.stage]=(capabilityStages[c.stage]??0)+1;
-  return {definitions:rows,summary:{schemaVersion:1,scope:'Canonical review definitions; provenance retained, no executable certification or automatic cross-lane ownership',...stats,uniqueDefinitions:rows.length,lowDefinitions,mechanicalDefinitions,lowMechanicalDefinitions,unresolvedDefinitions,arbitrationDefinitions,proseFreeStructuredDefinitions,capabilityStages,capabilityDemand:demand}};
+  return {definitions:rows,summary:{schemaVersion:1,scope:'Canonical review definitions; provenance retained, no executable certification or automatic cross-lane ownership',...stats,rejectedCanonicalLinks,alreadySharedCanonicalLinks,uniqueDefinitions:rows.length,lowDefinitions,mechanicalDefinitions,lowMechanicalDefinitions,unresolvedDefinitions,arbitrationDefinitions,proseFreeStructuredDefinitions,capabilityStages,capabilityDemand:demand}};
  }
  return {add,finish};
 }

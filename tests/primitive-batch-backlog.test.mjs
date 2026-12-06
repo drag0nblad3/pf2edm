@@ -46,3 +46,9 @@ test('canonical work queue excludes nonmechanical sources and does not demand ac
  const out=b.finish();assert.equal(out.lowRecords,1);assert.equal(out.lowGroups,1);assert.equal(out.groups[0].members.length,2);
  assert.ok(!out.batches.some(b=>b.key==='source:no-candidate-prose'));
 });
+
+test('canonical unresolved prose has one task reason rather than two evidence labels',()=>{
+ const b=makeContentBacklog();
+ b.add({...row('a','a',[step]),canonicalDefinition:true,compositionReview:{layers:[{sourceLayer:'base',segments:[{kind:'ordinary',clauses:[],branches:{},unresolved:[{clauseKey:'u'}]}]}],gaps:['unresolved-source-span']}});
+ const out=b.finish();assert.ok(out.batches.some(b=>b.key==='source:unresolved-prose'));assert.ok(!out.batches.some(b=>b.key==='review:unresolved-source-span'));
+});
