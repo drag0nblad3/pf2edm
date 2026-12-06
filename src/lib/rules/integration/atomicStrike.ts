@@ -29,7 +29,7 @@ import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSo
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
 import { availableHands,canOfferReaction,consumeGuidance,devisedForStrike,investigatorWeapon,stratagemAttributeDelta,spiritRageGhostTouch,rangerPreyActive } from '../../playerRules';
 import { validateStrike,rollStrikeCheck,type StrikeCheckContributions } from './strikeCheck';
-import { planStrikeDamage } from './strikeDamage';
+import { planStrikeDamage,type StrikeDamageOptions } from './strikeDamage';
 import {planBoneArmor,type BoneArmorPlan} from './ruggedTravel';
 import { applyCombatDamage } from './combatDamage';
 import { mitigationEventFields } from '../combat/attackVfx';
@@ -329,14 +329,22 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  }
  return {changes:[change],events,state:preview.state,trace:[]};
 }
+/** Only already-authorized, serializable damage directives cross the check window. */
+export type StrikeDamageContributions=Pick<StrikeDamageOptions,'diceOverrides'|'riderAlterations'>;
+export function snapshotStrikeDamageContributions(input?:StrikeDamageContributions):StrikeDamageContributions|undefined{
+ if(!input)return;
+ return {diceOverrides:input.diceOverrides?.map(d=>({...d})),riderAlterations:input.riderAlterations?.map(d=>({...d}))};
+}
 export interface PendingStrikeCheck {
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
+ damageContributions?:StrikeDamageContributions;
 }
-export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,options:{dodge?:boolean;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;checkContributions?:StrikeCheckContributions}={}){
+export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,options:{dodge?:boolean;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions}={}){
 
  const mode=instance.mode;
+ const damageContributions=snapshotStrikeDamageContributions(options.damageContributions);
  if(mode==='subordinate'&&(instance.parentId===undefined||options.mapOverride===undefined))throw Error('Subordinate Strike requires an authorized activity plan');
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid,instance.actionId);
  if(issues.length)throw Error(issues.join('; '));
@@ -384,7 +392,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
  const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,roll,{fortune,misfortune,substitution,degreeAdjustments});
   if(assistance.length)append('strike.assisting-shot-consume',targetId,{actorId:attacker.id});
- const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard,dodge:!!options.dodge,fortune:check.mode!=='normal'||check.fortuneCancelled,heroPoints:attacker.heroPoints,degreeAdjustments:degreeAdjustments?.map(d=>({...d}))};
+ const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard,dodge:!!options.dodge,fortune:check.mode!=='normal'||check.fortuneCancelled,heroPoints:attacker.heroPoints,degreeAdjustments:degreeAdjustments?.map(d=>({...d})),damageContributions};
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
  const finished=finishStrikeCheck(working,instance,plan,geometry,random,!!options.deferDamage);
  return {...finished,changes:[...changes,...finished.changes],events:[...events,...finished.events]};
@@ -434,7 +442,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
   }
   if(hit){
    const critical=check.degree==='criticalSuccess';
-   const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,unitedAssault:instance.actionId===UNITED_ASSAULT,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:{})},roll);
+   const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{...plan.damageContributions,mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,unitedAssault:instance.actionId===UNITED_ASSAULT,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:{})},roll);
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard):undefined;
    if(specialization?.save){
@@ -472,7 +480,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
    const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)})};
-   events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical}));
+   events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical,weaponDiceOverrideIds:json(damage.weaponDiceOverrideIds),damageAlterationTrace:json(damage.damageAlterationTrace??[])}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random);
    changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
