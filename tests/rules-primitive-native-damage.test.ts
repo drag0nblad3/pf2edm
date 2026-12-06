@@ -97,7 +97,7 @@ const chainBound=registry.bind({...candidate,steps:chained},chainReview,authorit
 assert.ok(chainBound.ok,JSON.stringify(chainBound));rules.registerAction(chainBound.definition);
 assert.equal(chainBound.definition.effects[1].when?.effectId,chainBound.definition.effects[0].id);
 assert.equal(chainBound.definition.effects[2].when?.effectId,chainBound.definition.effects[1].id);
-for(const [rolls,hp] of [[[20],30],[[10,20],30],[[10,10,10],28]] as const){
+for(const [rolls,hp] of [[[20],30],[[10,20],30],[[10,10,11],28]] as const){
  let count=0;
  const tx={...req,id:'chain-'+rolls.join('-'),actionId:'chained-save'};
  const result=resolver.execute(initial,tx,0,{next:()=>{assert.ok(count<rolls.length);return (rolls[count++]-.5)/20;}});
