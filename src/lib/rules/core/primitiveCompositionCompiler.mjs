@@ -41,7 +41,7 @@ const leafContracts={
   return {scope:'target',operation:'effect.immunity-window',data:{recipient:i.recipient,sourceBinding:i.sourceBinding,duration:i.duration,outcomePolicy:i.outcomePolicy??'current-scope-review'},requires:['immunity-source-scope','duration-policy','owning-application','outcome-policy']};
  },
  'damage.persistent-apply':i=>exact(i,['recipient','formula','type'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)?{scope:scopeOf(i.recipient),operation:'damage.persistent',data:{recipient:i.recipient,formula:i.formula,type:i.type},requires:['damage-policy','owning-application','persistent-recovery-policy']}:problem('unsupported-input','Expected literal persistent damage packet'),
- 'damage.combat-application':i=>exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{})}:problem('unsupported-input','Expected literal damage packet'),
+ 'damage.combat-application':i=>exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding','formulaBinding'])&&(i.formulaBinding===undefined||i.formulaBinding===null)&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{})}:problem('unsupported-input','Expected literal damage packet'),
 };
 /** Registry admits only independently declared single-operation contracts.
  * No special case for a spell, prose family or whole subtree. */
@@ -52,6 +52,15 @@ export function primitiveCompilationRegistry(additions={}){
   registry.set(id,lower);
  }
  return registry;
+}
+// Shape check only. Native binding owns the authoritative predicate
+// lowering and evaluation; do not introduce a second predicate evaluator.
+function recipientPredicateShape(raw){
+ if(exact(raw,['not']))raw=raw.not;
+ return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
+  ['living','undead','construct'].includes(raw.recipient.trait)&&
+  (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&
+  (!Object.hasOwn(raw,'negated')||raw.negated===true)&&!(raw.negated&&raw.recipient.willing);
 }
 function degreeSet(when){
  if(!exact(when,[],['degreeAtLeast','degreeAtMost','degree']))return;
@@ -115,6 +124,19 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
     compile(i.then,p+'.then',new Map(),schedule.operations,undefined,depth+1,true,schedule.optional);continue;
    }
    if(id==='composition.branch'){
+    if(exact(i,['when','then'],['otherwise'])&&recipientPredicateShape(i.when)){
+     const effectId=namespace+':'+p+':predicate';
+     out.push({id:effectId,type:'context.predicate',scope:'target',requirements:['recipient-predicate-authority','recipient-identity','target-eligibility'],data:{predicate:i.when},...(gate?{when:gate}:{})});
+     need(['recipient-predicate-authority','recipient-identity','target-eligibility']);
+     // This producer is only reached under the outer gate. Its match/no-match
+     // outcomes can gate either branch without repeating the parent test.
+     compile(i.then,p+'.then',new Map(env),out,{effectId,outcomes:['match']},depth+1,inEvent,optionalEvent);
+     if(Object.hasOwn(i,'otherwise')){
+      if(!Array.isArray(i.otherwise))fail(p,id,'invalid-sequence','Expected optional predicate alternative');
+      else if(i.otherwise.length)compile(i.otherwise,p+'.otherwise',new Map(env),out,{effectId,outcomes:['no-match']},depth+1,inEvent,optionalEvent);
+     }
+     continue;
+    }
     if(exact(i,['recipient','outcome'])&&i.recipient==='recipient'&&['unaffected','no-damage'].includes(i.outcome)){
      if(!gate){fail(p,id,'outcome-scope-required','Explicit no-effect marker requires a reviewed outcome branch');continue;}
      outcomeMarkers.push({id:namespace+':'+p,scope:'target',outcome:i.outcome,when:gate});continue;

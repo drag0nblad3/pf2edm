@@ -8,7 +8,7 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'];
 // audit map synchronized with the native owner/entry points below; never
 // classify a reusable mechanic as a missing algorithm just because the
 // translation contract or whole-action gateway is not connected yet.
-const nativeLeaves=new Set(['vitality.healing','condition.apply','check.save','damage.apply']);
+const nativeLeaves=new Set(['vitality.healing','condition.apply','check.save','damage.apply','context.predicate']);
 const reusableOperations=new Map([
  ['damage.persistent','saveOutcomeSettlement / persistentDamage'],
  ['damage.scale-owning','bindReviewedPrimitiveSaveProfile / composeSaveBatch'],
