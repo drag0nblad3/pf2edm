@@ -1,3 +1,6 @@
+import {decodeEncounterCheckpoint,loadEncounterCheckpoint,saveEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import type {IntrinsicAuraCheckpointAuthority} from '../src/lib/rules/integration/reviewedIntrinsicAuras';
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
 import type {ReviewedAuraApplication} from '../src/lib/rules/integration/reviewedAuraMembership';
@@ -25,7 +28,34 @@ export function verifyIntrinsicAuraAcquisition(actors:readonly Combatant[],encou
  const inactive=activate(first.actors,first.authority,[{...stamped,acquisition:{...stamped.acquisition,activation:'inactive'}}]);
  assert.deepEqual(inactive,removed);
  assert.equal(activate(removed.actors,removed.authority,[stamped]).authority.groups[0].id,first.authority.groups[0].id);
- console.log('Reviewed intrinsic aura acquisition: exact stamps, stable parent, idempotent source activation and complete-census removal.');
+
+ // Real checkpoint decoder must reconstruct authority from the independent
+ // acquisition census and geometry, then validate saved data without repairs.
+ const input:IntrinsicAuraCheckpointAuthority={kind:'intrinsic-aura-census',census:[stamped],reviewed:[review]};
+ const checkpoint:EncounterCheckpoint={version:1,identity:'intrinsic-fixture',snapshot:initialCombatantSnapshot(first.actors),ownerId:stamped.acquisition.ownerId,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active',auraGroups:[...first.authority.groups]};
+ const decode=(saved:EncounterCheckpoint,authority=input)=>decodeEncounterCheckpoint(JSON.stringify(saved),checkpoint.identity,undefined,undefined,undefined,undefined,undefined,undefined,encounter,undefined,undefined,authority);
+ assert.deepEqual(decode(checkpoint),JSON.parse(JSON.stringify(checkpoint)));
+ const reordered={...checkpoint,auraGroups:checkpoint.auraGroups!.map(g=>({...g,members:[...g.members].reverse()}))};
+ assert.deepEqual(decode(reordered),JSON.parse(JSON.stringify(reordered)));
+ assert.throws(()=>decode(checkpoint,{...input,census:[]}),/authoritative lifecycle|Unknown aura parent/);
+ assert.throws(()=>decode({...checkpoint,auraGroups:[]}),/authoritative lifecycle/);
+ assert.throws(()=>decode({...checkpoint,auraGroups:checkpoint.auraGroups!.map(g=>({...g,duration:{kind:'until-removed'}}))}),/authoritative lifecycle/);
+ const altered=JSON.parse(JSON.stringify(checkpoint)) as EncounterCheckpoint;
+ altered.snapshot.state.find(a=>a.id===ally.id)!.compiledEffects!.modifiers[0].member.value=99;
+ assert.throws(()=>decode(altered),/forged aura child/);
+ const missing={...checkpoint,snapshot:{...checkpoint.snapshot,state:checkpoint.snapshot.state.map(a=>a.id===ally.id?{...a,compiledEffects:undefined}:a)}};
+ assert.throws(()=>decode(missing),/aura child/);
+ const moved={...checkpoint,snapshot:{...checkpoint.snapshot,state:checkpoint.snapshot.state.map(a=>a.id===ally.id?{...a,x:5}:a)}};
+ assert.throws(()=>decode(moved),/authoritative lifecycle/);
+ const storage=new Map<string,string>();
+ const port={getItem:(key:string)=>storage.get(key)??null,setItem:(key:string,value:string)=>{storage.set(key,value);},removeItem:(key:string)=>{storage.delete(key);}};
+ saveEncounterCheckpoint(port,'fixture',checkpoint,undefined,undefined,undefined,undefined,undefined,undefined,encounter,undefined,undefined,input);
+ const loaded=loadEncounterCheckpoint(port,'fixture',checkpoint.identity,undefined,undefined,undefined,undefined,undefined,undefined,encounter,undefined,undefined,input);
+ assert.equal(loaded.status,'loaded');
+ assert.throws(()=>saveEncounterCheckpoint(port,'fixture',altered,undefined,undefined,undefined,undefined,undefined,undefined,encounter,undefined,undefined,input),/forged aura child/);
+ assert.deepEqual(JSON.parse(storage.get('fixture')!),JSON.parse(JSON.stringify(checkpoint)));
+ console.log('Reviewed intrinsic aura acquisition and checkpoint: independent source census, exact groups and children, save/load and forged snapshot rejection.');
+
 }
 
 }
