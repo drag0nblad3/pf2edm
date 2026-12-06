@@ -1,3 +1,4 @@
+import { hasLegacyDynamicEffects } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import {boneArmorTemplate} from './ruggedTravel';
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
@@ -91,7 +92,7 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
  const sc=caster.spellcasters?.[casterIndex];
  if(!sc||!Number.isSafeInteger(sc.spellDC))return 'Verified caster DC unavailable';
  if(spell.damageFormula&&(!spell.damageType||!parseDamageFormula(spell.damageFormula))||spell.damageComponents?.some(c=>!parseDamageFormula(c.formula)||!c.type||c.category&&c.category!=='normal'&&c.category!=='precision'))return 'Unsupported damage formula or component';
- if(state.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic combat projections not migrated';
+ if(hasLegacyDynamicEffects(state))return 'Dynamic combat projections not migrated';
  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Sure Strike','Guidance'].includes(c.name)))return 'Caster action or check effects not migrated';
  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  }
