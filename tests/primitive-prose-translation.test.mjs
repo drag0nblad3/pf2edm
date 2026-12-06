@@ -197,3 +197,16 @@ test('turn-boundary damage is event-owned and preserves one-shot versus repeat c
  assert.equal(rows[1].steps[0].input.occurrence,'next');
  assert.equal(translateProse('The target takes 2 fire damage at the end of its next turn unless it moves.',ctx)[0].status,'unresolved');
 });
+
+test('census-derived save, reaction restriction and outcome inheritance clauses',()=>{
+ const context={resolveRef:x=>({status:'exact-source',targetId:x}),getDocument:id=>({id,type:'condition',name:'Slowed'})};
+ const rows=translateProse("<p>You plant fear in the target; it must attempt a Will save.</p><p><strong>Failure</strong> The target is @UUID[slowed]{Slowed 1} and can't use reactions.</p><p>As success, but the effect lasts 1 minute.</p>",context);
+ assert.deepEqual(rows.map(r=>r.family),['narrative-save-declaration','condition-and-reaction-restriction','outcome-duration-inheritance']);
+ assert.equal(rows[0].steps[0].input.statistic,'will');
+ assert.equal(rows[1].steps[1].input.predicate.actionCost,'reaction');
+ assert.equal(rows[2].steps[0].input.sourceDegree,'success');
+ assert.equal(rows[2].steps[0].input.targetDegree,'failure');
+ assert.equal(rows[2].steps[0].input.patch.duration.value,1);
+ assert.equal(translateProse('<p><strong>Success</strong> As success, but the effect lasts 1 minute.</p>',context)[0].status,'unresolved');
+ assert.equal(translateProse("You plant fear in the target; it must attempt a Will save unless immune.",context)[0].status,'unresolved');
+});
