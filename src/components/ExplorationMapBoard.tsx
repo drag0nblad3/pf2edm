@@ -1,3 +1,4 @@
+import { dialogueMinutes,mapTravelMinutes } from '../lib/campaigns/explorationTime';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -53,6 +54,8 @@ interface ExplorationMapBoardProps {
   activePc: CharacterSheet;
   selectedPcId: string;
   onSelectPc: (pcId: string) => void;
+  onAdvanceTime?: (minutes:number,label:string)=>void;
+  hubTravel?:boolean;
   // Exploration hotspots (optional)
   hotspots?: ExplorationHotspot[];
   hotspotResults?: Record<string, string>;
@@ -99,6 +102,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   activePc,
   selectedPcId,
   onSelectPc,
+  onAdvanceTime,
+  hubTravel=false,
   hotspots = [],
   hotspotResults = {},
   hotspotGmDetails = {},
@@ -264,6 +269,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const movePartyTo = (nextX: number, nextY: number, explicitMarkerId?: string) => {
     const cx = Math.max(4, Math.min(96, nextX));
     const cy = Math.max(6, Math.min(94, nextY));
+    const pace=Math.min(...party.map(p=>p.speedFt).filter(speed=>Number.isFinite(speed)&&speed>0));
+    const minutes=mapTravelMinutes(partyPos,{x:cx,y:cy},mapConfig,pace,hubTravel);
+    if(minutes>0)onAdvanceTime?.(minutes,`Walk through ${sceneTitle}`);
     setPrevPos(partyPos);
     setPartyPos({ x: cx, y: cy });
     playSfx('move');
@@ -461,6 +469,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     const actor = resolveSkillActor(opt.skill);
     const resultKey = inlineResultKey(opt, actor);
     if (inlineOptionResults[resultKey]) return;
+    onAdvanceTime?.(dialogueMinutes(opt),`Conversation: ${marker.npcName||marker.label}`);
     let text = opt.outcomes.success;
     let succeeded = true;
     let gmDetail: string | undefined;
