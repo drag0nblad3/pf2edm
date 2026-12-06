@@ -137,3 +137,37 @@ test('partial sentence translation preserves the unresolved parent and original 
  const ambiguous=translateProse('<p>The target takes 2 fire damage unless the target is immune. No further effect.</p>',ctx);
  assert.equal(ambiguous[0].partial,undefined);
 });
+
+test('composable conditional energy effects and source-relative modifiers remain typed',()=>{
+ const rows=translateProse('<p>If the target is a willing living creature, you restore 1d8 Hit Points.</p><p>If the target is undead, you deal that amount of vitality damage to it, and it gets a basic Fortitude save.</p><p>It must attempt a Will save, with a +4 circumstance bonus if you or your allies recently threatened it or used hostile actions against it.</p><p>The target regains 1d10+4 Hit Points when you Cast the Spell and gains a +2 status bonus to saves against mental effects for the duration.</p>',ctx);
+ assert.deepEqual(rows.map(r=>r.family),['trait-gated-healing','trait-gated-basic-save-damage','history-predicated-save-modifier','healing-and-predicated-modifier']);
+ assert.equal(rows[0].steps[0].input.when.recipient.willing,true);
+ assert.equal(rows[1].steps[0].input.then[1].input.formulaBinding,'prior-amount-review');
+ assert.equal(rows[2].steps[0].input.modifiers[0].input.predicate.history.window,'recently-source-review');
+ assert.ok(proseRequirements(rows).includes('damage.basic-save'));
+});
+test('creature ability compositions preserve history, timing, and shared ownership',()=>{
+ const rows=translateProse('<p><strong>Requirements</strong> The monster hit the same enemy with two consecutive Strikes of the listed type in the same round.</p><hr /><p><strong>Effect</strong> The monster automatically deals that Strike\'s damage again to the enemy.</p><p><strong>Effect</strong> The monster makes a melee Strike. This counts as two attacks when calculating the monster\'s multiple attack penalty. If this Strike hits, the monster deals an extra die of weapon damage.</p><hr /><p>A creature that first enters the area must attempt a Will save.</p><p>Regardless of the result of the saving throw, the creature is temporarily immune to this monster\'s Frightful Presence for 1 minute.</p>',ctx).filter(x=>x.status!=='structural');
+ assert.deepEqual(rows.map(r=>r.family),['consecutive-attack-requirement','repeat-bound-strike-damage','strike-with-map-and-extra-die','first-entry-save','source-labeled-immunity']);
+ assert.equal(rows[0].steps[0].input.history.consecutive,true);
+ assert.equal(rows[1].steps[0].input.rollReuse,'requires-review');
+ assert.equal(rows[2].steps[0].input.map.increment,2);
+ assert.equal(rows[4].steps[0].input.outcomePolicy,'all-degrees');
+});
+test('regeneration composes a periodic event, cap and pre-damage suppression',()=>{
+ const dyingCtx={resolveRef:x=>({status:'exact-source',targetId:'dying'}),getDocument:id=>({id,type:'condition',name:'Dying'})};
+ const rows=translateProse('<p>This monster regains the listed number of Hit Points each round at the beginning of its turn. Its @UUID[dying]{Dying} condition never increases beyond Dying 3 as long as its regeneration is active. However, if it takes damage of a type listed in the regeneration entry, its regeneration deactivates until the end of its next turn. Deactivate the regeneration before applying any damage of a listed type, since that damage might kill the monster by bringing it to Dying 4.</p>',dyingCtx);
+ assert.equal(rows[0].family,'damage-suppressed-periodic-healing');
+ assert.equal(rows[0].steps[2].input.event,'pre-damage');
+ assert.equal(rows[0].steps[2].input.then[0].input.order,'before-damage-application');
+ assert.ok(proseRequirements(rows).includes('composition.suppression'));
+});
+test('observer state is not a global condition and command uses the target turn budget',()=>{
+ const docs={hidden:{id:'hidden',type:'condition',name:'Hidden'},undetected:{id:'undetected',type:'condition',name:'Undetected'}};
+ const context={resolveRef:x=>({status:'exact-source',targetId:x}),getDocument:id=>docs[id]};
+ const r=translateProse('<p>This makes it @UUID[undetected] to all creatures, though the creatures can attempt to find the target, making it @UUID[hidden] to them instead.</p><hr /><p><strong>Failure</strong> For the first action on its next turn, the creature must use a single action to do as you command.</p><p><strong>Critical Failure</strong> The target must use all its actions on its next turn to obey your command.</p>',context);
+ assert.equal(r[0].family,'observer-relative-detection');
+ assert.equal(r[0].steps[1].input.then[0].input.observers,'event-observer');
+ assert.equal(r[2].steps[0].input.actionSlots.count,1);
+ assert.equal(r[3].steps[0].input.actionSlots.kind,'all-available');
+});

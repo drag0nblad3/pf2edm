@@ -5,7 +5,7 @@ const subjects='The target|The creature|The monster|You';
 const actor=s=>s==='You'||s==='The monster'?'origin':'recipient';
 const damage='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|precision';
 const formula='(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\\+[0-9]{1,4})?|[1-9][0-9]{0,3})';
-const conditions=['Blinded','Clumsy','Confused','Dazzled','Deafened','Doomed','Drained','Enfeebled','Fascinated','Fatigued','Fleeing','Frightened','Grabbed','Immobilized','Off-Guard','Paralyzed','Prone','Restrained','Sickened','Slowed','Stunned','Stupefied','Unconscious','Wounded'];
+const conditions=['Blinded','Clumsy','Confused','Dazzled','Deafened','Doomed','Drained','Enfeebled','Fascinated','Fatigued','Fleeing','Frightened','Grabbed','Hidden','Immobilized','Invisible','Off-Guard','Paralyzed','Prone','Restrained','Sickened','Slowed','Stunned','Stupefied','Unconscious','Undetected','Unnoticed','Wounded'];
 const valued=new Set(['Clumsy','Doomed','Drained','Enfeebled','Frightened','Sickened','Slowed','Stunned','Stupefied','Wounded']);
 function cond(ref,label,context){
  const link=context.resolveRef(ref),doc=context.getDocument(link.targetId);

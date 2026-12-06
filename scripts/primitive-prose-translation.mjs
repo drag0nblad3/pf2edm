@@ -7,6 +7,7 @@ import {commonProse} from './primitive-prose-common.mjs';
 import {metadataProse,commonCompound} from './primitive-prose-metadata.mjs';
 import {lifecycleProse} from './primitive-prose-lifecycle.mjs';
 import {saveEventProse} from './primitive-prose-save-events.mjs';
+import {compositionProse} from './primitive-prose-composition.mjs';
 import {fragmentEvidence,nestedPrimitiveIds} from './primitive-prose-fragments.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
@@ -51,7 +52,7 @@ function matchAtomicBody(body,scope,context){
  // action settlement, not permission to waive action costs.
  if((m=/^You (?:can )?(Stride|Step|Strike|Stand|Leap)\.$/.exec(body)))return {family:'subordinate-action',steps:[op('action.subordinate',{actor:'origin',action:m[1].toLowerCase(),optional:body.includes('can '),costBinding:'requires-review'})],requires:[m[1]==='Strike'?'action.strike':m[1]==='Stand'?'action.stand':m[1]==='Leap'?'movement.leap':'action.move']};
 }
-const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,sc,ctx)??lifecycleProse(text,sc,ctx)??saveEventProse(text,sc);
+const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,sc,ctx)??lifecycleProse(text,sc,ctx)??saveEventProse(text,sc)??compositionProse(text,sc,ctx);
 function matchBody(body,scope,context){
  const atomic=metadataProse(body,scope)??lowerAtomic(body,scope,context)??commonCompound(body,scope,context,lowerAtomic);
  if(atomic)return atomic;
