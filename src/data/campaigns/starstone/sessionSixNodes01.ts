@@ -245,14 +245,12 @@ export const nodes: Record<string, SessionNode> = {
           label: 'Recover the Abandoned Surveyor’s Oilskin Cache',
           description: 'Pull the waxed pack free from the dry cypress roots before descending to the sea-cave mouth.',
           setFlagOnSuccess: 's6_marsh_crossed',
-          lootFound: {
-            name: 'Greater Elixir of Life & Silver Compass Cache (120 gp)',
-            gpValue: 120,
-            description: 'A Greater Elixir of Life (75 gp) plus a weathered silver Pathfinder pocket compass and 45 gp in salvage coins.',
-          },
+          lootFound: { name: 'Lesser Elixir of Life', gpValue: 30, description: 'Restores 3d6+6 HP; recovered from the dry cache.' },
+          additionalLootFound: [{ name: 'Lesser Elixir of Life', gpValue: 30, description: 'Second preserved restorative.' }, { name: 'Mire-Caked Silver Compass', gpValue: 0, description: 'Engraved Pathfinder survey compass.' }],
+          goldFoundGp: 45,
           outcomes: {
             success:
-              'You claim the Greater Elixir of Life and salvage compass without spending a single spell slot or hit point in the bog!',
+              'You claim both Lesser Elixirs of Life, 45 gp, and the salvage compass without spending a single spell slot or hit point in the bog!',
           },
         },
       ],

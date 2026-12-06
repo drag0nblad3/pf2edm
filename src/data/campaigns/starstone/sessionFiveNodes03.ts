@@ -106,11 +106,8 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'religion',
           dc: 19,
           alternateLore: { names: ['Besmara', 'Piracy'], dc: 17 },
-          lootFound: {
-            name: 'Scroll of Gust of Wind & Moderate Antidote (24 gp)',
-            gpValue: 24,
-            description: 'Tucked in a waxed oilskin tube behind Besmara’s cove offering stone.',
-          },
+          lootFound: { name: 'Scroll of Gust of Wind (Rank 1)', gpValue: 4, description: 'Tucked in a waxed oilskin tube behind Besmara’s cove offering stone.' },
+          additionalLootFound: [{ name: 'Moderate Antidote', gpValue: 35, description: 'An intact storm offering.' }],
           outcomes: {
             success:
               'Respecting the sea-queen’s marker yields a dry oilskin cache containing a Scroll of Gust of Wind and a Moderate Antidote.',
@@ -177,11 +174,9 @@ export const nodes: Record<string, SessionNode> = {
           label: 'Lift the Hanging Officer’s Gear-Satchel & Set Grappling Hooks',
           description: 'Quietly secure your grappling lines and claim the spare signal-gear left on the boarding ladder.',
           setFlagOnSuccess: 's5_picket_cleared',
-          lootFound: {
-            name: 'Signal-Officer’s Spyglass & Oilskin Flasks (65 gp)',
-            gpValue: 65,
-            description: 'Etched brass spyglass, hazard-pay coin (30 gp), and alchemical oilskin flasks (35 gp).',
-          },
+          lootFound: { name: 'Signal-Officer’s Brass Spyglass', gpValue: 0, description: 'Etched brass spyglass bearing the officer’s signal marks.' },
+          additionalLootFound: [{ name: 'Moderate Ghost Charge & Alchemical Oil Set', gpValue: 35, description: 'Recovered from the officer’s waterproof satchel.' }],
+          goldFoundGp: 30,
           outcomes: {
             success:
               'Grappling hooks bite softly into the rail—your squad starts the boarding climax Blessed by Gozreh’s wind!',

@@ -72,3 +72,18 @@ test('optional Starstone treasure is linked to exact published equipment and pri
   const record=catalog.find(e=>e.id===eid);assert.ok(record,eid);assert.equal(record.n,name);assert.equal(record.priceGp,gp);
  }
 });
+
+test('noncombat customs route retains the rune, scroll and actual currency',()=>{
+ const source=readFileSync(new URL('campaigns/starstone/sessionFiveNodes02.ts',root),'utf8');
+ const start=source.indexOf("id: 'hs-s5-walkin-crate'");
+ const block=source.slice(start,source.indexOf('outcomes: {',start));
+ assert.ok(block.includes("equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr'"));
+ assert.ok(block.includes('goldFoundGp: 35'));
+ assert.ok(block.includes('additionalLootFound:') && block.includes('Scroll of Water Breathing'));
+});
+test('the rescued scout bow is a published ranged weapon',()=>{
+ const source=readFileSync(new URL('campaigns/starstone/sessionFourNodes01.ts',root),'utf8');
+ const record=catalog.find(e=>e.id==='equipment:RapaDb10oJZOjujo');
+ assert.equal(record.n,"Hunter's Bow"); assert.equal(record.priceGp,60); assert.equal(record.type,'weapon');
+ assert.ok(source.includes("equipmentSourceId: 'equipment:RapaDb10oJZOjujo'"));
+});

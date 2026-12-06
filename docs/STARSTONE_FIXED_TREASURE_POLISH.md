@@ -20,3 +20,9 @@ Rewards use published equipment identities and their imported prices. They do no
 - Replaced legacy boots and darkvision goggles with imported Arboreal Boots and Obsidian Goggles.
 - Split many sessions 8–9 bundles into item-level records and separated story evidence from currency. Composite armor and the ambiguous Session 9 weapon-rune package now award individual runestones, not fictitious catalog items.
 - Replaced implausibly high-tier healing potions, shield and fire-resistance gear with level-appropriate published equivalents. Some narrative materials and other unlinked items remain intentionally manual pending a broader equipment acquisition review.
+
+## Route parity and additional ranged gear
+- Successful inspection of the Session 4 damaged wagon also recovers a Hunter's Bow (level 3, 60 gp). This brings the added optional permanent-item opportunity value to 1,605 gp across sessions 2–9.
+- The Diobel customs bypass grants its actual runestone, a Water Breathing scroll, and 35 gp separately. The other Diobel, Fogfen and beacon bypasses split consumables and actual cash from narrative loot. Combat and bypass versions of the Fogfen and beacon caches use matching published tiers.
+- Exploration success, successful squeeze, and successful utility-spell approaches now share the same item/currency grant. The campaign regression command includes the authored treasure checks.
+- Linked item identity is not proof of item activation. Legacy spell-specific scroll/wand acquisition, property rune transfer and some custom relics remain outside this data pass.
