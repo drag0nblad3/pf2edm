@@ -67,6 +67,7 @@ const files = {
     "sessionSixNodes02.ts"
   ],
   "sessionSeven": [
+    "sessionSevenEncountersTerrain.ts",
     "sessionSevenEncounters.ts",
     "sessionSeven.ts",
     "sessionSevenNodes01.ts",
@@ -74,14 +75,18 @@ const files = {
     "sessionSevenNodes02.ts"
   ],
   "sessionEight": [
+    "sessionEightEncountersTerrain.ts",
     "sessionEightEncounters.ts",
+    "sessionEightEncountersFinale.ts",
     "sessionEight.ts",
     "sessionEightNodes01.ts",
     "sessionEightNodes01Continuation.ts",
     "sessionEightNodes02.ts"
   ],
   "sessionNine": [
+    "sessionNineEncountersTerrain.ts",
     "sessionNineEncounters.ts",
+    "sessionNineEncountersFinale.ts",
     "sessionNine.ts",
     "sessionNineNodes01.ts",
     "sessionNineNodes02.ts",
