@@ -70,8 +70,8 @@ function exercise(row:Row,clause:Clause,source:Source,expected:Expected){
  const plan=compilePrimitiveSteps(clause.steps);
  if(plan.status!=='compiled-unbound')return {stage:'compile-blocked',issues:plan.issues};
  // Check translated shape against the independently read source text.
- // Do not reconstruct/rewrite translated operations. Name-review and
- // unsupported duration remain native binding failures.
+ // Do not reconstruct/rewrite translated operations. The canonical
+ // condition catalog resolves unique names; actual missing lifetime or DC blocks.
  const op=plan.operations[0];
  const matches=plan.operations.length===1&&!plan.schedules.length&&!plan.declarations.length&&!plan.outcomeMarkers.length&&op&&op.scope==='target'&&
   (expected.kind==='save'?op.type==='check.save'&&op.data.statistic===expected.statistic&&op.data.basic===false&&!op.data.optional:
@@ -83,7 +83,7 @@ function exercise(row:Row,clause:Clause,source:Source,expected:Expected){
  // Approval is local test authority for the one bounded component, not
  // an assertion that all of the spell's description is reviewed.
  const review:PrimitiveActionReview={...candidate,fullActionReview:'approved',action};
- const authority:Authority={identities:identity,lifetime:'native-recovery',ordinaryHealing:true,magical:true,rollPolicy:'individual',normalSpellSave:true,castRank:source.system.level?.value??1};
+ const authority:Authority={identities:identity,...(expected.kind==='condition'&&expected.name==='Sickened'&&clause.scope.degree&&source.system.defense?.save?.statistic?{recoveryDC:18}:{}),ordinaryHealing:true,magical:true,rollPolicy:'individual',normalSpellSave:true,castRank:source.system.level?.value??1};
  const bound=registry.bind(candidate,review,authority);
  if(bound.ok===false)return {stage:'binding-blocked',issues:bound.issues};
  rules.registerAction(bound.definition);
@@ -107,7 +107,7 @@ function exercise(row:Row,clause:Clause,source:Source,expected:Expected){
    if(draws!==1||result.receipt.events.find(e=>e.type==='check.degree')?.data.degree!==degree)return {stage:'save-invariant'};
   }else if(expected.kind==='condition'){
    const applied=target.conditions.find(c=>c.name===expected.name);
-   if(draws!==0||!applied||(applied.value??null)!==expected.value||applied.sourceId!=='caster')return {stage:'condition-invariant'};
+   if(draws!==0||!applied||(applied.value??null)!==expected.value||applied.sourceId!=='caster'||(expected.name==='Sickened'&&applied.spellDC!==18))return {stage:'condition-invariant'};
   }else{
    const m=/^(\d+)d(\d+)$/.exec(expected.formula),amount=m?Number(m[1])*(Math.floor(Number(m[2])/2)+1):Number(expected.formula);
    if(draws!==(m?Number(m[1]):0)||target.currentHp!==Math.min(100,5+amount))return {stage:'healing-invariant'};
@@ -144,7 +144,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   let result:ReturnType<typeof exercise>|{stage:string;error:string};
   try{result=exercise(row,c,s,expected);}catch(e){result={stage:'exception',error:String(e).slice(0,240)};}
   count('component:'+result.stage);
-  if(result.stage!=='component-executed')block(result.stage+('issues' in result?':'+(result.issues??[]).map(i=>i.code).join(','):'') ,row.name);
+  if(result.stage!=='component-executed')block(result.stage+('issues' in result?':'+(result.issues??[]).map(i=>i.message).join(','):'') ,row.name);
   components.push({id:row.id,name:row.name,sourceFingerprint:row.sourceFingerprint,clauseKey:c.clauseKey,span:[c.start,c.end],degree:c.scope.degree,raw:c.raw,family:c.family,steps:c.steps,expected,...result});
  }
 }

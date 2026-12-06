@@ -13,22 +13,30 @@ const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid condition evidence');return v;};
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
 export interface NativeConditionReview {
- /** Independently resolved source ID -> native condition identity.
-  * This is not a name lookup against the translated display text. */
+ /** Authoritative canonical condition catalog, not a map manufactured
+  * from the candidate translation. Unique exact names can resolve links. */
  readonly identities:Readonly<Record<string,ConditionInstance['name']>>;
  /** Independently reviewed native recovery semantics; arbitrary elapsed or
   * effect-owned durations and Sickened recovery DC need other bindings. */
- readonly lifetime:'native-recovery';
+ readonly lifetime?:'native-recovery';
+ /** Actual bound original save DC, when the action owner has it. */
+ readonly recoveryDC?:number;
 }
+// These conditions have intrinsic recovery in the native engine. Conditions
+// such as Off-Guard, Clumsy or Slowed may instead inherit the owning effect's
+// lifetime; absent that authority, do not assume they last indefinitely.
+const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened']);
+const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
 function policy(v:unknown){
- if(!exact(v,['recipient','conditionId','name','value'])||!['origin','recipient'].includes(String(v.recipient))||
-  !isNonemptyString(v.conditionId)||!isNonemptyString(v.name)||v.name==='Sickened'||
+ if(!(exact(v,['recipient','conditionId','name','value'])||exact(v,['recipient','conditionId','name','value','recoveryDC']))||!['origin','recipient'].includes(String(v.recipient))||
+  !isNonemptyString(v.conditionId)||!isNonemptyString(v.name)||
+  (v.name==='Sickened'?!validDC(v.recoveryDC):Object.hasOwn(v,'recoveryDC'))||
   !(v.value===null||typeof v.value==='number'&&Number.isSafeInteger(v.value)&&v.value>0))return;
  const condition={name:v.name,...(v.value===null?{}:{value:v.value})} as ConditionInstance;
  // Reuse the existing explicit-outcome condition validation, including
  // valued/unvalued rules; do not create a separate condition taxonomy.
  if(!validSpellOutcomeCondition(condition))return;
- return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,condition};
+ return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{})}};
 }
 export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource){
@@ -69,12 +77,23 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   handler,
   bind(op,_review,authority){
    const d=op.data;
-   if(!authority||authority.lifetime!=='native-recovery'||!isNonemptyString(d.conditionId)||!Object.hasOwn(authority.identities,d.conditionId)||
-    authority.identities[d.conditionId]!==d.name||d.duration!==undefined&&d.duration!==null||
-    d.referenceStatus!==undefined&&d.referenceStatus!=='exact-source')
-    return {ok:false,reason:'Condition identity or recovery policy not independently bound'};
-   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value};
-   if(!policy(data))return {ok:false,reason:'Unsupported native condition recovery or value'};
+   if(!authority||!isNonemptyString(d.conditionId)||!isNonemptyString(d.name)||!Object.hasOwn(authority.identities,d.conditionId)||
+    authority.identities[d.conditionId]!==d.name)
+    return {ok:false,reason:'Unknown or mismatched canonical condition identity'};
+   if(d.referenceStatus==='name-review'){
+    const unique=Object.entries(authority.identities).filter(([,name])=>name===d.name);
+    if(unique.length!==1||unique[0][0]!==d.conditionId||d.reference!=='Compendium.pf2e.conditionitems.Item.'+d.name)
+     return {ok:false,reason:'Ambiguous or mismatched named condition reference'};
+   }else if(d.referenceStatus!==undefined&&d.referenceStatus!=='exact-source')
+    return {ok:false,reason:'Unknown condition reference'};
+   if(d.duration!==undefined&&d.duration!==null)
+    return {ok:false,reason:'Explicit condition duration requires native clock binding'};
+   if(!intrinsicRecovery.has(d.name)&&authority.lifetime!=='native-recovery')
+    return {ok:false,reason:'Condition requires owning effect lifetime'};
+   if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
+    return {ok:false,reason:'Sickened requires original save DC'};
+   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
+   if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
  },mutate(state,change:StateChange){
