@@ -1,4 +1,4 @@
-import {normalizeTrait,normalizeTraits} from '../traits/traitRegistry';
+import {normalizeTraits} from '../traits/traitRegistry';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {kroothTailRestricted,reviewedKroothTail,painFrenzyActive} from './krooth';
@@ -126,6 +126,16 @@ export interface StrikeGeometry {
  defensiveWindows?:boolean;
  outcomeWindows?:boolean;
 }
+/** Capability allowlist, not a second spelling parser. Restrict expansion to
+ * traits already consumed by the native Strike path. Geometry traits retain
+ * their existing narrower admission until their projections are reconciled. */
+const strikeProfileTraits=new Set(['deadly','fatal','fatal-aim','two-hand','volley','versatile']);
+export function supportedStrikeTraits(raw:readonly string[]):boolean{
+ const set=normalizeTraits(raw,'weapon');
+ if(set.conflicts.length)return false;
+ return set.inputs.every(t=>strikeProfileTraits.has(t.id)?t.status==='recognized':
+ /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
+}
 export type StrikeMode='ordinary'|'reaction'|'subordinate';
 export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction:reactive-shield');
 /** Explicit pilot capability gate. Unhandled choice windows, traits, and
@@ -150,8 +160,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid))return ['Reaction unavailable'];
  if((w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id))?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
- const volleyTraits=normalizeTraits(w.traits,'weapon');
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&(volleyTraits.conflicts.includes('volley')||w.traits.some(v=>normalizeTrait(v,'weapon').id==='volley'?normalizeTrait(v,'weapon').status!=='recognized':! /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile[- ][bps]|trip|shove|disarm|grapple)$/i.test(v.trim()))))return ['Unsupported weapon trait'];
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!supportedStrikeTraits(w.traits))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForStrike(a,t.id,w)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
