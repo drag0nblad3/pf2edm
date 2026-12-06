@@ -123,7 +123,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewContext}) {
-  const { encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
+  const { encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, confirmMovementAim, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
   return (<>
             {/* BOTTOM-RIM FLOATING OVERLAY STACK: Reactions, Spell Targets, Move Mode, Tile Info, & Non-Blocking Result Toast */}
             <div
@@ -202,10 +202,10 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                         <strong className="text-[#F5C563]">{pendingSpellCast.spell.name}</strong> ({pendingSpellCast.actionCost}◆
                         {spellTargetingInfo.shapeLabel ? ` · ${spellTargetingInfo.shapeLabel}` : ` · ${spellTargetingInfo.effectiveRangeFt}ft`}) —{' '}
                         {pendingSpellCast.spell.targetType === 'aoeCone' || pendingSpellCast.spell.targetType === 'aoeLine'
-                          ? 'Aim direction & tap'
+                          ? 'Drag or tap to aim'
                           : spellTargetingInfo.mode === 'tile'
-                          ? 'Tap square/foe'
-                          : 'Tap target'}
+                          ? 'Drag or tap to aim'
+                          : spellTargetingInfo.mode==='fixed'?'Review effect':'Choose target'}
                         {spellTargetingInfo.previewCells.size > 0 && (
                           <span className="ml-1.5 font-mono text-[11px] tabular-nums">
                             ({spellTargetingInfo.previewEnemyCount} foe{spellTargetingInfo.previewEnemyCount === 1 ? '' : 's'}
@@ -247,6 +247,7 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                       {multiSpellTargetIds.map(id=><button key={id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>setMultiSpellTargetIds(prev=>prev.filter(x=>x!==id))}>{combatants.find(c=>c.id===id)?.name??id} ×</button>)}
                       {pendingSpellCast.spell.name.toLowerCase()==='enlarge'&&pendingSpellCast.spell.rank>=6?(['Large','Huge'] as const).map(sizeMode=><button key={sizeMode} type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds,sizeMode});}}>Grow to {sizeMode}</button>):<button type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast on selected</button>}
                     </div>;})()}
+                  {spellAimReady&&!runicTargetId&&<button type="button" onClick={confirmSpellAim} className="px-3 py-2 rounded bg-[#F5C563] text-[#11141B] font-semibold text-xs">Confirm cast</button>}
                   {spellTargetingInfo.validTargets.length > 0 ? (
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                       {spellTargetingInfo.validTargets.map((t) => (
@@ -254,10 +255,10 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                           key={t.id}
                           type="button"
                           onClick={() =>
-                            executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, t, { x: t.x, y: t.y })
+                            selectSpellAim(t.x,t.y)
                           }
                           className={`px-2.5 py-1 min-h-[30px] rounded text-[11px] font-semibold border whitespace-nowrap shrink-0 cursor-pointer ${
-                            multiSpellTargetIds.includes(t.id)
+                            (multiSpellTargetIds.includes(t.id)||(boardAim?.x===t.x&&boardAim?.y===t.y))
                               ? 'bg-[#F5C563] text-[#11141B] border-[#F5C563]'
                               : spellTargetingInfo.mode === 'ally'
                               ? 'bg-[#62C38E]/20 hover:bg-[#62C38E] hover:text-[#11141B] border-[#62C38E]/60 text-[#86EFAC]'
@@ -270,7 +271,7 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                       ))}
                     </div>
                   ) : (
-                    spellTargetingInfo.mode !== 'tile' && (
+                    spellTargetingInfo.mode !== 'tile' && spellTargetingInfo.mode !== 'fixed' && (
                       <div className="text-[11px] text-[#FCA5A5]">
                         No valid targets within {spellTargetingInfo.effectiveRangeFt} ft &amp; line of sight.
                       </div>
@@ -284,8 +285,9 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                 <div className="pointer-events-auto rounded-lg bg-[#0F1E18]/94 backdrop-blur-md border border-[#62C38E]/65 px-3 py-1.5 flex items-center gap-2.5 text-xs shadow-lg">
                   <Footprints className="w-3.5 h-3.5 text-[#62C38E] shrink-0" />
                   <span className="text-[#D1FAE5] font-medium">
-                    {moveMode==='sudden_charge'?(chargeDraft?.second?'Choose a melee Strike or finish without attacking.':chargeDraft?.first?'Choose second Stride destination.':'Choose first Stride destination.'):<span>Tap a green square to <strong className="capitalize">{moveMode.replace(/_/g, ' ')}</strong></span>}
+                    {moveMode==='sudden_charge'?(chargeDraft?.second?'Choose a melee Strike or finish without attacking.':chargeDraft?.first?'Choose second Stride destination.':'Choose first Stride destination.'):<span>Tap to preview; double-tap to confirm  <strong className="capitalize">{moveMode.replace(/_/g, ' ')}</strong></span>}
                   </span>
+                  {movementPreview&&<button type="button" onClick={confirmMovementAim} className="px-2 py-1 rounded bg-[#62C38E] text-[#11141B] font-bold">Confirm · {movementPreview.cost} ft</button>}
                   <button
                     type="button"
                     onClick={() => setMoveMode('none')}
