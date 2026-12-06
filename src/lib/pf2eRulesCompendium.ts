@@ -399,7 +399,7 @@ const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
  'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy, exact remaster source
 };
 export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:number):string|undefined{
-  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy'].includes(spell.targetType)||spell.actions!==2||
+  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone'].includes(spell.targetType)||spell.actions!==2||
      spell.isFocus||spell.isInnate||spell.innateUsesPerDay!==undefined||
      !Number.isSafeInteger(spell.rank)||spell.rank<0||spell.rank>10)return;
   const cantrip=spell.isCantrip===true;
@@ -409,8 +409,8 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   if(!hit||hit.n!==spell.name||hit.src!==spell.sourceBook)return;
   const matches=reviewedSpellSaveRecords.filter(r=>(cantrip
     ? ['spells:4gBIw4IDrSfFHik4','spells:kBhaPuzLUSwS6vVf'].includes(r.id)&&hit.sourceId===r.id&&[1,2].includes(rank)&&r.baseRank===0
-    : spell.targetType==='singleEnemy'&&reviewedAtomicDirectSaveRanks[r.id]?.includes(rank))&&r.name===hit.n&&r.publication.title===hit.src&&
-    Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&r.area===null&&!r.focus&&
+    : spell.targetType==='aoeCone'?r.id==='spells:y6rAdMK6EFlV6U0t'&&hit.sourceId===r.id&&rank===1&&r.area?.t==='cone'&&r.area.v===15:spell.targetType==='singleEnemy'&&reviewedAtomicDirectSaveRanks[r.id]?.includes(rank))&&r.name===hit.n&&r.publication.title===hit.src&&
+    Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&(spell.targetType==='aoeCone'?r.area?.t===hit.ar?.t&&r.area?.v===hit.ar?.v:r.area===null)&&!r.focus&&
     rank>=r.baseRank&&Object.hasOwn(r.ranks,String(rank)));
   if(matches.length!==1)return;
   const expected=spellFromCompendium(hit,{id:spell.id,name:hit.n,rank:spell.rank,tradition:spell.tradition,isFocus:false,isCantrip:cantrip,isInnate:false},rank);
