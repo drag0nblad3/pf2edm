@@ -3,6 +3,7 @@ import type {RuntimeContext} from '../core/runtimeOwnership';
 import {isRecord,isNonemptyString} from '../core/predicates';
 import {parseDamageFormula,type DamageTerm} from '../resolution/damageFormula';
 import {checkedDie,type DieRoller} from '../resolution/checks';
+import {rollFormula} from '../../pf2eRules';
 
 /** Approved aliases bind a translator's symbolic source to an exact native
  * fact key. Neither the raw input nor arbitrary paths into an actor can
@@ -74,10 +75,5 @@ export function bindReviewedFormula(formula:unknown):readonly DamageTerm[]|undef
 export function rollReviewedFormula(formula:unknown,roll:DieRoller):number{
  const terms=bindReviewedFormula(formula);
  if(!terms)throw Error('Unsupported reviewed formula');
- let total=0;
- for(const term of terms){
-  if(term.kind==='flat')total+=term.value;
-  else for(let i=0;i<term.count;i++)total+=term.sign*checkedDie(roll,term.sides);
- }
- return total;
+ return rollFormula(formula as string,sides=>checkedDie(roll,sides)).total;
 }

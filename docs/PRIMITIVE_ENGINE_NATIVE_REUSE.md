@@ -80,8 +80,7 @@ This is an adapter for the dispatcher in #323, not a new dispatcher.
 `integration/reviewedPrimitiveValues.ts` exposes literal, approved alias and
 existing contextual expression values. DC binding requires a matching native
 save roll scope for each recipient. Formula admission reuses the native
-additive parser but rejects silent dice clamping. Formula rolling uses the
-existing checked die kernel. Shared roll identity and replay remain owned by
+additive parser but rejects silent dice clamping. Formula rolling delegates to the native rollFormula (including its dice minimum), wrapping the existing checked die kernel. Shared roll identity and replay remain owned by
 the native transaction. Do not feed raw review-only database rows directly to
 these helpers. No live content activation.
 

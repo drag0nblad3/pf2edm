@@ -23,6 +23,8 @@ assert.throws(()=>rollReviewedFormula('101d6',()=>{draws++;return 1}));
 assert.equal(draws,2);
 assert.equal(scaleDamage(11,basicSaveMultiplier('success')),5);
 assert.throws(()=>rollReviewedFormula('1d6',()=>7));
+assert.equal(rollReviewedFormula('1d6-5',()=>1),1,'retain native dice minimum');
+assert.equal(rollReviewedFormula('0',()=>{throw Error('unexpected roll')}),0);
 const trigger=lowerReviewedTurnTrigger({event:'turn-end',actor:'recipient',occurrence:'next',optional:true});
 assert.ok(trigger);
 assert.equal(lowerReviewedTurnTrigger({event:'turn-end',actor:'recipient',occurrence:'next',optional:true,then:[]}),undefined);
