@@ -298,6 +298,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       sizePlan=planSizeSpell(combatants,activeCombatant,(selectedTargets??[chosenTarget]).map(c=>c.id),mode,{encounter,tileMap});
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
+    const clearAtomicCast=()=>{castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);};
     // A reviewed effect binding is exclusive. Unsupported circumstances
     // must never execute its legacy spell branch or spend a second time.
     if(!spell.manualOnly&&spell.compiledEffect!==undefined){
@@ -315,7 +316,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
       pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
       setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+      clearAtomicCast();
       return;
     }
     // Classify ownership before any costs, rolls or UI effects. Unsupported
@@ -337,9 +338,7 @@ export function executeLegacyBoardSpell(ports:Ports,
         pilotOwnerRef.current=turnOwner?.id;
         setPilotError('');
         setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-        castChoiceRef.current=null;
-        setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);
-        setReachSpellActive(false);
+        clearAtomicCast();
         return;
       }
     }
