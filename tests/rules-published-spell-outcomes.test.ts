@@ -15,8 +15,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,31);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,31);
+assert.equal(catalog.records.length,33);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,33);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -83,7 +83,7 @@ for(const changed of [{...hit,src:'Different source'},{...hit,rm:0},{...hit,a:'3
 }
 assert.equal(spellFromCompendium(hit,{...meta,name:'Ignite Fireworks (custom)'},2).saveOutcomes,undefined);
 assert.equal(resolveSpellEntry('Befuddle',1,'arcane',1).manualOnly,true);
-assert.equal(resolveSpellEntry('Fireball',3,'arcane',5).saveOutcomes,undefined);
+assert.equal(resolveSpellEntry('Fireball',3,'arcane',5).saveOutcomes?.failure.damageMultiplier,1);
 console.log('Published spell outcome catalog: exact source identity, all ranks, all degrees, packet types, duration clocks, persistent riders, refresh isolation and rejection passed.');
 
 // Wave 04: reconcile previously audited Player Core entries with the new outcome engine.
