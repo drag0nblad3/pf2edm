@@ -263,6 +263,7 @@ export const RAW_RAIDER_CAMP_ENCOUNTER: CombatEncounterData = {
   lootDrops: [
     {
       name: 'Healer’s Gloves',
+      equipmentSourceId: 'equipment:o1zKhvYUUc1hE2AE',
       gpValue: 80,
       description:
         'Level 4 Permanent Magic Item (+1 item bonus to Medicine checks; 1/day Interact to restore 2d6+7 HP to an adjacent ally).',
@@ -356,9 +357,10 @@ export const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
   lootDrops: [
     {
       name: 'Striking Rune (Transferable)',
+      equipmentSourceId: 'equipment:DxCuJKynlnMQZHgp',
       gpValue: 65,
       description:
-        'Level 4 Fundamental Weapon Rune: adds an extra weapon damage die to any +1 weapon at the Grand Lodge Rune Forge (2 gp transfer fee).',
+        'Level 4 Fundamental Weapon Rune: adds an extra weapon damage die to any +1 weapon at the Grand Lodge Rune Forge (no transfer fee from a runestone).',
     },
     {
       name: 'Lesser Healing Potion',

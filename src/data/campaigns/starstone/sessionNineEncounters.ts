@@ -429,11 +429,8 @@ const RAW_S9_SLAG_FLUME_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Scorched Pyrite Crate: Greater Sturdy Shield & Alchemical Reagents',
-      gpValue: 540,
-      description: 'Reinforced dwarven steel buckler plus stabilized Mana Wastes alchemical bombs.',
-    },
+    {"name":"Sturdy Shield (Lesser)","gpValue":360,"description":"Reinforced dwarven steel shield.","equipmentSourceId":"equipment:nDZX25OwoN0Imrq6"},
+    {"name":"Stabilized Alchemical Reagents","gpValue":180,"description":"Foundry-grade alchemical materials recovered from the pyrite crate."},
   ],
 };
 
@@ -514,11 +511,8 @@ const RAW_S9_LEDGER_VAULT_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Denizen’s Planar Silk Cloak & Greater Ring of Energy Resistance (Fire)',
-      gpValue: 680,
-      description: 'Iridescent Leng-woven mantle and a foundry-grade fire-warding signet ring.',
-    },
+    {"name":"Denizen’s Planar Silk","gpValue":430,"description":"Rare iridescent Leng-woven silk recovered from the broker."},
+    {"name":"Cindergrass Cloak","gpValue":250,"description":"Grants fire resistance 5; use the published cloak activation.","equipmentSourceId":"equipment:99B5wzvBZ8jZ4Ie7"},
     {
       name: 'Stamped Alkenstar Platinum Ingots & Vault Bonds',
       gpValue: 340,
@@ -614,11 +608,10 @@ const RAW_S9_SLAG_BRIDGE_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Chimera-Guarded Munitions Crate: +1 Striking Shocking Weapon Rune & Oils',
-      gpValue: 620,
-      description: 'Alkenstar-forged property runestone and two flasks of weapon-grade alchemical oil.',
-    },
+    {"name":"Weapon Potency (+1)","gpValue":35,"description":"Fundamental weapon runestone.","equipmentSourceId":"equipment:DKWuJb2rSgiotOG7"},
+    {"name":"Striking","gpValue":65,"description":"Fundamental weapon runestone.","equipmentSourceId":"equipment:DxCuJKynlnMQZHgp"},
+    {"name":"Shock","gpValue":500,"description":"Published shock property rune.","equipmentSourceId":"equipment:NVst7e69agGG9Qwd"},
+    {"name":"Weapon-Grade Alchemical Oils","gpValue":20,"description":"Two sealed foundry oil flasks."},
   ],
 };
 
@@ -707,11 +700,8 @@ const RAW_S9_CRUCIBLE_OVERLOOK_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Unmelted Skymetal Resonator Ingot & Greater Boots of Elvenkind',
-      gpValue: 740,
-      description: 'Rare adamantine-alloy resonance bar alongside whisper-quiet foundry scout boots.',
-    },
+    {"name":"Unmelted Skymetal Resonator Ingot","gpValue":40,"description":"Rare adamantine-alloy resonance bar."},
+    {"name":"Arboreal Boots (Greater)","gpValue":700,"description":"Greater scout boots; +2 item bonus to Acrobatics, plant terrain benefit and climb Speed.","equipmentSourceId":"equipment:rRAx62TLPTZSiaLD"},
   ],
 };
 
@@ -891,16 +881,12 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Alkenstar Precision Focusing Lenses & +1 Resilient Armor',
-      gpValue: 780,
-      description: 'Top-grade Grand Gunworks optical lenses and master-forged resilient armor.',
-    },
-    {
-      name: 'Syndicate Pyrite Reserve Chest & Two Major Elixirs of Life',
-      gpValue: 440,
-      description: 'Laundered foundry payroll coin plus potent Alkenstar alchemical restoratives.',
-    },
+    {"name":"Alkenstar Precision Focusing Lenses","gpValue":280,"description":"Top-grade Grand Gunworks optical lenses."},
+    {"name":"Armor Potency (+1)","gpValue":160,"description":"Armor potency runestone.","equipmentSourceId":"equipment:Ro3g2JpJXrKXVyEr"},
+    {"name":"Resilient","gpValue":340,"description":"Resilient armor runestone.","equipmentSourceId":"equipment:eSjQgsl3pYkirOwk"},
+    {"name":"140 gp","gpValue":140,"description":"Seized syndicate payroll."},
+    {"name":"Elixir of Life (Moderate)","gpValue":150,"description":"Restores 5d6+12 HP and grants the published disease and poison save bonus."},
+    {"name":"Elixir of Life (Moderate)","gpValue":150,"description":"Restores 5d6+12 HP and grants the published disease and poison save bonus."},
   ],
 };
 

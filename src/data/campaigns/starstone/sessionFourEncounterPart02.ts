@@ -98,12 +98,7 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Boots of Elvenkind',
-      gpValue: 145,
-      description:
-        'Level 5 Permanent Magic Item (+1 item bonus to Acrobatics checks and +5-foot item bonus to Speed).',
-    },
+    {"name":"Arboreal Boots","gpValue":160,"description":"Woodland scout boots recovered at the bastion; +1 item bonus to Acrobatics and ignore difficult terrain from plants and fungi.","equipmentSourceId":"equipment:amJW9azNUSJLmWGP"},
     {
       name: 'Scroll of 3rd-Rank Haste',
       gpValue: 30,
