@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/primitive-content-database.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-prose-census.test.mjs tests/primitive-prose-semantic.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs tests/primitive-batch-backlog.test.mjs tests/primitive-outcome-census.test.mjs
+      - run: node --test tests/primitive-content-database.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-prose-census.test.mjs tests/primitive-prose-semantic.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs tests/primitive-batch-backlog.test.mjs tests/primitive-outcome-census.test.mjs tests/primitive-rank-binding.test.mjs
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/rules-primitive-native-binding.test.ts
       - run: bun tests/rules-primitive-native-damage.test.ts
@@ -38,6 +38,7 @@ jobs:
       - run: node --max-old-space-size=6144 scripts/build-primitive-content-database.mjs --out "$RUNNER_TEMP/primitive-content" --localization "$RUNNER_TEMP/pf2e-en.json"
       - run: node scripts/primitive-compilation-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/compilation-census.json"
       - run: node scripts/primitive-outcome-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/outcome-census.json"
+      - run: node scripts/primitive-rank-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/rank-census.json"
       - run: node scripts/primitive-batch-backlog.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/batch-backlog.json"
       - run: bun scripts/primitive-translated-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/translated-native-sweep.json"
       - run: bun scripts/primitive-published-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/published-gameplay-sweep.json"
