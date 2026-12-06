@@ -24,7 +24,7 @@ export interface EffectHandler<S> {
   resume?(state: Readonly<S>, invocation: EffectInvocation, continuation: Json,
     decision: ReactionDecision, random: RandomSource): RegisteredEffectResolution;
 }
-type EffectPorts<S> = Pick<ResolverPorts<S>, 'effectSupport' | 'resolvePhased' | 'resumeResolution'>;
+type EffectPorts<S> = Pick<ResolverPorts<S>, 'effectSupport' | 'effectOutcomeSupport' | 'resolvePhased' | 'resumeResolution'>;
 type OutcomeState={readonly status:'completed'|'skipped';readonly outcome?:string};
 const outcomeKey=(v:unknown):v is string=>typeof v==='string'&&/^[a-z][a-zA-Z0-9-]*$/.test(v);
 const json=(v:unknown):Json=>JSON.parse(JSON.stringify(v)) as Json;
@@ -43,12 +43,14 @@ const gateAllows=(effect:EffectDefinition,outcomes:ReadonlyMap<string,OutcomeSta
 
 export class EffectRegistry<S> {
   private readonly handlers = new Map<string, EffectHandler<S>>();
+  private readonly domains = new Map<string,readonly string[]>();
   register(handler: EffectHandler<S>): void {
     if (!isNonemptyString(handler.type) || this.handlers.has(handler.type)) throw new Error('Invalid or duplicate effect handler: ' + handler.type);
     const outcomes=handler.outcomes;
     if(outcomes!==undefined&&(!Array.isArray(outcomes)||!outcomes.length||outcomes.length>64||
       !Array.from(outcomes).every(outcomeKey)||new Set(outcomes).size!==outcomes.length))throw Error('Invalid effect outcome domain: '+handler.type);
-    this.handlers.set(handler.type,{...handler,...(outcomes===undefined?{}:{outcomes:[...outcomes]})});
+    this.handlers.set(handler.type,handler);
+    if(outcomes!==undefined)this.domains.set(handler.type,[...outcomes]);
   }
   private invocation(action: PreparedAction, index: number): EffectInvocation {
     const effect = action.definition.effects[index], instance = action.context.instance;
@@ -65,7 +67,7 @@ export class EffectRegistry<S> {
         const gate=effect.when,domain=validEffectOutcomeGate(gate)?prior.get(gate.effectId):undefined;
         if(!domain||!gate.outcomes.every(o=>domain.includes(o)))issues.push({code:'invalid-effect-dependency',ruleId:effect.id,source:action.definition.source,message:'Gate requires an earlier registered outcome producer and declared outcome values'});
       }
-      prior.set(effect.id,this.handlers.get(effect.type)?.outcomes);
+      prior.set(effect.id,this.domains.get(effect.type));
     }
     return issues;
   }
@@ -79,11 +81,12 @@ export class EffectRegistry<S> {
     for(let i=0;i<from;i++){
       const invocation=this.invocation(action,i),effect=invocation.effect,handler=this.handlers.get(effect.type);
       if(!handler)throw Error('Effect handler unavailable: '+effect.type);
-      if(!handler.outcomes&&!effect.when)continue;
+      const domain=this.domains.get(effect.type);
+      if(!domain&&!effect.when)continue;
       const allowed=gateAllows(effect,results),event=recorded[next++];
       const outcome=event?.data.outcome;
-      if(allowed&&handler.outcomes&&(typeof outcome!=='string'||!handler.outcomes.includes(outcome)))throw Error('Invalid preceding effect outcome');
-      const state:OutcomeState=allowed?{status:'completed',...(handler.outcomes?{outcome:outcome as string}:{})}:{status:'skipped'};
+      if(allowed&&domain&&(typeof outcome!=='string'||!domain.includes(outcome)))throw Error('Invalid preceding effect outcome');
+      const state:OutcomeState=allowed?{status:'completed',...(domain?{outcome:outcome as string}:{})}:{status:'skipped'};
       if(!event||!equalJson(json(event),json(outcomeEvent(invocation,state))))throw Error('Malformed preceding effect outcome receipt');
       results.set(effect.id,state);
     }
@@ -128,23 +131,21 @@ export class EffectRegistry<S> {
           })()
           : handler.begin(working, invocation, random);
         if(result.events?.some(e=>e.type==='effect.outcome'))throw Error('Effect outcome events are registry-owned');
+        const domain=this.domains.get(invocation.effect.type);
+        let branchEvent:RuleEvent|undefined;
         if(result.status==='continue'){
-          if(handler.outcomes?(typeof result.outcome!=='string'||!handler.outcomes.includes(result.outcome)):result.outcome!==undefined)
+          if(domain?(typeof result.outcome!=='string'||!domain.includes(result.outcome)):result.outcome!==undefined)
             throw Error('Effect result outside declared outcome domain: '+invocation.effect.type);
-          if(handler.outcomes||invocation.effect.when){
+          if(domain||invocation.effect.when){
             const completed:OutcomeState={status:'completed',...(result.outcome===undefined?{}:{outcome:result.outcome})};
             outcomes.set(invocation.effect.id,completed);
-            // Append after native events; the branch result describes their settled effect.
-            const event=outcomeEvent(invocation,completed);
-            const delta=result.changes??[];
-            working=applyChanges(working,delta,mutate,seen);
-            changes.push(...delta);events.push(...(result.events??[]),event);trace.push(...(result.trace??[]));
-            continue;
+            branchEvent=outcomeEvent(invocation,completed);
           }
         }else if(result.outcome!==undefined)throw Error('Unfinished effect cannot publish an outcome');
-        const delta = result.changes ?? [];
-        working = applyChanges(working, delta, mutate, seen);
-        changes.push(...delta); events.push(...(result.events ?? [])); trace.push(...(result.trace ?? []));
+        const delta=result.changes??[];
+        working=applyChanges(working,delta,mutate,seen);
+        changes.push(...delta);events.push(...(result.events??[]));trace.push(...(result.trace??[]));
+        if(branchEvent)events.push(branchEvent);
         if (result.status === 'disrupted') return { status: 'disrupted', changes, events, trace };
         if (result.status === 'pending') {
           if (!handler.resume || !result.windowId || !isJson(result.continuation)) throw new Error('Effect cannot suspend without a resumable JSON continuation and window ID');
@@ -158,6 +159,7 @@ export class EffectRegistry<S> {
     };
     return {
       effectSupport: (state, action) => this.support(state, action),
+      effectOutcomeSupport: action=>this.compositionIssues(action),
       resolvePhased: (state, action, random) => run(state, action, random, 0),
       resumeResolution: (state, action, continuation, decision, random, history) => {
         if (!isRecord(continuation) || continuation.kind !== 'registered-effects-v1' ||
