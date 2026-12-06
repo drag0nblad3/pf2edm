@@ -14,7 +14,7 @@ const keys=new Set(['kind','revision','categories','attackMode','allTraits','any
 const traitKey=(raw:string)=>{const t=normalizeTrait(raw,'weapon');return t.status==='recognized'?JSON.stringify([t.id,t.parameter??null]):undefined;};
 const traitList=(v:unknown):v is readonly string[]=>Array.isArray(v)&&v.length>0&&v.length<=128&&
  Array.from(v).every(t=>text(t)&&traitKey(t)!==undefined)&&new Set(v.map(traitKey)).size===v.length;
-function validFilter(value:unknown):value is ReviewedOwnedWeaponFilter{
+export function isReviewedOwnedWeaponFilter(value:unknown):value is ReviewedOwnedWeaponFilter{
  if(!isRecord(value)||Object.keys(value).some(k=>!keys.has(k))||value.kind!=='owned-weapon-cohort'||!text(value.revision)||
   (value.attackMode!==undefined&&value.attackMode!=='melee'&&value.attackMode!=='ranged'))return false;
  if(value.categories!==undefined&&(!Array.isArray(value.categories)||!value.categories.length||
@@ -39,7 +39,7 @@ export function ownedWeaponChoiceValue(owner:Pick<Owner,'id'|'sourceCharacterId'
  */
 export function resolveReviewedOwnedWeaponChoice(owner:Owner,filter:unknown,revision:string,occurrenceId:string):Result{
  const fail=(code:string,message:string):Result=>({alternatives:[],issues:[{code,ruleId:occurrenceId,message}]});
- if(!validFilter(filter))return fail('unsupported-owned-item-filter','Only typed owned weapon filters supported');
+ if(!isReviewedOwnedWeaponFilter(filter))return fail('unsupported-owned-item-filter','Only typed owned weapon filters supported');
  if(filter.revision!==revision||revision!==characterSourceRevision)return fail('stale-owned-item-filter','Pinned source revision required');
  const weapons=owner.weapons;
  if(!text(owner.id)||!text(owner.sourceCharacterId??owner.id)||!Array.isArray(weapons)||weapons.length>4096||
