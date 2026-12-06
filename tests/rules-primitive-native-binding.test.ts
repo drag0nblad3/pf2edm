@@ -215,3 +215,35 @@ const noFanoutRegistry=new PrimitiveNativeRegistry<Combatant[],NativeConditionRe
 noFanoutRegistry.register('check.save',{...multiSave,fanout:undefined});noFanoutRegistry.register('condition.apply',multiGrant.contract);
 assert.equal(noFanoutRegistry.bind(outcomeCandidate,multiReview,outcomeAuthority).ok,false);
 console.log('Reviewed independent fanout preserves native recipient outcome isolation and replay');
+
+// Reuse the preexisting reviewed duration binder and native condition clock.
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
+const timedRules=new RuleRegistry();
+const timedNative=nativePrimitiveCondition(id=>timedRules.action(id),(_state,origin,recipient)=>origin==='caster'&&recipient==='target',()=>({kind:'combat',encounterId:'enc',turnOwnerId:'caster',phase:'during-turn',turnCapOnly:true}));
+const timedRegistry=new PrimitiveNativeRegistry<Combatant[],NativeConditionReview>();
+timedRegistry.register('condition.apply',timedNative.contract);
+const offGuardCtx={resolveRef:()=>({status:'exact-source',targetId:'conditions:off-guard'}),getDocument:()=>({id:'conditions:off-guard',type:'condition',name:'Off-Guard'})};
+const offGuardSteps=translateProse('The target is @UUID[fixture]{Off-Guard} for 1 round.',offGuardCtx)[0]?.steps;
+assert.ok(isJson(offGuardSteps));
+const timedReview:PrimitiveActionReview={...conditionReview,steps:offGuardSteps,action:{...conditionReview.action,id:'timed-condition'}};
+const timedCandidate={...conditionCandidate,steps:offGuardSteps};
+const timedPlan=compilePrimitiveSteps(offGuardSteps,{namespace:timedReview.action.id});
+assert.equal(timedPlan.status,'compiled-unbound');
+const durationId=timedPlan.operations[0].id;
+const timedAuthority:NativeConditionReview={identities:{'conditions:off-guard':'Off-Guard'},durations:{[durationId]:{kind:'explicit',policy:{roundPolicy:'origin-start-or-elapsed'}}}};
+assert.equal(timedRegistry.bind(timedCandidate,timedReview,{identities:timedAuthority.identities}).ok,false);
+const timedBound=timedRegistry.bind(timedCandidate,timedReview,timedAuthority);assert.ok(timedBound.ok,JSON.stringify(timedBound));timedRules.registerAction(timedBound.definition);
+const timedResolver=new ActionResolver(timedRules,{...timedRegistry.effects.ports(timedNative.mutate),mutate:timedNative.mutate,context:(_state,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native timed condition');}});
+const timedReq={...fearReq,id:'timed-tx',actionId:timedReview.action.id};
+const timedResult=timedResolver.execute(outcomeInitial,timedReq,0,noDie);assert.equal(timedResult.status,'completed',JSON.stringify(timedResult));
+const timedGrant=timedResult.snapshot.state[1].conditions[0];
+assert.equal(timedGrant.durationRounds,1);assert.equal(timedGrant.expiresOnId,'caster');assert.equal(timedGrant.expiresAt,'start');
+const otherSource={...timedGrant,sourceId:'other',applicationId:'unrelated',durationRounds:2,expiresOnId:'other'};
+const withOther=timedResult.snapshot.state.map(a=>a.id==='target'?{...a,conditions:[...a.conditions,otherSource]}:a);
+const afterOther=tickConditionDurations(withOther,['target'],'start').combatants;
+assert.equal(afterOther.find(a=>a.id==='target')!.conditions.length,2);
+const expired=tickConditionDurations(afterOther,['caster'],'start').combatants;
+assert.deepEqual(expired.find(a=>a.id==='target')!.conditions,[otherSource]);
+assert.equal(timedResolver.execute(timedResult.snapshot,timedReq,0,noDie).status,'replayed');
+console.log('Translated finite condition uses existing duration binder, native tick and exact source slots');

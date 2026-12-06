@@ -5,13 +5,14 @@ import type {MutationPort} from '../core/transactions';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
-import {rollFormula} from '../../pf2eRules';
+import {bindReviewedFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {applyCombatHealing} from './combatHealing';
 
 const type='primitive.native-healing';
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid healing evidence');return v;};
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
-const literal=(v:unknown):v is string=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[0-9]{1,4})$/.test(v);
+// The existing reviewed additive grammar rejects silent dice clamping.
+const literal=(v:unknown):v is string=>typeof v==='string'&&(()=>{const terms=bindReviewedFormula(v);return !!terms&&(terms.some(t=>t.kind==='dice')||terms.reduce((n,t)=>n+(t.kind==='flat'?t.value:0),0)>=0);})();
 export interface NativeHealingReview{
  readonly magical:boolean;
  readonly rollPolicy:'individual';
@@ -42,7 +43,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
  }
  function amount(formula:string,roll:DieRoller){
   const dice:{sides:number;value:number}[]=[];
-  const total=rollFormula(formula,sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;}).total;
+  const total=rollReviewedFormula(formula,sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;});
   return {total,dice};
  }
  const handler:PrimitiveNativeContract<Combatant[],NativeHealingReview>['handler']={
