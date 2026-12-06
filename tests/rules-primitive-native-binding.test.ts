@@ -249,3 +249,5 @@ assert.equal(timedResolver.execute(timedResult.snapshot,timedReq,0,noDie).status
 console.log('Translated finite condition uses existing duration binder, native tick and exact source slots');
 
 import './rules-primitive-predicate.cases';
+
+import './rules-primitive-listed-healing.cases';
