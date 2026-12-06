@@ -1,5 +1,6 @@
 import type { RuleIssue, RuleSource, RuleTrace } from './contracts';
 import { isPredicate } from './predicates';
+import { isStandaloneFeatSourceId } from './reviewedSourceIdentity';
 import { reconcileOwnedStatistic, sourceOccurrenceId,
   type RuntimeContribution, type ModifierProjection, type OwnedModifier, type RuntimeContext, type RuntimeSource, type SourceOccurrence, type StatisticBaseline, type StatisticReconciliation } from './runtimeOwnership';
 import { rollOptionOutputs, type RollOptionPayload, type RollOptionSuboption, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
@@ -54,7 +55,7 @@ function sameSource(a:RuleSource,b:RuleSource){
 }
 function validRoot(root:ReviewedStandaloneRoot):string|undefined{
  if(!root||!nonempty(root.source?.id)||!nonempty(root.source.origin)||!nonempty(root.source.name)||!nonempty(root.revision)||!hash(root.fingerprint)||
-   !nonempty(root.reviewId)||root.source.kind!=='feat'||!root.source.id.startsWith('feats:')||
+   !nonempty(root.reviewId)||root.source.kind!=='feat'||!isStandaloneFeatSourceId(root.source.id)||
    !Array.isArray(root.inventory)||!Array.isArray(root.rows)||!root.inventory.length||
    root.inventory.some(r=>!r)||root.rows.some(r=>!r)||!unique(root.inventory.map(r=>r.id))||!unique(root.rows.map(r=>r.id))||
    root.inventory.length!==root.rows.length)return 'Invalid or incomplete standalone feat root inventory';

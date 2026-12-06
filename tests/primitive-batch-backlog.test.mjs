@@ -24,3 +24,16 @@ test('native damage degree edge and independent fanout are review work, not miss
  assert.ok(r.batches.some(b=>b.key==='review:independent-target-fanout-authority'));
  assert.ok(r.batches.some(b=>b.key==='reuse-adapter:damage.persistent'));
 });
+
+test('passive and Strike declarations retain separate evidence without becoming prose actions',()=>{
+ const b=makeContentBacklog();
+ const passive={...row('passive','passive',[]),type:'feat',compositionReview:{layers:[],gaps:[]},operations:[{evidence:'system.actionType/actions/time',input:{actionType:'passive'}}],structuredRuleReview:[{key:'FlatModifier',status:'blocked'}]};
+ b.add(passive);b.add({...passive,id:'passive-copy'});b.add({...passive,id:'strike',reviewKey:'strike',type:'melee',operations:[],structuredRuleReview:[]});
+ const r=b.finish(),byLane=Object.fromEntries(r.roleEvidence.map(e=>[e.lane,e]));
+ assert.equal(byLane['declared-passive'].records,2);
+ assert.equal(byLane['declared-passive'].groupCount,1);
+ assert.equal(byLane['structured-rule-evidence'].groupsWithAtLeastOneRecordWithoutProse,1);
+ assert.equal(byLane['strike-declaration'].groupCount,1);
+ assert.equal(r.lowGroupsWithCandidates,0);
+ assert.equal(r.lowGroupsWithNativeLeafShape,0);
+});

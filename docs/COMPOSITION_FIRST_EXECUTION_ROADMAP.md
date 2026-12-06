@@ -36,3 +36,13 @@ Acceptance: a new spell, feat, monster ability or item using existing primitives
 - Explicitly named typed check results and nested degree control flow, preserving legacy data shape and existing native outcome dispatch.
 - Next: conjunctions across independent producers, typed prior-value transport, mixed recipient/action ordering and native predicate bindings. Then connect owned passive and scheduled entry points in coherent batches.
 - Track checkpoint evidence here; do not conflate compilation with production admission.
+
+## Composition-first checkpoints
+
+- `5a75bb17`: independent outcome conjunctions and named prior-degree inputs through the existing effect dispatcher; database run 47688594224 and core run 47688594257 passed.
+- `390cfc9f`: explicit mixed-scope effect-major order, independent target damage and recipient isolation; database run 47688808984 and core run 47688809115 passed. Shared packet authority remains separate.
+- `5bf80001`: translated living/undead/construct and willingness branches lowered to the existing native predicate evaluator with authoritative recipient facts; unknown facts fail closed even under negation. Database run 47689041989 and core run 47689042071 passed.
+- `84fa18f0`: moved the existing 18 direct-save source/rank approvals into validated data. Primitive-generated profiles must match exact reviewed fingerprints. Database run 47689269802 and core run 47689269819 passed. No new source approved.
+- This batch separates explicit action-type, state, Strike, structured-rule, profile, schedule and prose evidence in the existing low-level backlog; no inferred mechanical classification or automatic approval. The reviewed intrinsic passive adapter accepts standalone feat-type class/ancestry feature identities with the same exact acquisition and occurrence review requirements. It does not automatically activate class grants or embedded effects.
+- Remaining: general numeric values and prior damage/HP loss, live event/schedule binding, full multi-entry composition and source arbitration, grant/lifecycle ownership, broader production admission, complete corpus journeys and parity-based legacy retirement. No new end-to-end published spell certification from these composition fixtures.
+- Full build remains blocked by existing board visibleTileMap port mismatch and campaign source-size violations on the base branch; targeted passing checks do not imply whole-repository green.
