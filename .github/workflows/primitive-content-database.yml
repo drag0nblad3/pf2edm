@@ -8,6 +8,8 @@ on:
       - 'src/lib/compendium/spellRules.ts'
       - 'src/lib/rules/core/primitive*.mjs'
       - 'src/lib/rules/core/primitiveNativeBinding.ts'
+      - 'src/lib/rules/core/primitiveSourceBundle.ts'
+      - 'tests/rules-primitive-source-bundle.cases.ts'
       - 'src/lib/rules/integration/nativePrimitive*.ts'
       - 'tests/rules-primitive-native-binding.test.ts'
       - 'tests/rules-primitive-predicate.cases.ts'
@@ -47,6 +49,7 @@ jobs:
       - run: node --test tests/primitive-content-database.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-prose-census.test.mjs tests/primitive-prose-semantic.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs tests/primitive-batch-backlog.test.mjs tests/primitive-outcome-census.test.mjs tests/primitive-rank-binding.test.mjs
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/rules-primitive-native-binding.test.ts
+      - run: bun tests/rules-primitive-source-bundle.cases.ts
       - run: bun tests/rules-primitive-native-damage.test.ts
       - run: bun tests/rules-primitive-save-profile.test.ts
       - run: bun tests/rules-primitive-basic-save-production.test.ts

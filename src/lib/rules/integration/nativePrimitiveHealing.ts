@@ -87,7 +87,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
  };
  return {contract:{
   handler,fanout:'independent',
-  bind(op,_review,authority){
+  bind(op,_review,authority):{ok:true;data:Readonly<Record<string,Json>>}|{ok:false;reason:string}{
    const d=op.data;
    if(authority?.ordinaryHealing===true&&authority.rollPolicy==='individual'&&typeof authority.magical==='boolean'&&
     exact(d,['recipient','value','valueOutput','producerId'])&&['origin','recipient'].includes(String(d.recipient))&&
