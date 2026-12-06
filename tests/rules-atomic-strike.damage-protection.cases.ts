@@ -44,3 +44,29 @@ assert.equal(followup.state.find(c=>c.id===f.id)?.currentHp,f.currentHp-3);
 const unavailable=dispatchCombatAction(initialCombatantSnapshot([enemy,familiar,{...witch,focusPointsCurrent:0}]),r,0,g,new SeededRandom(42));
 assert.equal(unavailable.snapshot.pending,undefined);
 console.log('Native Phase Familiar reaction, event-local protection and replay passed');
+
+// Prepared Aid is automatically used only when the player has not reserved it.
+// The same plan handles the old board skill path and the native attack path.
+{
+ const helped={...hero,heroPoints:0};
+ const foe={...enemy,currentHp:100,maxHp:100};
+ const aider:Combatant={...hero,id:'aider',x:0,y:2,preparedAidForId:helped.id,attackProfRank:2};
+ const r=strikeRequest('native-prepared-aid',helped.id,foe.id,'sword');
+ const g={...defensiveGeometry,strike:{...defensiveGeometry.strike,turnOwnerId:helped.id}};
+ const start=initialCombatantSnapshot([helped,foe,aider]);
+ const done=dispatchCombatAction(start,r,0,g,{next:()=>0.5});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ const receipt=done.snapshot.receipts[0];
+ assert.equal(receipt.events.find(e=>e.data.kind==='aid')?.data.value,2);
+ assert.equal(receipt.events.find(e=>e.type==='check.before'&&e.data.kind==='attack')?.data.bonus,22);
+ assert.equal(done.snapshot.state[2].reactionAvailable,false);
+ assert.equal(done.snapshot.state[2].preparedAidForId,undefined);
+ assert.equal(done.snapshot.state[0].actionsRemaining,2);
+ assert.equal(receipt.changes.filter(c=>c.type==='strike.prepared-aid').length,1);
+ assert.deepEqual(dispatchCombatAction(done.snapshot,r,0,g,new SeededRandom(3)).snapshot,done.snapshot);
+ const reserved=dispatchCombatAction(initialCombatantSnapshot([helped,foe,{...aider,reserveAid:true}]),r,0,g,{next:()=>0.5});
+ assert.ok(reserved.route.route==='resolver'&&reserved.route.result.status==='completed');
+ assert.equal(reserved.snapshot.state[2].reactionAvailable,true);
+ assert.equal(reserved.snapshot.state[2].preparedAidForId,helped.id);
+ assert.equal(reserved.snapshot.receipts[0].events.some(e=>e.data.kind==='aid'),false);
+}

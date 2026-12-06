@@ -1,3 +1,4 @@
+import {settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
@@ -113,6 +114,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const incoming=deduceBaseTargetFromRoll(Number(d.nat),Number(d.total),d.degree as Parameters<typeof deduceBaseTargetFromRoll>[2],Number(d.ac)-target.ac);
      next=updateCombatantsWithEnemyIntel(next,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
+   return next;
+ }
+ if(change.type==='strike.prepared-aid'){
+   if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');
+   const next=settlePreparedAid(state,d.helpedId,change.entityId);
+   if(!next)throw Error('Prepared Aid unavailable');
    return next;
  }
  if(change.type==='strike.phase-familiar')return applyPhaseFamiliarReactionChange(state,change);
