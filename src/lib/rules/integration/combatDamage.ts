@@ -1,4 +1,4 @@
-import {regenerationPreventsDeath,suppressRegenerationFromDamage,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
+import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationActorState,type RegenerationActorState,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
 import type {DurationClockContext} from '../effects/durations';
 import {fallRequiresProne} from '../effects/movement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
@@ -43,7 +43,7 @@ export interface CombatDamageInput {
 /** Supplied by the trusted action owner, never by a user damage request. */
 export interface RegenerationDamageAuthority {
  grants:readonly RegenerationGrant[];
- suppressions:readonly RegenerationSuppression[];
+ encounterId:string;
  recipientTurnIndices:ReadonlyMap<string,number>;
  clock?:DurationClockContext;
 }
@@ -66,7 +66,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const peer=sharedHpPartner(prev,target);
   const sharedPartnerId=peer&&!peer.defeated?peer.id:undefined;
 
-  const hasRegeneration=regeneration?.grants.some(g=>g.recipientId===targetId&&g.activation!=='inactive')??false;
+  if((target.regenerationState||peer?.regenerationState)&&!regeneration)throw Error('Missing regeneration transaction authority');
+  const grants=regeneration?.grants.filter(g=>g.recipientId===targetId)??[];
+  const hasRegeneration=grants.some(g=>g.activation!=='inactive');
   if(regeneration&&peer&&!peer.defeated&&(hasRegeneration||regeneration.grants.some(g=>g.recipientId===peer.id&&g.activation!=='inactive')))throw Error('Linked regeneration damage requires reviewed shared-pool authority');
   if(regeneration&&extra?.boneArmor)throw Error('Nested retaliation requires regeneration transaction integration');
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
@@ -106,19 +108,22 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   // Destructive Vengeance increases the already-triggered damage; the extra amount is not a second hit.
   const increase=extra?.reactionDamageIncrease;
   const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
-  let regenerationSuppressions=regeneration?.suppressions;
+  let regenerationState:RegenerationActorState|undefined=target.regenerationState;
+  let regenerationSuppressions=regenerationState?.suppressions;
   let protectedByRegeneration=false;
-  if(regeneration&&hasRegeneration&&!target.defeated){
+  if(regeneration&&(grants.length||regenerationState)&&!target.defeated){
     if(target.isSummoned||target.companionKind)throw Error('Companion regeneration requires reviewed lifecycle authority');
     const turn=regeneration.recipientTurnIndices.get(targetId);
     if(turn===undefined)throw Error('Missing regeneration recipient clock');
+    regenerationState=regenerationActorState(target,grants,regeneration.encounterId,turn);
     if(dmg!==settledDamage)throw Error('Unattributed reaction damage with regeneration');
     const packets=result.mitigatedPackets;
     const physicalPackets=packets.filter(p=>physicalDamage(p.type));
     if(blocked&&blocked.prevented>0&&blocked.prevented<physical&&physicalPackets.length>1)throw Error('Ambiguous post-block regeneration damage types');
     const actual=blocked?packets.map(p=>physicalDamage(p.type)?{...p,amount:blocked.prevented===physical?0:Math.max(0,p.amount-blocked.prevented)}:p):packets;
-    regenerationSuppressions=suppressRegenerationFromDamage(regeneration.grants,regeneration.suppressions,targetId,actual,turn,regeneration.clock);
-    protectedByRegeneration=regenerationPreventsDeath(regeneration.grants,regenerationSuppressions,targetId,regeneration.clock);
+    regenerationSuppressions=suppressRegenerationFromDamage(grants,regenerationState.suppressions,targetId,actual,turn,regeneration.clock);
+    regenerationState={...regenerationState,suppressions:regenerationSuppressions};
+    protectedByRegeneration=regenerationPreventsDeath(grants,regenerationSuppressions,targetId,regeneration.clock);
   }
   const psychicDefenses=temporaryPsychicDefenses(target.conditions,target);
   // Temporary sources are not evidence of an inherent monster statistic.
@@ -200,6 +205,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     }
     return {
       ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
+      ...(c.id===targetId&&regenerationState?{regenerationState}:{}),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
