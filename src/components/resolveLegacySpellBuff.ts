@@ -1,0 +1,93 @@
+import { Combatant, SpellEntry } from '../types/pf2e';
+import { addOrUpdateCondition, resolveCombatSkillCheck, getEmanationCells, getTargetVisibilityState, occupiedSquareKeys, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { degreeLabel, rollD20 } from '../lib/pf2eRules';
+import { playSfx } from '../lib/sfx';
+import { spellEffectImmunity } from '../lib/rules/integration/spellDisruption';
+import { applyBardCompositionCondition, lingeringCompositionOutcome } from '../lib/rules/integration/bardComposition';
+import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+
+type Ports=Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"lightSources"|"darknessZones"|"pushLog"|"setCombatants"|"combatants"|"turnOwner"|"spawnVfx"|"spawnFloat"|"showResultBanner">;
+/** Called only after the parent cast commits costs and disruption checks. True means handled. */
+export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;effectiveRange:number;composition:boolean;lingeringReady:boolean}):boolean {
+  const {encounter,tileMap,lightSources,darknessZones,pushLog,setCombatants,combatants,turnOwner,spawnVfx,spawnFloat,showResultBanner}=ports;
+  const {lowerSpellName,effectiveRange,composition,lingeringReady}=details;
+    // Self / Ally / Friendly Emanation Buff Spells
+    if (
+      spell.targetType === 'self' ||
+      spell.targetType === 'singleAlly' ||
+      (spell.targetType === 'emanation' && !spell.saveType && !spell.damageFormula)
+    ) {
+      if (spell.conditionApplied) {
+        if(spell.conditionApplied.name==='Thermal Stasis'&&chosenTarget){
+          const visibility=getTargetVisibilityState(activeCombatant,chosenTarget,encounter,tileMap,lightSources,darknessZones);
+          if(chosenTarget.id!==activeCombatant.id&&visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Targeting flat check failed.'});return true;}
+          const condition={...spell.conditionApplied,expiresOnId:activeCombatant.id,sourceId:activeCombatant.id};
+          setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:[...c.conditions.filter(k=>k.name!=='Thermal Stasis'||k.sourceId!==activeCombatant.id),condition]}:c));
+          pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains fire and cold resistance '+condition.value+'.'});return true;
+        }
+        const isEidolonSpell = lowerSpellName.includes('eidolon');
+        const linkedEidolon = isEidolonSpell
+          ? combatants.find((c) => c.masterCombatantId === turnOwner?.id && c.companionKind === 'eidolon' && !c.defeated)
+          : undefined;
+        const emanationCells =
+          spell.targetType === 'emanation'
+            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size,activeCombatant.spaceSquares)
+            : null;
+        const candidateTargets = linkedEidolon
+          ? [linkedEidolon]
+          : emanationCells
+          ? combatants.filter((c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some(k=>emanationCells.has(k)))
+          : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
+        const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(activeCombatant,c)<=effectiveRange&&!checkCreatureLine(activeCombatant,c,tileMap).blocked&&!spellEffectImmunity(c,spell).length):candidateTargets;
+        const targetIds = new Set(targets.map((t) => t.id));
+        let appliedCondition=spell.conditionApplied;
+        if(lingeringReady){
+          const natural=rollD20(),modifier=resolveCombatSkillCheck(activeCombatant,'performance').total;
+          const result=lingeringCompositionOutcome(natural,modifier,targets.map(t=>t.level),activeCombatant.level);
+          appliedCondition={...appliedCondition,durationRounds:result.rounds};
+          if(result.refund)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,focusPointsCurrent:Math.min(c.focusPointsMax??1,(c.focusPointsCurrent??0)+1)}:c));
+          pushLog({actorName:activeCombatant.name,side:'pc',action:'Lingering Composition',detail:'Performance '+(natural+modifier)+' vs DC '+result.dc+' — '+degreeLabel(result.degree)+', '+result.rounds+' round(s)'+(result.refund?'; focus point refunded.':'; focus point spent.'),degree:result.degree});
+        }
+        setCombatants((prev) =>
+          prev.map((c) =>
+            targetIds.has(c.id)
+              ? { ...c, conditions: composition?applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition):addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,sourceId:activeCombatant.id,...(isEidolonSpell||lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
+              : c
+          )
+        );
+        targets.forEach((t) => {
+          spawnVfx(
+            {
+              kind: 'buff_aura',
+              fromX: t.x,
+              fromY: t.y,
+              toX: t.x,
+              toY: t.y,
+              color: '#60A5FA',
+              secondaryColor: '#DBEAFE',
+            },
+            800
+          );
+          spawnFloat(t.x, t.y, spell.conditionApplied!.name.toUpperCase(), 'condition');
+        });
+        playSfx('heal');
+        showResultBanner({
+          actorName: activeCombatant.name,
+          actionName: spell.name,
+          headline: `${spell.conditionApplied.name} Granted`,
+          highlightValue: `${targets.length} Ally`,
+          detail: `Affected: ${targets.map((t) => t.name).join(', ')}.`,
+          tone: 'buff',
+        });
+        pushLog({
+          actorName: activeCombatant.name,
+          side: 'pc',
+          action: spell.name,
+          detail: `Granted ${spell.conditionApplied.name} to ${targets.map((t) => t.name).join(', ')}.`,
+        });
+      }
+      return true;
+    }
+
+  return false;
+}
