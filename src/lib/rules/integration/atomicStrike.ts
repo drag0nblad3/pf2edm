@@ -1,3 +1,5 @@
+import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {applyStrikeChange} from './strikeChanges';
 export {applyStrikeChange} from './strikeChanges';
 import {bindCombatRuntimeContext} from './combatRuntimeContext';
@@ -131,6 +133,8 @@ export interface StrikeGeometry {
  round:number;turnOwnerId:string;
  /** Trusted game time at the beginning of the current round, when available. */
  nowSeconds?:number;
+ /** Only the combined aura encounter owner supplies this validated inventory. */
+ reviewedAuras?:ReviewedAuraAuthority;
  /** Enable only when the caller supports pending defensive windows. */
  defensiveWindows?:boolean;
  outcomeWindows?:boolean;
@@ -146,11 +150,21 @@ export function supportedStrikeTraits(raw:readonly string[]):boolean{
  /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
 }
 export type StrikeMode='ordinary'|'reaction'|'subordinate';
+function strikeEffectClock(state:readonly Combatant[],g:StrikeGeometry){
+ if(g.reviewedAuras){
+  if(g.nowSeconds!==g.reviewedAuras.nowSeconds)throw Error('Aura clock differs from encounter clock');
+  return reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras);
+ }
+ if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))throw Error('Missing reviewed aura authority');
+ return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
+}
 export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction:reactive-shield');
 /** Explicit pilot capability gate. Unhandled choice windows, traits, and
  * critical specializations cannot silently disappear. This is not the
  * live-board ownership switch. */
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false,actionId=STRIKE):string[]{
+ if(geometry.reviewedAuras&&(mode!=='ordinary'||actionId!==STRIKE||geometry.defensiveWindows||geometry.outcomeWindows))return ['Aura Strike requires uninterrupted ordinary transaction'];
+ try{strikeEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
@@ -248,6 +262,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid,instance.actionId);
  if(issues.length)throw Error(issues.join('; '));
  const attacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
+ const effectClock=strikeEffectClock(state,geometry);
  const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(state,instance,targetId,weaponId,geometry,options.beforeRoll):[];
  const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
  if(aim&&(mode!=='ordinary'||!huntersAimAvailable(attacker,targetId,weapon)))throw Error('Hunter\'s Aim requires the feat, current prey and a ranged weapon');
@@ -301,8 +316,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const map=mode==='reaction'?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const assistance=target.conditions.filter(c=>c.name==='Assisting Shot'&&!!c.sourceId&&c.sourceId!==attacker.id);
-  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;
- const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:defensiveProjected.modifiers});
+  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;
+ const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{effectClock,ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:defensiveProjected.modifiers});
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
