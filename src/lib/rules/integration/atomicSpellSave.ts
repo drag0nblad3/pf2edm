@@ -1,3 +1,5 @@
+import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {boneArmorTemplate} from './ruggedTravel';
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {witchConditionValue} from './witchHexEffects';
 import {psycheDamageBonus} from './psychicPsyche';
@@ -64,9 +66,19 @@ function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  return {actorId:request.actorId,optionKey:key,rank,actionCost};
 }
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
+function saveEffectClock(state:readonly Combatant[],g:StrikeGeometry){
+ if(g.reviewedAuras){
+  if(g.nowSeconds!==g.reviewedAuras.nowSeconds)throw Error('Aura clock differs from encounter clock');
+  return reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras);
+ }
+ if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))throw Error('Missing reviewed aura authority');
+ return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
+}
 function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,casterIndex:number,g:StrikeGeometry,area:boolean):string|undefined{
  const caster=actorFor(state,selection.actorId);
  if(!caster||caster.side!=='pc'||caster.defeated)return 'Invalid caster';
+ try{saveEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
+ if(g.reviewedAuras&&state.some(c=>boneArmorTemplate(c)!==undefined)&&(spell.damageType==='bludgeoning'||spell.damageComponents?.some(c=>c.type==='bludgeoning')))return 'Aura-aware nested damage retaliation not migrated';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
  if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell,caster.level))||(area?!['aoeCone','aoeBurst','aoeLine'].includes(spell.targetType)||!reviewedAtomicDirectSaveSource(spell,caster.level):!['singleEnemy','multiEnemy'].includes(spell.targetType))||(spell.targetType==='multiEnemy'&&(!spell.targetCount||!reviewedAtomicDirectSaveSource(spell,caster.level)))||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
  // Retain all name-owned special handlers until explicitly migrated.
@@ -109,7 +121,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const area=isAreaRequest(request),bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const validate=(state:readonly Combatant[])=>{
    const caster=actorFor(state,request.actorId);
-   let issue=!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined;
+   let issue=g.reviewedAuras&&bloodMagic?'Aura-aware Blood Magic not migrated':!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined;
    if(!issue&&selection&&plan?.ok&&spell){
      const targets=targetPlan(state,request,spell,g);
      issue=targets.ok?castCapabilityIssue(state,selection,spell,plan.casterIndex,g,area):targets.reason;
@@ -163,7 +175,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    },
    resolve:(state,_action,random)=>{
      if(!spell||!plan?.ok||!spell.saveType)throw Error('Spell unavailable');
-     const caster=actorFor(state,request.actorId)!,roll=dieRollerFromRandom(random);
+     const caster=actorFor(state,request.actorId)!,roll=dieRollerFromRandom(random),effectClock=saveEffectClock(state,g);
      const bloodChange=(degree?:DegreeOfSuccess):StateChange[]=>bloodMagic?[{id:request.id+':blood-magic',entityId:caster.id,type:'spell.blood-magic',source:actualSource,data:{...(degree?{degree}:{})}}]:[];
      const planned=targetPlan(state,request,spell,g);
      if(!planned.ok)throw Error(planned.reason);
@@ -187,7 +199,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc,_plan.coverBonus?[{source:'area:cover',type:'circumstance',value:_plan.coverBonus}]:[])};
+         return {kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc,_plan.coverBonus?[{source:'area:cover',type:'circumstance',value:_plan.coverBonus}]:[],{effectClock})};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id)
