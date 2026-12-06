@@ -7,6 +7,8 @@ import {createHash} from 'node:crypto';
 import {loadArchive,resolveReference} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {lowerContent,selectContent} from './primitive-content-lowering.mjs';
+import {createReviewGroups} from './primitive-content-dedup.mjs';
+import {translateProse,proseRequirements,makeClauseInventory} from './primitive-prose-translation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -28,7 +30,9 @@ export function makeInventory(registry){
 }
 export function buildDatabase(archiveRoot,out,registry){
  const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
- const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set();
+ const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
+ const context={resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
+ let rowsWithCandidates=0,rowsWithUnresolved=0,rowsWithAllProseMatched=0;
  fs.mkdirSync(out,{recursive:false});
  const fd=fs.openSync(path.join(out,'content.jsonl'),'wx');
  let batch=[];
@@ -48,6 +52,28 @@ export function buildDatabase(archiveRoot,out,registry){
       row.sourceFingerprint=fingerprint;row.sourceFile=f.file;row.rootId=rootId;
       row.priorityLevel=meta.priorityLevel;
       const low=Number.isInteger(meta.priorityLevel)&&meta.priorityLevel<=(r.type==='spell'?3:6);
+      row.reviewKey=groups.add(r,row);
+      row.prose=translateProse(r.system.description?.value,context);
+      // Heightened/overlay text can differ from the base; preserve each
+      // distinct variant text separately rather than silently applying base.
+      const variantProse=new Map();
+      for(const p of spells.get(r.id)?.rows??[]){
+       if(!p.descriptionHints)continue;
+       // Compiler exposes variant evidence, not full variant HTML. Do not
+       // promote variant completeness until a full source layer is lowered.
+       const key=JSON.stringify(p.descriptionHints);
+       if(!variantProse.has(key))variantProse.set(key,{rankModes:[],hints:p.descriptionHints});
+       variantProse.get(key).rankModes.push({rank:p.rank,overlayId:p.overlayId});
+      }
+      row.variantProseReview=[...variantProse.values()];
+      if(row.variantProseReview.length)row.blockers.push('variant-prose-review');
+      row.requirements=[...new Set([...row.requirements,...proseRequirements(row.prose)])].sort();
+      const hasCandidates=row.prose.some(p=>p.status==='candidate'),hasUnresolved=row.prose.some(p=>p.status==='unresolved');
+      if(hasCandidates)rowsWithCandidates++;
+      if(hasUnresolved)rowsWithUnresolved++;
+      if(hasCandidates&&!hasUnresolved)rowsWithAllProseMatched++;
+      row.proseCoverage={candidateClauses:row.prose.filter(p=>p.status==='candidate').length,unresolvedClauses:row.prose.filter(p=>p.status==='unresolved').length,status:hasUnresolved?'partial-or-unresolved':hasCandidates?'all-base-spans-matched-unreviewed':'no-mechanical-clauses-found'};
+      clauses.add(row,row.prose,low);
       inventory.record(row,rootId,low);
       counts[r.type]=(counts[r.type]??0)+1;
       for(const b of row.blockers){
@@ -63,7 +89,11 @@ export function buildDatabase(archiveRoot,out,registry){
   flush();
  }finally{fs.closeSync(fd);}
  for(const id of spells.keys())if(!seen.has(id))throw Error('Missing spell '+id);
- const summary={schemaVersion:1,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,
+ const groupResult=groups.finish(),clauseResult=clauses.finish();
+ const writeLines=(filename,rows)=>{const fd=fs.openSync(path.join(out,filename),'wx');try{for(let i=0;i<rows.length;i+=200)fs.writeFileSync(fd,rows.slice(i,i+200).map(r=>JSON.stringify(r)+'\n').join(''));}finally{fs.closeSync(fd);}};
+ writeLines('review-groups.jsonl',groupResult.groups);
+ writeLines('prose-clause-backlog.jsonl',clauseResult.rows);
+ const summary={schemaVersion:2,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched},
   blockers:[...blockers].map(([reason,ids])=>({reason,roots:ids.size})).sort((a,b)=>b.roots-a.roots||cmp(a.reason,b.reason))};
  fs.writeFileSync(path.join(out,'primitive-inventory.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
  return summary;
@@ -75,5 +105,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  for(const d of ['src','data']){const forbidden=path.join(root,d);if(parent===forbidden||parent.startsWith(forbidden+path.sep)||out===forbidden)throw Error('Refusing runtime/source output');}
  const registry=JSON.parse(fs.readFileSync(path.join(root,'src/lib/rules/diagnostics/mechanicalConcepts.json'),'utf8'));
  const summary=buildDatabase(path.join(root,'data/pf2e-source'),out,registry);
- console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,topRequirements:summary.primitives.slice(0,15)},null,2));
+ console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,topRequirements:summary.primitives.slice(0,15)},null,2));
 }
