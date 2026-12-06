@@ -1,4 +1,5 @@
 import type {ActionRequest,EventResolution,Json,ReactionDecision,RuleEvent} from '../core/contracts';
+import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isNonemptyString} from '../core/predicates';
 import {selectReviewedEvent,type EventBindingAuthority,type ReviewedEventBinding} from './reviewedEventBinding';
 
@@ -47,4 +48,20 @@ export function resolveReviewedOptionalDecision(review:ReviewedOptionalDecision,
   !id(decision?.id)||decision.transactionId!==request.id||decision.windowId!==plan.window.windowId||
   decision.choiceId!==null&&decision.choiceId!==plan.window.choices[0].id)throw Error('Invalid or stale optional effect decision');
  return {accepted:decision.choiceId!==null,consumptionKey:plan.consumptionKey};
+}
+
+/** Derive consumption from a validated historical native receipt and the
+ * independently reconstructed pre-choice application/event authority.
+ * Saved component state or an arbitrary decision ID is not evidence.
+ * The checkpoint owner must validate the receipt/working-state transition;
+ * this does not authenticate an untrusted save file or invent missing history. */
+export function deriveReviewedOptionalConsumption(review:ReviewedOptionalDecision,receipt:TransactionReceipt,event:RuleEvent,historicalAuthority:EventBindingAuthority):{accepted:boolean;consumptionKey:string}{
+ if(!receipt||!['completed','disrupted'].includes(receipt.status)||!Array.isArray(receipt.events)||!Array.isArray(receipt.decisions))throw Error('Missing native optional decision receipt');
+ const matches=receipt.events.filter(e=>e.id===event.id);
+ if(matches.length!==1||!isJson(matches[0])||!isJson(event)||!equalJson(matches[0],event))throw Error('Missing or mismatched optional event evidence');
+ const plan=planReviewedOptionalDecision(review,receipt.request,event,historicalAuthority);
+ if(plan.status!=='pending')throw Error('Historical optional offer not established');
+ const decisions=receipt.decisions.filter(d=>d.windowId===plan.window.windowId);
+ if(decisions.length!==1)throw Error('Missing or duplicate optional decision evidence');
+ return resolveReviewedOptionalDecision(review,receipt.request,event,historicalAuthority,plan.window.continuation,decisions[0]);
 }

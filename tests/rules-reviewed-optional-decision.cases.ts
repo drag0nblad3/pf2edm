@@ -4,7 +4,7 @@ import {ActionResolver,type ResolverPorts} from '../src/lib/rules/core/actionRes
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import type {RuntimeContext} from '../src/lib/rules/core/runtimeOwnership';
-import {planReviewedOptionalDecision,resolveReviewedOptionalDecision,type ReviewedOptionalDecision} from '../src/lib/rules/integration/reviewedOptionalDecision';
+import {deriveReviewedOptionalConsumption,planReviewedOptionalDecision,resolveReviewedOptionalDecision,type ReviewedOptionalDecision} from '../src/lib/rules/integration/reviewedOptionalDecision';
 import type {EventBindingAuthority} from '../src/lib/rules/integration/reviewedEventBinding';
 import {checkedDie,dieRollerFromRandom} from '../src/lib/rules/resolution/checks';
 const source={id:'source',kind:'spell' as const,name:'Optional fixture'};
@@ -73,3 +73,12 @@ assert.equal(declined.snapshot.state.consumed.length,1);
 assert.throws(()=>resolveReviewedOptionalDecision(review,request,event,authority(initial.state),{kind:'forged'},decision));
 assert.throws(()=>planReviewedOptionalDecision({...review,decisionActorId:'origin'},request,event,authority(initial.state)));
 console.log('Reviewed optional decision native continuation fixtures passed');
+
+if(accepted.status!=='completed'||declined.status!=='completed')throw Error('Missing native committed receipts');
+const historic=authority(initial.state);
+assert.deepEqual(deriveReviewedOptionalConsumption(review,accepted.receipt,event,historic),{accepted:true,consumptionKey:accepted.snapshot.state.consumed[0]});
+assert.deepEqual(deriveReviewedOptionalConsumption(review,declined.receipt,event,historic),{accepted:false,consumptionKey:declined.snapshot.state.consumed[0]});
+assert.throws(()=>deriveReviewedOptionalConsumption(review,{...accepted.receipt,decisions:[]},event,historic));
+assert.throws(()=>deriveReviewedOptionalConsumption(review,{...accepted.receipt,decisions:[decision,decision]},event,historic));
+assert.throws(()=>deriveReviewedOptionalConsumption(review,{...accepted.receipt,events:[]},event,historic));
+assert.throws(()=>deriveReviewedOptionalConsumption(review,accepted.receipt,{...event,actorId:'origin'},historic));

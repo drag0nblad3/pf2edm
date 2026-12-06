@@ -91,3 +91,5 @@ import './rules-reviewed-cost-period.cases';
 import './rules-portable-scoped-effects.cases';
 
 import './rules-reviewed-optional-decision.cases';
+
+import './rules-reviewed-save-retry.cases';
