@@ -46,7 +46,7 @@ import {
   wardMedicCapacity,
   treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
-import { battleMedicineEncounterRounds, settleBattleMedicineClock } from '../lib/restTracking';
+import { battleMedicineEncounterRounds, settleBattleMedicineClock, encounterMinutes } from '../lib/restTracking';
 import { applyEncounterTerrainModifications } from '../lib/rules/combat/gridGeometry';
 import {
   applySubtierTemplate,
@@ -235,10 +235,10 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                   setLootFound((prev) => [...prev, ...newDrops]);
                 }
               }
-              advanceClockWithFatigue(Math.max(10,Math.ceil(payload.rounds/10)), `Combat: ${currentNode.encounter.title}.`);
+              advanceClockWithFatigue(encounterMinutes(payload.rounds), `Combat: ${currentNode.encounter.title}.`);
               if(payload.battleMedicineImmunity){const nextImmunity=payload.battleMedicineImmunity;setRestClock(clock=>recordForensicMedicine(clock,battleMedicineImmunity,nextImmunity,party,restClock.totalMinutes));}
-              navigateToNode(currentNode.nextNodeId);
               if(payload.battleMedicineTimedExpiryRounds)setRestClock(clock=>settleBattleMedicineClock(clock,restClock.totalMinutes,payload.battleMedicineTimedExpiryRounds!));
+              navigateToNode(currentNode.nextNodeId);
               const nextNode = session.nodes[currentNode.nextNodeId];
               const nextRules = nextNode ? resolveNodeRestRules(nextNode) : null;
               if (
