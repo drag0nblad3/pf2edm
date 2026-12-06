@@ -3,7 +3,10 @@ on:
   pull_request:
     paths:
       - 'scripts/primitive-*.mjs'
-      - 'src/lib/rules/core/primitiveCompositionCompiler.mjs'
+      - 'src/lib/rules/core/primitive*.mjs'
+      - 'src/lib/rules/core/primitiveNativeBinding.ts'
+      - 'src/lib/rules/integration/nativePrimitive*.ts'
+      - 'tests/rules-primitive-native-binding.test.ts'
       - 'scripts/build-primitive-content-database.mjs'
       - 'scripts/foundry-*.mjs'
       - 'tests/primitive-*.test.mjs'
