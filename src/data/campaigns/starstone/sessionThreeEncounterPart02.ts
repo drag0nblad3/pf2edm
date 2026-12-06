@@ -306,7 +306,7 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
       spawnX: 12,
       spawnY: 22,
       tokenColor: '#8A6240',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.giantRat,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.ratSwarm,
     },
   ],
 };

@@ -110,7 +110,7 @@ export const nodes: Record<string, SessionNode> = {
     encounter: S8_BASTION_GATEHOUSE_ENCOUNTER,
     victoryFlag: 's8_bastion_gatehouse_won',
     victoryNarration:
-      'The Sarglagon dissolves into steaming black brine as the last shrieking Nightgaunt tumbles off the battlements! Below the raised portcullis, Calisro Benarry and Signal-Captain Holt’s loyal Escadar marines surge into the courtyard to hold the lower fortress. High overhead, a blinding cyan shaft of Starstone light lances out of the Semaphore Crown—aimed dead south toward the Mana Wastes!',
+      'The Sarglagon dissolves into steaming black brine as the last prowling Nucol fiend collapses across the cobblestones! Below the raised portcullis, Calisro Benarry and Signal-Captain Holt’s loyal Escadar marines surge into the courtyard to hold the lower fortress. High overhead, a blinding cyan shaft of Starstone light lances out of the Semaphore Crown—aimed dead south toward the Mana Wastes!',
     allowPostCombatRecovery: true,
     restAvailability: 'short_only',
     maxShortRests: 2,
@@ -127,7 +127,7 @@ export const nodes: Record<string, SessionNode> = {
     backdropUrl: escadarSemaphoreMap,
     npcId: 'npc-escadar-commander',
     introNarration:
-      'Gale winds whip across the octagonal battlements as you burst up the spiral stone stairs. At the gleaming brass heliograph pedestal stands Commodore Harlan Kest—coat snapping around his boots, a howling Living Whirlwind orbiting the parapet, a razor-limbed Hound of Tindalos bleeding straight out of the mirror’s sharp brass corners, and a shimmering heat-haze stalking invisibly across the sunlit stone!',
+      'Gale winds whip across the octagonal battlements as you burst up the spiral stone stairs. At the gleaming brass heliograph pedestal stands Commodore Harlan Kest—coat snapping around his boots, twin winged Coarti contract-devils circling the blazing Azlanti triangulation ring, and a trident-bearing Vordine devil enforcer bracing across the sunlit stone!',
     startTurnId: 'turn-s8-standoff-open',
     returnNodeId: 'node-s8-semaphore-climax',
     nextNodeId: 'node-s8-semaphore-climax',
@@ -140,13 +140,13 @@ export const nodes: Record<string, SessionNode> = {
         speakerName: 'Commodore Harlan Kest',
         speakerRole: 'Split-Astrolabe Kortos Director',
         text:
-          '“Valsin’s relentless little hounds! You stole Varnish’s prism in Diobel, pulled Selene’s cipher from Aroden’s Arch, and still you arrive just in time to watch history lock into place! Every First Age harmonic around the Starstone Isle is already singing down this beam straight into Alkenstar’s Grand Gunworks. Lay down your Wayfinders—or let the angles of the glass tear you apart!”',
+          '“Valsin’s relentless little hounds! You stole Varnish’s prism in Diobel, pulled Selene’s cipher from Aroden’s Arch, and still you arrive just in time to watch history lock into place! Every First Age harmonic around the Starstone Isle is already singing down this beam straight into Alkenstar’s Grand Gunworks. Lay down your Wayfinders—or let my infernal court sign your epitaph in fire!”',
         isTopicHub: true,
-        hubPrompt: 'Disrupt Kest’s heliograph focus or read his extraplanar guardians before the Extreme Finale begins:',
+        hubPrompt: 'Disrupt Kest’s heliograph focus or read his infernal court before the Extreme Finale begins:',
         options: [
           {
             id: 'opt-s8-standoff-occult',
-            label: 'Disrupt the Hound of Tindalos’s sharp mirror-angles with a discordant Wayfinder pulse (Occultism)',
+            label: 'Disrupt the heliograph’s sharp mirror-angles with a discordant Wayfinder pulse (Occultism)',
             topicTag: 'Break Mirror Angles',
             stayOnTurn: true,
             skill: 'occultism',
@@ -154,11 +154,11 @@ export const nodes: Record<string, SessionNode> = {
             setsFlag: 's8_kest_ritual_rattled',
             outcomes: {
               criticalSuccess:
-                'A sharp harmonic crack warps the heliograph bezel! Kest staggers back cursing as the Hound of Tindalos recoils—every foe starts Off-Guard on Round 1!',
+                'A sharp harmonic crack warps the heliograph bezel! Kest staggers back cursing as his devil escort recoils—every foe starts Off-Guard on Round 1!',
               success:
                 'Your Wayfinder counter-chime rattles the brass tripod, throwing Kest’s whole formation Off-Guard on Round 1!',
               failure:
-                'The Hound’s angular jaws snap cleanly through the distortion without slowing.',
+                'The brass shutters snap cleanly through the distortion without slowing Kest’s devils.',
             },
           },
           {
@@ -178,17 +178,17 @@ export const nodes: Record<string, SessionNode> = {
           },
           {
             id: 'opt-s8-standoff-rel',
-            label: 'Identify the invisible sunlit Hellcat’s infernal scent and call out its patrol arc (Religion)',
-            topicTag: 'Spot Hellcat',
+            label: 'Read the Coarti contract-devils’ infernal tether and call out their flanking arc (Religion)',
+            topicTag: 'Read Devil Tether',
             stayOnTurn: true,
             skill: 'religion',
             dc: 23,
             setsFlag: 's8_hellcat_spotted',
             outcomes: {
               success:
-                'Brimstone on sea-salt! You trace the Hellcat’s shimmering paws prowling the east chart desk before it can pounce—warning every ally to guard the flank!',
+                'Brimstone on sea-salt! You pinpoint the Coarti devils’ binding sigils and Vordine vanguard stance before they strike—warning every ally to guard the flank!',
               failure:
-                'Blinding glare off the brass mirrors hides the fiendish predator’s exact stride.',
+                'Blinding glare off the brass mirrors hides the devils’ exact flanking signal.',
             },
           },
           {
@@ -214,7 +214,7 @@ export const nodes: Record<string, SessionNode> = {
     encounter: S8_SEMAPHORE_EXTREME_ENCOUNTER,
     victoryFlag: 's8_semaphore_climax_won',
     victoryNarration:
-      'Commodore Harlan Kest crashes across the cracking zodiac floor as the Mirror-Bound Hound shatters into shards of cold glass and the sunlit Hellcat vanishes in sulfur smoke! Overhead, the Gale-Crown Whirlwind dissipates into clean morning sea-air. Before the Azlanti heliograph fades, its final vernier lock burns one unmistakable coordinate into the brass chart plate: the Grand Gunworks of Alkenstar, deep in the Mana Wastes!',
+      'Commodore Harlan Kest crashes across the cracking zodiac floor as both winged Coarti contract-devils dissolve in brimstone sparks and the Vordine enforcer’s trident clatters silent! Before the Azlanti heliograph fades into clean morning sea-air, its final vernier lock burns one unmistakable coordinate into the brass chart plate: the Grand Gunworks of Alkenstar, deep in the Mana Wastes!',
     noticesSeedOnVictoryId: 'seed-s7-alkenstar-receiver',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s8-act2-resolution',
@@ -437,7 +437,7 @@ export const nodes: Record<string, SessionNode> = {
     title: 'Act II Complete · Session 8: The Escadar Signal',
     location: 'Escadar → Southbound Clipper to Alkenstar',
     baseSummary:
-      'In a gripping two-day Act II climax, your squad chased down a Faceless Stalker courier across Escadar’s storm-lashed breakwater, unmasked Commodore Harlan Kest inside the Admiralty Citadel, cleared the subterranean Sea-Cistern, sailed dark beneath Erran’s sea-cliffs with Corin Vance past a bribed Coral Dragon, rested for dawn, breached the Outer Bastion Gatehouse, and toppled Kest alongside his Mirror-Bound Hound of Tindalos and Sunlit Hellcat atop the blazing Semaphore Crown! With the Kortos conspiracy shattered and the southern triangulation bearing locked onto Alkenstar’s Grand Gunworks, Act II closes in triumph.',
+      'In a gripping two-day Act II climax, your squad chased down a Faceless Stalker courier across Escadar’s storm-lashed breakwater, unmasked Commodore Harlan Kest inside the Admiralty Citadel, cleared the subterranean Sea-Cistern, sailed dark beneath Erran’s sea-cliffs with Corin Vance past a bribed Coral Dragon, rested for dawn, breached the Outer Bastion Gatehouse, and toppled Kest alongside his infernal Coarti and Vordine court atop the blazing Semaphore Crown! With the Kortos conspiracy shattered and the southern triangulation bearing locked onto Alkenstar’s Grand Gunworks, Act II closes in triumph.',
     xpAward: 1000,
     goldAwardPerPc: 100,
     reputationAward: 3,

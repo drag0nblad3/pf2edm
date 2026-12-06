@@ -161,3 +161,24 @@ assert.deepEqual(projectReviewedRoll(scope,acquired.sources,[bRoot],suboptionInv
 assert.equal(projectReviewedRoll(scope,acquired.sources,[bRoot],suboptionInventory,[]).projection.issues[0].code,'unconfirmed-option-toggle');
 assert.equal(projectReviewedRoll(scope,acquired.sources,[withHandoff({...bHandoff,completeOutputs:[option]})],suboptionInventory,[selection]).projection.issues[0].code,'invalid-root-review');
 assert.equal(projectReviewedRoll(scope,acquired.sources,[withHandoff({...bHandoff,sourceSelectionHint:'not-a-choice'})],suboptionInventory,[selection]).projection.issues[0].code,'invalid-root-review');
+
+ // The same passive handoff works for explicitly acquired feat-type feature
+ // documents. No new modifier engine, implicit class grant, or source lookup.
+for(const pack of ['class-features','ancestry-features']){
+ const featureId=pack+':fixture',featureSource={...source,id:featureId,origin:'foundryvtt/pf2e@'+revision+':'+pack+'/fixture.json'};
+ const featureOccurrence={...hModifier.occurrence,source:featureSource};
+ if(!('modifier' in hModifier))throw Error('Expected modifier fixture');
+ const featureHandoff:NativeReviewHandoff={...hModifier,occurrence:featureOccurrence,modifier:{...hModifier.modifier,id:featureId+'/rule:1',source:featureSource,predicate:{all:[]}}};
+ const featureInventory=[{id:featureId+'/rule:1',rawFingerprint:rawFingerprint(1)}];
+ const featureRoot:ReviewedStandaloneRoot={...root,source:featureSource,inventory:featureInventory,rows:[{...featureInventory[0],disposition:'disjoint',evidence:'fixture feature review',handoffs:[featureHandoff]}]};
+ const featureApproval={...approved,documentId:featureId};
+ const featureLink=attachReviewedFeatSource(feat,featureApproval.acquisitionId,featureApproval);
+ const stamped=collectStampedFeatSources({...actor,feats:[featureLink]},[featureApproval]);
+ assert.deepEqual(stamped.issues,[]);
+ const result=projectReviewedRoll(scope,stamped.sources,[featureRoot],[],[]);
+ assert.deepEqual(result.projection.issues,[]);
+ assert.equal(result.projection.candidates[0].value,2);
+ assert.equal(projectReviewedRoll(scope,stamped.sources,[root],[],[]).projection.issues[0].code,'missing-root-review');
+ assert.throws(()=>attachReviewedFeatSource(feat,featureApproval.acquisitionId,{...featureApproval,documentId:featureId+'/item:embedded'}));
+ assert.equal(collectStampedFeatSources({...actor,feats:[featureLink]},[]).issues[0].code,'stale-feat-source');
+}

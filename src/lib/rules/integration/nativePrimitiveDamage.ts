@@ -39,7 +39,9 @@ function policy(v:unknown){
 }
 /** One native damage effect, using the existing roll, IWR, vitality and
  * mitigation settlement. The generic registry expands finite degree inputs
- * into the same outcome gates used by other effects. */
+ * into the same outcome gates used by other effects. Independent recipients
+ * each settle one packet through the native kernel; shared damage is a
+ * separate reviewed batch policy and is not inferred here. */
 export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
@@ -53,7 +55,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const data=policy(v.effect.data),context=v.action.context,instance=context.instance,registered=lookup(v.action.definition.id);
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
-   v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId)||context.targetIds.length!==1)
+   v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))
    throw Error('Invalid native damage invocation');
   target(state,context.actorId,v.targetId,context.source);
   return {data,recipientId:v.targetId,instance};
@@ -77,8 +79,15 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   return {...result,raw,scaled,dice};
  }
  return {contract:{
-  maxPlanOccurrences:1,degreeInput:{producerType:'check.save',outcomes:degrees},
+  maxPlanOccurrences:1,fanout:'independent',degreeInput:{producerType:'check.save',outcomes:degrees},
   handler:{type,targetScoped:true,
+   numericOutputs:['damage','hp-lost'],
+   readNumericOutputs(v,changes){
+    const matches=changes.filter(c=>c.id===v.occurrenceId+':damage'&&c.type===type&&c.entityId===v.targetId&&c.source.id===v.action.definition.source.id);
+    const d=matches[0]?.data;
+    if(matches.length!==1||!d||d.effectId!==v.effect.id||typeof d.damage!=='number'||typeof d.hpDamage!=='number')throw Error('Missing exact native damage settlement');
+    return {damage:d.damage,'hp-lost':d.hpDamage};
+   },
    validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-damage-preflight',ruleId:v.effect.id,message:String(e)}];}},
    begin(state,v,random){
     const {data,recipientId,instance}=invoke(state,v);
@@ -90,8 +99,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   bind(op,review,authority,prior){
    const d=op.data;
    if(!authority||authority.ordinaryDamage!==true||authority.rollPolicy!=='individual'||typeof authority.magical!=='boolean'||
-    review.action.target.min!==1||review.action.target.max!==1||op.scope!=='target'||d.recipient!=='recipient'||
-    !literal(d.formula)||!damageTypes.includes(String(d.type)))return {ok:false,reason:'Only independently reviewed singleton ordinary damage packets supported'};
+    (review.action.target.min!==1||review.action.target.max!==1)&&review.targetFanout!=='independent'||op.scope!=='target'||d.recipient!=='recipient'||
+    !literal(d.formula)||!damageTypes.includes(String(d.type)))return {ok:false,reason:'Only independently reviewed individual ordinary damage packets supported'};
    if(prior?(!exact(d,['recipient','formula','type','scale','producerId'])||d.scale!=='basic-save-degree'||d.producerId!==prior.producer.id||prior.producer.data.basic!==true||!degrees.includes(prior.outcome as DegreeOfSuccess)):
     !exact(d,['recipient','formula','type']))return {ok:false,reason:'Unsupported damage scale or packet binding'};
    const data={recipient:'recipient',formula:d.formula,damageType:d.type,magical:authority.magical,degree:prior?prior.outcome:null};

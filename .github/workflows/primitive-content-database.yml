@@ -8,12 +8,25 @@ on:
       - 'src/lib/compendium/spellRules.ts'
       - 'src/lib/rules/core/primitive*.mjs'
       - 'src/lib/rules/core/primitiveNativeBinding.ts'
+      - 'src/lib/rules/core/primitiveSourceBundle.ts'
+      - 'tests/rules-primitive-source-bundle.cases.ts'
+      - 'tests/rules-primitive-source-acquisition.cases.ts'
+      - 'src/lib/rules/integration/boundSourceRecurring.ts'
+      - 'src/lib/rules/integration/reviewedRecurringPrimitive.ts'
+      - 'tests/rules-reviewed-lifecycle-effects.cases.ts'
       - 'src/lib/rules/integration/nativePrimitive*.ts'
       - 'tests/rules-primitive-native-binding.test.ts'
+      - 'tests/rules-primitive-predicate.cases.ts'
+      - 'src/lib/rules/integration/reviewedConditionalEffects.ts'
+      - 'src/lib/rules/core/effectRegistry.ts'
+      - 'src/lib/rules/core/definitionValidation.ts'
+      - 'src/lib/rules/core/contracts.ts'
       - 'tests/rules-primitive-native-damage.test.ts'
       - 'tests/rules-primitive-save-profile.test.ts'
       - 'tests/rules-primitive-basic-save-production.test.ts'
       - 'src/data/compendium/runtime-spell-save-rules.json'
+      - 'src/data/compendium/reviewed-direct-save-admission.json'
+      - 'src/lib/rules/integration/reviewedDirectSaveRanks.ts'
       - 'src/lib/pf2eRulesCompendium.ts'
       - 'tests/rules-primitive-activity.test.ts'
       - 'src/lib/rules/integration/activityChildBinding.ts'
@@ -37,9 +50,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/primitive-content-database.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-prose-census.test.mjs tests/primitive-prose-semantic.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs tests/primitive-batch-backlog.test.mjs tests/primitive-outcome-census.test.mjs tests/primitive-rank-binding.test.mjs
+      - run: node --test tests/primitive-content-database.test.mjs tests/primitive-mechanical-catalog.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-prose-census.test.mjs tests/primitive-prose-semantic.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs tests/primitive-batch-backlog.test.mjs tests/primitive-outcome-census.test.mjs tests/primitive-rank-binding.test.mjs
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/rules-primitive-native-binding.test.ts
+      - run: bun tests/rules-primitive-source-bundle.cases.ts
+      - run: bun tests/rules-reviewed-lifecycle-effects.cases.ts
       - run: bun tests/rules-primitive-native-damage.test.ts
       - run: bun tests/rules-primitive-save-profile.test.ts
       - run: bun tests/rules-primitive-basic-save-production.test.ts
@@ -51,7 +66,7 @@ jobs:
       - run: node scripts/primitive-outcome-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/outcome-census.json"
       - run: bun scripts/primitive-outcome-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/outcome-census.json" "$RUNNER_TEMP/primitive-content/outcome-native-sweep.json"
       - run: node scripts/primitive-rank-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/rank-census.json"
-      - run: node scripts/primitive-batch-backlog.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/batch-backlog.json"
+      - run: node scripts/primitive-batch-backlog.mjs "$RUNNER_TEMP/primitive-content/mechanical-definitions.jsonl" "$RUNNER_TEMP/primitive-content/batch-backlog.json"
       - run: bun scripts/primitive-translated-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/translated-native-sweep.json"
       - run: bun scripts/primitive-published-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/published-gameplay-sweep.json"
       - uses: actions/upload-artifact@v4

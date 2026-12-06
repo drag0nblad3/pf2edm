@@ -8,10 +8,19 @@ export class RuleRegistry {
   private readonly handlers = new Map<string, RuleElementHandler>();
 
   registerAction(action: ActionDefinition): void {
-    const issues = validateActionDefinition(action);
-    if (issues.length) throw new Error(issues.map(i => i.message).join('; '));
-    if (this.actions.has(action.id)) throw new Error('Duplicate action: ' + action.id);
-    this.actions.set(action.id, structuredClone(action));
+    this.registerActions([action]);
+  }
+  /** A reviewed source may expose multiple actions. Validate and clone the
+   * complete batch before publishing any of them. */
+  registerActions(actions: readonly ActionDefinition[]): void {
+    const staged = new Map<string, ActionDefinition>();
+    for (const action of actions) {
+      const issues = validateActionDefinition(action);
+      if (issues.length) throw new Error(issues.map(i => i.message).join('; '));
+      if (this.actions.has(action.id) || staged.has(action.id)) throw new Error('Duplicate action: ' + action.id);
+      staged.set(action.id, structuredClone(action));
+    }
+    for (const [id, action] of staged) this.actions.set(id, action);
   }
   action(id: string): ActionDefinition | undefined {
     const action = this.actions.get(id);
