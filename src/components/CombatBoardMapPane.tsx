@@ -1,6 +1,7 @@
+import {readMapPreference,writeMapPreference,isBooleanPreference} from '../lib/battleMapPreferences';
 import {CombatBoardEffectLayer} from './CombatBoardEffectLayer';
 import {CombatBoardPlanningLayer} from './CombatBoardPlanningLayer';
-import {useRef,useState, type PointerEvent} from 'react';
+import {useEffect,useRef,useState, type PointerEvent} from 'react';
 import {occupiesSquare,tileKey} from '../lib/combatEngine';
 
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -12,10 +13,12 @@ import { CombatBoardTokensLayer } from './CombatBoardTokensLayer';
 
 export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}) {
   const { encounter, viewportRef, tilePx, pan, onPointerDown, onPointerMove, onPointerUp, mapLayerMode } = context;
-  const [showEffectAreas,setShowEffectAreas]=useState(true);
-  const [showSight,setShowSight]=useState(false);
+  const [showEffectAreas,setShowEffectAreas]=useState(()=>readMapPreference('effects',true,isBooleanPreference));
+  const [showSight,setShowSight]=useState(()=>readMapPreference('sight',false,isBooleanPreference));
+  useEffect(()=>writeMapPreference('effects',showEffectAreas),[showEffectAreas]);
+  useEffect(()=>writeMapPreference('sight',showSight),[showSight]);
   const stageRef=useRef<HTMLDivElement|null>(null);
-  const gesture=useRef<{pointerId:number;kind:'spell'|'movement';path:string[];moved:boolean}|null>(null);
+  const gesture=useRef<{pointerId:number;kind:'spell'|'movement';path:string[];moved:boolean;start:{x:number;y:number};targetId?:string}|null>(null);
   const pointers=useRef(new Set<number>());
   const point=(e:PointerEvent<HTMLDivElement>)=>{
     const rect=stageRef.current?.getBoundingClientRect();
@@ -33,7 +36,8 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
     const kind=(context.mapFocus==='spell'&&context.spellTargetingInfo.mode!=='fixed')||context.mapFocus==='ability'?'spell':
       context.mapFocus==='movement'&&context.canDrawMovement&&actor&&occupiesSquare(actor,p.x,p.y)?'movement':null;
     if(!kind)return;
-    gesture.current={pointerId:e.pointerId,kind,path:actor?[tileKey(actor.x,actor.y)]:[],moved:false};
+    const token=e.target instanceof Element?e.target.closest<HTMLElement>('[data-combatant-id]'):null;
+    gesture.current={pointerId:e.pointerId,kind,path:actor?[tileKey(actor.x,actor.y)]:[],moved:false,start:p,targetId:token?.dataset.combatantId};
     viewportRef.current?.setPointerCapture(e.pointerId);
   };
   const stageDown=(e:PointerEvent<HTMLDivElement>)=>{
@@ -46,7 +50,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
     const g=gesture.current;
     if(!g||g.pointerId!==e.pointerId){onPointerMove(e);return;}
     const p=point(e);if(!p)return;
-    if(g.kind==='spell'){if(context.mapFocus==='ability')context.selectAbilityAim(p.x,p.y);else context.selectSpellAim(p.x,p.y,false);return;}
+    if(g.kind==='spell'){if(p.x!==g.start.x||p.y!==g.start.y)g.moved=true;if(context.mapFocus==='ability')context.selectAbilityAim(p.x,p.y);else if(g.moved||!g.targetId)context.selectSpellAim(p.x,p.y,false);return;}
     const path=[...g.path];
     let [x,y]=path[path.length-1].split(',').map(Number);
     // Fill skipped pointer samples with adjacent grid steps. Crossing an earlier
@@ -64,7 +68,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
     if(g?.pointerId===e.pointerId){
       gesture.current=null;
       const p=point(e);
-      if(p&&g.kind==='spell'){if(context.mapFocus==='ability')context.selectAbilityAim(p.x,p.y);else context.selectSpellAim(p.x,p.y);}
+      if(p&&g.kind==='spell'){if(context.mapFocus==='ability')context.selectAbilityAim(p.x,p.y);else if(context.mapFocus==='spell'){if(!g.moved&&p.x===g.start.x&&p.y===g.start.y&&g.targetId&&context.spellTargetingInfo.mode!=='tile')context.selectSpellTargetId(g.targetId);else context.selectSpellAim(p.x,p.y);}}
       if(g.kind==='movement'&&!g.moved&&p)context.handleTileClick(p.x,p.y);
     }
     pointers.current.delete(e.pointerId);onPointerUp(e);

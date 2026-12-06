@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type {StateChange,RuleEvent} from '../src/lib/rules/core/contracts';
 import {movementMotions,motionFrames,unseenMovementChanges} from '../src/lib/rules/integration/movementPresentation';
-const move=(id:string,fromX:number,fromY:number,x:number,y:number,mode='stride'):StateChange=>({id,type:'ground.move',entityId:'hero',source:{id:'test',name:'Test',kind:'action'},data:{fromX,fromY,x,y,mode}});
+const move=(id:string,fromX:number,fromY:number,x:number,y:number,mode='stride'):StateChange=>({id,type:'ground.move',entityId:'hero',source:{id:'test',name:'Test',kind:'basic'},data:{fromX,fromY,x,y,mode}});
 const changes=[move('a',0,0,1,0),move('b',1,0,1,1),move('c',1,1,2,1)];
 const hazard={actionId:'movement:entry-consequence',actorId:'hero',data:{x:1,y:1}} as unknown as RuleEvent;
 const motion=movementMotions(changes,[hazard]).hero;

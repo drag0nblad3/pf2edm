@@ -1,3 +1,4 @@
+import {readMapPreference,writeMapPreference,isZoomPreference} from '../lib/battleMapPreferences';
 import React, { useEffect, useRef, useState } from 'react';
 import type { CombatEncounterData } from '../types/pf2e';
 
@@ -19,7 +20,8 @@ export function clampTacticalPan(rawX: number, rawY: number, size: number, gridW
 /** Board camera and gesture state; does not read or mutate combatants. */
 export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'gridWidth' | 'gridHeight'>) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const [tilePx, setTilePx] = useState<number>(36);
+  const [tilePx, setTilePx] = useState<number>(()=>readMapPreference('zoom',36,isZoomPreference));
+  useEffect(()=>{const timer=setTimeout(()=>writeMapPreference('zoom',tilePx),450);return ()=>clearTimeout(timer);},[tilePx]);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const tilePxRef = useRef<number>(tilePx);
   const panRef = useRef<{ x: number; y: number }>(pan);

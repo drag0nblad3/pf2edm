@@ -6,7 +6,7 @@ import {checkCreatureLine} from '../combat/visibility';
 import {detectionFor} from '../combat/stealthDetection';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
 import {hasCondition} from '../combat/conditionState';
-import {movementAllowanceFt,type ReachableCell} from '../combat/reachability';
+import {movementAllowanceFt,reviewedFlySpeed,type ReachableCell} from '../combat/reachability';
 import {reactiveStrikeCandidates,movementSuppressesReactions} from './legacyReactiveStrike';
 import {forceBarrageProjectiles,planProjectileAllocation} from './spellAllocation';
 import {spellTargetCount,resolveSpellTargetSelection} from './spellTargetSelection';
@@ -24,7 +24,7 @@ export type RouteWarning={kind:'hazard'|'reaction';key:string;label:string};
 /** Project the already validated route, without spending resources or rolling. */
 export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:ReachableCell,actors:readonly Combatant[],tiles:Map<string,GridTile>,hazardsDisabled=false){
  const movementMode=mode==='sudden_charge'||mode==='running_reload_stride'?'stride':mode==='running_reload_step'?'step':mode;
- const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'?undefined:movementAllowanceFt(actor,actors,movementMode);
+ const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'?undefined:movementAllowanceFt(actor,actors,movementMode,movementMode==='fly'?reviewedFlySpeed(actor):undefined);
  const airborne=!contactsGroundDuringMove(actor,movementMode),jumping=movementMode==='leap'||movementMode==='quick_jump';
  const warnings:RouteWarning[]=[],warned=new Set<string>();
  const knownReactors=actors.filter(a=>a.side==='enemy'&&getEnemyKnowledge(a).knownReactiveStrike&&visiblePlanningTarget(actor,a));
