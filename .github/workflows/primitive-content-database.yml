@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/primitive-content-database.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs
+      - run: node --test tests/primitive-content-database.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs
       - name: Fetch pinned upstream glossary source (verified by compiler)
         run: curl --fail --silent --show-error --retry 3 --max-time 60 https://raw.githubusercontent.com/foundryvtt/pf2e/7d3884d3ef447afbb4434ec4d0802cceaa615ac7/static/lang/en.json -o "$RUNNER_TEMP/pf2e-en.json"
       - run: node --max-old-space-size=6144 scripts/build-primitive-content-database.mjs --out "$RUNNER_TEMP/primitive-content" --localization "$RUNNER_TEMP/pf2e-en.json"
