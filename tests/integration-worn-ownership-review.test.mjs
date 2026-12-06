@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
-import {setWornItemRule,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
+import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
 import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
@@ -31,7 +31,7 @@ for(const item of catalog.records){
   assert.ok(proof,item.id);assert.deepEqual(actor.wornSaveAcquisition,proof);assert.deepEqual(proof.sourceIds,[item.id]);
   const identity=encounterCheckpointIdentity('agent-d',encounter.id,'none',[sheet],[]);
   const checkpoint=a=>({version:1,identity,snapshot:initialCombatantSnapshot([a]),ownerId:a.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'});
-  const decode=(a,authority)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(a)),identity,new Map(),authority).snapshot.state[0];
+  const decode=(a,authority,owner=sheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(a)),identity,new Map(),authority,expectedEncounterWornSkills([owner])).snapshot.state[0];
   const original=item.saveModifiers[0],save=original.selectors.includes('saving-throw')?'fortitude':original.selectors[0],traits=tags(original.predicate),id=item.id+'/rule:'+original.index;
   const roll=a=>resolveRolledEffectSave(a,save,10,20,traits);
   const active=a=>roll(a).trace.some(t=>t.modifier.source===id||t.modifier.source.startsWith(id+'/'));
@@ -48,9 +48,9 @@ for(const item of catalog.records){
   assert.equal(active(unowned),false);negative++;
   const copied={...unowned,wornSaveState:actor.wornSaveState};
   assert.equal(active(copied),false,item.id+' copied state');negative++;
-  assert.throws(()=>decode(copied,unownedAuthority),/Invalid or stale/);negative++;
+  assert.throws(()=>decode(copied,unownedAuthority,unownedSheet),/Invalid or stale/);negative++;
   const forged={...copied,wornSaveAcquisition:proof};
-  assert.throws(()=>decode(forged,unownedAuthority),/differs from character sheet/);negative++;
+  assert.throws(()=>decode(forged,unownedAuthority,unownedSheet),/differs from character sheet/);negative++;
   assert.throws(()=>decode({...actor,wornSaveAcquisition:{...proof,revision:'stale'}},expected),/Invalid or stale/);negative++;
   assert.throws(()=>decode({...actor,wornSaveAcquisition:{...proof,resilient:(tier+1)%4}},expected),/Invalid or stale/);negative++;
   assert.throws(()=>decode({...actor,wornSaveAcquisition:{...proof,sourceIds:[item.id,item.id]}},expected),/Invalid or stale/);negative++;
@@ -58,11 +58,11 @@ for(const item of catalog.records){
   const foreignAuthority=expectedWornSaveAcquisitions([foreignSheet]);
   const foreignCopy={...foreign,wornSaveState:actor.wornSaveState,wornSaveAcquisition:proof};
   assert.equal(active(foreignCopy),false);negative++;
-  assert.throws(()=>decode(foreignCopy,foreignAuthority),/Invalid or stale/);negative++;
+  assert.throws(()=>decode(foreignCopy,foreignAuthority,foreignSheet),/Invalid or stale/);negative++;
   const rewritten={...foreignCopy,wornSaveAcquisition:{...proof,actorId:foreign.id,characterId:foreignSheet.id}};
-  assert.throws(()=>decode(rewritten,foreignAuthority),/differs from character sheet/);negative++;
+  assert.throws(()=>decode(rewritten,foreignAuthority,foreignSheet),/differs from character sheet/);negative++;
   const removed=setWornItemRule(sheet,item.id,false);
-  assert.throws(()=>decode(actor,expectedWornSaveAcquisitions([removed])),/differs from character sheet/);negative++;
+  assert.throws(()=>decode(actor,expectedWornSaveAcquisitions([removed]),removed),/differs from character sheet/);negative++;
   assert.equal(expectedWornSaveAcquisitions([sheet,sheet]).size,0);negative++;
   assert.throws(()=>decode(actor,expectedWornSaveAcquisitions([sheet,sheet])),/differs from character sheet/);negative++;
  }
