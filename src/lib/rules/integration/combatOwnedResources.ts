@@ -69,3 +69,43 @@ export function ownedResourceCheckpointIssue(actors:readonly Combatant[],authori
   }
  }catch(e){return e instanceof Error?e.message:'Malformed owned resource checkpoint';}
 }
+
+/** Bridge to the existing resolver's pay/mutate ports. The caller creates it
+ * from an independently reviewed action definition and acquired pool inventory.
+ * The resolver still owns restrictions, event windows, revision and replay. */
+export function ownedResourcePaymentPort(authority:OwnedResourceAuthority){
+ const type='combat.owned-resource-debit';
+ const plan=(state:readonly Combatant[],action:import('../core/actionResolver').PreparedAction)=>{
+  const {context,definition,costs}=action;
+  if(definition.id!==context.actionId||definition.automation!=='automated')throw Error('Invalid owned resource action definition');
+  const definitions=authority.get(context.actorId);
+  if(!definitions)throw Error('Missing owned resource action authority');
+  const ids=new Set(definitions.map(d=>JSON.stringify([d.ownerId,d.instanceId,d.sourceId,d.slug])));
+  const actionCost=costs.filter(c=>c.resource==='actions').reduce((n,c)=>n+c.amount,0);
+  const resources=costs.filter(c=>c.resource!=='actions');
+  if(![0,1,2,3].includes(actionCost)||!resources.length||resources.some(c=>!ids.has(c.resource)||!Number.isSafeInteger(c.amount)||c.amount<=0))
+   throw Error('Unsupported owned resource action costs');
+  const request={actionId:definition.id,actionCost:actionCost as 0|1|2|3,costs:resources.map(c=>({id:c.resource,amount:c.amount})),traits:(context.traits.action??[]).map(t=>t.id)};
+  const result=payCombatOwnedResourceAction(state,context.actorId,authority,request);
+  if(!result.ok)throw Error(result.reason);
+  return {request,result};
+ };
+ return {
+  /** Bind a unique change identity to the resolver request, not a pool ID. */
+  pay(state:readonly Combatant[],action:import('../core/actionResolver').PreparedAction,changeId:string):import('../core/contracts').StateChange{
+   const {request}=plan(state,action);
+   if(!changeId.trim())throw Error('Missing payment change identity');
+   return {id:changeId,type,entityId:action.context.actorId,source:action.definition.source,data:{actionId:request.actionId,actionCost:request.actionCost,costs:request.costs,traits:request.traits}};
+  },
+  /** Recompute against the reviewed prepared action; never trust receipt data
+   * to change the amount, pool, payer, traits or action cost. */
+  mutate(state:readonly Combatant[],action:import('../core/actionResolver').PreparedAction,change:import('../core/contracts').StateChange):Combatant[]{
+   const {request,result}=plan(state,action);
+   if(change.type!==type||change.entityId!==action.context.actorId||change.source.id!==action.definition.source.id||
+    change.data.actionId!==request.actionId||change.data.actionCost!==request.actionCost||
+    JSON.stringify(change.data.costs)!==JSON.stringify(request.costs)||JSON.stringify(change.data.traits)!==JSON.stringify(request.traits))
+    throw Error('Owned resource payment differs from prepared action');
+   return result.state;
+  }
+ };
+}
