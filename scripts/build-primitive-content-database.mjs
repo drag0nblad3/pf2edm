@@ -8,6 +8,8 @@ import {loadArchive,resolveReference} from './foundry-content-automation.mjs';
 import {buildSpellReport,materializeSourceRank} from './foundry-spell-compiler.mjs';
 import {lowerContent,selectContent} from './primitive-content-lowering.mjs';
 import {createReviewGroups} from './primitive-content-dedup.mjs';
+import {makeMechanicalCatalog} from './primitive-mechanical-catalog.mjs';
+import {bindRankCandidates} from './primitive-rank-binding.mjs';
 import {loadLocalization,makeLocalizationIndex} from './primitive-localization-source.mjs';
 import {embeddedSpellLink,strikeSource,lowLevelRecord} from './primitive-source-links.mjs';
 import {rankSourceDeclarations,sourceReferences,makeDependencyIndex} from './primitive-source-declarations.mjs';
@@ -38,6 +40,7 @@ export function makeInventory(registry){
 }
 export function buildDatabase(archiveRoot,out,registry,options={}){
  const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
+ const mechanicalCatalog=makeMechanicalCatalog();
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
  const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},embeddedFieldMatches={},embeddedFieldChanges={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
  const context={sourceRevision:archive.manifest.revision,resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
@@ -159,6 +162,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
       row.requirements=[...new Set([...row.requirements,...row.compositionReview.requirements])].sort();
       directRequirements.set(row.id,row.requirements);
       inventory.record(row,rootId,low);
+      mechanicalCatalog.add(row,r.type==='spell'&&!r.parentId?bindRankCandidates(row,r):[]);
       counts[r.type]=(counts[r.type]??0)+1;
       for(const b of row.blockers){
        if(!blockers.has(b))blockers.set(b,new Set());blockers.get(b).add(rootId);
@@ -178,6 +182,9 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  if(structuredRules.occurrences!==archive.manifest.totals.ruleElements)throw Error('Structured rule census mismatch');
  const groupResult=groups.finish(),clauseResult=clauses.finish(),localizationResult=localization.finish(),dependencyResult=dependencyIndex.finish(seen),closure=dependencyClosure(dependencyResult.edges,directRequirements);
  const writeLines=(filename,rows)=>{const fd=fs.openSync(path.join(out,filename),'wx');try{for(let i=0;i<rows.length;i+=200)fs.writeFileSync(fd,rows.slice(i,i+200).map(r=>JSON.stringify(r)+'\n').join(''));}finally{fs.closeSync(fd);}};
+ const mechanical=mechanicalCatalog.finish();
+ writeLines('mechanical-definitions.jsonl',mechanical.definitions);
+ fs.writeFileSync(path.join(out,'mechanical-summary.json'),JSON.stringify(mechanical.summary,null,2)+'\n',{flag:'wx'});
  writeLines('review-groups.jsonl',groupResult.groups);
  writeLines('prose-clause-backlog.jsonl',clauseResult.rows.filter(r=>r.status!=='descriptive'));
  writeLines('descriptive-prose.jsonl',clauseResult.rows.filter(r=>r.status==='descriptive'));
@@ -197,7 +204,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  const parserDisagreements=clauseResult.rows.filter(r=>r.parserComparison?.status==='different-operations-review');
  writeLines('parser-disagreements.jsonl',parserDisagreements);
  const topParserDisagreements=parserDisagreements.slice(0,15).map(({raw,scope,groups,lowGroups,occurrences,examples,parserComparison})=>({raw,scope,groups,lowGroups,occurrences,examples:examples.slice(0,1),parserComparison}));
- const summary={schemaVersion:10,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,embeddedFieldMatches,embeddedFieldChanges,strikes:strikeCounts,rankDeclarations:rankCounts,compositionReview:compositionCensus.finish(),structuredRules,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,topMechanicalUnresolved,topOtherUnresolved,topDescriptive,topParserDisagreements,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
+ const summary={schemaVersion:11,mechanicalCatalog:mechanical.summary,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,embeddedFieldMatches,embeddedFieldChanges,strikes:strikeCounts,rankDeclarations:rankCounts,compositionReview:compositionCensus.finish(),structuredRules,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,topMechanicalUnresolved,topOtherUnresolved,topDescriptive,topParserDisagreements,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
   blockers:[...blockers].map(([reason,ids])=>({reason,roots:ids.size})).sort((a,b)=>b.roots-a.roots||cmp(a.reason,b.reason))};
  fs.writeFileSync(path.join(out,'primitive-inventory.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
  return summary;
@@ -209,5 +216,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  for(const d of ['src','data']){const forbidden=path.join(root,d);if(parent===forbidden||parent.startsWith(forbidden+path.sep)||out===forbidden)throw Error('Refusing runtime/source output');}
  const registry=JSON.parse(fs.readFileSync(path.join(root,'src/lib/rules/diagnostics/mechanicalConcepts.json'),'utf8'));
  const summary=buildDatabase(path.join(root,'data/pf2e-source'),out,registry,{localization:args[3]});
- console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,embeddedSpells:summary.embeddedSpells,embeddedDifferences:summary.embeddedDifferences,embeddedFieldMatches:summary.embeddedFieldMatches,embeddedFieldChanges:summary.embeddedFieldChanges,strikes:summary.strikes,rankDeclarations:summary.rankDeclarations,compositionReview:summary.compositionReview,structuredRules:{occurrences:summary.structuredRules.occurrences,lowered:summary.structuredRules.lowered,blocked:summary.structuredRules.blocked,unsupported:summary.structuredRules.unsupported,disabled:summary.structuredRules.disabled,supplemental:summary.structuredRules.supplemental,partialSupplemental:summary.structuredRules.partialSupplemental,presentationSupplemental:summary.structuredRules.presentationSupplemental,topGaps:summary.structuredRules.families.slice(0,12)},dependencies:summary.dependencies,topDependencyTargets:summary.topDependencyTargets,topUnresolved:summary.topUnresolved,topMechanicalUnresolved:summary.topMechanicalUnresolved,topOtherUnresolved:summary.topOtherUnresolved,topDescriptive:summary.topDescriptive,topParserDisagreements:summary.topParserDisagreements,topRequirements:summary.primitives.slice(0,15)},null,2));
+ console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,embeddedSpells:summary.embeddedSpells,embeddedDifferences:summary.embeddedDifferences,embeddedFieldMatches:summary.embeddedFieldMatches,embeddedFieldChanges:summary.embeddedFieldChanges,strikes:summary.strikes,rankDeclarations:summary.rankDeclarations,compositionReview:summary.compositionReview,structuredRules:{occurrences:summary.structuredRules.occurrences,lowered:summary.structuredRules.lowered,blocked:summary.structuredRules.blocked,unsupported:summary.structuredRules.unsupported,disabled:summary.structuredRules.disabled,supplemental:summary.structuredRules.supplemental,partialSupplemental:summary.structuredRules.partialSupplemental,presentationSupplemental:summary.structuredRules.presentationSupplemental,topGaps:summary.structuredRules.families.slice(0,12)},dependencies:summary.dependencies,topDependencyTargets:summary.topDependencyTargets,topUnresolved:summary.topUnresolved,topMechanicalUnresolved:summary.topMechanicalUnresolved,topOtherUnresolved:summary.topOtherUnresolved,topDescriptive:summary.topDescriptive,topParserDisagreements:summary.topParserDisagreements,mechanicalCatalog:{...summary.mechanicalCatalog,capabilityDemand:summary.mechanicalCatalog.capabilityDemand.slice(0,15)},topRequirements:summary.primitives.slice(0,15)},null,2));
 }

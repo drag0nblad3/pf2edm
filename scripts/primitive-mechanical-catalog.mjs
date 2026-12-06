@@ -1,0 +1,114 @@
+// Compact working catalog, NOT a second translator or a runtime authority.
+// Use exact existing review keys and fingerprint-pinned canonical spell links.
+// Source evidence remains in content.jsonl. Aliases retain instance ownership;
+// even exact textual equivalence does not imply identical actor context.
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const sorted=v=>[...new Set(v)].sort(cmp);
+const isLow=row=>Number.isSafeInteger(row.priorityLevel)?row.priorityLevel<=(row.type==='spell'&&!row.parentId?3:6):Number.isSafeInteger(row.level)&&row.level<=(row.type==='spell'&&!row.parentId?3:6);
+const canonicalLink=row=>{
+ const l=row.profileSource;
+ return row.parentId&&row.type==='spell'&&l&&['profile-review-link','rank-profile-review-link'].includes(l.status)&&
+  l.fieldEvidence?.sourceFingerprint===l.sourceFingerprint&&Array.isArray(l.differingFields)&&!l.differingFields.length&&l.targetId&&l.sourceFingerprint?l:null;
+};
+const presentation=r=>r.supplement?.coverage==='presentation-source-declaration';
+const member=row=>({id:row.id,parentId:row.parentId??null,rootId:row.rootId??row.id,sourceFingerprint:row.sourceFingerprint,reviewKey:row.reviewKey??row.id,priorityLevel:row.priorityLevel??row.level??null,low:isLow(row)});
+const clausesOf=s=>[...(s.clauses??[]),...Object.values(s.branches??{}).flat()];
+function compactLayer(l){
+ const segments=l.segments.map(s=>{
+  const clause=c=>({clauseKey:c.clauseKey,start:c.start,end:c.end,steps:c.steps,...(c.parserComparison?{parserComparison:c.parserComparison}:{})});
+  return {kind:s.kind,section:s.section,heightened:s.heightened,list:s.list,...(s.separatorBefore?{separatorBefore:true}:{}),
+   clauses:(s.clauses??[]).map(clause),branches:Object.fromEntries(Object.entries(s.branches??{}).map(([d,cs])=>[d,cs.map(clause)])),
+   unresolved:(s.unresolved??[]).map(u=>({clauseKey:u.clauseKey,start:u.start,end:u.end,degree:u.degree,kind:u.kind})),
+   ...(s.kind==='outcomes'?{missingDegrees:s.missingDegrees,checkBinding:s.checkBinding}:{})};
+ });
+ return {sourceLayer:l.sourceLayer,localizationKey:l.localizationKey,layerKey:l.key,segments};
+}
+function definition(row,rankComponents){
+ const cr=row.compositionReview??{},rules=row.structuredRuleReview??[],ops=row.operations??[];
+ // Rank profiles are derivation checks, never another sequence of effects.
+ // Retain exact raw patch semantics (including unknowns) and the existing
+ // materializer's source-corroborated scaling relationships.
+ const rank=row.rankSource?{baseRank:row.level,heightening:row.rankSource.rawHeightening,overlays:row.rankSource.rawOverlays,
+  layers:row.rankSource.layers.map(({kind,key,fingerprint,fields,unknownFields})=>({kind,key,fingerprint,fields,unknownFields})),
+  corroborated:rankComponents.filter(c=>c.status==='source-corroborated').map(({clauseKey,selector,bindings,ranks,unboundPacketIds,overlayReviewRequired})=>({clauseKey,selector,bindings,verifiedRanks:ranks.map(r=>r.rank),unboundPacketIds,overlayReviewRequired})),
+  unresolved:rankComponents.filter(c=>c.status!=='source-corroborated').map(({clauseKey,reason})=>({clauseKey,reason}))}:null;
+ // Structured rule occurrence and its raw declaration are the same evidence;
+ // references, source fields and profile snapshots do not become effects.
+ // Unresolved prose remains scoped work. No semantic equality from names
+ // or identical-looking steps in different branches/sections.
+ const fields=ops.filter(o=>o.status!=='hypothesis'&&!/^system\.rules\.\d+$/.test(o.evidence??'')&&!String(o.evidence??'').startsWith('description.')&&!['system.heightening','system.overlays'].includes(o.evidence));
+ const structured=rules.filter(r=>r.status!=='disabled'&&!presentation(r)).map(r=>({id:r.id,index:r.index,key:r.key,rawFingerprint:r.sourceFingerprint,status:r.status,review:r.review,supplement:r.supplement}));
+ const layers=(cr.layers??[]).map(compactLayer);
+ const dependencies=(row.sourceDependencies??[]).filter(r=>!r.disabled&&r.kind!=='source-origin').map(r=>({reference:r.reference,path:r.path,status:r.status,targetId:r.targetId,identity:r.identity}));
+ const actionType=ops.find(o=>o.evidence==='system.actionType/actions/time')?.input?.actionType??null;
+ const candidates=layers.flatMap(l=>l.segments).reduce((n,s)=>n+clausesOf(s).length,0),unresolved=layers.flatMap(l=>l.segments).reduce((n,s)=>n+s.unresolved.length,0);
+ const profiles=row.profiles??[];
+ const mechanical=!!(fields.length||structured.length||candidates||unresolved||dependencies.length||row.strikeSource||rank||profiles.length);
+ return {type:row.type,name:row.name,actionType,mechanical,fields,structured,layers,dependencies,rank,
+  ...(row.strikeSource?{strike:row.strikeSource}:{}),
+  profileChecks:{total:profiles.length,materialized:profiles.filter(p=>p.status==='structured-candidate').length,blocked:profiles.filter(p=>p.status==='blocked').map(p=>({rank:p.rank,overlayId:p.overlayId,blockers:p.blockers}))},
+  candidateClauses:candidates,unresolvedSpans:unresolved,requirements:sorted(row.requirements??[]),
+  // These are review blockers, not executable missing algorithms.
+  blockers:sorted((row.blockers??[]).filter(b=>!['complete-prose-review','source-and-runtime-review-required','no-translated-mechanics'].includes(b))),
+  gaps:sorted((cr.gaps??[]).filter(b=>b!=='source-and-runtime-authority-review')),
+  arbitrationRequired:(cr.gaps??[]).includes('cross-source-effect-arbitration'),executable:false,verified:false};
+}
+export function makeMechanicalCatalog(){
+ const groups=new Map(),records=new Map(),links=[],stats={records:0,evidenceRows:0,descriptiveOrStructural:0,disabledOrPresentation:0,materializedProfileRows:0,rankScalingBindings:0,exactAliasRecords:0,canonicalSpellAliases:0,contextualStrikeRecords:0};
+ function add(row,rankComponents=[]){
+  if(records.has(row.id))throw Error('Duplicate mechanical catalog record '+row.id);
+  const a=member(row);stats.records++;
+  const evidence=row.compositionReview?.entryEvidence?.evidence??[];
+  stats.evidenceRows+=evidence.length;
+  stats.descriptiveOrStructural+=evidence.filter(e=>e.lane==='prose'&&['descriptive','structural'].includes(e.status)).length;
+  stats.disabledOrPresentation+=evidence.filter(e=>e.status==='disabled').length+(row.structuredRuleReview??[]).filter(r=>r.status!=='disabled'&&presentation(r)).length;
+  stats.materializedProfileRows+=(row.profiles??[]).length;
+  // A Strike's exact source text can match another NPC's, while the sibling
+  // attack-effect links differ. Keep those instance-specific edges in alias.
+  if(row.strikeSource?.effects?.length){a.strikeEffects=row.strikeSource.effects;stats.contextualStrikeRecords++;}
+  const link=canonicalLink(row);
+  if(link){a.canonical={id:link.targetId,fingerprint:link.sourceFingerprint,rank:link.requestedRank??null,instanceFields:link.instanceFields??{}};links.push(a);}
+  const key=row.reviewKey??row.id;
+  records.set(row.id,{key,alias:a});
+  let g=groups.get(key);
+  const preferred=!g||Boolean(g.representative.parentId)>Boolean(a.parentId)||
+    Boolean(g.representative.parentId)===Boolean(a.parentId)&&cmp(a.id,g.representative.id)<0;
+  if(!g){g={key,representative:a,aliases:[],definition:null};groups.set(key,g);}
+  g.aliases.push(a);
+  if(preferred) {g.representative=a;g.definition=definition(row,rankComponents);}
+ }
+ function finish(){
+  // Resolve exact canonical source only after all records are seen. If a
+  // canonical source is absent/stale, retain the original definition.
+  for(const a of links){
+   const own=records.get(a.id),target=records.get(a.canonical.id);
+   if(!target||target.alias.parentId||target.alias.sourceFingerprint!==a.canonical.fingerprint||target.key===own.key)continue;
+   const from=groups.get(own.key),to=groups.get(target.key);
+   // Only move this independently checked alias, not its entire review group.
+   from.aliases=from.aliases.filter(x=>x.id!==a.id);to.aliases.push(a);stats.canonicalSpellAliases++;
+  }
+  const rows=[];const capabilityDemand=new Map();let lowDefinitions=0,mechanicalDefinitions=0,lowMechanicalDefinitions=0,unresolvedDefinitions=0,arbitrationDefinitions=0,proseFreeStructuredDefinitions=0;
+  for(const g of groups.values()){
+   if(!g.aliases.length)continue;
+   g.aliases.sort((a,b)=>cmp(a.id,b.id));
+   // A removed representative remains a valid exact review-key source of
+   // definition text; do not make a different alias's fingerprint its own.
+   const low=g.aliases.some(a=>a.low),d=g.definition;
+   if(low)lowDefinitions++;
+   if(d.mechanical){mechanicalDefinitions++;if(low)lowMechanicalDefinitions++;}
+   if(d.unresolvedSpans)unresolvedDefinitions++;
+   if(d.arbitrationRequired)arbitrationDefinitions++;
+   if(!d.candidateClauses&&!d.unresolvedSpans&&d.structured.length)proseFreeStructuredDefinitions++;
+   stats.rankScalingBindings+=d.rank?.corroborated.length??0;
+   for(const id of d.requirements){
+    const count=capabilityDemand.get(id)??{id,definitions:0,lowDefinitions:0};
+    count.definitions++;if(low)count.lowDefinitions++;capabilityDemand.set(id,count);
+   }
+   rows.push({...g,low});
+  }
+  rows.sort((a,b)=>cmp(a.key,b.key));
+  stats.exactAliasRecords=stats.records-rows.length-stats.canonicalSpellAliases;
+  return {definitions:rows,summary:{schemaVersion:1,scope:'Canonical review definitions; provenance retained, no executable certification or automatic cross-lane ownership',...stats,uniqueDefinitions:rows.length,lowDefinitions,mechanicalDefinitions,lowMechanicalDefinitions,unresolvedDefinitions,arbitrationDefinitions,proseFreeStructuredDefinitions,capabilityDemand:[...capabilityDemand.values()].sort((a,b)=>b.lowDefinitions-a.lowDefinitions||b.definitions-a.definitions||cmp(a.id,b.id))}};
+ }
+ return {add,finish};
+}
