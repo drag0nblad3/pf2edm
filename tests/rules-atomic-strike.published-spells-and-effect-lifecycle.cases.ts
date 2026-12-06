@@ -205,3 +205,28 @@ assert.throws(()=>planReviewedFollowUp(followState,followReview,followEvidence,{
 assert.throws(()=>planReviewedFollowUp(followState,followReview,followEvidence,{...followPorts,inventory:()=>({sources:[followStamp,followStamp],issues:[]})},[],noFollowRoll),/ambiguous/);
 assert.equal(planReviewedFollowUp(followState,{...followReview,trigger:{kind:'save-result',degrees:['criticalSuccess']}},followEvidence,followPorts,[],noFollowRoll),undefined);
 console.log('Reviewed follow-up settlement: actual save event, stamped acquisition, exact native state change, healing and duplicate rejection passed.');
+
+import {encounterRoundSeconds,encounterTimeScope} from '../src/lib/rules/integration/encounterTime';
+import {executeBoardTurnTransition} from '../src/lib/rules/integration/boardTurnLifecycle';
+import {refreshScopedEffect} from '../src/lib/rules/effects/sourceScopedEffects';
+{
+ assert.equal(encounterRoundSeconds(100,1),100);
+ assert.equal(encounterRoundSeconds(100,2),106);
+ assert.equal(encounterRoundSeconds(undefined,2),undefined);
+ assert.equal(encounterRoundSeconds(100,0),undefined);
+ assert.notEqual(encounterTimeScope('fixture',100),encounterTimeScope('fixture',106));
+ assert.equal(encounterTimeScope('fixture',undefined),'fixture');
+ const scoped={ownerId:spellHero.id,sourceId:'fixture:elapsed',targetId:saveEnemy.id,option:'first'};
+ const effects=refreshScopedEffect(refreshScopedEffect([],scoped,{kind:'elapsed',expiresAtSeconds:106}),{...scoped,option:'second'},{kind:'elapsed',expiresAtSeconds:112});
+ for(const start of [100,undefined]){
+  let actors:Combatant[]=[{...spellHero,sourceScopedEffects:effects},saveEnemy],turnIndex=0,round=1;
+  const end=()=>executeBoardTurnTransition({turnOwner:actors[turnIndex],combatants:actors,encounterStartSeconds:start,turnIndex,round,
+    setRound:update=>{round=update(round);},setCombatants:update=>{actors=update(actors);},setTurnIndex:index=>{turnIndex=index;},
+    applyDamageToCombatant:()=>{throw Error('No damage expected');},spawnVfx:()=>{},spawnFloat:()=>{},showResultBanner:()=>{},pushLog:()=>{}});
+  end();assert.equal(round,1);assert.equal(actors[0].sourceScopedEffects?.length,2);
+  end();assert.equal(round,2);assert.equal(actors[0].sourceScopedEffects?.length,start===undefined?2:1);
+  actors=JSON.parse(JSON.stringify(actors));
+  end();end();assert.equal(round,3);assert.equal(actors[0].sourceScopedEffects?.length,start===undefined?2:0);
+ }
+ console.log('Native round boundary: one six-second elapsed event per wrap, exact expiry and unknown clock isolation.');
+}

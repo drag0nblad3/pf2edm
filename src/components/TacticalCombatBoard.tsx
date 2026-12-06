@@ -37,6 +37,7 @@ import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../li
 import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
 import { AlchemistOracleActions } from './AlchemistOracleActions';
+import {encounterRoundSeconds,encounterTimeScope} from '../lib/rules/integration/encounterTime';
 import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
 import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
 import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
@@ -309,6 +310,7 @@ interface TacticalCombatBoardProps {
   onComplete: (payload: CombatCompletionPayload) => void;
   /** Scoped session checkpoint key; omitted for transient boards. */
   checkpointKey?: string;
+  encounterStartSeconds?:number;
   reviewedInitiativeAuthority?: readonly ReviewedInitiativeAuthority[];
   restrictedSpellAuthority?: RestrictedSpellAuthority;
 }
@@ -322,6 +324,7 @@ function useTacticalBoardController({
   worldFlags,
   subtierTemplate = 'none',
   checkpointKey,
+  encounterStartSeconds,
   reviewedInitiativeAuthority = [],
   restrictedSpellAuthority,
   onComplete,
@@ -336,7 +339,8 @@ function useTacticalBoardController({
   const trustedEidolonWeapons=useMemo(()=>expectedEidolonWeaponLinks(party),[party]);
   const trustedEidolonArmor=useMemo(()=>expectedEidolonArmor(party),[party]);
   const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags,encounter.flagEffects),[encounter.enemies,worldFlags,encounter.flagEffects]);
-  const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,encounter.creatureTemplates&&Object.keys(encounter.creatureTemplates).length?subtierTemplate+':'+JSON.stringify(Object.entries(encounter.creatureTemplates).sort()):subtierTemplate,party,worldFlags);
+  const [trustedStartSeconds]=useState(()=>encounterRoundSeconds(encounterStartSeconds,1));
+  const checkpointIdentity=encounterCheckpointIdentity(encounterTimeScope(checkpointKey??'',trustedStartSeconds),encounter.id,encounter.creatureTemplates&&Object.keys(encounter.creatureTemplates).length?subtierTemplate+':'+JSON.stringify(Object.entries(encounter.creatureTemplates).sort()):subtierTemplate,party,worldFlags);
   // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
   const [trustedDiehard]=useState(()=>expectedDiehardAcquisitions(party));
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
@@ -537,7 +541,7 @@ function useTacticalBoardController({
   const boardStrikeGeometry=():GroundGeometry=>{
     const base={encounter,tileMap};
     if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return base;
-    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true}};
+    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true}};
   };
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
@@ -1413,7 +1417,7 @@ function useTacticalBoardController({
     setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setMedicineChoice(null);setBlastChoice(null);setRageChoice(null);
     setControlledUnitId(null);
 
-    executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry:{encounter,tileMap}, auraGeometry:{encounter,lightSources,darknessZones}, turnIndex, round, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
+    executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry:{encounter,tileMap}, auraGeometry:{encounter,lightSources,darknessZones}, encounterStartSeconds:trustedStartSeconds, turnIndex, round, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
   };
 
   /**
