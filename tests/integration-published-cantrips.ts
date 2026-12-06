@@ -8,7 +8,7 @@ import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
-import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
+import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {rollFormula} from '../src/lib/pf2eRules';
 import {rollSpellDamagePackets} from '../src/lib/spellEffects';
@@ -151,6 +151,14 @@ for(const spec of specs){
   const snapshot=initialCombatantSnapshot(actors),request=directSaveSpellRequest('g-cantrip-atomic-'+level,selection,targets[0].id);
   const geometry={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
   const preview=previewDirectSaveSpell(snapshot,request,geometry);
+  if(spec.targets===1){
+   assert.equal(reviewedAtomicDirectSaveSource(spell,level),spec.id);
+   assert.equal(reviewedAtomicDirectSaveSource({...spell,damageFormula:'99d6'},level),undefined);
+   assert.equal(reviewedAtomicDirectSaveSource({...spell,saveOutcomes:{...spell.saveOutcomes!,criticalFailure:{damageMultiplier:1,conditions:[]}}},level),undefined);
+   assert.equal(reviewedAtomicDirectSaveSource(spell),undefined,'Cantrip needs authoritative caster level');
+   assert.equal(reviewedAtomicDirectSaveSource(spell,5),undefined,'Unreviewed effective ranks remain excluded');
+   assert.ok(preview.allowed,JSON.stringify(preview));
+  }
   if(!preview.allowed){
    const rejected=executeDirectSaveSpell(snapshot,request,0,geometry,{next:()=>{throw Error('Rejected route must not roll');}});
    assert.equal(rejected.status,'rejected');
@@ -168,6 +176,20 @@ for(const spec of specs){
    assert.equal(done.snapshot.state.find(a=>a.id===targets[0].id)!.currentHp,targets[0].currentHp-amount);
    assert.equal(done.snapshot.state.find(a=>a.id===targets[1].id)!.currentHp,targets[1].currentHp);
    assert.equal(rolls,diceCount+1);
+   if(spec.targets===1){
+    for(const degree of degrees){
+     const saveDie=Array.from({length:20},(_,i)=>i+1).find(n=>expectedDegree(n,targets[0].saves[spec.save],dc)===degree);
+     assert.ok(saveDie);
+     let used=0;
+     const result=executeDirectSaveSpell(snapshot,request,0,geometry,{next:()=>used++===0?(saveDie-.5)/20:(damageDice[used-2]-.5)/spec.sides});
+     assert.equal(result.status,'completed',JSON.stringify(result));
+     const recipient=result.snapshot.state.find(a=>a.id===targets[0].id)!;
+     assert.equal(recipient.currentHp,targets[0].currentHp-expectedDamage(amount,degree));
+     assert.equal(recipient.conditions.find(c=>c.name==='Stunned')?.value,degree==='criticalFailure'?1:undefined);
+     assert.equal(result.snapshot.state.find(a=>a.id===caster.id)!.actionsRemaining,1);
+     assert.deepEqual(result.snapshot.state.find(a=>a.id===caster.id)!.spellcasters,caster.spellcasters);
+    }
+   }
    passedRanks.add(rank);
   }
  }
