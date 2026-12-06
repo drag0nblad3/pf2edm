@@ -2,7 +2,7 @@ import type { RuleIssue, RuleSource, RuleTrace } from './contracts';
 import { isPredicate } from './predicates';
 import { reconcileOwnedStatistic, sourceOccurrenceId,
   type RuntimeContribution, type ModifierProjection, type OwnedModifier, type RuntimeContext, type RuntimeSource, type SourceOccurrence, type StatisticBaseline, type StatisticReconciliation } from './runtimeOwnership';
-import { rollOptionOutputs, type RollOptionPayload, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
+import { rollOptionOutputs, type RollOptionPayload, type RollOptionSuboption, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
 import { projectBeforeRollContributions } from './beforeRollContributions';
 import type { NumericModifier } from '../resolution/modifiers';
 
@@ -88,7 +88,7 @@ function validRoot(root:ReviewedStandaloneRoot):string|undefined{
        if(h.completeOutputs!==undefined&&(!Array.isArray(h.completeOutputs)||!unique(h.completeOutputs)||
          h.completeOutputs.length!==outputs.length||outputs.some(output=>!h.completeOutputs!.includes(output))))
          return 'Compiler output inventory mismatch';
-       if(h.sourceSelectionHint!==undefined&&(!h.suboptions||!h.suboptions.some(s=>s.value===h.sourceSelectionHint)))
+       if(h.sourceSelectionHint!==undefined&&(!h.suboptions||!h.suboptions.some((s:RollOptionSuboption)=>s.value===h.sourceSelectionHint)))
          return 'Invalid compiler selection hint';
      }
    }
