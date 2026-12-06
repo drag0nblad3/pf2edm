@@ -1,70 +1,52 @@
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
-import {resolveVersatileChoices,elfAtavismHeritage,type VersatileChoices} from './versatileHeritageChoices';
+import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
-import {mainClassPreparationAccess} from './rules/spellcasting/preparationAccess';
+
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
-import {
-  AttributeKey,
-  CharacterSheet,
-  ChampionBlessing,
-  CompanionKind,
-  CompanionProfile,
-  ConsumableItem,
-  ImportedFeat,
-  PfsFaction,
-  ProficiencyRank,
-  RangerTerrain,
-  SaveKey,
-  ShieldProfile,
-  SkillKey,
-  SpellEntry,
-  SpellcasterProfile,
-  WeaponAttack,
-  WeaponGroup,
-} from '../types/pf2e';
-import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
+import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
+import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
-import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
-import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
-import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
-import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
+import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
+import { classifyImportedFeat } from './pf2eCompendium';
+
+import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup } from './pf2eClassProgression';
+import { auditClassFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
 import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
 import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
-import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
+import { applyClassSpellRules } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
-import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
-import { lookupCompendiumFeat, normalizeRulesName, listCompendiumSpells } from './pf2eRulesCompendium';
+import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
+import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
-import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
-import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
-import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, versatileFeatLanguages, type AncestryMagicChoices } from './ancestryFeatEffects';
-import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
-import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
+
+import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
+import { canonicalFeatName, featKind } from './rulesFilter';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
-import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
+import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
-import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
-import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily, ALCHEMIST_RESEARCH_FIELDS } from './alchemistClass';
+import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
+import { alchemistResearchField } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
-import { BUILDER_CLASSES, psychicMind, psychicSubconscious, PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../data/characterBuilder/classes';
+import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
-import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP, isMonkStance, monkStanceAttack } from './earlyClassFeatures';
+import { isMonkStance, monkStanceAttack } from './earlyClassFeatures';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
-import { defaultOracleSignatures, alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
+import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
 import { auditDraftArchetypes } from './characterBuilderDefaults';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -98,7 +80,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const order = druidOrder(cls.name,draft.subclassName);
   const wizardThesis=wizardThesisChoice(cls.name,draft.wizardThesis);
   const thesisGrant=wizardThesisFeatGrant(cls.name,wizardThesis,draft.wizardExperimentalFeat);
-
 
   // Feats
   const feats: ImportedFeat[] = [];
@@ -466,7 +447,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const rank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',undefined,draft.subclassName);
     weapons.push(witchArmamentAttack(choice,lvl,mods,rank,getWeaponSpecializationBonus(cls.name,lvl,rank)));
   }
-
 
   // Skills
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
