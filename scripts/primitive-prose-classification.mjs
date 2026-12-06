@@ -19,8 +19,12 @@ export function descriptiveLead(text){
  if(!m)return null;
  const lead=m[1].trim();
  const conceptual=/^(?:[\p{L}'’-]+(?:ed|ing)|[A-Z][\p{L}'’-]*\s+(?:in|of|with|through))\s+[\p{L}\s'’-]+$/iu.test(lead);
+ // Applicability and comparative qualifiers are mechanical even without
+ // numerical values. Reject independent semicolon clauses unless reviewed.
+ if(/^(?:regardless|provided|providing|unlike|like|even|subject to|depending|assuming|as long as|in addition|in place|in lieu|instead|except|following)\b/i.test(lead)||/\b(?:outcome|result|whether|counts as|treated as|Grab|Grapple|Escape|Impersonate|Deception|casting|bypasses|bypass|teleportation)\b/i.test(lead))return null;
  const reviewedSentence=reviewed.has(lead+'.');
- if(!reviewedSentence&&(!conceptual||ruleSignals.test(lead)))return null;
+ if(text[m[1].length]===';'&&!reviewedSentence)return null;
+ if(!reviewedSentence&&(!conceptual||ruleSignals.test(lead)||capabilitySignals.test(lead)))return null;
  return {prefix:lead,remainder:m[2][0].toUpperCase()+m[2].slice(1),offset:text.indexOf(m[2],m[1].length)};
 }
 // Positive discourse signals: provenance, social reputation, appearance,
