@@ -3,18 +3,17 @@ import {weaponHands,weaponAttackHands,weaponReady} from './playerEquipmentRules'
 export * from './playerEquipmentRules';
 export * from './playerBarbarianRules';
 import {combatReactionEligible} from './rules/integration/combatReactionDebit';
-import {inheritedResistance,resistanceActorOptions} from './rules/imports/inheritedResistance';
-import { exploitChoices, personalAntithesisAmount, ammunitionThaumaturgy } from './rules/integration/thaumaturge';
-import { bestialWeaponAvailable } from './rules/integration/bestialRage';
+import { inheritedResistance } from './rules/imports/inheritedResistance';
+import { exploitChoices, personalAntithesisAmount } from './rules/integration/thaumaturge';
+
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
-import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
-import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
+
 import { spendAction, recoverActions } from './rules/resolution/resources';
 import type { ConditionEffect } from './rules/effects/conditions';
 import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess, SkillKey} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
-import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
+
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
  return option.usable&&!s.manualOnly&&s.isSpellAttack===true&&s.targetType==='singleEnemy'&&!!s.damageFormula&&(s.actions===1||s.actions===2)&&option.kind!=='innate';
