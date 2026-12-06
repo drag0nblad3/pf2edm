@@ -33,6 +33,12 @@ assert.equal(projectOwnedModifiers(scope,[{...row,acquisition:{...row.acquisitio
 assert.equal(projectOwnedModifiers(scope,[{...row,ownership:'native-owned'}]).issues[0].code,'unresolved-ownership');
 assert.equal(projectOwnedModifiers(scope,[row,row]).candidates.length,0);
 assert.equal(projectOwnedModifiers(scope,[row,row]).issues[0].code,'duplicate-occurrence');
+const alias={...row,modifier:{...row.modifier,selector:'will'}};
+assert.deepEqual(projectOwnedModifiers(scope,[row,alias]),projected);
+assert.deepEqual(projectOwnedModifiers(scope,[alias,row]),projected);
+assert.equal(projectOwnedModifiers(scope,[row,{...alias,modifier:{...alias.modifier,value:2}}]).issues[0].code,'duplicate-occurrence');
+assert.equal(projectOwnedModifiers(scope,[row,{...alias,acquisition:{...alias.acquisition,activation:'inactive'}}]).candidates.length,0);
+assert.equal(projectOwnedModifiers(scope,[row,alias,alias]).candidates.length,0);
 const independent={...row,acquisition:{...row.acquisition,instanceId:'acquired:2'}};
 assert.equal(projectOwnedModifiers(scope,[row,independent]).candidates.length,2);
 assert.notEqual(sourceOccurrenceId(row.occurrence,row.acquisition),sourceOccurrenceId(independent.occurrence,independent.acquisition));
