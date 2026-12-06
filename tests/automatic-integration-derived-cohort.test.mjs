@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {runFoundryActorPreparationCases} from './foundry-compat-d-actor-preparation.cases.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -97,5 +98,7 @@ for(const d of floors)for(const scenario of d.scenarios){
   const expected={...base};for(const s of scenario.slots)expected[s.slot]=Math.max(base[s.slot],s.floor);
   project(ctx,base,expected);realBases++;}
 }
+
+runFoundryActorPreparationCases(sheets);
 assert.ok(cases>0&&realBases>0&&roundTrips>0);
 console.log(JSON.stringify({uniqueRuntimeShadowRoots:roots.size,isolatedDrafts:isolated.length,rankFloorDrafts:floors.length,projectorCases:cases,nativeBuilderFixtureBases:realBases,acquisitionChoiceRoundTrips:roundTrips,negativeChecks:negatives,traceRows,readinessPromotion:false}));
