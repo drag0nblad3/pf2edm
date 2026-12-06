@@ -49,3 +49,17 @@ before content activation. No automatic content coverage promotion.
 
 Verification: regression fixtures are in the existing integrated lifecycle
 test entry point. No new CI workflow and no new runtime execution path.
+
+## Translation interface alignment (PR #324 snapshot d9cd176)
+
+The reviewed prose IR emits relative `{value,unit}`, `{boundary,owner,turn:'next'}`, daily preparation events and maximum duration metadata. The new `reviewedDurationTranslation.ts` bridge lowers only reviewed duration shapes to the native template type. It refuses ambiguous rounds, generic subjects without a bound actor role, unlimited/termination declarations, unsupported calendar units, and independent maximum caps. Source records, rank patches, conditional removal, and event triggers are not executable durations. Next-turn-end binding counts the current end only when the subject currently owns the turn. Source-scoped effects can now use the same binder without writing another clock.
+
+Translation interfaces still needed:
+- Event subscription: exact source/application, event phase, origin/recipient/trigger subject, typed predicate, optional decision, repetition and outcome branch; coordinate with PR #323.
+- Check request: statistic, DC provenance (owning action / original check / listed instance), recipient fanout, basic-save policy, stable result reference.
+- Immunity/target history: exact source key, recipient, entry/retry/terminal policy, retention duration, scoped cleanup. A temporary option alone is not a complete immunity implementation.
+- Value/rank binding: literal, dice formula, source-instance path, rank delta and mode selection; preserve distinction between shared and individual rolls.
+- Effect reference and action child: exact source identity, dependency role, authority, targeting and cost/MAP policy; do not execute an unresolved reference.
+- Explicit declaration-vs-instruction tagging: cost declarations, maximum duration, save headers and heightening patches are not autonomous runtime effects.
+
+Keep the new adapter outside the review-only translator. No changes to #324 or #323, no automatic activation or coverage promotion. Existing lifecycle test entry imports a separate fixture module to preserve the source-size budget.
