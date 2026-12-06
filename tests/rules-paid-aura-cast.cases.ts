@@ -67,5 +67,36 @@ export function verifyPaidAuraCast(actors:Combatant[],encounter:CombatEncounterD
  const expired=commitReviewedAuraBoundary(grow.value,3,'paid-expiry',caster.id,{kind:'time',nowSeconds:66},geometry);
  assert.equal(expired.status,'completed');assert.equal(expired.value.authority.groups.length,0);
  assert.ok(expired.value.snapshot.state.every(a=>!a.compiledEffects));
+ // A separately granted effect owns the parent, not the spell root.
+ const effectSource={...source,id:'spell-effects:paid-aura-root',name:'Synthetic Granted Aura Effect'};
+ const grantDef={...definition,occurrence:{...definition.occurrence,source:effectSource},sourceFingerprint:'c'.repeat(64),
+  effects:definition.effects.map(e=>({...e,target:{...e.target,referenceId:effectSource.id+'/rule:0/ref:'+JSON.stringify(['effects',0,'uuid'])}}))};
+ const dependency={spellSourceId:source.id,spellSourceFingerprint:definition.sourceFingerprint,revision:definition.occurrence.revision,
+  effectSourceId:effectSource.id,effectSourceFingerprint:grantDef.sourceFingerprint,reference:'Compendium.pf2e.spell-effects.Item.'+effectSource.name,identity:'reviewed-name' as const};
+ const grantReview:ReviewedPaidAuraCast={...review,definition:grantDef,bindings:bindings.map(b=>({...b,referenceId:grantDef.effects[0].target.referenceId})),grantedEffect:dependency};
+ const granted=cast('paid-grant',grantReview);assert.equal(granted.status,'completed',JSON.stringify(granted));
+ assert.equal(granted.value.authority.groups[0].sourceId,effectSource.id);
+ assert.equal(granted.value.snapshot.receipts[0].changes.find(c=>c.type==='spell.debit')?.source.id,spell.id);
+ assert.equal(granted.value.snapshot.receipts[0].changes.find(c=>c.type==='aura.cast')?.source.id,effectSource.id);
+ const grantProof={...proof,requestId:'paid-grant',review:grantReview};
+ assert.equal(reviewedAuraCastReceiptIssue(granted.value.snapshot,grantProof),undefined);
+ assert.ok(reviewedAuraCastReceiptIssue(granted.value.snapshot,{...grantProof,review:{...grantReview,grantedEffect:{...dependency,spellSourceFingerprint:'e'.repeat(64)}}}));
+ assert.equal(cast('missing-grant',{...grantReview,grantedEffect:undefined}).status,'rejected');
+ assert.equal(cast('wrong-effect',{...grantReview,grantedEffect:{...dependency,effectSourceId:'spell-effects:other'}}).status,'rejected');
+ assert.equal(cast('wrong-reference',{...grantReview,grantedEffect:{...dependency,reference:'Compendium.pf2e.spell-effects.Item.Other'}}).status,'rejected');
+ const exactReview={...grantReview,grantedEffect:{...dependency,identity:'exact-id' as const,reference:'Compendium.pf2e.spell-effects.Item.paid-aura-root'}};
+ assert.equal(cast('exact-grant',exactReview).status,'completed');
+ // Disruption consumes exactly one action/slot debit but publishes no parent.
+ const stupefied={...initial,snapshot:{...initial.snapshot,state:initial.snapshot.state.map(a=>a.id===caster.id?{...a,conditions:[...a.conditions,{name:'Stupefied' as const,value:1}]}:a)}};
+ let rolls=0;
+ const interrupted=executeReviewedPaidAuraCast(stupefied,0,'disrupted-grant',selection,grantReview,geometry,{next:()=>{rolls++;return 0;}});
+ assert.equal(interrupted.status,'disrupted',JSON.stringify(interrupted));assert.equal(rolls,1);
+ assert.equal(interrupted.value.authority.groups.length,0);
+ const disruptedCaster=interrupted.value.snapshot.state.find(a=>a.id===caster.id)!;
+ assert.equal(disruptedCaster.actionsRemaining,caster.actionsRemaining-2);
+ assert.equal(buildCastOptions(disruptedCaster).find(o=>o.key===option.key)?.remaining??0,option.remaining-1);
+ assert.equal(interrupted.value.snapshot.receipts[0].changes.length,1);
+ assert.equal(interrupted.value.snapshot.receipts[0].changes[0].type,'spell.debit');
+ assert.equal(executeReviewedPaidAuraCast(interrupted.value,0,'disrupted-grant',selection,grantReview,geometry,noRoll).status,'replayed');
  console.log('Paid aura cast: native action/slot debit, exact reviewed receipt, source and clock rejection, replay, paid expansion and fixed expiry.');
 }
