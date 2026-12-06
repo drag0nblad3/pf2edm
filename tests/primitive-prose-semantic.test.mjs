@@ -203,3 +203,27 @@ test('coordinated effects consume commas and preserve nested packet conjunctions
  assert.equal(p.steps[3].input.event,'condition-recovery');
  assert.equal(parse('The target takes 2 fire damage, but cannot move unless immune.'),null);
 });
+
+test('rank eligibility retains distinct bulk caps and instance choices',()=>{
+ const p=semanticProse('You can target a non-magical object of 2 Bulk or less, or a magical object of 1 Bulk or less.',{...scope,heightened:'Heightened (3rd)'},{},()=>null);
+ assert.deepEqual(p.steps[0].input.predicate.any,[{magical:false,maxBulk:2},{magical:true,maxBulk:1}]);
+ const q=parse('If you target multiple creatures, you can choose a different disguise for each target, but none can impersonate a specific individual. You can Dismiss each disguise individually or all collectively.');
+ assert.equal(q.steps[0].input.kind,'form-per-target');
+ assert.equal(q.steps[0].input.predicate.allowSpecificIndividual,false);
+ assert.equal(q.steps[1].input.kind,'dismiss-scope');
+ assert.equal(q.steps[2].input.targetBinding,'preceding-choice');
+});
+test('basic-save-bound damage keeps check and amount binding together',()=>{
+ const p=parse('If the target is undead, you deal that amount of vitality damage to it, and it gets a basic Fortitude save.');
+ assert.equal(p.steps[0].input.when.recipient.trait,'undead');
+ assert.equal(p.steps[0].input.then[0].primitive,'check.roll');
+ assert.equal(p.steps[0].input.then[0].input.basic,true);
+ assert.equal(p.steps[0].input.then[1].input.multiplierBinding,'basic-save-degree');
+ assert.equal(p.steps[0].input.then[1].input.formulaBinding,'preceding-amount-review');
+ assert.equal(parse('You deal that amount of vitality damage to it, and it gets a basic Fortitude save.'),null);
+});
+test('rank override does not lose inherited source reference',()=>{
+ const p=semanticProse('As 4th, but you can choose disguises that impersonate specific individuals.',{...scope,heightened:'Heightened (7th)'},{},()=>null);
+ assert.equal(p.steps[0].input.sourceRank,4);
+ assert.equal(p.steps[1].input.eligibility.allowSpecificIndividual,true);
+});
