@@ -112,3 +112,28 @@ test('reviewed cross-clause producer binds actual translated four-degree source 
  const incomplete=structuredClone(row);delete incomplete.compositionReview.layers[0].segments[1].branches.criticalSuccess;
  assert.equal(compileReviewedOutcomeComponent(incomplete,review).ok,false);
 });
+
+import {semanticProse} from '../scripts/primitive-prose-semantic.mjs';
+test('semantic save modality survives generic compilation without implicit choice',()=>{
+ const scope={degree:null,heightened:null,section:null};
+ const parse=body=>semanticProse(body,scope,ctx,()=>null);
+ const required=compilePrimitiveSteps(parse('The target must roll a Will saving throw.').steps);
+ assert.equal(required.status,'compiled-unbound');
+ const optional=compilePrimitiveSteps(parse('The target may roll a Will saving throw.').steps);
+ assert.equal(optional.status,'blocked');assert.equal(optional.issues[0].code,'optional-check-authority');
+ const retry=compilePrimitiveSteps(parse('The target may roll another Will save at the beginning of each of its turns, ending the spell on a success.').steps);
+ assert.equal(retry.status,'compiled-unbound',JSON.stringify(retry.issues));assert.equal(retry.schedules[0].optional,true);
+ assert.equal(retry.schedules[0].operations[0].data.optional,true);
+ const scheduled=compilePrimitiveSteps(parse('The target suffers 2d6 - 3 fire damage at the beginning of its next turn.').steps);
+ assert.equal(scheduled.status,'compiled-unbound',JSON.stringify(scheduled.issues));
+ assert.equal(scheduled.schedules[0].operations[0].data.formula,'2d6-3');
+});
+test('semantic comparison disagreement is preserved in composition review and census',()=>{
+ const prose=translateProse('The target must attempt a Will save.',ctx);
+ assert.equal(prose[0].parserComparison.status,'different-operations-review');
+ const row={id:'fixture',prose};
+ row.compositionReview=reviewComposition(row,prose,new Set(['check.roll','check.dc','check.degree']));
+ assert.ok(row.compositionReview.gaps.includes('parser-disagreement-review'));
+ assert.equal(row.compositionReview.layers[0].segments[0].clauses[0].parserComparison,'different-operations-review');
+ const census=makePrimitiveCompilationCensus();census.add(row);assert.equal(census.finish().parserDisagreements,1);
+});

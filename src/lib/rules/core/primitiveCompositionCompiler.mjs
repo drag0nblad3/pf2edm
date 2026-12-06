@@ -9,7 +9,7 @@ const actor=x=>['origin','recipient','each-recipient'].includes(x);
 const integer=x=>Number.isSafeInteger(x);
 const degrees=['criticalFailure','failure','success','criticalSuccess'];
 const stats=['fortitude','reflex','will'];
-const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[0-9]{1,4})$/.test(x);
+const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:[+-][0-9]{1,4})?|[0-9]{1,4})$/.test(x);
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative'];
 const scopeOf=x=>x==='origin'?'action':'target';
 const problem=(code,message)=>({code,message});
@@ -19,11 +19,11 @@ const problem=(code,message)=>({code,message});
 const leafContracts={
  ...sourceContracts,
  'check.roll':(i)=>{
-  if(!exact(i,['kind','statistic','actor'],['basic','dc','dcBinding','checkBinding'])||i.kind!=='save'||!actor(i.actor)||i.actor==='origin'||!(stats.includes(i.statistic)||i.statistic===null)||i.basic!==undefined&&typeof i.basic!=='boolean')return problem('unsupported-input','Expected recipient save');
+  if(!exact(i,['kind','statistic','actor'],['basic','dc','dcBinding','checkBinding','optional'])||i.kind!=='save'||!actor(i.actor)||i.actor==='origin'||!(stats.includes(i.statistic)||i.statistic===null)||i.basic!==undefined&&typeof i.basic!=='boolean'||i.optional!==undefined&&typeof i.optional!=='boolean')return problem('unsupported-input','Expected recipient save');
   const retry=i.checkBinding==='owning-effect-original-save-review';
   if(retry&&(Object.hasOwn(i,'dc')||Object.hasOwn(i,'dcBinding')||i.basic===true)||!retry&&Object.hasOwn(i,'checkBinding')||!retry&&i.statistic===null||Object.hasOwn(i,'dc')&&Object.hasOwn(i,'dcBinding'))return problem('unsupported-input','Conflicting save bindings');
   if(!retry&&i.dc!==undefined&&i.dc!==null&&!integer(i.dc)||!retry&&i.dcBinding!==undefined&&i.dcBinding!=='requires-review')return problem('unsupported-input','Unsupported DC binding');
-  return {scope:'target',operation:'check.save',data:{actor:i.actor,statistic:i.statistic,basic:i.basic??false,dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?['reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
+  return {scope:'target',operation:'check.save',data:{actor:i.actor,statistic:i.statistic,basic:i.basic??false,...(i.optional===true?{optional:true}:{}),dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?['reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
  },
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
@@ -70,7 +70,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
  const fail=(path,primitive,code,message)=>issues.push({path,primitive,code,message});
  const need=xs=>xs.forEach(x=>requirements.add(x));
  let count=0;
- function compile(list,path,env,out,gate,depth,inEvent){
+ function compile(list,path,env,out,gate,depth,inEvent,optionalEvent=false){
   if(depth>24||!Array.isArray(list)||!list.length){fail(path,'composition.sequence','invalid-sequence','Expected bounded nonempty sequence');return;}
   for(let index=0;index<list.length;index++){
    const p=path+'.'+index,step=list[index];
@@ -79,7 +79,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    const {primitive:id,input:i}=step;
    if(id==='composition.sequence'){
     if(!exact(i,['steps'])){fail(p,id,'unsupported-input','Expected sequence steps');continue;}
-    compile(i.steps,p+'.steps',env,out,gate,depth+1,inEvent);continue;
+    compile(i.steps,p+'.steps',env,out,gate,depth+1,inEvent,optionalEvent);continue;
    }
    if(id==='composition.event-trigger'){
     if(inEvent||gate||!exact(i,['event','actor','occurrence','then'],['optional'])||!['turn-start','turn-end'].includes(i.event)||!actor(i.actor)||!['next','each-matching'].includes(i.occurrence)||i.optional!==undefined&&typeof i.optional!=='boolean'){
@@ -87,7 +87,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
     }
     const schedule={id:namespace+':'+p,event:i.event,actor:i.actor,occurrence:i.occurrence,optional:i.optional??false,operations:[]};
     schedules.push(schedule);need(['owning-application','boundary-authority',...(schedule.optional?['decision-continuation']:[]),...(i.occurrence==='next'?['next-boundary-authority']:[])]);
-    compile(i.then,p+'.then',new Map(),schedule.operations,undefined,depth+1,true);continue;
+    compile(i.then,p+'.then',new Map(),schedule.operations,undefined,depth+1,true,schedule.optional);continue;
    }
    if(id==='composition.branch'){
     if(exact(i,['recipient','outcome'])&&i.recipient==='recipient'&&['unaffected','no-damage'].includes(i.outcome)){
@@ -101,7 +101,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
      }
      for(const degree of degrees){
       const body=i.branches[degree],edge={effectId:producer.id,outcomes:[degree]};
-      if(body.length)compile(body,p+'.branches.'+degree,new Map(env),out,edge,depth+1,inEvent);
+      if(body.length)compile(body,p+'.branches.'+degree,new Map(env),out,edge,depth+1,inEvent,optionalEvent);
       else outcomeMarkers.push({id:namespace+':'+p+'.branches.'+degree,scope:'target',outcome:'explicit-empty',when:edge});
      }
      continue;
@@ -110,11 +110,11 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
     if(!exact(i,['on','when','then'],['otherwise'])||!values||!producer||producer.kind!=='degree'||gate){
      fail(p,id,gate?'nested-gate':'unbound-outcome','Branch requires a preceding compatible degree producer and a single gate');continue;
     }
-    compile(i.then,p+'.then',new Map(env),out,{effectId:producer.id,outcomes:values},depth+1,inEvent);
+    compile(i.then,p+'.then',new Map(env),out,{effectId:producer.id,outcomes:values},depth+1,inEvent,optionalEvent);
     if(Object.hasOwn(i,'otherwise')){
      const rest=degrees.filter(d=>!values.includes(d));
      if(!rest.length)fail(p,id,'unreachable-branch','Empty complement');
-     else compile(i.otherwise,p+'.otherwise',new Map(env),out,{effectId:producer.id,outcomes:rest},depth+1,inEvent);
+     else compile(i.otherwise,p+'.otherwise',new Map(env),out,{effectId:producer.id,outcomes:rest},depth+1,inEvent,optionalEvent);
     }
     continue;
    }
@@ -122,6 +122,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(!lower){fail(p,id,'missing-contract','No primitive compilation contract');continue;}
    const leaf=lower(i);
    if(leaf.code){fail(p,id,leaf.code,leaf.message);continue;}
+   if(leaf.operation==='check.save'&&leaf.data.optional===true&&!optionalEvent){fail(p,id,'optional-check-authority','Optional check requires explicit decision continuation');continue;}
    if(leaf.declaration){
     if(gate||inEvent){fail(p,id,'declaration-scope','Declarations must be bound outside executable effect bodies');continue;}
     declarations.push({id:namespace+':'+p,type:leaf.declaration,data:leaf.data,requirements:[...leaf.requires]});need(leaf.requires);continue;
