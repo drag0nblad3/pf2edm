@@ -48,7 +48,7 @@ import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess, tem
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct, conditionWithinSourceReach } from './conditionState';
-import { dedicationRageAcModifier, hasHuntPrey, hasSurpriseAttack } from '../integration/dedicationCombatEffects';
+import { hasHuntPrey, hasSurpriseAttack } from '../integration/dedicationCombatEffects';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
 
 type PenaltyTag=CombatPenaltyTag;
@@ -190,7 +190,7 @@ export function getEffectiveAC(
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true;
-  const owned=ownedCombatFlatModifiers(target,'ac',opts?.trapAttack&&!opts?.area);
+  const owned=ownedCombatFlatModifiers(target,'ac',{raging:hasCondition(target,'Raging')});
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
@@ -203,7 +203,6 @@ export function getEffectiveAC(
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
     {source:'Magic Hide',type:'status',value:hasCondition(target,'Magic Hide')?1:0},
-    dedicationRageAcModifier(target),
     {source:'Familiar of Balanced Luck',type:'status',value:hasCondition(target,'Familiar Luck Bonus')?1:0},
     {source:'Familiar of Balanced Luck penalty',type:'status',value:hasCondition(target,'Familiar Luck Penalty')?-1:0},
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
