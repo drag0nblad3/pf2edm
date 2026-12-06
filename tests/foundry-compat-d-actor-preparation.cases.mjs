@@ -1,4 +1,4 @@
-import {projectOwnedItemAlterations,bindOwnedItemAlterations} from '../src/lib/rules/core/ownedItemAlterations';
+import {projectOwnedItemAlterations,bindOwnedItemAlterations,projectedShieldDurability} from '../src/lib/rules/core/ownedItemAlterations';
 import assert from 'node:assert/strict';
 import {projectOwnedDerived,projectedProficiencyBonus} from '../src/lib/rules/core/ownedDerivedAlterations';
 import {projectOwnedActorPreparation,projectedOrdinaryVision,projectedDexterityContribution,projectedCreatureTraitOptions} from '../src/lib/rules/core/ownedActorPreparation';
@@ -13,6 +13,30 @@ import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
 /** Synthetic source rows exercise actual native consumers without authorizing
  * any published content or persisting a projected actor. */
 export function runFoundryActorPreparationCases(sheets){
+ // Additional pinned numeric properties: explicit potency, capacity and durability.
+ {
+  const ownerId='durability:owner',source={id:'fixture:durability',name:'Fixture',kind:'feat',origin:'fixture'},revision='fixture';
+  const scope={context:{actorId:ownerId,targetIds:[],source,actionId:'fixture:durability',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+  const armor={ownerId,itemId:'armor',type:'armor',provenance:'fresh-native',armorPotency:2,values:{'ac-bonus':5}};
+  const shield={ownerId,itemId:'shield',type:'shield',provenance:'fresh-native',values:{'ac-bonus':2,'hp-max':20}};
+  const weapon={ownerId,itemId:'weapon',type:'weapon',provenance:'fresh-native',values:{capacity:3}};
+  const items=[armor,shield,weapon];
+  const row=(order,item,property,mode,value)=>({occurrence:{source,revision,path:'system.rules.'+order},stamp:{revision,fingerprint:'a'.repeat(64),acquisition:{ownerId,documentId:source.id,instanceId:'fixture:'+order,kind:'intrinsic',activation:'active'}},target:{ownerId,itemId:item.itemId,type:item.type},ownership:'disjoint',property,mode,value,priority:20,order});
+  const project=(rows,inventory=items)=>projectOwnedItemAlterations(ownerId,inventory,rows,i=>({...scope,itemInstanceId:i.itemId}));
+  const rows=[row(0,armor,'ac-bonus','override',4),row(1,armor,'ac-bonus','add',1),row(2,shield,'ac-bonus','subtract',5),row(3,weapon,'capacity','subtract',9),row(4,shield,'hp-max','add',5)];
+  const p=project(rows);assert.deepEqual(p.issues,[]);assert.equal(p.items[0].values['ac-bonus'],7);assert.equal(p.items[1].values['ac-bonus'],0);assert.equal(p.items[2].values.capacity,1);
+  assert.deepEqual(projectedShieldDurability(p,'shield'),{maxHp:25,brokenThreshold:12});
+  assert.deepEqual(project(rows.slice().reverse()),p);
+  assert.deepEqual(project([],items).items,items);
+  assert.deepEqual(projectedShieldDurability(project([]),'shield'),{maxHp:20,brokenThreshold:10});
+  for(const invalid of [row(5,armor,'ac-bonus','override',0),row(5,weapon,'capacity','override',-1),row(5,shield,'hp-max','override',0),row(5,shield,'capacity','add',2)]){
+   const rejected=project([...rows,invalid]);assert.ok(rejected.issues.length);assert.deepEqual(rejected.items,items);assert.deepEqual(rejected.trace,[]);assert.equal(projectedShieldDurability(rejected,'shield'),undefined);
+  }
+  assert.ok(project(rows,[{...armor,armorPotency:undefined},shield,weapon]).issues.length);
+  assert.ok(project(rows,[armor,shield,{...weapon,values:{}}]).issues.length);
+  assert.equal(armor.values['ac-bonus'],5);assert.equal(shield.values['hp-max'],20);
+ }
+
  // Selector expansion is exact, deterministic and atomic before projection.
  {
   const ownerId='selection:owner',source={id:'fixture:selector',name:'Fixture',kind:'item',origin:'fixture'},revision='fixture';
