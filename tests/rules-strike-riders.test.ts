@@ -267,3 +267,15 @@ assert.equal(normalizeTraits(['Volley 0 ft'],'weapon').inputs[0].status,'invalid
 import {supportedStrikeTraits} from '../src/lib/rules/integration/atomicStrike';
 for(const traits of [['Deadly d10','Volley 30 ft'],['deadly-d10','fatal-d12'],['Two-Hand d10'],['Fatal Aim d12'],['versatile piercing'],['Versatile P']])assert.equal(supportedStrikeTraits(traits),true,traits.join(','));
 for(const traits of [['Deadly d7'],['Fatal d12','Fatal d10'],['Two-Hand 2d10'],['Volley 0 ft'],['Scatter 10 ft'],['unknown-trait']])assert.equal(supportedStrikeTraits(traits),false,traits.join(','));
+
+// Alternate statistics replace the base; situational candidates are stacked once.
+const alternateActor={...hero,feats:[],conditions:[]};
+const alternateOptions={baseStatistic:{sourceId:'fixture:alternate',total:14,attribute:'int' as const},extraModifiers:[{source:'fixture:status',type:'status' as const,value:2},{source:'fixture:weaker',type:'status' as const,value:1}],modifierAdjustments:[{id:'fixture:adjust',priority:0,target:{source:'fixture:status'},mode:'override' as const,value:3}]};
+const alternateResult=getEffectiveAttackBonus(alternateActor,weapon,target,1,alternateOptions);
+assert.equal(alternateResult.bonus,12); // 14 - 5 MAP + 3 status
+assert.equal(alternateResult.baseStatisticSource,'fixture:alternate');
+assert.equal(alternateResult.modifierAdjustmentTrace?.length,1);
+assert.equal(getEffectiveAttackBonus(alternateActor,weapon,target,0).bonus,10);
+assert.equal(weapon.attackBonus,10);
+assert.throws(()=>getEffectiveAttackBonus(alternateActor,weapon,target,0,{...alternateOptions,attackAttributeOverride:'str'}));
+assert.throws(()=>getEffectiveAttackBonus(alternateActor,weapon,target,0,{baseStatistic:{sourceId:'',total:14,attribute:'int'}}));
