@@ -119,11 +119,10 @@ export const nodes: Record<string, SessionNode> = {
       {
         id: 'hs-s7-sluice-bypass',
         exclusiveGroup: 's7-outer-entry',
-        label: 'Jam the Perimeter Wake-Ratchet Beneath the South Bridge (Thievery / Pass Without Trace)',
+        label: 'Jam the Perimeter Wake-Ratchet Beneath the South Bridge (Thievery)',
         description: 'Slip picks into the submerged bronze trip-pawl so the outer coral sentinels remain dormant in sleep-cycle.',
         skill: 'thievery',
         dc: 22,
-        utilitySpell: { names: ['Knock', 'Pass Without Trace', 'Silence'], minRank: 2, maxTargets: 4, minutes: 10 },
         setFlagOnSuccess: 's7_outer_ring_bypassed',
         outcomes: {
           criticalSuccess:
@@ -135,13 +134,24 @@ export const nodes: Record<string, SessionNode> = {
         },
       },
       {
+        id: 'hs-s7-sluice-bypass-magic',
+        exclusiveGroup: 's7-outer-entry',
+        label: 'Silence the Outer Perimeter with Knock, Dispel Magic, Silence, or Veil of Privacy',
+        description: 'Unlatch the bronze service pawl magically, suppress the wake-ward, or shroud your crossing past the dormant sentinels.',
+        utilitySpell: { names: ['Knock', 'Dispel Magic', 'Silence', 'Veil of Privacy'], minRank: 2, maxTargets: 4, minutes: 10 },
+        setFlagOnSuccess: 's7_outer_ring_bypassed',
+        outcomes: {
+          success:
+            'Your spell quiets the south bridge perimeter—letting the entire squad glide cleanly past the sleeping coral sentinels and cruising brine sharks.',
+        },
+      },
+      {
         id: 'hs-s7-arch-dive',
         exclusiveGroup: 's7-outer-entry',
-        label: 'Swim the Shadowed West Arch Channel Beneath the Patrol Line (Athletics / Water Walk)',
+        label: 'Swim the Shadowed West Arch Channel Beneath the Patrol Line (Athletics)',
         description: 'Drop beneath the broken western stone arch and pull hand-over-hand along the calm lee-wall straight to the inner stairs.',
         skill: 'athletics',
         dc: 22,
-        utilitySpell: { names: ['Water Breathing', 'Water Walk', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
         setFlagOnSuccess: 's7_outer_ring_bypassed',
         outcomes: {
           criticalSuccess:
@@ -150,6 +160,18 @@ export const nodes: Record<string, SessionNode> = {
             'You haul cleanly through the lee-current and emerge unseen beside the central stair entrance.',
           failure:
             'A sudden cross-swell slams you against mossy stone, drawing hungry fins straight through the gap!',
+        },
+      },
+      {
+        id: 'hs-s7-arch-dive-magic',
+        exclusiveGroup: 's7-outer-entry',
+        label: 'Bypass the West Arch Patrol with Water Breathing, Feet to Fins, Unfettered Movement, Translocate, or Fly',
+        description: 'Glide effortlessly beneath the patrolling sharks, defy the cross-swell, or blink straight to the central stairwell.',
+        utilitySpell: { names: ['Water Breathing', 'Feet to Fins', 'Unfettered Movement', 'Translocate', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
+        setFlagOnSuccess: 's7_outer_ring_bypassed',
+        outcomes: {
+          success:
+            'Your spell carries the party straight through the shadowed arch eddy to the central stair entrance without alerting a single patrol.',
         },
       },
       {
@@ -172,6 +194,7 @@ export const nodes: Record<string, SessionNode> = {
       },
       {
         id: 'hs-s7-gear-throttle',
+        exclusiveGroup: 's7-gear-throttle',
         label: 'Shim the Auxiliary Ballast Intake Valve (Thievery)',
         description: 'Drive a copper wedge into the roaring ballast vent on the south pier before the water-surge elementals can discharge.',
         skill: 'thievery',
@@ -183,6 +206,18 @@ export const nodes: Record<string, SessionNode> = {
             'The roaring intake pipe chokes down to a harmless trickle—preventing the Sluice-Surge Elemental from bursting onto the deck if combat erupts (-20 XP, 60 XP Low Threat)!',
           failure:
             'Cold brine blasts your shim loose before the bronze gate can seat.',
+        },
+      },
+      {
+        id: 'hs-s7-gear-throttle-magic',
+        exclusiveGroup: 's7-gear-throttle',
+        label: 'Choke the Ballast Intake with Shape Stone, Hydraulic Torrent, or Dispel Magic',
+        description: 'Pinch the basalt intake collar shut, reverse the surge current, or unravel the vent’s elemental binding rune.',
+        utilitySpell: { names: ['Shape Stone', 'Hydraulic Torrent', 'Dispel Magic'], minRank: 2, minutes: 1 },
+        setFlagOnSuccess: 's7_gear_vent_jammed',
+        outcomes: {
+          success:
+            'Your spell chokes the south pier intake down to a harmless trickle—preventing the Sluice-Surge Elemental from bursting onto the deck if combat erupts!',
         },
       },
       {
@@ -287,6 +322,7 @@ export const nodes: Record<string, SessionNode> = {
     hotspots: [
       {
         id: 'hs-s7-pressure-valves',
+        exclusiveGroup: 's7-pressure-valves',
         label: 'Bleed Steam Pressure From the Guardian’s Mainspring Rail (Crafting)',
         description: 'Crack the auxiliary bronze relief valves to starve the looming Clockwork Golem’s opening wind-up cycle.',
         skill: 'crafting',
@@ -300,6 +336,18 @@ export const nodes: Record<string, SessionNode> = {
             'Pressure drops sharply along the bronze rails, slowing the golem’s initial engagement.',
           failure:
             'A rusted collar jams halfway open, venting only a brief puff of salt-steam.',
+        },
+      },
+      {
+        id: 'hs-s7-pressure-valves-magic',
+        exclusiveGroup: 's7-pressure-valves',
+        label: 'Vent the Mainspring Rail with Dispel Magic, Vapor Form, or Translocate',
+        description: 'Unravel the pneumatic seal directly or slip inside the caged relief housing to open the bleed valves cleanly.',
+        utilitySpell: { names: ['Dispel Magic', 'Vapor Form', 'Translocate'], minRank: 2, minutes: 1 },
+        setFlagOnSuccess: 's7_warden_pressure_bled',
+        outcomes: {
+          success:
+            'Hissing vapor drains straight out of the bronze mainspring rails, starving the Clockwork Golem’s opening wind-up cycle.',
         },
       },
       {
@@ -326,6 +374,7 @@ export const nodes: Record<string, SessionNode> = {
       },
       {
         id: 'hs-s7-whisper-pipe',
+        exclusiveGroup: 's7-airlock-scout',
         label: 'Hum an Azlanti Maintenance Cadence Into the Brass Speaking-Tube (Performance)',
         description: 'Echo the beacon’s natural harmonic hum down the acoustic shaft to mask your squad’s approach into the guardian bay.',
         skill: 'performance',
@@ -341,6 +390,7 @@ export const nodes: Record<string, SessionNode> = {
       },
       {
         id: 'hs-s7-airlock-shadow',
+        exclusiveGroup: 's7-airlock-scout',
         label: 'Scout the Iris-Gate Sightlines Through the Quartz Slit (Stealth)',
         description: 'Creep to the damp viewing port without rattling your gear to map the golem’s patrol arc and exposed clutch.',
         skill: 'stealth',
@@ -351,6 +401,18 @@ export const nodes: Record<string, SessionNode> = {
             'Unseen behind the beaded glass, you clock the golem’s three-second pivot lag and spot the exposed bronze clutch at the SE gear-pit (+2 Initiative)!',
           failure:
             'A loose pebble scrapes beneath your boot, drawing the golem’s glowing optic lenses toward the gate.',
+        },
+      },
+      {
+        id: 'hs-s7-airlock-scout-magic',
+        exclusiveGroup: 's7-airlock-scout',
+        label: 'Map or Mask Beyond the Iris-Gate with Clairvoyance, Clairaudience, or Silence',
+        description: 'Project an unseen eye or ear into the guardian bay to clock the golem’s pivot lag, or deaden every footstep as the iris opens.',
+        utilitySpell: { names: ['Clairvoyance', 'Clairaudience', 'Silence'], minRank: 2, minutes: 1 },
+        setFlagOnSuccess: 's7_acoustic_echo_masked',
+        outcomes: {
+          success:
+            'You map the Clockwork Golem’s exact patrol lag and exposed clutch before cycling the iris-gate (+2 Initiative)!',
         },
       },
     ],

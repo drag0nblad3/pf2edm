@@ -38,6 +38,7 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-pyrite-dust',
+          exclusiveGroup: 's1-pyrite-residue',
           label: 'Analyze the Amber Residue on the Crate',
           description: 'Test the fine metallic powder clinging to the wax seals in the back storeroom.',
           skill: 'crafting',
@@ -54,6 +55,19 @@ export const nodes: Record<string, SessionNode> = {
               'It looks like ordinary yellow sulfur used in street festival fireworks.',
             criticalFailure:
               'You are convinced this is common Chelish gold-leaf dust from a noble’s carriage.',
+          },
+        },
+        {
+          id: 'hs-s1-pyrite-aura',
+          exclusiveGroup: 's1-pyrite-residue',
+          label: 'Scan the Amber Wax Seal with Detect Magic or Read Aura',
+          description: 'Sweep the cracked shipping crate for lingering arcane insulation without disturbing the volatile powder.',
+          utilitySpell: { names: ['Detect Magic', 'Read Aura'], minRank: 0, minutes: 1 },
+          setFlagOnSuccess: 'seed_noticed_pyrite',
+          noticesSeedId: 'seed-alkenstar-pyrite',
+          outcomes: {
+            success:
+              'Your cantrip catches a distinct dead-magic damping signature—refined Alkenstar pyrite dust from Garund’s Mana Wastes, used to insulate clockwork engines against wild magic.',
           },
         },
         {

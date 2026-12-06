@@ -158,6 +158,7 @@ export const nodes: Record<string, SessionNode> = {
     hotspots: [
       {
         id: 'hs-s9-mod-steam',
+        exclusiveGroup: 's9-mod-steam',
         label: 'Battlefield Mod A: Vent the Central Steam Manifolds (Ranged / Stealth / Kiting)',
         description:
           'Crack the pressurized floor-grate valves to flood the middle foundry lanes with dense Difficult Terrain steam-clouds and concealing mist—slowing enemy melee chargers and granting +2 Initiative.',
@@ -171,6 +172,19 @@ export const nodes: Record<string, SessionNode> = {
             'Central steam grates hiss open! Thick concealing mist and Difficult Terrain now divide the forge floor, letting skirmishers and ranged heroes control the pace (+2 Initiative)!',
           failure:
             'A rusted valve wheel sticks halfway—leaving the central grates clear for now.',
+        },
+      },
+      {
+        id: 'hs-s9-mod-steam-magic',
+        exclusiveGroup: 's9-mod-steam',
+        label: 'Battlefield Mod A (Magic): Blanket the Forge Aisles with Wall of Wind, Solid Fog, or Control Water',
+        description:
+          'Flash-boil the cooling troughs or conjure thick obscuring mist straight across the central foundry floor (+2 Initiative and Difficult Terrain).',
+        utilitySpell: { names: ['Wall of Wind', 'Solid Fog', 'Control Water'], minRank: 3, minutes: 1 },
+        setFlagOnSuccess: 's9_mod_steam_manifolds',
+        outcomes: {
+          success:
+            'Billowing magical vapor and pressurized steam surge across the central aisles—creating concealing Difficult Terrain and seizing +2 Initiative!',
         },
       },
       {
@@ -197,7 +211,20 @@ export const nodes: Record<string, SessionNode> = {
         },
       },
       {
+        id: 'hs-s9-mod-baffles-magic',
+        label: 'Battlefield Mod B (Magic): Disrupt the Dead-Magic Baffles with Dispel Magic, Clairvoyance, Telepathic Bond, or Translocate',
+        description:
+          'Unbalance the primal-surge wards beneath the northern Brimorak perches and coordinate your squad’s drop into steel cover (enemies start Off-Guard on Round 1!).',
+        utilitySpell: { names: ['Dispel Magic', 'Clairvoyance', 'Telepathic Bond', 'Translocate'], minRank: 2, minutes: 1 },
+        setFlagOnSuccess: 's9_mod_dead_magic_baffles',
+        outcomes: {
+          success:
+            'Your spell trips the dead-magic baffles cleanly—dropping steel Cover forward while unstable primal-surge pockets rattle the northern Brimoraks Off-Guard on Round 1!',
+        },
+      },
+      {
         id: 'hs-s9-mod-slag',
+        exclusiveGroup: 's9-mod-slag',
         label: 'Battlefield Mod C: Open the Pyrite Slag Shunts (Melee / Shove / Forced-Movement)',
         description:
           'Unbolt the glowing slag drainage channels along the forge aisles, exposing live 2d8 fire hazard trenches ideal for Athletics Shove, Reposition, or knockback spells (and steadying your squad Blessed +1 to attacks)!',
@@ -211,6 +238,19 @@ export const nodes: Record<string, SessionNode> = {
             'Slag shunts unbolted! Live molten fire-trenches now flank the forge floor for forced-movement combos (Party starts Blessed)!',
           failure:
             'The searing iron bolt refuses to budge before your gauntlets smoke.',
+        },
+      },
+      {
+        id: 'hs-s9-mod-slag-magic',
+        exclusiveGroup: 's9-mod-slag',
+        label: 'Battlefield Mod C (Magic): Carve the Molten Slag Trenches with Shape Stone, Wall of Fire, or Wall of Stone',
+        description:
+          'Reshape the stone sluice lips or ignite the pyrite channels directly to flank the forge floor with live fire hazards (Party starts Blessed)!',
+        utilitySpell: { names: ['Shape Stone', 'Wall of Fire', 'Wall of Stone'], minRank: 4, minutes: 1 },
+        setFlagOnSuccess: 's9_mod_slag_shunts',
+        outcomes: {
+          success:
+            'Glowing amber slag-trenches open seamlessly along both foundry aisles—turning forced movement into a lethal forge trap (Party starts Blessed)!',
         },
       },
       {

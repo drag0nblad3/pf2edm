@@ -48,11 +48,10 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s5-infil-swim',
           exclusiveGroup: 's5-cove-infil',
-          label: 'Muffle the Oars & Drift Beneath the Kelp Shadow (Stealth / Water Breathing)',
+          label: 'Muffle the Oars & Drift Beneath the Kelp Shadow (Stealth)',
           description: 'Wrap the oarlocks in wet wool and slip beneath the overhanging limestone shelf unseen.',
           skill: 'stealth',
           dc: 21,
-          utilitySpell: { names: ['Invisibility', 'Silence', 'Water Breathing', 'Water Walk'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's5_cove_bypass_ready',
           outcomes: {
             criticalSuccess:
@@ -64,13 +63,24 @@ export const nodes: Record<string, SessionNode> = {
           },
         },
         {
+          id: 'hs-s5-infil-swim-magic',
+          exclusiveGroup: 's5-cove-infil',
+          label: 'Ghost Past the Cove Picket with Invisibility, Silence, Water Breathing, Water Walk, or Feet to Fins',
+          description: 'Cloak the skiff from sight and sound or move straight through the tide channel past the sniper’s ledge.',
+          utilitySpell: { names: ['Invisibility', 'Silence', 'Water Breathing', 'Water Walk', 'Feet to Fins'], minRank: 2, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's5_cove_bypass_ready',
+          outcomes: {
+            success:
+              'Protected by your spell, the squad glides past the cliff sniper and the dozing moray eel straight to the brig’s stern chains.',
+          },
+        },
+        {
           id: 'hs-s5-infil-cliff',
           exclusiveGroup: 's5-cove-infil',
           label: 'Swing Along the Smuggler Pulley-Line Above the Surf (Acrobatics)',
           description: 'Ride the cargo zip-line rigged from the sea-stack straight past the moray’s channel onto the outer anchor buoy.',
           skill: 'acrobatics',
           dc: 21,
-          utilitySpell: { names: ['Fly', 'Levitate', 'Tailwind'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's5_cove_bypass_ready',
           outcomes: {
             criticalSuccess:
@@ -79,6 +89,18 @@ export const nodes: Record<string, SessionNode> = {
               'Acrobatic timing lands your squad beside the outer anchor line without alerting the cliff watch.',
             failure:
               'The iron pulley shrieks mid-span—alerting both the sniper and the hungry eel below!',
+          },
+        },
+        {
+          id: 'hs-s5-infil-cliff-magic',
+          exclusiveGroup: 's5-cove-infil',
+          label: 'Bypass the Sea-Stack Span with Safe Passage, Levitate, Gecko Grip, or Fly',
+          description: 'Walk an unseen warded lane, cling effortlessly along the sea-stack overhang, or fly cleanly onto the outer anchor buoy.',
+          utilitySpell: { names: ['Safe Passage', 'Levitate', 'Gecko Grip', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's5_cove_bypass_ready',
+          outcomes: {
+            success:
+              'Your magic carries the entire squad cleanly across the cliff gap between lantern sweeps, bypassing the picket untouched.',
           },
         },
         {

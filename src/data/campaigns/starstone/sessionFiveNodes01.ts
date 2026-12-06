@@ -26,12 +26,11 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s5-entry-disguise',
           exclusiveGroup: 's5-dock-entry',
-          label: 'Bluff the Harbor Bailiff as Pearl-Buyers (Deception / Illusory Disguise)',
+          label: 'Bluff the Harbor Bailiff as Pearl-Buyers (Deception)',
           description: 'Forge Chelish oyster-merchant credentials and fast-talk the pier tallyman while docking.',
           skill: 'deception',
           dc: 20,
           alternateLore: { names: ['Mercantile', 'Sailing'], dc: 18 },
-          utilitySpell: { names: ['Illusory Disguise', 'Charm'], minRank: 1, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's5_dock_cover_intact',
           outcomes: {
             criticalSuccess:
@@ -40,6 +39,18 @@ export const nodes: Record<string, SessionNode> = {
               'Your salt-stained pearl-buyer papers pass inspection without tipping off the Aspis dock lookouts.',
             failure:
               'The bailiff stamps your docking slip grudgingly, leaving a runner eyeing your gear from the breakwater.',
+          },
+        },
+        {
+          id: 'hs-s5-entry-disguise-magic',
+          exclusiveGroup: 's5-dock-entry',
+          label: 'Slip Past the Harbor Bailiff with Illusory Disguise, Charm, or Mind Reading',
+          description: 'Mask your party as routine Chelish pearl-buyers, warm the tallyman’s disposition, or skim his surface doubts before answering.',
+          utilitySpell: { names: ['Illusory Disguise', 'Charm', 'Mind Reading'], minRank: 1, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's5_dock_cover_intact',
+          outcomes: {
+            success:
+              'Your magic smooths right past pier scrutiny—the tallyman waves the Wave-Chaser into a quiet slip without tipping off the Aspis lookouts.',
           },
         },
         {
@@ -63,11 +74,10 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s5-entry-rigging',
           exclusiveGroup: 's5-dock-entry',
-          label: 'Drop Overside & Balance Along the Sea-Wall Pilings (Acrobatics / Invisibility)',
+          label: 'Drop Overside & Balance Along the Sea-Wall Pilings (Acrobatics)',
           description: 'Vault quietly onto the barnacle-slick low-tide pilings beneath the wharf planks out of sight of the tollhouse.',
           skill: 'acrobatics',
           dc: 20,
-          utilitySpell: { names: ['Invisibility', 'Water Walk', 'Water Breathing'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's5_dock_cover_intact',
           outcomes: {
             criticalSuccess:
@@ -76,6 +86,18 @@ export const nodes: Record<string, SessionNode> = {
               'Nimble footwork carries the squad ashore beneath the tollhouse without a splash.',
             failure:
               'A loose barnacle sends a clatter into the water; you make shore dry, but the pier guards stay alert.',
+          },
+        },
+        {
+          id: 'hs-s5-entry-rigging-magic',
+          exclusiveGroup: 's5-dock-entry',
+          label: 'Bypass the Tollhouse Pier with Invisibility, Water Walk, Water Breathing, or Levitate',
+          description: 'Cross the dark harbor basin unseen, skim over the swell, swim beneath the pilings, or float cleanly onto the inner wharf.',
+          utilitySpell: { names: ['Invisibility', 'Water Walk', 'Water Breathing', 'Levitate'], minRank: 2, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's5_dock_cover_intact',
+          outcomes: {
+            success:
+              'Your spell carries the squad cleanly past the tollhouse breakwaters into the wharf shadows without drawing a single Aspis glance.',
           },
         },
         {
