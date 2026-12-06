@@ -85,7 +85,11 @@ export interface IntrinsicAuraCheckpointAuthority {
 export function deriveIntrinsicAuraCheckpointAuthority(actors:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,
  input:IntrinsicAuraCheckpointAuthority):ReviewedAuraAuthority{
  if(input.nowSeconds!==undefined&&(!Number.isSafeInteger(input.nowSeconds)||input.nowSeconds<0))throw Error('Invalid intrinsic aura clock');
- const bare=actors.map(actor=>{
+ return reconcileReviewedIntrinsicAuras(withoutReviewedAuraChildren(actors),encounter,tiles,{groups:[],applications:[],nowSeconds:input.nowSeconds},input.census,input.reviewed).authority;
+}
+/** Private projection for independent aura authority reconstruction only. */
+export function withoutReviewedAuraChildren(actors:readonly Combatant[]):Combatant[]{
+ return actors.map(actor=>{
   const state=actor.compiledEffects;
   if(!state)return actor;
   const childIds=new Set(state.groups.filter(g=>g.auraParent).map(g=>g.id));
@@ -93,5 +97,4 @@ export function deriveIntrinsicAuraCheckpointAuthority(actors:readonly Combatant
   const groups=state.groups.filter(g=>!childIds.has(g.id)),modifiers=state.modifiers.filter(m=>!childIds.has(m.groupId));
   return {...actor,compiledEffects:groups.length||modifiers.length||state.conditions.length?{...state,groups,modifiers}:undefined};
  });
- return reconcileReviewedIntrinsicAuras(bare,encounter,tiles,{groups:[],applications:[],nowSeconds:input.nowSeconds},input.census,input.reviewed).authority;
 }

@@ -7,6 +7,8 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {reviewedAuraCheckClock} from '../src/lib/rules/integration/reviewedAuraBoundary';
 import {commitReviewedAuraBoundary,executeReviewedAuraLifecycle} from '../src/lib/rules/integration/reviewedAuraTransactions';
+import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import type {PaidAuraCheckpointAuthority} from '../src/lib/rules/integration/reviewedPaidAuraCheckpoint';
 import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
 export function verifyPaidAuraCast(actors:Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,template:ReviewedAuraApplication,bindings:ReviewedAuraChildBinding[],hero:Combatant,ally:Combatant,outside:Combatant){
  const source={...template.definition.occurrence.source,id:'spells:paid-aura-fixture',kind:'spell' as const,name:'Synthetic Paid Aura'};
@@ -47,6 +49,21 @@ export function verifyPaidAuraCast(actors:Combatant[],encounter:CombatEncounterD
  assert.equal(grow.status,'completed',JSON.stringify(grow));
  assert.equal(mods(grow.value,outside.id)[0].value,2);
  assert.deepEqual(grow.value.authority.groups[0].duration,group.duration);
+ // The actual checkpoint decoder reconstructs clocks, source application
+ // and expansion from independent proof, never from saved aura fields.
+ const census:PaidAuraCheckpointAuthority={kind:'paid-aura-census',nowSeconds:12,round:2,active:[{cast:proof,growths:[{requestId:'paid-grow',round:2,nowSeconds:12}]}]};
+ const checkpoint:EncounterCheckpoint={version:1,identity:'paid-aura-fixture',snapshot:grow.value.snapshot,ownerId:caster.id,round:2,sequence:3,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active',auraGroups:[...grow.value.authority.groups]};
+ const decode=(value:EncounterCheckpoint,authority=census)=>decodeEncounterCheckpoint(JSON.stringify(value),checkpoint.identity,undefined,undefined,undefined,undefined,undefined,undefined,encounter,undefined,undefined,authority);
+ assert.deepEqual(decode(checkpoint),JSON.parse(JSON.stringify(checkpoint)));
+ assert.throws(()=>decode({...checkpoint,auraGroups:checkpoint.auraGroups!.map(g=>({...g,duration:{kind:'elapsed',expiresAtSeconds:67}}))}),/authoritative lifecycle/);
+ assert.throws(()=>decode(checkpoint,{...census,active:[{cast:proof,growths:[]}]}),/lifecycle receipt inventory/);
+ assert.throws(()=>decode(checkpoint,{...census,active:[{cast:proof,growths:[{requestId:'paid-grow',round:2,nowSeconds:13}]}]}),/growth receipt/);
+ assert.throws(()=>decode(checkpoint,{...census,nowSeconds:66}),/Expired/);
+ const tampered=JSON.parse(JSON.stringify(checkpoint)) as EncounterCheckpoint;
+ tampered.snapshot.state.find(a=>a.id===outside.id)!.compiledEffects!.modifiers[0].member.value=99;
+ assert.throws(()=>decode(tampered),/forged aura child/);
+ const missingCast={...checkpoint,snapshot:{...checkpoint.snapshot,receipts:checkpoint.snapshot.receipts.filter(r=>r.request.id!=='paid-cast')}};
+ assert.throws(()=>decode(missingCast),/aura cast receipt/);
  const expired=commitReviewedAuraBoundary(grow.value,3,'paid-expiry',caster.id,{kind:'time',nowSeconds:66},geometry);
  assert.equal(expired.status,'completed');assert.equal(expired.value.authority.groups.length,0);
  assert.ok(expired.value.snapshot.state.every(a=>!a.compiledEffects));
