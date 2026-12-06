@@ -96,3 +96,19 @@ test('direct authored data is exact-source and revision gated',()=>{
  assert.equal(descriptive.status,'descriptive');
  assert.equal(descriptive.steps.length,0);
 });
+
+test('direct role-aware declarations preserve source intent and ownership',()=>{
+ const context={...ctx,sourceRevision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'};
+ const heal='<p>You gain temporary Hit Points.</p>';
+ const passive=translateProse(heal,context)[0];
+ assert.equal(passive.directTranslation.role,'passive-effect');
+ assert.equal(passive.steps[0].input.policy,'declaration-not-second-application');
+ const shield="<p><strong>Trigger</strong> The monster has its shield raised and takes damage from a physical attack.</p>";
+ const localized=translateProse(shield,{...context,directSourceScope:{sourceLayer:'localization',localizationKey:'PF2E.NPC.Abilities.Glossary.ShieldBlock'}})[0];
+ assert.equal(localized.directTranslation.role,'reaction-trigger');
+ assert.equal(localized.steps[0].primitive,'composition.predicate');
+ assert.notEqual(translateProse(shield,context)[0].directTranslation?.id,'shield-block-trigger-native');
+ const heightening=translateProse('<p><strong>Heightened (6th)</strong> The status bonus increases to +2.</p>',context)[0];
+ assert.equal(heightening.directTranslation.role,'spell-rank-patch');
+ assert.equal(heightening.steps[0].input.kind,'patch');
+});
