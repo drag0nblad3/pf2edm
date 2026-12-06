@@ -342,7 +342,7 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
  // Complete reviewed variable-action profiles: source, rank, cost, traits,
  // save outcome and geometry must agree before payment.
  assert.equal(catalog.variantRecords.length,3);
- assert.equal(new Set([...catalog.records,...catalog.variantRecords].map(r=>r.id)).size,34);
+ assert.equal(new Set([...catalog.records,...catalog.variantRecords].map(r=>r.id)).size,36);
  for(const source of catalog.variantRecords){
    const raw=archive.get(source.id);
    assert.ok(raw);
