@@ -5,7 +5,8 @@ import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integra
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
-import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {hero,enemy,defensiveGeometry,checkpoint,identity,sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 
 const spell=resolveSpellEntry('Phase Familiar',1,'primal',3,true);
 const witch:Combatant={...hero,id:'witch',x:0,y:2,level:3,focusSpells:[spell],focusPointsCurrent:1,hexCastThisTurn:false};
@@ -18,7 +19,7 @@ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
 const prompt=pendingCombatPrompt(pending.snapshot)!;
 assert.equal(prompt.reactorId,witch.id);
 assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
-const reload=JSON.parse(JSON.stringify(pending.snapshot));
+const reload=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:pending.snapshot,ownerId:enemy.id}),identity).snapshot;
 const accept=combatPromptDecision(prompt,prompt.choices[0].id);
 const decline=combatPromptDecision(prompt,null);
 const done=resumeCombatAction(reload,accept,reload.revision,g,new SeededRandom(1));
@@ -69,4 +70,27 @@ console.log('Native Phase Familiar reaction, event-local protection and replay p
  assert.equal(reserved.snapshot.state[2].reactionAvailable,true);
  assert.equal(reserved.snapshot.state[2].preparedAidForId,helped.id);
  assert.equal(reserved.snapshot.receipts[0].events.some(e=>e.data.kind==='aid'),false);
+}
+
+// Real encounter checkpoint admission with dynamic weapon/aura read state and
+// a pending reaction. Derived modifiers and temporary dice stay out of saves.
+{
+ const target:Combatant={...hero,currentHp:100,maxHp:100,conditions:[{name:'Magic Shield',value:5}]};
+ const caster:Combatant={...hero,id:'aura-caster',x:0,y:2,conditions:[{name:'Bless Aura',auraRadiusFt:15},{name:'Bane Aura',auraRadiusFt:10,affectedIds:[enemy.id]}]};
+ const attacker:Combatant={...enemy,weapons:[{...sword,attackBonus:25}]};
+ const initial=initialCombatantSnapshot([attacker,target,caster]);
+ const geom={...defensiveGeometry,strike:{...defensiveGeometry.strike,legacyDynamicStrike:true}};
+ const request=strikeRequest('dynamic-checkpoint-shield',attacker.id,target.id,sword.id);
+ const result=dispatchCombatAction(initial,request,0,geom,new SeededRandom(42));
+ assert.ok(result.snapshot.pending,JSON.stringify(result.route));
+ const prompt=pendingCombatPrompt(result.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,'reaction:magic-shield-block');
+ const saved=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:result.snapshot,ownerId:attacker.id}),identity).snapshot;
+ const choice=combatPromptDecision(prompt,prompt.choices[0].id);
+ const resumed=resumeCombatAction(saved,choice,saved.revision,geom,new SeededRandom(999));
+ assert.ok(resumed.route.route==='resolver'&&resumed.route.result.status==='completed',JSON.stringify(resumed.route));
+ assert.equal(resumed.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack')?.data.bonus,24);
+ assert.equal(resumed.snapshot.state.find(c=>c.id===attacker.id)?.conditions.some(c=>c.name==='Baned'),false);
+ assert.equal(resumed.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Blessed'),false);
+ assert.equal(resumed.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Shield Spell Immunity'),true);
 }
