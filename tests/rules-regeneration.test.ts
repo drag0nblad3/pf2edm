@@ -55,3 +55,25 @@ const fire=suppressRegenerationFromDamage(one,[],a.id,[{type:'fire',amount:1}],4
 assert.equal(settleZeroHpDamage(dying,false,true,4,regenerationPreventsDeath(one,fire,a.id)).dead,true);
 const ordinary=suppressRegenerationFromDamage(one,[],a.id,[{type:'slashing',amount:1}],4);
 assert.equal(settleZeroHpDamage(dying,false,true,4,regenerationPreventsDeath(one,ordinary,a.id)).dead,false);
+
+import {applyCombatDamage,type RegenerationDamageAuthority} from '../src/lib/rules/integration/combatDamage';
+import {settleDyingRecovery} from '../src/lib/rules/integration/dyingState';
+const target={...a,side:'pc' as const,actionsRemaining:3,quickenedAction:false,reactionAvailable:true,weapons:[],initiative:10,heroPoints:0};
+const damageAuthority:RegenerationDamageAuthority={grants:[first],suppressions:[],recipientTurnIndices:new Map([[a.id,4]])};
+const hit=(actor:Combatant,type:string,amount:number,authority=damageAuthority)=>applyCombatDamage([actor],{targetId:actor.id,rawDamage:amount,damageType:type},actor.id,()=>{throw Error('Unexpected roll');},authority);
+const drop=hit(target,'slashing',1);
+assert.equal(drop.state[0].currentHp,0);
+assert.equal(drop.state[0].defeated,false);
+assert.equal(drop.state[0].conditions.find(c=>c.name==='Dying')?.value,1);
+const criticallyDying={...drop.state[0],conditions:[{name:'Dying' as const,value:3},{name:'Unconscious' as const}]};
+assert.equal(hit(criticallyDying,'slashing',1).state[0].defeated,false);
+const lethalFire=hit(criticallyDying,'fire',1);
+assert.equal(lethalFire.state[0].defeated,true);
+assert.equal(lethalFire.regenerationSuppressions?.[0].throughTurnEnd,5);
+assert.deepEqual(hit({...target,immunities:['fire']},'fire',1).regenerationSuppressions,[]);
+const absorbedFire=hit({...target,tempHp:5,temporaryHpSource:'temp'},'fire',1);
+assert.equal(absorbedFire.state[0].currentHp,1);
+assert.equal(absorbedFire.regenerationSuppressions?.length,1);
+assert.equal(settleDyingRecovery(criticallyDying,'failure',true).actor.defeated,false);
+assert.equal(settleDyingRecovery(criticallyDying,'failure',false).actor.defeated,true);
+assert.throws(()=>hit(target,'slashing',40),/Massive damage/);
