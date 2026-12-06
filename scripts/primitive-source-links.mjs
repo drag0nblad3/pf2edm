@@ -54,55 +54,7 @@ export function embeddedSpellLink(record,sourceById,reportById,resolveRef){
  // match with only provenance differences is a review candidate, not a
  // promoted profile. A remaster flag mismatch is deliberately NOT ignored.
  if(differingFields.length){
-  const metadataOnly=differingFields.every(k=>k.startsWith('
-}
-const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative','good','evil','lawful','chaotic','untyped']);
-const formula=/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)|[0-9]{1,4})(?:[+-][0-9]{1,4})?$/;
-export function strikeSource(record,siblings=[]){
- if(record.type!=='melee')return null;
- const s=record.system,requirements=new Set(['action.strike','check.roll','check.dc','check.degree','attack.map','damage.critical','composition.target-eligibility']),blockers=new Set(),packets=[],effects=[];
- const bonus=s.bonus?.value;
- if(!Number.isSafeInteger(bonus))blockers.add('strike-bonus-binding');
- const traits=s.traits?.value;
- if(!Array.isArray(traits)||traits.some(t=>typeof t!=='string'))blockers.add('strike-traits-binding');
- if(!object(s.damageRolls))blockers.add('strike-damage-map');
- for(const [id,raw] of Object.entries(s.damageRolls??{})){
-  const p=object(raw)?raw:{};
-  // Keep every packet, even malformed ones. No dice are rolled here.
-  const valid=typeof p.damage==='string'&&formula.test(p.damage)&&damageTypes.has(p.damageType)&&
-   [undefined,null,'persistent','splash','precision'].includes(p.category);
-  packets.push({id,raw,formula:valid?p.damage:null,type:valid?p.damageType:null,category:p.category??null,status:valid?'literal-candidate':'review-required'});
-  if(!valid)blockers.add('strike-packet-binding:'+id);
-  requirements.add('damage.weapon');requirements.add('damage.combat-application');requirements.add('composition.value-binding');
-  if(p.category==='persistent')for(const id of ['damage.persistent-apply','damage.persistent-tick','damage.persistent-recovery'])requirements.add(id);
-  if(p.category==='splash')requirements.add('damage.splash');
- }
- if(!packets.length)blockers.add('strike-no-packets');
- const listed=s.attackEffects?.value;
- if(Array.isArray(listed))for(const label of listed){
-  const valid=typeof label==='string'&&label.trim();
-  // Exact sibling slug/name matching only; never assume a similarly named
-  // effect belongs to this actor, or that it triggers automatically on hit.
-  const candidates=valid?siblings.filter(a=>a.parentId===record.parentId&&a.id!==record.id&&['action','feat','effect'].includes(a.type)&&(a.system?.slug===label||a.name===label)).map(a=>a.id).sort(cmp):[];
-  effects.push({label,candidateIds:candidates,status:candidates.length===1?'sibling-review-candidate':candidates.length?'ambiguous':'unresolved'});
-  requirements.add('composition.source-reference');requirements.add('composition.event-trigger');blockers.add('strike-attack-effect-binding');
- }
- else if(listed!==undefined)blockers.add('strike-attack-effect-shape');
- if(s.attackEffects?.custom){effects.push({custom:s.attackEffects.custom,status:'unresolved'});requirements.add('composition.prose-review');blockers.add('strike-custom-attack-effect');}
- const extraFields=Object.keys(s).filter(k=>!['attack','attackEffects','bonus','damageRolls','description','publication','range','rules','slug','traits'].includes(k)).sort(cmp);
- if(extraFields.length)blockers.add('strike-extra-source-fields');
- blockers.add('strike-context-and-authority-review');
- return {status:'review-required',requirements:unique([...requirements]),blockers:unique([...blockers]),attack:{
-  bonus:Number.isSafeInteger(bonus)?bonus:null,bonusBinding:'source-total-not-additive',rawBonus:s.bonus??null,range:s.range??null,
-  rawAttack:s.attack??null,traits:Array.isArray(traits)?traits:[],attackKind:'requires-context-review'},packets,effects,extraFields};
-}
-export function lowLevelRecord(record,meta){
- // Root spells use their spell rank; an embedded spell belongs to the
- // actor's encounter level, not the standalone spell-rank cohort.
- const level=record.type==='spell'&&!record.parentId?meta.level:meta.priorityLevel;
- return Number.isInteger(level)&&level<=(record.type==='spell'&&!record.parentId?3:6);
-}
-)||bindingFields.has(k))&&
+  const metadataOnly=differingFields.every(k=>k.startsWith('$')||bindingFields.has(k))&&
    record.publication?.remaster===source.publication?.remaster&&
    record.system?.publication?.remaster===source.system?.publication?.remaster;
   return {status:metadataOnly&&profiles.length?'provenance-diff-review':'source-diff-review',...common,
