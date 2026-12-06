@@ -54,12 +54,12 @@ function reviewIssue(r:ReviewedPaidAuraCast){
     !Array.isArray(s.traits)||s.traits.some(t=>['attack','flourish','finisher','stance','auditory','visual'].includes(t.toLowerCase())))return 'Unsupported or incomplete paid aura source review';
 }
 function requestFor(id:string,s:CastExecutionSelection,r:ReviewedPaidAuraCast):ActionRequest{
- return {id,actorId:s.actorId,actionId,targetIds:[],choices:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint}};
+ return {id,actorId:s.actorId,actionId,targetIds:[],choices:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds}};
 }
 function nativeSource(spell:SpellEntry):RuleSource{
  return {id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})};
 }
-function applicationFor(p:ReviewedAuraCastProof):ReviewedAuraApplication{
+export function reviewedPaidAuraApplication(p:ReviewedAuraCastProof):ReviewedAuraApplication{
  const {review:r,selection:s,requestId:id}=p,d=r.definition;
  return {groupId:id+':aura',originId:s.actorId,definition:d,source:{revision:d.occurrence.revision,fingerprint:d.sourceFingerprint,
   acquisition:{ownerId:s.actorId,originId:s.actorId,instanceId:id+':aura',documentId:d.occurrence.source.id,kind:'effect',activation:'active'}},
@@ -70,7 +70,7 @@ function debitFor(p:ReviewedAuraCastProof):StateChange{
  return {id:p.requestId+':debit',entityId:s.actorId,type:'spell.debit',source:nativeSource(p.review.spell),data:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost}};
 }
 function activationFor(p:ReviewedAuraCastProof):StateChange{
- const a=applicationFor(p);
+ const a=reviewedPaidAuraApplication(p);
  return {id:p.requestId+':activate',entityId:a.originId,type:'aura.cast',source:a.definition.occurrence.source,data:{groupId:a.groupId,castRound:p.castRound,castSeconds:p.castSeconds,expiresAtSeconds:p.castSeconds+p.review.durationSeconds,reviewId:a.definition.reviewId}};
 }
 /** Independent cast evidence is checked against native receipt; it does not
@@ -110,7 +110,7 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
   if(!equal(plan.spell,review.spell))return reject('Selected spell differs from independently reviewed source');
   if(spellActionTraits(plan.spell).includes('manipulate')&&reactiveStrikeCandidates(actor,actor,value.snapshot.state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,tiles).blocked).length)return reject('Casting reaction requires manual resolution');
   const proof:ReviewedAuraCastProof={requestId:id,selection,review,castRound:clock.round,castSeconds:clock.nowSeconds};
-  const application=applicationFor(proof);
+  const application=reviewedPaidAuraApplication(proof);
   const groups=registerEffectGroup(value.authority.groups,{id:application.groupId,ownerId:actor.id,sourceId:review.definition.occurrence.source.id,
    duration:{kind:'elapsed',expiresAtSeconds:clock.nowSeconds+review.durationSeconds},members:[auraAnchor(application)]});
   const incoming:ReviewedAuraAuthority={...value.authority,groups,applications:[...value.authority.applications,{application,bindings:review.bindings}]};

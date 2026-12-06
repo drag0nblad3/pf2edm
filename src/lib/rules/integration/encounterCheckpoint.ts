@@ -12,7 +12,8 @@ import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {validateLiveCompiledEffects} from './liveCompiledEffects';
 import {validateReviewedAuraRoster,type ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {deriveIntrinsicAuraCheckpointAuthority,type IntrinsicAuraCheckpointAuthority} from './reviewedIntrinsicAuras';
-type AuraCheckpointAuthority=ReviewedAuraAuthority|IntrinsicAuraCheckpointAuthority;
+import {derivePaidAuraCheckpointAuthority,type PaidAuraCheckpointAuthority} from './reviewedPaidAuraCheckpoint';
+type AuraCheckpointAuthority=ReviewedAuraAuthority|IntrinsicAuraCheckpointAuthority|PaidAuraCheckpointAuthority;
 import {regenerationCheckpointIssue,type RegenerationCheckpointAuthority} from './regeneration';
 import {ownedResourceCheckpointIssue,type OwnedResourceCheckpointAuthority} from './combatOwnedResources';
 import type {EffectGroup} from '../effects/effectGroups';
@@ -151,7 +152,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  if(value.auraGroups!==undefined||expectedAuras){
    if(!expectedAuras||!expectedBattlefield||!Array.isArray(value.auraGroups))throw Error('Aura checkpoint requires authoritative parent inventory and battlefield');
    const tiles=projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
-   auraAuthority='kind' in expectedAuras?deriveIntrinsicAuraCheckpointAuthority(s.state,expectedBattlefield,tiles,expectedAuras):expectedAuras;
+   auraAuthority='kind' in expectedAuras?(expectedAuras.kind==='paid-aura-census'?derivePaidAuraCheckpointAuthority(s,expectedBattlefield,tiles,expectedAuras,value.round):deriveIntrinsicAuraCheckpointAuthority(s.state,expectedBattlefield,tiles,expectedAuras)):expectedAuras;
    const issue=validateReviewedAuraRoster(s.state,expectedBattlefield,tiles,value.auraGroups,auraAuthority);if(issue)throw Error(issue);
  }
  const regenIssue=regenerationCheckpointIssue(s.state,expectedBattlefield?.id,expectedRegeneration);if(regenIssue)throw Error(regenIssue);
