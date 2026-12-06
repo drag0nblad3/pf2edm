@@ -15,7 +15,6 @@
         "title": "Pathfinder Player Core"
       },
       "level": 4,
-      "legacyNameFallback": true,
       "system": {
         "actionType": {
           "value": "passive"
@@ -135,15 +134,15 @@
       }
     },
     {
-      "id": "feats:RLBYJiGMVkaGL5w9",
-      "name": "Wary Disarmament",
+      "id": "feats:WVU0c8rgcpGSRqSi",
+      "name": "Barbarian Dedication",
       "type": "feat",
-      "file": "feats/skill/level-2/wary-disarmament.json",
+      "file": "feats/archetype/barbarian/level-2/barbarian-dedication.json",
       "parentId": null,
       "publication": {
         "license": "ORC",
         "remaster": true,
-        "title": "Pathfinder Player Core"
+        "title": "Pathfinder Player Core 2"
       },
       "level": 2,
       "system": {
@@ -152,17 +151,46 @@
         },
         "rules": [
           {
+            "key": "ActiveEffectLike",
+            "mode": "add",
+            "path": "flags.system.barbarian.archetypeFeatCount",
+            "value": 1
+          },
+          {
+            "adjustName": false,
+            "choices": {
+              "filter": [
+                "item:tag:barbarian-instinct",
+                {
+                  "not": "item:tag:class-archetype"
+                }
+              ]
+            },
+            "flag": "instinct",
+            "key": "ChoiceSet",
+            "prompt": "PF2E.SpecificRule.Barbarian.Instinct.Prompt"
+          },
+          {
+            "key": "GrantItem",
+            "uuid": "{item|flags.system.rulesSelections.instinct}"
+          },
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.classfeatures.Item.Rage"
+          },
+          {
             "key": "FlatModifier",
-            "label": "Wary Disarmament (vs. traps)",
             "predicate": [
-              "trap"
+              "self:effect:rage"
             ],
-            "selector": [
-              "ac",
-              "saving-throw"
-            ],
-            "type": "circumstance",
-            "value": 2
+            "selector": "ac",
+            "value": -1
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "system.skills.athletics.rank",
+            "value": 1
           }
         ]
       }
