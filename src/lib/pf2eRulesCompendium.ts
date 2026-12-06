@@ -378,7 +378,14 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
   const patch=record?.ranks[String(rank)];
   if(!record||!patch)return {};
   // Clone the declarative payload; casts must not mutate the catalog or other casts.
-  return {...structuredClone(patch),rangeFt:record.rangeFt,manualOnly:false};
+  // Only a plain contiguous alternative count from an exact linked reviewed
+  // save source. Keep complex prose, pairwise constraints and attack spells
+  // outside this projection; rank/cost variants have their own profiles.
+  const alternative=record.id===hit.sourceId&&!hit.ar&&!hit.atk&&
+    /^([1-9]\d*) or ([1-9]\d*) creatures$/.exec(hit.tg?.trim().toLowerCase()??'');
+  const min=alternative?Number(alternative[1]):0,max=alternative?Number(alternative[2]):0;
+  const targetCount=alternative&&Number.isSafeInteger(min)&&Number.isSafeInteger(max)&&max===min+1?{min,max}:undefined;
+  return {...structuredClone(patch),rangeFt:record.rangeFt,manualOnly:false,...(targetCount?{targetType:'multiEnemy',targetCount}:{})};
 }
 
 /** Narrow gateway ownership list, separate from generic compendium resolution.

@@ -213,3 +213,25 @@ test('documents with no rule occurrences still require the independent archive s
  doc.archiveFingerprint='b'.repeat(64);
  assert.ok(!has(audit(f),'document-archive-stamp-mismatch'));
 });
+
+test('independent reference census classifies new lifecycle references by exact archived field',async()=>{
+ const {ruleReferencePaths}=await import('../scripts/integration-compiler-reference-census.mjs');
+ const uuid='Compendium.pf2e.feats.Item.f';
+ assert.deepEqual(ruleReferencePaths({key:'EphemeralEffect',uuid}),[{path:['uuid'],reference:uuid,kind:'ephemeral-effect'}]);
+ assert.deepEqual(ruleReferencePaths({key:'SpecialResource',itemUUID:'{actor|flags.resource}'}),[{path:['itemUUID'],reference:'{actor|flags.resource}',kind:'resource-item'}]);
+ assert.deepEqual(ruleReferencePaths({key:'SpecialResource',nested:{itemUUID:uuid}}),[{path:['nested','itemUUID'],reference:uuid,kind:'reference'}]);
+ assert.deepEqual(ruleReferencePaths({key:'Aura',effects:[{uuid}]}),[{path:['effects',0,'uuid'],reference:uuid,kind:'aura'}]);
+ assert.deepEqual(ruleReferencePaths({key:'EphemeralEffect',uuid,ignored:true}),[]);
+ const f=fixture(),record=f.archive.rules[0].record;
+ for(const [raw,field,kind] of [[{key:'EphemeralEffect',uuid},'uuid','ephemeral-effect'],[{key:'SpecialResource',itemUUID:uuid},'itemUUID','resource-item']]){
+  const index=record.system.rules.length,id=record.id+'/rule:'+index,edge=id+'/ref:'+JSON.stringify([field]);
+  record.system.rules.push(raw);
+  f.report.occurrences.push({id,sourceId:record.id,index,key:raw.key,raw,rawFingerprint:hash(raw),stages:stage('blocked'),translations:[],dependencyIds:[edge],blockers:['runtime-contract-not-certified']});
+  f.report.dependencies.push({id:edge,sourceId:record.id,kind,path:[field],reference:uuid,status:'exact-source',targetId:'feats:f'});
+  f.report.documents[0].occurrenceIds.push(id);f.report.documents[0].dependencyIds.push(edge);
+  f.report.summary.occurrences++;f.report.summary.dependencies++;
+ }
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ f.report.dependencies.at(-1).kind='reference';
+ assert.ok(audit(f).issues.some(i=>i.code==='dependency-mismatch'&&i.detail==='kind'));
+});
