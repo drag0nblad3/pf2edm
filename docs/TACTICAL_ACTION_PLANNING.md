@@ -27,3 +27,7 @@ One task at a time: resolver decisions, legacy reactions, fortune choices, then 
 
 ## Mobile polish
 Receipt animation uses actual ground.move mutations, preserving corners and stopping at pending working positions. Entry consequences create brief visual holds; jumps animate a cosmetic arc, not altitude. Already presented pending steps are not replayed when the receipt commits. The regular action pool is distinguished from Quickened/Tandem/reaction indicators; preview highlighting uses the existing payment planner and never spends resources. Target lists collapse by default, while tokens still allow direct targeting. Smaller visual controls retain touch-sized hit areas. Real-device gesture and animation validation remains necessary.
+
+- Mobile reaction decisions use a small bottom sheet over a lightly dimmed map; paused party movement draws the actual traveled route. The command workspace remains inert until a decision is made.
+- Explicit trap tiles are displayed as ordinary terrain until a party entry consequence has revealed them, or DM mode is active. The real battlefield remains unchanged. This is receipt-backed disclosure, not a full Seek/discovery implementation; legacy triggers without receipt evidence do not persist discovery.
+- Map options are remembered, contextual target actions only switch to the existing action tabs, and area geometry uses shared grid-unit SVG paths. Selection handles show the current aim but use the existing tap/drag gesture, not a separate input authority.
