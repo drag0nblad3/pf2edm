@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
+import {auraAnchor,type ReviewedAuraApplication} from '../src/lib/rules/integration/reviewedAuraMembership';
+import type {ReviewedAuraChildBinding} from '../src/lib/rules/integration/reviewedAuraEffects';
+import type {EffectGroup} from '../src/lib/rules/effects/effectGroups';
+import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from '../src/lib/rules/integration/reviewedAuraBoundary';
+import {settleReviewedAuraCounteract,type ReviewedAuraCounteractPolicy,type NativeCounteractCastFacts,type NativeAuraCounteractTargetFacts} from '../src/lib/rules/integration/reviewedAuraCounteract';
+import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+
+export function verifyAuraCounteract(actors:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,template:ReviewedAuraApplication,bindings:readonly ReviewedAuraChildBinding[],ally:Combatant){
+ const owner=template.originId,foe=actors.find(a=>a.side==='enemy')!;
+ const make=(id:string):ReviewedAuraApplication=>({...template,groupId:id,source:{...template.source,acquisition:{...template.source.acquisition,kind:'effect',originId:owner,instanceId:id}}});
+ const a=make('opposing-cast:one'),b=make('opposing-cast:two');
+ const parent=(app:ReviewedAuraApplication):EffectGroup=>({id:app.groupId,ownerId:owner,sourceId:app.definition.occurrence.source.id,duration:{kind:'elapsed',expiresAtSeconds:60},members:[auraAnchor(app)]});
+ const initial=settleReviewedAuraBoundary(actors,encounter,tiles,{groups:[parent(a),parent(b)],applications:[{application:a,bindings},{application:b,bindings}],nowSeconds:6});
+ const stamp=(id:string,fingerprint:string)=>({id,revision:template.source.revision,fingerprint});
+ const policy:ReviewedAuraCounteractPolicy={reviewId:'synthetic opposing spell policy',sourceSpell:stamp('spells:counteract-source','b'.repeat(64)),targetSpell:stamp('spells:counteract-target','c'.repeat(64)),targetParent:stamp(template.definition.occurrence.source.id,template.definition.sourceFingerprint)};
+ const source:NativeCounteractCastFacts={actorId:foe.id,spell:policy.sourceSpell,rank:1,modifier:7};
+ const target:NativeAuraCounteractTargetFacts={groupId:a.groupId,originId:owner,spell:policy.targetSpell,parent:policy.targetParent,rank:2,dc:17};
+ const apply=(n:number,s=source,t=target)=>settleReviewedAuraCounteract(initial.actors,encounter,tiles,initial.authority,policy,s,t,()=>n);
+ const mods=(v:typeof initial)=>liveCompiledModifiers(v.actors.find(x=>x.id===ally.id)!,'fortitude',undefined,reviewedAuraCheckClock(v.actors,encounter,tiles,v.authority));
+ assert.equal(mods(initial).length,2);assert.equal(stackModifiers(mods(initial)).total,2);
+ const fail=apply(9);assert.equal(fail.outcome.counteracted,false);assert.deepEqual(fail.authority,initial.authority);
+ const success=apply(10);assert.equal(success.outcome.degree,'success');assert.equal(success.outcome.counteracted,true);
+ assert.deepEqual(success.authority.groups.map(g=>g.id),[b.groupId]);assert.equal(mods(success).length,1);assert.equal(mods(initial).length,2);
+ const tooHigh=apply(10,source,{...target,rank:3});assert.equal(tooHigh.outcome.counteracted,false);
+ const critical=apply(20,source,{...target,rank:4});assert.equal(critical.outcome.degree,'criticalSuccess');assert.equal(critical.outcome.counteracted,true);
+ assert.equal(apply(20,source,{...target,rank:5}).outcome.counteracted,false);
+ assert.equal(apply(1,{...source,modifier:30}).outcome.degree,'success');
+ const noRoll=()=>{throw Error('Invalid counteract must not roll');};
+ const bad=(s:NativeCounteractCastFacts,t:NativeAuraCounteractTargetFacts)=>settleReviewedAuraCounteract(initial.actors,encounter,tiles,initial.authority,policy,s,t,noRoll);
+ assert.throws(()=>bad({...source,spell:{...source.spell,fingerprint:'d'.repeat(64)}},target),/stale reviewed/);
+ assert.throws(()=>bad(source,{...target,spell:source.spell}),/stale reviewed/);
+ assert.throws(()=>bad(source,{...target,groupId:'missing'}),/Exact active/);
+ assert.throws(()=>bad(source,{...target,originId:foe.id}),/Exact active/);
+ assert.throws(()=>bad({...source,rank:0},target),/stale reviewed/);
+ assert.throws(()=>bad(source,{...target,dc:NaN}),/stale reviewed/);
+ console.log('Reviewed aura counteract settlement: rank/degree, natural shifts, exact instance removal, overlapping parent preservation and rejection before dice.');
+}

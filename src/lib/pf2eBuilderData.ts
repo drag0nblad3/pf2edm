@@ -1,68 +1,52 @@
+import {buildNativeSpellcasting} from './buildNativeSpellcasting';
+import {buildNativeCompanions} from './buildNativeCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
-import {resolveVersatileChoices,elfAtavismHeritage,type VersatileChoices} from './versatileHeritageChoices';
+import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
-import {mainClassPreparationAccess} from './rules/spellcasting/preparationAccess';
+
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
-import {
-  AttributeKey,
-  CharacterSheet,
-  ChampionBlessing,
-  CompanionKind,
-  CompanionProfile,
-  ConsumableItem,
-  ImportedFeat,
-  PfsFaction,
-  ProficiencyRank,
-  RangerTerrain,
-  SaveKey,
-  ShieldProfile,
-  SkillKey,
-  SpellEntry,
-  SpellcasterProfile,
-  WeaponAttack,
-  WeaponGroup,
-} from '../types/pf2e';
-import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
+import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
+import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
-import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
-import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
-import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
-import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
+import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
+import { classifyImportedFeat } from './pf2eCompendium';
+
+import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup } from './pf2eClassProgression';
+import { auditClassFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
 import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
 import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
-import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
+import { applyClassSpellRules } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
-import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
-import { lookupCompendiumFeat, normalizeRulesName, listCompendiumSpells } from './pf2eRulesCompendium';
+import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
+import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
-import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
-import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
-import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, versatileFeatLanguages, type AncestryMagicChoices } from './ancestryFeatEffects';
-import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
-import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
+
+import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
+import { canonicalFeatName, featKind } from './rulesFilter';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
-import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
+import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
-import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
-import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily, ALCHEMIST_RESEARCH_FIELDS } from './alchemistClass';
+import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
+import { alchemistResearchField } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
-import { BUILDER_CLASSES, psychicMind, psychicSubconscious, PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../data/characterBuilder/classes';
+import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
-import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP, isMonkStance, monkStanceAttack } from './earlyClassFeatures';
+import { isMonkStance, monkStanceAttack } from './earlyClassFeatures';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
-import { defaultOracleSignatures, alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
+import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
 import { auditDraftArchetypes } from './characterBuilderDefaults';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -96,7 +80,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const order = druidOrder(cls.name,draft.subclassName);
   const wizardThesis=wizardThesisChoice(cls.name,draft.wizardThesis);
   const thesisGrant=wizardThesisFeatGrant(cls.name,wizardThesis,draft.wizardExperimentalFeat);
-
 
   // Feats
   const feats: ImportedFeat[] = [];
@@ -465,7 +448,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons.push(witchArmamentAttack(choice,lvl,mods,rank,getWeaponSpecializationBonus(cls.name,lvl,rank)));
   }
 
-
   // Skills
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
@@ -485,259 +467,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(ragingIntimidationGrantsGlare({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined),skillRanks:{intimidation:skills.intimidation.profRank}}))
     addFeat('Intimidating Glare','Feature',1,'Class feat grant: Raging Intimidation');
 
-  // Spellcasting
-  const tradition = resolveClassTradition(cls, draft.subclassName);
-  const spellcasters: SpellcasterProfile[] = [];
-  const focusSpells: SpellEntry[] = [];
-  const spellProf: ProficiencyRank = rankAt(2, prog.spellBumpLevels);
-  const spellAbility = cls.spellcastingAbility ?? draft.keyAbility;
-  const spellMod = mods[spellAbility];
+  const {spellcasters,focusSpells,focusPool,atavism}=buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,mods,feats,patron,basicLesson,patronSpell,mystery,bloodline,versatile,additionalMuse,dedications,order,exploration});
 
-  if (tradition && cls.castingType) {
-    const maxRank = Math.min(10, Math.ceil(lvl / 2));
-    const slotsMax: Record<number, number> = {};
-    const slotsUsed: Record<number, number> = {};
-    if (cls.isBoundedCaster) {
-      slotsMax[maxRank] = lvl >= 2 ? 2 : 1;
-      slotsUsed[maxRank] = 0;
-      if (maxRank > 1) {
-        slotsMax[maxRank - 1] = 2;
-        slotsUsed[maxRank - 1] = 0;
-      }
-    } else {
-      // Sorcerers get 3 slots at a new rank, then 4; other full casters get 2, then 3.
-      // Oracle Spells per Day matches the sorcerer's table (3 at a new rank, then 4).
-      const isSorcerer = cls.name === 'Sorcerer' || cls.name === 'Oracle';
-      for (let r = 1; r <= maxRank; r++) {
-        const fresh = r === maxRank && lvl % 2 === 1;
-        slotsMax[r] = cls.name === 'Psychic' ? getStandardSlotsForRankAtLevel(lvl,r,prog) : isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
-        slotsUsed[r] = 0;
-      }
-    }
-
-    const mind=cls.name === 'Psychic' ? psychicMind(draft.subclassName) : undefined;
-    const cantripMax=(cls.name === 'Psychic' ? 3 : 5)+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
-    const wizard = cls.name==='Wizard';
-    const lowWizard = wizard && lvl<=3;
-    const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
-    // Witches know up to 10 cantrips in the familiar but prepare cantripMax.
-    const knownCantripNames=patron?[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,10):undefined;
-    const mysteryGrant=(rank:number)=>mystery?ORACLE_MYSTERIES[mystery].granted[rank]:undefined;
-    const oracleRank=(rank:number,selected:readonly string[],extra=0)=>[...(mysteryGrant(rank)?[mysteryGrant(rank)!]:[]),...oracleRepertoireChoices(mystery,rank,lvl,selected,extra)];
-    const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
-      : mystery ? oracleRank(0,draft.selectedCantrips,cantripMax-5)
-      : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
-      : knownCantripNames ? knownCantripNames.slice(0,cantripMax)
-      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].filter(n=>!mind?.psi.some(p=>p.toLowerCase()===n.trim().toLowerCase())).slice(0,cantripMax);
-    // Psychic: the mind's granted spell is separate from the ordinary repertoire choices.
-    const pickedRank=(names:string[],rank:number)=>{
-      if(cls.name!=='Psychic')return names;
-      const granted=mind?.ranked[rank-1];
-      return [...new Map(names.map(n=>[n.trim().toLowerCase(),n])).values()]
-        .filter(n=>n.trim().toLowerCase()!==granted?.toLowerCase()).slice(0,slotsMax[rank]??0);
-    };
-    const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
-    const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
-      : mystery ? oracleRank(1,draft.selectedRank1Spells)
-      : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length)
-      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell)
-      : patron ? [...new Map([...draft.selectedRank1Spells,...(patronSpell?[patronSpell]:[]),...(basicLesson?[basicLesson.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()]
-      : pickedRank(draft.selectedRank1Spells,1);
-    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : mystery ? oracleRank(2,draft.selectedRank2Spells) : lowWizard ? wizardRank2
-      : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : pickedRank(draft.selectedRank2Spells,2);
-    const spells: SpellEntry[] = [
-      ...(knownCantripNames??cantripNames).map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
-      ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
-      ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
-      ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
-      ...(maxRank >= 3 ? pickedRank(draft.selectedRank3Spells,3).map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
-      ...(maxRank >= 4 ? pickedRank(draft.selectedRank4Spells ?? [],4).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
-      ...(maxRank >= 5 ? pickedRank(draft.selectedRank5Spells ?? [],5).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
-    ];
-
-    // Fail closed for psi cantrips rather than cast their ordinary versions.
-    if(mind){
-      for(const n of mind.psi) spells.push({...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
-      for(const [i,n] of mind.ranked.entries()){
-        const rank=i+1;if(rank>maxRank)continue;
-        const granted=resolveSpellEntry(n,rank,tradition,lvl);
-        spells.push(draft.subclassName==='The Oscillating Wave'?{...granted,manualOnly:true}:granted);
-      }
-    }
-    const signatureSpells:string[]=[];
-    if(cls.name==='Psychic'&&lvl>=3){
-      for(let rank=1;rank<=maxRank;rank++){
-        const choices=spells.filter(s=>s.rank===rank&&!s.isCantrip&&!signatureSpells.some(n=>n.toLowerCase()===s.name.toLowerCase()));
-        const requested=draft.psychicSignatures?.[rank];
-        const chosen=requested?choices.find(s=>s.name.toLowerCase()===requested.toLowerCase()):undefined;
-        // Default recommendation is displayed in the picker; stale choices
-        // are replaced only by an actually owned spell of the same learned rank.
-        if(chosen??choices[0])signatureSpells.push((chosen??choices[0]).name);
-      }
-    }
-    spellcasters.push({
-      ...(signatureSpells.length?{signatureSpells}:{}),
-      name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
-      tradition,
-      castingType: cls.castingType,
-      ...(cls.castingType==='prepared'?{preparationAccess:mainClassPreparationAccess(cls.name,tradition)}:{}),
-      ability: spellAbility,
-      attackBonus: spellMod + lvl + spellProf,
-      spellDC: 10 + spellMod + lvl + spellProf,
-      slotsMax,
-      slotsUsed,
-      spells,
-      ...(bloodline && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.sorcererSignatureChoices) } : {}),
-      ...(mystery && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.oracleSignatureChoices ?? defaultOracleSignatures(spells, lvl)) } : {}),
-      ...(cls.name==='Bard'&&lvl>=3?{signatureSpells:bardSignatureSpells(spells,lvl,draft.bardSignatureChoices)}:{}),
-      ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames.slice(0,cantripMax)}:{}),
-    });
-  }
-
-  if (bloodline) focusSpells.push(resolveSpellEntry(bloodline.focus, Math.ceil(lvl / 2), bloodline.tradition, lvl, true));
-  // Revelation Spells: the mystery's initial revelation spell, a divine focus spell.
-  if (mystery) focusSpells.push(resolveSpellEntry(ORACLE_MYSTERIES[mystery].revelation, Math.ceil(lvl / 2), 'divine', lvl, true));
-
-  const innate=heritageInnateCaster(anc.name,heritage.name,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2);
-  if(innate)spellcasters.push(innate);
-  const atavism=elfAtavismHeritage(heritage.name,feats,versatile.choices);
-  if(atavism){const inherited=heritageInnateCaster('Elf',atavism,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
-  spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
-
-  // School selection, not a generic wizard default, grants the initial focus spell.
-  const wizardSchoolSpells: Record<string, string> = {
-    'School of Battle Magic': 'Force Bolt',
-    'School of Ars Grammatica': 'Protective Wards',
-    'School of Civic Wizardry': 'Earthworks',
-    'School of Mentalism': 'Charming Push',
-    'School of Protean Form': 'Scramble Body',
-    'School of the Boundary': 'Fortify Summoning',
-    'School of Unified Magical Theory': 'Hand of the Apprentice',
-  };
-  const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)
-    ? wizardSchoolSpells[draft.subclassName] : undefined;
-  if(cls.name==='Bard') {
-    for(const grant of bardFocusGrants(draft.subclassName,lvl,feats,additionalMuse))
-      focusSpells.push(resolveSpellEntry(grant.name,grant.cantrip?0:1,'occult',lvl,true));
-  }
-  const classFocusSpells = [
-    ...(cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.name === 'Bard' ? [] : cls.defaultFocusSpells ?? []),
-    // Conflux Spells: the hybrid study's conflux spell.
-    ...(cls.name === 'Magus' && MAGUS_HYBRID_STUDIES[draft.subclassName] ? [MAGUS_HYBRID_STUDIES[draft.subclassName].conflux] : []),
-  ];
-  for (const fs of classFocusSpells) {
-    focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
-  }
-  // Boost Eidolon is a link cantrip: a focus spell that costs no Focus Points.
-  if (cls.name === 'Summoner') focusSpells.push(resolveSpellEntry(SUMMONER_LINK_CANTRIP, 0, tradition ?? 'focus', lvl, true));
-
-  // Dedication spellcasting: cantrips only (Basic Spellcasting feats add slots later). Trained in spell attacks and DCs.
-  for (const sc of dedications.spellcasting) {
-    const mod = mods[sc.ability];
-    const prepared = sc.castingType === 'prepared' ? sc.cantrips.slice(0, sc.cantripsPrepared ?? sc.cantrips.length) : undefined;
-    spellcasters.push({
-      name: `${sc.className} Dedication (${sc.tradition[0].toUpperCase()}${sc.tradition.slice(1)})`,
-      tradition: sc.tradition,
-      castingType: sc.castingType,
-      ...(sc.castingType==='prepared'?{preparationAccess:'known' as const}:{}),
-      ability: sc.ability,
-      attackBonus: mod + lvl + 2,
-      spellDC: 10 + mod + lvl + 2,
-      slotsMax: {},
-      slotsUsed: {},
-      spells: sc.cantrips.map((n) => resolveSpellEntry(n, 0, sc.tradition, lvl)),
-      ...(prepared ? { preparedCantrips: prepared } : {}),
-    });
-  }
-  for (const fs of dedications.focusSpells) {
-    if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
-    focusSpells.push(resolveSpellEntry(fs.name, Math.ceil(lvl / 2), fs.tradition, lvl, true));
-  }
-
-  if(order) for(const name of order.spells) {
-    const spell=resolveSpellEntry(name,1,'focus',lvl,true);
-    if(!focusSpells.some(f=>f.name.toLowerCase()===spell.name.toLowerCase())) focusSpells.push(spell);
-  }
-
-  // Untamed Form itself grants an order spell, unlike the other order feats.
-  if(exploration?.order.feat==='Untamed Form'&&!focusSpells.some(f=>f.name.toLowerCase()==='untamed form')) focusSpells.push(resolveSpellEntry('Untamed Form',1,'focus',lvl,true));
-
-  const wardenSpells = selectedRangerWardenSpells(draft);
-  for (const name of wardenSpells) {
-    if(!focusSpells.some(s=>s.name.toLowerCase()===name.toLowerCase()))focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
-  }
-  if (wardenSpells.length) {
-    spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
-  }
-  if(patron){
-    focusSpells.push(resolveSpellEntry(patron.hex,0,patron.tradition,lvl,true));
-    focusSpells.push(resolveSpellEntry(draft.witchInitialHex==='Phase Familiar'?'Phase Familiar':'Patron’s Puppet',Math.ceil(lvl/2),patron.tradition,lvl,true));
-    if(basicLesson)focusSpells.push(resolveSpellEntry(basicLesson.hex,Math.ceil(lvl/2),patron.tradition,lvl,true));
-    if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
-  }
-
-  const focusPool = (order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
-
-  // Companion / Eidolon / Familiar
-  const companions: CompanionProfile[] = [];
-  // Companions become mature only through a Mature ... Companion feat (druid 4, ranger 6,
-  // Mature Beastmaster Companion 4, ...), not automatically at a level.
-  const matureCompanion = hasMatureCompanionFeat(feats, lvl);
-  // The initial order grants a companion even when the generic optional toggle is off.
-  // Do not turn an order grant into a different creature via stale draft fields.
-  const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
-  const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
-  const rangerCompanion=rangerAnimalCompanionGranted(draft);
-  if(cls.name==='Witch'){
-    const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
-    companions.push({...familiar,specialAbilities:[...(familiar.specialAbilities??[]),...(patron?[patron.familiarAbility]:[])]});
-  }else if(rangerCompanion){
-    companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
-      name:draft.companionName,
-      isMature:matureCompanion
-    }));
-  }else if(cls.name==='Alchemist'&&feats.some(f=>f.name==='Alchemical Familiar'&&f.slot)){
-    // Alchemical Familiar (feats:loC0wIyIrsG43Zrd): a construct familiar that uses your Int.
-    const familiar=createFamiliar(lvl,ac,draft.companionName||'Flask');
-    companions.push({...familiar,subtype:'Alchemical',specialAbilities:[...(familiar.specialAbilities??[]),'Construct']});
-  }else if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
-    companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
-  }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
-    if (companionKind === 'eidolon') {
-      // The class choice is authoritative; the companion form cannot select a second eidolon type.
-      const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
-      if(eidolon) companions.push(eidolon);
-    } else if (companionKind === 'familiar') {
-      const familiar=createFamiliar(lvl, ac, draft.companionName || 'Pip');
-      companions.push(order?.companion==='familiar'||exploration?.order.companion==='familiar'?{...familiar,subtype:'Leshy'}:familiar);
-    } else {
-      companions.push(
-        createAnimalCompanion(draft.companionSubtype, lvl, {
-          name: draft.companionName,
-          isMature: matureCompanion,
-          isMount: draft.companionMount,
-        })
-      );
-    }
-  }
-
-  if(order?.companion&&exploration?.order.companion&&order.companion!==exploration.order.companion){
-    const name=draft.druidSecondCompanionName?.trim();
-    if(exploration.order.companion==='familiar') companions.push({...createFamiliar(lvl,ac,name||'Leshy'),subtype:'Leshy'});
-    else companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{name:name||'Companion',isMature:false,isMount:draft.companionMount}));
-  }
-  for (const c of dedications.companions) {
-    if (c.kind === 'familiar') {
-      if (!companions.some((x) => x.kind === 'familiar')) companions.push(createFamiliar(lvl, ac, draft.companionKind === 'familiar' && draft.companionName ? draft.companionName : 'Pip'));
-    } else if (!companions.some((x) => x.kind === 'animal_companion')) {
-      // Dedication companions start young; a Mature ... Companion archetype feat grows them.
-      companions.push(createAnimalCompanion(draft.companionKind === 'animal_companion' ? draft.companionSubtype : 'Wolf', lvl, {
-        name: draft.companionKind === 'animal_companion' && draft.companionName ? draft.companionName : undefined,
-        isMature: matureCompanion,
-        isMount: c.kind === 'mount',
-      }));
-    }
-  }
+  const companions=buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,patron,maxHp,dedications});
 
   const consumables: ConsumableItem[] = [
     {
