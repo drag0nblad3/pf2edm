@@ -91,3 +91,30 @@ const timedSteps=translateProse('The target is @UUID[fixture]{Frightened 2} for 
 if(!isJson(timedSteps))throw Error('Expected timed condition candidate');
 assert.equal(conditionRegistry.bind({...conditionCandidate,steps:timedSteps},{...conditionReview,steps:timedSteps},conditionAuthority).ok,false);
 console.log('Actual translated condition -> native source-owned grant -> transaction passed');
+
+// Actual translated activation cost plus condition, paid by the root exactly once.
+const activation=translateProse('<p><strong>Activate</strong> <span class="action-glyph">2</span> (concentrate)</p>',ctx)[0].steps;
+const paidSteps=[...activation,...conditionSteps as readonly import('../src/lib/rules/core/contracts').Json[]];
+if(!isJson(paidSteps))throw Error('Expected translated cost and condition');
+const paidReview:PrimitiveActionReview={...conditionReview,steps:paidSteps,activationCostId:'native-actions',
+ action:{...conditionReview.action,id:'paid-fear',traits:{...conditionReview.action.traits,action:[{id:'concentrate'}]},costs:[{id:'native-actions',resource:'actions',amount:2}]}};
+const paidCandidate={...conditionCandidate,steps:paidSteps};
+const paidBound=conditionRegistry.bind(paidCandidate,paidReview,conditionAuthority);
+assert.ok(paidBound.ok,JSON.stringify(paidBound));conditionRules.registerAction(paidBound.definition);
+assert.equal(paidBound.definition.effects.length,1);assert.equal(paidBound.definition.costs.length,1);
+assert.equal(conditionRegistry.bind(paidCandidate,{...paidReview,activationCostId:'other'},conditionAuthority).ok,false);
+assert.equal(conditionRegistry.bind(paidCandidate,{...paidReview,action:{...paidReview.action,costs:[{id:'native-actions',resource:'actions',amount:1}]}},conditionAuthority).ok,false);
+const paidMutate:import('../src/lib/rules/core/transactions').MutationPort<Combatant[]>=(state,change)=>change.type==='fixture.pay'
+ ?state.map(a=>a.id===change.entityId?{...a,actionsRemaining:a.actionsRemaining-Number(change.data.amount)}:a)
+ :nativeCondition.mutate(state,change);
+const paidResolver=new ActionResolver(conditionRules,{
+ ...conditionRegistry.effects.ports(paidMutate),mutate:paidMutate,
+ context:(_state,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),
+ validate:()=>[],pay:(_state,a)=>a.costs.map(c=>({id:c.id,source:a.definition.source,entityId:a.context.actorId,type:'fixture.pay',data:{amount:c.amount}})),
+ onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native registry');}
+});
+const paidInitial={...initial,state:initial.state.map(a=>({...a,actionsRemaining:3}))};
+const paid=paidResolver.execute(paidInitial,{...fearReq,id:'paid-tx',actionId:'paid-fear'},0,noDie);
+assert.equal(paid.status,'completed',JSON.stringify(paid));assert.equal(paid.snapshot.state[0].actionsRemaining,1);
+assert.equal(paid.snapshot.state[1].conditions[0].value,2);
+console.log('Translated activation corroborates one existing native action cost');

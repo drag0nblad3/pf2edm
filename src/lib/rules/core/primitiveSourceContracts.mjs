@@ -17,6 +17,15 @@ export const sourceContracts={
    !(i.label===null||text(i.label))||i.relationship!=='requires-review')return issue('Expected source-link declaration');
   return declaration('source-reference',i,['source-relationship-review',...(i.referenceStatus==='name-review'?['exact-source-identity']:[])]);
  },
+ 'resource.cost':i=>{
+  if(exact(i,['kind','source','action','traits','costBinding'],['actions'])&&i.source==='activation'&&i.costBinding==='declared-not-paid'&&
+   (i.action===null||['Interact','Strike','Cast a Spell'].includes(i.action))&&Array.isArray(i.traits)&&i.traits.every(t=>['concentrate','manipulate'].includes(t))&&new Set(i.traits).size===i.traits.length&&
+   (i.kind==='actions'&&[1,2,3].includes(i.actions)||['free','reaction'].includes(i.kind)&&!Object.hasOwn(i,'actions')))
+   return declaration('activation-cost',i,['cost-authority','activation-action-review',...(i.kind==='reaction'?['reaction-trigger-authority']:[])]);
+  if(exact(i,['kind','min','max','source'])&&['range','choice'].includes(i.kind)&&i.source==='action-glyph'&&[1,2,3].includes(i.min)&&[1,2,3].includes(i.max)&&i.min<i.max)
+   return declaration('variable-action-cost',i,['cost-authority','mode-selection']);
+  return issue('Expected bounded activation or variable action cost declaration');
+ },
  'resource.frequency':i=>{
   if(!exact(i,['count','period','owner'])||!pos(i.count)||i.owner!=='origin'||
    !(units.includes(i.period)||exact(i.period,['value','unit'])&&pos(i.period.value)&&unit(i.period.unit)))return issue('Expected simple frequency declaration');
