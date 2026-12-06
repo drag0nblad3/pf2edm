@@ -486,6 +486,930 @@
       "notes": "Foundry user interface instructions, not a Pathfinder rule.",
       "descriptive": [],
       "status": "descriptive"
+    },
+    {
+      "id": "darkvision-zone-concealment",
+      "raw": "<p><strong>Heightened (4th)</strong> Even creatures with darkvision (but not greater darkvision) can barely see through the darkness. They treat targets seen through the darkness as @UUID[Compendium.pf2e.conditionitems.Item.Concealed].</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 221,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (4th)",
+            "policy": "zone-visibility"
+          }
+        },
+        {
+          "primitive": "detection.observer-state",
+          "input": {
+            "subject": "target-viewed-through-owning-darkness",
+            "observers": "creatures-with-darkvision",
+            "when": {
+              "all": [
+                {
+                  "sense": "darkvision"
+                },
+                {
+                  "not": {
+                    "sense": "greater-darkvision"
+                  }
+                },
+                {
+                  "lineOfSightIntersects": "owning-darkness-zone"
+                }
+              ]
+            },
+            "state": {
+              "name": "Concealed",
+              "reference": "Compendium.pf2e.conditionitems.Item.Concealed"
+            },
+            "scopeBinding": "owning-zone-review"
+          }
+        }
+      ],
+      "notes": "Observer-relative concealment, not global condition.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "paranoia-initial-save",
+      "raw": "<p>You cause the target to see all other creatures as dire threats. The target is stricken by intense paranoia toward all creatures around it and must attempt a Will save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 85,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "statistic": "will",
+            "actor": "recipient",
+            "dcBinding": "owning-source-review"
+          }
+        }
+      ],
+      "notes": "Intro describes the concept; outcome clauses govern actual effects.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "paranoia-success",
+      "raw": "<p><strong>Success</strong> The target believes everyone it sees is a potential threat. It becomes @UUID[Compendium.pf2e.conditionitems.Item.Unfriendly] to all creatures to which it wasn't already hostile, even those that were previously allies. It treats no one as an ally. The spell ends after 1 round.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 85,
+      "steps": [
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "recipient",
+            "fact": "perceived-threat",
+            "subject": "all-creatures-seen",
+            "value": "potential-threat",
+            "durationBinding": "owning-effect-review"
+          }
+        },
+        {
+          "primitive": "composition.attitude",
+          "input": {
+            "subject": "recipient",
+            "toward": "all-other-creatures",
+            "when": {
+              "not": {
+                "priorAttitude": "hostile"
+              }
+            },
+            "value": "unfriendly",
+            "durationBinding": "owning-effect-review"
+          }
+        },
+        {
+          "primitive": "composition.attitude",
+          "input": {
+            "subject": "recipient",
+            "toward": "all-other-creatures",
+            "policy": "not-allies",
+            "durationBinding": "owning-effect-review"
+          }
+        },
+        {
+          "primitive": "effect.duration",
+          "input": {
+            "policy": "end-owning-effect",
+            "after": {
+              "value": 1,
+              "unit": "round"
+            }
+          }
+        }
+      ],
+      "notes": "Preserve existing hostile attitudes and temporary ownership; no compulsory attack.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "heal-two-action-mode",
+      "raw": "<p><span class=\"action-glyph\">2</span> <strong>(verbal, somatic)</strong> The spell has a range of 30 feet. If you're healing a living creature, increase the Hit Points restored by 8</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 183,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "actions": 2,
+            "rangeFt": 30,
+            "components": [
+              "verbal",
+              "somatic"
+            ],
+            "modeBinding": "owning-source-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "all": [
+                {
+                  "castActions": 2
+                },
+                {
+                  "recipient": {
+                    "classification": "living"
+                  }
+                },
+                {
+                  "operation": "healing"
+                }
+              ]
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "statistic": "healing-packet-amount",
+                  "policy": "add",
+                  "value": 8,
+                  "packetBinding": "owning-healing-packet-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Only the healing packet changes; heightening elsewhere supplies any increased bonus.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "deafened-stunned-critical",
+      "raw": "<p><strong>Critical Failure</strong> The creature takes double damage, is deafened for 1 minute, and is @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 65,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "multiplier": 2,
+            "damageBinding": "owning-action-damage"
+          }
+        },
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Deafened",
+            "conditionBinding": "canonical-condition-review",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            }
+          }
+        },
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Stunned",
+            "reference": "Compendium.pf2e.conditionitems.Item.Stunned",
+            "value": 1,
+            "conditionBinding": "canonical-condition-review"
+          }
+        }
+      ],
+      "notes": "Independent duration for Deafened; do not attach minute duration to Stunned.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "swallowed-corpse-rescue",
+      "raw": "<p>If the monster dies, a swallowed creature can be freed by creatures adjacent to the corpse if they spend a combined total of 3 actions cutting the monster open with a weapon or unarmed attack that deals piercing or slashing damage.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.SwallowWhole"
+      },
+      "baselineOccurrences": 173,
+      "steps": [
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "death",
+            "actor": "origin",
+            "then": [
+              {
+                "primitive": "composition.choice",
+                "input": {
+                  "actor": "adjacent-creatures",
+                  "kind": "rescue-swallowed-creature",
+                  "targetBinding": "owned-swallowed-creature-review",
+                  "predicate": {
+                    "adjacentTo": "origin-corpse",
+                    "attackKind": [
+                      "weapon",
+                      "unarmed"
+                    ],
+                    "damageTypesAny": [
+                      "piercing",
+                      "slashing"
+                    ]
+                  }
+                }
+              },
+              {
+                "primitive": "composition.counter",
+                "input": {
+                  "owner": "origin-corpse",
+                  "counter": "rescue-actions",
+                  "threshold": 3,
+                  "contributionBinding": "qualifying-actions-from-adjacent-creatures",
+                  "scopeBinding": "selected-rescue-review",
+                  "then": [
+                    {
+                      "primitive": "effect.duration",
+                      "input": {
+                        "policy": "end-associated-swallowed-state",
+                        "targetBinding": "selected-swallowed-creature-review"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Combined action cost; no invented damage threshold. Release location remains source/runtime review.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "item-repair",
+      "raw": "<p>You repair the target item. You restore 5 Hit Points per spell rank to the target, potentially removing the @UUID[Compendium.pf2e.conditionitems.Item.Broken] condition if this repairs it past the item's Broken Threshold. You can't replace lost pieces or repair an object that's been completely destroyed.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 78,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "item",
+            "predicate": {
+              "not": {
+                "destroyed": true
+              }
+            }
+          }
+        },
+        {
+          "primitive": "composition.item-mutation",
+          "input": {
+            "recipient": "selected-item",
+            "statistic": "hit-points",
+            "policy": "restore",
+            "formula": "5 * castRank",
+            "rankBinding": "owning-cast-rank-review",
+            "capBinding": "item-maximum-hp",
+            "preserve": "missing-pieces"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "itemHPGreaterThan": "item-broken-threshold"
+            },
+            "then": [
+              {
+                "primitive": "composition.item-mutation",
+                "input": {
+                  "recipient": "selected-item",
+                  "policy": "remove-condition",
+                  "condition": "Broken",
+                  "reference": "Compendium.pf2e.conditionitems.Item.Broken"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Do not reconstruct missing pieces or destroyed objects.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "paralysis-critical-retry",
+      "raw": "<p><strong>Critical Failure</strong> The target is Paralyzed for 4 rounds. At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration by 1 round, or end it entirely on a critical success.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 164,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Paralyzed",
+            "conditionBinding": "canonical-condition-review",
+            "duration": {
+              "value": 4,
+              "unit": "rounds"
+            }
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "turn-end",
+            "actor": "recipient",
+            "occurrence": "each-matching",
+            "when": {
+              "owningEffectActive": true
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "actor": "recipient",
+                  "kind": "save",
+                  "statistic": "will",
+                  "optional": true,
+                  "checkBinding": "owning-original-save-review"
+                }
+              },
+              {
+                "primitive": "composition.branch",
+                "input": {
+                  "on": "retry-save-degree",
+                  "branches": {
+                    "criticalSuccess": [
+                      {
+                        "primitive": "effect.duration",
+                        "input": {
+                          "policy": "end-owning-effect"
+                        }
+                      }
+                    ],
+                    "success": [
+                      {
+                        "primitive": "effect.duration",
+                        "input": {
+                          "policy": "reduce-remaining-duration",
+                          "amount": {
+                            "value": 1,
+                            "unit": "round"
+                          }
+                        }
+                      }
+                    ],
+                    "failure": [],
+                    "criticalFailure": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Critical success ends the effect; success reduces remaining duration, rather than applying a new condition.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "paralysis-initial-save",
+      "raw": "<p>You block the target's motor impulses before they can leave its mind, threatening to freeze the target in place. The target must attempt a Will save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 164,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "will",
+            "dcBinding": "owning-source-review"
+          }
+        }
+      ],
+      "notes": "Opening describes the effect; do not apply paralysis before the save.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "water-knockback-success",
+      "raw": "<p><strong>Success</strong> The target takes 3d6 bludgeoning damage and is knocked back 5 feet.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 73,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "formula": "3d6",
+            "type": "bludgeoning",
+            "multiplier": 1
+          }
+        },
+        {
+          "primitive": "movement.forced",
+          "input": {
+            "recipient": "recipient",
+            "distanceFt": 5,
+            "direction": "away-from-origin",
+            "movementMode": "knockback"
+          }
+        }
+      ],
+      "notes": "Explicit critical damage formula must not be doubled again. Check role bound to source.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "water-knockback-criticalSuccess",
+      "raw": "<p><strong>Critical Success</strong> The target takes 6d6 bludgeoning damage and is knocked back 10 feet.</p>",
+      "scope": {
+        "degree": "criticalSuccess",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 73,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "formula": "6d6",
+            "type": "bludgeoning",
+            "multiplier": 1
+          }
+        },
+        {
+          "primitive": "movement.forced",
+          "input": {
+            "recipient": "recipient",
+            "distanceFt": 10,
+            "direction": "away-from-origin",
+            "movementMode": "knockback"
+          }
+        }
+      ],
+      "notes": "Explicit critical damage formula must not be doubled again. Check role bound to source.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "force-shard-heightening",
+      "raw": "<p><strong>Heightened (+2)</strong> You fire one additional shard with each action you spend.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (+2)",
+        "section": null
+      },
+      "baselineOccurrences": 114,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "increment",
+            "heading": "Heightened (+2)",
+            "statistic": "output-count",
+            "outputLabel": "shard",
+            "increment": 1,
+            "per": "cast-action",
+            "baseBinding": "owning-action-mode-review"
+          }
+        }
+      ],
+      "notes": "Output count increments per action and heightening step.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "teleport-heightened-destination",
+      "raw": "<p><strong>Heightened (5th)</strong> The range increases to 1 mile. You don't need to be able to see your destination, as long as you have been there in the past and know its relative location and distance from you. You are temporarily immune for 1 hour.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (5th)",
+        "section": null
+      },
+      "baselineOccurrences": 260,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (5th)",
+            "rangeFt": 5280
+          }
+        },
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "destination-space",
+            "predicate": {
+              "all": [
+                {
+                  "clear": true
+                },
+                {
+                  "any": [
+                    {
+                      "visibleTo": "origin"
+                    },
+                    {
+                      "all": [
+                        {
+                          "history": {
+                            "actor": "origin",
+                            "event": "visited",
+                            "target": "destination"
+                          }
+                        },
+                        {
+                          "knowledge": [
+                            "relative-location",
+                            "distance"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "primitive": "composition.immunity-window",
+          "input": {
+            "recipient": "origin",
+            "sourceBinding": "owning-spell",
+            "duration": {
+              "value": 1,
+              "unit": "hour"
+            }
+          }
+        }
+      ],
+      "notes": "Visibility exception requires both previous visitation and knowledge.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "free-activation-concentrate",
+      "raw": "<p><strong>Activate</strong> <span class=\"action-glyph\">f</span> (concentrate)</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Activate"
+      },
+      "baselineOccurrences": 56,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "free",
+            "source": "activation",
+            "traits": [
+              "concentrate"
+            ],
+            "costBinding": "declared-not-paid"
+          }
+        }
+      ],
+      "notes": "Lowercase Foundry free-action glyph; declaration only.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "heal-three-action-mode",
+      "raw": "<p><span class=\"action-glyph\">3</span> <strong>(material, somatic, verbal)</strong> You disperse vitality energy in a 30-foot emanation. This targets all living and undead creatures in the burst.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 183,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "actions": 3,
+            "components": [
+              "material",
+              "somatic",
+              "verbal"
+            ],
+            "area": {
+              "kind": "emanation",
+              "radiusFt": 30
+            },
+            "modeBinding": "owning-source-review"
+          }
+        },
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "creature",
+            "choose": "all",
+            "predicate": {
+              "any": [
+                {
+                  "classification": "living"
+                },
+                {
+                  "trait": "undead"
+                }
+              ]
+            },
+            "areaBinding": "owning-emanation-review",
+            "originInclusionBinding": "native-emanation-rule-review"
+          }
+        }
+      ],
+      "notes": "Emanation is explicit; later use of burst is not a separate area.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "craft-spell-ranks",
+      "raw": "<p><strong>Craft Requirements</strong> Supply one casting of all listed ranks of all listed spells.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 126,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "kind": "craft-requirement",
+            "resource": "spell-casting",
+            "count": 1,
+            "per": "each-listed-spell-and-rank",
+            "provider": "owning-item-spell-ranks-review",
+            "costBinding": "crafting-source-review"
+          }
+        }
+      ],
+      "notes": "Crafting requirement only, not consumption on equip.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "boon-cost-zero",
+      "raw": "<p><strong>Cost</strong>: 0 AcP</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 26,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "resource": "achievement-points",
+            "amount": 0,
+            "source": "organized-play-boon",
+            "costBinding": "organized-play-review"
+          }
+        }
+      ],
+      "notes": "Organized play metadata, not gold or action cost.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "boon-cost-four",
+      "raw": "<p><strong>Cost</strong>: 4 AcP</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 22,
+      "steps": [
+        {
+          "primitive": "resource.cost",
+          "input": {
+            "resource": "achievement-points",
+            "amount": 4,
+            "source": "organized-play-boon",
+            "costBinding": "organized-play-review"
+          }
+        }
+      ],
+      "notes": "Organized play metadata, not gold or action cost.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "critical-specialization-level",
+      "raw": "<p>At 5th level, whenever you get a critical hit with one of these weapons, you get its critical specialization effect.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 24,
+      "steps": [
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "strike-settlement",
+            "actor": "origin",
+            "when": {
+              "all": [
+                {
+                  "actorLevelAtLeast": 5
+                },
+                {
+                  "degree": "criticalSuccess"
+                },
+                {
+                  "weaponBinding": "owning-source-listed-weapons-review"
+                }
+              ]
+            },
+            "then": [
+              {
+                "primitive": "composition.grant",
+                "input": {
+                  "recipient": "origin",
+                  "kind": "critical-specialization-effect",
+                  "sourceBinding": "triggering-weapon-group-review",
+                  "activation": "triggering-strike-only"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Do not infer the weapon group or permanently grant an effect.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "water-ranged-attack",
+      "raw": "<p>You call forth a powerful blast of pressurized water that bludgeons the target and knocks it back. Make a ranged spell attack roll.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 74,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "spell-attack",
+            "attackKind": "ranged",
+            "actor": "origin",
+            "recipient": "recipient",
+            "dcBinding": "target-ac-review"
+          }
+        }
+      ],
+      "notes": "Opening is descriptive; damage and forced movement follow outcome clauses.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "language-comprehension",
+      "raw": "<p>The target can understand all words regardless of language and also speak the languages of other creatures. When in a mixed group of creatures, each time the target speaks, it can choose a creature and speak in a language that creature understands, even if the target doesn't know what language that is.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 391,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "recipient": "recipient",
+            "capability": "language-comprehension",
+            "scope": "all-spoken-words",
+            "durationBinding": "owning-effect-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "recipient-speaks",
+            "actor": "recipient",
+            "then": [
+              {
+                "primitive": "composition.choice",
+                "input": {
+                  "actor": "recipient",
+                  "kind": "interlocutor",
+                  "provider": "creatures-in-group-review"
+                }
+              },
+              {
+                "primitive": "composition.predicate",
+                "input": {
+                  "appliesTo": "current-utterance",
+                  "languageBinding": "language-understood-by-selected-interlocutor",
+                  "requiresPriorKnowledge": false
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "No permanent language acquisition.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "disease-carrier-stage",
+      "raw": "<p><strong>Stage 1</strong> carrier with no ill effect (1 day)</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 52,
+      "steps": [
+        {
+          "primitive": "affliction.stage",
+          "input": {
+            "stage": 1,
+            "duration": {
+              "value": 1,
+              "unit": "day"
+            },
+            "effects": [],
+            "carrier": true,
+            "sourceBinding": "owning-affliction-review"
+          }
+        }
+      ],
+      "notes": "Carrier stage has no ill effect; transmission rules remain source-bound.",
+      "descriptive": [],
+      "status": "candidate"
     }
   ]
 }
