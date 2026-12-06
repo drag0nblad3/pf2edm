@@ -14,7 +14,7 @@ import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/i
 import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
 import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
 import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
-import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/rules/integration/basicCombatActions';
+import { strikeRequest } from '../lib/rules/integration/basicCombatActions';
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
