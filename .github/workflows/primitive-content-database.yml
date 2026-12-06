@@ -8,6 +8,7 @@ on:
       - 'src/lib/rules/integration/nativePrimitive*.ts'
       - 'tests/rules-primitive-native-binding.test.ts'
       - 'scripts/primitive-published-gameplay-sweep.ts'
+      - 'scripts/primitive-translated-runtime-sweep.ts'
       - 'scripts/build-primitive-content-database.mjs'
       - 'scripts/foundry-*.mjs'
       - 'tests/primitive-*.test.mjs'
@@ -32,8 +33,10 @@ jobs:
       - run: node --max-old-space-size=6144 scripts/build-primitive-content-database.mjs --out "$RUNNER_TEMP/primitive-content" --localization "$RUNNER_TEMP/pf2e-en.json"
       - run: node scripts/primitive-compilation-census.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/compilation-census.json"
       - run: node scripts/primitive-batch-backlog.mjs "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/batch-backlog.json"
+      - run: bun scripts/primitive-translated-runtime-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/translated-native-sweep.json"
       - run: bun scripts/primitive-published-gameplay-sweep.ts "$RUNNER_TEMP/primitive-content/content.jsonl" "$RUNNER_TEMP/primitive-content/published-gameplay-sweep.json"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: primitive-content-database
           path: ${{ runner.temp }}/primitive-content/
