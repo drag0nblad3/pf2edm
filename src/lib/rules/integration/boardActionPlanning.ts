@@ -1,3 +1,4 @@
+import {contactsGroundDuringMove} from '../combat/groundContact';
 import {enteredHazardTiles} from './movementEntryConsequences';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
 import {diagonalSteps,getTileElevationFt} from '../combat/gridGeometry';
@@ -24,10 +25,10 @@ export type RouteWarning={kind:'hazard'|'reaction';key:string;label:string};
 export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:ReachableCell,actors:readonly Combatant[],tiles:Map<string,GridTile>,hazardsDisabled=false){
  const movementMode=mode==='sudden_charge'||mode==='running_reload_stride'?'stride':mode==='running_reload_step'?'step':mode;
  const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'?undefined:movementAllowanceFt(actor,actors,movementMode);
- const airborne=movementMode==='fly'||hasCondition(actor,'Flying'),jumping=movementMode==='leap'||movementMode==='quick_jump';
+ const airborne=!contactsGroundDuringMove(actor,movementMode),jumping=movementMode==='leap'||movementMode==='quick_jump';
  const warnings:RouteWarning[]=[],warned=new Set<string>();
  const knownReactors=actors.filter(a=>a.side==='enemy'&&getEnemyKnowledge(a).knownReactiveStrike&&visiblePlanningTarget(actor,a));
- const points=cell.path.map(key=>{const [x,y]=key.split(',').map(Number);return {...actor,x,y,zFt:airborne?Math.max(actor.zFt,getTileElevationFt(x,y,tiles)):getTileElevationFt(x,y,tiles)};});
+ const points=cell.path.map(key=>{const [x,y]=key.split(',').map(Number);return {...actor,x,y,zFt:getTileElevationFt(x,y,tiles)};});
  let diagonals=diagonalSteps(actor),distanceFt=0;
  for(let i=1;i<points.length;i++){
    const from=points[i-1],to=points[i];

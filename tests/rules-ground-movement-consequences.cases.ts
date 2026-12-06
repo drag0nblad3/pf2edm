@@ -1,3 +1,4 @@
+import {isAirborne,contactsGroundDuringMove} from '../src/lib/rules/combat/groundContact';
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {buildTileMap} from '../src/lib/combatEngine';
@@ -31,3 +32,12 @@ const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tile
  const landed=dispatchCombatAction(fall,moveRequest('fall-route',walker.id,'stride',3,0,route),0,fallingGeometry,{next:()=>0.5}).snapshot;
  assert.equal(landed.receipts[0].status,'disrupted');assert.equal(landed.state[0].x,1);assert.ok(landed.state[0].conditions.some(c=>c.name==='Prone'));assert.equal(landed.state[0].currentHp,7);
 }
+
+// Ground contact depends on active flight, never terrain height alone.
+assert.equal(isAirborne({...mover,zFt:30}),false);
+assert.equal(contactsGroundDuringMove(mover,'stride'),true);
+assert.equal(contactsGroundDuringMove(mover,'leap'),true); // landing contact
+assert.equal(contactsGroundDuringMove(mover,'fly'),false);
+const airborne={...mover,conditions:[{name:'Flying' as const}]};
+assert.equal(isAirborne(airborne),true);
+assert.equal(contactsGroundDuringMove(airborne,'stride'),false);
