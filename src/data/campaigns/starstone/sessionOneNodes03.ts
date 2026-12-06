@@ -91,7 +91,7 @@ export const nodes: Record<string, SessionNode> = {
             {
               points: 2,
               rewardTitle: 'Azlanti Shutoff Cadence',
-              rewardDescription: 'Kreighton sketches a chalk shutoff phrase that disables the Cairnlands Clockwork Warden’s physical resistance.',
+              rewardDescription: 'Kreighton sketches a chalk shutoff phrase that grants +2 Initiative in the Antechamber and disables the Resonance Construct’s physical resistance in the Sanctum.',
               setsFlag: 'kreighton_bypass_rubbing',
             },
           ],
@@ -353,7 +353,7 @@ export const nodes: Record<string, SessionNode> = {
             {
               points: 2,
               rewardTitle: 'Clockwork Bypass Sigil',
-              rewardDescription: 'Disables the Cairn Clockwork Warden’s physical resistance in the vault.',
+              rewardDescription: 'Opens the dry gallery sluice (+2 Initiative in the Antechamber) and disables the Azlanti Resonance Construct’s physical resistance in the Sanctum.',
               setsFlag: 'tessa_vault_key',
             },
             {

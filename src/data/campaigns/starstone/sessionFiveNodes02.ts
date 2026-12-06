@@ -121,7 +121,7 @@ export const nodes: Record<string, SessionNode> = {
       encounter: S5_WHARF_SHAKEDOWN_ENCOUNTER,
       victoryFlag: 's5_wharf_cleared',
       victoryNarration:
-        'With the wharf cutthroats disarmed and both the kelpie and brine shark driven back into deep water, the freed pearl-divers thank you profusely—confirming the prism lighter-barge headed west toward Smuggler’s Cove under green shutter-lamps!',
+        'With the wharf cutthroats disarmed and both the kelpie and darting draxie driven back into the harbor mist, the freed pearl-divers thank you profusely—confirming the prism lighter-barge headed west toward Smuggler’s Cove under green shutter-lamps!',
       noticesSeedOnVictoryId: 'seed-s5-otari-buoy',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s5-wharf-hub',

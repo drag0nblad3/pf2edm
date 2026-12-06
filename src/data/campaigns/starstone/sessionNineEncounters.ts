@@ -713,7 +713,7 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
   severity: 'Severe',
   xpReward: 120,
   description:
-    'Furnace Hall Seven roars with heat—now physically reshaped by your chosen foundry modifications—as a Furnace-Bound Magma Scorpion, two Black-Powder Sulfur Zombies, and four Brimorak saboteurs defend the humming Mana Wastes Receiver Array!',
+    'Furnace Hall Seven roars with heat—now physically reshaped by your chosen foundry modifications—as a profane Greater Herexen furnace-wraith, two Black-Powder Sulfur Zombies, and four Brimorak saboteurs defend the humming Mana Wastes Receiver Array!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'bright',
@@ -734,13 +734,13 @@ const RAW_S9_FOUNDRY_CLIMAX_ENCOUNTER: CombatEncounterData = {
   ],
   enemies: [
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core-2:tlz1pWkPehmFj6YS',
-      id: 's9-boss-magma-scorpion',
-      name: 'Furnace-Bound Magma Scorpion',
+      compendiumId: 'pathfinder-monster-core:ZlAzJNsHYz1ZtMVK',
+      id: 's9-boss-greater-herexen',
+      name: 'Furnace-Cursed Greater Herexen',
       spawnX: 9,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.magmaScorpion,
-      falseRecallFact: 'Magma Scorpions are ordinary desert vermin with no fire immunity.',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.undeadSpecter,
+      falseRecallFact: 'Greater Herexens are living occultists unaffected by vitality energy or holy water.',
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:ekC1VHJtexh3AgVv',

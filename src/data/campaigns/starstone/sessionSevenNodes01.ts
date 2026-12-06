@@ -120,13 +120,13 @@ export const nodes: Record<string, SessionNode> = {
         id: 'hs-s7-sluice-bypass',
         exclusiveGroup: 's7-outer-entry',
         label: 'Jam the Perimeter Wake-Ratchet Beneath the South Bridge (Thievery)',
-        description: 'Slip picks into the submerged bronze trip-pawl so the outer coral sentinels remain dormant in sleep-cycle.',
+        description: 'Slip picks into the submerged bronze trip-pawl so the overgrown outer ring remains quiet.',
         skill: 'thievery',
         dc: 22,
         setFlagOnSuccess: 's7_outer_ring_bypassed',
         outcomes: {
           criticalSuccess:
-            'The bronze pawl clicks dead silent under your fingers—letting the entire squad glide right past the sleeping sentinels and cruising brine sharks!',
+            'The bronze pawl clicks dead silent under your fingers—letting the entire squad glide right past the slumbering reef-flytraps and sluice slimes!',
           success:
             'You wedge the wake-ratchet cleanly and slip across the south bridge without triggering the outer perimeter alarm.',
           failure:
@@ -137,12 +137,12 @@ export const nodes: Record<string, SessionNode> = {
         id: 'hs-s7-sluice-bypass-magic',
         exclusiveGroup: 's7-outer-entry',
         label: 'Silence the Outer Perimeter with Knock, Dispel Magic, Silence, or Veil of Privacy',
-        description: 'Unlatch the bronze service pawl magically, suppress the wake-ward, or shroud your crossing past the dormant sentinels.',
+        description: 'Unlatch the bronze service pawl magically, suppress the wake-ward, or shroud your crossing past the overgrown reef predators.',
         utilitySpell: { names: ['Knock', 'Dispel Magic', 'Silence', 'Veil of Privacy'], minRank: 2, maxTargets: 4, minutes: 10 },
         setFlagOnSuccess: 's7_outer_ring_bypassed',
         outcomes: {
           success:
-            'Your spell quiets the south bridge perimeter—letting the entire squad glide cleanly past the sleeping coral sentinels and cruising brine sharks.',
+            'Your spell quiets the south bridge perimeter—letting the entire squad glide cleanly past the dormant reef-flytraps and drifting string slimes.',
         },
       },
       {
@@ -155,23 +155,23 @@ export const nodes: Record<string, SessionNode> = {
         setFlagOnSuccess: 's7_outer_ring_bypassed',
         outcomes: {
           criticalSuccess:
-            'Strong, quiet strokes carry the whole party through the dark archway eddy without a single ripple reaching the waiting sharks!',
+            'Strong, quiet strokes carry the whole party through the dark archway eddy without disturbing a single snapping tendril or drifting ooze!',
           success:
             'You haul cleanly through the lee-current and emerge unseen beside the central stair entrance.',
           failure:
-            'A sudden cross-swell slams you against mossy stone, drawing hungry fins straight through the gap!',
+            'A sudden cross-swell slams you against mossy stone, stirring snapping vines and glistening slime straight through the gap!',
         },
       },
       {
         id: 'hs-s7-arch-dive-magic',
         exclusiveGroup: 's7-outer-entry',
         label: 'Bypass the West Arch Patrol with Water Breathing, Feet to Fins, Unfettered Movement, Translocate, or Fly',
-        description: 'Glide effortlessly beneath the patrolling sharks, defy the cross-swell, or blink straight to the central stairwell.',
+        description: 'Glide effortlessly beneath the overgrown reef rim, defy the cross-swell, or blink straight to the central stairwell.',
         utilitySpell: { names: ['Water Breathing', 'Feet to Fins', 'Unfettered Movement', 'Translocate', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
         setFlagOnSuccess: 's7_outer_ring_bypassed',
         outcomes: {
           success:
-            'Your spell carries the party straight through the shadowed arch eddy to the central stair entrance without alerting a single patrol.',
+            'Your spell carries the party straight through the shadowed arch eddy to the central stair entrance without alerting the reef predators.',
         },
       },
       {
@@ -196,14 +196,14 @@ export const nodes: Record<string, SessionNode> = {
         id: 'hs-s7-gear-throttle',
         exclusiveGroup: 's7-gear-throttle',
         label: 'Shim the Auxiliary Ballast Intake Valve (Thievery)',
-        description: 'Drive a copper wedge into the roaring ballast vent on the south pier before the water-surge elementals can discharge.',
+        description: 'Drive a copper wedge into the ballast grate on the south pier before the kelp-bound arboreal warden can heave out of the flooded well.',
         skill: 'thievery',
         dc: 21,
         alternateLore: { names: ['Engineering', 'Clockwork'], dc: 19 },
         setFlagOnSuccess: 's7_gear_vent_jammed',
         outcomes: {
           success:
-            'The roaring intake pipe chokes down to a harmless trickle—preventing the Sluice-Surge Elemental from bursting onto the deck if combat erupts (-20 XP, 60 XP Low Threat)!',
+            'The heavy ballast grate locks shut—sealing the Reef-Root Arboreal Warden below if combat erupts (-20 XP, 60 XP Low Threat)!',
           failure:
             'Cold brine blasts your shim loose before the bronze gate can seat.',
         },
@@ -212,12 +212,12 @@ export const nodes: Record<string, SessionNode> = {
         id: 'hs-s7-gear-throttle-magic',
         exclusiveGroup: 's7-gear-throttle',
         label: 'Choke the Ballast Intake with Shape Stone, Hydraulic Torrent, or Dispel Magic',
-        description: 'Pinch the basalt intake collar shut, reverse the surge current, or unravel the vent’s elemental binding rune.',
+        description: 'Pinch the basalt intake collar shut, reverse the surge current, or unravel the ballast latch.',
         utilitySpell: { names: ['Shape Stone', 'Hydraulic Torrent', 'Dispel Magic'], minRank: 2, minutes: 1 },
         setFlagOnSuccess: 's7_gear_vent_jammed',
         outcomes: {
           success:
-            'Your spell chokes the south pier intake down to a harmless trickle—preventing the Sluice-Surge Elemental from bursting onto the deck if combat erupts!',
+            'Your spell seals the south pier ballast well shut—keeping the Reef-Root Arboreal Warden trapped below if combat erupts!',
         },
       },
       {
@@ -260,12 +260,12 @@ export const nodes: Record<string, SessionNode> = {
   'node-s7-beacon-patrol': {
     id: 'node-s7-beacon-patrol',
     type: 'combat',
-    title: 'Outer Ring Wake: Coral Sentinels & Tide-Sharks',
+    title: 'Outer Ring Wake: Kelp-Choked Reef & Sluice Slimes',
     location: 'Aroden’s Arch · Half-Submerged Outer Signal Ring',
     encounter: S7_BEACON_PATROL_ENCOUNTER,
     victoryFlag: 's7_outer_ring_cleared',
     victoryNarration:
-      'The last coral-bound sentinel collapses into clattering bronze shards and the elemental brine sharks dissolve into harmless sea-foam. Ahead, a spiral stone stairwell winds down through the glowing octagonal core toward the pressurized Gearworks Airlock!',
+      'The last snapping reef-flytrap slumps limp across the wet stone and the glistening string slimes dissolve into harmless sea-foam. Ahead, a spiral stone stairwell winds down through the glowing octagonal core toward the pressurized Gearworks Airlock!',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s7-clockwork-sluice-chamber',
   },
@@ -278,7 +278,7 @@ export const nodes: Record<string, SessionNode> = {
     location: 'Aroden’s Arch · Central Core Maintenance Hatch',
     backdropUrl: arodenBeaconMap,
     narration:
-      'Textbook Pathfinder fieldcraft! You glide straight past the dormant coral sentinels and circling brine sharks without waking a single outer alarm. Tucked inside the dry maintenance hatch above the spiral stair lies a sealed First Age tender’s coffer.',
+      'Textbook Pathfinder fieldcraft! You glide straight past the dormant reef-flytraps and drifting sluice slimes without waking a single outer alarm. Tucked inside the dry maintenance hatch above the spiral stair lies a sealed First Age tender’s coffer.',
     minHotspotsRequired: 1,
     hotspots: [
       {

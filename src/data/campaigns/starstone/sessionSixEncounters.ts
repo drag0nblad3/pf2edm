@@ -241,17 +241,17 @@ function buildOtariReefCaveFlipMatTiles(): GridTile[] {
 
 /**
  * ENCOUNTER 1 (Marsh Trek — Moderate 80 XP for Level 6 Party, 3 foes, Ambush, BYPASSABLE via s6_marsh_bypass)
- * L6 Will-o'-Wisp (40 XP) + 2x L4 Mist Stalker (20 + 20 = 40 XP) = 80 XP
+ * L6 Will-o'-Wisp (40 XP) + 2x L4 Mandragora (20 + 20 = 40 XP) = 80 XP
  */
 const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s6-fogfen-ambush',
-  title: 'Fogfen Drift-Lights & Mist-Stalker Pack',
+  title: 'Fogfen Drift-Lights & Salt-Marsh Mandragoras',
   subtitle: 'Otari Coast · Fogfen Salt-Marsh Boardwalk (Moderate · 80 XP)',
   severity: 'Moderate',
   xpReward: 80,
   isAmbush: true,
   description:
-    'A pale blue lantern-orb bobs just off the rotted cedar boardwalk, coaxing travelers into the sucking mud—while twin vaporous mist stalkers condense out of the salt-marsh fog on either flank as the hungry will-o’-wisp flares to feed on panic!',
+    'A pale blue lantern-orb bobs just off the rotted cedar boardwalk, coaxing travelers into the sucking mud—while twin shrieking salt-marsh mandragoras burst from the tangled reed-hummocks on either flank as the hungry will-o’-wisp flares to feed on panic!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -275,7 +275,7 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
     {
       flag: 's6_gozren_blessing',
-      description: 'Honoring the Gozren marsh-totems disperses the eastern mist stalker (-20 XP, 60 XP Low Threat) and grants Blessed (+1 attacks)!',
+      description: 'Honoring the Gozren marsh-totems lulls the eastern mandragora back into the reeds (-20 XP, 60 XP Low Threat) and grants Blessed (+1 attacks)!',
       effectType: 'pc_start_blessed',
     },
   ],
@@ -291,23 +291,23 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
       falseRecallFact: 'Will-o’-wisps are fragile fire elementals vulnerable to cold spells and completely unaffected by force missiles.',
     }),
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core-2:vYpuSMLX0yQSDyFn',
-      id: 's6-marsh-stalker-1',
-      name: 'Fogfen Mist Stalker (West)',
+      compendiumId: 'pathfinder-monster-core-2:V96EY8vLy7alnun9',
+      id: 's6-marsh-mandragora-1',
+      name: 'Fogfen Salt-Marsh Mandragora (West)',
       spawnX: 9,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.mistStalker,
-      tokenColor: '#0f766e',
-      falseRecallFact: 'Mist stalkers are mindless illusions that disperse instantly when struck by a bright torch.',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bramble,
+      tokenColor: '#15803d',
+      falseRecallFact: 'Mandragoras are harmless root-fey that wither instantly when splashed with salt water.',
     }),
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core-2:vYpuSMLX0yQSDyFn',
-      id: 's6-marsh-stalker-2',
-      name: 'Fogfen Mist Stalker (East)',
+      compendiumId: 'pathfinder-monster-core-2:V96EY8vLy7alnun9',
+      id: 's6-marsh-mandragora-2',
+      name: 'Fogfen Salt-Marsh Mandragora (East)',
       spawnX: 14,
       spawnY: 16,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.mistStalker,
-      tokenColor: '#0f766e',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.bramble,
+      tokenColor: '#15803d',
       conditionalFlag: 's6_gozren_blessing',
       spawnOnlyIfFlag: false,
     }),

@@ -62,9 +62,15 @@ import tokenDweomercatFullbody from '../assets/images/token_dweomercat_179648384
 import tokenSootGargoyleFullbody from '../assets/images/token_soot_gargoyle_1796483845479.jpg';
 import tokenCitadelNightgauntFullbody from '../assets/images/token_citadel_nightgaunt_1796483847232.jpg';
 import tokenEarthScampFullbody from '../assets/images/token_earth_scamp_1796484546448.jpg';
+import tokenRatSwarmFullbody from '../assets/images/token_rat_swarm_1796587000849.jpg';
+import tokenBastionPhalanxFullbody from '../assets/images/token_bastion_phalanx_1796587002718.jpg';
+import tokenClockworkMageFullbody from '../assets/images/token_clockwork_mage_1796587008123.jpg';
 
 export function resolveEncounterTokenEarly(hay:string):string|undefined {
   // Distinct Encounter Enemies (most specific first)
+  if (hay.includes('rat-swarm') || hay.includes('rat swarm') || hay.includes('bilge-rat swarm')) return tokenRatSwarmFullbody;
+  if (hay.includes('phalanx') || hay.includes('bastion-phalanx') || hay.includes('shield wall troop')) return tokenBastionPhalanxFullbody;
+  if (hay.includes('clockwork mage') || hay.includes('clockwork-mage') || hay.includes('swordkeeper') || hay.includes('champion automaton') || hay.includes('astrolabe automaton')) return tokenClockworkMageFullbody;
   if (hay.includes('mitflit')) return tokenSewerMitflitFullbody;
   if (hay.includes('grindylow')) return tokenGrindylowLookoutFullbody;
   if (hay.includes('earth scamp')) return tokenEarthScampFullbody;

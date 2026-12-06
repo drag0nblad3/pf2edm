@@ -312,7 +312,7 @@ export const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'A pilgrim supply wagon lies splintered across the Watch-Road, its canvas torn and barrels spilled. Standing solo amid the wreckage is a towering, brass-armored Clockwork Siege-Juggernaut—its halberd sparking with First Age harmonic static as it systematically crushes the overturned caravan!',
+    'A pilgrim supply wagon lies splintered across the Watch-Road, its canvas torn and barrels spilled. Standing solo amid the wreckage is a cursed, armor-bound Cairnlands Graveknight Captain—stirred from the nearby siege cairns by the brass stake’s tremors as it relentlessly hacks into the overturned caravan!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'bright',
@@ -330,17 +330,12 @@ export const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
       description: 'Caravan Master Halrik’s timing report grants +2 circumstance bonus to Initiative!',
       effectType: 'pc_bonus_initiative',
     },
-    {
-      flag: 's4_hound_weakness_known',
-      description: 'Targeting exposed Alkenstar copper relay coils strips the Siege-Juggernaut’s physical resistance!',
-      effectType: 'remove_construct_resistance',
-    },
   ],
   objectives: [
     {
       id: 'obj-s4-caravan-driver',
       title: 'Pull the Trapped Pilgrim Driver Clear',
-      description: 'Reach the overturned pilgrim wagon (7, 16) within 4 rounds and haul the pinned driver clear before the Siege-Juggernaut’s arc-halberd crushes the frame.',
+      description: 'Reach the overturned pilgrim wagon (7, 16) within 4 rounds and haul the pinned driver clear before the Graveknight Captain’s warhammer crushes the frame.',
       kind: 'interact_check',
       x: 7,
       y: 16,
@@ -380,7 +375,7 @@ export const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm',id:'s4-caravan-juggernaut-boss',name:'Overclocked Siege-Juggernaut',spawnX:11,spawnY:16,portraitUrl:FULLBODY_TOKEN_ASSETS.clockworkEnforcer,tokenColor:'#B91C1C',falseRecallFact:'Clockwork siege-juggernauts heal whenever struck by electricity due to their brass capacitors.'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core-2:AfubOmkdmPRctnLX',id:'s4-caravan-graveknight-boss',name:'Cairnlands Siege-Road Graveknight Captain',spawnX:11,spawnY:16,portraitUrl:FULLBODY_TOKEN_ASSETS.skeletonGuard,tokenColor:'#7F1D1D',falseRecallFact:'Graveknight captains are mindless animated suits of armor with no undead curse or resistance to cold.'}),
   ],
 };
 

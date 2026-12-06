@@ -250,7 +250,7 @@ export const nodes: Record<string, SessionNode> = {
       encounter: CARAVAN_AMBUSH_ENCOUNTER,
       victoryFlag: 's4_caravan_ambush_cleared',
       victoryNarration:
-        'The towering Overclocked Siege-Juggernaut crashes onto the flagstones in a shower of brass springs and dying blue sparks! The grateful pilgrims press a coin purse and a wrapped Striking runestone salvaged from a fallen caravan guard into your hands.',
+        'The cursed Cairnlands Graveknight Captain crashes onto the flagstones as dark smoke leaks from its sundered visor! The grateful pilgrims press a coin purse and a wrapped Striking runestone salvaged from a fallen caravan guard into your hands.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s4-watchfort-approach',
     },

@@ -185,6 +185,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Grants access to custom anti-resonance gear and dwarven foundry allies for the Wastes expedition.',
         ],
+        linkedSessionId: 'session-10-smogstack-express',
       },
       {
         chapterNumber: 11,
@@ -199,6 +200,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Reveals that the cabal is no longer merely scavenging—they are actively calibrating a multi-continent network.',
         ],
+        linkedSessionId: 'session-11-canyon-of-the-silent-sun',
       },
       {
         chapterNumber: 12,
@@ -214,6 +216,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Rewards faction diplomacy and provides the true coordinates of the Osirian listening spire.',
         ],
+        linkedSessionId: 'session-12-brass-auction',
       },
     ],
   },
