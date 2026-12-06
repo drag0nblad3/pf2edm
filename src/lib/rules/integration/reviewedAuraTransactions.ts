@@ -97,7 +97,7 @@ export function executeReviewedAuraLifecycle(value:ReviewedAuraEncounter,expecte
    next=settleReviewedAuraBoundary(paid,g.encounter,map,{...value.authority,groups:outcome.active,applications:value.authority.applications.map(e=>e===entry?{...e,application:expanded}:e)});
   }
   const source={id:d.occurrence.source.id,kind:d.occurrence.source.kind,name:d.occurrence.source.name};
-  const result=commitResolution(value.snapshot,next.actors,request,{changes:[{id:id+':debit',entityId:actorId,type:'effect-action.debit',source,data:{amount:1}},{id:id+':aura',entityId:actorId,type:'aura.lifecycle',source,data:{groupId,kind,radiusFt:kind==='dismiss'?0:Math.min(growth?.maximumRadiusFt??radius,radius+(grow?growth!.expandFt:0))}}],events:[],trace:[]},'completed');
+  const result=commitResolution(value.snapshot,next.actors,request,{changes:[{id:id+':debit',entityId:actorId,type:'effect-action.debit',source,data:{amount:1}},{id:id+':aura',entityId:actorId,type:'aura.lifecycle',source,data:{groupId,kind,radiusFt:kind==='dismiss'?0:Math.min(growth?.maximumRadiusFt??radius,radius+(grow?growth!.expandFt:0)),round:clock.round,...(clock.nowSeconds===undefined?{}:{nowSeconds:clock.nowSeconds})}}],events:[],trace:[]},'completed');
   return {status:'completed',value:{snapshot:result.snapshot,authority:next.authority}};
  }catch(e){return reject(value,failure(e));}
 }
