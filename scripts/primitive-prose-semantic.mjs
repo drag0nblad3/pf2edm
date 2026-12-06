@@ -109,6 +109,25 @@ function durationQualifier(text,actor){
  if(!owner||m[3]==='their'&&actor!=='each-recipient'||m[3]==='its'&&actor==='each-recipient')return null;
  return {rest:m[1],duration:{boundary:m[2]==='beginning'?'start':m[2],owner,turn:'next'}};
 }
+// Explicit references to source-owned conditions are resolved before
+// constructing recovery triggers. Literal names remain review bindings,
+// not guessed UUIDs. A condition disappearing for an unrelated reason
+// is not silently treated as a successful recovery check.
+function recoveryEvent(body,ctx){
+ const m=/^(?:If|When) (the target|the creature) recovers from being (@UUID\[[^\]]+\](?:\{[^}]+\})?|[A-Z][A-Za-z-]+), (.+)$/.exec(body);
+ if(!m)return null;
+ const token=/^@UUID\[([^\]]+)\](?:\{([^}]+)\})?$/.exec(m[2]);
+ let condition;
+ if(token){
+  const ref=ctx.resolveRef(token[1]),doc=ctx.getDocument(ref.targetId);
+  if(ref.status!=='exact-source'||doc?.type!=='condition'||token[2]&&token[2]!==doc.name)return null;
+  condition={conditionId:doc.id,name:doc.name};
+ }else{
+  if(!valuedConditions.has(m[2]))return null;
+  condition={name:m[2],conditionBinding:'source-owned-condition-review'};
+ }
+ return {condition,consequence:m[3]};
+}
 function expiryOperation(body){
  const m=new RegExp('^The (spell|effect) ends(?: after ([1-9][0-9]{0,3}) ('+units+')| (immediately))?$').exec(body);
  if(!m)return null;
@@ -123,6 +142,15 @@ function parseAtom(raw,prior,scope,ctx,lower){
  }
  if((m=/^Attempt to counteract the affliction if it is a (curse|disease|poison)(?:, (curse|disease|poison))?(?:,? or (curse|disease|poison))?$/.exec(body))){
   return {kind:'conditional-counteract',actor:'origin',traits:unique(m.slice(1).filter(Boolean))};
+ }
+ const recovery=recoveryEvent(body,ctx);
+ if(recovery){
+  const outcomes=recovery.consequence.split(/,? and /);
+  const children=outcomes.map(x=>{
+   if(/^the persistent damage ends$/.test(x))return {kind:'end-persistent-packet'};
+   return expiryOperation(x[0].toUpperCase()+x.slice(1));
+  });
+  if(children.every(Boolean))return {kind:'recovery-event',actor:'recipient',condition:recovery.condition,children};
  }
  const expiry=expiryOperation(body);
  if(expiry)return expiry;
@@ -167,6 +195,11 @@ function parseAtom(raw,prior,scope,ctx,lower){
 }
 function lowerNode(n){
  if(n.kind==='existing-atom')return n.translation;
+ if(n.kind==='end-persistent-packet')return {steps:[op('effect.duration',{policy:'end-associated-persistent-damage',packetBinding:'owning-persistent-packet-review'})],requires:['damage.persistent-apply','composition.instance-state','composition.value-binding']};
+ if(n.kind==='recovery-event'){
+  const children=n.children.map(lowerNode);
+  return {steps:[op('composition.event-trigger',{event:'condition-recovery',actor:n.actor,condition:n.condition,occurrence:'first-matching',then:children.flatMap(c=>c.steps)})],requires:unique(['composition.instance-state','composition.event-trigger','composition.sequence','effect.duration',...children.flatMap(c=>c.requires)])};
+ }
  if(n.kind==='expiry')return {steps:[op('effect.duration',{policy:'end-owning-effect',...(n.delay?{after:n.delay}:{})})],requires:['composition.instance-state']};
  if(n.kind==='conditional'){
   const child=lowerNode(n.child);
