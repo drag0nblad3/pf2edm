@@ -298,10 +298,10 @@ for(const record of [...checkFeats.records,...contextualFeats.records]){
  assert.ok(raw,record.id);
  assert.equal(raw.name,record.name);assert.equal(raw.file,record.file);assert.deepEqual(raw.publication,record.publication);
  assert.deepEqual(raw.system.rules,record.system.rules);
- const feat={id:'fixture:'+record.id,name:record.name,sourceBook:record.publication.title,actions:'passive' as const,level:1,category:'Ancestry' as const,summary:'',ruleStatus:'resolved' as const};
+ const feat={id:'fixture:'+record.id,publishedFeatSourceId:record.id,name:record.name,sourceBook:record.publication.title,actions:'passive' as const,level:1,category:'Ancestry' as const,summary:'',ruleStatus:'resolved' as const};
  // This tests acquisition projection with explicitly supplied imported feat
  // metadata, not legal character-builder ancestry/class prerequisites.
- const actor=spawn({...base,feats:[feat],hasBravery:false}),without=spawn({...base,feats:[],hasBravery:false}),wrongBook=spawn({...base,feats:[{...feat,sourceBook:'fixture homebrew'}],hasBravery:false}),active=spawn({...base,feats:[{...feat,actions:2}],hasBravery:false}),noBook=spawn({...base,feats:[{...feat,sourceBook:undefined}],hasBravery:false});
+ const actor=spawn({...base,feats:[feat],hasBravery:false}),without=spawn({...base,feats:[],hasBravery:false}),wrongBook=spawn({...base,feats:[{...feat,sourceBook:'fixture homebrew',publishedFeatSourceId:undefined}],hasBravery:false}),active=spawn({...base,feats:[{...feat,actions:2}],hasBravery:false}),noBook=spawn({...base,feats:[{...feat,sourceBook:undefined,publishedFeatSourceId:undefined}],hasBravery:false});
  const rows=record.system.rules.map((rule,index)=>({rule:rule as {key:string;selector?:string|string[];predicate?:Positive[];type?:string;value?:number;adjustment?:Record<string,string>},index}));
  const saves=rows.filter(({rule})=>['FlatModifier','AdjustDegreeOfSuccess'].includes(rule.key)&&[rule.selector].flat().some(s=>['saving-throw',...saveKeys].includes(s as string)));
  if(saves.length){
