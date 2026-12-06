@@ -10,17 +10,21 @@ const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest
 const hash=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const lit=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
 const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
-// Exact offline mirror of A's fixed slot whitelist at 9982f0c9e89854b4d27ad49cc9b858a5f6f82f1c.
+// Offline review mirror of D's fixed slot whitelist at 78f439d8749e86047568460d37540047850c6d3d.
 // Combined checkout should independently compare this whitelist against A's runtime function.
 const slots=new Map([
  ['system.attributes.dying.recoveryDC','dying:recovery-base'],
  ['system.attributes.dying.max','dying:max'],
  ['system.perception.rank','rank:perception'],
+ ['system.attributes.hp.recoveryMultiplier','hp:recovery-multiplier'],
+ ...['simple','martial','advanced','unarmed'].map(k=>['system.proficiencies.attacks.'+k+'.rank','rank:attack:'+k]),
+ ...['unarmored','light','medium','heavy'].map(k=>['system.proficiencies.defenses.'+k+'.rank','rank:defense:'+k]),
  ...['fortitude','reflex','will'].map(k=>['system.saves.'+k+'.rank','rank:'+k]),
  ...skills.map(k=>['system.skills.'+k+'.rank','rank:'+k])
 ]);
 export const derivedSlotEntries=()=>[...slots.entries()];
-const modes=new Set(['multiply','add','subtract','downgrade','upgrade','override']);
+const modes=new Set(['multiply','add','subtract','remove','downgrade','upgrade','override']);
+const phaseAllowed=(phase,slots)=>phase==='applyAEs'||phase==='beforeDerived'&&slots.every(s=>s.startsWith('rank:'));
 const allowed=new Set(['key','path','mode','value','phase','priority','predicate','ignored','label']);
 const root=d=>d&&!d.parentId&&d.type==='feat'&&d.id.startsWith('feats:');
 const validRow=(d,r)=>r?.sourceId===d.id&&r.id===d.id+'/rule:'+r.index&&d.occurrenceIds.includes(r.id)&&hash(r.rawFingerprint)&&digest(r.raw)===r.rawFingerprint;
@@ -56,9 +60,10 @@ function classify(d,r,choices){
  if(!root(d))return {code:'unsupported-derived-root'};
  if(!validRow(d,r)||!obj(raw)||raw.key!=='ActiveEffectLike'||!Object.keys(raw).every(k=>allowed.has(k))||
    raw.ignored!==undefined&&raw.ignored!==false||raw.label!==undefined&&typeof raw.label!=='string')return {code:'unsupported-derived-fields'};
- if(raw.phase!==undefined&&raw.phase!=='applyAEs'||raw.priority!==undefined&&!Number.isSafeInteger(raw.priority))return {code:'unsupported-derived-phase-or-priority'};
+ if(raw.phase!==undefined&&!['applyAEs','beforeDerived'].includes(raw.phase)||raw.priority!==undefined&&!Number.isSafeInteger(raw.priority))return {code:'unsupported-derived-phase-or-priority'};
  const path=pathShape(d,r,choices);
  if(!path)return {code:'unsupported-derived-path'};
+ if(!phaseAllowed(raw.phase??'applyAEs',path.slots))return {code:'unsupported-derived-phase-or-priority'};
  if(!modes.has(raw.mode)||path.slots.some(s=>s.startsWith('rank:'))&&!['upgrade','downgrade','override'].includes(raw.mode))return {code:'unsupported-derived-mode'};
  if(raw.predicate!==undefined&&r.syntax?.predicate?.status!=='syntax-only')return {code:'unsupported-derived-predicate'};
  if(typeof raw.value==='number'){
@@ -101,8 +106,8 @@ export function buildDerivedHandoff(document,row,entry,binding){
  const candidate=entry.candidates.find(c=>c.id===row.id);
  const checked=classify(document,row,entry.choices);
  if(!candidate||!checked.candidate||digest(candidate)!==digest(checked.candidate))return reject('unsupported-derived-candidate');
- if(binding.phase!=='applyAEs'||!Number.isSafeInteger(binding.priority)||!Number.isSafeInteger(binding.order)||binding.order<0||
-  candidate.sourcePhase!==null&&binding.phase!==candidate.sourcePhase||
+ if(!phaseAllowed(binding.phase,candidate.slots)||!Number.isSafeInteger(binding.priority)||!Number.isSafeInteger(binding.order)||binding.order<0||
+  binding.phase!==(candidate.sourcePhase??'applyAEs')||
   candidate.sourcePriority!==null&&binding.priority!==candidate.sourcePriority)return reject('explicit-reviewed-phase-order-required');
  if(!(binding.options instanceof Map)||binding.numericFacts!==undefined&&!(binding.numericFacts instanceof Map))return reject('explicit-derived-predicate-mapping-required');
  const p=translatePredicate(row.raw.predicate??[],binding.options,binding.numericFacts??new Map());
