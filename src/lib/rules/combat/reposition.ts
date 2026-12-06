@@ -1,3 +1,4 @@
+import {settleForcedMovementPath,forcedMovementPermission,type ForceCheck} from './legacyBoardMovement';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {canPlaceFootprint,withinCreatureReach,getTileElevationFt,occupiedSquareKeys,tileKey,footprintStepFits} from './gridGeometry';
 import {checkCreatureLine} from './visibility';
@@ -31,4 +32,14 @@ export function repositionOptions(actor:Combatant,target:Combatant,reachFt:numbe
 export function repositionResult(path:RepositionPath,critical:boolean){
  const max=critical?10:5;
  return [...path.path].reverse().find(p=>p.cost<=max);
+}
+
+/** Revalidate the exact selected route against the live state. A lower degree
+ * truncates the path at its 5-foot boundary, not at an unrelated destination. */
+export function settleRepositionPath(state:readonly Combatant[],actorId:string,targetId:string,reachFt:number,selected:RepositionPath,critical:boolean,encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>,forceCheck?:ForceCheck):Combatant[]{
+ const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
+ if(!actor||!target||forcedMovementPermission(state,target,forceCheck).status!=='allowed')return [...state];
+ const live=repositionOptions(actor,target,reachFt,10,state,encounter,tiles).find(p=>p.x===selected.x&&p.y===selected.y);
+ if(!live||JSON.stringify(live.path)!==JSON.stringify(selected.path))return [...state];
+ return settleForcedMovementPath(state,targetId,live.path.filter(p=>p.cost<=(critical?10:5)),encounter,tiles);
 }

@@ -5,7 +5,7 @@ import {footprintWidth} from '../lib/rules/combat/gridGeometry';
 
 /** Non-interactive geometry overlay. Grid and token layers retain gestures. */
 export function CombatBoardPlanningLayer({context,showSight}:{context:TacticalBoardViewContext;showSight:boolean}){
- const {encounter,tilePx,activeCombatant,movementAim,movementPreview,drawnPath,routeDetails,spellDraft,abilityDraft,combatants,selectedTarget,tileMap,spellTargetingInfo,firstChargePreview}=context;
+ const {encounter,tilePx,activeCombatant,movementAim,movementPreview,drawnPath,routeDetails,spellDraft,abilityDraft,combatants,selectedTarget,tileMap,spellTargetingInfo,firstChargePreview,repositionChoices,repositionPreview,forcedDraft}=context;
  if(!activeCombatant)return null;
  const path=drawnPath??movementPreview?.path??[],width=footprintWidth(activeCombatant);
  const points=path.map(key=>{const [x,y]=key.split(',').map(Number);return {x:(x+width/2)*tilePx,y:(y+width/2)*tilePx};});
@@ -15,6 +15,8 @@ export function CombatBoardPlanningLayer({context,showSight}:{context:TacticalBo
  const aimed=spellDraft?(spellTargetingInfo.mode!=='tile'&&spellTargetingInfo.mode!=='fixed'&&targets.size===1?combatants.find(c=>targets.has(c.id)):undefined):abilityDraft?(targets.size===1?combatants.find(c=>targets.has(c.id)):undefined):selectedTarget;
  const line=showSight&&aimed&&aimed.id!==activeCombatant.id&&visiblePlanningTarget(activeCombatant,aimed)?checkCreatureLine(activeCombatant,aimed,tileMap):undefined;
  return <svg aria-hidden="true" className="absolute inset-0 z-[12] pointer-events-none" width={encounter.gridWidth*tilePx} height={encounter.gridHeight*tilePx}>
+   {forcedDraft&&selectedTarget&&repositionChoices.map(p=><rect key={'force:'+p.x+','+p.y} x={p.x*tilePx+2} y={p.y*tilePx+2} width={footprintWidth(selectedTarget)*tilePx-4} height={footprintWidth(selectedTarget)*tilePx-4} rx="3" fill="#FBBF24" fillOpacity={p.distanceFt<=5?.16:.08} stroke="#FBBF24" strokeOpacity=".8" strokeDasharray={p.distanceFt>5?'4 3':undefined}/>)}
+   {forcedDraft&&selectedTarget&&repositionPreview&&<polyline points={[selectedTarget,...repositionPreview.path].map(p=>(p.x+footprintWidth(selectedTarget)/2)*tilePx+','+(p.y+footprintWidth(selectedTarget)/2)*tilePx).join(' ')} stroke="#FBBF24" strokeWidth="3" strokeDasharray="5 3" strokeLinejoin="round" fill="none"/>}
    {line&&aimed&&<line x1={(activeCombatant.x+width/2)*tilePx} y1={(activeCombatant.y+width/2)*tilePx} x2={(aimed.x+footprintWidth(aimed)/2)*tilePx} y2={(aimed.y+footprintWidth(aimed)/2)*tilePx} stroke={line.blocked?'#F87171':line.coverBonus?'#FBBF24':'#67E8F9'} strokeWidth="2" strokeDasharray="5 3"/>}
    {firstLeg&&<polyline points={firstLeg} fill="none" stroke="#A78BFA" strokeWidth={Math.max(2,tilePx*.1)} strokeLinecap="round" strokeDasharray="5 3"/>}
    {points.length>1&&<polyline points={points.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke={color} strokeWidth={Math.max(2,tilePx*.1)} strokeLinecap="round" strokeLinejoin="round" opacity=".85"/>}

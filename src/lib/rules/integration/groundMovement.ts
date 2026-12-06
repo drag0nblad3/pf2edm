@@ -1,3 +1,6 @@
+import {jumpCells} from '../combat/jumping';
+import {contactsGroundDuringMove} from '../combat/groundContact';
+import {assuranceResult} from '../exploration/medicineFeats';
 import {movementConsequenceIssue,type MovementConsequenceAuthority} from './movementEntryConsequences';
 import { scoundrelCanStepAfterFeint } from '../../playerRules';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
@@ -10,49 +13,57 @@ import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, 
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import { reviewedHorizontalFlightCells } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';
-export type BoardMoveMode=GroundMoveMode|'fly';
+export type BoardMoveMode=GroundMoveMode|'fly'|'tumble'|'climb'|'sneak'|'leap'|'quick_jump';
 export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority }
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
-  route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;
+  route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;passedEnemyId?:string;assured?:boolean;
 };
 /** Classify before dispatch; supported ground consequences share the movement transaction. */
-export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[]):GroundPlan{
+export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
+  const jumping=mode==='leap'||mode==='quick_jump';
+  const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
+  if(special&&!geometry.movementConsequences)return {route:'rejected',reason:'Special movement requires encounter authority'};
+  if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
+  if(assured){const skill=mode==='tumble'?'acrobatics':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
+  const rider=actor.mountedRiderId?state.find(c=>c.id===actor.mountedRiderId):undefined;
+  if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||mode==='fly'))return {route:'rejected',reason:'Unsupported mounted movement'};
   if(mode==='fly'&&geometry.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
-  const cells=mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
+  const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
   const cell=cells.get(tileKey(x,y));
   if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};
   // Step preserves observer state and provokes no movement reactions; other
   // hidden movement still needs the explicit detection transition.
-  if(mode!=='step'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected')))return {route:'legacy',reason:'Stealth movement requires detection handling'};
-  if(actor.mountedRiderId||hasCondition(actor,'Flying')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused'))
-    return {route:mode==='fly'?'rejected':'legacy',reason:'Special movement requires legacy handling'};
-  const groundConsequences=!!cell.dropFt||(!geometry.movementConsequences?.hazardsDisabled&&cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');}));
+  if(mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return {route:'legacy',reason:'Stealth movement requires detection handling'};
+  if(rider&&!geometry.movementConsequences)return {route:'legacy',reason:'Mounted movement requires encounter authority'};
+  if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return {route:mode==='fly'||special?'rejected':'legacy',reason:'Special movement requires legacy handling'};
+  const groundConsequences=contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||(!geometry.movementConsequences?.hazardsDisabled&&cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');})));
   if(groundConsequences){
+    if(rider)return {route:'rejected',reason:'Mounted hazard and fall settlement requires reviewed rider consequences'};
     if(mode==='fly'||!geometry.movementConsequences)return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires falling or hazard handling'};
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state);
     if(issue)return {route:'rejected',reason:issue};
   }
   const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost);
   if(!suppressReactions){
-    for(const key of cell.path.slice(0,-1)){
+    for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
       const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked);
       if(candidates.length){
-        if(!geometry.strike)return {route:mode==='fly'||groundConsequences?'rejected':'legacy',reason:'Path requires reaction handling'};
-        const atDeparture=state.map(c=>c.id===actor.id?{...c,...p}:c);
+        if(!geometry.strike)return {route:mode==='fly'||groundConsequences||special||!!rider?'rejected':'legacy',reason:'Path requires reaction handling'};
+        const atDeparture=state.map(c=>c.id===actor.id?{...c,...p,conditions:mode==='sneak'||mode==='step'?c.conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c.id===rider?.id?{...c,...p}:c);
         if(candidates.some(({reactor,weapon})=>strikePilotIssues(atDeparture,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
-          return {route:mode==='fly'||groundConsequences?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
+          return {route:mode==='fly'||groundConsequences||special||!!rider?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
       }
     }
   }
-  return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path,suppressReactions};
+  return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path,suppressReactions,...(cell.passedEnemyId?{passedEnemyId:cell.passedEnemyId}:{}),...(assured?{assured:true}:{})};
 }
 
 /** The caller owns the immediately-after-Feint choice window. Reuse the
