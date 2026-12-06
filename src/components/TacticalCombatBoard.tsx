@@ -1194,7 +1194,8 @@ function useTacticalBoardController({
   const [drawnPath,setDrawnPath]=useState<readonly string[]|null>(null);
   const [movementAim,setMovementAim]=useState<{x:number;y:number}|null>(null);
   useEffect(()=>{setBoardAim(null);setSpellHoverTile(null);},[pendingSpellCast,activeCombatant?.id,round,turnIndex]);
-  useEffect(()=>{setAbilityAimDraft(null);},[pendingSpellCast,moveMode,activeCombatant?.id,round,turnIndex]);
+  useEffect(()=>{setAbilityAimDraft(null);},[pendingSpellCast,activeCombatant?.id,round,turnIndex]);
+  useEffect(()=>{if(moveMode!=='none')setAbilityAimDraft(null);},[moveMode]);
   useEffect(()=>{setMovementAim(null);setDrawnPath(null);lastMoveTap.current=null;},[moveMode,activeCombatant?.id,activeCombatant?.x,activeCombatant?.y,round,turnIndex,chargeDraft,pendingSpellCast]);
   const canDrawMovement=!!activeCombatant&&(moveMode==='stride'||moveMode==='step'||moveMode==='crawl'||moveMode==='climb'||moveMode==='tumble'||moveMode==='fly'||moveMode==='sneak');
   const movementPreview=useMemo(()=>{
@@ -1217,6 +1218,7 @@ function useTacticalBoardController({
       setBoardAim({x,y});setSpellHoverTile({x,y});return;
     }
     if(!occupant||!spellTargetingInfo.validTargets.some(t=>t.id===occupant.id))return;
+    if(runicTargetId&&runicTargetId!==occupant.id)setRunicTargetId(null);
     setBoardAim({x,y});
     if(allocate&&(forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)||(!pendingSpellCast.spell.manualOnly&&spellTargetCount(pendingSpellCast.spell)))){
       // Existing allocation branch is read-only until its dedicated confirm button.
@@ -1262,7 +1264,7 @@ function useTacticalBoardController({
 
     if(interactionBlocked()||!reachableCells.has(tileKey(x,y)))return;
     const key=tileKey(x,y),time=Date.now(),previous=lastMoveTap.current;
-    if(previous?.key===key&&time-previous.time<=400&&movementAim?.x===x&&movementAim.y===y){
+    if(previous?.key===key&&time-previous.time<=400&&movementAim?.x===x&&movementAim.y===y&&movementPreview){
       confirmMovementAim();return;
     }
     lastMoveTap.current={key,time};previewMovementAim(x,y);
