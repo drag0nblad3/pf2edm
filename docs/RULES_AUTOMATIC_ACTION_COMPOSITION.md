@@ -25,6 +25,37 @@ User direction supersedes the prior content-by-content activation queue. Campaig
 
 Existing #320/#321/#322 are candidate reference slices; keep their bounded tests and reusable pieces but do not extend them into bespoke Bless/Bane execution pathways. Evaluate any merge against this architecture. Parallel workers must claim explicit files and common contracts; prioritize shared mechanics over content-count targets.
 
+## Engine review findings and adoption order (2026-12-06)
+
+Read-only review of main `b8f1519`, requested by the user. The core contracts (`contracts.ts`, `ActionResolver`, `EffectRegistry`, `stackModifiers`) are sound and remain the foundation. The gap is adoption: most gameplay does not run through them. Player automation report: 3 of 3,611 playable level <=5 feats/rank <=3 spells engine-complete, 171 partial, 3,431 unverified. Mechanical inventory: 194 concepts, none verified.
+
+### Findings (priority order)
+
+1. **Two combat paths.** Plain Strike dispatches through the resolver; any Strike with options, pending reaction or Hero Point reroll falls through to `src/components/executeLegacyBoardStrike.ts` (React state mutation, hexes/rage/feint/Nimble Dodge inline). `executeLegacyEnemyTurn.ts` likewise. Content behaves differently by path.
+2. **Content hardcoded into statistics.** `combat/statistics.ts` imports ~30 content helpers (`dreadStrikerOffGuard`, `oracleCurseSaveModifiers`, `dockhandSwigModifiers`, `clockworkDefenseAC`, ...); off-guard in `combat/defensiveGeometry.ts` ORs seven feat checks. `RuleRegistry.registerElement` has no production caller (only `tests/rules-core.test.ts`). A narrow separate Foundry translation (`imports/runtimeModifiers.ts`) covers a few selectors outside that pipeline.
+3. **Content-named effect handlers.** `integration/basicCombatResolver.ts` registers ~40 handlers named for one feat/creature (`stance.everstand`, wolf knockdown, dockhand swig, moray jaws, wisp feed). This is the bespoke-executor pattern this contract forbids.
+4. **`Combatant` god object.** `src/types/pf2e/combatant.ts`: 210 fields, many feature-specific (`chaliceUsedRound`, `rageSecondWind`, `goblinSongImmuneByActorId`, `hasGangUp`). Each feature adds schema, save and checkpoint surface.
+5. **Name-based feat identity.** `ownsFeat` (`playerRules.ts`), `hasFeat(a,'Quick Alchemy')`, `s.includes('fury')`. Fragile across legacy/Remaster renames and archetype duplicates.
+6. **Level-keyed class features.** `playerBarbarianRules.ts` rage damage and `earlyClassFeatures.ts` use `level>=7/15` instead of owned features; conflicts with "every benefit from an explicit rule".
+7. **Gating/process cost exceeds output.** 8,046 imported FlatModifier occurrences, 303 executable, 0 verified. ~7k lines of review/ownership/census code, 56 workflows, 118 docs.
+8. **Readability.** 820 source lines over 300 characters; `basicCombatResolver.ts` registers 19 handlers on one line.
+
+### Foundry split
+
+Foundry rule elements model passive and roll-time effects well (statistics collect selector-keyed modifiers/roll options from owned items and know no feat names) but do not model activity resolution. Therefore: import rule elements for passives near-automatically through the core `RuleRegistry`; declare activities from shared primitives on `ActionResolver`.
+
+### Adoption order (supersedes the milestone order above where they conflict)
+
+1. **Rule elements in statistics.** Register production `RuleElementHandler`s for FlatModifier, RollOption, AdjustDegreeOfSuccess, EphemeralEffect (e.g. off-guard), DamageDice and Resistance/Weakness. Statistics collect contributions from owned items by selector; fold `runtimeModifiers.ts` into this path; migrate hardcoded helpers from `statistics.ts`/`defensiveGeometry.ts`/`playerRules.ts` to data. Measure by entries moved to engine.
+2. **One combat path.** Route options, reactions and rerolls through the resolver; retire the legacy board Strike and enemy-turn executors.
+3. **Primitive handlers.** Replace content-named handlers with ~10 primitives (enter stance, apply/remove condition, save-for-effect, grab, forced movement, resource spend, temporary HP, ...).
+4. **Generic actor state and identity.** Move feature-specific `Combatant` fields into keyed per-source state (frequency, per-target immunity, counters); key feat ownership by compendium ID; grant class features as owned features from progression.
+5. **Proportionate gating.** Passive modifier occurrences need source + runtime test, not full review/receipt chains; keep strict review for activities. Add a formatter and lint gate; consolidate CI and docs.
+
+### Starting prompt for step 1
+
+> Read AGENTS.md, then the "Engine review findings and adoption order (2026-12-06)" section of docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md. Implement adoption step 1 as one bounded slice from current main: register production RuleElementHandlers on the core RuleRegistry for FlatModifier and EphemeralEffect (off-guard), and make the attack/AC/save statistics in src/lib/rules/combat/statistics.ts collect contributions from a combatant's owned feats (keyed by compendium ID, using the pinned Foundry rules data already in data/compendium) instead of calling content-specific helpers. Prove it by migrating Dread Striker (dreadStrikerOffGuard) and at least one save-modifier helper to pure data with no feat names left in statistics.ts or defensiveGeometry.ts for them, and show a third feat working with no code change. Fold the overlapping path in src/lib/rules/imports/runtimeModifiers.ts into the registry rather than adding a parallel one. Add focused tests (stacking, predicate miss, duplicate occurrence, owned vs not owned), keep existing tests green, open a draft PR with the recovery record, and report how many level <=5 feats the two handlers newly cover.
+
 ## Historical implementation — Agent C, batch 1
 
 Base: main f2c81a340b45d0044c8c64d4e15a37a5786e8054; inspected experiment/foundry-rules-compatibility at 18094cbd5df87d934bf08483b07e73a5324d32b7.
