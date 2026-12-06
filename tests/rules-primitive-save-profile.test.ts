@@ -15,7 +15,7 @@ const ctx={resolveRef:()=>({status:'exact-source',targetId:'conditions:off-guard
 const base=translateProse('The target takes 1d6 fire damage (basic Reflex save).',ctx)[0].steps;
 const persistent=translateProse('The target takes 1d4 persistent fire damage.',ctx)[0].steps;
 const timed=translateProse('The target is @UUID[fixture]{Off-Guard} for 1 round.',ctx)[0].steps;
-assert.ok(isJson(base)&&isJson(persistent)&&isJson(timed));
+assert.ok(Array.isArray(base)&&Array.isArray(persistent)&&Array.isArray(timed)&&isJson(base)&&isJson(persistent)&&isJson(timed));
 const steps=[...base,{primitive:'damage.combat-application',input:{recipient:'recipient',formula:'1d4',type:'cold',multiplierBinding:'basic-save-degree'}},{primitive:'composition.branch',input:{on:'recipient-save-degree',when:{degree:'failure'},then:persistent}},{primitive:'composition.branch',input:{on:'recipient-save-degree',when:{degree:'criticalFailure'},then:timed}}] as Json;
 const source={id:'fixture-packet-profile',name:'Packet profile',kind:'spell' as const};
 const action:Omit<ActionDefinition,'effects'|'automation'>={id:'profile',source,traits:{},target:{kind:'multi',min:1,max:2},costs:[]};
@@ -38,7 +38,7 @@ const badSteps=[...steps as readonly Json[],{primitive:'damage.combat-applicatio
 assert.equal(bindReviewedPrimitiveSaveProfile({...candidate,steps:badSteps},{...review,steps:badSteps},authority).ok,false);
 const actor=(id:string)=>({id,name:id,side:id==='caster'?'pc':'enemy',level:1,currentHp:50,maxHp:50,tempHp:0,conditions:[],defeated:false,saves:{fortitude:5,reflex:5,will:5},feats:[],traits:[],weapons:[],actionsRemaining:3,reactionAvailable:true} as unknown as Combatant);
 const state=[actor('caster'),actor('a'),actor('b')];
-const spell={id:'fixture',name:'Fixture',rank:1,traits:[],...bound.profile} as SpellEntry;
+const spell:SpellEntry={id:'fixture',name:'Fixture',rank:1,traits:[],actions:2,tradition:'arcane',targetType:'aoeBurst',rangeFt:30,areaRadiusFt:10,description:'Reviewed test composition',ruleStatus:'resolved',...bound.profile};
 let draws=0;
 const result=composeSaveBatch(state,'caster',[{id:'a',coverBonus:0},{id:'b',coverBonus:0}],{
  check:(_s,_o,t)=>({kind:'resolved',check:{degree:(t.id==='a'?'failure':'criticalFailure') as DegreeOfSuccess}}),

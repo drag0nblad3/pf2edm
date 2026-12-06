@@ -1,4 +1,5 @@
 import type {DamageComponent,DegreeOfSuccess,SaveKey,SpellSaveOutcomeCondition,SpellSaveOutcomes} from '../../../types/pf2e';
+import type {EffectOutcomeGate} from '../core/contracts';
 import type {PrimitiveActionReview,PrimitiveOperation} from '../core/primitiveNativeBinding';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {equalJson,isJson,isRecord} from '../core/predicates';
@@ -30,8 +31,10 @@ const reject=(reason:string):Result=>({ok:false,reason});
 const same=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
 function activeDegrees(op:PrimitiveOperation,producer:string):readonly DegreeOfSuccess[]|undefined{
  if(!op.when)return degrees;
- if(!validEffectOutcomeGate(op.when)||op.when.effectId!==producer||op.when.outcomes.some(d=>!degrees.includes(d as DegreeOfSuccess)))return;
- return op.when.outcomes as DegreeOfSuccess[];
+ if(!validEffectOutcomeGate(op.when))return;
+ const gate=op.when as EffectOutcomeGate;
+ if(gate.effectId!==producer||gate.outcomes.some(d=>!degrees.includes(d as DegreeOfSuccess)))return;
+ return gate.outcomes as readonly DegreeOfSuccess[];
 }
 /** Lower a complete bounded save composition into the EXISTING spell save
  * profile, not a new effect executor. Existing atomicSpellSave owns
