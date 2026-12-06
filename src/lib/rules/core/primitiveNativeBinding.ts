@@ -35,7 +35,7 @@ export interface PrimitiveNativeContract<S,A> {
  /** Finite prior degree consumers lower to existing native outcome gates.
   * No arbitrary receipt-value reads or runtime expression evaluation. */
  readonly degreeInput?:{readonly producerType:string;readonly outcomes:readonly string[]};
- /** Guard against separate applications of what must be one native effect. */
+ /** Guard against simultaneously reachable applications of what must be one native effect. */
  readonly maxPlanOccurrences?:number;
  /** Only the exact operation is supplied, never the source name or neighboring
   * tree. Return native effect data after binding each requested requirement. */
@@ -89,8 +89,28 @@ export class PrimitiveNativeRegistry<S,A>{
   const effects:EffectDefinition[]=[];
   const domains=new Map<string,readonly string[]>();
   const producers=new Map<string,PrimitiveOperation>();
+  // Limit concurrently possible packets, not the number of written branches.
+  // Gates on one producer are mutually exclusive by native outcome semantics.
+  // Different producers may all fire; sum their maxima conservatively.
   const operationCounts=new Map<string,number>();
-  for(const raw of plan.operations as unknown[])if(validOperation(raw))operationCounts.set(raw.type,(operationCounts.get(raw.type)??0)+1);
+  const gatedCounts=new Map<string,Map<string,Map<string,number>>>();
+  for(const raw of plan.operations as unknown[]){
+   if(!validOperation(raw))continue;
+   if(!validEffectOutcomeGate(raw.when)){
+    operationCounts.set(raw.type,(operationCounts.get(raw.type)??0)+1);continue;
+   }
+   const gate=raw.when as EffectOutcomeGate;
+   let byProducer=gatedCounts.get(raw.type);
+   if(!byProducer){byProducer=new Map();gatedCounts.set(raw.type,byProducer);}
+   let byOutcome=byProducer.get(gate.effectId);
+   if(!byOutcome){byOutcome=new Map();byProducer.set(gate.effectId,byOutcome);}
+   for(const outcome of new Set(gate.outcomes))byOutcome.set(outcome,(byOutcome.get(outcome)??0)+1);
+  }
+  for(const [type,byProducer] of gatedCounts){
+   let maximum=operationCounts.get(type)??0;
+   for(const byOutcome of byProducer.values())maximum+=Math.max(0,...byOutcome.values());
+   operationCounts.set(type,maximum);
+  }
   for(const raw of plan.operations as unknown[]){
    if(!validOperation(raw)){fail(review.action.id,'invalid-operation','Malformed normalized operation');continue;}
    const op=raw;
