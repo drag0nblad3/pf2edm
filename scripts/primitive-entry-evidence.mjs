@@ -33,5 +33,7 @@ export function sourceEntryEvidence(row,clauses){
  if(row.strikeSource)put(prefix+'strike','strike','review-required',{path:'strikeSource'});
  for(const [index,l] of (row.localizationLinks??[]).entries())
   put(prefix+'localization:'+index,'localization','review-required',{index,key:l.key??null});
- return {schemaVersion:1,sourceId:row.id,sourceFingerprint:row.sourceFingerprint??null,inventoryComplete:false,evidenceIds:evidence.map(e=>e.id),evidence};
+ const supporting=evidence.filter(e=>e.status==='disabled'||e.lane==='rank-profile'||e.lane==='prose'&&['descriptive','structural'].includes(e.status));
+ const supportIds=new Set(supporting.map(e=>e.id));
+ return {schemaVersion:1,mechanicalEvidenceIds:evidence.filter(e=>!supportIds.has(e.id)).map(e=>e.id),supportingEvidenceIds:[...supportIds],sourceId:row.id,sourceFingerprint:row.sourceFingerprint??null,inventoryComplete:false,evidenceIds:evidence.map(e=>e.id),evidence};
 }

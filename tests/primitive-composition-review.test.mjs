@@ -65,7 +65,8 @@ test('one exact evidence inventory covers prose, native rule rows, profiles and 
  const clauses=[clause(null,[],'descriptive'),clause(null,[op('condition.apply')]),clause(null,[op('condition.apply')],'candidate',{sourceLayer:'rank-mode',rankModes:[{rank:2}]})];
  const p=reviewComposition(row,clauses,ids),e=p.entryEvidence;
  assert.equal(e.inventoryComplete,false);assert.equal(e.sourceFingerprint,row.sourceFingerprint);
- assert.equal(e.evidenceIds.length,7);assert.equal(new Set(e.evidenceIds).size,7);
+ assert.equal(e.evidenceIds.length,7);
+ assert.equal(e.mechanicalEvidenceIds.length,5);assert.equal(e.supportingEvidenceIds.length,2);assert.equal(new Set(e.evidenceIds).size,7);
  assert.equal(e.evidence.filter(x=>x.lane==='structured-rule').length,1);
  assert.ok(e.evidenceIds.includes('feats:multi/rule:0'));
  assert.equal(e.evidence.filter(x=>x.lane==='declaration').length,1);
