@@ -2,8 +2,9 @@ import {equalJson,isJson,isNonemptyString,isRecord} from '../core/predicates';
 import type {OriginalSpellSaveAuthority} from './reviewedSaveRetry';
 import type {ReviewedSpellRetry} from './reviewedSpellRetryComposition';
 import {lowerReviewedTurnTrigger} from './reviewedEventBinding';
+import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
+import {validEffectOutcomeGate} from '../core/definitionValidation';
 
-const exact=(v:unknown,keys:readonly string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const digest=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
 type CastProfile=Pick<ReviewedSpellRetry,'spell'|'originalCasterLevel'>;
 /** A source-reviewed clause admission, NOT proof that the entire spell is
@@ -27,9 +28,6 @@ export interface ReviewedRetryClauseAuthority extends CastProfile {
  readonly boundary:'start'|'end';
 }
 export type RetryClauseAdmission={ok:true;review:ReviewedSpellRetry;provenance:{rowId:string;sourceFingerprint:string;clauseKey:string;start:number;end:number}}|{ok:false;reason:string};
-function oneStep(x:unknown,primitive:string):Record<string,unknown>|undefined{
- return exact(x,['primitive','input'])&&x.primitive===primitive&&isRecord(x.input)?x.input:undefined;
-}
 /** Match the exact periodic-save-until-success grammar emitted by
  * primitive-prose-save-events.mjs. No fragment, rank overlay, list choice,
  * initial save branch, arbitrary nested operation or implicit success policy.
@@ -48,24 +46,28 @@ export function admitReviewedRetryClause(row:unknown,authority:ReviewedRetryClau
  const matches=row.prose.filter(c=>isRecord(c)&&c.clauseKey===authority.clauseKey&&c.start===authority.start&&c.end===authority.end);
  if(matches.length!==1)return reject('Missing or ambiguous base clause');
  const c=matches[0];
- if(c.raw!==authority.raw||c.status!=='candidate'||c.kind!=='paragraph'||c.family!=='periodic-save-until-success'||
+ if(c.raw!==authority.raw||c.status!=='candidate'||c.kind!=='paragraph'||(isRecord(c.parserComparison)&&c.parserComparison.status==='different-operations-review')||
   c.partial!==undefined||!isRecord(c.scope)||c.scope.degree!==null||c.scope.heightened!==null||c.scope.section!==null||c.scope.list!==undefined||
   c.scope.sourceLayer!==undefined&&c.scope.sourceLayer!=='base'||c.scope.localizationKey!=null||c.scope.rankModes!=null||
-  !Array.isArray(c.steps)||c.steps.length!==1)
+  !Array.isArray(c.steps)||!isJson(c.steps))
   return reject('Unsupported retry clause scope');
- const event=oneStep(c.steps[0],'composition.event-trigger');
- if(!event||!exact(event,['event','actor','occurrence','optional','then'])||!Array.isArray(event.then)||event.then.length!==2)
-  return reject('Unsupported retry event structure');
- const trigger=lowerReviewedTurnTrigger({event:event.event,actor:event.actor,occurrence:event.occurrence,optional:event.optional});
+ // The shared compiler owns syntax and normalization. Admit equivalent
+ // semantic or legacy spellings by their exact bounded native composition,
+ // not their translator family label or incidental optional:false fields.
+ const plan=compilePrimitiveSteps(c.steps,{namespace:authority.operationId});
+ if(plan.status!=='compiled-unbound'||plan.operations.length||plan.declarations.length||plan.outcomeMarkers.length||plan.schedules.length!==1)
+  return reject('Unsupported retry composition');
+ const schedule=plan.schedules[0];
+ if(schedule.operations.length!==2)return reject('Unsupported retry event structure');
+ const trigger=lowerReviewedTurnTrigger({event:schedule.event,actor:schedule.actor,occurrence:schedule.occurrence,optional:schedule.optional});
  if(!trigger||trigger.boundary!==authority.boundary||trigger.subject!=='recipient'||trigger.occurrence!=='each-matching'||!trigger.optional)return reject('Unsupported retry cadence');
- const check=oneStep(event.then[0],'check.roll'),branch=oneStep(event.then[1],'composition.branch');
- if(!check||!exact(check,['kind','statistic','checkBinding','actor'])||check.kind!=='save'||check.actor!=='recipient'||check.checkBinding!=='owning-effect-original-save-review'||
-  !authority.original||check.statistic!==null&&check.statistic!==authority.original.statistic||
-  !branch||!exact(branch,['on','when','then'])||branch.on!=='retry-save-degree'||!exact(branch.when,['degreeAtLeast'])||branch.when.degreeAtLeast!=='success'||
-  !Array.isArray(branch.then)||branch.then.length!==1)
-  return reject('Unsupported retry check or outcome branch');
- const end=oneStep(branch.then[0],'effect.duration');
- if(!end||!exact(end,['policy'])||end.policy!=='end-owning-effect')return reject('Unsupported retry expiry');
+ const [check,expiry]=schedule.operations;
+ if(check.type!=='check.save'||check.scope!=='target'||check.when||check.data.actor!=='recipient'||check.data.basic!==false||
+  check.data.dc?.kind!=='original-save'||!authority.original||check.data.statistic!==null&&check.data.statistic!==authority.original.statistic||
+  expiry.type!=='effect.remove-owning'||expiry.scope!=='target'||Object.keys(expiry.data).length||
+  !validEffectOutcomeGate(expiry.when)||expiry.when.effectId!==check.id||
+  expiry.when.outcomes.length!==2||!expiry.when.outcomes.includes('success')||!expiry.when.outcomes.includes('criticalSuccess'))
+  return reject('Unsupported retry check or expiry outcome');
  const original=authority.original;
  if(![original.applicationId,original.sourceId,original.recipientId,original.instance?.actorId].every(isNonemptyString)||
   authority.spell.id!==original.sourceId||authority.spell.saveType!==original.statistic||!['fortitude','reflex','will'].includes(original.statistic))

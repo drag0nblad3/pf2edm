@@ -198,3 +198,7 @@ Combined the semantic parser snapshot #328 and native reuse #334 with a single a
 ## Cross-clause outcome context batch
 
 Preserve separators in source composition; reject accidental links across them. The new outcome census groups exact adjacent save/outcome clauses, or a unique root spell's explicit structured save metadata with a single base outcome block. It keeps source spans, packet evidence, missing degrees and parser disagreement separate, never grants approval, and never fills missing non-basic or basic branches. Explicit owning-action damage multipliers compile only inside a typed prior-degree gate, and the native save profile binder consumes independently reviewed base packet lists without creating per-degree rolls. Partial blocks are counted separately from full blocks. All new outputs are review candidates, not complete spell automation.
+
+## Scheduled composition reuse
+
+The native retry clause admission now validates the shared normalized compiler schedule, preserving pinned row/raw span and application ownership instead of requiring a particular parser family name. Optional repeated save followed by success-or-better expiry uses the existing original-save and lifecycle transaction. A reviewed recurring-healing adapter projects one fixed or source-instance-listed amount into the existing native recurring healing family settlement, with exact instance fact binding. Dice-valued, optional, suppression-inference, or unrelated event bodies remain blocked. No duplicate clocks or schedulers.

@@ -53,3 +53,19 @@ assert.equal(settleReviewedRecurringHealing(state,turn,[rows[0],{...rows[1],supp
 assert.equal(settleReviewedRecurringHealing(state,{...turn,actorId:'origin'},rows,healAuthority).state[1].currentHp,5);
 assert.throws(()=>settleReviewedRecurringHealing(state,turn,[rows[0],rows[0]],healAuthority),/Duplicate recurring healing subscription/);
 console.log('Native conditional expiry and recurring healing fixtures passed');
+
+import {bindReviewedRecurringPrimitive,type RecurringPrimitiveReview} from '../src/lib/rules/integration/reviewedRecurringPrimitive';
+import {translateProse} from '../scripts/primitive-prose-translation.mjs';
+import {isJson} from '../src/lib/rules/core/predicates';
+const translated=translateProse('A monster with this ability regains the given number of Hit Points each round at the beginning of its turn.',{resolveRef:()=>({status:'missing'}),getDocument:()=>undefined})[0]?.steps;
+assert.ok(isJson(translated));
+const recurringReview:RecurringPrimitiveReview={sourceId:'source-a',sourceFingerprint:'a'.repeat(64),steps:translated,approval:'reviewed-periodic-healing',originId:'target',recipientId:'target',groupId:'group-self',subscriptionId:'heal',familyId:'fast-healing',amount:4,suppression:'clear'};
+const values={runtime:{...context,context:{...context.context,actorId:'target',facts:{'application:id':'group-self','source:amount':4}}},bindings:{'source-instance-listed-value':'source:amount'}};
+const grant=bindReviewedRecurringPrimitive(recurringReview,recurringReview,values);assert.ok(grant.ok,JSON.stringify(grant));
+const own=activateCompiledEffect(emptyCompiledEffects(),definition('source-a'),{id:'group-self',originId:'target',recipientId:'target',clock:{kind:'combat',encounterId:'fixture',turnOwnerId:'target',phase:'during-turn'}});
+const native=settleReviewedRecurringHealing([origin,{...target,compiledEffects:own}],turn,[grant.grant],{...healAuthority,groups:own.groups});
+assert.equal(native.state[1].currentHp,9);
+assert.equal(bindReviewedRecurringPrimitive(recurringReview,recurringReview,{...values,bindings:{}}).ok,false);
+assert.equal(bindReviewedRecurringPrimitive(recurringReview,{...recurringReview,amount:5},values).ok,false);
+assert.equal(bindReviewedRecurringPrimitive(recurringReview,{...recurringReview,originId:'origin'},values).ok,false);
+console.log('Translated recurring healing reuses existing source-value binding and native boundary settlement');
