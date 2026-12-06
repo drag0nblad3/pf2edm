@@ -200,3 +200,19 @@ test('independent nested result gates retain both dependencies, and named values
  assert.equal(compilePrimitiveSteps([save('a'),{...scaled,using:'a'}]).status,'blocked');
  assert.equal(compilePrimitiveSteps([save('a'),{...hit,using:'a'}]).status,'blocked');
 });
+
+test('actual translated recipient condition compiles to one native predicate producer and a dependent leaf',()=>{
+ const [clause]=translateProse('If the target is a willing living creature, you restore 2d6 Hit Points.',ctx);
+ assert.equal(clause.status,'candidate',JSON.stringify(clause));
+ const plan=compilePrimitiveSteps(clause.steps);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations[0].type,'context.predicate');
+ assert.deepEqual(plan.operations[1].when,{effectId:plan.operations[0].id,outcomes:['match']});
+ const hit=op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire',formulaBinding:null});
+ const branch=op('composition.branch',{when:{recipient:{trait:'construct'}},then:[hit],otherwise:[op('vitality.healing',{recipient:'recipient',formula:'2'})]});
+ const alternative=compilePrimitiveSteps([branch]);
+ assert.equal(alternative.status,'compiled-unbound',JSON.stringify(alternative.issues));
+ assert.deepEqual(alternative.operations.slice(1).map(o=>o.when.outcomes),[['match'],['no-match']]);
+ assert.equal(compilePrimitiveSteps([op('composition.branch',{when:{recipient:{trait:'unknown'}},then:[hit]})]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire',formulaBinding:'prior-amount-review'})]).status,'blocked');
+});

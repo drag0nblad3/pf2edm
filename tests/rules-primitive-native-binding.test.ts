@@ -247,3 +247,5 @@ const expired=tickConditionDurations(afterOther,['caster'],'start').combatants;
 assert.deepEqual(expired.find(a=>a.id==='target')!.conditions,[otherSource]);
 assert.equal(timedResolver.execute(timedResult.snapshot,timedReq,0,noDie).status,'replayed');
 console.log('Translated finite condition uses existing duration binder, native tick and exact source slots');
+
+import './rules-primitive-predicate.cases';
