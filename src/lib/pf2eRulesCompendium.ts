@@ -399,7 +399,7 @@ const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
  'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy, exact remaster source
 };
 export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:number):string|undefined{
-  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||spell.targetType!=='singleEnemy'||spell.actions!==2||
+  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy'].includes(spell.targetType)||spell.actions!==2||
      spell.isFocus||spell.isInnate||spell.innateUsesPerDay!==undefined||
      !Number.isSafeInteger(spell.rank)||spell.rank<0||spell.rank>10)return;
   const cantrip=spell.isCantrip===true;
@@ -408,8 +408,8 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   const hit=lookupCompendiumSpell(spell.name);
   if(!hit||hit.n!==spell.name||hit.src!==spell.sourceBook)return;
   const matches=reviewedSpellSaveRecords.filter(r=>(cantrip
-    ? r.id==='spells:4gBIw4IDrSfFHik4'&&hit.sourceId===r.id&&[1,2].includes(rank)&&r.baseRank===0
-    : reviewedAtomicDirectSaveRanks[r.id]?.includes(rank))&&r.name===hit.n&&r.publication.title===hit.src&&
+    ? ['spells:4gBIw4IDrSfFHik4','spells:kBhaPuzLUSwS6vVf'].includes(r.id)&&hit.sourceId===r.id&&[1,2].includes(rank)&&r.baseRank===0
+    : spell.targetType==='singleEnemy'&&reviewedAtomicDirectSaveRanks[r.id]?.includes(rank))&&r.name===hit.n&&r.publication.title===hit.src&&
     Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&r.area===null&&!r.focus&&
     rank>=r.baseRank&&Object.hasOwn(r.ranks,String(rank)));
   if(matches.length!==1)return;
