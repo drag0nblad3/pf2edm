@@ -46,18 +46,18 @@ export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'
 export function deathThreshold(actor:Combatant):number {
  return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
 }
-export function dyingAfterDamage(actor:Combatant,critical:boolean):{value:number;dead:boolean;wasDying:boolean} {
+export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean} {
  const wasDying=hasCondition(actor,'Dying');
- const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor));
+ const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor),regenerating);
  return {value:Math.min(deathThreshold(actor),settled.dying),dead:settled.dead,wasDying};
 }
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
-export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess):{actor:Combatant;value:number} {
+export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regenerating=false):{actor:Combatant;value:number} {
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor));
+ const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating);
  const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
  let conditions=value===0
@@ -109,6 +109,16 @@ export function shiftKnockedOutInitiative(state:Combatant[],actorId:string,turnO
  return {state:next,shift:{ownerIndex:index+1,actorId:actor.id,actorName:actor.name,detail:`${actor.name} was knocked out and moves in Initiative directly before ${owner.name} (PF2e RAW).`}};
 }
 
+/** A first knockout from non-damage HP loss uses the ordinary zero-HP
+ * policy, but never damage mitigation, reactions or repeated Dying increases. */
+function settleVitalityKnockout(actor:Combatant,v:Vitality):Combatant{
+ const dying=settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor));
+ let conditions=addOrUpdateCondition(addOrUpdateCondition(actor.conditions,{name:'Unconscious'}),{name:'Prone'});
+ const defeated=actor.side==='enemy'||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
+ if(!defeated)conditions=addOrUpdateCondition(conditions,{name:'Dying',value:dying.dying});
+ return {...actor,conditions,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+}
+
 /** Apply consequences of a condition-list mutation exactly once, after immunity
  * and stacking. Base maximum HP is unchanged; the effective cap is derived. */
 export function settleVitalityConditions(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant):Combatant{
@@ -125,13 +135,7 @@ export function settleVitalityConditions(actor:Combatant,conditions:Combatant['c
  if(adjusted.dead)return {...next,currentHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
  // Losing HP to Drained is not damage and cannot trigger damage reactions.
  // Zero HP still incapacitates a creature; ordinary dying policy is explicit.
- if(adjusted.hp===0&&actor.currentHp>0){
-  const dying=settleZeroHpDamage(adjusted,false,true,dyingMaximum(actor));
-  let settled=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
-  const defeated=actor.side==='enemy'||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
-  if(!defeated)settled=addOrUpdateCondition(settled,{name:'Dying',value:dying.dying});
-  return {...next,conditions:settled,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
- }
+ if(adjusted.hp===0&&actor.currentHp>0)return settleVitalityKnockout(next,adjusted);
  return {...next,currentHp:adjusted.hp};
 }
 /** One recipient application; linked pool mirrors HP loss, not condition values. */
@@ -153,4 +157,26 @@ export function settleLinkedVitality(state:readonly Combatant[],targetId:string,
   const conditions=defeated?a.conditions:addOrUpdateCondition(addOrUpdateCondition(addOrUpdateCondition(a.conditions,{name:'Unconscious'}),{name:'Prone'}),{name:'Dying',value:dying.value});
   return {...a,currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
  });
+}
+
+/** Authorized direct HP loss, not damage. No temporary HP absorption,
+ * resistance, weakness, massive damage, on-hit trigger or damage reaction.
+ * The enclosing transaction establishes source, target, amount and replay
+ * identity. A source with a minimum HP cost must validate that separately. */
+export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,amount:number,turnOwnerId?:string){
+ if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid direct HP loss');
+ if(new Set(state.map(c=>c.id)).size!==state.length)throw Error('Duplicate vitality actor identity');
+ const target=state.find(c=>c.id===targetId);
+ if(!target)throw Error('Unknown HP loss recipient');
+ const peer=sharedHpPartner(state,target);
+ const baseline=sharedCurrentHp(target,peer);
+ const hpLost=target.defeated?0:Math.min(baseline,amount);
+ if(!hpLost)return {state:[...state],hpLost:0,shift:undefined};
+ const next=settleLinkedVitality(state,targetId,(actor)=>{
+  const hp=baseline-hpLost;
+  return hp===0&&actor.currentHp>0?settleVitalityKnockout(actor,combatVitality(actor)):{...actor,currentHp:hp};
+ });
+ const knockedOut=next.find(c=>c.side==='pc'&&!c.masterCombatantId&&!c.defeated&&c.currentHp===0&&state.some(old=>old.id===c.id&&old.currentHp>0));
+ const shifted=knockedOut?shiftKnockedOutInitiative(next,knockedOut.id,turnOwnerId):{state:next};
+ return {...shifted,hpLost};
 }

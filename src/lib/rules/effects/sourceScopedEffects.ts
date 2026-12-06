@@ -1,4 +1,4 @@
-import { advanceEffects,isValidEffectDuration,type EffectDuration,type DurationEvent } from './durations';
+import { advanceEffects,isValidEffectDuration,durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent } from './durations';
 
 /** Stored on the effect owner. Source identity, target identity and option
  * are separate: two actors can mark the same creature independently. */
@@ -33,6 +33,15 @@ export function hasScopedEffect(effects:readonly SourceScopedEffect[],scope:Scop
  const id=scopedEffectId(scope);
  return effects.some(e=>isValidScopedEffect(e)&&e.id===id&&e.ownerId===scope.ownerId&&e.sourceId===scope.sourceId&&e.targetId===scope.targetId&&e.option===scope.option);
 }
+/** Identity alone is not evidence of liveness. A missing absolute clock or
+ * ambiguous exact occurrence leaves the option unknown, not known false. */
+export function scopedEffectActivity(effects:readonly SourceScopedEffect[],scope:Scope,clock?:DurationClockContext):boolean|undefined{
+ if(!validScope(scope))return undefined;
+ const matches=effects.filter(e=>e&&e.id===scopedEffectId(scope));
+ if(!matches.length)return false;
+ if(matches.length!==1||!hasScopedEffect(matches,scope))return undefined;
+ return durationActivity(matches[0].duration,clock);
+}
 export function removeScopedSource(effects:readonly SourceScopedEffect[],ownerId:string,sourceId:string):SourceScopedEffect[]{
  return effects.filter(e=>e.ownerId!==ownerId||e.sourceId!==sourceId);
 }
@@ -48,17 +57,24 @@ export function advanceScopedEffects(effects:readonly SourceScopedEffect[],event
 export interface ScopedOptionBinding {
  sourceId:string;
  option:string;
- sourceActive:boolean;
+ sourceActive:boolean|'unknown';
 }
-export function projectScopedOptions(effects:readonly SourceScopedEffect[],ownerId:string,targetId:string|undefined,bindings:readonly ScopedOptionBinding[]){
- const options=new Map<string,string>(),activeOptions=new Set<string>();
+export function projectScopedOptions(effects:readonly SourceScopedEffect[],ownerId:string,targetId:string|undefined,bindings:readonly ScopedOptionBinding[],clock?:DurationClockContext){
+ const options=new Map<string,string>(),activeOptions=new Set<string>(),unknownOptions=new Set<string>();
  for(const binding of bindings){
   if(!nonempty(binding.sourceId)||!nonempty(binding.option))throw Error('Invalid scoped option binding');
   // Without a target there is no complete target-scoped predicate domain.
   if(!nonempty(ownerId)||!nonempty(targetId))continue;
   options.set(binding.option,binding.option);
-  if(binding.sourceActive===true&&hasScopedEffect(effects,{ownerId,targetId,sourceId:binding.sourceId,option:binding.option}))activeOptions.add(binding.option);
+  if(binding.sourceActive==='unknown'){unknownOptions.add(binding.option);continue;}
+  if(binding.sourceActive!==true){if(binding.sourceActive!==false)unknownOptions.add(binding.option);continue;}
+  const active=scopedEffectActivity(effects,{ownerId,targetId,sourceId:binding.sourceId,option:binding.option},clock);
+  if(active===true)activeOptions.add(binding.option);
+  else if(active===undefined)unknownOptions.add(binding.option);
  }
+ // An independently known true producer settles the OR even when another
+ // source is unknown. Otherwise omit the option's known-domain mapping.
+ for(const option of unknownOptions)if(!activeOptions.has(option))options.delete(option);
  return {options,activeOptions:[...activeOptions].sort()};
 }
 

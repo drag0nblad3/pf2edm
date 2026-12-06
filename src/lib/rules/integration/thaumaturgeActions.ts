@@ -1,4 +1,5 @@
-import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
+import {grantCombatTemporaryHp,CHALICE_TEMP_HP_SOURCE} from './combatTemporaryHp';
+export {expireChaliceTempHp} from './combatTemporaryHp';
 import type {Combatant,DegreeOfSuccess,RecallQuestionKey} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -201,7 +202,7 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   }};
 }
 
-export const DRINK_CHALICE='class:drink-from-the-chalice';
+export const DRINK_CHALICE=CHALICE_TEMP_HP_SOURCE;
 const chaliceSource={id:DRINK_CHALICE,kind:'class' as const,name:'Drink from the Chalice'};
 const chaliceTraits=['magical','manipulate','thaumaturge'];
 export const drinkChaliceDefinition:ActionDefinition={id:DRINK_CHALICE,source:chaliceSource,automation:'automated',traits:{action:chaliceTraits.map(id=>({id}))},
@@ -211,14 +212,6 @@ export function drinkChaliceRequest(id:string,actorId:string,targetId:string,mod
 }
 export function chaliceCanDrain(actor:Combatant,round:number):boolean{
  return !actor.chaliceDrained||actor.chaliceLastDrinkRound!==undefined&&round-actor.chaliceLastDrinkRound>=100;
-}
-/** The sip ends on the giver's next turn end, not on the drinker's turn. */
-export function expireChaliceTempHp(actor:Combatant,endingIds:ReadonlySet<string>):Combatant{
- const grant=actor.chaliceTempHp;
- if(!grant)return actor;
- if(actor.tempHp<=0||actor.temporaryHpSource!==DRINK_CHALICE+':'+grant.sourceId)return {...actor,chaliceTempHp:undefined};
- if(!endingIds.has(grant.sourceId))return actor;
- return grant.turnEndsRemaining===2?{...actor,chaliceTempHp:{...grant,turnEndsRemaining:1}}:expireCombatTemporaryHp(actor,DRINK_CHALICE+':'+grant.sourceId);
 }
 function chaliceIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:GroundGeometry):string|undefined{
  const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId),target=state.find(c=>c.id===ctx.targetIds[0]);
