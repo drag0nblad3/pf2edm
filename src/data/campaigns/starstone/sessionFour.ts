@@ -1,3 +1,4 @@
+import {withStarstoneTiming} from './timing';
 import { nodes as nodes1 } from './sessionFourNodes01';
 import { nodes as nodes2 } from './sessionFourNodes02';
 import { nodes as nodes3 } from './sessionFourNodes03';
@@ -95,9 +96,9 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
   startNodeId: 'node-s4-horizon-prep',
   authoredBy: 'builtin',
   createdAt: '2026-04-20T00:00:00.000Z',
-  nodes: {
+  nodes: withStarstoneTiming({
     ...nodes1,
     ...nodes2,
     ...nodes3,
-  },
+  }),
 };

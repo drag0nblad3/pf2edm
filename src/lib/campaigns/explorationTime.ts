@@ -1,0 +1,70 @@
+import type {SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
+import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration} from '../restTracking';
+
+/** Authorable estimates, never wall-clock UI timing. Six-second resolution. */
+export const EXPLORATION_TIME={
+  inspect:1, search:10, recall:0.1, disable:1, negotiate:1,
+  dialogue:0.5, puzzle:1, puzzleBypass:1, purchase:1, downtime:60,
+  sameLocation:0.1, localTransition:10, districtTransition:30,
+  mapWidthFt:300, hubWidthFt:2400, defaultSpeedFt:25
+} as const;
+const valid=(n:unknown):n is number=>{
+ if(typeof n!=='number')return false;
+ try{gameTimeTicks(n);return true;}catch{return false;}
+};
+export function actionMinutes(override:number|undefined,fallback:number):number{
+ return valid(override)?override:fallback;
+}
+export function dialogueMinutes(option:{skill?:SkillKey;timeMinutes?:number}):number{
+ return actionMinutes(option.timeMinutes,option.skill==='diplomacy'?EXPLORATION_TIME.negotiate:EXPLORATION_TIME.dialogue);
+}
+export function hotspotMinutes(h:ExplorationHotspot):number{
+ const fallback=/search|rummage|survey|inspect thoroughly/i.test(h.label??'')?EXPLORATION_TIME.search:
+ h.skill==='thievery'?EXPLORATION_TIME.disable:
+ h.skill==='arcana'||h.skill==='religion'||h.skill==='occultism'||h.skill==='society'||h.skill==='nature'?EXPLORATION_TIME.recall:
+ EXPLORATION_TIME.inspect;
+ return actionMinutes(h.animalEmpathy?.minutes??h.timeMinutes,fallback);
+}
+/** A normal one-to-three-action Cast a Spell fits into one six-second tick.
+ * Longer authored activities supply their own explicit minutes. */
+export function utilityCastMinutes(spell:Pick<SpellEntry,'actions'>,override?:number):number{
+ return actionMinutes(override,typeof spell.actions==='number'||spell.actions==='free'?0.1:1);
+}
+export function initialSessionClock(session:Pick<SessionModule,'nodes'|'startNodeId'>){
+ const start=session.nodes[session.startNodeId];
+ const minutes=start?.type==='exploration'&&valid(start.travelMinutes)?start.travelMinutes:0;
+ return advanceMinutes(newRestClock(),minutes,minutes>0?`Opening journey: ${start.title} (${formatDuration(minutes)}).`:undefined);
+}
+export interface LeadTimeWindow {hubId:string;leadId:string;startedAtMinutes:number;minimumMinutes:number}
+export function remainingLeadMinutes(window:LeadTimeWindow,nowMinutes:number):number{
+ return Math.max(0,gameTimeTicks(window.minimumMinutes)-Math.max(0,gameTimeTicks(nowMinutes)-gameTimeTicks(window.startedAtMinutes)))/10;
+}
+export interface TravelEstimate{minutes:number;basis:'authored'|'same-location'|'local-estimate'|'district-estimate'|'none'}
+/** Edge overrides win; a destination's legacy authored entry cost applies on
+ * first entry only. Revisiting is never free simply because it is visited. */
+export function sceneTravel(from:SessionNode|undefined,to:SessionNode,visited:boolean,leadAlreadyCharged=false):TravelEstimate{
+ if(!from||from.id===to.id||to.type==='debrief'||leadAlreadyCharged)return {minutes:0,basis:'none'};
+ const edge=to.travelFromMinutes?.[from.id];
+ if(valid(edge))return {minutes:edge,basis:'authored'};
+ if(!visited&&to.type==='exploration'&&valid(to.travelMinutes))return {minutes:to.travelMinutes,basis:'authored'};
+ const a=from.location.trim().toLowerCase(),b=to.location.trim().toLowerCase();
+ if(a===b)return {minutes:EXPLORATION_TIME.sameLocation,basis:'same-location'};
+ // Maps lack a physical scale; a shared location component suggests a local
+ // transition, otherwise budget a district transfer. Authors can replace it.
+ const tokens=(s:string)=>s.split(/\s*[·,–—|:/]\s*/).filter(Boolean);
+ const shared=tokens(a).some(t=>tokens(b).includes(t));
+ return shared?{minutes:EXPLORATION_TIME.localTransition,basis:'local-estimate'}:
+ {minutes:EXPLORATION_TIME.districtTransition,basis:'district-estimate'};
+}
+type Point={x:number;y:number};
+/** Travel at exploration pace (half a movement Speed per round), rounding
+ * up to the next six-second tick. Abstract maps use a clearly estimated scale. */
+export function mapTravelMinutes(from:Point,to:Point,config:Pick<ExplorationMapConfig,'widthFt'|'heightFt'|'aspectRatio'>,partySpeed:number,hub=false):number{
+ const width=typeof config.widthFt==='number'&&Number.isFinite(config.widthFt)&&config.widthFt>0?config.widthFt:hub?EXPLORATION_TIME.hubWidthFt:EXPLORATION_TIME.mapWidthFt;
+ const parts=config.aspectRatio?.split(/[/:]/).map(Number);
+ const ratio=parts?.length===2&&parts.every(n=>Number.isFinite(n)&&n>0)?parts[0]/parts[1]:1;
+ const height=typeof config.heightFt==='number'&&Number.isFinite(config.heightFt)&&config.heightFt>0?config.heightFt:width/ratio;
+ const distance=Math.hypot((to.x-from.x)*width/100,(to.y-from.y)*height/100);
+ const speed=Number.isFinite(partySpeed)&&partySpeed>0?partySpeed:EXPLORATION_TIME.defaultSpeedFt;
+ return distance===0?0:Math.ceil(distance/(speed/2))/10;
+}

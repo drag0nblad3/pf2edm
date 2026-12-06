@@ -1,3 +1,5 @@
+import {formatDuration} from '../lib/restTracking';
+import { EXPLORATION_TIME, hotspotMinutes } from '../lib/campaigns/explorationTime';
 import {
   AlertTriangle,
   ArrowRight,
@@ -71,7 +73,7 @@ import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../li
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, canAccessOutfitter } = context;
+  const { session, party, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
@@ -149,6 +151,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 activePc={activePc}
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
+                onAdvanceTime={advanceExplorationTime}
                 hotspots={currentNode.hotspots}
                 hotspotResults={hotspotResults}
                 hotspotGmDetails={hotspotGmDetails}
@@ -346,7 +349,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label}</div>
+                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal text-[#E5B85C]">· {formatDuration(hotspotMinutes(hs))}</span></div>
                           <p className="text-xs text-[#9CA3AF] mt-0.5">{hs.description}</p>
                         </div>
                         {!res && (
@@ -398,7 +401,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                       onClick={() => navigateToNode(currentNode.nextNodeId)}
                       className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold"
                     >
-                      <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}</span>
+                      <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}{(()=>{const t=previewTravel(currentNode.nextNodeId);return t&&t.minutes>0?' · '+formatDuration(t.minutes):'';})()}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -425,7 +428,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   onClick={() => navigateToNode(currentNode.nextNodeId)}
                   className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold whitespace-nowrap cursor-pointer"
                 >
-                  <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}</span>
+                  <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}{(()=>{const t=previewTravel(currentNode.nextNodeId);return t&&t.minutes>0?' · '+formatDuration(t.minutes):'';})()}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -439,7 +442,9 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               party={party}
               sessionFlags={sessionFlags}
               solved={sessionFlags.includes(currentNode.optionalPuzzle.setsFlagOnSolve)}
+              onAttempt={()=>advanceExplorationTime(EXPLORATION_TIME.puzzle,'Test puzzle mechanism')}
               onBypassAttempt={(hint) => {
+                advanceExplorationTime(EXPLORATION_TIME.puzzleBypass,'Attempt puzzle bypass');
                 const id = currentNode.optionalPuzzle!.id;
                 addFlagsAndSeeds(['puzzle-bypass-attempt:' + id, ...(hint ? ['puzzle-bypass-hint:' + id] : [])], []);
               }}

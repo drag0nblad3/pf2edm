@@ -1,3 +1,4 @@
+import {withStarstoneTiming} from './timing';
 import { nodes as nodes1 } from './sessionSevenNodes01';
 import { nodes as nodes2 } from './sessionSevenNodes02';
 import {
@@ -72,8 +73,8 @@ export const INITIAL_SESSION_SEVEN: SessionModule = {
   startNodeId: 'node-s7-slack-tide-deck',
   authoredBy: 'builtin',
   createdAt: '2026-04-13T00:00:00.000Z',
-  nodes: {
+  nodes: withStarstoneTiming({
     ...nodes1,
     ...nodes2,
-  },
+  }),
 };

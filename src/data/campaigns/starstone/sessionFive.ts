@@ -1,3 +1,4 @@
+import {withStarstoneTiming} from './timing';
 import { nodes as nodes1 } from './sessionFiveNodes01';
 import { nodes as nodes2 } from './sessionFiveNodes02';
 import { nodes as nodes3 } from './sessionFiveNodes03';
@@ -108,10 +109,10 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
   startNodeId: 'node-s5-sea-arrival',
   authoredBy: 'builtin',
   createdAt: '2026-04-12T00:00:00.000Z',
-  nodes: {
+  nodes: withStarstoneTiming({
     ...nodes1,
     ...nodes2,
     ...nodes3,
     ...nodes4,
-  },
+  }),
 };

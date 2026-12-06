@@ -1,3 +1,4 @@
+import type {LeadTimeWindow} from './explorationTime';
 import type { CharacterNote, ConditionInstance, ConsumableItem, ConversationScene, DailyResources, SessionModule, SpellcasterProfile, StoryChoiceRecord } from '../../types/pf2e';
 import type { SqueezeProgress } from '../rules/exploration/squeeze';
 import type { RestClock } from '../restTracking';
@@ -51,6 +52,7 @@ export interface SavedSessionProgress {
   visitedNodes: string[];
   visitedLeadIds: string[];
   timeSegmentsUsed: number;
+  activeLeadTime?:LeadTimeWindow|null;
   sessionFlags: string[];
   noticedSeeds: string[];
   adjudicationNotes: string[];

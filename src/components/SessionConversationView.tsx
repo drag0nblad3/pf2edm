@@ -1,3 +1,5 @@
+import {formatDuration} from '../lib/restTracking';
+import {dialogueMinutes} from '../lib/campaigns/explorationTime';
 import {
   AlertTriangle,
   ArrowRight,
@@ -51,7 +53,7 @@ import {
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, resolveSkillActor, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, optionAvailability, handleDialogueOption } = context;
+  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, resolveSkillActor, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
   return (<>
       {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
       {currentNode.type === 'conversation' && (
@@ -266,7 +268,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label}</span>
+                              <span>{opt.label}</span><span className="text-[10px] font-normal text-[#E5B85C]">· {formatDuration(dialogueMinutes(opt))}</span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
@@ -317,7 +319,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                       onClick={() => navigateToNode(currentNode.returnNodeId)}
                       className="px-3.5 py-2 min-h-[38px] rounded-md bg-white/10 text-xs font-semibold text-[#F3F4F6] cursor-pointer"
                     >
-                      Return to {session.nodes[currentNode.returnNodeId]?.title ?? 'Hub'}
+                      Return to {session.nodes[currentNode.returnNodeId]?.title ?? 'Hub'} · {formatDuration(previewTravel(currentNode.returnNodeId)?.minutes??0)}
                     </button>
                   )}
                   {currentNode.nextNodeId && (
@@ -326,7 +328,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                       onClick={() => navigateToNode(currentNode.nextNodeId!)}
                       className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold cursor-pointer"
                     >
-                      <span>{routeFor(currentNode.nextNodeId)?.label ?? `Proceed to ${session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}`}</span>
+                      <span>{routeFor(currentNode.nextNodeId)?.label ?? `Proceed to ${session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}`} · {formatDuration(previewTravel(currentNode.nextNodeId)?.minutes??0)}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}

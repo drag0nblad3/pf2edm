@@ -1,3 +1,4 @@
+import { EXPLORATION_TIME } from '../lib/campaigns/explorationTime';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 import {
   CampaignState,
@@ -27,7 +28,7 @@ import { DowntimeSceneView, DowntimeProgress } from './DowntimeSceneView';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionDowntimeView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, sessionFlags, storyChoices, setSessionNotes, downtimeProgress, setDowntimeProgress, currentNode, resolveNpcPortrait, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice } = context;
+  const { session, party, sessionFlags, storyChoices, setSessionNotes, downtimeProgress, setDowntimeProgress, currentNode, resolveNpcPortrait, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, advanceExplorationTime } = context;
   return (<>
       {/* ==================== NODE TYPE: DOWNTIME (NPC VIGNETTES) ==================== */}
       {currentNode.type === 'downtime' && (
@@ -48,7 +49,7 @@ export function SessionDowntimeView({context}: {context:SessionRunnerViewContext
               setSessionNotes((prev) => [...prev.filter((n) => n.id !== note.id), note])
             }
             resolveNpcPortrait={resolveNpcPortrait}
-            onContinue={() => navigateToNode(currentNode.nextNodeId)}
+            onContinue={() => {advanceExplorationTime(EXPLORATION_TIME.downtime,'Party downtime (parallel vignettes)');navigateToNode(currentNode.nextNodeId);}}
             continueLabel={
               currentNode.nextLabel ?? `Continue to ${session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}`
             }

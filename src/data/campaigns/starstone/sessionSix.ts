@@ -1,3 +1,4 @@
+import {withStarstoneTiming} from './timing';
 import { nodes as nodes1 } from './sessionSixNodes01';
 import { nodes as nodes2 } from './sessionSixNodes02';
 import {
@@ -82,8 +83,8 @@ export const INITIAL_SESSION_SIX: SessionModule = {
   startNodeId: 'node-s6-distress-buoy',
   authoredBy: 'builtin',
   createdAt: '2026-04-12T00:00:00.000Z',
-  nodes: {
+  nodes: withStarstoneTiming({
     ...nodes1,
     ...nodes2,
-  },
+  }),
 };
