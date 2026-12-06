@@ -71,7 +71,7 @@ export function bindReviewedSourceBundle<S,A>(candidate:SourceBundleCandidate,re
   }else if(entry.role==='passive'){
    const r=entry.root;
    if(!r||!same(r.source,review.source)||r.revision!==review.revision||r.fingerprint!==review.fingerprint||
-     !r.inventory.every(i=>entry.evidenceIds.includes(i.id))||reviewedStandaloneRootIssue(r)){
+     reviewedStandaloneRootIssue(r)||!r.inventory.every(i=>entry.evidenceIds.includes(i.id))){
     fail(entry.id,'passive-source-mismatch','Exact reviewed passive inventory required');continue;
    }
    passiveRoots.push(r);
