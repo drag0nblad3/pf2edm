@@ -1,5 +1,4 @@
 import type { WorldFlagMetadata } from '../../../types/pf2e';
-import { FULLBODY_TOKEN_ASSETS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
 
 export const ISLANDANDGUNWORKS_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
   // Session 5 (Shadows Over Diobel)
