@@ -139,6 +139,25 @@ function expiryOperation(body){
  if(!m)return null;
  return {kind:'expiry',actor:null,delay:m[2]?{value:Number(m[2]),unit:m[3]}:null};
 }
+// A bounded vocabulary of action predicates, independently composed
+// with policy and duration. No new action is automatically granted.
+function actionPolicy(rest,actor){
+ const m=/^(cannot|can't|can not|can|may|must) (?:use|take) (reactions|hostile actions|actions with the (attack|concentrate|manipulate|move) trait)(?: against (you|the target))?(?: for the duration)?$/.exec(rest);
+ if(!m)return null;
+ const policy=['cannot',"can't",'can not'].includes(m[1])?'prohibit':m[1]==='must'?'require':'permit';
+ const predicate=m[2]==='reactions'?{actionCost:'reaction'}:m[2]==='hostile actions'?{hostile:true}:{actionTrait:m[3]};
+ const against=m[4]==='you'?'origin':m[4]?'recipient':null;
+ if(against&&(actor===against||!predicate.hostile))return null;
+ // Positive permissions must not imply a free action or override other rules.
+ return {kind:'action-policy',actor,policy,predicate,against,durationBinding:'owning-effect-review'};
+}
+function composable(n){
+ if(!n||n.event)return false;
+ if(['damage','healing','modifier','condition','reaction-restriction','action-policy','expiry','packet-multiplier','end-persistent-packet'].includes(n.kind))return true;
+ if(n.kind==='save')return !n.retry&&!n.outcome;
+ if(n.kind==='conjunction')return n.children.every(composable);
+ return false;
+}
 function parseAtom(raw,prior,scope,ctx,lower){
  if(!raw.endsWith('.'))return null;
  const body=raw.slice(0,-1),sub=subject(body,prior);
@@ -148,6 +167,13 @@ function parseAtom(raw,prior,scope,ctx,lower){
  }
  if((m=/^Attempt to counteract the affliction if it is a (curse|disease|poison)(?:, (curse|disease|poison))?(?:,? or (curse|disease|poison))?$/.exec(body))){
   return {kind:'conditional-counteract',actor:'origin',traits:unique(m.slice(1).filter(Boolean))};
+ }
+ // Event ownership and consequences are separate grammatical slots.
+ const event=/^(?:If|When) (you|the target|the creature|the monster|it) (?:uses?|takes?) (?:a hostile action|hostile actions)(?: against (you|the target|the creature))?, (.+)$/.exec(body);
+ if(event){
+  const actor=event[1]==='it'?prior:actors[event[1]],against=event[2]?actors[event[2]]:null;
+  const child=actor&&actor!==against&&parseAtom(event[3][0].toUpperCase()+event[3].slice(1)+'.',actor,scope,ctx,lower);
+  if(composable(child))return {kind:'action-trigger',actor,against,child};
  }
  const lifecycle=lifecycleAtom(body,prior,ctx);
  if(lifecycle)return lifecycle;
@@ -167,13 +193,15 @@ function parseAtom(raw,prior,scope,ctx,lower){
   const node=conditionOperation(qualifier.rest,ctx)??modifierOperation(qualifier.rest);
   if(node&&!node.duration&&!node.durationBinding)return {...node,actor:sub.actor,duration:qualifier.duration};
   if(/^(?:can't|cannot|can not) use reactions$/.test(qualifier.rest))return {kind:'reaction-restriction',actor:sub.actor,duration:qualifier.duration};
+  const policy=actionPolicy(qualifier.rest,sub.actor);
+  if(policy)return {...policy,duration:qualifier.duration};
  }
  const packet=scope.degree&&/^(The target|The creature) takes (half|full|double) initial and persistent damage$/.exec(body);
  if(packet)return {kind:'packet-multiplier',actor:'recipient',multiplier:{half:0.5,full:1,double:2}[packet[2]]};
  const conditional=conditionalParts(body,prior);
  if(conditional){
   const child=parseAtom(conditional.consequence+'.',conditional.antecedent,scope,ctx,lower);
-  if(child&&['damage','healing','modifier','condition','reaction-restriction','conjunction'].includes(child.kind)&&!child.event)return {kind:'conditional',actor:child.actor,predicate:conditional.predicate,unless:conditional.unless,child};
+  if(composable(child))return {kind:'conditional',actor:child.actor,predicate:conditional.predicate,unless:conditional.unless,child};
  }
  // Applicability across all degrees is a mechanical scope, not flavor.
  const allDegrees=/^Regardless of (?:the|your) (?:outcome|result)(?: of the (?:saving throw|save|check))?, (.+)$/.exec(body);
@@ -196,6 +224,8 @@ function parseAtom(raw,prior,scope,ctx,lower){
   if(modifier&&!t.event&&!outcome&&mood.mode==='declared')return {...modifier,actor:sub.actor};
   if(/^(?:can't|cannot|can not) use reactions$/.test(sub.rest))return {kind:'reaction-restriction',actor:sub.actor,subject:sub.subject};
  }
+ const policy=sub.actor&&actionPolicy(sub.rest,sub.actor);
+ if(policy)return policy;
  // Reuse bounded atom grammar with a resolved pronoun, but never guess a
  // referent without an explicit compatible preceding subject.
  const normalized=sub.subject&&/^(it|they)$/i.test(sub.subject)&&sub.actor?(sub.actor==='recipient'?'The target ':'Each creature ')+sub.rest+'.':raw;
@@ -212,6 +242,11 @@ function parseAtom(raw,prior,scope,ctx,lower){
 }
 function lowerNode(n){
  if(n.kind==='existing-atom')return n.translation;
+ if(n.kind==='action-trigger'){
+  const child=lowerNode(n.child);
+  return {steps:[op('composition.event-trigger',{event:'hostile-action',actor:n.actor,...(n.against?{against:n.against}:{}),triggerBinding:'requires-review',then:child.steps})],requires:unique(['composition.instance-state','composition.predicate','composition.event-trigger',...child.requires])};
+ }
+ if(n.kind==='action-policy')return {steps:[op('composition.action-restriction',{actor:n.actor,policy:n.policy,predicate:n.predicate,...(n.against?{against:n.against}:{}),...(n.duration?{duration:n.duration}:{durationBinding:n.durationBinding}),...(n.policy==='prohibit'?{}:{permissionBinding:'source-scope-and-action-cost-review'})})],requires:['composition.instance-state','composition.predicate','effect.duration','resource.cost']};
  if(n.kind==='all-degrees'){
   const child=lowerNode(n.child);
   return {steps:[op('composition.branch',{on:'owning-check-degree-review',when:{anyDegree:['criticalSuccess','success','failure','criticalFailure']},then:child.steps})],requires:unique(['check.degree','composition.predicate','composition.source-reference',...child.requires])};
