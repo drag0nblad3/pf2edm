@@ -33,27 +33,42 @@ import {bloodMagicChoice,settleBloodMagicModifier} from './sorcererBloodMagic';
 
 const costs=[1,2,3] as const;
 type Cost=typeof costs[number];
-const actionId=(cost:Cost)=>'spell:direct-save:'+cost;
+const actionId=(cost:Cost,area=false)=>'spell:direct-save:'+(area?'area:':'')+cost;
+const isAreaRequest=(r:ActionRequest)=>costs.some(c=>r.actionId===actionId(c,true));
 const source:RuleSource={id:'spell:direct-save',kind:'spell',name:'Cast a Spell (direct save pilot)'};
 const registry=new RuleRegistry();
-for(const cost of costs)registry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
- costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],
- target:{min:1,max:2,kind:'creature'},effects:[{id:actionId(cost)+':resolve',type:'spell.direct-save',data:{}}]});
+for(const cost of costs)for(const area of [false,true])registry.registerAction({id:actionId(cost,area),source,automation:'automated',traits:{},
+ costs:[{id:actionId(cost,area)+':actions',resource:'actions',amount:cost}],
+ target:{min:1,max:area?128:2,kind:'creature'},effects:[{id:actionId(cost,area)+':resolve',type:'spell.direct-save',data:{}}]});
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function directSaveSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[],bloodMagic?:string):ActionRequest{
  return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(bloodMagic?{bloodMagic}:{})}};
 }
+/** Only the aim is a choice; recipients are derived from current geometry.
+ * The explicit recipient IDs in the receipt must match a fresh plan at execution. */
+export function areaSaveSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number},state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
+ const planned=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
+ if(!planned.ok||!planned.plan.targets.length)return;
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost,true),targetIds:planned.plan.targets.map(t=>t.id),choices:{optionKey:selection.optionKey,rank:selection.rank,aimX:aim.x,aimY:aim.y}};
+}
+function targetPlan(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry,g:StrikeGeometry){
+ const area=isAreaRequest(request);
+ const x=request.choices?.aimX,y=request.choices?.aimY;
+ const planned=planAtomicSaveTargets(state,request.actorId,spell,area?{kind:'area',aim:typeof x==='number'&&typeof y==='number'?{x,y}:undefined}:{kind:'direct',targetIds:request.targetIds},g.encounter,g.tileMap);
+ if(planned.ok&&(planned.plan.targets.length!==request.targetIds.length||planned.plan.targets.some((t,i)=>t.id!==request.targetIds[i])))return {ok:false as const,reason:'Area recipients changed or incomplete'};
+ return planned;
+}
 function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
- const actionCost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
- if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='bloodMagic')||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
+ const area=isAreaRequest(request),actionCost=costs.find(c=>actionId(c,area)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
+ if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>!(area?['optionKey','rank','aimX','aimY']:['optionKey','rank','bloodMagic']).includes(k))||(area&&(!Number.isSafeInteger(request.choices?.aimX)||!Number.isSafeInteger(request.choices?.aimY)))||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost};
 }
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
-function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,casterIndex:number,targetId:string,g:StrikeGeometry):string|undefined{
+function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,casterIndex:number,targetId:string,g:StrikeGeometry,area=false):string|undefined{
  const caster=actorFor(state,selection.actorId),target=actorFor(state,targetId);
  if(!caster||!target||caster.side!=='pc'||target.side!=='enemy'||target.defeated||caster.id===target.id||state.filter(c=>c.id===targetId).length!==1)return 'Invalid hostile target';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
- if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell,caster.level))||!['singleEnemy','multiEnemy'].includes(spell.targetType)||(spell.targetType==='multiEnemy'&&(!spell.targetCount||!reviewedAtomicDirectSaveSource(spell,caster.level)))||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
+ if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell,caster.level))||(area?spell.targetType!=='aoeCone'||!reviewedAtomicDirectSaveSource(spell,caster.level):!['singleEnemy','multiEnemy'].includes(spell.targetType))||(spell.targetType==='multiEnemy'&&(!spell.targetCount||!reviewedAtomicDirectSaveSource(spell,caster.level)))||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
  // Retain all name-owned special handlers until explicitly migrated.
  const name=spell.name.toLowerCase();
  if(['heal','harm','lay on hands','heal animal','shield','guidance','bless','bane','sure strike','true strike','runic weapon','magic weapon','force barrage','magic missile','force bolt','soothe','hydraulic push'].includes(name)||name.includes('eidolon'))return 'Special spell handler not migrated';
@@ -70,7 +85,7 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  if(target.reactionAvailable&&hasCondition(target,'Magic Shield'))return 'Defensive reaction window not migrated';
  const vis=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
- if(vis.state==='hidden')return 'Hidden/undetected target selection not migrated';
+ if(!area&&vis.state==='hidden')return 'Hidden/undetected target selection not migrated';
 }
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number,applicationId:string){
  const caster=actorFor(state,casterId)!;
@@ -88,15 +103,15 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const spell=plan?.ok?plan.spell:undefined;
  const actualSource:RuleSource=spell?{id:reviewedAtomicDirectSaveSource(spell,actorFor(snapshot.state,request.actorId)?.level)??spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
- const bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
+ const area=isAreaRequest(request),bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const validate=(state:readonly Combatant[])=>{
    const caster=actorFor(state,request.actorId);
    let issue=!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined;
    if(!issue&&selection&&plan?.ok&&spell){
-     const targets=planAtomicSaveTargets(state,request.actorId,spell,{kind:'direct',targetIds:request.targetIds},g.encounter,g.tileMap);
+     const targets=targetPlan(state,request,spell,g);
      issue=targets.ok?undefined:targets.reason;
      if(targets.ok)for(const recipient of targets.plan.targets){
-       issue=capabilityIssue(state,selection,spell,plan.casterIndex,recipient.id,g);
+       issue=capabilityIssue(state,selection,spell,plan.casterIndex,recipient.id,g,area);
        if(issue)break;
      }
    }
@@ -147,7 +162,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(!spell||!plan?.ok||!spell.saveType)throw Error('Spell unavailable');
      const caster=actorFor(state,request.actorId)!,roll=dieRollerFromRandom(random);
      const bloodChange=(degree?:DegreeOfSuccess):StateChange[]=>bloodMagic?[{id:request.id+':blood-magic',entityId:caster.id,type:'spell.blood-magic',source:actualSource,data:{...(degree?{degree}:{})}}]:[];
-     const planned=planAtomicSaveTargets(state,caster.id,spell,{kind:'direct',targetIds:request.targetIds},g.encounter,g.tileMap);
+     const planned=targetPlan(state,request,spell,g);
      if(!planned.ok)throw Error(planned.reason);
      const events:RuleEvent[]=[],changes:StateChange[]=[];
      const trace:{phase:'effect';ruleId:string;outcome:'suppressed';detail:string;source:RuleSource}[]=[];
@@ -164,12 +179,12 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            return {kind:'skipped',detail:'immune'};
          }
          const visibility=getTargetVisibilityState(origin,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,preEffect),g.darknessZones);
-         if(visibility.flatCheckDC){
+         if(!area&&visibility.flatCheckDC){
            const flat=resolveFlatCheck(visibility.flatCheckDC,die);
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc)};
+         return {kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc,_plan.coverBonus?[{source:'area:cover',type:'circumstance',value:_plan.coverBonus}]:[])};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id)
