@@ -220,3 +220,7 @@ Simple reviewed Stride/Step/Strike/Stand/Leap sequences compile as child declara
 ## Published grouped outcome execution sweep
 
 Added an independent source witness for complete non-basic low-rank outcome components: the existing narrow source-outcome compiler corroborates the new grouped translation, and the existing rank materializer supplies packet identity. Bind only exact matching native profile data, then exercise all four defender degrees against native save resolution, shared packet rolling, settlement, timed/source-owned conditions and original recovery DC. Report unsupported/witness/binding/execution stages separately. No whole-spell approval, acquisition, or board route changes.
+
+## S2 production direct-save cohort
+
+Reviewed complete published Fireball and Lightning Bolt descriptions and structured damage, basic Reflex, two-action casting, area geometry and interval heightening. The primitive profile bridge checks the source-owned rank packet against independently stipulated formulas and the native canonical catalog at all 16 rank rows; gateway authorization restricted to exact base rank until higher-rank full journeys are separately verified. No promotion of Signal Skyrocket (vertical/enclosed-space restriction) or Deathly Scream (thrall-origin focus targeting) from their successful component tables. S2 extends the actual acquisition, area targeting, native debit, four degree, shared packet, unaffected outsider and replay sweep, retaining S1 as a separate gate.

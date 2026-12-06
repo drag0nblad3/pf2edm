@@ -394,6 +394,9 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
  * resolved flag, and compare against an independent canonical materialization
  * rather than trusting a saved status or explicit table alone. */
 const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
+ // S2: exact source-reviewed ordinary basic area saves; base-rank journey gate.
+ 'spells:sxQZ6yqTn0czJxVd':[3], // Fireball
+ 'spells:9AAkVUCwF6WVNNY2':[3], // Lightning Bolt
  'spells:nplNt08TvokZUxtR':[3,4,5,6,7,8,9,10], // Agonizing Despair
  'spells:J7Y7tl0bbdz7TcCc':[1,2,3], // Enfeeble
  'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy

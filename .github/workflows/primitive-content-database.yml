@@ -9,6 +9,9 @@ on:
       - 'tests/rules-primitive-native-binding.test.ts'
       - 'tests/rules-primitive-native-damage.test.ts'
       - 'tests/rules-primitive-save-profile.test.ts'
+      - 'tests/rules-primitive-basic-save-production.test.ts'
+      - 'src/data/compendium/runtime-spell-save-rules.json'
+      - 'src/lib/pf2eRulesCompendium.ts'
       - 'tests/rules-primitive-activity.test.ts'
       - 'src/lib/rules/integration/activityChildBinding.ts'
       - 'src/lib/rules/integration/reviewedPrimitiveSaveProfile.ts'
@@ -36,6 +39,7 @@ jobs:
       - run: bun tests/rules-primitive-native-binding.test.ts
       - run: bun tests/rules-primitive-native-damage.test.ts
       - run: bun tests/rules-primitive-save-profile.test.ts
+      - run: bun tests/rules-primitive-basic-save-production.test.ts
       - run: bun tests/rules-primitive-activity.test.ts
       - name: Fetch pinned upstream glossary source (verified by compiler)
         run: curl --fail --silent --show-error --retry 3 --max-time 60 https://raw.githubusercontent.com/foundryvtt/pf2e/7d3884d3ef447afbb4434ec4d0802cceaa615ac7/static/lang/en.json -o "$RUNNER_TEMP/pf2e-en.json"

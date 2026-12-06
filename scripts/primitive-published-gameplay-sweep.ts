@@ -26,6 +26,10 @@ const S1:Readonly<Record<string,{name:string;rank:number;formulas:readonly strin
  'spells:cB17yFc9456Pyfec':{name:'Vomit Swarm',rank:2,formulas:['2d8'],types:['piercing'],conditions:[[['Sickened',1]],[['Sickened',1]],[],[]],persistent:[[],[],[],[]]},
  'spells:dgMauNKWeRIu8pMN':{name:'Glass Sand',rank:3,formulas:['4d6'],types:['slashing'],conditions:[[],[],[],[]],persistent:[[['2','bleed']],[['1','bleed']],[],[]]},
 };
+const S2:typeof S1={
+ 'spells:sxQZ6yqTn0czJxVd':{name:'Fireball',rank:3,formulas:['6d6'],types:['fire'],conditions:[[],[],[],[]],persistent:[[],[],[],[]]},
+ 'spells:9AAkVUCwF6WVNNY2':{name:'Lightning Bolt',rank:3,formulas:['4d12'],types:['electricity'],conditions:[[],[],[],[]],persistent:[[],[],[],[]]},
+};
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 function degreeIndex(n:number,modifier:number,dc:number){
@@ -101,7 +105,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   if(request.targetIds.length===0){add(materialized,'targeting','no-hit-in-test-geometry');continue;}
   const trials=[];
   let reason:string|undefined;
-  const batch=S1[row.id];
+  const batch=S1[row.id]??S2[row.id];
   // Baseline uses exactly the same three samples. For this independently
   // reviewed cohort also exercise one die for every reachable RAW degree.
   const batchTarget=actors.find(a=>a.id===request.targetIds[0]);
@@ -179,3 +183,7 @@ const expected=Object.keys(S1),successful=new Set(rows.filter(r=>r.stage==='gate
 const missing=expected.filter(id=>!successful.has(id));
 console.log('S1_BATCH_VERIFICATION '+JSON.stringify({expected:expected.length,passed:expected.length-missing.length,missing}));
 if(missing.length)throw Error('S1 batch did not complete: '+missing.join(', '));
+
+const expectedS2=Object.keys(S2),missingS2=expectedS2.filter(id=>!successful.has(id));
+console.log('S2_BATCH_VERIFICATION '+JSON.stringify({expected:expectedS2.length,passed:expectedS2.length-missingS2.length,missing:missingS2}));
+if(missingS2.length)throw Error('S2 batch did not complete: '+missingS2.join(', '));
