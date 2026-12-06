@@ -1,4 +1,4 @@
-import {enteredHazardTiles} from '../lib/rules/integration/movementEntryConsequences';
+import {executeBoardShove} from './executeBoardShove';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
@@ -486,44 +486,9 @@ export function executeLegacyBoardSkill(ports:Ports,
         else if(permission.status==='blocked')extraNote=' '+permission.reason;
         else if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>settleRepositionPath(prev,activeCombatant.id,target.id,maneuverReachFt,repositionPath!,deg==='criticalSuccess',encounter,tileMap,forceCheck));appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
       } else if (kind === 'shove') {
-        const displacement={direction:'away' as const,feet:deg==='criticalSuccess'?10:5};
-        const preview=settleRadialForcedMovement(combatants,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true,forceCheck:{total,natural:fixed?10:nat}});
-        const dest=preview.state.find(c=>c.id===target.id);
-        if(preview.status==='manual'){
-          extraNote=' GM adjudication: '+preview.reason;
-          setAdjNote('Shove: '+preview.reason);setShowAdjudicate(true);
-        } else if(preview.status==='moved'&&dest){
-          const destX=dest.x,destY=dest.y,nz=dest.zFt,prevZ=target.zFt;
-          triggerUnitSlide([target.id],target.x,target.y,destX,destY,target.side);
-          setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,target.id,displacement,encounter,tileMap,{stopAtGroundConsequence:true,forceCheck:{total,natural:fixed?10:nat}}).state);
-          appliedLabel = `SHOVED ${preview.distanceFt}FT`;
-          extraNote = ` Pushed back to (${destX}, ${destY})!`;
-
-          // Check Shove into Elevation Drop or Hazard!
-          const dropFt = prevZ - nz;
-          if (dropFt >= 5) {
-            const fallDmg = ancestryFallingDamage(target,dropFt);
-            if (fallDmg > 0) {
-              applyDamageToCombatant(target.id,fallDmg,'bludgeoning',false,'Shove Fall',{falling:true});
-              extraNote += ` Dropped ${dropFt} ft (${fallDmg} raw falling damage).`;
-            }
-          }
-          const beforeEntry=preview.path&&preview.path.length>1?preview.path[preview.path.length-2]:target;
-          for(const {tile:destTile} of boardStrikeGeometry().movementConsequences?.hazardsDisabled?[]:enteredHazardTiles(target,beforeEntry,dest,tileMap)){
-            // Unstatted hazard tiles use a simple hazard of the encounter's level: level-based DC (GM Core).
-            const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
-            const hazRoll = rollD20();
-            const hazDeg = evaluateDegreeOfSuccess(hazRoll, hazRoll + getEffectiveSave(target, 'reflex',{trap:destTile.hazardKind==='trap'}), hazDc);
-            const rawHaz = rollFormula(destTile.hazardDamage ?? '1d8').total;
-            const hazDmg = hazDeg === 'criticalSuccess' ? 0 : hazDeg === 'success' ? Math.floor(rawHaz / 2) : hazDeg === 'criticalFailure' ? rawHaz * 2 : rawHaz;
-            if (hazDmg > 0) {
-              applyDamageToCombatant(target.id, hazDmg, 'force', hazDeg === 'criticalFailure', destTile.label ?? 'Hazard');
-              extraNote += ` Triggered ${destTile.label ?? 'Hazard'} (${hazDmg} dmg)!`;
-            }
-          }
-        } else {
-          extraNote = ' Blocked from moving further back.';
-        }
+        const shove=executeBoardShove(ports,activeCombatant,target,deg,total,fixed?10:nat);
+        extraNote=shove.extraNote;
+        if(shove.appliedLabel)appliedLabel=shove.appliedLabel;
       } else if (kind === 'grapple') {
         const cond: ConditionName = deg === 'criticalSuccess' ? 'Restrained' : 'Grabbed';
         appliedLabel = cond.toUpperCase();
