@@ -1,3 +1,4 @@
+import {visiblePlanningTarget} from './boardActionPlanning';
 import { applyWidenSpell } from '../spellcasting/wizardSpellshape';
 import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
 import { hasCondition } from '../combat/conditionState';
@@ -35,6 +36,7 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
         effectiveRangeFt: 0,
         validTargets: [] as Combatant[],
         previewCells: new Set<string>(),
+        previewTargetIds: [] as string[],
         previewEnemyCount: 0,
         previewAllyCount: 0,
         shapeLabel: '',
@@ -77,7 +79,7 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
         : '';
 
     const validTargets = combatants.filter((c) => {
-      if (c.defeated||mode==='fixed') return false;
+      if (!visiblePlanningTarget(activeCombatant,c)||mode==='fixed') return false;
       if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
       if(lower==='heal animal'&&!(c.companionKind==='animal_companion'||c.traits?.includes('animal')))return false;
       if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
@@ -100,11 +102,11 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
       if(spell.summonSubtype)previewCells.add(tileKey(spellHoverTile.x,spellHoverTile.y));
       else getBurstCells(spellHoverTile.x,spellHoverTile.y,spell.areaRadiusFt??15,encounter,tileMap).forEach(k=>previewCells.add(k));
     }
-    const previewTargets=previewArea?spellAreaTargets(previewArea,combatants,activeCombatant.id):[];
-    const previewEnemyCount=previewTargets.filter(c=>c.side==='enemy').length;
-    const previewAllyCount=previewTargets.filter(c=>c.side!=='enemy').length;
+    const previewTargets=previewArea?spellAreaTargets(previewArea,combatants,activeCombatant.id).filter(c=>visiblePlanningTarget(activeCombatant,c)):[];
+    const previewEnemyCount=previewTargets.filter(c=>(c.side==='enemy')!==(activeCombatant.side==='enemy')).length;
+    const previewAllyCount=previewTargets.length-previewEnemyCount;
 
-    return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
+    return { mode, effectiveRangeFt, validTargets, previewCells, previewTargetIds:previewTargets.map(c=>c.id), previewEnemyCount, previewAllyCount, shapeLabel };
 }
 
 export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId }: MapContext & {

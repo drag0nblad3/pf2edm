@@ -1,3 +1,4 @@
+import {CombatBoardPlanningLayer} from './CombatBoardPlanningLayer';
 import {useRef, type PointerEvent} from 'react';
 import {occupiesSquare,tileKey} from '../lib/combatEngine';
 
@@ -115,6 +116,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
 
               <CombatBoardGridTiles context={context}/>
 
+              <CombatBoardPlanningLayer context={context}/>
               <CombatBoardTokensLayer context={context}/>
             </div>
           </div>

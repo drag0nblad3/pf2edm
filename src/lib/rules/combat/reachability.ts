@@ -67,6 +67,33 @@ export function nativeClassLandSpeedBonus(actor:Combatant):number{
   }
   return 0;
 }
+export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'crawl'|'sneak';
+/** Shared effective movement allowance; legality is checked separately. */
+export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number):number{
+  const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
+  // Encumbered: -10 ft Speed (minimum 5 ft).
+  const effects=projectCombatConditions(actor);
+  const baseSpeed = customSpeedFt ?? actor.speedFt;
+  const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
+  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
+    customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
+    customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
+    customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
+    + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
+    - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return 0;
+  const maxCost =
+    mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
+      ? 5
+      : mode === 'sneak'
+      ? verySneakyMaxDistance(actor,speed)
+      : mode === 'climb'
+      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
+      : speed;
+
+  return maxCost;
+}
+
 export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
 export function computeReachableCells(
   actor: Combatant,
@@ -84,28 +111,10 @@ export function computeReachableCells(
   if(reviewedFlySpeed(actor)!==undefined&&mode!=='fly')return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
-  // Encumbered: -10 ft Speed (minimum 5 ft).
-  const effects=projectCombatConditions(actor);
-  const baseSpeed = customSpeedFt ?? actor.speedFt;
-  const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
-  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
-    customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
-    customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
-    customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
-  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return new Map();
-  // Blinded: all normal terrain is difficult terrain.
-  const blind = conditionTerrain(effects,true)==='difficult';
-  const rugged = !isFlying && !blind && (mode==='step'||mode==='stride'||mode==='sneak') && occupiedSquareKeys(actor).length===1 && hasReviewedRuggedTravel(actor);
-  const maxCost =
-    mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
-      ? 5
-      : mode === 'sneak'
-      ? verySneakyMaxDistance(actor,speed)
-      : mode === 'climb'
-      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
-      : speed;
+  const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt);
+  if(maxCost===0)return new Map();
+  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
+  const rugged=!isFlying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&hasReviewedRuggedTravel(actor);
 
   const occupiedByEnemy = new Map<string, Set<string>>();
 

@@ -1,3 +1,5 @@
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {previewMovementRoute,visiblePlanningTarget} from '../src/lib/rules/integration/boardActionPlanning';
 import { equipmentRequest, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { planEquipmentAction } from '../src/lib/rules/integration/equipmentActions';
 import { combatConditionCandidates, combatStatusPenalty, combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
@@ -253,4 +255,22 @@ assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);
    assert.equal(planGroundMovement(movement.state,'hero','stride',2,0,geometry,invalid).route,'rejected');
    assert.equal(executeBasicAction(movement,moveRequest('bad-route','hero','stride',2,0,invalid),0,geometry),movement);
  }
+}
+
+// Read-only planning uses the same route allowance and observer knowledge boundary.
+{
+ const actor={...mover,conditions:[],diagonalStepsThisTurn:0};
+ const tiles=buildTileMap([{x:1,y:0,terrain:'difficult'},{x:2,y:0,terrain:'hazard',hazardKind:'environmental'},{x:3,y:0,terrain:'hazard',hazardKind:'trap'}]);
+ const state=[actor],before=JSON.stringify(state),path=['0,0','1,0','2,0','3,0'];
+ const cell=computeReachableCells(actor,geometry.encounter,tiles,state,'stride',undefined,false,path).get('3,0')!;
+ assert.ok(cell);const p=previewMovementRoute(actor,'stride',cell,state,tiles);
+ assert.equal(movementAllowanceFt(actor,state,'stride'),25);
+ assert.equal(p.distanceFt,15);assert.equal(p.costFt,20);assert.equal(p.extraFt,5);assert.equal(p.remainingFt,5);
+ assert.deepEqual(p.warnings.map(w=>w.key),['2,0']);
+ assert.equal(previewMovementRoute(actor,'stride',cell,state,tiles,true).warnings.length,0);
+ assert.equal(JSON.stringify(state),before);
+ const unseen={...foe,conditions:[{name:'Undetected' as const,vsId:actor.id}]};
+ assert.equal(visiblePlanningTarget(actor,unseen),false);
+ assert.equal(visiblePlanningTarget(actor,{...unseen,conditions:[{name:'Hidden',vsId:actor.id}]}),true);
+ assert.equal(visiblePlanningTarget(actor,{...unseen,conditions:[{name:'Undetected',vsId:'different-observer'}]}),true);
 }
