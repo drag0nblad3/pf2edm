@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "reviewKind": "manual-parent-routing-and-source-inventory",
+  "coverage": {
+    "newRootParentRouted": 7725,
+    "cumulativeRootParentRouted": 29977,
+    "rootSourceFiles": 107,
+    "rootRanges": 109,
+    "embeddedMetadataInventoried": 93647,
+    "archiveDocuments": 123624,
+    "previousIndividualReview": 1393,
+    "completeRootCoverage": true,
+    "completeIndividualMechanics": false
+  },
+  "validation": {
+    "rootRangeGaps": 0,
+    "rootRangeOverlaps": 0,
+    "manifestHashMismatches": 0,
+    "embeddedParentIdMismatches": 0,
+    "additionalNestedItems": 0
+  },
+  "rootTypeCounts": {
+    "npc": 6521,
+    "hazard": 1187,
+    "character": 14,
+    "vehicle": 3
+  },
+  "embeddedTypeActionCounts": {
+    "spell/-": 31252,
+    "action/passive": 17308,
+    "spellcastingEntry/-": 3534,
+    "melee/-": 13375,
+    "action/reaction": 4555,
+    "effect/-": 66,
+    "equipment/-": 1822,
+    "action/action": 11249,
+    "weapon/-": 3925,
+    "treasure/-": 173,
+    "lore/-": 1871,
+    "consumable/-": 783,
+    "action/free": 912,
+    "armor/-": 1476,
+    "ammo/-": 716,
+    "shield/-": 184,
+    "backpack/-": 67,
+    "condition/-": 77,
+    "feat/passive": 217,
+    "feat/action": 13,
+    "heritage/-": 14,
+    "deity/-": 4,
+    "feat/reaction": 8,
+    "ancestry/-": 14,
+    "class/-": 14,
+    "background/-": 14,
+    "feat/free": 4
+  },
+  "rootRoleDecisions": {
+    "npc": "ACTOR_PROFILE",
+    "hazard": "HAZARD_PROFILE",
+    "character": "BUILT_CHARACTER_PROFILE",
+    "vehicle": "VEHICLE_PROFILE"
+  },
+  "embeddedRoleDecisions": {
+    "spell/-": "CAST_INSTANCE",
+    "action/passive": "UNCOSTED_ABILITY_REVIEW",
+    "melee/-": "STRIKE_PROFILE",
+    "action/action": "COSTED_ABILITY_CANDIDATE",
+    "action/reaction": "REACTION_ABILITY_CANDIDATE",
+    "weapon/-": "ITEM_PROFILE",
+    "spellcastingEntry/-": "CASTING_ENTRY",
+    "lore/-": "SKILL_PROFILE",
+    "equipment/-": "ITEM_PROFILE",
+    "armor/-": "ITEM_PROFILE",
+    "action/free": "FREE_ABILITY_CANDIDATE",
+    "consumable/-": "ITEM_PROFILE",
+    "ammo/-": "ITEM_PROFILE",
+    "feat/passive": "FEATURE_PROFILE",
+    "shield/-": "ITEM_PROFILE",
+    "treasure/-": "ITEM_PROFILE",
+    "condition/-": "CONDITION_INSTANCE",
+    "backpack/-": "ITEM_PROFILE",
+    "effect/-": "EFFECT_INSTANCE",
+    "ancestry/-": "BUILD_PROFILE",
+    "background/-": "BUILD_PROFILE",
+    "class/-": "BUILD_PROFILE",
+    "heritage/-": "BUILD_PROFILE",
+    "feat/action": "FEATURE_WITH_ACTIVATION_CANDIDATE",
+    "feat/reaction": "FEATURE_WITH_REACTION_CANDIDATE",
+    "feat/free": "FEATURE_WITH_FREE_ACTIVATION_CANDIDATE",
+    "deity/-": "PATRON_PROFILE"
+  },
+  "references": [
+    "15-whole-pack-parent-routing.json",
+    "16-whole-pack-feats-spells-inventory-actions.json",
+    "17-encounter-source-inventory-a.json",
+    "17-encounter-source-inventory-b.json",
+    "17-encounter-source-inventory-c.json",
+    "17-encounter-source-inventory-d.json",
+    "17-encounter-source-inventory-e.json"
+  ],
+  "priorDetailedRanges": [
+    {
+      "file": "ancestry-features-001.jsonl",
+      "first": 1,
+      "last": 56,
+      "sha256": "5903d592f408c3ff6d914b0556379d1a91f242bc26ffa5d2cfb7cc93301cb4e0"
+    },
+    {
+      "file": "conditions-001.jsonl",
+      "first": 1,
+      "last": 43,
+      "sha256": "29ce3bb870947d6ae0f02715616c5124329f8461bb1cad54f7b8a2e29966c52f"
+    },
+    {
+      "file": "familiar-abilities-001.jsonl",
+      "first": 1,
+      "last": 117,
+      "sha256": "34eadead5016b3b94d790a636550f94114a5d6814ab9f2f6e169c8e126f71a9f"
+    },
+    {
+      "file": "feats-001.jsonl",
+      "first": 1,
+      "last": 60,
+      "sha256": "8ee3543556f514ae8986743202a5cecc60d73d1a8bb583f695ae045516b209ad"
+    },
+    {
+      "file": "other-effects-001.jsonl",
+      "first": 1,
+      "last": 53,
+      "sha256": "a8b8fc0739a806f1c1245ad10b3d394afc8b48d7d37c1976152c5ad0a4cf9689"
+    },
+    {
+      "file": "campaign-effects-001.jsonl",
+      "first": 1,
+      "last": 76,
+      "sha256": "a436a2ec75a0b245a40ba01a008e58762a3e01967113af9b55b2ac219ddc6c4f"
+    },
+    {
+      "file": "bestiary-ability-glossary-srd-001.jsonl",
+      "first": 1,
+      "last": 55,
+      "sha256": "39d20431c02b803842700e13c8abff2f88cc5eb52b551217ab89889ddd87ff65"
+    },
+    {
+      "file": "class-features-001.jsonl",
+      "first": 1,
+      "last": 55,
+      "sha256": "383f35603744683329a8ac0d2b3f19b806d4000e326b5792eee33b79659f2ff5"
+    },
+    {
+      "file": "feat-effects-001.jsonl",
+      "first": 1,
+      "last": 878,
+      "sha256": "96a9a836b4cd87728906fe6f2ade57dd2d4541fde4613d04f47732f24449b352"
+    }
+  ],
+  "status": {
+    "compiled": false,
+    "runtimeBound": false,
+    "executableVerified": false,
+    "maySuppressComponentReviewObligation": false
+  }
+}

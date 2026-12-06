@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "reviewKind": "manual-parent-routing",
+  "sourceDirectory": "data/pf2e-source",
+  "lineNumbering": "1-based-inclusive",
+  "coverage": {
+    "newParentRouted": 3623,
+    "nonActionParent": 3622,
+    "explicitActivation": 1,
+    "previousDetailedReview": 1393,
+    "cumulativeParentRouted": 5016
+  },
+  "status": {
+    "individualMechanics": "not-complete",
+    "compiled": false,
+    "runtimeBound": false,
+    "executableVerified": false,
+    "maySuppressParentActionObligation": true,
+    "maySuppressComponentReviewObligation": false
+  },
+  "cohorts": [
+    {
+      "file": "class-features-001.jsonl",
+      "sha256": "383f35603744683329a8ac0d2b3f19b806d4000e326b5792eee33b79659f2ff5",
+      "first": 56,
+      "last": 882,
+      "count": 827,
+      "defaultParentRole": "FEATURE",
+      "expectedDefaultCount": 825,
+      "exceptions": [
+        {
+          "row": 323,
+          "id": "class-features:NLHHHiAcdnZ5ohc2",
+          "parentRole": "ACTION",
+          "name": "Flurry of Blows",
+          "manualInterpretation": "One action, flourish; two unarmed Strikes with normal MAP; combine damage for resistance and weakness if both hit same creature; once per turn."
+        },
+        {
+          "row": 643,
+          "id": "class-features:iVBCLXJt3bxf2ERM",
+          "parentRole": "EQUIPMENT",
+          "name": "Censer Implement",
+          "manualInterpretation": "Held implement; resolve embedded class-feature reference; verify source regalia roll option discrepancy."
+        }
+      ]
+    },
+    {
+      "file": "equipment-effects-001.jsonl",
+      "sha256": "86aca29dfea663298bb4f2f6ad97068bd6e9cec92f8976ae5d33d909b08b3f40",
+      "first": 1,
+      "last": 773,
+      "count": 773,
+      "defaultParentRole": "EFFECT"
+    },
+    {
+      "file": "spell-effects-001.jsonl",
+      "sha256": "46b4ff99f8a75ae9b692bd2c014c7804c05b62a93d8f51ec45123cc4f8464816",
+      "first": 1,
+      "last": 553,
+      "count": 553,
+      "defaultParentRole": "EFFECT"
+    },
+    {
+      "file": "backgrounds-001.jsonl",
+      "sha256": "87c17a5fbc4405d2e7dabf9e8d60eca6d80da4f25a228d088d09939977c4ef5a",
+      "first": 1,
+      "last": 547,
+      "count": 547,
+      "defaultParentRole": "ACQUISITION"
+    },
+    {
+      "file": "heritages-001.jsonl",
+      "sha256": "fd644e18e067e37c20469f50e3954c43abcb280d1935de2ceb2d97e880efa62d",
+      "first": 1,
+      "last": 357,
+      "count": 357,
+      "defaultParentRole": "ACQUISITION"
+    },
+    {
+      "file": "ancestries-001.jsonl",
+      "sha256": "2c3ef106a8e48101c3f21b6decfc595186bd763007b78dbfbc5aa5ee0271731f",
+      "first": 1,
+      "last": 54,
+      "count": 54,
+      "defaultParentRole": "ACQUISITION"
+    },
+    {
+      "file": "classes-001.jsonl",
+      "sha256": "c54e60de33c4d891bb27b1290c423e56f7d23b106a635bd667d019007c00c5a9",
+      "first": 1,
+      "last": 29,
+      "count": 29,
+      "defaultParentRole": "ACQUISITION"
+    },
+    {
+      "file": "deities-001.jsonl",
+      "sha256": "f2fb3006a4a169dae68bfe98163b005978da7a4c0c99cf4292d3a2cce970c7bd",
+      "first": 1,
+      "last": 483,
+      "count": 483,
+      "defaultParentRole": "PATRON_PROFILE"
+    }
+  ],
+  "obligations": {
+    "FEATURE": [
+      "acquisition",
+      "progression",
+      "grants",
+      "conditional-modifiers",
+      "inline-activities",
+      "event-rules"
+    ],
+    "EFFECT": [
+      "application",
+      "origin-and-recipient",
+      "duration",
+      "ownership",
+      "ongoing-rules",
+      "child-activities",
+      "event-rules"
+    ],
+    "ACQUISITION": [
+      "eligibility",
+      "choices",
+      "base-statistics",
+      "grants",
+      "progression",
+      "conditional-mechanics"
+    ],
+    "PATRON_PROFILE": [
+      "class-dependent-access",
+      "reference-resolution",
+      "sanctification",
+      "contextual-edicts-and-anathema"
+    ],
+    "EQUIPMENT": [
+      "inventory-identity",
+      "held-state",
+      "embedded-feature",
+      "conditional-rules"
+    ],
+    "ACTION": [
+      "action-cost",
+      "requirements",
+      "composition",
+      "outcomes",
+      "frequency"
+    ]
+  },
+  "notes": "Hand-authored cohort decisions. Exact ranges valid only against pinned hashes. Preserve full source records and component review. This data is not a compiler, individual prose translation, or claim of runtime support."
+}
