@@ -105,6 +105,16 @@ function legacyBody(body,scope,context){
 // candidate plans when they disagree; do not silently pick a winner.
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const sameSteps=(a,b)=>JSON.stringify(canonical(a.steps))===JSON.stringify(canonical(b.steps));
+// Mandatory literal saves differ only in explicit modality and unknown
+// DC representation. Keep the semantic binding while retaining the
+// legacy null field for consumers that inspect it.
+function mandatorySaveRefinement(legacy,semantic){
+ if(legacy.steps.length!==1||semantic.steps.length!==1)return false;
+ const a=legacy.steps[0],b=semantic.steps[0];
+ if(a.primitive!=='check.roll'||b.primitive!=='check.roll'||a.input.kind!=='save'||a.input.dc!==null||b.input.optional!==false||b.input.dcBinding!=='requires-review')return false;
+ const {dc,...left}=a.input,{optional,dcBinding,...right}=b.input;
+ return JSON.stringify(canonical(left))===JSON.stringify(canonical(right));
+}
 function matchBody(body,scope,context){
  const legacy=legacyBody(body,scope,context);
  const semantic=semanticProse(body,scope,context,lowerAtomic);
@@ -113,6 +123,7 @@ function matchBody(body,scope,context){
  const equivalent=sameSteps(legacy,semantic);
  const comparison={status:equivalent?'equivalent-operations':'different-operations-review',legacyFamily:legacy.family,semanticFamily:semantic.family,legacyRequires:legacy.requires,semanticRequires:semantic.requires};
  if(equivalent)return {...semantic,family:legacy.family,requires:unique([...legacy.requires,...semantic.requires]),parserComparison:{...comparison,selected:'semantic'}};
+ if(mandatorySaveRefinement(legacy,semantic))return {...semantic,family:legacy.family,steps:semantic.steps.map(s=>({...s,input:{...s.input,dc:null}})),requires:unique([...legacy.requires,...semantic.requires]),parserComparison:{...comparison,status:'semantic-refinement',selected:'semantic',legacySteps:legacy.steps}};
  return {...legacy,parserComparison:{...comparison,legacySteps:legacy.steps,alternativeSteps:semantic.steps,alternativeEvidence:semantic.semantic}};
 }
 export function translateProse(html,context){
