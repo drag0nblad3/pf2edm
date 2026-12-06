@@ -1,11 +1,46 @@
 import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement } from './contracts';
 import { matchesPredicate } from './predicates';
-import { validateActionDefinition, validElement } from './definitionValidation';
+import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
+
+/** Production stat elements return ordinary typed candidates; the owning
+ * statistic still decides its base, stacking and applicability. No state writes. */
+const invalid = (element: RuleElement, message: string) => ({
+  issues: [{ code: 'invalid-element-data', ruleId: element.id, source: element.source, message }],
+});
+const flatModifier: RuleElementHandler = {
+  type: 'FlatModifier',
+  collect(element) {
+    const { selector, type, value } = element.data;
+    const candidate = { id: element.id, source: element.source, selector, type, value };
+    if (Object.keys(element.data).some(k => !['selector', 'type', 'value'].includes(k)) ||
+        !validModifier(candidate) || !Number.isSafeInteger(value))
+      return invalid(element, 'Expected one literal typed statistic modifier');
+    return { modifiers: [candidate as RuleModifier] };
+  },
+};
+const ephemeralOffGuard: RuleElementHandler = {
+  type: 'EphemeralEffect',
+  collect(element, context) {
+    // Only this bounded target-local condition is supported. It is a
+    // check-time contribution, not a persistent condition or an actor mutation.
+    if (element.data.condition !== 'off-guard' || element.data.selector !== 'ac' ||
+        Object.keys(element.data).length !== 2 || context.targetIds.length !== 1 ||
+        context.targetIds[0] === context.actorId)
+      return invalid(element, 'Expected a target-local off-guard AC contribution');
+    return { modifiers: [{ id: element.id, source: element.source, selector: 'ac',
+      type: 'circumstance', value: -2 }] };
+  },
+};
 
 /** Construct per ruleset/version; duplicate registrations are configuration errors. */
 export class RuleRegistry {
   private readonly actions = new Map<string, ActionDefinition>();
   private readonly handlers = new Map<string, RuleElementHandler>();
+
+  constructor() {
+    this.registerElement(flatModifier);
+    this.registerElement(ephemeralOffGuard);
+  }
 
   registerAction(action: ActionDefinition): void {
     this.registerActions([action]);
