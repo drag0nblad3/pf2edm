@@ -2,7 +2,7 @@
 // Exact raw source, scope, and pinned revision are required. Changes return
 // to ordinary review rather than silently inheriting an old translation.
 import {readFileSync} from 'node:fs';
-const files=['direct-prose-translations.json','direct-prose-translations-004.json','direct-prose-translations-005.json','direct-prose-translations-006.json'];
+const files=['direct-prose-translations.json','direct-prose-translations-004.json','direct-prose-translations-005.json','direct-prose-translations-006.json','direct-prose-translations-007.json'];
 const batches=files.map(file=>JSON.parse(readFileSync(new URL('./data/'+file,import.meta.url),'utf8')));
 const data={sourceRevision:batches[0].sourceRevision,entries:batches.flatMap(b=>{
  if(b.schemaVersion!==1||b.sourceRevision!==batches[0].sourceRevision)throw Error('Inconsistent direct translation source revision');
@@ -19,5 +19,5 @@ export function directProse(raw,scope,context){
  if(context?.sourceRevision!==data.sourceRevision||scope.list)return null;
  const e=entries.get(key(raw,{...scope,...(context.directSourceScope??{})}));
  if(!e)return null;
- return {status:e.status,family:'direct-authored',steps:structuredClone(e.steps),requires:[],directTranslation:{id:e.id,sourceRevision:data.sourceRevision,notes:e.notes,descriptive:e.descriptive},parserComparison:{status:'direct-authored'}};
+ return {status:e.status,family:'direct-authored',steps:structuredClone(e.steps),requires:[],directTranslation:{id:e.id,sourceRevision:data.sourceRevision,notes:e.notes,descriptive:e.descriptive,...(e.role?{role:e.role}:{})},parserComparison:{status:'direct-authored'}};
 }
