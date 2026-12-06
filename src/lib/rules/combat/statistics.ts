@@ -289,7 +289,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true;
@@ -341,11 +341,11 @@ export function getEffectiveAC(
   }
   if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
-  const resolved=stackModifiers(candidates);
+  const resolved=stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
   const breakdown=[`Base ${target.ac}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace};
+  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */
