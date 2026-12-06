@@ -6,7 +6,7 @@ import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {scaleBasicPackets} from '../../spellEffects';
-import {bindReviewedFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
+import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 
@@ -16,7 +16,7 @@ const damageTypes=['acid','bludgeoning','cold','electricity','fire','force','men
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid damage evidence');return v;};
 // The existing reviewed additive grammar rejects silent dice clamping.
-const literal=(v:unknown):v is string=>typeof v==='string'&&(()=>{const terms=bindReviewedFormula(v);return !!terms&&(terms.some(t=>t.kind==='dice')||terms.reduce((n,t)=>n+(t.kind==='flat'?t.value:0),0)>=0);})();
+const literal=isReviewedAmountFormula;
 export interface NativeDamageReview {
  /** Independently reviewed single packet; no shared roll, riders, conditional
   * type selection, or several components that must be mitigated together. */

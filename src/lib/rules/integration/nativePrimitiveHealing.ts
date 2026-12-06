@@ -5,14 +5,14 @@ import type {MutationPort} from '../core/transactions';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
-import {bindReviewedFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
+import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {applyCombatHealing} from './combatHealing';
 
 const type='primitive.native-healing';
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid healing evidence');return v;};
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 // The existing reviewed additive grammar rejects silent dice clamping.
-const literal=(v:unknown):v is string=>typeof v==='string'&&(()=>{const terms=bindReviewedFormula(v);return !!terms&&(terms.some(t=>t.kind==='dice')||terms.reduce((n,t)=>n+(t.kind==='flat'?t.value:0),0)>=0);})();
+const literal=isReviewedAmountFormula;
 export interface NativeHealingReview{
  readonly magical:boolean;
  readonly rollPolicy:'individual';

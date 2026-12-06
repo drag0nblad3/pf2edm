@@ -13,3 +13,14 @@ test('batch backlog counts records separately from reusable review groups and ne
  assert.equal(out.batches.find(b=>b.key==='compile:unknown/missing-contract').groupCount,1);
  assert.equal(out.groups[0].members.length,2);
 });
+
+test('native damage degree edge and independent fanout are review work, not missing engines',()=>{
+ const b=makeContentBacklog();
+ b.add(row('basic','basic',[{primitive:'check.roll',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:true}},{primitive:'damage.combat-application',input:{recipient:'recipient',formula:'2d6',type:'fire',multiplierBinding:'basic-save-degree'}}]));
+ b.add(row('multi','multi',[{primitive:'check.roll',input:{kind:'save',statistic:'will',actor:'each-recipient',basic:false}}]));
+ b.add(row('persistent','persistent',[{primitive:'damage.persistent-apply',input:{recipient:'recipient',formula:'1d6',type:'fire'}}]));
+ const r=b.finish();assert.equal(r.lowGroupsWithNativeLeafShape,2);
+ assert.ok(r.batches.some(b=>b.key==='review:finite-degree-authority'));
+ assert.ok(r.batches.some(b=>b.key==='review:independent-target-fanout-authority'));
+ assert.ok(r.batches.some(b=>b.key==='reuse-adapter:damage.persistent'));
+});

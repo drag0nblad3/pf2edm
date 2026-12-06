@@ -4,7 +4,17 @@ import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionC
 import fs from 'node:fs';
 import readline from 'node:readline';
 const degrees=['criticalFailure','failure','success','criticalSuccess'];
-const nativeLeaves=new Set(['vitality.healing','condition.apply','check.save']);
+// Mechanical availability is not leaf binding or source approval. Keep this
+// audit map synchronized with the native owner/entry points below; never
+// classify a reusable mechanic as a missing algorithm just because the
+// translation contract or whole-action gateway is not connected yet.
+const nativeLeaves=new Set(['vitality.healing','condition.apply','check.save','damage.apply']);
+const reusableOperations=new Map([
+ ['damage.persistent','saveOutcomeSettlement / persistentDamage'],
+ ['effect.immunity-window','grantTemporaryImmunityFromTemplate'],
+ ['effect.remove-owning','settleReviewedCompiledExpiry'],
+ ['restriction.apply','native action eligibility / condition recovery'],
+]);
 const mechanicalTypes=new Set(['spell','feat','action','ability','melee','affliction','effect','condition']);
 const isLow=row=>Number.isSafeInteger(row.priorityLevel)?row.priorityLevel<=6:Number.isSafeInteger(row.level)&&row.level<=(row.type==='spell'?3:6);
 export function makeContentBacklog(){
@@ -24,11 +34,18 @@ export function makeContentBacklog(){
    for(const i of plan.issues)addReason('compile',i.primitive+'/'+i.code);
    if(plan.issues.length)g.syntax=false;
    for(const o of [...plan.operations,...plan.schedules.flatMap(s=>s.operations)]){
-    if(!nativeLeaves.has(o.type)){addReason('handler',o.type);g.nativeShape=false;}
-    if(o.data?.producerId){addReason('binding','prior-value-edge');g.nativeShape=false;}
-    if(o.data?.actor==='each-recipient'||o.data?.recipient==='each-recipient'){addReason('binding','multi-recipient');g.nativeShape=false;}
+    if(!nativeLeaves.has(o.type)){addReason(reusableOperations.has(o.type)?'reuse-adapter':'unclassified-operation',o.type);g.nativeShape=false;}
+    if(o.data?.producerId){
+     const producer=plan.operations.find(p=>p.id===o.data.producerId);
+     if(o.type==='damage.apply'&&o.data.scale==='basic-save-degree'&&producer?.type==='check.save'&&producer.data.basic===true&&!producer.when&&producer.scope===o.scope)addReason('review','finite-degree-authority');
+     else{addReason('binding','prior-value-edge');g.nativeShape=false;}
+    }
+    if(o.data?.actor==='each-recipient'||o.data?.recipient==='each-recipient'){
+     if(['check.save','condition.apply','vitality.healing'].includes(o.type))addReason('review','independent-target-fanout-authority');
+     else{addReason('reuse-adapter','shared-or-individual-packet-batch');g.nativeShape=false;}
+    }
    }
-   for(const s of plan.schedules){addReason('binding','scheduled-composition');g.nativeShape=false;}
+   for(const s of plan.schedules){addReason('reuse-adapter','scheduled-composition');g.nativeShape=false;}
    for(const d of plan.declarations){
     addReason('declaration',d.type);
     if(d.type!=='activation-cost'||d.data.kind!=='actions'||d.data.action!==null)g.nativeShape=false;

@@ -77,3 +77,12 @@ export function rollReviewedFormula(formula:unknown,roll:DieRoller):number{
  if(!terms)throw Error('Unsupported reviewed formula');
  return rollFormula(formula as string,sides=>checkedDie(roll,sides)).total;
 }
+
+/** Nonnegative mechanical amount, for both damage and healing leaves. A
+ * dice expression retains the native minimum; negative flat amounts are
+ * not a healing/damage instruction. Keep admission and evaluation shared. */
+export function isReviewedAmountFormula(value:unknown):value is string{
+ if(typeof value!=='string')return false;
+ const terms=bindReviewedFormula(value);
+ return !!terms&&(terms.some(t=>t.kind==='dice')||terms.reduce((sum,t)=>sum+(t.kind==='flat'?t.value:0),0)>=0);
+}

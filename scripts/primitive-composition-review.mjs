@@ -13,7 +13,7 @@ function walk(x,fn){
 }
 export function reviewComposition(row,clauses,registry){
  const layers=new Map(),gaps=new Set(),needs=new Set(),bindings=new Set();
- let candidateCount=0,unresolvedCount=0,fragmentCount=0;
+ let candidateCount=0,unresolvedCount=0,fragmentCount=0,descriptiveCount=0;
  function inspectSteps(steps){
   for(const id of nestedPrimitiveIds(steps)){
    if(!registry.has(id))throw Error('Unregistered nested primitive '+id+' in '+row.id);
@@ -28,6 +28,10 @@ export function reviewComposition(row,clauses,registry){
   });
  }
  for(const [index,c] of clauses.entries()){
+  // The classifier preserves the original span but positively identified
+  // narrative is not a missing mechanical instruction. Do not break the
+  // neighboring check/outcome link across a descriptive sentence.
+  if(c.status==='descriptive'){descriptiveCount++;continue;}
   const key=layerKey(c);
   if(!layers.has(key))layers.set(key,{key,sourceLayer:c.scope.sourceLayer??'base',localizationKey:c.scope.localizationKey??null,segments:[],current:null});
   const layer=layers.get(key);
@@ -108,7 +112,7 @@ export function reviewComposition(row,clauses,registry){
  if(lanes>1)gaps.add('cross-source-effect-arbitration');
  const represented=candidateCount>0||ruleLowered>0||mechanicalSupplements.length>0||profileCandidates>0||!!row.strikeSource;
  const status=!represented?'no-composition-candidate':unresolvedCount||ruleLowered<ruleCount?'partial-source-review':'represented-source-review';
- return {status,executable:false,verified:false,layers:resultLayers,supplementalRules,coverage:{candidateCount,unresolvedCount,fragmentCount,sections,fourDegreeBlocks,incompleteDegreeBlocks,ruleCount,ruleLowered,mechanicalSupplements:mechanicalSupplements.length,partialSupplements:partialSupplements.length,presentationSupplements:supplements.length-mechanicalSupplements.length,profileCandidates},requirements:sorted(needs),bindings:sorted(bindings),gaps:sorted([...gaps,'source-and-runtime-authority-review'])};
+ return {status,executable:false,verified:false,layers:resultLayers,supplementalRules,coverage:{candidateCount,unresolvedCount,fragmentCount,descriptiveCount,sections,fourDegreeBlocks,incompleteDegreeBlocks,ruleCount,ruleLowered,mechanicalSupplements:mechanicalSupplements.length,partialSupplements:partialSupplements.length,presentationSupplements:supplements.length-mechanicalSupplements.length,profileCandidates},requirements:sorted(needs),bindings:sorted(bindings),gaps:sorted([...gaps,'source-and-runtime-authority-review'])};
 }
 export function makeCompositionCensus(){
  const statuses={},gaps={},groups=new Map();let records=0,completeOutcomeBlocks=0,partialOutcomeBlocks=0,mechanicalSupplements=0,partialSupplements=0,presentationSupplements=0;
