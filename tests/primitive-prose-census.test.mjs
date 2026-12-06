@@ -112,3 +112,18 @@ test('direct role-aware declarations preserve source intent and ownership',()=>{
  assert.equal(heightening.directTranslation.role,'spell-rank-patch');
  assert.equal(heightening.steps[0].input.kind,'patch');
 });
+
+test('authored list options retain exact position and explicit branch intent',()=>{
+ const context={...ctx,sourceRevision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'};
+ const cook='<li><strong>Cook</strong> Cool, warm, or flavor 1 pound of nonliving material.</li>';
+ const lift='<li><strong>Lift</strong> Slowly lift an unattended object of light Bulk or less 1 foot off the ground.</li>';
+ const rows=translateProse('<ul>'+cook+lift+'</ul>',context).filter(r=>r.status!=='structural');
+ assert.equal(rows.length,2);
+ assert.deepEqual(rows.map(r=>r.directTranslation.role),['list-option','list-option']);
+ assert.equal(rows[0].steps[0].input.option,'cook');
+ assert.equal(rows[1].steps[0].input.option,'lift');
+ assert.equal(rows[0].steps[0].input.exclusiveGroupBinding,rows[1].steps[0].input.exclusiveGroupBinding);
+ const reordered=translateProse('<ul>'+lift+cook+'</ul>',context).filter(r=>r.status!=='structural');
+ assert.ok(reordered.every(r=>r.family!=='direct-authored'));
+ assert.ok(translateProse('<ul>'+cook+lift+'</ul>',{...context,sourceRevision:'changed'}).every(r=>r.family!=='direct-authored'));
+});
