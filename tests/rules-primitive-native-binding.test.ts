@@ -153,3 +153,32 @@ for(const [natural,degree,frightened] of [[2,'criticalFailure',2],[10,'failure',
  assert.equal(outcomeResolver.execute(result.snapshot,tx,0,noDie).status,'replayed');
 }
 console.log('Actual translated four-degree condition composition executes through existing target outcome registry');
+
+ // Same canonical source name and identity, no hand-written recovery review.
+const namedCtx={resolveRef:()=>({status:'name-review',targetId:'conditions:frightened'}),getDocument:()=>({id:'conditions:frightened',type:'condition',name:'Frightened'})};
+const namedSteps=translateProse('The target is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2}.',namedCtx)[0].steps;
+if(!isJson(namedSteps))throw Error('Expected named condition candidate');
+const namedReview:PrimitiveActionReview={...conditionReview,steps:namedSteps,action:{...conditionReview.action,id:'named-fear'}};
+const namedCandidate={...conditionCandidate,steps:namedSteps};
+const intrinsicAuthority:NativeConditionReview={identities:conditionAuthority.identities};
+const named=conditionRegistry.bind(namedCandidate,namedReview,intrinsicAuthority);
+assert.ok(named.ok,JSON.stringify(named));
+conditionRules.registerAction(named.definition);
+const namedResult=conditionResolver.execute(initial,{...fearReq,id:'named-fear-tx',actionId:'named-fear'},0,noDie);
+assert.equal(namedResult.status,'completed');assert.equal(namedResult.snapshot.state[1].conditions[0].value,2);
+assert.equal(conditionRegistry.bind(namedCandidate,namedReview,{identities:{...intrinsicAuthority.identities,'conditions:duplicate':'Frightened'}}).ok,false);
+const wrongRef=translateProse('The target is @UUID[Compendium.other.Item.Frightened]{Frightened 2}.',namedCtx)[0].steps;
+if(!isJson(wrongRef))throw Error('Expected candidate');
+assert.equal(conditionRegistry.bind({...namedCandidate,steps:wrongRef},{...namedReview,steps:wrongRef},intrinsicAuthority).ok,false);
+const sickCtx={resolveRef:()=>({status:'name-review',targetId:'conditions:sickened'}),getDocument:()=>({id:'conditions:sickened',type:'condition',name:'Sickened'})};
+const sickSteps=translateProse('The target is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.',sickCtx)[0].steps;
+if(!isJson(sickSteps))throw Error('Expected Sickened candidate');
+const sickReview:PrimitiveActionReview={...conditionReview,steps:sickSteps,action:{...conditionReview.action,id:'sickened-fixture'}};
+const sickCandidate={...conditionCandidate,steps:sickSteps};
+const sickAuthority:NativeConditionReview={identities:{'conditions:sickened':'Sickened'}};
+assert.equal(conditionRegistry.bind(sickCandidate,sickReview,sickAuthority).ok,false);
+const sick=conditionRegistry.bind(sickCandidate,sickReview,{...sickAuthority,recoveryDC:19});
+assert.ok(sick.ok,JSON.stringify(sick));conditionRules.registerAction(sick.definition);
+const sickResult=conditionResolver.execute(initial,{...fearReq,id:'sickened-tx',actionId:'sickened-fixture'},0,noDie);
+assert.equal(sickResult.status,'completed');assert.equal(sickResult.snapshot.state[1].conditions[0].spellDC,19);
+console.log('Unique canonical condition names, intrinsic recovery and original Sickened DC bind without redundant review');
