@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'scripts/primitive-*.mjs'
+      - 'scripts/primitive-reviewed-basic-save-profiles.ts'
+      - 'scripts/primitive-basic-save-approvals.json'
+      - 'src/lib/compendium/spellRules.ts'
       - 'src/lib/rules/core/primitive*.mjs'
       - 'src/lib/rules/core/primitiveNativeBinding.ts'
       - 'src/lib/rules/integration/nativePrimitive*.ts'
