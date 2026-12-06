@@ -5,7 +5,7 @@ import {applyNumericAlteration,type NumericAlterationMode} from './numericAltera
 import type {StampedRuntimeSource} from './reviewedRollProjection';
 
 export type ItemKind='armor'|'shield'|'weapon';
-export type ItemProperty='check-penalty'|'speed-penalty'|'dex-cap'|'runes-potency'|'damage-dice'|'range-increment'|'strength'|'damage-dice-faces';
+export type ItemProperty='check-penalty'|'speed-penalty'|'dex-cap'|'runes-potency'|'damage-dice'|'range-increment'|'strength'|'damage-dice-faces'|'ac-bonus'|'capacity'|'hp-max';
 export type ItemValues=Readonly<Partial<Record<ItemProperty,number>>>;
 export interface PhysicalItemState {
  readonly equipped:boolean;
@@ -21,6 +21,8 @@ export interface FreshItemBase{
  readonly values:ItemValues;
  /** Authoritative current physical state; absent is unknown. */
  readonly physicalState?:PhysicalItemState;
+ /** Explicit armor potency already included in the fresh prepared AC bonus. */
+ readonly armorPotency?:0|1|2|3;
  /** Explicit complete two-hand damage trait observation. Null means absent,
   * not unknown. Only supplied from a fresh, unmodified weapon base. */
  readonly weaponDamageProfile?:{readonly twoHandFaces:number|null};
@@ -55,6 +57,9 @@ export interface ItemProjection{
  readonly nativeOwnedOccurrenceIds:readonly string[];readonly issues:readonly RuleIssue[];
 }
 const policies:Readonly<Record<ItemProperty,{types:readonly ItemKind[];min:number;max:number;modes:readonly NumericAlterationMode[]}>>={
+ 'ac-bonus':{types:['armor','shield'],min:0,max:100,modes:['add','downgrade','override','remove','subtract','upgrade']},
+ 'capacity':{types:['weapon'],min:1,max:10000,modes:['add','downgrade','override','subtract','multiply','upgrade']},
+ 'hp-max':{types:['weapon','armor','shield'],min:1,max:1000000,modes:['add','downgrade','multiply','override','remove','subtract','upgrade']},
  'check-penalty':{types:['armor'],min:-100,max:0,modes:['add','subtract','remove','upgrade','downgrade','override']},
  'speed-penalty':{types:['armor','shield'],min:-100,max:0,modes:['add','subtract','remove','upgrade','downgrade','override']},
  'dex-cap':{types:['armor'],min:0,max:100,modes:['add','subtract','remove','upgrade','downgrade','override']},
@@ -101,6 +106,7 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
  for(const item of items){
   if(item.ownerId!==ownerId||!text(item.itemId)||!['weapon','armor','shield'].includes(item.type)||
     (item.physicalState!==undefined&&!validPhysicalState(item.physicalState))||
+    (item.armorPotency!==undefined&&(item.type!=='armor'||![0,1,2,3].includes(item.armorPotency)))||
     !Object.entries(item.values).every(([k,v])=>valid(k,item.type,v))){
    fail('invalid-item-base',item.itemId,'Invalid owner, item kind or typed base');continue;
   }
@@ -157,6 +163,7 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
   const property=row.property,policy=Object.hasOwn(policies,property)?policies[property]:undefined;
   if(item.provenance!=='fresh-native'||!policy||!policy.modes.includes(row.mode)||!valid(property,item.type,item.values[property])||
    (property==='damage-dice-faces'&&!damageProfiles.has(item.itemId))||
+   (property==='ac-bonus'&&item.type==='armor'&&(item.armorPotency===undefined||item.values[property]!<item.armorPotency))||
    !Number.isSafeInteger(row.priority)||!Number.isSafeInteger(row.order)||row.order<0){
    fail('unsupported-item-binding',id,'Fresh typed item base, supported mode and reviewed priority/order required');continue;
   }
@@ -178,7 +185,9 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
   }else{
    if(row.value===null){fail('invalid-item-operand',id,'Numeric alteration requires a number');continue;}
    const resolved=typeof row.value==='number'?{ok:true as const,value:row.value}:resolveContextualNumber(row.value,bound);
-   if(!resolved.ok||!Number.isSafeInteger(resolved.value)||
+   if(!resolved.ok||!Number.isFinite(resolved.value)||
+    (property!=='hp-max'&&!Number.isSafeInteger(resolved.value))||
+    (['ac-bonus','capacity','hp-max'].includes(property)&&resolved.value<=0)||
     ((property==='runes-potency'||property==='damage-dice')&&!valid(property,item.type,resolved.value))||
     (property==='strength'&&resolved.value<=0)){
     fail('invalid-item-operand',id,'Invalid typed alteration operand');continue;
@@ -227,6 +236,9 @@ export function projectOwnedItemAlterations(ownerId:string,items:readonly FreshI
    if(row.property==='check-penalty'||row.property==='speed-penalty')after=Math.min(after,0);
    if(row.property==='dex-cap')after=Math.max(after,0);
    if(row.property==='strength')after=Math.max(after,-2);
+   if(row.property==='ac-bonus')after=Math.max(after,0)+(item.type==='armor'&&row.mode==='override'?item.armorPotency!:0);
+   if(row.property==='capacity')after=Math.max(after,1);
+   if(row.property==='hp-max')after=Math.max(Math.trunc(after),1);
   }catch{fail('invalid-item-result',id,'Invalid numeric result');return reject();}
   if(!valid(row.property,item.type,after)){fail('invalid-item-result',id,'Result outside reviewed property domain');return reject();}
   v[row.property]=after;trace.push({occurrenceId:id,itemId:item.itemId,property:row.property,before,operand,after});
@@ -294,4 +306,13 @@ export function bindOwnedItemAlterations(ownerId:string,items:readonly FreshItem
   }
  }
  return issues.length?reject():{rows:bound,issues};
+}
+
+/** Derived shield durability, not current HP or a damage transaction. */
+export function projectedShieldDurability(p:ItemProjection,itemId:string):{maxHp:number;brokenThreshold:number}|undefined{
+ if(p.issues.length)return;
+ const item=p.items.find(i=>i.itemId===itemId&&i.type==='shield');
+ const maxHp=item?.values['hp-max'];
+ if(item?.provenance!=='fresh-native'||maxHp===undefined||!valid('hp-max','shield',maxHp))return;
+ return {maxHp,brokenThreshold:Math.floor(maxHp/2)};
 }
