@@ -91,3 +91,30 @@ assert.equal(resolver.execute(settled.snapshot,boundaryRequest,0,noDraw).status,
 assert.throws(()=>composition.ports.mutate(state,{...settled.receipt.changes[0],data:{...settled.receipt.changes[0].data,hp:[]}}));
 assert.throws(()=>composeReviewedBoundary(boundaryRequest,turn,boundarySource,[healEntry,{...healEntry,id:'other',order:2}]));
 console.log('Recurring healing composition uses native transaction, complete family arbitration, exact consumption and replay');
+
+import {parseConditionRecurringHealing,projectConditionRecurringHealing,settleConditionRecurringHealing} from '../src/lib/rules/integration/conditionRecurringHealing';
+import {applyLifeBoostAtTurnStart,lifeBoostCondition} from '../src/lib/rules/integration/witchHexEffects';
+import {startHymnTurn} from '../src/lib/rules/integration/bardHymn';
+import type {ConditionInstance} from '../src/types/pf2e';
+const legacyConditions:ConditionInstance[]=[lifeBoostCondition(1,'origin'),lifeBoostCondition(2,'origin'),
+ {name:'Hymn of Healing',value:2,sourceId:'origin'},{name:'Hymn of Healing',value:6,sourceId:'origin'}];
+const liveState=[origin,{...target,conditions:legacyConditions}];
+assert.equal(projectConditionRecurringHealing(liveState,['target'],'before-duration').length,2);
+assert.equal(projectConditionRecurringHealing(liveState,['target'],'after-duration').length,2);
+const before=settleConditionRecurringHealing(liveState,['target'],'before-duration');
+assert.equal(before[1].currentHp,9);
+assert.deepEqual(before,applyLifeBoostAtTurnStart(liveState,['target']));
+assert.equal(settleConditionRecurringHealing(before,['target'],'after-duration')[1].currentHp,15);
+assert.equal(startHymnTurn(before,['target'])[1].currentHp,15);
+assert.equal(settleConditionRecurringHealing(liveState,['origin'],'before-duration')[1].currentHp,5);
+const construct=[origin,{...liveState[1],traits:['construct']}];
+assert.equal(settleConditionRecurringHealing(construct,['target'],'before-duration')[1].currentHp,5);
+assert.equal(settleConditionRecurringHealing(construct,['target'],'after-duration')[1].currentHp,11);
+const undead=[origin,{...liveState[1],traits:['undead']}];
+assert.equal(settleConditionRecurringHealing(undead,['target'],'before-duration')[1].currentHp,5);
+assert.equal(settleConditionRecurringHealing(undead,['target'],'after-duration')[1].currentHp,5);
+assert.equal(settleConditionRecurringHealing([liveState[1]],['target'],'after-duration')[0].currentHp,5);
+const recurringDef={condition:'fixture',familyId:'fixture',phase:'before-duration',eligibility:'living',source:'present-origin'};
+assert.throws(()=>parseConditionRecurringHealing({schemaVersion:1,entries:[recurringDef,recurringDef]}));
+assert.throws(()=>parseConditionRecurringHealing({schemaVersion:1,entries:[{...recurringDef,phase:'guess'}]}));
+console.log('Live native condition healing uses one data-driven grant projection and existing phase ordering');

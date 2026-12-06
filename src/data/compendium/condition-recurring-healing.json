@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "condition": "Life Boost",
+      "familyId": "life-boost",
+      "phase": "before-duration",
+      "eligibility": "living",
+      "source": "condition-or-recipient"
+    },
+    {
+      "condition": "Hymn of Healing",
+      "familyId": "hymn-of-healing",
+      "phase": "after-duration",
+      "eligibility": "not-void-healing",
+      "source": "present-origin"
+    }
+  ]
+}
