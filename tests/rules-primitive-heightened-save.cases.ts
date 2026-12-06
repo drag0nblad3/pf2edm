@@ -7,7 +7,9 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {areaSaveSpellRequest,executeDirectSaveSpell,canRouteDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
-import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
+import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
+import type {ActionRequest} from '../src/lib/rules/core/contracts';
+import type {ExecutionResult} from '../src/lib/rules/core/resolverContracts';
 
 // Independent expected dice scaling; imported-style explicit prepared slot
 // fixtures exercise the same board ownership, geometry, payment and outcome
@@ -33,22 +35,22 @@ for(const test of cases)for(let rank=3;rank<=10;rank++){
  assert.equal(option.spell.damageFormula,test.count(rank)+'d'+test.sides);
  const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:2 as const};
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
- const request=areaSaveSpellRequest('heightened:'+test.id+':'+rank,selection,test.targetX===7?{x:7,y:1}:{x:4,y:1},actors,option.spell,g);
+ const request:ActionRequest|undefined=areaSaveSpellRequest('heightened:'+test.id+':'+rank,selection,test.targetX===7?{x:7,y:1}:{x:4,y:1},actors,option.spell,g);
  assert.ok(request);assert.equal(request.targetIds.length,2);assert.ok(!request.targetIds.includes(caster.id));
  const initial=initialCombatantSnapshot(actors);
  assert.equal(canRouteDirectSaveSpell(initial,request,g,option.spell),true,JSON.stringify(previewDirectSaveSpell(initial,request,g)));
  const raw=test.count(rank)*3;
  for(const [natural,degree,multiplier] of [[1,'criticalFailure',2],[5,'failure',1],[10,'success',.5],[20,'criticalSuccess',0]] as const){
   let draws=0;
-  const tx={...request,id:request.id+':'+natural};
-  const result=executeDirectSaveSpell(initial,tx,0,g,{next:()=>{draws++;return draws===1||draws===test.count(rank)+2?(natural-.5)/20:2.5/test.sides;}});
+  const tx:ActionRequest={...request,id:request.id+':'+natural};
+  const result:ExecutionResult<Combatant[]>=executeDirectSaveSpell(initial,tx,0,g,{next:()=>{draws++;return draws===1||draws===test.count(rank)+2?(natural-.5)/20:2.5/test.sides;}});
   assert.equal(result.status,'completed',JSON.stringify(result));
   if(result.status!=='completed')throw Error('Missing heightened receipt');
-  for(const id of request.targetIds){
+  for(const id of request.targetIds as readonly string[]){
    assert.equal(result.snapshot.state.find(a=>a.id===id)?.currentHp,1000-Math.floor(raw*multiplier));
    assert.equal(result.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(id))?.data.degree,degree);
   }
-  const casterAfter=result.snapshot.state.find(a=>a.id===caster.id)!;
+  const casterAfter:Combatant=result.snapshot.state.find(a=>a.id===caster.id)!;
   assert.equal(casterAfter.actionsRemaining,1);assert.equal(casterAfter.spellcasters?.[0].preparedSlots?.[rank][0].expended,true);
   const changes=result.receipt.changes.filter(c=>c.type==='spell.save-outcome');assert.equal(changes.length,2);
   assert.ok(changes.every(c=>c.source.id===test.id));assert.deepEqual(changes[0].data.basePackets,changes[1].data.basePackets);
