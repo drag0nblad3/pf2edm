@@ -81,3 +81,5 @@ console.log('Reviewed translation duration and native ownership fixtures passed'
 import './rules-primitive-interface.cases';
 
 import './rules-native-roll-immunity.cases';
+
+import './rules-reviewed-lifecycle-effects.cases';

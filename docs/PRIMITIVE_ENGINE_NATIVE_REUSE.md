@@ -108,3 +108,25 @@ lifetime; repeat exposure does not extend it. New consumers use tri-state
 temporaryImmunityActivity so unknown clock authority cannot mean eligible.
 Existing spell immunity consumer is unchanged; migrate it only with the
 proper authoritative turn/clock context. No separate immunity registry.
+
+## Conditional expiry and recurring healing settlement
+
+`integration/reviewedLifecycleEffects.ts` composes exact save-outcome
+selection with the existing compiled-effect removal API, and turn-start
+selection with the existing recurring healing family arbitration. It returns
+private state and occurrence keys, not an independently committed scheduler.
+The source-specific cleanup preserves unrelated applications. Recurring
+healing evaluates the complete boundary roster together so overlapping
+grants retain native strongest-per-family semantics. Partial replay is
+rejected. This slice supports fixed ordinary healing only; dice, magical
+healing, optional decisions and regeneration-specific suppression need
+additional reviewed authority. Do not register individual fast-healing
+subscriptions as independent healing mutations in the dispatcher.
+
+#323's lifecycle dispatcher is deterministic and has no RNG or pending
+choice port; its effect-component checkpoint census can derive consumed
+occurrences from the enclosing transaction evidence. Integration must use
+that shared mechanism, not an extra scheduler or persisted counter. The
+present helpers are private settlement adapters and have no live routing
+or checkpoint activation. Tests exercise native group ownership, exact
+removal, consumption replay, strongest-family healing and suppression.
