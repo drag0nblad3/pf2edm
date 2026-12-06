@@ -425,16 +425,12 @@ const RAW_S8_SEAWALL_LOCK_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Courier’s Brass Cipher-Tube & +1 Resilient Studded Leather',
-      gpValue: 420,
-      description: 'Watertight naval cipher cylinder containing coded Escadar watch-shift rotations alongside finely oiled resilient armor.',
-    },
-    {
-      name: 'Two Greater Healing Potions & Silver Harbor Signets',
-      gpValue: 180,
-      description: 'Emergency storm-watch draughts and stamped Escadar trade silver.',
-    },
+    {"name":"Courier’s Brass Cipher-Tube","gpValue":20,"description":"Coded Escadar watch-shift rotations."},
+    {"name":"Armor Potency (+1)","gpValue":160,"description":"Runestone recovered from the courier's armor.","equipmentSourceId":"equipment:Ro3g2JpJXrKXVyEr"},
+    {"name":"Resilient","gpValue":340,"description":"Runestone recovered from the courier's armor.","equipmentSourceId":"equipment:eSjQgsl3pYkirOwk"},
+    {"name":"Moderate Healing Potion","gpValue":50,"description":"Restores 3d8+10 HP."},
+    {"name":"Moderate Healing Potion","gpValue":50,"description":"Restores 3d8+10 HP."},
+    {"name":"Silver Harbor Signets","gpValue":80,"description":"Stamped Escadar trade silver."},
   ],
 };
 
@@ -518,16 +514,10 @@ const RAW_S8_SEA_CISTERN_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Waterproof Oil-Cloth Chart Case & Boots of Bounding',
-      gpValue: 410,
-      description: 'Smuggler-grade boots enchanted for leaping wet harbor stone plus sealed naval charts.',
-    },
-    {
-      name: 'Azlanti Pearl-Inlaid Wayfinder Focus & 140 gp in Bullion',
-      gpValue: 220,
-      description: 'Resonant pearl inlay harvested off the Kortos coast alongside trade bullion.',
-    },
+    {"name":"Waterproof Oil-Cloth Chart Case","gpValue":70,"description":"Sealed naval charts."},
+    {"name":"Boots of Bounding","gpValue":340,"description":"Enchanted boots for leaping across wet harbor stone.","equipmentSourceId":"equipment:ecqz1iUGtyQEkZwy"},
+    {"name":"Azlanti Pearl-Inlaid Wayfinder Focus","gpValue":80,"description":"Resonant pearl inlay harvested off the Kortos coast."},
+    {"name":"140 gp","gpValue":140,"description":"Trade bullion."},
   ],
 };
 
@@ -705,11 +695,8 @@ const RAW_S8_BASTION_GATEHOUSE_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Sarglagon’s Infernal Harbor Signet & Wounding Rune Stone',
-      gpValue: 440,
-      description: 'A cold-iron contract seal etched with an Alkenstar pyrite counter-mark (100 gp) and a Level 7 Wounding weapon runestone (340 gp, adds 1d6 persistent bleed damage on a hit).',
-    },
+    {"name":"Sarglagon’s Infernal Harbor Signet","gpValue":100,"description":"Cold-iron contract seal with an Alkenstar pyrite counter-mark."},
+    {"name":"Wounding","gpValue":340,"description":"Published wounding weapon property rune.","equipmentSourceId":"equipment:fo6Yhq5mbQXsnZs0"},
   ],
 };
 
@@ -807,16 +794,11 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Kest’s Azlanti Lens Monocle & Cloak of Elvenkind',
-      gpValue: 560,
-      description: 'Finely ground First Age focusing lens (etched inside with a tiny Sothis sun-obelisk counter-mark) and a stealth-woven naval cloak.',
-    },
-    {
-      name: 'Pyrite-Wax Alkenstar Credit Note & Two Major Healing Potions',
-      gpValue: 320,
-      description: 'Bearable bank draft drawn on an Alkenstar foundry broker, plus top-grade Society restorative elixirs.',
-    },
+    {"name":"Kest’s Azlanti Lens Monocle","gpValue":330,"description":"First Age focusing lens with a Sothis sun-obelisk counter-mark."},
+    {"name":"Clandestine Cloak","gpValue":230,"description":"Stealth-woven naval cloak; +1 item bonus to Stealth and to Deception checks to Impersonate.","equipmentSourceId":"equipment:hmmDa6LCS22dZT7P"},
+    {"name":"Pyrite-Wax Alkenstar Credit Note","gpValue":220,"description":"Bank draft drawn on an Alkenstar foundry broker."},
+    {"name":"Moderate Healing Potion","gpValue":50,"description":"Restores 3d8+10 HP."},
+    {"name":"Moderate Healing Potion","gpValue":50,"description":"Restores 3d8+10 HP."},
   ],
 };
 

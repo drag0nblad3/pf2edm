@@ -177,11 +177,7 @@ const RAW_COVE_AMBUSH_ENCOUNTER: CombatEncounterData = {
     }),
   ],
   lootDrops: [
-    {
-      name: 'Goggles of Night (Level 5 Permanent)',
-      gpValue: 150,
-      description: 'Grants darkvision (or extends it) and a +1 item bonus to Perception checks involving sight.',
-    },
+    {"name":"Obsidian Goggles","gpValue":150,"description":"+1 item bonus to Perception checks involving sight; see the published activation for darkvision.","equipmentSourceId":"equipment:K7VHhUamFz3kTnm5"},
     {
       name: 'Moderate Frost Vial (x2)',
       gpValue: 20,

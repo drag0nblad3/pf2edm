@@ -458,7 +458,7 @@ export interface CombatEncounterData {
   terrainTiles: GridTile[];
   pcSpawns: Array<{ x: number; y: number }>;
   enemies: EnemyStatblock[];
-  lootDrops?: Array<{ name: string; gpValue: number; description: string }>;
+  lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Optional secondary or alternative combat objectives active during this encounter. */
   objectives?: CombatObjective[];
   flagEffects?: Array<{

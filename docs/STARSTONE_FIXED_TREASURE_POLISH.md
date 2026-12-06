@@ -14,3 +14,9 @@ This pass deliberately permits extra wealth for successful optional skill checks
 | Nine | `hs-s9-mod-baffles` | Staff of Illumination (`equipment:8No84rsBOCVCkXJK`) | 425 |
 
 Rewards use published equipment identities and their imported prices. They do not add custom spell or item mechanics. Existing flags, skill DCs, routes, and rewards remain intact. Verify the existing generic equipment activation pipeline separately; a source identity is not proof of executable mechanics.
+
+## Encounter loot cleanup
+- Linked early loose fundamental runes, handwraps, shield and gloves to published source IDs; loose runestones use the existing zero-fee transfer rule.
+- Replaced legacy boots and darkvision goggles with imported Arboreal Boots and Obsidian Goggles.
+- Split many sessions 8–9 bundles into item-level records and separated story evidence from currency. Composite armor and the ambiguous Session 9 weapon-rune package now award individual runestones, not fictitious catalog items.
+- Replaced implausibly high-tier healing potions, shield and fire-resistance gear with level-appropriate published equivalents. Some narrative materials and other unlinked items remain intentionally manual pending a broader equipment acquisition review.

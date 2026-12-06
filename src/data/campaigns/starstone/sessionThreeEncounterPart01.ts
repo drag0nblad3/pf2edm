@@ -333,8 +333,9 @@ export const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
   lootDrops: [
     {
       name: '+1 Weapon Potency Rune (Transferable)',
+      equipmentSourceId: 'equipment:DKWuJb2rSgiotOG7',
       gpValue: 35,
-      description: 'Precision-etched Alkenstar alloy runestone ready to etch onto a squad weapon at the Grand Lodge Rune Forge (3.5 gp fee).',
+      description: 'Precision-etched Alkenstar alloy runestone ready to etch onto a squad weapon at the Grand Lodge Rune Forge (no transfer fee from a runestone).',
     },
     {
       name: 'Moderate Alchemist’s Fire',
