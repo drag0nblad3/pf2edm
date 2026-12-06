@@ -5,9 +5,10 @@ import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {readPack} from '../scripts/foundry-subclass-resource-review.mjs';
 import {projectOwnedItemAlterations} from '../src/lib/rules/core/ownedItemAlterations';
-import {nativeWeaponPotencyInventory,bindNativeWeaponPotencyTarget} from '../src/lib/rules/imports/nativeWeaponItemBase';
+import {nativeWeaponPotencyInventory,bindNativeWeaponPotencyTarget,projectNativeWeaponProperties} from '../src/lib/rules/imports/nativeWeaponItemBase';
 import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey} from '../src/lib/rules/integration/persistedFeatSources';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory';
 const packet=JSON.parse(readFileSync(process.argv[2],'utf8')),policy=packet.itemPolicy;
 const dir=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)),archive=loadArchive(dir);
 const raw=new Map(readPack(dir,archive,'feats').map(r=>[r.id,r]));
@@ -120,12 +121,51 @@ const matrix=[
  ['weapon','runes-potency','upgrade',3,1,3],
  ['weapon','damage-dice','upgrade',1,2,2],
  ['weapon','damage-dice','upgrade',4,2,4],
+ ['armor','check-penalty','remove',-1,2,-3],
+ ['armor','strength','subtract',1,4,-2],
+ ['armor','strength','override',2,4,4],
+ ['armor','strength','add',2,-1,'invalid-item-operand'],
+ ['weapon','range-increment','multiply',30,2,60],
+ ['weapon','range-increment','remove',60,10,50],
+ ['weapon','range-increment','subtract',30,30,'invalid-item-result'],
+ ['weapon','range-increment','override',30,100,100],
 ];
 for(const [type,property,mode,base,value,expected] of matrix){
  const target={ownerId:'fixture:owner',itemId:'fixture:target',type};
  const items=[{...target,provenance:'fresh-native',values:{[property]:base}},
   {...target,itemId:'fixture:sibling',provenance:'fresh-native',values:{[property]:base}}];
  exercise(items,syntheticRow(target,property,mode,value),expected,target.itemId);syntheticCases++;
+}
+// Damage face changes are discrete steps, not numeric max/min. Two-hand
+// coupling and per-preparation upgrade suppression are independently expected.
+{
+ const target={ownerId:'fixture:owner',itemId:'fixture:face',type:'weapon'};
+ const base={...target,provenance:'fresh-native',values:{'damage-dice-faces':6},weaponDamageProfile:{twoHandFaces:10}};
+ const sibling={...base,itemId:'fixture:sibling'};
+ const scopeFor=(item,row)=>scope(target.ownerId,row.occurrence.source,item.itemId);
+ const step=(mode,value,order)=>syntheticRow(target,'damage-dice-faces',mode,value,order,20);
+ const project=(rows,items=[base,sibling])=>projectOwnedItemAlterations(target.ownerId,items,rows,scopeFor);
+ const one=step('upgrade',null,0),two=step('upgrade',null,1),down=step('downgrade',null,2);
+ const p=project([down,two,one]);
+ assert.deepEqual(p.issues,[]);assert.deepEqual(p.trace.map(x=>[x.after,x.twoHandAfter]),[[8,12],[8,12],[6,10]]);
+ assert.deepEqual(p.items[1],sibling);assert.deepEqual(project([one,two,down]),p);
+ assert.deepEqual(project([]).items,[base,sibling]);
+ const overridden=project([step('override',10,0),two]);
+ assert.deepEqual(overridden.trace.map(x=>[x.after,x.twoHandAfter]),[[10,12],[10,12]]);
+ const plain={...base,weaponDamageProfile:{twoHandFaces:null}};
+ assert.deepEqual(project([one],[plain]).items[0].weaponDamageProfile,{twoHandFaces:null});
+ const cap={...base,values:{'damage-dice-faces':12},weaponDamageProfile:{twoHandFaces:12}};
+ assert.equal(project([one],[cap]).items[0].values['damage-dice-faces'],12);
+ const floor={...base,values:{'damage-dice-faces':4},weaponDamageProfile:{twoHandFaces:6}};
+ assert.equal(project([down],[floor]).items[0].values['damage-dice-faces'],4);
+ for(const bad of [step('upgrade',8,0),step('override',null,0),step('override',7,0),step('add',2,0)]){
+  const result=project([bad]);assert.ok(result.issues.length);assert.deepEqual(result.items,[base,sibling]);assert.deepEqual(result.trace,[]);
+ }
+ const {weaponDamageProfile,...unknown}=base;
+ assert.ok(project([one],[unknown]).issues.some(x=>x.code==='unsupported-item-binding'));
+ assert.ok(project([one],[{...base,provenance:'baked'}]).issues.length);
+ const inactive={...one,stamp:{...one.stamp,acquisition:{...one.stamp.acquisition,activation:'inactive'}}};
+ assert.deepEqual(project([inactive]).items,[base,sibling]);
 }
 // Ordered multi-operation composition is atomic, independent of input order.
 const target={ownerId:'fixture:owner',itemId:'fixture:armor',type:'armor'};
@@ -177,6 +217,34 @@ for(const sheet of sheets){
  const distinct=nativeWeaponPotencyInventory({...sheet,weapons:[...sheet.weapons,copy]},'fresh-native');
  assert.deepEqual(distinct.issues,[]);assert.ok(bindNativeWeaponPotencyTarget(distinct,{...target,itemId:copy.id}));
  negativeChecks+=8;
+}
+// Exercise actual native grip and range consumer with fresh exact item copies.
+{
+ const sheet=sheets[0];
+ const source=sheet.weapons.find(w=>w.handsRequired===1||w.handsRequired===2);assert.ok(source);
+ const selected={...source,id:'fixture:die-native',handsRequired:1,damageDie:6,isRanged:false,traits:['two-hand-d10']};
+ const ranged={...source,id:'fixture:range-native',handsRequired:2,damageDie:6,isRanged:true,rangeIncrementFt:30,traits:[]};
+ const native={...sheet,weapons:[selected,ranged]};
+ const before=JSON.stringify(native);
+ const rows=[syntheticRow({ownerId:sheet.id,itemId:selected.id,type:'weapon'},'damage-dice-faces','upgrade',null,0),
+  syntheticRow({ownerId:sheet.id,itemId:ranged.id,type:'weapon'},'range-increment','multiply',2,1)];
+ const project=(rs,base=native,provenance='fresh-native')=>projectNativeWeaponProperties(base,provenance,rs,(item,row)=>scope(sheet.id,row.occurrence.source,item.itemId));
+ const result=project(rows);assert.deepEqual(result.projection.issues,[]);
+ assert.equal(result.weapons[0].damageDie,8);assert.deepEqual(result.weapons[0].traits,['two-hand-d12']);
+ assert.equal(result.weapons[1].rangeIncrementFt,60);assert.equal(JSON.stringify(native),before);
+ const observe=(weapon,hands)=>liveWeaponTraitProfile({id:sheet.id,heldWeaponHands:{[weapon.id]:hands}},weapon,'fixture:target');
+ assert.equal(observe(result.weapons[0],1).normalDie,8);
+ assert.equal(observe(result.weapons[0],2).normalDie,12);
+ assert.equal(observe(result.weapons[1],2).range,60);
+ assert.deepEqual(project([rows[0]]).weapons[1],ranged);assert.deepEqual(project([]).weapons,native.weapons);
+ assert.ok(project(rows,native,'baked').projection.issues.length);
+ for(const bad of [{...selected,traits:['two-hand-d8','two-hand-d10']},{...selected,handsRequired:0,traits:['unarmed']}]){
+  assert.ok(project([rows[0]],{...native,weapons:[bad,ranged]}).projection.issues.length);
+ }
+ assert.ok(project([rows[1]],{...native,weapons:[selected,{...ranged,traits:['range-increment-30']}]}).projection.issues.length);
+ assert.ok(project(rows,{...native,weapons:[selected]}).projection.issues.length);
+ const inactive={...rows[0],stamp:{...rows[0].stamp,acquisition:{...rows[0].stamp.acquisition,activation:'inactive'}}};
+ assert.deepEqual(project([inactive]).weapons,native.weapons);
 }
 assert.equal(syntheticCases,matrix.length);assert.ok(nativeCases>=12&&cases>0&&rejections>0);
 console.log(JSON.stringify({isolatedItemRoots:roots.length,localItemShapeRoots:expectedIds.length,blockedPropertyFamilies:archiveItemProperties.filter(p=>p.blockedRoots>0).length,cases,rejections,syntheticCases,realWeaponRoots,nativeCases,negativeChecks,readinessPromotion:false}));
