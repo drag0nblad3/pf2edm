@@ -4,7 +4,7 @@ import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSour
 import { hasCondition } from '../combat/conditionState';
 import { tileKey, getTileElevationFt, diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
 import { getBurstCells } from '../combat/areaGeometry';
-import { computeReachableCells, type ReachableCell } from '../combat/reachability';
+import { computeReachableCells, reviewedHorizontalFlightCells, type ReachableCell } from '../combat/reachability';
 import {jumpCells} from '../combat/jumping';
 import { computeSquareLightLevel } from '../combat/visibility';
 import { vitalSpellMode } from '../../spellEffects';
@@ -138,7 +138,7 @@ export function buildReachableMovementPreview({ activeCombatant, moveMode, encou
       const projected=first.actor;
       return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride');
     }
-    return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);
+    return mode==='fly'?reviewedHorizontalFlightCells(activeCombatant,encounter,tileMap,combatants):computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);
 }
 
   // Precompute per-square light grid ONLY when lightSources / darknessZones / overrides exist

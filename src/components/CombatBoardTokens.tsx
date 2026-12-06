@@ -1,6 +1,7 @@
+import {motionFrames,type RouteMotion} from '../lib/rules/integration/movementPresentation';
 import {mapTokenDetail} from '../lib/rules/integration/battleMapPresentation';
 import {isAirborne} from '../lib/rules/combat/groundContact';
-import React, { useMemo } from 'react';
+import React, { useMemo,useLayoutEffect,useRef } from 'react';
 import type { Combatant } from '../types/pf2e';
 import { hasCondition, footprintWidth } from '../lib/combatEngine';
 import { formatEnemyHpStatus, formatEnemyAcLabel, getEnemyWoundStatus } from '../lib/enemyIntel';
@@ -47,6 +48,7 @@ interface CombatantStandeeTokenProps {
   isTarget: boolean;
   flanked: boolean;
   moveTransitionMs?: number;
+  routeMotion?:RouteMotion;
   isSpellTargetable?: boolean;
   highRules?:boolean;
   spellTargetTone?: 'enemy' | 'ally';
@@ -62,6 +64,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   isTarget,
   flanked,
   moveTransitionMs,
+  routeMotion,
   isSpellTargetable,
   highRules=false,
   spellTargetTone,
@@ -118,8 +121,19 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
     ? '#62C38E'
     : '#E26A66';
 
+  const tokenRef=useRef<HTMLButtonElement>(null);
+  const playedMotion=useRef<string|undefined>(undefined);
+  useLayoutEffect(()=>{
+    const el=tokenRef.current,last=routeMotion?.points.at(-1);
+    if(!el||!routeMotion||last?.x!==c.x||last?.y!==c.y||playedMotion.current===routeMotion.id)return;
+    playedMotion.current=routeMotion.id;
+    if(typeof el.animate!=='function'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const frames=motionFrames(routeMotion).map(p=>({translate:((p.x-c.x)*tilePx)+'px '+((p.y-c.y-p.lift)*tilePx)+'px',offset:p.offset,easing:'linear'}));
+    const animation=el.animate(frames,{duration:routeMotion.durationMs,easing:'ease-in-out'});
+    return ()=>animation.cancel();
+  },[routeMotion,c.x,c.y,tilePx]);
   const transitionStyle =
-    moveTransitionMs && moveTransitionMs > 0
+    !routeMotion && moveTransitionMs && moveTransitionMs > 0
       ? `left ${moveTransitionMs}ms cubic-bezier(0.22, 1, 0.36, 1), top ${moveTransitionMs}ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms ease`
       : 'transform 180ms ease';
 
@@ -131,6 +145,8 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   return (
     <button
       type="button"
+      ref={tokenRef}
+      data-combatant-id={c.id}
       title={tokenTitle+(airborne?' · Airborne':'')}
       onPointerDown={(e) => {
         tokenLongPress.onPointerDown(e);
