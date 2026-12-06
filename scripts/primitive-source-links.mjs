@@ -1,4 +1,5 @@
 // Source-profile reuse and NPC Strike review candidates. No runtime authority.
+import {createHash} from 'node:crypto';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const canonical=x=>Array.isArray(x)?x.map(canonical):object(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
@@ -48,7 +49,7 @@ export function embeddedSpellLink(record,sourceById,reportById,resolveRef){
  if(record.license!==source.license)differingFields.push('$license');
  if(!equal(record.publication,source.publication))differingFields.push('$publication');
  const evidence=spellFieldEvidence(record,source);evidence.sourceFingerprint=report.sourceFingerprint;
- const common={reference,targetId:source.id,sourceFingerprint:report.sourceFingerprint,instanceFields,differingFields,requestedRank,fieldEvidence:evidence};
+ const common={reference,targetId:source.id,sourceFingerprint:report.sourceFingerprint,documentFingerprint:createHash('sha256').update(JSON.stringify(source)).digest('hex'),instanceFields,differingFields,requestedRank,fieldEvidence:evidence};
  const profiles=requestedRank===null?(report.rows??[]):(report.rows??[]).filter(r=>r.rank===requestedRank);
  // Keep name and publication/license differences explicit. A full-system
  // match with only provenance differences is a review candidate, not a
