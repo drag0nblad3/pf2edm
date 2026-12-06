@@ -147,7 +147,40 @@ export function settleRegenerationActorBoundary(actors:Combatant[],grants:readon
   return next.map(a=>a.id===recipientId?{...a,regenerationState:{...state,lastStart:turnIndex}}:a);
  }
  if(state.lastEnd===turnIndex)return actors;
- if(state.lastStart!==undefined&&state.lastStart!==turnIndex)throw Error('Mismatched regeneration turn end');
+ if(state.lastStart!==undefined&&state.lastStart!==turnIndex||state.lastStart===undefined&&state.lastEnd!==undefined)throw Error('Mismatched regeneration turn end');
  const suppressions=finishRegenerationTurn(own,state.suppressions,recipientId,turnIndex);
  return actors.map(a=>a.id===recipientId?{...a,regenerationState:{...state,lastEnd:turnIndex,suppressions}}:a);
+}
+
+/** Exact state reconstructed by the authoritative encounter owner. A saved
+ * suppression list cannot authorize its own disappearance or renewal. */
+export interface RegenerationCheckpointAuthority {
+ encounterId:string;
+ grants:readonly RegenerationGrant[];
+ recipientTurnIndices:ReadonlyMap<string,number>;
+ committed:ReadonlyMap<string,RegenerationActorState>;
+ pending?:ReadonlyMap<string,RegenerationActorState>;
+}
+const stateKey=(s:RegenerationActorState)=>JSON.stringify([s.ownerId,s.encounterId,s.lastStart??null,s.lastEnd??null,
+ s.suppressions.map(e=>[e.recipientId,e.sourceId,e.throughTurnEnd]).sort((a,b)=>JSON.stringify(a)<JSON.stringify(b)?-1:JSON.stringify(a)>JSON.stringify(b)?1:0)]);
+export function regenerationCheckpointIssue(actors:readonly Combatant[],encounterId:string|undefined,authority?:RegenerationCheckpointAuthority,pending=false):string|undefined{
+ try{
+  if(!authority)return actors.some(a=>a.regenerationState!==undefined)?'Regeneration checkpoint requires authoritative lifecycle':undefined;
+  if(!encounterId||encounterId!==authority.encounterId)return 'Regeneration checkpoint encounter mismatch';
+  validateGrants(authority.grants);
+  const expected=pending?authority.pending:authority.committed;
+  if(!expected)return 'Pending regeneration checkpoint requires working lifecycle authority';
+  const byId=new Map(actors.map(a=>[a.id,a]));
+  if([...expected.keys()].some(k=>!byId.has(k)))return 'Missing regeneration checkpoint recipient';
+  for(const actor of actors){
+   const actual=actor.regenerationState,wanted=expected.get(actor.id);
+   if(Boolean(actual)!==Boolean(wanted))return 'Regeneration checkpoint state differs from authority';
+   if(!actual||!wanted)continue;
+   const turn=authority.recipientTurnIndices.get(actor.id);
+   if(turn===undefined)return 'Missing regeneration checkpoint turn';
+   validateRegenerationActorState(actor,authority.grants,encounterId,turn);
+   validateRegenerationActorState({...actor,regenerationState:wanted},authority.grants,encounterId,turn);
+   if(stateKey(actual)!==stateKey(wanted))return 'Regeneration checkpoint state differs from authority';
+  }
+ }catch(e){return e instanceof Error?e.message:'Malformed regeneration checkpoint';}
 }
