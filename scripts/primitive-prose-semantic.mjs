@@ -55,6 +55,19 @@ function modifierOperation(text){
  if(m[3].toLowerCase()==='bonus'&&number<0||m[3].toLowerCase()==='penalty'&&m[1].startsWith('+'))return null;
  return {kind:'modifier',value:m[3].toLowerCase()==='bonus'?Math.abs(number):-Math.abs(number),type:m[2].toLowerCase(),selector:m[4],predicate:m[5]?{incomingEffectTrait:m[5].toLowerCase()}:null,duration:m[6]?{value:Number(m[6]),unit:m[7]}:null,durationBinding:m[8]?'owning-effect':null};
 }
+// Exact source identity is required for conditions. The lexical operation
+// is independent of the subject, amount and duration.
+const valuedConditions=new Set(['Clumsy','Doomed','Drained','Enfeebled','Frightened','Sickened','Slowed','Stunned','Stupefied','Wounded']);
+function conditionOperation(text,ctx){
+ const m=new RegExp('^(?:is|are|becomes?|gains?) @UUID\\[([^\\]]+)\\](?:\\{([^}]+)\\})?(?: for ([1-9][0-9]{0,3}) ('+units+')| (for the duration))?$').exec(text);
+ if(!m)return null;
+ const ref=ctx.resolveRef(m[1]),doc=ctx.getDocument(ref.targetId);
+ if(ref.status!=='exact-source'||doc?.type!=='condition')return null;
+ const label=m[2]??doc.name;
+ const value=label.startsWith(doc.name+' ')?label.slice(doc.name.length+1):null;
+ if(valuedConditions.has(doc.name)?!value||!/^[1-9][0-9]?$/.test(value):label!==doc.name)return null;
+ return {kind:'condition',conditionId:doc.id,name:doc.name,value:value?Number(value):null,duration:m[3]?{value:Number(m[3]),unit:m[4]}:null,durationBinding:m[5]?'owning-effect':null};
+}
 function splitConjunction(text){
  // Only top-level conjunctions; never split a macro, parenthesis or
  // a list inside a qualifier. Each side must independently lower.
@@ -85,6 +98,8 @@ function parseAtom(raw,prior,scope,ctx,lower){
   }
   const numeric=numericOperation(mood.rest);
   if(numeric&&!outcome&&mood.mode==='declared'&&(!t.event||sub.actor!=='origin'&&((sub.actor==='each-recipient')===t.event.ownerWord.includes('their'))))return {...numeric,actor:sub.actor,event:t.event};
+  const condition=conditionOperation(mood.rest,ctx);
+  if(condition&&!t.event&&!outcome&&mood.mode==='declared')return {...condition,actor:sub.actor};
   const modifier=modifierOperation(mood.rest);
   if(modifier&&!t.event&&!outcome&&mood.mode==='declared')return {...modifier,actor:sub.actor};
   if(/^(?:can't|cannot|can not) use reactions$/.test(sub.rest))return {kind:'reaction-restriction',actor:sub.actor,subject:sub.subject};
@@ -98,7 +113,7 @@ function parseAtom(raw,prior,scope,ctx,lower){
  if(parts&&parts.every(p=>p&&!/\b(?:if|unless|until|or|but|except|when)\b/i.test(p))){
   const prefix=sub.actor==='recipient'?'The target ':sub.actor==='each-recipient'?'Each creature ':sub.actor==='origin'?'You ':null;
   const children=prefix&&parts.map(p=>parseAtom(prefix+p+'.',null,scope,ctx,lower));
-  if(children&&children.every(n=>n&&['damage','healing','modifier','reaction-restriction'].includes(n.kind)&&!n.event))return {kind:'conjunction',actor:sub.actor,children};
+  if(children&&children.every(n=>n&&['damage','healing','modifier','condition','reaction-restriction','conjunction'].includes(n.kind)&&!n.event))return {kind:'conjunction',actor:sub.actor,children};
  }
  return null;
 }
@@ -114,6 +129,10 @@ function lowerNode(n){
   const requires=['composition.value-binding',...(n.actor==='each-recipient'?['composition.target-fanout']:[]),...(n.persistent?['damage.persistent-tick','damage.persistent-recovery','composition.instance-state']:[])];
   if(n.event)return {steps:[op('composition.event-trigger',{event:n.event.event,actor:n.actor,occurrence:n.event.occurrence,then:steps})],requires:unique([...requires,'composition.instance-state'])};
   return {steps,requires};
+ }
+ if(n.kind==='condition'){
+  const {conditionId,name,value,duration,durationBinding}=n;
+  return {steps:[op('condition.apply',{recipient:n.actor,conditionId,name,value,duration,...(durationBinding?{durationBinding}:{})})],requires:['composition.instance-state',...(duration||durationBinding?['effect.duration']:[]),...(n.actor==='each-recipient'?['composition.target-fanout']:[])]};
  }
  if(n.kind==='modifier'){
   const {value,type,selector,predicate,duration,durationBinding}=n;
