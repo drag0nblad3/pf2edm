@@ -129,12 +129,13 @@ function assembleManifest(handoffs:readonly (CompilerGrantHandoff|CompilerProgre
   approved.set(a.documentId,a);
  }
  const catalog=new Map<string,ReviewedGrantDocument>();
- for(const h of handoffs){
+ for(const h of handoffs as readonly (CompilerGrantHandoff|CompilerProgressionRootHandoff)[]){
   const structured=h?.status==='native-progression-root-shape-review';
   const literal=structured?h.literalDraft:h?.draft,id=literal?.source?.id??'manifest';
   if(!h||h.inventoryComplete!==false||!validDraft(literal)||catalog.has(id)||
      (structured?!allowProgression:h.status!=='native-grant-shape-review'))
    return fail('invalid-grant-handoff',id,'Expected exact pinned unapproved compiler handoff in the supported scope');
+  if(!targetsOf(literal))return fail('invalid-grant-handoff-target',id,'Malformed literal or same-item choice reference');
   const required=structured?progressionRequirements:requirements;
   const a=approved.get(id);
   if(!a||a.revision!==literal.revision||a.fingerprint!==literal.fingerprint||
