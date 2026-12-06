@@ -289,3 +289,5 @@ assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingSta
 import './rules-owned-resource-lifecycle.test';
 
 import './rules-direct-hp-loss.test';
+
+import './rules-regeneration.test';
