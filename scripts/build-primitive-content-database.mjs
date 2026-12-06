@@ -8,6 +8,7 @@ import {loadArchive,resolveReference} from './foundry-content-automation.mjs';
 import {buildSpellReport,materializeSourceRank} from './foundry-spell-compiler.mjs';
 import {lowerContent,selectContent} from './primitive-content-lowering.mjs';
 import {createReviewGroups} from './primitive-content-dedup.mjs';
+import {loadLocalization,makeLocalizationIndex} from './primitive-localization-source.mjs';
 import {translateProse,proseRequirements,makeClauseInventory} from './primitive-prose-translation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -28,10 +29,11 @@ export function makeInventory(registry){
   finish(){return {records,spellRecords,roots:rootIds.size,lowRoots:lowIds.size,primitives:[...rows.values()].map(r=>({...r,roots:r.roots.size,lowRoots:r.lowRoots.size})).sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.id,b.id))};}
  };
 }
-export function buildDatabase(archiveRoot,out,registry){
+export function buildDatabase(archiveRoot,out,registry,options={}){
  const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
  const context={resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
+ const localization=makeLocalizationIndex(options.localization?loadLocalization(options.localization,archive.manifest.revision):null,context);
  let rowsWithCandidates=0,rowsWithUnresolved=0,rowsWithAllProseMatched=0,variantTexts=0,variantModes=0,variantFailures=0;
  fs.mkdirSync(out,{recursive:false});
  const fd=fs.openSync(path.join(out,'content.jsonl'),'wx');
@@ -53,7 +55,9 @@ export function buildDatabase(archiveRoot,out,registry){
       row.priorityLevel=meta.priorityLevel;
       const low=Number.isInteger(meta.priorityLevel)&&meta.priorityLevel<=(r.type==='spell'?3:6);
       row.reviewKey=groups.add(r,row);
-      row.prose=translateProse(r.system.description?.value,context);
+      const localized=localization.expand(translateProse(r.system.description?.value,context));
+      row.prose=localized.base;row.localizationLinks=localized.links;
+      if(localized.links.length)row.blockers.push('localized-source-binding-review');
       // Lower complete rank/mode source text, not just the compiler hints.
       // Group repeated materialized descriptions within this exact source.
       const variantProse=new Map(),variantErrors=[];
@@ -75,13 +79,14 @@ export function buildDatabase(archiveRoot,out,registry){
        const tagged=v.clauses.map(c=>({...c,scope:{...c.scope,sourceLayer:'rank-mode',rankModes:v.rankModes}}));
        clauses.add(row,tagged,low);
       }
-      row.requirements=[...new Set([...row.requirements,...proseRequirements(row.prose),...row.variantProseReview.flatMap(v=>proseRequirements(v.clauses))])].sort();
-      const hasCandidates=row.prose.some(p=>p.status==='candidate'),hasUnresolved=row.prose.some(p=>p.status==='unresolved');
+      row.requirements=[...new Set([...row.requirements,...proseRequirements(row.prose),...proseRequirements(localized.expanded),...row.variantProseReview.flatMap(v=>proseRequirements(v.clauses))])].sort();
+      const effectiveProse=[...row.prose,...localized.expanded];
+      const hasCandidates=effectiveProse.some(p=>p.status==='candidate'),hasUnresolved=effectiveProse.some(p=>p.status==='unresolved');
       if(hasCandidates)rowsWithCandidates++;
       if(hasUnresolved)rowsWithUnresolved++;
       if(hasCandidates&&!hasUnresolved)rowsWithAllProseMatched++;
-      row.proseCoverage={candidateClauses:row.prose.filter(p=>p.status==='candidate').length,unresolvedClauses:row.prose.filter(p=>p.status==='unresolved').length,status:hasUnresolved?'partial-or-unresolved':hasCandidates?'all-base-spans-matched-unreviewed':'no-mechanical-clauses-found'};
-      clauses.add(row,row.prose,low);
+      row.proseCoverage={candidateClauses:effectiveProse.filter(p=>p.status==='candidate').length,unresolvedClauses:effectiveProse.filter(p=>p.status==='unresolved').length,status:hasUnresolved?'partial-or-unresolved':hasCandidates?'all-base-spans-matched-unreviewed':'no-mechanical-clauses-found'};
+      clauses.add(row,effectiveProse,low);
       inventory.record(row,rootId,low);
       counts[r.type]=(counts[r.type]??0)+1;
       for(const b of row.blockers){
@@ -97,21 +102,23 @@ export function buildDatabase(archiveRoot,out,registry){
   flush();
  }finally{fs.closeSync(fd);}
  for(const id of spells.keys())if(!seen.has(id))throw Error('Missing spell '+id);
- const groupResult=groups.finish(),clauseResult=clauses.finish();
+ const groupResult=groups.finish(),clauseResult=clauses.finish(),localizationResult=localization.finish();
  const writeLines=(filename,rows)=>{const fd=fs.openSync(path.join(out,filename),'wx');try{for(let i=0;i<rows.length;i+=200)fs.writeFileSync(fd,rows.slice(i,i+200).map(r=>JSON.stringify(r)+'\n').join(''));}finally{fs.closeSync(fd);}};
  writeLines('review-groups.jsonl',groupResult.groups);
  writeLines('prose-clause-backlog.jsonl',clauseResult.rows);
- const summary={schemaVersion:2,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures},
+ writeLines('localized-sources.jsonl',localizationResult.rows);
+ const topUnresolved=clauseResult.rows.filter(r=>r.status==='unresolved').slice(0,30).map(({kind,raw,scope,groups,lowGroups,occurrences,examples})=>({kind,sample:raw.slice(0,350),scope,groups,lowGroups,occurrences,examples:examples.slice(0,1)}));
+ const summary={schemaVersion:3,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,topUnresolved,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures},
   blockers:[...blockers].map(([reason,ids])=>({reason,roots:ids.size})).sort((a,b)=>b.roots-a.roots||cmp(a.reason,b.reason))};
  fs.writeFileSync(path.join(out,'primitive-inventory.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
  return summary;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const args=process.argv.slice(2);
- if(args.length!==2||args[0]!=='--out')throw Error('Usage: node scripts/build-primitive-content-database.mjs --out <new-directory>');
+ if(![2,4].includes(args.length)||args[0]!=='--out'||args.length===4&&args[2]!=='--localization')throw Error('Usage: node scripts/build-primitive-content-database.mjs --out <new-directory> [--localization <pinned-en.json>]');
  const out=path.resolve(args[1]),parent=fs.realpathSync(path.dirname(out));
  for(const d of ['src','data']){const forbidden=path.join(root,d);if(parent===forbidden||parent.startsWith(forbidden+path.sep)||out===forbidden)throw Error('Refusing runtime/source output');}
  const registry=JSON.parse(fs.readFileSync(path.join(root,'src/lib/rules/diagnostics/mechanicalConcepts.json'),'utf8'));
- const summary=buildDatabase(path.join(root,'data/pf2e-source'),out,registry);
- console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,topRequirements:summary.primitives.slice(0,15)},null,2));
+ const summary=buildDatabase(path.join(root,'data/pf2e-source'),out,registry,{localization:args[3]});
+ console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,topUnresolved:summary.topUnresolved,topRequirements:summary.primitives.slice(0,15)},null,2));
 }

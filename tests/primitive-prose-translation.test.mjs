@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {translateProse,proseRequirements,makeClauseInventory} from '../scripts/primitive-prose-translation.mjs';
 import {reviewKey,createReviewGroups} from '../scripts/primitive-content-dedup.mjs';
-const ctx={resolveRef:ref=>ref==='exact'?{status:'exact-source',targetId:'condition:a'}:{status:'name-review',targetId:'condition:a'},getDocument:id=>id==='condition:a'?{type:'condition',id,name:'Frightened'}:null};
+const ctx={resolveRef:ref=>ref==='exact'?{status:'exact-source',targetId:'condition:a'}:ref==='name'?{status:'name-review',targetId:'condition:a'}:{status:'blocked'},getDocument:id=>id==='condition:a'?{type:'condition',id,name:'Frightened'}:null};
 test('source identity and actor location are kept separate from exact review grouping',()=>{
  const a={id:'s',name:'Spell',type:'spell',publication:{remaster:true},license:'ORC',system:{description:{value:'<p>Text.</p>'},traits:{value:['fire']},level:{value:1}}};
  const b={...a,id:'actor/item:s',parentId:'actor',sourceIdReference:'uuid',system:{...a.system,location:{value:'entry'}}};
@@ -34,7 +34,7 @@ test('recognizes recurring explicit instructions across spell and ability prose'
  assert.equal(rows[5].steps[0].input.duration.value,24);
 });
 test('ambiguous qualifiers and unsupported references cannot become matches',()=>{
- const rows=translateProse('<p>The target takes 2d6 fire damage unless it is immune.</p><p>You gain a -1 status bonus to AC.</p><p>The target is @UUID[name]{Frightened 1}.</p><p>@Localize[PF2E.Unknown]</p><p>The target takes half damage.</p><p>You can <em>Stride</em>.</p><p>After you Strike, the target takes 3 fire damage.</p>',ctx);
+ const rows=translateProse('<p>The target takes 2d6 fire damage unless it is immune.</p><p>You gain a -1 status bonus to AC.</p><p>The target is @UUID[unknown]{Frightened 1}.</p><p>@Localize[PF2E.Unknown]</p><p>The target takes half damage.</p><p>You can <em>Stride</em>.</p><p>After you Strike, the target takes 3 fire damage.</p>',ctx);
  assert.ok(rows.every(r=>r.status==='unresolved'));
  assert.equal(rows[3].kind,'localization-reference');
 });
@@ -51,4 +51,16 @@ test('explicit compound outcomes and independent sequences lower without discard
  assert.equal(rows[2].family,'explicit-sequence');
  assert.equal(rows[3].status,'unresolved');
  assert.equal(rows[4].steps[0].input.basic,true);
+});
+
+test('bounded common clauses retain distinct outcome, owner and conditional semantics',()=>{
+ const html='<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Failure</strong> The target takes @Damage[1d6[persistent,fire]] damage.</p><p>The target is @UUID[name]{Frightened 2} until the end of your next turn.</p><p>The target takes a –2 status penalty to AC until the start of its next turn.</p><hr /><p>A monster with this ability regains the given number of Hit Points each round at the beginning of its turn.</p><p>The target must attempt a Will save or become @UUID[exact]{Frightened 1}.</p>';
+ const rows=translateProse(html,ctx).filter(r=>r.status!=='structural');
+ assert.deepEqual(rows.map(r=>r.family),['frequency','persistent-damage','condition-source-candidate','turn-boundary-modifier','periodic-healing','save-or-condition']);
+ assert.equal(rows[2].steps[0].input.referenceStatus,'name-review');
+ assert.equal(rows[2].steps[0].input.duration.owner,'origin');
+ assert.equal(rows[3].steps[0].input.value,-2);
+ assert.equal(rows[5].steps[1].input.branches.success.length,0);
+ assert.ok(proseRequirements(rows).includes('damage.persistent-recovery'));
+ assert.equal(translateProse('<p>The target takes 2d6 persistent fire damage if it moves.</p>',ctx)[0].status,'unresolved');
 });
