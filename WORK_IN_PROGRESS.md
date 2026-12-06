@@ -1,5 +1,9 @@
 # Development recovery index
 
+## Active priority — composable native rules (2026-12-06)
+
+User-directed pivot: stop prioritizing individually wired spells. [Canonical composition milestones](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md#current-architecture-priority--composable-native-mechanics-2026-12-06) now govern all workers. Preserve campaign-first delivery and pinned RAW evidence. First implement shared registry composition/outcome contracts, then source-owned target eligibility and event settlement, then generic checkpoint authority and adoption. Existing #320–#322 remain review candidates and acceptance/reference fixtures, not instructions to create separate Bless/Bane engines. Do not expand their bespoke execution paths; inspect exact heads and tests before merge. Track capabilities in the existing mechanical concept inventory and prove unrelated content combinations. #309 and #319 are separate UI/refactor workstreams.
+
 ## Director integration checkpoint — 2026-12-05
 
 All seven initial workers merged at `bfe2aee4834b0d4f2646f2fca2dece474b64a9c7`: A #287; B #288 and G #282 through #291; C #284 through #293; D #280 through #294; E #281; F #285 including #295. Preserve the launch baseline below for historical comparison.
@@ -55,7 +59,7 @@ All seven initial workers merged at `bfe2aee4834b0d4f2646f2fca2dece474b64a9c7`: 
 - [#318](https://github.com/drag0nblad3/pf2edm/pull/318) merged at `f88491b53178152a47085576ac29267319856c59` (12 successful workflows): exploration presentation extracted without changing size limits.
 - [#317](https://github.com/drag0nblad3/pf2edm/pull/317) merged at `54079d97ed08e12c9b59aea226b97b1620e1c53a` (24 successful workflows on final head `c025ea9e23e4b30beac4033924548238b7768f25`): fixed-duration no-counteract paid aura cast, action/slot debit, absolute clock, native growth, independent cast/growth checkpoint authority. Prior combined candidate passed 45 workflows but dedicated aura suite was not explicitly exercised by the merged-foundations gate. Added the existing suite to that gate; [final actual test run](https://github.com/drag0nblad3/pf2edm/actions/runs/47622826991) confirms paid-cast and intrinsic/immunity regression outputs. No published aura activation or complete-root promotion.
 
-### Next work
+### Previous activation queue — reference slices under new composition priority
 
 1. [#320](https://github.com/drag0nblad3/pf2edm/pull/320) draft at `9ce6648b90a81aa9b20d89c64eaaba6ff74a9018`: exact pinned Bless spell (`spells:XSujb7EsSwKl19Uu`), granted effect (`spell-effects:Gqy7K6FnbLtwGpud`) and opposing Bane (`spells:7ZinJNzxq0XF0oMx`) source hashes, Aura and FlatModifier occurrence hashes. Bless spell has no rule elements; actual granted effect owns self-signature-guarded Aura and +1 attack status modifier. Native reviewed composite membership covers caster and allies once, mental immunity, 15-ft base, 10-ft growth once per subsequent round, 105-ft cap, fixed minute. 17/18 workflows passed; actual aura suite succeeded, independent archive evidence pending. No published cast yet.
 2. [#321](https://github.com/drag0nblad3/pf2edm/pull/321) draft at `1d2f523bb9f4c8d36a433aa6f191369e0e673714`: generic reviewed opposing spell counteract settlement uses native degree/rank, checks exact active cast-owned parent before dice, removes selected parent and exact children, preserves overlapping groups. 11/18 workflows passed, 2 running, 5 queued; [actual aura fixture](https://github.com/drag0nblad3/pf2edm/actions/runs/47623080552) passed. Caller still owes legal target, trusted source statistic and target DC/rank, paid cast and committed receipt.
