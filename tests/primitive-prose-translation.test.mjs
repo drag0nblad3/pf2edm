@@ -210,3 +210,22 @@ test('census-derived save, reaction restriction and outcome inheritance clauses'
  assert.equal(translateProse('<p><strong>Success</strong> As success, but the effect lasts 1 minute.</p>',context)[0].status,'unresolved');
  assert.equal(translateProse("You plant fear in the target; it must attempt a Will save unless immune.",context)[0].status,'unresolved');
 });
+
+test('backlog triage preserves unknown and descriptive spans without claiming translation',()=>{
+ const rows=translateProse("<p>These blades come in a variety of shapes and styles, but they are typically 2 feet long.</p><p>This thin spear is well balanced for throwing but is not designed for melee use.</p><p>The room shimmers strangely.</p><p>The target must attempt a Will save unless immune.</p><p><strong>Failure</strong> Something unusual occurs.</p>",ctx);
+ const inventory=makeClauseInventory();
+ inventory.add({id:'a',reviewKey:'g'},rows,true);
+ const report=inventory.finish();
+ assert.equal(report.summary.unresolvedOccurrences,5);
+ assert.equal(report.summary.candidateOccurrences,0);
+ for(const key of ['descriptive-review','structured-overlap-review','unknown-review','mechanical-signal-review','explicit-rule-context'])assert.equal(report.summary.unresolvedTriage[key].occurrences,1);
+ assert.ok(report.rows.every(r=>r.status==='unresolved'));
+});
+test('damage packet outcomes and rank increments preserve independent packet bindings',()=>{
+ const context={resolveRef:x=>({status:'exact-source',targetId:x}),getDocument:id=>({id,type:'condition',name:'Sickened'})};
+ const rows=translateProse('<p><strong>Success</strong> The target takes full initial damage but no persistent damage, and the spell ends immediately.</p><p><strong>Critical Failure</strong> As failure, but the target is @UUID[sickened]{Sickened 2}.</p><p><strong>Heightened (+1)</strong> The damage increases by 2d4 and the persistent damage by 1d4.</p>',context);
+ assert.deepEqual(rows.map(r=>r.family),['separate-damage-packet-outcome','outcome-condition-inheritance','separate-packet-heightening']);
+ assert.equal(rows[0].steps[1].input.policy,'omit-packet');
+ assert.equal(rows[1].steps[0].input.patch.conditionReplacement[0].input.value,2);
+ assert.equal(rows[2].steps[0].input.changes[1].formula,'1d4');
+});
