@@ -28,7 +28,7 @@ function application(row:ReviewedIntrinsicAura,stamp:StampedRuntimeSource):Revie
  * Existing non-intrinsic applications are not touched by this adapter. */
 export function reconcileReviewedIntrinsicAuras(actors:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,
  authority:ReviewedAuraAuthority,census:readonly StampedRuntimeSource[],reviewed:readonly ReviewedIntrinsicAura[]){
- if(new Set(reviewed.map(key)).size!==reviewed.length||reviewed.some(r=>r.definition.growth||r.definition.ownerMayDismiss))throw Error('Invalid intrinsic aura review inventory');
+ if(new Set(reviewed.map(key)).size!==reviewed.length||reviewed.some(r=>('growth' in r.definition&&r.definition.growth!==undefined)||('ownerMayDismiss' in r.definition&&r.definition.ownerMayDismiss!==undefined&&r.definition.ownerMayDismiss!==false)))throw Error('Invalid intrinsic aura review inventory');
  const docs=new Set(reviewed.map(r=>r.definition.occurrence.source.id));
  const relevant=census.filter(s=>docs.has(s.acquisition.documentId));
  if(new Set(relevant.map(s=>JSON.stringify([s.acquisition.ownerId,s.acquisition.instanceId]))).size!==relevant.length)throw Error('Duplicate intrinsic aura acquisition');
