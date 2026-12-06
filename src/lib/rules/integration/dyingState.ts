@@ -46,18 +46,18 @@ export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'
 export function deathThreshold(actor:Combatant):number {
  return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
 }
-export function dyingAfterDamage(actor:Combatant,critical:boolean):{value:number;dead:boolean;wasDying:boolean} {
+export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean} {
  const wasDying=hasCondition(actor,'Dying');
- const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor));
+ const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor),regenerating);
  return {value:Math.min(deathThreshold(actor),settled.dying),dead:settled.dead,wasDying};
 }
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
-export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess):{actor:Combatant;value:number} {
+export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regenerating=false):{actor:Combatant;value:number} {
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor));
+ const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating);
  const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
  let conditions=value===0
