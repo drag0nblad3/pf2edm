@@ -48,3 +48,16 @@ test('semantic sequences preserve source span evidence and restrictions',()=>{
  for(const e of p.semantic.evidence)assert.equal(body.slice(e.start,e.end),e.raw);
  assert.equal(parse('The target must roll a Will save. It cannot use reactions unless threatened.'),null);
 });
+
+test('numeric operations compose independent timing and quantity slots',()=>{
+ const p=parse('The target suffers 2d6 + 3 fire damage at the beginning of its next turn.');
+ assert.equal(p.steps[0].input.occurrence,'next');
+ assert.equal(p.steps[0].input.then[0].input.formula,'2d6+3');
+ const q=parse('Each creature recovers 2d8 Hit Points at the end of their turn.');
+ assert.equal(q.steps[0].input.then[0].primitive,'vitality.healing');
+ assert.ok(q.requires.includes('composition.target-fanout'));
+ const c=parse('The target suffers 2 fire damage and recovers 3 Hit Points.');
+ assert.deepEqual(c.steps.map(s=>s.primitive),['damage.combat-application','vitality.healing']);
+ assert.equal(parse('The target suffers 2 fire damage and recovers 3 Hit Points unless immune.'),null);
+ assert.equal(parse('The target may suffer 2 fire damage.'),null);
+});
