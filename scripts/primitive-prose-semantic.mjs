@@ -4,6 +4,8 @@
 import {sentenceSpans} from './primitive-prose-fragments.mjs';
 import {descriptiveLead,descriptiveSentence} from './primitive-prose-classification.mjs';
 import {lifecycleAtom} from './primitive-prose-semantic-lifecycle.mjs';
+import {referenceAtom} from './primitive-prose-semantic-references.mjs';
+import {policyAtom} from './primitive-prose-semantic-policies.mjs';
 const op=(primitive,input)=>({primitive,input});
 const unique=xs=>[...new Set(xs)].sort();
 const actors={'the target':'recipient','the creature':'recipient','each creature':'each-recipient','each target':'each-recipient','you':'origin','the monster':'origin'};
@@ -74,16 +76,17 @@ function conditionOperation(text,ctx){
  if(valuedConditions.has(doc.name)?!value||!/^[1-9][0-9]?$/.test(value):label!==doc.name)return null;
  return {kind:'condition',conditionId:doc.id,name:doc.name,value:value?Number(value):null,duration:m[3]?{value:Number(m[3]),unit:m[4]}:null,durationBinding:m[5]?'owning-effect':null};
 }
-function splitConjunction(text){
- // Only top-level conjunctions; never split a macro, parenthesis or
- // a list inside a qualifier. Each side must independently lower.
- let depth=0;
+function conjunctionSplits(text){
+ const splits=[];let depth=0;
  for(let i=0;i<text.length;i++){
   if('[{('.includes(text[i]))depth++;
   else if(']})'.includes(text[i]))depth--;
-  else if(depth===0&&text.startsWith(' and ',i))return [text.slice(0,i),text.slice(i+5)];
+  else if(depth===0){
+   const sep=/^(?:, and | and |, )/.exec(text.slice(i));
+   if(sep){splits.push([text.slice(0,i),text.slice(i+sep[0].length)]);i+=sep[0].length-1;}
+  }
  }
- return null;
+ return splits.length<=8?splits.reverse():[];
 }
 // A predicate is parsed independently of its consequence. Keep the actor
 // and trait subject distinct; negation is explicit rather than inverted
@@ -156,6 +159,10 @@ function composable(n){
  if(['damage','healing','modifier','condition','reaction-restriction','action-policy','expiry','packet-multiplier','end-persistent-packet'].includes(n.kind))return true;
  if(n.kind==='save')return !n.retry&&!n.outcome;
  if(n.kind==='conjunction')return n.children.every(composable);
+ // Only immediate effects may become conditional consequences. Do not
+ // move eligibility declarations, rank changes or source grants into a branch.
+ const steps=n.steps??n.translation?.steps;
+ if(steps?.length)return steps.every(s=>['damage.combat-application','damage.persistent-apply','vitality.healing','condition.apply','effect.check-modifier','damage.iwr','damage.temporary-hp','composition.action-restriction','effect.duration'].includes(s.primitive));
  return false;
 }
 function parseAtom(raw,prior,scope,ctx,lower){
@@ -175,6 +182,8 @@ function parseAtom(raw,prior,scope,ctx,lower){
   const child=actor&&actor!==against&&parseAtom(event[3][0].toUpperCase()+event[3].slice(1)+'.',actor,scope,ctx,lower);
   if(composable(child))return {kind:'action-trigger',actor,against,child};
  }
+ const referenced=referenceAtom(body,scope,prior)??policyAtom(body,scope,prior);
+ if(referenced)return referenced;
  const lifecycle=lifecycleAtom(body,prior,ctx);
  if(lifecycle)return lifecycle;
  const recovery=recoveryEvent(body,ctx);
@@ -207,7 +216,7 @@ function parseAtom(raw,prior,scope,ctx,lower){
  const allDegrees=/^Regardless of (?:the|your) (?:outcome|result)(?: of the (?:saving throw|save|check))?, (.+)$/.exec(body);
  if(allDegrees&&!scope.degree){
   const child=parseAtom(allDegrees[1][0].toUpperCase()+allDegrees[1].slice(1)+'.',prior,scope,ctx,lower);
-  if(child&&child.kind!=='all-degrees')return {kind:'all-degrees',actor:child.actor,child};
+  if(composable(child))return {kind:'all-degrees',actor:child.actor,child};
  }
  if(sub.actor){
   const outcome=/, ending the (spell|effect) on a success$/.exec(sub.rest);
@@ -232,12 +241,20 @@ function parseAtom(raw,prior,scope,ctx,lower){
  if(sub.subject&&/^(it|they)$/i.test(sub.subject)&&!sub.actor)return null;
  const legacy=lower(normalized,scope,ctx);
  if(legacy)return {kind:'existing-atom',actor:sub.actor,translation:legacy};
- const parts=sub.actor&&splitConjunction(sub.rest);
- if(parts&&parts.every(p=>p&&!/\b(?:if|unless|until|or|but|except|when)\b/i.test(p))){
+ // Full-consumption coordinated effects: consider alternative splits,
+ // but only promote when every part is an immediate compatible operation.
+ if(sub.actor&&!/\b(?:if|unless|or|but|except|when)\b/i.test(sub.rest)){
   const prefix=sub.actor==='recipient'?'The target ':sub.actor==='each-recipient'?'Each creature ':sub.actor==='origin'?'You ':null;
-  const children=prefix&&parts.map(p=>{const explicit=subject(p,null);if(explicit.subject&&explicit.actor!==sub.actor)return null;return parseAtom((explicit.actor?p[0].toUpperCase()+p.slice(1):prefix+p)+'.',null,scope,ctx,lower);});
-  if(children&&children.every(n=>n&&['damage','healing','modifier','condition','reaction-restriction','conjunction','packet-multiplier'].includes(n.kind)&&!n.event))return {kind:'conjunction',actor:sub.actor,children};
+  if(prefix)for(const parts of conjunctionSplits(sub.rest)){
+   const children=parts.map(p=>{
+    const explicit=subject(p,null);
+    if(explicit.subject&&explicit.actor!==sub.actor)return null;
+    return parseAtom((explicit.actor?p[0].toUpperCase()+p.slice(1):prefix+p)+'.',null,scope,ctx,lower);
+   });
+   if(children.every(composable))return {kind:'conjunction',actor:sub.actor,children};
+  }
  }
+
  return null;
 }
 function lowerNode(n){
@@ -332,6 +349,7 @@ export function semanticProse(body,scope,context,lower){
   if(n.kind==='conjunction'||n.kind==='conditional'){preceding.push(null);return;}
   if(n.formulaBinding&&preceding.length===1&&preceding[0]!==null)n.amountSource={nodePath:preceding[0],basis:'source-formula-not-settled-damage'};
   if(n.formula)preceding.push(currentPath);
+  else if(n.steps||n.translation)preceding.push(null);
  }
  let currentPath=0;
  for(const n of nodes){bindAmount(n);currentPath++;}
