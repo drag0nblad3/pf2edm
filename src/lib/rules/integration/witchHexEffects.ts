@@ -1,7 +1,6 @@
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
-import {settleRecurringHealing} from './combatHealing';
-import {isLiving} from '../../spellEffects';
+import {settleConditionRecurringHealing} from './conditionRecurringHealing';
 import {planSustainCondition,sustainConditionChoices,refreshSustainApplication,isSustainedSpellCondition,canRenewSustainCondition,canSustainCombatEffect,summonSustainReady,renewSummonSustain,refreshLiveCompiledSustain,eligibleAuraSustain,refreshAuraSustain,type CompiledSustainChoice} from './combatSustain';
 import {cannotAct,hasCondition} from '../../combatEngine';
 import {canOfferReaction} from '../../playerRules';
@@ -25,10 +24,7 @@ export const planSustainHex=planSustainCondition;
 /** Fast healing is an HP recovery effect, not a new cast. One highest value
  * per creature, before the target's start-of-turn duration tick. */
 export function applyLifeBoostAtTurnStart(state:Combatant[],ids:readonly string[]):Combatant[]{
- const grants=state.filter(c=>!c.defeated&&isLiving(c)).flatMap(c=>c.conditions.filter(k=>k.name==='Life Boost'&&Number.isSafeInteger(k.value)&&k.value!>0).map(k=>({
-   recipientId:c.id,sourceId:k.sourceId??c.id,familyId:'life-boost',amount:k.value!,
- })));
- return settleRecurringHealing(state,ids,grants);
+ return settleConditionRecurringHealing(state,ids,'before-duration','life-boost');
 }
 
 function freeHexCaster(state:readonly Combatant[],casterId:string,turnOwnerId:string,name:string){

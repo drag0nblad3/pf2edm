@@ -267,11 +267,17 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'arcana',
           dc: 18,
           setFlagOnSuccess: 's3_vault_cipher_known',
+          lootFound: {
+            name: "Staff of Air",
+            gpValue: 60,
+            equipmentSourceId: 'equipment:8TEundYBdonchDj1',
+            description: "Kreighton awards a white-ash staff from the Scrolls Wing for successful field research.",
+          },
           outcomes: {
             criticalSuccess:
-              'Your Wayfinders hum in perfect counter-resonance! When Vexen activates his split-astrolabe inside Transfer House Four, the feedback will catch his whole squad Off-Guard!',
+              'Your Wayfinders hum in perfect counter-resonance! When Vexen activates his split-astrolabe inside Transfer House Four, the feedback will catch his whole squad Off-Guard! You recover Staff of Air.',
             success:
-              'You lock in the harmonic counter-tone, priming your Wayfinders to disrupt Vexen’s vault defenses.',
+              'You lock in the harmonic counter-tone, priming your Wayfinders to disrupt Vexen’s vault defenses. You recover Staff of Air.',
             failure:
               'The crystal needles waver in the rain-damp air, offering only partial harmonic readings.',
           },
@@ -298,6 +304,7 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-s3-arch-diobel',
+          exclusiveGroup: 's3-diobel-tables',
           alternateLore: { names: ["Sailing","Diobel","Absalom"], dc: 16 },
           label: 'Cross-Reference Coastal Tide Tables',
           description: 'Match the harbor tonnage in Korvyn’s manifests against western Kortos shipping schedules.',
@@ -312,6 +319,19 @@ export const nodes: Record<string, SessionNode> = {
               'You narrow the outbound salvage freighter to a Diobel-flagged vessel named the "Gilded Barnacle".',
             failure:
               'Dozens of coasters ply the Kortos Strait; you will need Vexen’s intact ledger to name the ship.',
+          },
+        },
+        {
+          id: 'hs-s3-diobel-magic',
+          exclusiveGroup: 's3-diobel-tables',
+          label: 'Use Pocket Library, Share Lore, or Translate on the Harbor Ledgers',
+          description: 'Summon maritime reference notes or decode the abbreviated Diobel tonnage shorthand directly.',
+          utilitySpell: { names: ['Pocket Library', 'Share Lore', 'Translate'], minRank: 1, minutes: 1 },
+          setFlagOnSuccess: 's3_diobel_ship_named',
+          noticesSeedId: 'seed-s3-diobel-brig',
+          outcomes: {
+            success:
+              'Your spell cuts straight through the Diobel customs abbreviations, singling out one shallow-draft salvage brig: the "Gilded Barnacle".',
           },
         },
       ],
@@ -365,6 +385,7 @@ export const nodes: Record<string, SessionNode> = {
         {"id":"hs-s3-undercover","exclusiveGroup":"s3-entry","label":"Enter under a false freight identity","description":"Enter under a false freight identity","skill":"deception","dc":18,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"Your cover passes the clerk’s scrutiny; the crew admits you to the inner service corridor.","failure":"The clerk calls for the captain."}},
         {
           id: 'hs-s3-pyrite-ward',
+          exclusiveGroup: 's3-pyrite-ward',
           label: 'Disarm the Pyrite Resonance Alarm Ward',
           description: 'Trace the copper-and-pyrite glyph etched above the southern cargo doors before it blasts the breach team.',
           skill: 'thievery',
@@ -377,6 +398,18 @@ export const nodes: Record<string, SessionNode> = {
               'You sever the resonance circuit cleanly, silencing the alarm glyph.',
             failure:
               'The glyph pops with a sharp blue crackle—alerting the lower guards, though the ward burns itself out harmlessly.',
+          },
+        },
+        {
+          id: 'hs-s3-ward-magic',
+          exclusiveGroup: 's3-pyrite-ward',
+          label: 'Neutralize the Alarm Ward with Dispel Magic or Silence',
+          description: 'Unravel the pyrite enchantment outright or muffle its acoustic resonance before opening the cargo doors.',
+          utilitySpell: { names: ['Dispel Magic', 'Silence'], minRank: 2, minutes: 1 },
+          setFlagOnSuccess: 's3_ward_disarmed',
+          outcomes: {
+            success:
+              'The crackling pyrite chalk goes dead and quiet across the lintel, leaving the cargo doors clear for the breach.',
           },
         },
         {
@@ -403,6 +436,7 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-s3-window-peek',
+          exclusiveGroup: 's3-window-scout',
           label: 'Scout the Cargo Floor Through the Wet Shutters',
           description: 'Peer through the warped oak louvers to mark where the Transfer Captain and Arcanist are positioned.',
           skill: 'stealth',
@@ -415,6 +449,18 @@ export const nodes: Record<string, SessionNode> = {
               'You spot the Transfer Captain pacing beside the stairs and an arcanist perched near the iron vault.',
             failure:
               'Rain-streaked glass hides the interior; you can only hear heavy boots on damp boards.',
+          },
+        },
+        {
+          id: 'hs-s3-window-magic',
+          exclusiveGroup: 's3-window-scout',
+          label: 'Scout the Cargo Floor with Pest Form, Invisibility, or See the Unseen',
+          description: 'Slip through the rain-warped louvers unnoticed or pierce the warehouse gloom to map the defenders.',
+          utilitySpell: { names: ['Pest Form', 'Invisibility', 'See the Unseen'], minRank: 1, minutes: 1 },
+          setFlagOnSuccess: 's3_floorplan_secured',
+          outcomes: {
+            success:
+              'Unseen by the guards inside, you map the Transfer Captain, the arcanist by the iron vault, and the rat-infested bilge pallets before signaling the breach.',
           },
         },
       ],

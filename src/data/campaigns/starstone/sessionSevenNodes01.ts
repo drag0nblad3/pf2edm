@@ -119,15 +119,14 @@ export const nodes: Record<string, SessionNode> = {
       {
         id: 'hs-s7-sluice-bypass',
         exclusiveGroup: 's7-outer-entry',
-        label: 'Jam the Perimeter Wake-Ratchet Beneath the South Bridge (Thievery / Pass Without Trace)',
-        description: 'Slip picks into the submerged bronze trip-pawl so the outer coral sentinels remain dormant in sleep-cycle.',
+        label: 'Jam the Perimeter Wake-Ratchet Beneath the South Bridge (Thievery)',
+        description: 'Slip picks into the submerged bronze trip-pawl so the overgrown outer ring remains quiet.',
         skill: 'thievery',
         dc: 22,
-        utilitySpell: { names: ['Knock', 'Pass Without Trace', 'Silence'], minRank: 2, maxTargets: 4, minutes: 10 },
         setFlagOnSuccess: 's7_outer_ring_bypassed',
         outcomes: {
           criticalSuccess:
-            'The bronze pawl clicks dead silent under your fingers—letting the entire squad glide right past the sleeping sentinels and cruising brine sharks!',
+            'The bronze pawl clicks dead silent under your fingers—letting the entire squad glide right past the slumbering reef-flytraps and sluice slimes!',
           success:
             'You wedge the wake-ratchet cleanly and slip across the south bridge without triggering the outer perimeter alarm.',
           failure:
@@ -135,21 +134,44 @@ export const nodes: Record<string, SessionNode> = {
         },
       },
       {
+        id: 'hs-s7-sluice-bypass-magic',
+        exclusiveGroup: 's7-outer-entry',
+        label: 'Silence the Outer Perimeter with Knock, Dispel Magic, Silence, or Veil of Privacy',
+        description: 'Unlatch the bronze service pawl magically, suppress the wake-ward, or shroud your crossing past the overgrown reef predators.',
+        utilitySpell: { names: ['Knock', 'Dispel Magic', 'Silence', 'Veil of Privacy'], minRank: 2, maxTargets: 4, minutes: 10 },
+        setFlagOnSuccess: 's7_outer_ring_bypassed',
+        outcomes: {
+          success:
+            'Your spell quiets the south bridge perimeter—letting the entire squad glide cleanly past the dormant reef-flytraps and drifting string slimes.',
+        },
+      },
+      {
         id: 'hs-s7-arch-dive',
         exclusiveGroup: 's7-outer-entry',
-        label: 'Swim the Shadowed West Arch Channel Beneath the Patrol Line (Athletics / Water Walk)',
+        label: 'Swim the Shadowed West Arch Channel Beneath the Patrol Line (Athletics)',
         description: 'Drop beneath the broken western stone arch and pull hand-over-hand along the calm lee-wall straight to the inner stairs.',
         skill: 'athletics',
         dc: 22,
-        utilitySpell: { names: ['Water Breathing', 'Water Walk', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
         setFlagOnSuccess: 's7_outer_ring_bypassed',
         outcomes: {
           criticalSuccess:
-            'Strong, quiet strokes carry the whole party through the dark archway eddy without a single ripple reaching the waiting sharks!',
+            'Strong, quiet strokes carry the whole party through the dark archway eddy without disturbing a single snapping tendril or drifting ooze!',
           success:
             'You haul cleanly through the lee-current and emerge unseen beside the central stair entrance.',
           failure:
-            'A sudden cross-swell slams you against mossy stone, drawing hungry fins straight through the gap!',
+            'A sudden cross-swell slams you against mossy stone, stirring snapping vines and glistening slime straight through the gap!',
+        },
+      },
+      {
+        id: 'hs-s7-arch-dive-magic',
+        exclusiveGroup: 's7-outer-entry',
+        label: 'Bypass the West Arch Patrol with Water Breathing, Feet to Fins, Unfettered Movement, Translocate, or Fly',
+        description: 'Glide effortlessly beneath the overgrown reef rim, defy the cross-swell, or blink straight to the central stairwell.',
+        utilitySpell: { names: ['Water Breathing', 'Feet to Fins', 'Unfettered Movement', 'Translocate', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
+        setFlagOnSuccess: 's7_outer_ring_bypassed',
+        outcomes: {
+          success:
+            'Your spell carries the party straight through the shadowed arch eddy to the central stair entrance without alerting the reef predators.',
         },
       },
       {
@@ -172,17 +194,30 @@ export const nodes: Record<string, SessionNode> = {
       },
       {
         id: 'hs-s7-gear-throttle',
+        exclusiveGroup: 's7-gear-throttle',
         label: 'Shim the Auxiliary Ballast Intake Valve (Thievery)',
-        description: 'Drive a copper wedge into the roaring ballast vent on the south pier before the water-surge elementals can discharge.',
+        description: 'Drive a copper wedge into the ballast grate on the south pier before the kelp-bound arboreal warden can heave out of the flooded well.',
         skill: 'thievery',
         dc: 21,
         alternateLore: { names: ['Engineering', 'Clockwork'], dc: 19 },
         setFlagOnSuccess: 's7_gear_vent_jammed',
         outcomes: {
           success:
-            'The roaring intake pipe chokes down to a harmless trickle—preventing the Sluice-Surge Elemental from bursting onto the deck if combat erupts (-20 XP, 60 XP Low Threat)!',
+            'The heavy ballast grate locks shut—sealing the Reef-Root Arboreal Warden below if combat erupts (-20 XP, 60 XP Low Threat)!',
           failure:
             'Cold brine blasts your shim loose before the bronze gate can seat.',
+        },
+      },
+      {
+        id: 'hs-s7-gear-throttle-magic',
+        exclusiveGroup: 's7-gear-throttle',
+        label: 'Choke the Ballast Intake with Shape Stone, Hydraulic Torrent, or Dispel Magic',
+        description: 'Pinch the basalt intake collar shut, reverse the surge current, or unravel the ballast latch.',
+        utilitySpell: { names: ['Shape Stone', 'Hydraulic Torrent', 'Dispel Magic'], minRank: 2, minutes: 1 },
+        setFlagOnSuccess: 's7_gear_vent_jammed',
+        outcomes: {
+          success:
+            'Your spell seals the south pier ballast well shut—keeping the Reef-Root Arboreal Warden trapped below if combat erupts!',
         },
       },
       {
@@ -225,12 +260,12 @@ export const nodes: Record<string, SessionNode> = {
   'node-s7-beacon-patrol': {
     id: 'node-s7-beacon-patrol',
     type: 'combat',
-    title: 'Outer Ring Wake: Coral Sentinels & Tide-Sharks',
+    title: 'Outer Ring Wake: Kelp-Choked Reef & Sluice Slimes',
     location: 'Aroden’s Arch · Half-Submerged Outer Signal Ring',
     encounter: S7_BEACON_PATROL_ENCOUNTER,
     victoryFlag: 's7_outer_ring_cleared',
     victoryNarration:
-      'The last coral-bound sentinel collapses into clattering bronze shards and the elemental brine sharks dissolve into harmless sea-foam. Ahead, a spiral stone stairwell winds down through the glowing octagonal core toward the pressurized Gearworks Airlock!',
+      'The last snapping reef-flytrap slumps limp across the wet stone and the glistening string slimes dissolve into harmless sea-foam. Ahead, a spiral stone stairwell winds down through the glowing octagonal core toward the pressurized Gearworks Airlock!',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s7-clockwork-sluice-chamber',
   },
@@ -243,7 +278,7 @@ export const nodes: Record<string, SessionNode> = {
     location: 'Aroden’s Arch · Central Core Maintenance Hatch',
     backdropUrl: arodenBeaconMap,
     narration:
-      'Textbook Pathfinder fieldcraft! You glide straight past the dormant coral sentinels and circling brine sharks without waking a single outer alarm. Tucked inside the dry maintenance hatch above the spiral stair lies a sealed First Age tender’s coffer.',
+      'Textbook Pathfinder fieldcraft! You glide straight past the dormant reef-flytraps and drifting sluice slimes without waking a single outer alarm. Tucked inside the dry maintenance hatch above the spiral stair lies a sealed First Age tender’s coffer.',
     minHotspotsRequired: 1,
     hotspots: [
       {
@@ -251,14 +286,16 @@ export const nodes: Record<string, SessionNode> = {
         label: 'Claim the First Age Beacon-Tender’s Waterproof Coffer',
         description: 'Unlatch the bronze service box before descending into the Gearworks Airlock.',
         setFlagOnSuccess: 's7_outer_ring_cleared',
-        lootFound: {
-          name: 'Azlanti Compass-Key, Silver & Two Moderate Sea Touch Elixirs (135 gp)',
-          gpValue: 135,
-          description: 'An engraved First Age bronze compass-key with 75 gp in Azlanti silver plus two Moderate Sea Touch Elixirs (60 gp).',
-        },
+        lootFound: { name: 'Azlanti Bronze Compass-Key', gpValue: 0, description: 'First Age beacon service key.' },
+        additionalLootFound: [
+          { name: 'Lesser Sea Touch Elixir', gpValue: 22, description: 'Grants a 20-foot swim Speed for 10 minutes.' },
+          { name: 'Lesser Sea Touch Elixir', gpValue: 22, description: 'Grants a 20-foot swim Speed for 10 minutes.' },
+          { name: 'Scroll of Water Breathing (Rank 2)', gpValue: 12, description: 'Waterproof scroll for the submerged descent.' },
+        ],
+        goldFoundGp: 75,
         outcomes: {
           success:
-            'You pocket the Azlanti compass-key and both Sea Touch Elixirs without spending a single spell slot or hit point on the outer ring!',
+            'You pocket the Azlanti compass-key, 75 gp, both Sea Touch Elixirs and a Water Breathing scroll without spending a single spell slot or hit point on the outer ring!',
         },
       },
     ],
@@ -285,6 +322,7 @@ export const nodes: Record<string, SessionNode> = {
     hotspots: [
       {
         id: 'hs-s7-pressure-valves',
+        exclusiveGroup: 's7-pressure-valves',
         label: 'Bleed Steam Pressure From the Guardian’s Mainspring Rail (Crafting)',
         description: 'Crack the auxiliary bronze relief valves to starve the looming Clockwork Golem’s opening wind-up cycle.',
         skill: 'crafting',
@@ -301,23 +339,42 @@ export const nodes: Record<string, SessionNode> = {
         },
       },
       {
+        id: 'hs-s7-pressure-valves-magic',
+        exclusiveGroup: 's7-pressure-valves',
+        label: 'Vent the Mainspring Rail with Dispel Magic, Vapor Form, or Translocate',
+        description: 'Unravel the pneumatic seal directly or slip inside the caged relief housing to open the bleed valves cleanly.',
+        utilitySpell: { names: ['Dispel Magic', 'Vapor Form', 'Translocate'], minRank: 2, minutes: 1 },
+        setFlagOnSuccess: 's7_warden_pressure_bled',
+        outcomes: {
+          success:
+            'Hissing vapor drains straight out of the bronze mainspring rails, starving the Clockwork Golem’s opening wind-up cycle.',
+        },
+      },
+      {
         id: 'hs-s7-trapped-diver',
         label: 'Stabilize Abandoned Cabal Diver Rina Voss in the Side Alcove (Medicine)',
         description: 'Splint the bruised diver’s crushed shoulder and warm her numb hands before asking what Selene Varr is doing below.',
         skill: 'medicine',
         dc: 21,
         setFlagOnSuccess: 's7_diver_stabilized',
+        lootFound: {
+          name: "Staff of Protection",
+          gpValue: 230,
+          equipmentSourceId: 'equipment:4O00N0HoPz5ywNyz',
+          description: "Rina reveals a dry emergency equipment niche containing a staff of protection in gratitude for her rescue.",
+        },
         outcomes: {
           criticalSuccess:
-            'Grateful to be left alive, Rina whispers Selene Varr’s exact crossfire layout in the Relay Vault (+1 Blessed in the climax) and reveals Selene came straight from Escadar’s naval signal tower!',
+            'Grateful to be left alive, Rina whispers Selene Varr’s exact crossfire layout in the Relay Vault (+1 Blessed in the climax) and reveals Selene came straight from Escadar’s naval signal tower! You recover Staff of Protection.',
           success:
-            'Rina steadies her breathing and warns you that Tide-Archivist Selene Varr rewired two First Age clockworks with an Alkenstar pyrite rod.',
+            'Rina steadies her breathing and warns you that Tide-Archivist Selene Varr rewired two First Age clockworks with an Alkenstar pyrite rod. You recover Staff of Protection.',
           failure:
             'You bandage her bruises cleanly, though shock keeps her shivering too hard to give tactical details.',
         },
       },
       {
         id: 'hs-s7-whisper-pipe',
+        exclusiveGroup: 's7-airlock-scout',
         label: 'Hum an Azlanti Maintenance Cadence Into the Brass Speaking-Tube (Performance)',
         description: 'Echo the beacon’s natural harmonic hum down the acoustic shaft to mask your squad’s approach into the guardian bay.',
         skill: 'performance',
@@ -333,6 +390,7 @@ export const nodes: Record<string, SessionNode> = {
       },
       {
         id: 'hs-s7-airlock-shadow',
+        exclusiveGroup: 's7-airlock-scout',
         label: 'Scout the Iris-Gate Sightlines Through the Quartz Slit (Stealth)',
         description: 'Creep to the damp viewing port without rattling your gear to map the golem’s patrol arc and exposed clutch.',
         skill: 'stealth',
@@ -343,6 +401,18 @@ export const nodes: Record<string, SessionNode> = {
             'Unseen behind the beaded glass, you clock the golem’s three-second pivot lag and spot the exposed bronze clutch at the SE gear-pit (+2 Initiative)!',
           failure:
             'A loose pebble scrapes beneath your boot, drawing the golem’s glowing optic lenses toward the gate.',
+        },
+      },
+      {
+        id: 'hs-s7-airlock-scout-magic',
+        exclusiveGroup: 's7-airlock-scout',
+        label: 'Map or Mask Beyond the Iris-Gate with Clairvoyance, Clairaudience, or Silence',
+        description: 'Project an unseen eye or ear into the guardian bay to clock the golem’s pivot lag, or deaden every footstep as the iris opens.',
+        utilitySpell: { names: ['Clairvoyance', 'Clairaudience', 'Silence'], minRank: 2, minutes: 1 },
+        setFlagOnSuccess: 's7_acoustic_echo_masked',
+        outcomes: {
+          success:
+            'You map the Clockwork Golem’s exact patrol lag and exposed clutch before cycling the iris-gate (+2 Initiative)!',
         },
       },
     ],

@@ -231,12 +231,14 @@ export const nodes: Record<string, SessionNode> = {
       type: 'exploration',
       title: 'Pilgrims in Peril',
       location: 'Northern Cairnlands · Bonekeep Defile',
+      backdropUrl: FUTURE_SESSION_BATTLEMAPS.cairnlandsWagonCampMap,
       narration: 'The overturned wagon has trapped pilgrims on the far side of the road. The clockwork hound patrol is closing. Choose one rescue approach, or confront the patrol directly. An unsuccessful rescue attempt leaves combat as the fallback.',
       allowExplorationActivityPick: true,
       hotspots: [
         { id: 'hs-s4-rescue-track', label: 'Guide pilgrims down the screened gully', description: 'Find safe footing and a route the hound patrol cannot see.', skill: 'survival', dc: 19, setFlagOnSuccess: 's4_caravan_evacuated', exclusiveGroup: 's4-rescue', outcomes: { success: 'The pilgrims reach Dalen’s scouts without crossing the hound’s path. The patrol remains behind.', failure: 'The patrol blocks the gully; the squad must intervene.' } },
         { id: 'hs-s4-rescue-lift', label: 'Free the trapped pilgrims before the patrol arrives', description: 'Brace the overturned wagon and move the wounded to cover.', skill: 'athletics', dc: 20, setFlagOnSuccess: 's4_caravan_evacuated', exclusiveGroup: 's4-rescue', outcomes: { success: 'The wagon shifts and the pilgrims withdraw to the scouts. You leave the patrol behind.', failure: 'The wagon shifts too slowly. The hound patrol reaches the road.' } },
         { id: 'hs-s4-rescue-feint', label: 'Draw the raider away with a false signal', description: 'Mimic the patrol’s brass whistle calls and direct it away.', skill: 'deception', dc: 20, setFlagOnSuccess: 's4_caravan_evacuated', exclusiveGroup: 's4-rescue', outcomes: { success: 'The outrider follows the false signal while the pilgrims escape.', failure: 'The outrider recognizes the false signal and calls for the hound.' } },
+        { id: 'hs-s4-rescue-magic', label: 'Evacuate the pilgrims with Ant Haul, Ventriloquism, Illusory Object, or Mist', description: 'Heft the overturned wagon clear, throw a false patrol whistle down the road, or screen the pilgrims’ escape.', utilitySpell: { names: ['Ant Haul', 'Ventriloquism', 'Illusory Object', 'Mist'], minRank: 1, minutes: 1 }, setFlagOnSuccess: 's4_caravan_evacuated', exclusiveGroup: 's4-rescue', outcomes: { success: 'Your magic buys the exact window the pilgrims need to break clear and reach Dalen’s scouts ahead of the hound patrol.' } },
       ],
       nextNodeId: 'node-s4-caravan-ambush',
       nextLabel: 'Confront the patrol',
@@ -249,7 +251,7 @@ export const nodes: Record<string, SessionNode> = {
       encounter: CARAVAN_AMBUSH_ENCOUNTER,
       victoryFlag: 's4_caravan_ambush_cleared',
       victoryNarration:
-        'The towering Overclocked Siege-Juggernaut crashes onto the flagstones in a shower of brass springs and dying blue sparks! The grateful pilgrims press a coin purse and a wrapped Striking runestone salvaged from a fallen caravan guard into your hands.',
+        'The cursed Cairnlands Graveknight Captain crashes onto the flagstones as dark smoke leaks from its sundered visor! The grateful pilgrims press a coin purse and a wrapped Striking runestone salvaged from a fallen caravan guard into your hands.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s4-watchfort-approach',
     },
@@ -270,6 +272,7 @@ export const nodes: Record<string, SessionNode> = {
         {"id":"hs-s4-pilgrims","label":"Triage pilgrims sheltering in the gully","description":"Triage pilgrims sheltering in the gully","skill":"medicine","dc":19,"setFlagOnSuccess":"s4_pilgrims_triaged","outcomes":{"success":"You treat the wounded and mark an evacuation path for Dalen.","failure":"The pilgrims need more supplies."}},
         {"id":"hs-s4-ravine-guide","exclusiveGroup":"s4-entry","label":"Guide the squad along a hidden ravine","description":"Guide the squad along a hidden ravine","skill":"survival","dc":20,"setFlagOnSuccess":"s4_bastion_bypassed","outcomes":{"success":"A screened gully leads the party to the inner survey plaza.","failure":"The ravine dead-ends."}},
         {"id":"hs-s4-relay-sabotage","exclusiveGroup":"s4-entry","label":"Cut the bastion’s relay without detonating it","description":"Cut the bastion’s relay without detonating it","skill":"crafting","dc":20,"setFlagOnSuccess":"s4_bastion_bypassed","outcomes":{"success":"You isolate the relay and open a maintenance gate beyond the demolitionist.","failure":"A failsafe shuts the gate."}},
+        {"id":"hs-s4-watchfort-magic","exclusiveGroup":"s4-entry","label":"Bypass the bastion with Mist, Silence, or Knock","description":"Blanket the ridge in fog, muffle the squad’s approach past the demolitionist, or unbar the maintenance gate outright.","utilitySpell":{"names":["Mist","Silence","Knock"],"minRank":2,"minutes":10},"setFlagOnSuccess":"s4_bastion_bypassed","outcomes":{"success":"Under cover of your spell, the squad slips past the south bastion’s demolitionist directly into the inner survey plaza."}},
         {
           id: 'hs-s4-demolition-wires',
           label: 'Spot the Bastion Blast-Wires',

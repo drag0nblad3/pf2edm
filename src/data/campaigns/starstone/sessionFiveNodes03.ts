@@ -48,11 +48,10 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s5-infil-swim',
           exclusiveGroup: 's5-cove-infil',
-          label: 'Muffle the Oars & Drift Beneath the Kelp Shadow (Stealth / Water Breathing)',
+          label: 'Muffle the Oars & Drift Beneath the Kelp Shadow (Stealth)',
           description: 'Wrap the oarlocks in wet wool and slip beneath the overhanging limestone shelf unseen.',
           skill: 'stealth',
           dc: 21,
-          utilitySpell: { names: ['Invisibility', 'Silence', 'Water Breathing', 'Water Walk'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's5_cove_bypass_ready',
           outcomes: {
             criticalSuccess:
@@ -64,13 +63,24 @@ export const nodes: Record<string, SessionNode> = {
           },
         },
         {
+          id: 'hs-s5-infil-swim-magic',
+          exclusiveGroup: 's5-cove-infil',
+          label: 'Ghost Past the Cove Picket with Invisibility, Silence, Water Breathing, Water Walk, or Feet to Fins',
+          description: 'Cloak the skiff from sight and sound or move straight through the tide channel past the sniper’s ledge.',
+          utilitySpell: { names: ['Invisibility', 'Silence', 'Water Breathing', 'Water Walk', 'Feet to Fins'], minRank: 2, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's5_cove_bypass_ready',
+          outcomes: {
+            success:
+              'Protected by your spell, the squad glides past the cliff sniper and the dozing moray eel straight to the brig’s stern chains.',
+          },
+        },
+        {
           id: 'hs-s5-infil-cliff',
           exclusiveGroup: 's5-cove-infil',
           label: 'Swing Along the Smuggler Pulley-Line Above the Surf (Acrobatics)',
           description: 'Ride the cargo zip-line rigged from the sea-stack straight past the moray’s channel onto the outer anchor buoy.',
           skill: 'acrobatics',
           dc: 21,
-          utilitySpell: { names: ['Fly', 'Levitate', 'Tailwind'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's5_cove_bypass_ready',
           outcomes: {
             criticalSuccess:
@@ -79,6 +89,18 @@ export const nodes: Record<string, SessionNode> = {
               'Acrobatic timing lands your squad beside the outer anchor line without alerting the cliff watch.',
             failure:
               'The iron pulley shrieks mid-span—alerting both the sniper and the hungry eel below!',
+          },
+        },
+        {
+          id: 'hs-s5-infil-cliff-magic',
+          exclusiveGroup: 's5-cove-infil',
+          label: 'Bypass the Sea-Stack Span with Safe Passage, Levitate, Gecko Grip, or Fly',
+          description: 'Walk an unseen warded lane, cling effortlessly along the sea-stack overhang, or fly cleanly onto the outer anchor buoy.',
+          utilitySpell: { names: ['Safe Passage', 'Levitate', 'Gecko Grip', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's5_cove_bypass_ready',
+          outcomes: {
+            success:
+              'Your magic carries the entire squad cleanly across the cliff gap between lantern sweeps, bypassing the picket untouched.',
           },
         },
         {
@@ -106,11 +128,8 @@ export const nodes: Record<string, SessionNode> = {
           skill: 'religion',
           dc: 19,
           alternateLore: { names: ['Besmara', 'Piracy'], dc: 17 },
-          lootFound: {
-            name: 'Scroll of Gust of Wind & Moderate Antidote (24 gp)',
-            gpValue: 24,
-            description: 'Tucked in a waxed oilskin tube behind Besmara’s cove offering stone.',
-          },
+          lootFound: { name: 'Scroll of Gust of Wind (Rank 1)', gpValue: 4, description: 'Tucked in a waxed oilskin tube behind Besmara’s cove offering stone.' },
+          additionalLootFound: [{ name: 'Moderate Antidote', gpValue: 35, description: 'An intact storm offering.' }],
           outcomes: {
             success:
               'Respecting the sea-queen’s marker yields a dry oilskin cache containing a Scroll of Gust of Wind and a Moderate Antidote.',
@@ -177,11 +196,9 @@ export const nodes: Record<string, SessionNode> = {
           label: 'Lift the Hanging Officer’s Gear-Satchel & Set Grappling Hooks',
           description: 'Quietly secure your grappling lines and claim the spare signal-gear left on the boarding ladder.',
           setFlagOnSuccess: 's5_picket_cleared',
-          lootFound: {
-            name: 'Signal-Officer’s Spyglass & Oilskin Flasks (65 gp)',
-            gpValue: 65,
-            description: 'Etched brass spyglass, hazard-pay coin (30 gp), and alchemical oilskin flasks (35 gp).',
-          },
+          lootFound: { name: 'Signal-Officer’s Brass Spyglass', gpValue: 0, description: 'Etched brass spyglass bearing the officer’s signal marks.' },
+          additionalLootFound: [{ name: 'Moderate Ghost Charge & Alchemical Oil Set', gpValue: 35, description: 'Recovered from the officer’s waterproof satchel.' }],
+          goldFoundGp: 30,
           outcomes: {
             success:
               'Grappling hooks bite softly into the rail—your squad starts the boarding climax Blessed by Gozreh’s wind!',
@@ -413,9 +430,15 @@ export const nodes: Record<string, SessionNode> = {
           dc: 20,
           alternateLore: { names: ['Azlanti', 'Engineering'], dc: 18 },
           setFlagOnSuccess: 's5_prism_quieted',
+          lootFound: {
+            name: "Wand of Legerdemain (1st-rank)",
+            gpValue: 100,
+            equipmentSourceId: 'equipment:z2QXO8vl0VsXaI1E',
+            description: "A ribbon-wrapped magical wand safely recovered from the brig's confiscated arcane equipment.",
+          },
           outcomes: {
             success:
-              'The blue shimmer ebbs into harmless moonlight; the prism is safe for overland or sea transport.',
+              'The blue shimmer ebbs into harmless moonlight; the prism is safe for overland or sea transport. You recover Wand of Legerdemain (1st-rank).',
             failure:
               'The box still buzzes faintly, requiring extra cork packing from Calisro’s stores.',
           },

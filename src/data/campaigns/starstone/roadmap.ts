@@ -185,6 +185,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Grants access to custom anti-resonance gear and dwarven foundry allies for the Wastes expedition.',
         ],
+        linkedSessionId: 'session-10-smogstack-express',
       },
       {
         chapterNumber: 11,
@@ -199,6 +200,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Reveals that the cabal is no longer merely scavenging—they are actively calibrating a multi-continent network.',
         ],
+        linkedSessionId: 'session-11-canyon-of-the-silent-sun',
       },
       {
         chapterNumber: 12,
@@ -214,6 +216,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Rewards faction diplomacy and provides the true coordinates of the Osirian listening spire.',
         ],
+        linkedSessionId: 'session-12-brass-auction',
       },
     ],
   },
@@ -238,6 +241,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Tests faction alliances built across Grand Archive, Vigilant Seal, and Horizon Hunters.',
         ],
+        linkedSessionId: 'session-13-sothis-resonance-spire',
       },
       {
         chapterNumber: 14,
@@ -253,6 +257,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Uncovers First Age lore explaining why the Azlanti built listening spires before the Starstone fell.',
         ],
+        linkedSessionId: 'session-14-tomb-of-the-singing-scarab',
       },
       {
         chapterNumber: 15,
@@ -267,6 +272,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Forces a direct clash with one of the cabal’s senior lieutenants.',
         ],
+        linkedSessionId: 'session-15-the-pharaohs-mirror',
       },
       {
         chapterNumber: 16,
@@ -281,6 +287,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Earns formal commendation from the Grand Lodge and launches the ocean crossing to Azlant.',
         ],
+        linkedSessionId: 'session-16-pillars-of-the-sun',
       },
     ],
   },

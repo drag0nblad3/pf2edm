@@ -15,7 +15,7 @@ const supportedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enf
 const valuedConditions=new Set(['Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
-function validCondition(value:unknown):value is SpellSaveOutcomeCondition{
+export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutcomeCondition{
  if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
@@ -33,7 +33,7 @@ function validOutcome(value:unknown,allowForcedMovement:boolean):value is SpellS
  return record(value)&&keys(value,['damageMultiplier','conditions','persistent',...(allowForcedMovement?['forcedMovement']:[])])&&
    (value.forcedMovement===undefined||allowForcedMovement&&record(value.forcedMovement)&&keys(value.forcedMovement,['direction','feet'])&&['away','toward'].includes(String(value.forcedMovement.direction))&&positive(value.forcedMovement.feet)&&value.forcedMovement.feet<=60&&value.forcedMovement.feet%5===0)&&
    typeof value.damageMultiplier==='number'&&[0,0.5,1,2].includes(value.damageMultiplier)&&
-   Array.isArray(value.conditions)&&value.conditions.every(validCondition)&&
+   Array.isArray(value.conditions)&&value.conditions.every(validSpellOutcomeCondition)&&
    new Set(value.conditions.map(c=>c.name)).size===value.conditions.length&&
    (value.persistent===undefined||Array.isArray(value.persistent)&&value.persistent.every(p=>record(p)&&
      keys(p,['formula','type'])&&validFormula(p.formula)&&typeof p.type==='string'&&damageTypes.has(p.type))&&

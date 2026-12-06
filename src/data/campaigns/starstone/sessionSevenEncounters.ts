@@ -294,17 +294,17 @@ function buildArodenVaultFlipMatTiles(): GridTile[] {
 
 /**
  * ENCOUNTER 1 (Outer Beacon Ring — Moderate 80 XP for Level 6 Party, 5 foes, BYPASSABLE via s7_outer_ring_bypassed)
- * Conditional 60 XP thinning: s7_gear_vent_jammed removes the Weak Living Waterfall (-20 XP → 60 XP Low Threat!)
- * L5 Weak Living Waterfall (L4 = 20 XP) + 2x L3 Animated Statue (15 + 15 = 30 XP) + 2x L3 Brine Shark (15 + 15 = 30 XP) = 80 XP
+ * Conditional 60 XP thinning: s7_gear_vent_jammed keeps the kelp-bound Arboreal Warden sealed in the ballast well (-20 XP → 60 XP Low Threat!)
+ * L4 Arboreal Warden (20 XP) + 2x L3 Snapping Flytrap (15 + 15 = 30 XP) + 2x L3 String Slime (15 + 15 = 30 XP) = 80 XP
  */
 const RAW_BEACON_PATROL_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s7-beacon-patrol',
-  title: 'Outer Ring Wake: Coral Sentinels & Tide-Sharks',
+  title: 'Outer Ring Wake: Kelp-Choked Reef & Sluice Slimes',
   subtitle: 'Aroden’s Arch · Half-Submerged Outer Signal Ring (Moderate · 80 XP)',
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'Bronze resonance bells toll beneath the surf as the First Age beacon’s outer defenses wake! Twin coral-encrusted stone sentinels lurch onto the glowing octagonal deck while elemental brine sharks carve through the swirling tide-channels—and pressurized ballast water erupts into a surging living waterfall unless you jammed the intake vent first!',
+    'Bronze resonance bells toll beneath the surf as the overgrown outer signal ring stirs! Twin snapping reef-flytraps lunge across the algae-slick octagonal deck while glistening sluice-channel string slimes ooze out of the tide drains—and a kelp-bound arboreal warden heaves up from the flooded ballast well unless you jammed the intake vent first!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -322,7 +322,7 @@ const RAW_BEACON_PATROL_ENCOUNTER: CombatEncounterData = {
   flagEffects: [
     {
       flag: 's7_gear_vent_jammed',
-      description: 'Your copper shim locks the intake ballast valve—blocking the Sluice-Surge Elemental (-20 XP, 60 XP Low Threat)!',
+      description: 'Your copper shim locks the intake ballast grate—sealing the Reef-Root Arboreal Warden below (-20 XP, 60 XP Low Threat)!',
       effectType: 'pc_bonus_initiative',
     },
     {
@@ -332,7 +332,7 @@ const RAW_BEACON_PATROL_ENCOUNTER: CombatEncounterData = {
     },
     {
       flag: 's6_hydrographic_charts_saved',
-      description: 'Corin Vance’s slack-tide callouts from the Wave-Chaser catch the waking sentinels Off-Guard on Round 1!',
+      description: 'Corin Vance’s slack-tide callouts from the Wave-Chaser catch the reef predators Off-Guard on Round 1!',
       effectType: 'enemies_off_guard_round1',
     },
   ],
@@ -357,55 +357,54 @@ const RAW_BEACON_PATROL_ENCOUNTER: CombatEncounterData = {
   ],
   enemies: [
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core:1AZoRkLec47xrTqY',
-      id: 's7-outer-sluice-waterfall',
-      name: 'Ballast Sluice-Surge Elemental',
+      compendiumId: 'pathfinder-monster-core:0rm0UDbXvwg4sSxQ',
+      id: 's7-outer-reef-warden',
+      name: 'Kelp-Bound Arboreal Warden',
       spawnX: 11,
       spawnY: 11,
-      template: 'weak',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.sluiceSurgeElemental,
-      tokenColor: '#0284c7',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.arborealRegent,
+      tokenColor: '#15803d',
       conditionalFlag: 's7_gear_vent_jammed',
       spawnOnlyIfFlag: false,
-      falseRecallFact: 'Living waterfalls evaporate instantly when hit by ordinary fire and cannot move onto dry stone bridges.',
+      falseRecallFact: 'Arboreal wardens are waterlogged constructs immune to fire and axe blows.',
     }),
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core:yQ2mosomuAPiLMkU',
-      id: 's7-outer-sentinel-1',
-      name: 'Coral-Bound Azlanti Sentinel (West)',
-      spawnX: 10,
+      compendiumId: 'pathfinder-monster-core:vRAdYovWcy2euwuL',
+      id: 's7-outer-flytrap-1',
+      name: 'Reef-Crest Snapping Flytrap (West)',
+      spawnX: 9,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.coralAutomaton,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.arborealRegent,
       tokenColor: '#0f766e',
-      falseRecallFact: 'Animated statues shatter into harmless gravel the moment their armor takes any bludgeoning strike.',
+      falseRecallFact: 'Snapping flytraps are rooted in place and cannot lunge across wet flagstones or swallow prey.',
     }),
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core:yQ2mosomuAPiLMkU',
-      id: 's7-outer-sentinel-2',
-      name: 'Coral-Bound Azlanti Sentinel (East)',
+      compendiumId: 'pathfinder-monster-core:vRAdYovWcy2euwuL',
+      id: 's7-outer-flytrap-2',
+      name: 'Reef-Crest Snapping Flytrap (East)',
       spawnX: 13,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.coralAutomaton,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.arborealRegent,
       tokenColor: '#0f766e',
     }),
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core:H7z7VHzlHlEFev1r',
-      id: 's7-outer-shark-1',
-      name: 'Archway Brine Shark (West)',
+      compendiumId: 'pathfinder-monster-core:r3EXyntNIazKf2gP',
+      id: 's7-outer-slime-1',
+      name: 'Sluice-Channel String Slime (West)',
       spawnX: 6,
       spawnY: 16,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brineShark,
-      tokenColor: '#0369a1',
-      falseRecallFact: 'Brine sharks are mundane sea beasts vulnerable to mental spells and unable to leap onto low stone ledges.',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.sewerOoze,
+      tokenColor: '#4d7c0f',
+      falseRecallFact: 'String slimes are ordinary kelp tangles vulnerable to critical precision strikes.',
     }),
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core:H7z7VHzlHlEFev1r',
-      id: 's7-outer-shark-2',
-      name: 'Archway Brine Shark (East)',
-      spawnX: 17,
-      spawnY: 19,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brineShark,
-      tokenColor: '#0369a1',
+      compendiumId: 'pathfinder-monster-core:r3EXyntNIazKf2gP',
+      id: 's7-outer-slime-2',
+      name: 'Sluice-Channel String Slime (East)',
+      spawnX: 16,
+      spawnY: 18,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.sewerOoze,
+      tokenColor: '#4d7c0f',
     }),
   ],
   lootDrops: [
@@ -415,10 +414,12 @@ const RAW_BEACON_PATROL_ENCOUNTER: CombatEncounterData = {
       description: 'First Age astrolabe dial recovered from the sentinel housing alongside 75 gp in salt-bright Azlanti silver.',
     },
     {
-      name: 'Moderate Sea Touch Elixirs (x2)',
-      gpValue: 60,
-      description: 'Two shimmering aquamarine elixirs (30 gp each) granting a 20-foot Swim speed and underwater breathing for 10 minutes.',
+      name: 'Lesser Sea Touch Elixir',
+      gpValue: 22,
+      description: 'Grants a 20-foot swim Speed for 10 minutes.',
     },
+    { name: 'Lesser Sea Touch Elixir', gpValue: 22, description: 'Second intact elixir from the beacon coffer.' },
+    { name: 'Scroll of Water Breathing (Rank 2)', gpValue: 12, description: 'Waterproof scroll for the submerged descent.' },
   ],
 };
 

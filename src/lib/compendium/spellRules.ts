@@ -1,7 +1,7 @@
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
 import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
 import type { SpellEntry } from '../../types/pf2e';
-import { lookupCompendiumSpell, spellFromCompendium } from '../pf2eRulesCompendium';
+import { lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSaveProfile } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
 
 /**
@@ -83,9 +83,9 @@ export function resolveSpellEntry(
   }
   // Reviewed variable-action sources take precedence over old cached summaries.
   const variantHit=lookupCompendiumSpell(rawName);
-  if(variantHit&&variantHit.a==='1 to 3'){
+  if(variantHit&&(variantHit.a==='1 to 3'||hasReviewedPrimitiveSaveProfile(variantHit))){
     const entry=spellFromCompendium(variantHit,{id,name:rawName,rank:isFocus&&rank!==0?effRank:rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isCantrip:rank===0,isInnate},effRank);
-    if(entry.rankProfiles&&!entry.manualOnly)return entry;
+    if(!entry.manualOnly&&(entry.rankProfiles||hasReviewedPrimitiveSaveProfile(variantHit)&&entry.saveOutcomes))return entry;
   }
   const cache = loadResolvedRulesCache();
   const reviewedHex=isFocus&&['clinging ice','stoke the heart','life boost','evil eye','needle of vengeance','phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''));
@@ -263,12 +263,6 @@ export function resolveSpellEntry(
   }
   if (norm === 'bane') {
     return { ...base, actions: 2, targetType: 'emanation', rangeFt: 10, saveType: 'will', conditionApplied:{name:'Bane Aura',durationRounds:10,expiresAt:'start'},description: compendiumHit?.d ?? '10-ft emanation imposing a -1 status penalty to attacks on foes who fail Will save.' };
-  }
-  if (norm === 'fireball') {
-    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 500, areaRadiusFt: 20, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `20-ft burst within 500 ft dealing ${effRank * 2}d6 fire (basic Reflex).` };
-  }
-  if (norm === 'lightning bolt') {
-    return { ...base, actions: 2, targetType: 'aoeLine', rangeFt: 120, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${effRank + 1}d12`, damageType: 'electricity', description: `120-ft line dealing ${effRank + 1}d12 electricity (basic Reflex).` };
   }
   if (norm === 'hydraulic push') {
     return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank*2+1}d6`,damageType:'bludgeoning',description:compendiumHit?.d??'Spell attack and push.'};

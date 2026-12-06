@@ -94,11 +94,10 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s6-marsh-acro',
           exclusiveGroup: 's6-marsh-route',
-          label: 'Vault Across the High Pilings Above the Bog (Acrobatics / Water Walk)',
+          label: 'Vault Across the High Pilings Above the Bog (Acrobatics)',
           description: 'Bound from piling-cap to broken beam without touching the clinging mudflats or disturbing the submerged kelp.',
           skill: 'acrobatics',
           dc: 22,
-          utilitySpell: { names: ['Water Walk', 'Fly', 'Tailwind'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's6_marsh_bypass',
           outcomes: {
             criticalSuccess:
@@ -110,14 +109,25 @@ export const nodes: Record<string, SessionNode> = {
           },
         },
         {
+          id: 'hs-s6-marsh-acro-magic',
+          exclusiveGroup: 's6-marsh-route',
+          label: 'Cross Above the Bog with Water Walk, Safe Passage, Air Walk, or Fly',
+          description: 'Skim dry-shod over the tidal slough or carve a warded path past the submerged kelp predators.',
+          utilitySpell: { names: ['Water Walk', 'Safe Passage', 'Air Walk', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's6_marsh_bypass',
+          outcomes: {
+            success:
+              'Your spell lifts the party cleanly across the flooded slough without disturbing the kelp-mounds or waking the drift-light hollow.',
+          },
+        },
+        {
           id: 'hs-s6-marsh-stealth',
           exclusiveGroup: 's6-marsh-route',
-          label: 'Pole a Flat-Bottomed Skiff Silently Through the Reed-Mist (Stealth / Invisibility)',
+          label: 'Pole a Flat-Bottomed Skiff Silently Through the Reed-Mist (Stealth)',
           description: 'Douse your lanterns and glide noiselessly through the fog-curtained side channel.',
           skill: 'stealth',
           dc: 22,
           alternateLore: { names: ['Swamp', 'Fishing', 'Sailing'], dc: 20 },
-          utilitySpell: { names: ['Invisibility', 'Pass Without Trace', 'Silence'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's6_marsh_bypass',
           outcomes: {
             criticalSuccess:
@@ -126,6 +136,30 @@ export const nodes: Record<string, SessionNode> = {
               'Keeping low beneath the mist lets you bypass the drift-light ambush untouched.',
             failure:
               'Your pole snags in thick, sticky kelp tendrils that suddenly pull back!',
+          },
+        },
+        {
+          id: 'hs-s6-marsh-stealth-magic',
+          exclusiveGroup: 's6-marsh-route',
+          label: 'Slip Past the Marsh Predators with Vanishing Tracks, Invisibility, Silence, or Veil of Privacy',
+          description: 'Mask your scent, ripples, and magical aura while guiding the skiff around the haunted slough.',
+          utilitySpell: { names: ['Vanishing Tracks', 'Invisibility', 'Silence', 'Veil of Privacy'], minRank: 1, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's6_marsh_bypass',
+          outcomes: {
+            success:
+              'Not even the marsh frogs pause as your magically veiled skiff glides past the pulsing blue wisp onto firm coastal limestone.',
+          },
+        },
+        {
+          id: 'hs-s6-marsh-guide-magic',
+          exclusiveGroup: 's6-marsh-route',
+          label: 'Chart a Dry Sandbar Route with Speak with Plants or Wanderer’s Guide',
+          description: 'Ask the salt-cypress roots which sandbars hold firm or summon a spectral trail around the bog predators.',
+          utilitySpell: { names: ['Speak with Plants', "Wanderer's Guide"], minRank: 3, minutes: 10 },
+          setFlagOnSuccess: 's6_marsh_bypass',
+          outcomes: {
+            success:
+              'Guided directly by the marsh’s own living memory and winding path-magic, you skirt the drift-light hollow dry-shod.',
           },
         },
         {
@@ -188,7 +222,7 @@ export const nodes: Record<string, SessionNode> = {
           setFlagOnSuccess: 's6_gozren_blessing',
           outcomes: {
             success:
-              'Fresh salt-reed poultices soothe brine-stings—and leaving a clean shell at the shrine earns Gozreh’s sea-wind, dispersing one lurking mist stalker if trouble strikes!',
+              'Fresh salt-reed poultices soothe brine-stings—and leaving a clean shell at the shrine earns Gozreh’s sea-wind, lulling one lurking mandragora back into the reeds if trouble strikes!',
             failure:
               'Brackish rot has ruined this patch of reeds.',
           },
@@ -219,12 +253,12 @@ export const nodes: Record<string, SessionNode> = {
     'node-s6-marsh-ambush': {
       id: 'node-s6-marsh-ambush',
       type: 'combat',
-      title: 'Fogfen Drift-Lights & Mist-Stalker Pack',
+      title: 'Fogfen Drift-Lights & Salt-Marsh Mandragoras',
       location: 'Otari Coast · Fogfen Salt-Marsh Boardwalk',
       encounter: S6_FOGFEN_AMBUSH_ENCOUNTER,
       victoryFlag: 's6_marsh_crossed',
       victoryNarration:
-        'The will-o’-wisp gutters out like a pinched candle and the twin mist stalkers unravel into harmless sea-fog. Ahead, the booming echo of waves crashing into Otari Reef’s sea-cave arches shakes the damp limestone under your boots.',
+        'The will-o’-wisp gutters out like a pinched candle and the twin salt-marsh mandragoras collapse limp into the sedge. Ahead, the booming echo of waves crashing into Otari Reef’s sea-cave arches shakes the damp limestone under your boots.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s6-reef-cave-entry',
     },
@@ -245,14 +279,12 @@ export const nodes: Record<string, SessionNode> = {
           label: 'Recover the Abandoned Surveyor’s Oilskin Cache',
           description: 'Pull the waxed pack free from the dry cypress roots before descending to the sea-cave mouth.',
           setFlagOnSuccess: 's6_marsh_crossed',
-          lootFound: {
-            name: 'Greater Elixir of Life & Silver Compass Cache (120 gp)',
-            gpValue: 120,
-            description: 'A Greater Elixir of Life (75 gp) plus a weathered silver Pathfinder pocket compass and 45 gp in salvage coins.',
-          },
+          lootFound: { name: 'Lesser Elixir of Life', gpValue: 30, description: 'Restores 3d6+6 HP; recovered from the dry cache.' },
+          additionalLootFound: [{ name: 'Lesser Elixir of Life', gpValue: 30, description: 'Second preserved restorative.' }, { name: 'Mire-Caked Silver Compass', gpValue: 0, description: 'Engraved Pathfinder survey compass.' }],
+          goldFoundGp: 45,
           outcomes: {
             success:
-              'You claim the Greater Elixir of Life and salvage compass without spending a single spell slot or hit point in the bog!',
+              'You claim both Lesser Elixirs of Life, 45 gp, and the salvage compass without spending a single spell slot or hit point in the bog!',
           },
         },
       ],
@@ -280,12 +312,12 @@ export const nodes: Record<string, SessionNode> = {
       hotspots: [
         {
           id: 'hs-s6-cave-echo',
+          exclusiveGroup: 's6-cave-echo',
           label: 'Map the Submerged Surge Channels by Acoustic Echo (Performance)',
           description: 'Strike a crisp pitch-rhythm against the cavern’s resonant basalt ribs to listen for hollow channels and approaching swimmers.',
           skill: 'performance',
           dc: 22,
           alternateLore: { names: ['Music', 'Ocean', 'Cartography'], dc: 20 },
-          utilitySpell: { names: ['Darkvision', 'Daylight', 'See the Unseen'], minRank: 2, minutes: 10 },
           setFlagOnSuccess: 's6_cave_echo_mapped',
           outcomes: {
             criticalSuccess:
@@ -297,13 +329,24 @@ export const nodes: Record<string, SessionNode> = {
           },
         },
         {
+          id: 'hs-s6-cave-echo-magic',
+          exclusiveGroup: 's6-cave-echo',
+          label: 'Scout the Surge Cavern with Darkvision, Revealing Light, See the Unseen, or Clairaudience',
+          description: 'Pierce the gloom beyond the north arch or project a listening sensor into the flooded side-tunnel to spot lurking raiders.',
+          utilitySpell: { names: ['Darkvision', 'Revealing Light', 'See the Unseen', 'Clairaudience'], minRank: 2, minutes: 10 },
+          setFlagOnSuccess: 's6_cave_echo_mapped',
+          outcomes: {
+            success:
+              'Your spell exposes amphibious raiders staging just beyond the north arch—giving your squad the drop on their salvage raid!',
+          },
+        },
+        {
           id: 'hs-s6-wreck-rig',
           exclusiveGroup: 's6-wreck-salvage',
           label: 'Swing Across the Surge Pool to Rig the Broken Boom (Acrobatics)',
           description: 'Tightrope a wet spar across the razor-coral channel to secure a rescue pulley-line from the wreck to the high ledge.',
           skill: 'acrobatics',
           dc: 22,
-          utilitySpell: { names: ['Water Breathing', 'Water Walk', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's6_wreck_rigged',
           outcomes: {
             criticalSuccess:
@@ -315,14 +358,25 @@ export const nodes: Record<string, SessionNode> = {
           },
         },
         {
+          id: 'hs-s6-wreck-rig-magic',
+          exclusiveGroup: 's6-wreck-salvage',
+          label: 'Bridge the Surge Pool with Shape Wood, Water Walk, Safe Passage, or Fly',
+          description: 'Reshape the broken oak spar into a solid footbridge or carry the rescue line straight across the razor-coral surge.',
+          utilitySpell: { names: ['Shape Wood', 'Water Walk', 'Safe Passage', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
+          setFlagOnSuccess: 's6_wreck_rigged',
+          outcomes: {
+            success:
+              'Your magic spans the foaming channel cleanly—securing a sturdy crossing for Corin’s crew and tangling the north channel approach.',
+          },
+        },
+        {
           id: 'hs-s6-wreck-dive',
           exclusiveGroup: 's6-wreck-salvage',
-          label: 'Dive the Flooded Keel to Cut Free a Coral-Encrusted Clockwork Shard (Occultism / Water Breathing)',
+          label: 'Dive the Flooded Keel to Cut Free a Coral-Encrusted Clockwork Shard (Occultism)',
           description: 'Hold your breath beneath the splintered hull to inspect what actually tore open the Tide-Needle’s rudder.',
           skill: 'occultism',
           dc: 21,
           alternateLore: { names: ['Azlanti', 'Engineering', 'Sailing'], dc: 19 },
-          utilitySpell: { names: ['Water Breathing', 'Freedom of Movement'], minRank: 2, minutes: 10 },
           setFlagOnSuccess: 's6_coral_gear_found',
           noticesSeedId: 'seed-s6-clockwork-coral',
           outcomes: {
@@ -332,6 +386,19 @@ export const nodes: Record<string, SessionNode> = {
               'You pry loose a humming bronze gear encrusted with coral, confirming active constructs guard Aroden’s Arch.',
             failure:
               'The surging undertow forces you back to the surface with only scrapes.',
+          },
+        },
+        {
+          id: 'hs-s6-wreck-dive-magic',
+          exclusiveGroup: 's6-wreck-salvage',
+          label: 'Salvage the Flooded Keel with Water Breathing, Feet to Fins, or Unfettered Movement',
+          description: 'Work unhurried beneath the splintered hull against the surging undertow to cut free whatever tore open the rudder.',
+          utilitySpell: { names: ['Water Breathing', 'Feet to Fins', 'Unfettered Movement'], minRank: 2, minutes: 10 },
+          setFlagOnSuccess: 's6_coral_gear_found',
+          noticesSeedId: 'seed-s6-clockwork-coral',
+          outcomes: {
+            success:
+              'Defying the undertow with ease, you cut loose a humming bronze Azlanti clockwork gear overgrown with living coral—confirming active constructs guard Aroden’s Arch.',
           },
         },
         {
@@ -373,9 +440,15 @@ export const nodes: Record<string, SessionNode> = {
           dc: 20,
           alternateLore: { names: ['Sailing', 'Engineering'], dc: 18 },
           setFlagOnSuccess: 's6_longboat_patched',
+          lootFound: {
+            name: "Armor Potency (+1)",
+            gpValue: 160,
+            equipmentSourceId: 'equipment:Ro3g2JpJXrKXVyEr',
+            description: "A transferable armor potency runestone Corin awards for preserving his expedition's chart-tube and equipment.",
+          },
           outcomes: {
             success:
-              'Your quick resin patch seals the backup soundings dry and earns Corin’s lasting respect.',
+              'Your quick resin patch seals the backup soundings dry and earns Corin’s lasting respect. You recover Armor Potency (+1).',
             failure:
               'Damp sea-spray cools the pitch early, forcing you to wrap the charts in oilcloth instead.',
           },

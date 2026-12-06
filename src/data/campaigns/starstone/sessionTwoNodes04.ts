@@ -21,9 +21,33 @@ export const nodes: Record<string, SessionNode> = {
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect at least 1 feature in House Vaelen’s foyer or speak with Milo Fenwick before pushing into the upper hall.',
       hotspots: [
-        {"id":"hs-s2-milo-medicine","label":"Examine Milo for exposure and injuries","description":"Examine Milo for exposure and injuries","skill":"medicine","dc":15,"setFlagOnSuccess":"s2_milo_treated","outcomes":{"success":"You distinguish mundane injuries from spectral symptoms and stabilize Milo.","failure":"Milo needs further care at the Lodge."}},
+        {"id":"hs-s2-milo-medicine","exclusiveGroup":"s2-milo-care","label":"Examine Milo for exposure and injuries","description":"Examine Milo for exposure and injuries","skill":"medicine","dc":15,"setFlagOnSuccess":"s2_milo_treated","outcomes":{"success":"You distinguish mundane injuries from spectral symptoms and stabilize Milo.","failure":"Milo needs further care at the Lodge."}},
+        {
+          id: 'hs-s2-milo-magic',
+          exclusiveGroup: 's2-milo-care',
+          label: 'Steady Milo’s Chill and Bruises with Heal or Soothe',
+          description: 'Channel warm restorative magic to quiet Milo’s shaking hands and confirm the cold is spectral rather than mundane shock.',
+          utilitySpell: { names: ['Heal', 'Soothe'], minRank: 1, minutes: 1 },
+          setFlagOnSuccess: 's2_milo_treated',
+          outcomes: {
+            success:
+              'Warm restorative magic chases the grave-chill from Milo’s shoulders, steadying his breathing so he can warn you clearly about the cellar below.',
+          },
+        },
         {"id":"hs-s2-resonance","exclusiveGroup":"s2-watch","label":"Break the echo holding the watch","description":"Break the echo holding the watch","skill":"occultism","dc":16,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"You interrupt the spectral memory. The guards fade and the stair is safe.","failure":"The memory tightens around the lantern."}},
         {"id":"hs-s2-repose","exclusiveGroup":"s2-watch","label":"Perform the house guards’ burial rites","description":"Perform the house guards’ burial rites","skill":"religion","dc":15,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"The spectral guards recognize the rites and lower their weapons. Their watch ends, leaving a clear stair.","failure":"The spirits cannot hear the incomplete litany."}},
+        {
+          id: 'hs-s2-watch-magic',
+          exclusiveGroup: 's2-watch',
+          label: 'Quiet the Spectral Watch with Heal, Soothe, or Object Reading',
+          description: 'Wash the parlor threshold in gentle vitality or read the lingering echo bound to the fallen house guards so they stand down.',
+          utilitySpell: { names: ['Heal', 'Soothe', 'Object Reading'], minRank: 1, minutes: 1 },
+          setFlagOnSuccess: 's2_watch_laid_to_rest',
+          outcomes: {
+            success:
+              'Your spell unknots the tormented memory gripping the parlor stairs—the spectral house guards bow once and fade, leaving a clear path to the cellar.',
+          },
+        },
         {
           id: 'hs-s2-foyer-arch',
           alternateLore: { names: ["Engineering","Architecture"], dc: 13 },
@@ -47,6 +71,7 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-s2-hidden-sheet',
+          exclusiveGroup: 's2-desk-rubbing',
           label: 'Check the Splintered Study Desk Drawer',
           description:
             'A water-warped mahogany desk wedged beside the foyer wall still has its brass false bottom intact.',
@@ -61,6 +86,19 @@ export const nodes: Record<string, SessionNode> = {
               'You recover Milo’s hidden charcoal rubbing from the desk’s false bottom—marking Diobel and the Arch of Aroden in red chalk.',
             failure:
               'The damp wood has swollen the drawer shut; forcing it noisily would alert whatever is waiting in the hall.',
+          },
+        },
+        {
+          id: 'hs-s2-desk-magic',
+          exclusiveGroup: 's2-desk-rubbing',
+          label: 'Sense the Desk’s False Bottom with Detect Magic, Read Aura, or Object Reading',
+          description: 'Trace the faint First Age ink resonance through the rain-swollen mahogany to locate the concealed latch cleanly.',
+          utilitySpell: { names: ['Detect Magic', 'Read Aura', 'Object Reading'], minRank: 0, minutes: 1 },
+          setFlagOnSuccess: 's2_seed_harmonic_lens',
+          noticesSeedId: 'seed-prec-harmonic-lens',
+          outcomes: {
+            success:
+              'Your magical senses lock onto the faint First Age harmonic trace beneath the drawer’s false bottom, letting you slip out Milo’s hidden rubbing—marking Diobel and the Arch of Aroden in red chalk!',
           },
         },
       ],

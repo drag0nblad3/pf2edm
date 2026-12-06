@@ -133,7 +133,7 @@ export const nodes: Record<string, SessionNode> = {
     encounter: S9_CRUCIBLE_OVERLOOK_ENCOUNTER,
     victoryFlag: 's9_crucible_overlook_won',
     victoryNarration:
-      'With a thunderous metallic roar, the Young Adamantine Dragon banks upward through the vented foundry skylight—its greed sated or pride bruised—as the last Striding Fire collapses into harmless sparks! Beyond the iron catwalk gantry lies the elevated control gallery overlooking Furnace Hall Seven: the Grand Gunworks Main Receiver Floor. Below, a colossal Magma Scorpion, sulfur-packed Undead, and four cackling Brimorak fire-demons guard the humming Azlanti receiver—and Master Bruga’s three foundry control manifolds sit right at your fingertips!',
+      'With a thunderous metallic roar, the Young Adamantine Dragon banks upward through the vented foundry skylight—its greed sated or pride bruised—as the last Striding Fire collapses into harmless sparks! Beyond the iron catwalk gantry lies the elevated control gallery overlooking Furnace Hall Seven: the Grand Gunworks Main Receiver Floor. Below, a profane Greater Herexen, sulfur-packed Undead, and four cackling Brimorak fire-demons guard the humming Azlanti receiver—and Master Bruga’s three foundry control manifolds sit right at your fingertips!',
     allowPostCombatRecovery: true,
     restAvailability: 'short_only',
     maxShortRests: 2,
@@ -149,7 +149,7 @@ export const nodes: Record<string, SessionNode> = {
     location: 'Alkenstar · Furnace Hall Seven Control Gallery',
     backdropUrl: alkenstarGunworksMap,
     narration:
-      'Looking down through the iron observation grates, you see the entire Severe 7-enemy garrison below: a Furnace-Bound Magma Scorpion, two Black-Powder Sulfur Zombies, and four Brimorak saboteurs surrounding the glowing Receiver Array! Rather than rushing in blind, you can physically re-engineer the Grand Gunworks floor to play to YOUR squad’s exact strengths! Trigger the foundry modifications that best fit your party’s tactics (and watch the crawlspace for a hidden dwarven secret!):',
+      'Looking down through the iron observation grates, you see the entire Severe 7-enemy garrison below: a Furnace-Cursed Greater Herexen, two Black-Powder Sulfur Zombies, and four Brimorak saboteurs surrounding the glowing Receiver Array! Rather than rushing in blind, you can physically re-engineer the Grand Gunworks floor to play to YOUR squad’s exact strengths! Trigger the foundry modifications that best fit your party’s tactics (and watch the crawlspace for a hidden dwarven secret!):',
     restAvailability: 'short_only',
     maxShortRests: 1,
     restReason: 'The Brimoraks are finishing their receiver calibration—one quick 10-minute prep window before you breach!',
@@ -158,6 +158,7 @@ export const nodes: Record<string, SessionNode> = {
     hotspots: [
       {
         id: 'hs-s9-mod-steam',
+        exclusiveGroup: 's9-mod-steam',
         label: 'Battlefield Mod A: Vent the Central Steam Manifolds (Ranged / Stealth / Kiting)',
         description:
           'Crack the pressurized floor-grate valves to flood the middle foundry lanes with dense Difficult Terrain steam-clouds and concealing mist—slowing enemy melee chargers and granting +2 Initiative.',
@@ -174,6 +175,19 @@ export const nodes: Record<string, SessionNode> = {
         },
       },
       {
+        id: 'hs-s9-mod-steam-magic',
+        exclusiveGroup: 's9-mod-steam',
+        label: 'Battlefield Mod A (Magic): Blanket the Forge Aisles with Wall of Wind, Solid Fog, or Control Water',
+        description:
+          'Flash-boil the cooling troughs or conjure thick obscuring mist straight across the central foundry floor (+2 Initiative and Difficult Terrain).',
+        utilitySpell: { names: ['Wall of Wind', 'Solid Fog', 'Control Water'], minRank: 3, minutes: 1 },
+        setFlagOnSuccess: 's9_mod_steam_manifolds',
+        outcomes: {
+          success:
+            'Billowing magical vapor and pressurized steam surge across the central aisles—creating concealing Difficult Terrain and seizing +2 Initiative!',
+        },
+      },
+      {
         id: 'hs-s9-mod-baffles',
         label: 'Battlefield Mod B: Crack the Dead-Magic Baffles (Caster Defense / Ambush)',
         description:
@@ -181,17 +195,36 @@ export const nodes: Record<string, SessionNode> = {
         skill: 'occultism',
         dc: 23,
         setFlagOnSuccess: 's9_mod_dead_magic_baffles',
+        lootFound: {
+          name: "Staff of Illumination",
+          gpValue: 425,
+          equipmentSourceId: 'equipment:8No84rsBOCVCkXJK',
+          description: "A gem-tipped staff of illumination recovered intact from behind the dead-magic baffles.",
+        },
         outcomes: {
           criticalSuccess:
-            'Two heavy steel blast-baffles drop smoothly into cover positions along your approach while violet primal-surge pockets crackle straight under the Brimoraks’ north benches (enemies start Off-Guard on Round 1)!',
+            'Two heavy steel blast-baffles drop smoothly into cover positions along your approach while violet primal-surge pockets crackle straight under the Brimoraks’ north benches (enemies start Off-Guard on Round 1)! You recover Staff of Illumination.',
           success:
-            'Dead-magic baffles shifted! Your squad gains steel Cover forward while unstable force-hazard pockets rattle the northern enemies Off-Guard on Round 1!',
+            'Dead-magic baffles shifted! Your squad gains steel Cover forward while unstable force-hazard pockets rattle the northern enemies Off-Guard on Round 1! You recover Staff of Illumination.',
           failure:
             'Primal sparks force your hands back before the baffle gears engage.',
         },
       },
       {
+        id: 'hs-s9-mod-baffles-magic',
+        label: 'Battlefield Mod B (Magic): Disrupt the Dead-Magic Baffles with Dispel Magic, Clairvoyance, Telepathic Bond, or Translocate',
+        description:
+          'Unbalance the primal-surge wards beneath the northern Brimorak perches and coordinate your squad’s drop into steel cover (enemies start Off-Guard on Round 1!).',
+        utilitySpell: { names: ['Dispel Magic', 'Clairvoyance', 'Telepathic Bond', 'Translocate'], minRank: 2, minutes: 1 },
+        setFlagOnSuccess: 's9_mod_dead_magic_baffles',
+        outcomes: {
+          success:
+            'Your spell trips the dead-magic baffles cleanly—dropping steel Cover forward while unstable primal-surge pockets rattle the northern Brimoraks Off-Guard on Round 1!',
+        },
+      },
+      {
         id: 'hs-s9-mod-slag',
+        exclusiveGroup: 's9-mod-slag',
         label: 'Battlefield Mod C: Open the Pyrite Slag Shunts (Melee / Shove / Forced-Movement)',
         description:
           'Unbolt the glowing slag drainage channels along the forge aisles, exposing live 2d8 fire hazard trenches ideal for Athletics Shove, Reposition, or knockback spells (and steadying your squad Blessed +1 to attacks)!',
@@ -205,6 +238,19 @@ export const nodes: Record<string, SessionNode> = {
             'Slag shunts unbolted! Live molten fire-trenches now flank the forge floor for forced-movement combos (Party starts Blessed)!',
           failure:
             'The searing iron bolt refuses to budge before your gauntlets smoke.',
+        },
+      },
+      {
+        id: 'hs-s9-mod-slag-magic',
+        exclusiveGroup: 's9-mod-slag',
+        label: 'Battlefield Mod C (Magic): Carve the Molten Slag Trenches with Shape Stone, Wall of Fire, or Wall of Stone',
+        description:
+          'Reshape the stone sluice lips or ignite the pyrite channels directly to flank the forge floor with live fire hazards (Party starts Blessed)!',
+        utilitySpell: { names: ['Shape Stone', 'Wall of Fire', 'Wall of Stone'], minRank: 4, minutes: 1 },
+        setFlagOnSuccess: 's9_mod_slag_shunts',
+        outcomes: {
+          success:
+            'Glowing amber slag-trenches open seamlessly along both foundry aisles—turning forced movement into a lethal forge trap (Party starts Blessed)!',
         },
       },
       {
@@ -242,7 +288,7 @@ export const nodes: Record<string, SessionNode> = {
     encounter: S9_FOUNDRY_CLIMAX_ENCOUNTER,
     victoryFlag: 's9_foundry_climax_won',
     victoryNarration:
-      'The colossal Magma Scorpion cracks open into cooling obsidian shards as the last cackling Brimorak vanishes in a puff of black-powder smoke! Amid the quieted hiss of your rigged forge floor, the shattered Mana Wastes Receiver Array spills its final secret onto the flagstones: a scorched copper map tube marked with coordinates deep inside the Canyon of the Silent Sun—and an invitation wax-sealed with the emerald emblem of Quantium’s Nexian Envoy!',
+      'The profane Greater Herexen unravels into drifting ash as the last cackling Brimorak vanishes in a puff of black-powder smoke! Amid the quieted hiss of your rigged forge floor, the shattered Mana Wastes Receiver Array spills its final secret onto the flagstones: a scorched copper map tube marked with coordinates deep inside the Canyon of the Silent Sun—and an invitation wax-sealed with the emerald emblem of Quantium’s Nexian Envoy!',
     noticesSeedOnVictoryId: 'seed-s9-canyon-resonator',
     allowPostCombatRecovery: true,
     nextNodeId: 'node-s9-gunworks-resolution',

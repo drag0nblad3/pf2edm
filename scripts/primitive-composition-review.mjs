@@ -2,6 +2,7 @@
 // branches and alternative bindings distinct. Never concatenate the prose,
 // structured rules and spell profiles into a single executable sequence.
 import {nestedPrimitiveIds} from './primitive-prose-fragments.mjs';
+import {sourceEntryEvidence} from './primitive-entry-evidence.mjs';
 const degrees=['criticalSuccess','success','failure','criticalFailure'];
 const sorted=x=>[...new Set(x)].sort();
 const layerKey=c=>JSON.stringify([c.scope.sourceLayer??'base',c.scope.localizationKey??null,c.scope.rankModes??null,c.scope.layerKind??null,c.scope.layerKey??null]);
@@ -13,7 +14,7 @@ function walk(x,fn){
 }
 export function reviewComposition(row,clauses,registry){
  const layers=new Map(),gaps=new Set(),needs=new Set(),bindings=new Set();
- let candidateCount=0,unresolvedCount=0,fragmentCount=0;
+ let candidateCount=0,unresolvedCount=0,fragmentCount=0,descriptiveCount=0;
  function inspectSteps(steps){
   for(const id of nestedPrimitiveIds(steps)){
    if(!registry.has(id))throw Error('Unregistered nested primitive '+id+' in '+row.id);
@@ -28,26 +29,32 @@ export function reviewComposition(row,clauses,registry){
   });
  }
  for(const [index,c] of clauses.entries()){
+  // The classifier preserves the original span but positively identified
+  // narrative is not a missing mechanical instruction. Do not break the
+  // neighboring check/outcome link across a descriptive sentence.
+  if(c.status==='descriptive'){descriptiveCount++;continue;}
   const key=layerKey(c);
-  if(!layers.has(key))layers.set(key,{key,sourceLayer:c.scope.sourceLayer??'base',localizationKey:c.scope.localizationKey??null,segments:[],current:null});
+  if(!layers.has(key))layers.set(key,{key,sourceLayer:c.scope.sourceLayer??'base',localizationKey:c.scope.localizationKey??null,segments:[],current:null,separatorPending:false});
   const layer=layers.get(key);
   if(c.status==='structural'){
-   if(c.kind==='separator')layer.current=null;
+   if(c.kind==='separator'){layer.current=null;layer.separatorPending=true;}
    continue;
   }
   // A new outcome block begins after a separator, a different section or
   // heightening heading, or after the preceding block returns to base text.
   const scopeKey=JSON.stringify([c.scope.heightened??null,c.scope.section??null,c.scope.degree?'outcomes':'ordinary',c.scope.list??null]);
   if(layer.current?.scopeKey!==scopeKey){
-   layer.current={scopeKey,section:c.scope.section??null,heightened:c.scope.heightened??null,list:c.scope.list??null,kind:c.scope.degree?'outcomes':'ordinary',clauses:[],branches:{},unresolved:[]};
-   layer.segments.push(layer.current);
+   layer.current={scopeKey,...(layer.separatorPending?{separatorBefore:true}:{}),section:c.scope.section??null,heightened:c.scope.heightened??null,list:c.scope.list??null,kind:c.scope.degree?'outcomes':'ordinary',clauses:[],branches:{},unresolved:[]};
+   layer.segments.push(layer.current);layer.separatorPending=false;
   }
   const segment=layer.current,link=ref(c,index);
   if(c.status==='candidate'){
    candidateCount++;
    inspectSteps(c.steps??[]);
    for(const id of c.requires??[]){if(!registry.has(id))throw Error('Unregistered clause requirement '+id);needs.add(id);}
-   const candidate={...link,family:c.family,steps:c.steps??[]};
+   const comparison=c.parserComparison?.status;
+   if(comparison==='different-operations-review')gaps.add('parser-disagreement-review');
+   const candidate={...link,family:c.family,steps:c.steps??[],...(comparison?{parserComparison:comparison}: {})};
    if(c.scope.degree){
     if(!degrees.includes(c.scope.degree))throw Error('Invalid outcome degree '+c.scope.degree);
     (segment.branches[c.scope.degree]??=[]).push(candidate);
@@ -79,7 +86,7 @@ export function reviewComposition(row,clauses,registry){
    if(s.heightened)gaps.add('rank-patch-binding-review');
    if(s.unresolved.length)gaps.add('unresolved-source-span');
   }
-  const {current,...out}=l;return out;
+  const {current,separatorPending,...out}=l;return out;
  });
  const rules=row.structuredRuleReview??[],profiles=row.profiles??[];
  const ruleCount=rules.filter(r=>r.status!=='disabled').length,ruleLowered=rules.filter(r=>r.status==='lowered').length;
@@ -106,12 +113,16 @@ export function reviewComposition(row,clauses,registry){
  if(lanes>1)gaps.add('cross-source-effect-arbitration');
  const represented=candidateCount>0||ruleLowered>0||mechanicalSupplements.length>0||profileCandidates>0||!!row.strikeSource;
  const status=!represented?'no-composition-candidate':unresolvedCount||ruleLowered<ruleCount?'partial-source-review':'represented-source-review';
- return {status,executable:false,verified:false,layers:resultLayers,supplementalRules,coverage:{candidateCount,unresolvedCount,fragmentCount,sections,fourDegreeBlocks,incompleteDegreeBlocks,ruleCount,ruleLowered,mechanicalSupplements:mechanicalSupplements.length,partialSupplements:partialSupplements.length,presentationSupplements:supplements.length-mechanicalSupplements.length,profileCandidates},requirements:sorted(needs),bindings:sorted(bindings),gaps:sorted([...gaps,'source-and-runtime-authority-review'])};
+ return {status,executable:false,verified:false,entryEvidence:sourceEntryEvidence(row,clauses),layers:resultLayers,supplementalRules,coverage:{candidateCount,unresolvedCount,fragmentCount,descriptiveCount,sections,fourDegreeBlocks,incompleteDegreeBlocks,ruleCount,ruleLowered,mechanicalSupplements:mechanicalSupplements.length,partialSupplements:partialSupplements.length,presentationSupplements:supplements.length-mechanicalSupplements.length,profileCandidates},requirements:sorted(needs),bindings:sorted(bindings),gaps:sorted([...gaps,'source-and-runtime-authority-review'])};
 }
 export function makeCompositionCensus(){
- const statuses={},gaps={},groups=new Map();let records=0,completeOutcomeBlocks=0,partialOutcomeBlocks=0,mechanicalSupplements=0,partialSupplements=0,presentationSupplements=0;
+ const statuses={},gaps={},groups=new Map(),entryLanes={};let entryEvidenceRows=0,multiEvidenceRecords=0;let records=0,completeOutcomeBlocks=0,partialOutcomeBlocks=0,mechanicalSupplements=0,partialSupplements=0,presentationSupplements=0;
  return {
   add(row,plan,low){
+   const evidence=plan.entryEvidence?.evidence??[];
+   entryEvidenceRows+=evidence.length;
+   if(new Set(evidence.map(e=>e.lane)).size>1)multiEvidenceRecords++;
+   for(const e of evidence)entryLanes[e.lane]=(entryLanes[e.lane]??0)+1;
    records++;statuses[plan.status]=(statuses[plan.status]??0)+1;
    completeOutcomeBlocks+=plan.coverage.fourDegreeBlocks;partialOutcomeBlocks+=plan.coverage.incompleteDegreeBlocks;
    mechanicalSupplements+=plan.coverage.mechanicalSupplements;partialSupplements+=plan.coverage.partialSupplements;presentationSupplements+=plan.coverage.presentationSupplements;
@@ -128,7 +139,7 @@ export function makeCompositionCensus(){
     const key=s.size===1?[...s][0]:'mixed-instance-review';
     groupStatuses[key]=(groupStatuses[key]??0)+1;
    }
-   return {records,statuses,groupStatuses,completeOutcomeBlocks,partialOutcomeBlocks,mechanicalSupplements,partialSupplements,presentationSupplements,gaps:Object.entries(gaps).map(([id,g])=>({id,records:g.records,groups:g.groups.size,lowGroups:g.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||a.id.localeCompare(b.id))};
+   return {records,statuses,groupStatuses,entryEvidenceRows,multiEvidenceRecords,entryLanes,completeOutcomeBlocks,partialOutcomeBlocks,mechanicalSupplements,partialSupplements,presentationSupplements,gaps:Object.entries(gaps).map(([id,g])=>({id,records:g.records,groups:g.groups.size,lowGroups:g.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||a.id.localeCompare(b.id))};
   }
  };
 }

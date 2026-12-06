@@ -62,5 +62,19 @@ export function starstoneSessionNpcTies(campaign: CampaignState, sessionNumber: 
   if (sessionFlags.includes('s9_bruga_dampener_funded') || sessionFlags.includes('s9_bruga_trust_earned')) {
     ties.push('Master Artificer Bruga Flintgear (Helpful)');
   }
+  if (
+    sessionFlags.includes('s13_spire_climax_won') ||
+    sessionFlags.includes('s13_norden_ward_blessing') ||
+    sessionFlags.includes('s16_pillars_climax_won')
+  ) {
+    ties.push('Venture-Captain Norden Balentiir (Helpful)');
+  }
+  if (
+    sessionFlags.includes('s13_colonnade_mandate') ||
+    sessionFlags.includes('s13_spire_archive_linked') ||
+    sessionFlags.includes('s16_osirian_ward_pact')
+  ) {
+    ties.push('High Sun-Scholar Nefreti (Friendly)');
+  }
   return ties;
 }

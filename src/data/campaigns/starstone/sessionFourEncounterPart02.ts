@@ -4,6 +4,7 @@ import {
   GridTile,
   SessionModule,
 } from '../../../types/pf2e';
+import { instantiateCreature } from '../../../lib/bestiary';
 import {
   FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
@@ -62,7 +63,7 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
   severity: 'Severe',
   xpReward: 120,
   description:
-    'South of the humming brass stake rises a roofless First Age watch-fort bastion. An Aspis demolitionist in a smoked-glass respirator braces pyrite charges behind timber barricades across the courtyard, flanked by a snarling clockwork siege-hound and a Cairnlands crossbow spotter.',
+    'South of the humming brass stake rises a roofless First Age watch-fort bastion. An Aspis demolitionist in a smoked-glass respirator braces pyrite charges behind timber barricades across the courtyard, flanked by a bound wrecker-demon Abrikandilu and a Cairnlands crossbow spotter.',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -98,12 +99,7 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
     },
   ],
   lootDrops: [
-    {
-      name: 'Boots of Elvenkind',
-      gpValue: 145,
-      description:
-        'Level 5 Permanent Magic Item (+1 item bonus to Acrobatics checks and +5-foot item bonus to Speed).',
-    },
+    {"name":"Arboreal Boots","gpValue":160,"description":"Woodland scout boots recovered at the bastion; +1 item bonus to Acrobatics and ignore difficult terrain from plants and fungi.","equipmentSourceId":"equipment:amJW9azNUSJLmWGP"},
     {
       name: 'Scroll of 3rd-Rank Haste',
       gpValue: 30,
@@ -193,61 +189,7 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
       tokenColor: '#B45309',
       portraitUrl: FULLBODY_TOKEN_ASSETS.smogAlchemist,
     },
-    {
-      id: 's4-bastion-hound',
-      name: 'Clockwork Siege-Hound',
-      size: 'Large',
-      level: 4,
-      traits: ['Clockwork', 'Construct', 'Mindless'],
-      vision: 'darkvision',
-      maxHp: 62,
-      ac: 21,
-      speedFt: 35,
-      perception: 11,
-      saves: { fortitude: 13, reflex: 12, will: 8 },
-      skills: { acrobatics: 12, athletics: 13 },
-      weaknesses: [{ type: 'electricity', value: 5 }],
-      resistances: [{ type: 'piercing', value: 3 }],
-      immunities: ['mental', 'poison', 'bleed'],
-      weapons: [
-        {
-          id: 'bhound-jaws',
-          name: 'Steel-Coil Jaws',
-          group: 'brawling',
-          attackBonus: 14,
-          damageDice: 2,
-          damageDie: 6,
-          damageBonus: 5,
-          damageType: 'piercing',
-          propertyRunes: [],
-          isRanged: false,
-          reachFt: 5,
-          reload: 0,
-          loaded: true,
-          traits: ['Trip'],
-        },
-      ],
-      abilities: [
-        {
-          name: 'Spring-Loaded Lunge',
-          actions: 2,
-          description:
-            'Charges through the breach to clamp onto the nearest frontliner (2d6+6 piercing) and impose Off-Guard.',
-          type: 'strikePlus',
-          damageFormula: '2d6+6',
-          damageType: 'piercing',
-          conditionApplied: { name: 'Off-Guard' },
-        },
-      ],
-      recallKnowledgeDC: 19,
-      recallKnowledgeSkills: ['arcana', 'crafting'],
-      falseRecallFact: 'Clockwork siege-hounds are weakest to piercing arrows aimed through their iron ribcages.',
-      tactics: 'melee_flanker',
-      spawnX: 11,
-      spawnY: 17,
-      tokenColor: '#991B1B',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.siegeHound,
-    },
+    instantiateCreature({compendiumId:'pathfinder-monster-core-2:zfy0YOxEAMaeHAWI',id:'s4-bastion-abrikandilu',name:'Wrecker-Bound Abrikandilu',spawnX:11,spawnY:17,portraitUrl:FULLBODY_TOKEN_ASSETS.brimorakDemon,tokenColor:'#991B1B',falseRecallFact:'Abrikandilu wrecker-demons are immune to cold iron and calm down when shown a polished mirror.'}),
     {
       id: 's4-bastion-spotter',
       name: 'Cairnlands Spotter',

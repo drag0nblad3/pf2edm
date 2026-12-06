@@ -8,8 +8,10 @@ import {metadataProse,commonCompound} from './primitive-prose-metadata.mjs';
 import {lifecycleProse} from './primitive-prose-lifecycle.mjs';
 import {saveEventProse} from './primitive-prose-save-events.mjs';
 import {compositionProse} from './primitive-prose-composition.mjs';
-import {fragmentEvidence,nestedPrimitiveIds} from './primitive-prose-fragments.mjs';
+import {fragmentEvidence,nestedPrimitiveIds,sentenceSpans} from './primitive-prose-fragments.mjs';
 import {semanticProse} from './primitive-prose-semantic.mjs';
+import {directProse} from './primitive-prose-direct.mjs';
+import {descriptiveSentence,descriptiveLead} from './primitive-prose-classification.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
@@ -105,15 +107,50 @@ function legacyBody(body,scope,context){
 // candidate plans when they disagree; do not silently pick a winner.
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const sameSteps=(a,b)=>JSON.stringify(canonical(a.steps))===JSON.stringify(canonical(b.steps));
+// Mandatory literal saves differ only in explicit modality and unknown
+// DC representation. Keep the semantic binding while retaining the
+// legacy null field for consumers that inspect it.
+function mandatorySaveRefinement(legacy,semantic){
+ if(legacy.steps.length!==1||semantic.steps.length!==1)return false;
+ const a=legacy.steps[0],b=semantic.steps[0];
+ if(a.primitive!=='check.roll'||b.primitive!=='check.roll'||a.input.kind!=='save'||a.input.dc!==null||b.input.optional!==false||b.input.dcBinding!=='requires-review')return false;
+ const {dc,...left}=a.input,{optional,dcBinding,...right}=b.input;
+ return JSON.stringify(canonical(left))===JSON.stringify(canonical(right));
+}
+// Retry the complete mechanical remainder, not just independently parsed
+// fragments. Never promote a subset of an unresolved rule paragraph.
+function retryMechanicalBody(body,scope,context){
+ if(scope.degree||scope.heightened||scope.section||scope.list)return null;
+ const spans=sentenceSpans(body);
+ if(!spans.length)return null;
+ const retained=[],excluded=[];
+ for(const span of spans){
+  if(descriptiveSentence(span.raw,scope)){excluded.push({...span,kind:'descriptive'});continue;}
+  const lead=descriptiveLead(span.raw);
+  if(lead){
+   excluded.push({start:span.start,end:span.start+lead.offset,raw:span.raw.slice(0,lead.offset),kind:'descriptive-prefix'});
+   retained.push({start:span.start+lead.offset,end:span.end,raw:lead.remainder});
+  }else retained.push(span);
+ }
+ if(!excluded.length||!retained.length)return null;
+ // Removing narrative can change antecedents; leave pronoun-dependent
+ // remainders to the semantic parser that retains original context.
+ if(retained.some(s=>/^(?:It|They|This|These|That|Those|Its|Their)\b/i.test(s.raw)))return null;
+ const mechanicalBody=retained.map(s=>s.raw).join(' ');
+ const parsed=legacyBody(mechanicalBody,scope,context);
+ if(!parsed)return null;
+ return {...parsed,descriptiveRetry:{mechanicalBody,excluded,retained,offsetSpace:'paragraph-body'},parserComparison:{status:'descriptive-retry'}};
+}
 function matchBody(body,scope,context){
  const legacy=legacyBody(body,scope,context);
  const semantic=semanticProse(body,scope,context,lowerAtomic);
- if(!semantic)return legacy;
+ if(!semantic)return legacy??retryMechanicalBody(body,scope,context);
  if(!legacy)return {...semantic,parserComparison:{status:'semantic-only'}};
  const equivalent=sameSteps(legacy,semantic);
  const comparison={status:equivalent?'equivalent-operations':'different-operations-review',legacyFamily:legacy.family,semanticFamily:semantic.family,legacyRequires:legacy.requires,semanticRequires:semantic.requires};
  if(equivalent)return {...semantic,family:legacy.family,requires:unique([...legacy.requires,...semantic.requires]),parserComparison:{...comparison,selected:'semantic'}};
- return {...legacy,parserComparison:{...comparison,alternativeSteps:semantic.steps,alternativeEvidence:semantic.semantic}};
+ if(mandatorySaveRefinement(legacy,semantic))return {...semantic,family:legacy.family,steps:semantic.steps.map(s=>({...s,input:{...s.input,dc:null}})),requires:unique([...legacy.requires,...semantic.requires]),parserComparison:{...comparison,status:'semantic-refinement',selected:'semantic',legacySteps:legacy.steps}};
+ return {...legacy,parserComparison:{...comparison,legacySteps:legacy.steps,alternativeSteps:semantic.steps,alternativeEvidence:semantic.semantic}};
 }
 export function translateProse(html,context){
  if(typeof html!=='string'||!html.trim())return [];
@@ -126,10 +163,14 @@ export function translateProse(html,context){
  const rows=[];
  const push=(start,end,raw,kind,body)=>{
   const scope={degree,heightened,section,...(listStack.length?{list:listStack.map(x=>({kind:x.kind,id:x.id,item:x.item}))}:{})};
-  const result=kind==='paragraph'||kind==='nested-markup'?matchBody(body,scope,context):null;
-  const status=result?'candidate':['separator','list-boundary'].includes(kind)?'structural':'unresolved';
+  const parsed=kind==='paragraph'||kind==='nested-markup'?matchBody(body,scope,context):null;
+  const authored=!parsed&&(kind==='paragraph'||kind==='nested-markup')?directProse(raw,scope,context):null;
+  const result=parsed??(authored?.status==='candidate'?authored:null);
+  const spans=!result&&kind==='paragraph'?sentenceSpans(body):[];
+  const descriptive=authored?.status==='descriptive'||!result&&kind==='paragraph'&&(descriptiveSentence(body,scope)||spans.length>0&&spans.every(s=>descriptiveSentence(s.raw,scope)));
+  const status=result?'candidate':['separator','list-boundary'].includes(kind)?'structural':descriptive?'descriptive':'unresolved';
   const partial=status==='unresolved'&&kind==='paragraph'?fragmentEvidence(body,scope,context,lowerAtomic):null;
-  rows.push({start,end,raw,scope,status,kind,...(result??{}),...(partial?{partial,bodyOffset:raw.indexOf(body)}:{}),clauseKey:hash(JSON.stringify([scope,kind,body??raw]))});
+  rows.push({start,end,raw,scope,status,kind,...(result??authored??{}),...(partial?{partial,bodyOffset:raw.indexOf(body)}:{}),clauseKey:hash(JSON.stringify([scope,kind,body??raw]))});
  };
  if(!/[<>]/.test(html)&&!html.includes('@Localize[')){push(0,html.length,html,'paragraph',html.trim());return rows;}
  const gap=(start,end)=>{const raw=html.slice(start,end);if(!raw.trim())return;
@@ -167,44 +208,4 @@ export function proseRequirements(rows){
 export function fragmentRequirements(rows){
  return unique(rows.flatMap(r=>r.partial?.segments.flatMap(s=>s.status==='candidate-fragment'?[...nestedPrimitiveIds(s.steps),...s.requires]:[])??[]));
 }
-// Triage is not a translation or an exemption from source review. Only
-// exact reviewed descriptions get a descriptive/redundant hint. Other
-// unrecognized text remains unknown, even when no mechanical keyword occurs.
-export function classifyUnresolvedClause(r){
- if(r.status!=='unresolved')return null;
- if(r.partial?.segments?.some(s=>s.status==='candidate-fragment'))return 'partially-translated-rule';
- if(r.scope.degree||r.scope.heightened||r.scope.section||r.scope.list)return 'explicit-rule-context';
- if(r.kind==='localization-reference')return 'source-resolution';
- if(r.kind==='unparsed-markup')return 'markup-review';
- const body=r.raw.replace(/^<p>/i,'').replace(/<\/p>$/i,'').trim();
- if(/^(?:These blades come in a variety of shapes and styles, but they are typically 2 feet long\.|The rapier is a long and thin piercing blade with a basket hilt\. It is prized among many as a dueling weapon\.)$/.test(body))return 'descriptive-review';
- if(/^(?:This small, bladed weapon is held in one hand and used to stab a creature in close combat\. It can also be thrown\.|A long metal shaft ending with a metal spike, a spear can be used one-handed as a melee weapon and can be thrown\.|This thin spear is well balanced for throwing but is not designed for melee use\.)$/.test(body))return 'structured-overlap-review';
- if(/@(?:Check|Damage|UUID|Template)\[|\b(?:must|cannot|can't|saving throw|save|counteract|Hit Points|damage|immune|bonus|penalty|duration|reaction|Stride|Strike|Dismiss)\b/i.test(body))return 'mechanical-signal-review';
- return 'unknown-review';
-}
-export function makeClauseInventory(){
- const map=new Map();
- let candidates=0,unresolved=0,partialParagraphs=0,partialCandidateFragments=0;
- const partialFamilies={},parserComparisonCounts={},parserComparisonGroups=new Map();
- return {
-  add(entry,rows,low){
-   for(const r of rows){
-    if(r.status==='structural')continue;
-    if(r.parserComparison){const k=r.parserComparison.status;parserComparisonCounts[k]=(parserComparisonCounts[k]??0)+1;if(!parserComparisonGroups.has(k))parserComparisonGroups.set(k,new Set());parserComparisonGroups.get(k).add(entry.reviewKey);}
-    if(r.status==='candidate')candidates++;else unresolved++;
-    if(r.partial){partialParagraphs++;for(const s of r.partial.segments)if(s.status==='candidate-fragment'){partialCandidateFragments++;partialFamilies[s.family]=(partialFamilies[s.family]??0)+1;}}
-    // Identical unresolved wording shares review work, not contextual meaning.
-    // Include candidate semantics in key to separate context-dependent UUIDs.
-    const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.scope.layerKind??null,r.scope.layerKey??null,r.scope.list??null,r.status,r.steps??null,r.requires??null,r.parserComparison??null]));
-    if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,partial:r.partial??null,triage:classifyUnresolvedClause(r),parserComparison:r.parserComparison??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
-    const row=map.get(key);row.occurrences++;row.groups.add(entry.reviewKey);if(low)row.lowGroups.add(entry.reviewKey);
-    if(row.examples.length<5)row.examples.push({id:entry.id,start:r.start,end:r.end,sourceLayer:r.scope.sourceLayer??'base',localizationKey:r.scope.localizationKey??null,rankModes:r.scope.rankModes??null,layerKind:r.scope.layerKind??null,layerKey:r.scope.layerKey??null});
-   }
-  },
-  finish(){
-   const rows=[...map.values()].map(r=>({...r,groups:r.groups.size,lowGroups:r.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||(a.key<b.key?-1:1));
-   const families={},unresolvedTriage={};for(const r of rows){if(r.family)families[r.family]=(families[r.family]??0)+r.occurrences;if(r.triage){const t=unresolvedTriage[r.triage]??={uniqueClauses:0,occurrences:0};t.uniqueClauses++;t.occurrences+=r.occurrences;}}
-   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families,unresolvedTriage,parserComparisonCounts,parserComparisonGroups:Object.fromEntries([...parserComparisonGroups].map(([k,v])=>[k,v.size]))}};
-  }
- };
-}
+export {classifyUnresolvedClause,makeClauseInventory} from './primitive-prose-census.mjs';

@@ -8,6 +8,13 @@ import { INITIAL_SESSION_SIX as s6 } from '../src/data/campaigns/starstone/sessi
 import { INITIAL_SESSION_SEVEN as s7 } from '../src/data/campaigns/starstone/sessionSeven';
 import { INITIAL_SESSION_EIGHT as s8 } from '../src/data/campaigns/starstone/sessionEight';
 import { INITIAL_SESSION_NINE as s9 } from '../src/data/campaigns/starstone/sessionNine';
+import { INITIAL_SESSION_TEN as s10 } from '../src/data/campaigns/starstone/sessionTen';
+import { INITIAL_SESSION_ELEVEN as s11 } from '../src/data/campaigns/starstone/sessionEleven';
+import { INITIAL_SESSION_TWELVE as s12 } from '../src/data/campaigns/starstone/sessionTwelve';
+import { INITIAL_SESSION_THIRTEEN as s13 } from '../src/data/campaigns/starstone/sessionThirteen';
+import { INITIAL_SESSION_FOURTEEN as s14 } from '../src/data/campaigns/starstone/sessionFourteen';
+import { INITIAL_SESSION_FIFTEEN as s15 } from '../src/data/campaigns/starstone/sessionFifteen';
+import { INITIAL_SESSION_SIXTEEN as s16 } from '../src/data/campaigns/starstone/sessionSixteen';
 import { STANDALONE_ENCOUNTERS } from '../src/data/campaigns/starstone/standaloneEncounters';
 import { createStarterRoster } from '../src/lib/pathbuilderParser';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
@@ -15,9 +22,9 @@ import { buildTileMap, canShareFootprint, footprintFits, footprintWidth, footpri
 import { enemyCreatureSize, lookupCreature } from '../src/lib/bestiary';
 import type { CombatEncounterData } from '../src/types/pf2e';
 const encounters=new Map<string,CombatEncounterData>();
-for(const session of [s1,s2,s3,s4,s5,s6,s7,s8,s9])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
+for(const session of [s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
 for(const encounter of STANDALONE_ENCOUNTERS)encounters.set(encounter.id,encounter);
-assert.ok(encounters.size>=37);
+assert.ok(encounters.size>=64);
 
  // Act I type diversity: preserve slot identities, levels, rewards and conditional spawns.
 const diversitySlots = [
@@ -45,22 +52,21 @@ for (const [encounterId,id,root,trait,level,reward,count,x,y] of diversitySlots)
 const roster=createStarterRoster();
 const parties=[roster.slice(0,4),roster.slice(0,6)];
 const resized=new Map<string, {size:'Small'|'Large'|'Huge';width:number}>([
-  ['clockwork-warden',{size:'Large',width:2}],
+  ['s7-outer-reef-warden',{size:'Large',width:2}],
+  ['s12-vault-imentesh',{size:'Large',width:2}],
   ['s2-cellar-shadow-boss',{size:'Large',width:2}],
   ['s6-boss-reef-krooth',{size:'Huge',width:3}],
   ['s7-solo-clockwork-golem',{size:'Huge',width:3}],
   ['resonance-construct',{size:'Large',width:2}],
-  ['s2-cutthroat-rat',{size:'Small',width:1}],
   ['s3-vault-warden',{size:'Large',width:2}],
-  ['s4-bastion-hound',{size:'Large',width:2}],
   ['s4-alpha-siege-hound',{size:'Large',width:2}],
 ]);
 // These are specific authored changes, not a campaign-wide size quota.
 const revisedSlots = [
   ['enc-azlanti-resonance-sanctum','resonance-construct',1,100,12,7,[10]],
-  ['enc-s2-sunken-lantern-climax','s2-cutthroat-rat',-1,115,16,17,[5]],
+  ['enc-s2-sunken-lantern-climax','s2-cutthroat-skeleton',-1,115,16,17,[5,5,5]],
   ['enc-s3-vault-climax','s3-vault-warden',3,120,12,16,[10]],
-  ['enc-s4-watchfort-breach','s4-bastion-hound',4,120,11,17,[5]],
+  ['enc-s4-watchfort-breach','s4-bastion-abrikandilu',4,120,11,17,[5,5,5]],
   ['enc-s4-stake-climax','s4-alpha-siege-hound',6,160,15,16,[5,5]],
 ] as const;
 for(const [encounterId,id,level,xp,x,y,reach] of revisedSlots){

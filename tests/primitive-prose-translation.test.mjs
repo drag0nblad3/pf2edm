@@ -50,7 +50,12 @@ test('explicit compound outcomes and independent sequences lower without discard
  assert.equal(rows[0].family,'damage-and-condition');
  assert.deepEqual(rows[0].steps.map(x=>x.primitive),['damage.combat-application','condition.apply']);
  assert.equal(rows[2].family,'explicit-sequence');
- assert.equal(rows[3].status,'unresolved');
+ assert.equal(rows[3].status,'candidate');
+ assert.equal(rows[3].steps[0].primitive,'damage.combat-application');
+ assert.equal(rows[3].steps[1].primitive,'composition.branch');
+ assert.equal(rows[3].steps[1].input.when.recipient.trait,'living');
+ assert.equal(rows[3].steps[1].input.then[0].primitive,'vitality.healing');
+ assert.equal(rows[3].steps[1].input.then[0].input.recipient,'origin');
  assert.equal(rows[4].steps[0].input.basic,true);
 });
 
@@ -172,3 +177,17 @@ test('observer state is not a global condition and command uses the target turn 
  assert.equal(r[3].steps[0].input.actionSlots.kind,'all-available');
 });
 
+
+test('retry grammar accepts a new save and another save without inventing an article',()=>{
+ for(const wording of ['a new','another']){
+  const [row]=translateProse('The target can attempt '+wording+' Will save at the end of its next turn.',ctx);
+  assert.equal(row.family,'save-retry-event');
+ }
+ assert.notEqual(translateProse('The target can attempt a another Will save at the end of its next turn.',ctx)[0].family,'save-retry-event');
+});
+
+test('periodic healing is nested under the turn event, not an immediate heal',()=>{
+ const [row]=translateProse('A monster with this ability regains the given number of Hit Points each round at the beginning of its turn.',ctx);
+ assert.equal(row.family,'periodic-healing');assert.equal(row.steps.length,1);
+ assert.deepEqual(row.steps[0].input.then,[{primitive:'vitality.healing',input:{recipient:'origin',valueBinding:'source-instance-listed-value'}}]);
+});

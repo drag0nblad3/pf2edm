@@ -1,3 +1,4 @@
+import {movementMotions} from '../lib/rules/integration/movementPresentation';
 import { presentSpellReceipt } from './presentSpellReceipt';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from '../lib/rules/integration/thaumaturgeActions';
 import { cellsForCombatant, defenseOverlayItemsFromEventData } from '../lib/rules/combat/attackVfx';
@@ -122,13 +123,13 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
       else if(receipt.request.actionId===SUDDEN_CHARGE){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
-        if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);playSfx('move');}
+        if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){playSfx('move');}
         pushLog({actorName:actor.name,side:actor.side,action:'Sudden Charge (2◆)',detail:receipt.status==='disrupted'?'Interrupted; completed movement retained.':'Charge ended at ('+actor.x+', '+actor.y+').'});
       }
       else if(receipt.request.actionId===RUNNING_RELOAD){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         const reload=receipt.changes.find(c=>c.type==='equipment.change');
-        if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);playSfx('move');}
+        if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){playSfx('move');}
         pushLog({actorName:actor.name,side:actor.side,action:'Running Reload (1◆)',detail:receipt.status==='disrupted'?'Interrupted; completed movement retained.':'Moved and reloaded '+String(reload?.data.name??'weapon')+'.'});
       }
       else if(receipt.request.actionId===QUICK_DRAW){
@@ -150,11 +151,11 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
           if(receipt.status==='disrupted')pushLog({actorName:actor.name,side:actor.side,action:'Movement interrupted',detail:'Could not leave the starting square.'});
           continue;
         }
-        const ms=triggerUnitSlide([actor.id,...(actor.mountedRiderId?[actor.mountedRiderId]:[])],move.fromX,move.fromY,actor.x,actor.y,actor.side);
+        const ms=movementMotions(receipt.changes,receipt.events)[actor.id]?.durationMs??0;
         if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
         playSfx('move');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':receipt.request.actionId==='basic:tumble'?'Tumble Through':receipt.request.actionId==='basic:climb'?'Climb':receipt.request.actionId==='basic:sneak'?'Sneak':receipt.request.actionId==='basic:leap'?'Leap':receipt.request.actionId==='activity:quick-jump'?'Quick Jump':'Stride',
-          detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
+          detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+')'+(actor.zFt?' · terrain '+actor.zFt+' ft':'')+'.'});
       }
       else if(receipt.request.actionId===PACK_SEEK){
         pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
