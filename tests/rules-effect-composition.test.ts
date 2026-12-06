@@ -90,3 +90,53 @@ const bad=register({...base('fixture:bad-producer'),effects:[{id:'producer',type
 assert.equal(resolver.execute(initial,request(bad),0,noRoll).status,'rejected');
 assert.deepEqual(initial.state,{actions:3,hp:20,penalty:0,dc:17,save:7,effectRank:2,sourceRank:1,counteracted:false});
 console.log('Composable effect outcomes: spell/creature branches, shared check/counteract primitives, skip propagation, complete preflight, pending history, atomic rejection and replay.');
+
+/** Target scope uses the same resolver, payment, event history and mutation path. */
+effects.register({type:'target.check',targetScoped:true,outcomes:degrees,validate:(_s,v)=>v.targetId&&v.action.context.targetIds.includes(v.targetId)?[]:issue(v.effect.id,'Missing target'),
+ begin:(s,v,rng)=>{rolls++;const natural=checkedDie(dieRollerFromRandom(rng),20);return {status:'continue',outcome:evaluateCheckDegree(natural,natural+s.save,s.dc),changes:[],events:[],trace:[]};}});
+effects.register({type:'target.window',targetScoped:true,validate:(_s,v)=>v.targetId?[]:issue(v.effect.id,'Missing target'),
+ begin:(_s,v)=>v.targetId==='a'?{status:'continue',changes:[],events:[],trace:[]}:
+ {status:'pending',windowId:v.occurrenceId+':window',choices:[{id:'target-reaction',reactorId:v.targetId!,eventId:v.occurrenceId,actionId:'fixture:reaction'}],continuation:{target:v.targetId!}},
+ resume:(_s,v,c,d)=>{assert.deepEqual(c,{target:v.targetId});assert.equal(d.choiceId,null);return {status:'continue',changes:[],events:[],trace:[]};}});
+effects.register({type:'target.damage',targetScoped:true,validate:(_s,v)=>v.targetId?[]:issue(v.effect.id,'Missing target'),
+ begin:(_s,v)=>({status:'continue',changes:[change(v.occurrenceId,v.action.definition.source,v.targetId!,'hp',-4)],events:[],trace:[]})});
+const targetCheck={id:'target-check',type:'target.check',scope:'target' as const,data:{}};
+const targetDamage={id:'target-damage',type:'target.damage',scope:'target' as const,data:{},when:{effectId:'target-check',outcomes:['failure','criticalFailure']}};
+const areaBase={...base('fixture:area'),target:{kind:'creature',min:2,max:3}};
+const area=register({...areaBase,effects:[targetCheck,{id:'target-window',type:'target.window',scope:'target',data:{}},targetDamage]});
+const areaRequest={...request(area),targetIds:['a','b','c']};
+let nextRoll=0;const naturals=[5,15,5];
+const areaPending=resolver.execute(initial,areaRequest,0,{next:()=> (naturals[nextRoll++]-.5)/20});
+assert.equal(areaPending.status,'pending');
+if(areaPending.status!=='pending')throw Error('Missing target pending fixture');
+assert.equal(nextRoll,3);assert.equal(areaPending.pending.workingState.actions,1);
+const areaDecision:ReactionDecision={id:'area-decline-b',transactionId:areaRequest.id,windowId:areaPending.pending.windowId,choiceId:null};
+const areaSaved=JSON.parse(JSON.stringify(areaPending.snapshot)) as RuleSnapshot<State>;
+const areaNext=resolver.resume(areaSaved,areaDecision,1,noRoll);
+assert.equal(areaNext.status,'pending');
+if(areaNext.status!=='pending')throw Error('Missing second target pending fixture');
+const lastDecision:ReactionDecision={id:'area-decline-c',transactionId:areaRequest.id,windowId:areaNext.pending.windowId,choiceId:null};
+const areaDone=resolver.resume(areaNext.snapshot,lastDecision,2,noRoll);
+assert.equal(areaDone.status,'completed');
+if(areaDone.status!=='completed')throw Error('Area did not complete');
+assert.equal(areaDone.snapshot.state.actions,1);assert.equal(areaDone.snapshot.state.hp,12);
+assert.deepEqual(areaDone.receipt.changes.filter(c=>c.type==='hp').map(c=>c.entityId),['a','c']);
+const targetReceipts=areaDone.receipt.events.filter(e=>e.type==='effect.outcome');
+assert.deepEqual(targetReceipts.map(e=>[e.data.effectId,e.targetIds[0],e.data.status]),[
+ ['target-check','a','completed'],['target-check','b','completed'],['target-check','c','completed'],
+ ['target-damage','a','completed'],['target-damage','b','skipped'],['target-damage','c','completed']]);
+assert.equal(new Set(targetReceipts.map(e=>e.id)).size,6);
+const swapped={...areaSaved,pending:{...areaSaved.pending!,events:areaSaved.pending!.events.map(e=>e.type==='effect.outcome'&&e.targetIds[0]==='a'?{...e,targetIds:['b']}:e)}};
+assert.equal(resolver.resume(swapped,areaDecision,1,noRoll).status,'rejected');
+const rootProducer=register({...areaBase,id:'fixture:root-to-target',effects:[check,{...targetDamage,when:{effectId:'check',outcomes:['failure']}}]});
+const rootResult=resolver.execute(initial,{...request(rootProducer),targetIds:['a','b']},0,random(5));
+assert.equal(rootResult.status,'completed');assert.equal(rootResult.snapshot.state.hp,12);
+const invalidScope=register({...areaBase,id:'fixture:bad-scope',effects:[{...check,scope:'target'}]});
+const invalidDependency=register({...areaBase,id:'fixture:bad-cross-scope',effects:[targetCheck,{...damage,when:{effectId:'target-check',outcomes:['failure']}}]});
+for(const a of [invalidScope,invalidDependency]){
+ const out=resolver.execute(initial,{...request(a),targetIds:['a','b']},0,noRoll);
+ assert.equal(out.status,'rejected');assert.deepEqual(out.snapshot,initial);
+}
+const targetOnly=register({...areaBase,id:'fixture:legacy-target',effects:[targetCheck]});
+assert.equal(legacy.execute(initial,{...request(targetOnly),targetIds:['a','b']},0,noRoll).status,'rejected');
+console.log('Target-local effect outcomes: independent saves, explicit scope, repeated pending windows, root fan-out, target receipt validation, and one payment.');

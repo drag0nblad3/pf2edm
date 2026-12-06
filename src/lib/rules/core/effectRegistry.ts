@@ -7,7 +7,10 @@ import { applyChanges, type MutationPort } from './transactions';
 export interface EffectInvocation {
   readonly action: PreparedAction;
   readonly effect: EffectDefinition;
+  /** Definition index, not the flattened execution position. */
   readonly index: number;
+  /** Present only for target-scoped effects. Root context remains unchanged. */
+  readonly targetId?: string;
   /** Stable namespace for this effect occurrence, independent of display name. */
   readonly occurrenceId: string;
 }
@@ -17,6 +20,8 @@ export type RegisteredEffectResolution = EventResolution & {readonly outcome?:st
 export interface EffectHandler<S> {
   readonly type: string;
   readonly outcomes?:readonly string[];
+  /** Explicit opt-in: handler must use targetId and occurrenceId for recipient authority. */
+  readonly targetScoped?: true;
   /** Pure preflight: schema, supported variants and required dependencies.
    * Must not roll, consume resources or evaluate future check outcomes. */
   validate(state: Readonly<S>, invocation: EffectInvocation): readonly RuleIssue[];
@@ -31,12 +36,17 @@ const json=(v:unknown):Json=>JSON.parse(JSON.stringify(v)) as Json;
 const outcomeEvent=(v:EffectInvocation,result:OutcomeState):RuleEvent=>{
   const {instance,actorId,targetIds,actionId}=v.action.context;
   if(!instance)throw Error('Missing composed effect execution instance');
-  return {id:v.occurrenceId+':outcome',type:'effect.outcome',transactionId:instance.rootId,actorId,actionId,targetIds:[...targetIds],instance,
+  return {id:v.occurrenceId+':outcome',type:'effect.outcome',transactionId:instance.rootId,actorId,actionId,targetIds:v.targetId===undefined?[...targetIds]:[v.targetId],instance,
     data:{effectId:v.effect.id,occurrenceId:v.occurrenceId,status:result.status,...(result.outcome===undefined?{}:{outcome:result.outcome})}};
 };
-const gateAllows=(effect:EffectDefinition,outcomes:ReadonlyMap<string,OutcomeState>):boolean=>{
+const occurrenceKey=(instanceId:string,effectId:string,targetId?:string):string=>
+  JSON.stringify(targetId===undefined?[instanceId,effectId]:[instanceId,effectId,targetId]);
+const gateAllows=(invocation:EffectInvocation,outcomes:ReadonlyMap<string,OutcomeState>):boolean=>{
+  const {effect,action,targetId}=invocation;
   if(!effect.when)return true;
-  const prior=outcomes.get(effect.when.effectId);
+  const dependency=action.definition.effects.find(e=>e.id===effect.when!.effectId);
+  const prior=outcomes.get(occurrenceKey(action.context.instance!.id,effect.when.effectId,
+    dependency?.scope==='target'?targetId:undefined));
   if(!prior)throw Error('Missing required preceding effect outcome');
   return prior.status==='completed'&&prior.outcome!==undefined&&effect.when.outcomes.includes(prior.outcome);
 };
@@ -52,22 +62,33 @@ export class EffectRegistry<S> {
     this.handlers.set(handler.type,handler);
     if(outcomes!==undefined)this.domains.set(handler.type,[...outcomes]);
   }
-  private invocation(action: PreparedAction, index: number): EffectInvocation {
-    const effect = action.definition.effects[index], instance = action.context.instance;
-    if (!effect || !instance) throw new Error('Missing effect or execution instance');
-    return { action, effect, index, occurrenceId: JSON.stringify([instance.id, effect.id]) };
+  private schedule(action: PreparedAction): EffectInvocation[] {
+    const instance=action.context.instance;
+    if(!instance)throw Error('Missing effect execution instance');
+    return action.definition.effects.flatMap((effect,index)=>{
+      const targets=effect.scope==='target'?action.context.targetIds:[undefined];
+      return targets.map(targetId=>({action,effect,index,...(targetId===undefined?{}:{targetId}),
+        occurrenceId:occurrenceKey(instance.id,effect.id,targetId)}));
+    });
   }
   /** Validate every dependency before any effect or payment, including
    * branches not taken at runtime. A producer's declared outcomes are the
    * only legal gate values; display names and client choices cannot drive it. */
   private compositionIssues(action:PreparedAction):RuleIssue[]{
-    const issues:RuleIssue[]=[],prior=new Map<string,readonly string[]|undefined>();
+    const issues:RuleIssue[]=[],prior=new Map<string,{domain:readonly string[]|undefined;target:boolean}>();
+    const targets=action.context.targetIds;
+    if(action.definition.effects.some(e=>e.scope==='target')&&(!targets.length||!targets.every(isNonemptyString)||new Set(targets).size!==targets.length))
+      issues.push({code:'invalid-effect-targets',ruleId:action.definition.id,message:'Target composition requires a nonempty unique authoritative target list'});
     for(const effect of action.definition.effects){
+      const target=effect.scope==='target';
+      if(target&&this.handlers.get(effect.type)?.targetScoped!==true)
+        issues.push({code:'unsupported-effect-scope',ruleId:effect.id,message:'Handler has not declared target-scope support'});
       if(effect.when!==undefined){
-        const gate=effect.when,domain=validEffectOutcomeGate(gate)?prior.get(gate.effectId):undefined;
-        if(!domain||!gate.outcomes.every(o=>domain.includes(o)))issues.push({code:'invalid-effect-dependency',ruleId:effect.id,source:action.definition.source,message:'Gate requires an earlier registered outcome producer and declared outcome values'});
+        const gate=effect.when,producer=validEffectOutcomeGate(gate)?prior.get(gate.effectId):undefined;
+        if(!producer?.domain||(!target&&producer.target)||!gate.outcomes.every(o=>producer.domain!.includes(o)))
+          issues.push({code:'invalid-effect-dependency',ruleId:effect.id,source:action.definition.source,message:'Gate requires an earlier compatible outcome producer and declared values'});
       }
-      prior.set(effect.id,this.domains.get(effect.type));
+      prior.set(effect.id,{domain:this.domains.get(effect.type),target});
     }
     return issues;
   }
@@ -75,30 +96,31 @@ export class EffectRegistry<S> {
    * not a second mutable map serialized inside the effect continuation.
    * Validates the prefix and rejects missing, extra or inconsistent events.
    * The enclosing snapshot/checkpoint owner still authenticates the history. */
-  private restoreOutcomes(action:PreparedAction,from:number,history:readonly RuleEvent[]):Map<string,OutcomeState>{
+  private restoreOutcomes(schedule:readonly EffectInvocation[],from:number,history:readonly RuleEvent[]):Map<string,OutcomeState>{
     const results=new Map<string,OutcomeState>(),recorded=history.filter(e=>e.type==='effect.outcome');
     let next=0;
     for(let i=0;i<from;i++){
-      const invocation=this.invocation(action,i),effect=invocation.effect,handler=this.handlers.get(effect.type);
+      const invocation=schedule[i],effect=invocation.effect,handler=this.handlers.get(effect.type);
       if(!handler)throw Error('Effect handler unavailable: '+effect.type);
       const domain=this.domains.get(effect.type);
       if(!domain&&!effect.when)continue;
-      const allowed=gateAllows(effect,results),event=recorded[next++];
+      const allowed=gateAllows(invocation,results),event=recorded[next++];
       const outcome=event?.data.outcome;
       if(allowed&&domain&&(typeof outcome!=='string'||!domain.includes(outcome)))throw Error('Invalid preceding effect outcome');
       const state:OutcomeState=allowed?{status:'completed',...(domain?{outcome:outcome as string}:{})}:{status:'skipped'};
       if(!event||!equalJson(json(event),json(outcomeEvent(invocation,state))))throw Error('Malformed preceding effect outcome receipt');
-      results.set(effect.id,state);
+      results.set(invocation.occurrenceId,state);
     }
     if(next!==recorded.length)throw Error('Unexpected effect outcome receipt');
     return results;
   }
   support(state: Readonly<S>, action: PreparedAction): RuleIssue[] {
     const issues: RuleIssue[] = this.compositionIssues(action);
-    for (const [index, effect] of action.definition.effects.entries()) {
-      const handler = this.handlers.get(effect.type);
+    if(issues.length)return issues;
+    for (const invocation of this.schedule(action)) {
+      const {effect}=invocation,handler=this.handlers.get(effect.type);
       if (!handler) issues.push({ code: 'unsupported-effect', ruleId: effect.id, source: action.definition.source, message: 'No effect handler for ' + effect.type });
-      else issues.push(...handler.validate(state, this.invocation(action, index)));
+      else issues.push(...handler.validate(state, invocation));
     }
     return issues;
   }
@@ -110,18 +132,18 @@ export class EffectRegistry<S> {
     const run = (state: Readonly<S>, action: PreparedAction, random: RandomSource,
       from: number, response?: { continuation: Json; decision: ReactionDecision }, history:readonly RuleEvent[]=[]): EventResolution => {
       const invalid=this.compositionIssues(action);if(invalid.length)throw Error(invalid.map(i=>i.message).join('; '));
-      const outcomes=this.restoreOutcomes(action,from,history);
+      const schedule=this.schedule(action),outcomes=this.restoreOutcomes(schedule,from,history);
       let working = structuredClone(state) as S;
       const changes: StateChange[] = [], events: RuleEvent[] = [], trace: RuleTrace[] = [];
       const seen = new Set<string>();
-      for (let index = from; index < action.definition.effects.length; index++) {
-        const invocation = this.invocation(action, index);
+      for (let index = from; index < schedule.length; index++) {
+        const invocation = schedule[index];
         const handler = this.handlers.get(invocation.effect.type);
         if (!handler) throw new Error('Effect handler unavailable: ' + invocation.effect.type);
-        if(!gateAllows(invocation.effect,outcomes)){
+        if(!gateAllows(invocation,outcomes)){
           if(index===from&&response)throw Error('Cannot resume a skipped effect');
           const skipped:OutcomeState={status:'skipped'};
-          outcomes.set(invocation.effect.id,skipped);events.push(outcomeEvent(invocation,skipped));
+          outcomes.set(invocation.occurrenceId,skipped);events.push(outcomeEvent(invocation,skipped));
           continue;
         }
         const result = index === from && response
@@ -138,7 +160,7 @@ export class EffectRegistry<S> {
             throw Error('Effect result outside declared outcome domain: '+invocation.effect.type);
           if(domain||invocation.effect.when){
             const completed:OutcomeState={status:'completed',...(result.outcome===undefined?{}:{outcome:result.outcome})};
-            outcomes.set(invocation.effect.id,completed);
+            outcomes.set(invocation.occurrenceId,completed);
             branchEvent=outcomeEvent(invocation,completed);
           }
         }else if(result.outcome!==undefined)throw Error('Unfinished effect cannot publish an outcome');
@@ -165,7 +187,8 @@ export class EffectRegistry<S> {
         if (!isRecord(continuation) || continuation.kind !== 'registered-effects-v1' ||
             typeof continuation.index !== 'number' || !Number.isSafeInteger(continuation.index) ||
             continuation.index < 0 || !isJson(continuation.inner)) throw new Error('Malformed effect continuation');
-        const invocation = this.invocation(action, continuation.index);
+        const invocation = this.schedule(action)[continuation.index];
+        if(!invocation)throw Error('Effect continuation position out of range');
         if (continuation.effectId !== invocation.effect.id || continuation.occurrenceId !== invocation.occurrenceId) throw new Error('Effect continuation identity mismatch');
         return run(state, action, random, continuation.index, { continuation: continuation.inner, decision },history?.events??[]);
       },
