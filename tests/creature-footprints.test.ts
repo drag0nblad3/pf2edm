@@ -1,4 +1,4 @@
-import { repositionOptions, repositionResult } from '../src/lib/rules/combat/reposition';
+import { repositionOptions, repositionResult, settleRepositionPath } from '../src/lib/rules/combat/reposition';
 import { planSizeSpell, applySizeSpellPlan, meleeReachFt, sizeMeleeDamageBonus, sizeSpellMode } from '../src/lib/rules/combat/sizeEffects';
 import { tickConditionDurations } from '../src/lib/rules/combat/conditionState';
 import { creatureCoverBonus } from '../src/lib/rules/combat/statistics';
@@ -119,6 +119,11 @@ const two=repos.find(p=>p.distanceFt===10);
 assert.ok(two);
 assert.equal(repositionResult(two,false)?.cost,5);
 assert.equal(repositionResult(two,true)?.cost,10);
+const settledReposition=settleRepositionPath([wrestler,victim],wrestler.id,victim.id,5,two,false,encounter,new Map());
+assert.equal(settledReposition.find(c=>c.id===victim.id)?.x,repositionResult(two,false)?.x);
+assert.equal(settledReposition.find(c=>c.id===victim.id)?.y,repositionResult(two,false)?.y);
+assert.equal(settledReposition.find(c=>c.id===victim.id)?.actionsRemaining,victim.actionsRemaining);
+assert.equal(settledReposition.find(c=>c.id===victim.id)?.diagonalStepsThisTurn,victim.diagonalStepsThisTurn);
 assert.ok(repos.every(p=>creatureDistanceFt(wrestler,{...victim,...p})<=5));
 assert.equal(repos.some(p=>p.x===6&&p.y===3),false);
 console.log('Reposition path and degree settlement passed.');

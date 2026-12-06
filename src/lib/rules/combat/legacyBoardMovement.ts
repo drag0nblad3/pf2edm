@@ -35,7 +35,8 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
  * existing footprint engine; no movement actions, MAP, reaction windows, or
  * voluntary diagonal counters are spent. Hazard/fall/restraint resolution is
  * explicitly handed to the GM until those existing adapters are unified. */
-export type ForcedMovementResult={state:Combatant[];status:'moved'|'blocked'|'manual'|'absent';distanceFt:number;reason?:string};
+export type ForcedMovementPoint={x:number;y:number;zFt:number;cost:number};
+export type ForcedMovementResult={state:Combatant[];status:'moved'|'blocked'|'manual'|'absent';distanceFt:number;reason?:string;path?:readonly ForcedMovementPoint[]};
 export interface ForceCheck {total:number;natural?:number}
 export interface ForcedMovementOptions {
  /** Caller settles the first entered hazard or drop before any further displacement. */
@@ -63,6 +64,19 @@ export function forcedMovementPermission(state:readonly Combatant[],target:Comba
  if(!check)return {status:'manual' as const,reason:'Force check required against holding DC '+gate.requiredDC};
  return {status:'blocked' as const,reason:'Force check failed against holding DC '+gate.requiredDC};
 }
+/** Apply each already-authorized forced placement in order. No voluntary
+ * movement cost, MAP, diagonal counter or departure trigger is produced.
+ * The caller must validate the path and settle any ground consequence. */
+export function settleForcedMovementPath(state:readonly Combatant[],targetId:string,path:readonly ForcedMovementPoint[],encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):Combatant[]{
+ let working=[...state];
+ for(const point of path){
+   const current=working.find(c=>c.id===targetId);
+   if(!current||current.defeated||!footprintStepFits(current,{...current,...point},encounter,tiles)||!canPlaceFootprint({...current,...point},encounter,tiles,working))break;
+   working=reconcileReachBoundConditions(applyLegacyMovementPlacement(working,current,point.x,point.y,point.zFt));
+ }
+ return working;
+}
+
 export function settleRadialForcedMovement(
  state:readonly Combatant[],originId:string,targetId:string,movement:SpellForcedMovement,
  encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>,options:ForcedMovementOptions={}
@@ -78,6 +92,7 @@ export function settleRadialForcedMovement(
  if(!dominant)return unchanged('manual','Overlapping origin requires a direction ruling');
  const budget=heritageForcedMovementDistance(target,movement.feet),sign=movement.direction==='away'?1:-1;
  let current=target,cost=0,diagonals=0;
+ const path:ForcedMovementPoint[]=[];
  const ground=getTileElevationFt(target.x,target.y,tiles);
  if(Math.abs(target.zFt-ground)>0.001||occupiedSquareKeys(target).some(k=>(tiles.get(k)?.elevationFt??0)!==ground))
   return unchanged('manual','Resolve elevation or unsupported footprint');
@@ -102,10 +117,12 @@ export function settleRadialForcedMovement(
    if(!options.stopAtGroundConsequence||nextGround>ground||occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==nextGround))
     return unchanged('manual','Resolve forced movement through hazard or elevation change');
    current={...next,zFt:nextGround};cost+=stepCost;
+   path.push({x,y,zFt:nextGround,cost});
    break;
   }
   current=next;cost+=stepCost;if(diagonal)diagonals++;
+  path.push({x,y,zFt:current.zFt,cost});
  }
  if(!cost)return unchanged('blocked','No legal displacement within distance');
- return {state:reconcileReachBoundConditions(applyLegacyMovementPlacement([...state],target,current.x,current.y,current.zFt)),status:'moved',distanceFt:cost};
+ return {state:settleForcedMovementPath(state,targetId,path,encounter,tiles),status:'moved',distanceFt:cost,path};
 }

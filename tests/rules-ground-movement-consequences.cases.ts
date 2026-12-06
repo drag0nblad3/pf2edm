@@ -65,7 +65,7 @@ assert.equal(contactsGroundDuringMove(airborne,'stride'),false);
 
 // Jump crosses a ground hazard without entering it and resolves the landing once.
 {
- const jumper={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:10},skillRanks:{athletics:2},feats:[{name:'Quick Jump',level:1}],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const jumper={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:10},skillRanks:{athletics:2},feats:[{id:'test:quick-jump',name:'Quick Jump',level:1,category:'Skill' as const,summary:'Quick Jump',ruleStatus:'automated' as const}],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
  const tiles=buildTileMap([{x:1,y:0,terrain:'hazard',hazardDamage:'3',hazardDC:15},{x:2,y:0,terrain:'hazard',hazardDamage:'3',hazardDC:15}]);
  const g={...geometry,tileMap:tiles,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:jumper.id}};
  const start=initialCombatantSnapshot([jumper]);
