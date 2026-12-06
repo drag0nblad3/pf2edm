@@ -25,7 +25,7 @@ import { ExplorationMapBoard } from './ExplorationMapBoard';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
-  const { party, longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, setShowRecoveryBar, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, setShowOutfitter, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead } = context;
+  const { party, longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, setShowRecoveryBar, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, setShowOutfitter, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime } = context;
   return (<>
       {/* ==================== NODE TYPE: NON-LINEAR HUB ==================== */}
       {currentNode.type === 'hub' && (
@@ -65,6 +65,8 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                 activePc={activePc}
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
+                hubTravel
+                onAdvanceTime={advanceExplorationTime}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
                 storyChoices={allKnownChoices}
                 onRecordChoice={(spec, actor, sourceName) =>
