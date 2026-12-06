@@ -99,6 +99,21 @@ function conditionalParts(body,prior){
  if(!predicate)return null;
  return {predicate,unless,consequence:consequence[0].toUpperCase()+consequence.slice(1)};
 }
+// Duration qualifiers are separate from application and event timing.
+// A shared duration on coordinated effects is ambiguous unless the
+// source explicitly states that both/all effects share it.
+function durationQualifier(text,actor){
+ const m=/^(.*?) until the (start|beginning|end) of (your|its|their|the target's|the creature's|the monster's) next turn$/.exec(text);
+ if(!m)return null;
+ const owner=m[3]==='your'||m[3]==="the monster's"?'origin':m[3]==="the target's"||m[3]==="the creature's"?'recipient':actor;
+ if(!owner||m[3]==='their'&&actor!=='each-recipient'||m[3]==='its'&&actor==='each-recipient')return null;
+ return {rest:m[1],duration:{boundary:m[2]==='beginning'?'start':m[2],owner,turn:'next'}};
+}
+function expiryOperation(body){
+ const m=new RegExp('^The (spell|effect) ends(?: after ([1-9][0-9]{0,3}) ('+units+')| (immediately))?$').exec(body);
+ if(!m)return null;
+ return {kind:'expiry',actor:null,delay:m[2]?{value:Number(m[2]),unit:m[3]}:null};
+}
 function parseAtom(raw,prior,scope,ctx,lower){
  if(!raw.endsWith('.'))return null;
  const body=raw.slice(0,-1),sub=subject(body,prior);
@@ -108,6 +123,14 @@ function parseAtom(raw,prior,scope,ctx,lower){
  }
  if((m=/^Attempt to counteract the affliction if it is a (curse|disease|poison)(?:, (curse|disease|poison))?(?:,? or (curse|disease|poison))?$/.exec(body))){
   return {kind:'conditional-counteract',actor:'origin',traits:unique(m.slice(1).filter(Boolean))};
+ }
+ const expiry=expiryOperation(body);
+ if(expiry)return expiry;
+ const qualifier=sub.actor&&durationQualifier(sub.rest,sub.actor);
+ if(qualifier){
+  const node=conditionOperation(qualifier.rest,ctx)??modifierOperation(qualifier.rest);
+  if(node&&!node.duration&&!node.durationBinding)return {...node,actor:sub.actor,duration:qualifier.duration};
+  if(/^(?:can't|cannot|can not) use reactions$/.test(qualifier.rest))return {kind:'reaction-restriction',actor:sub.actor,duration:qualifier.duration};
  }
  const conditional=conditionalParts(body,prior);
  if(conditional){
@@ -144,6 +167,7 @@ function parseAtom(raw,prior,scope,ctx,lower){
 }
 function lowerNode(n){
  if(n.kind==='existing-atom')return n.translation;
+ if(n.kind==='expiry')return {steps:[op('effect.duration',{policy:'end-owning-effect',...(n.delay?{after:n.delay}:{})})],requires:['composition.instance-state']};
  if(n.kind==='conditional'){
   const child=lowerNode(n.child);
   return {steps:[op('composition.branch',{when:n.unless?{not:n.predicate}:n.predicate,then:child.steps})],requires:unique(['composition.predicate','composition.branch',...child.requires])};
@@ -169,7 +193,7 @@ function lowerNode(n){
  }
  if(n.kind==='rank-duration')return {steps:[op('composition.rank-mode',{heading:n.heading,kind:'patch',duration:n.duration})],requires:['effect.duration','composition.instance-state']};
  if(n.kind==='conditional-counteract')return {steps:[op('composition.branch',{when:{selectedAffliction:{anyTraits:n.traits}},then:[op('effect.counteract',{actor:'origin',recipient:'selected-affliction',rankBinding:'owning-source-review',dcBinding:'selected-affliction-review'})]})],requires:['composition.predicate','composition.choice','check.roll','check.dc','check.degree','composition.value-binding']};
- if(n.kind==='reaction-restriction')return {steps:[op('composition.action-restriction',{actor:n.actor,policy:'prohibit',predicate:{actionCost:'reaction'},durationBinding:'owning-effect-review'})],requires:['composition.instance-state','composition.predicate','effect.duration']};
+ if(n.kind==='reaction-restriction')return {steps:[op('composition.action-restriction',{actor:n.actor,policy:'prohibit',predicate:{actionCost:'reaction'},...(n.duration?{duration:n.duration}:{durationBinding:'owning-effect-review'})})],requires:['composition.instance-state','composition.predicate','effect.duration']};
  if(n.kind==='save'){
   const input={kind:'save',statistic:n.statistic,actor:n.actor,basic:n.basic,optional:n.mode==='optional',...(n.retry?{checkBinding:'owning-effect-original-save-review'}:{dcBinding:'requires-review'})};
   const steps=[op('check.roll',input)];
