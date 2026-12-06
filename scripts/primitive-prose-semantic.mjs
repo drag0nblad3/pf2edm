@@ -158,6 +158,7 @@ function composable(n){
  if(!n||n.event)return false;
  if(['damage','healing','modifier','condition','reaction-restriction','action-policy','expiry','packet-multiplier','end-persistent-packet'].includes(n.kind))return true;
  if(n.kind==='save')return !n.retry&&!n.outcome;
+ if(n.kind==='basic-save-bound-damage')return true;
  if(n.kind==='conjunction')return n.children.every(composable);
  // Only immediate effects may become conditional consequences. Do not
  // move eligibility declarations, rank changes or source grants into a branch.
