@@ -66,8 +66,9 @@ test('parallel parser comparison evaluates operations rather than family names',
  const rows=translateProse('<p>The target takes 2 fire damage. You regain 2 Hit Points.</p><p>The target must attempt a Will save.</p><p>The target may roll a Will saving throw.</p>',ctx);
  assert.equal(rows[0].parserComparison.status,'equivalent-operations');
  assert.equal(rows[0].semantic.evidence.length,2);
- assert.equal(rows[1].parserComparison.status,'different-operations-review');
- assert.equal(rows[1].parserComparison.alternativeSteps[0].input.optional,false);
+ assert.equal(rows[1].parserComparison.status,'semantic-refinement');
+ assert.equal(rows[1].steps[0].input.optional,false);
+ assert.equal(rows[1].steps[0].input.dcBinding,'requires-review');
  assert.equal(rows[2].parserComparison.status,'semantic-only');
 });
 
@@ -104,4 +105,36 @@ test('modifier predicate is not widened to a general saving throw bonus',()=>{
  assert.equal(p.steps[0].input.predicate.incomingEffectTrait,'mental');
  assert.equal(p.steps[0].input.durationBinding,'owning-effect');
  assert.equal(parse('The target receives a +2 status bonus to saving throws against unusual effects.'),null);
+});
+
+test('form lifecycle preserves source choice and acquisition limits',()=>{
+ const p=parse("The monster changes its form indefinitely. It can use this action again to return to its natural form or adopt a new form. It does not gain any special abilities of the new form, only its physical form.");
+ assert.deepEqual(p.steps.map(s=>s.primitive),['composition.transform','composition.choice','composition.transform','composition.transform']);
+ assert.equal(p.steps[0].input.recipient,'origin');
+ assert.equal(p.steps[3].input.grantNewFormAbilities,false);
+ assert.equal(parse('It can use this action again to return to its natural form or adopt a new form.'),null);
+});
+test('hostile action event attaches consequences to the correct actor',()=>{
+ const p=parse('When you take a hostile action against the target, the effect ends.');
+ assert.equal(p.steps[0].input.actor,'origin');
+ assert.equal(p.steps[0].input.against,'recipient');
+ assert.equal(p.steps[0].input.then[0].input.policy,'end-owning-effect');
+ const q=parse("If the target uses a hostile action, the target can't use reactions until the end of its next turn.");
+ assert.equal(q.steps[0].input.then[0].input.duration.owner,'recipient');
+ assert.equal(parse('If the target uses a hostile action, the effect ends unless it is immune.'),null);
+});
+test('observer-relative conditions stay scoped to observers',()=>{
+ const context={resolveRef:ref=>({status:'exact-source',targetId:ref}),getDocument:id=>({id,type:'condition',name:'Hidden'})};
+ const p=semanticProse('The target becomes @UUID[hidden]{Hidden} to you.',scope,context,()=>null);
+ assert.equal(p.steps[0].primitive,'detection.observer-state');
+ assert.equal(p.steps[0].input.observers,'origin');
+ assert.equal(p.steps[0].input.subject,'recipient');
+ assert.equal(semanticProse('The target becomes @UUID[hidden]{Invisible} to you.',scope,context,()=>null),null);
+});
+test('recovery events terminate only associated packets and effects',()=>{
+ const p=parse('If the target recovers from being Sickened, the persistent damage ends and the spell ends.');
+ assert.equal(p.steps[0].input.event,'condition-recovery');
+ assert.equal(p.steps[0].input.then[0].input.packetBinding,'owning-persistent-packet-review');
+ assert.equal(p.steps[0].input.then[1].input.policy,'end-owning-effect');
+ assert.equal(parse('If the target recovers from being Sickened, the spell ends unless it is heightened.'),null);
 });
