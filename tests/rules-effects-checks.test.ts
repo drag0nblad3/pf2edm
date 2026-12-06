@@ -165,3 +165,20 @@ const unfortunateAttack=rollSpellAttack(scopedCaster,scopedTarget,ordinarySpell,
 assert.equal(unfortunateAttack.degree,'failure');
 assert.equal(unfortunateAttack.natural,5);
 assert.equal(spellAttackDice.length,0);
+
+import type {RuleContext} from '../src/lib/rules/core/contracts';
+import type {EphemeralModifierOccurrence} from '../src/lib/rules/integration/ephemeralModifiers';
+const eSpellSource={id:'fixture:spell',name:'Fixture',kind:'spell' as const};
+const eSaveContext:RuleContext={actorId:scopedCaster.id,targetIds:[scopedTarget.id],source:eSpellSource,actionId:eSpellSource.id,traits:{},facts:{},options:[],instance:{id:'cast-1',rootId:'cast-1',actionId:eSpellSource.id,actorId:scopedCaster.id,mode:'ordinary'},roll:{id:'save-1',kind:'save',selector:'fortitude',subjectId:scopedTarget.id,opposingId:scopedCaster.id}};
+const eSaveRow:EphemeralModifierOccurrence={id:'ephemeral-save',rootId:'cast-1',instanceId:'cast-1',rollId:'save-1',originId:scopedCaster.id,targetId:scopedTarget.id,recipient:'target',modifier:{id:'penalty',source:eSpellSource,selector:'fortitude',type:'status',value:-2}};
+const ephemeralSaveResult=resolveSpellSave(scopedCaster,scopedTarget,ordinarySpell,'fortitude',10,20,[],{ephemeral:{context:eSaveContext,occurrences:[eSaveRow]}});
+assert.equal(ephemeralSaveResult.rollTotal,18);
+assert.equal(ephemeralSaveResult.degree,'failure');
+assert.deepEqual(ephemeralSaveResult.ephemeralModifierIds,['ephemeral-save']);
+assert.equal(resolveSpellSave(scopedCaster,scopedTarget,ordinarySpell,'fortitude',10,20).degree,'success');
+assert.throws(()=>resolveSpellSave(scopedCaster,{...scopedTarget,id:'other'},ordinarySpell,'fortitude',10,20,[],{ephemeral:{context:eSaveContext,occurrences:[eSaveRow]}}));
+const eAttackContext:RuleContext={...eSaveContext,roll:{id:'attack-1',kind:'attack',selector:'attack',subjectId:scopedCaster.id,opposingId:scopedTarget.id}};
+const eAttackRow:EphemeralModifierOccurrence={...eSaveRow,id:'ephemeral-attack',rollId:'attack-1',recipient:'origin',modifier:{...eSaveRow.modifier,selector:'attack',value:2}};
+const ephemeralAttackResult=resolveSpellAttackRoll(scopedCaster,scopedTarget,ordinarySpell,10,8,20,{onOwnTurn:true,ephemeral:{context:eAttackContext,occurrences:[eAttackRow,eSaveRow]}});
+assert.equal(ephemeralAttackResult.degree,'success');
+assert.deepEqual(ephemeralAttackResult.ephemeralModifierIds,['ephemeral-attack']);
