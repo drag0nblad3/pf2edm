@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import type {StateChange,RuleEvent} from '../src/lib/rules/core/contracts';
+import {movementMotions,motionFrames,unseenMovementChanges} from '../src/lib/rules/integration/movementPresentation';
+const move=(id:string,fromX:number,fromY:number,x:number,y:number,mode='stride'):StateChange=>({id,type:'ground.move',entityId:'hero',source:{id:'test',name:'Test',kind:'action'},data:{fromX,fromY,x,y,mode}});
+const changes=[move('a',0,0,1,0),move('b',1,0,1,1),move('c',1,1,2,1)];
+const hazard={actionId:'movement:entry-consequence',actorId:'hero',data:{x:1,y:1}} as unknown as RuleEvent;
+const motion=movementMotions(changes,[hazard]).hero;
+assert.deepEqual(motion.points.map(p=>[p.x,p.y]),[[0,0],[1,0],[1,1],[2,1]]);
+assert.equal(motion.points[2].hold,true);
+const frames=motionFrames(motion);
+assert.equal(frames.at(-1)?.offset,1);
+assert.equal(frames.filter(p=>p.x===1&&p.y===1).length,2);
+const seen=new Set<string>();
+assert.equal(unseenMovementChanges(changes.slice(0,2),seen).length,2);
+assert.deepEqual(unseenMovementChanges(changes,seen).map(c=>c.id),['c']);
+assert.equal(movementMotions([move('jump',0,0,3,0,'leap')],[]).hero.points.length,2);
+assert.ok(motionFrames(movementMotions([move('jump',0,0,3,0,'leap')],[]).hero).some(p=>p.lift>0));
+assert.deepEqual(movementMotions([changes[0],move('teleport-gap',4,4,5,4)],[]).hero.points.map(p=>[p.x,p.y]),[[4,4],[5,4]]);

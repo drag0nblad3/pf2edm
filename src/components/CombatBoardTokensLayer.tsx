@@ -1,3 +1,4 @@
+import {useReceiptMovement} from './useReceiptMovement';
 import {
   addOrUpdateCondition,
   resolveRolledEffectSave,
@@ -56,6 +57,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
   // A pending transaction owns its tentative position; no action input reads
   // this display projection. Keep the committed state untouched until receipt.
   const displayedCombatants=context.combatantSnapshot.pending?.workingState??combatants;
+  const motions=useReceiptMovement(context.combatantSnapshot);
   return (<>
               {/* Localized Light Sources */}
               {lightSources.map((ls) => (
@@ -94,10 +96,12 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                       isTarget={isTarget}
                       flanked={flanked}
                       moveTransitionMs={movingUnits[c.id]}
+                      routeMotion={motions[c.id]}
                       isSpellTargetable={isSpellTargetable}
                       highRules={context.mapLayerMode==='rules_high'}
                       spellTargetTone={spellTargetingInfo.mode === 'ally' ? 'ally' : 'enemy'}
                       onSelect={() => {
+                        if(context.mapFocus==='spell'&&context.spellTargetingInfo.mode!=='tile'&&context.spellTargetingInfo.mode!=='fixed'){context.selectSpellTargetId(c.id);return;}
                         handleTileClick(c.x,c.y);
                       }}
                     />
@@ -117,9 +121,9 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                 <div
                   key={ft.id}
                   style={{ left: (ft.x + 0.5) * tilePx, top: ft.y * tilePx - 6 }}
-                  className={`absolute z-45 pointer-events-none font-mono font-extrabold text-base md:text-lg tracking-tight whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.98)] animate-combat-float ${
+                  className={`absolute z-45 pointer-events-none font-mono font-extrabold text-xs md:text-base tracking-tight whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.98)] animate-combat-float ${
                     ft.tone === 'crit'
-                      ? 'text-[#F5C563] text-lg md:text-xl'
+                      ? 'text-[#F5C563] text-sm md:text-lg'
                       : ft.tone === 'heal'
                       ? 'text-[#6EE7B7]'
                       : ft.tone === 'condition'
