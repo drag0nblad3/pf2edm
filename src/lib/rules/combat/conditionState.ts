@@ -1,4 +1,4 @@
-import {reconcileCombatTemporaryHp,expireCombatTemporaryHpAtStart} from '../integration/combatTemporaryHp';
+import {reconcileCombatTemporaryHp,expireCombatTemporaryHpAtStart,expireChaliceTempHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';
 import {graspingReachWeaponEligible} from '../../ancestryFeatEffects';
@@ -6,11 +6,10 @@ import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
 import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
-import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
+import { tickCombatOwnedEffects } from '../integration/liveCompiledEffects';
 import { reduceCondition,type ConditionEffect } from '../effects/conditions';
 import { recoverActions } from '../resolution/resources';
 import { advanceDuration,advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,hasConditionSustainClock } from '../effects/durations';
-import { advanceScopedEffects } from '../effects/sourceScopedEffects';
 import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
 import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
 
@@ -164,16 +163,11 @@ export function tickConditionDurations(
       else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
       else throw Error('Unexpected turn duration');
     }
-    let scoped=c.sourceScopedEffects;
-    if(scoped?.length){
-      for(const actorId of owners)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId,boundary:phase}).active;
-      changed=true;
-    }
     const suppressAura=c.hasChampionsReaction&&!c.championAuraSuppressed&&c.conditions.some(x=>x.name==='Unconscious');
-    const updated=changed||suppressAura ? { ...c, conditions: conds, ...(suppressAura?{championAuraSuppressed:true}:{}), ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    const updated=changed||suppressAura ? { ...c, conditions: conds, ...(suppressAura?{championAuraSuppressed:true}:{}) } : c;
     const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
-    const ticked=tickLiveCompiledEffects(nextActor,turnOwnerIds,phase);
-    return reconcileCombatTemporaryHp(phase==='start'?expireCombatTemporaryHpAtStart(ticked,turnOwnerIds):ticked);
+    const ticked=tickCombatOwnedEffects(nextActor,turnOwnerIds,phase);
+    return reconcileCombatTemporaryHp(phase==='start'?expireCombatTemporaryHpAtStart(ticked,turnOwnerIds):expireChaliceTempHp(ticked,owners));
   });
   const restored=[...next];
   for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);

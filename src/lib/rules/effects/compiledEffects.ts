@@ -2,7 +2,7 @@ import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {addCondition,removeConditionSource,type ConditionEffect} from './conditions';
-import {isValidEffectDuration,startSustainedDuration,startTurnSustainClock,type EffectDuration,type DurationEvent} from './durations';
+import {isValidEffectDuration,startSustainedDuration,startTurnSustainClock,durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent} from './durations';
 import {registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup,settleGroupedEffectAction} from './effectGroups';
 
 import type {EffectActionRequest,EffectActionBinding} from './effectActions';
@@ -16,7 +16,10 @@ export type EffectActivation={id:string;originId:string;recipientId:string;clock
  | {kind:'elapsed';nowSeconds:number}};
 interface AppliedModifier {id:string;groupId:string;recipientId:string;source:RuleSource;member:Extract<CompiledMember,{kind:'modifier'}>}
 interface AppliedCondition {recipientId:string;condition:ConditionEffect}
-export interface CompiledEffectState {groups:EffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[]}
+export interface AuraChildOwnership {groupId:string;sourceId:string;referenceId:string}
+export interface CompiledEffectGroup extends EffectGroup {auraParent?:AuraChildOwnership}
+export interface CompiledEffectClockContext extends DurationClockContext {auraGroups?:readonly EffectGroup[]}
+export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[]}
 export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});
 const validId=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const concrete=new Set(['ac','perception','initiative','fortitude','reflex','will','attack','land-speed','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
@@ -76,6 +79,21 @@ export function activateCompiledEffect(state:CompiledEffectState,definition:Comp
  if(issue)throw Error(issue);
  if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)))throw Error('Duplicate or overlapping effect application');
  const duration=bindCompiledDuration(definition.duration,a);
+ return installCompiledMembers(state,definition,a,duration);
+}
+/** Parent-managed aura children have no independent expiry clock. The
+ * reviewed geometry adapter owns exact membership and supplies authority
+ * for projection. This path does not relax ordinary spell overlap policy. */
+export function activateCompiledAuraChild(state:CompiledEffectState,definition:CompiledEffectDefinition,a:Pick<EffectActivation,'id'|'originId'|'recipientId'>,parent:AuraChildOwnership):CompiledEffectState{
+ const issue=validateCompiledEffect(definition)??validateEffectGroups(state.groups);
+ if(issue)throw Error(issue);
+ if(![a.originId,a.recipientId,parent.groupId,parent.sourceId,parent.referenceId].every(validId)||
+  a.id!==JSON.stringify([parent.groupId,a.recipientId,parent.referenceId])||definition.duration.kind!=='until-removed'||
+  definition.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type))||
+  state.groups.some(g=>g.id===a.id))throw Error('Invalid or duplicate aura child application');
+ return installCompiledMembers(state,definition,a,{kind:'until-removed'},parent);
+}
+function installCompiledMembers(state:CompiledEffectState,definition:CompiledEffectDefinition,a:Pick<EffectActivation,'id'|'originId'|'recipientId'>,duration:EffectDuration,auraParent?:AuraChildOwnership):CompiledEffectState{
  const modifiers=[...state.modifiers],conditions=[...state.conditions],members:EffectGroup['members'][number][]=[];
  for(const m of definition.members){
   const id=JSON.stringify([a.id,a.recipientId,m.id]);
@@ -87,7 +105,7 @@ export function activateCompiledEffect(state:CompiledEffectState,definition:Comp
    conditions.push({recipientId:a.recipientId,condition});
   }
  }
- return {groups:registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members}),modifiers,conditions};
+ return {groups:registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members,...(auraParent?{auraParent:{...auraParent}}:{})}),modifiers,conditions};
 }
 function cleanupState(state:CompiledEffectState,groups:readonly EffectGroup[],cleanup:readonly GroupCleanup[]):CompiledEffectState{
  const removed=cleanup.flatMap(c=>c.members);
@@ -124,14 +142,33 @@ export function recoverCompiledCondition(state:CompiledEffectState,recipientId:s
 }
 /** Only a trusted check adapter can supply subject and actual effect traits.
  * Unknown traits must not be interpreted as absence for a predicate. */
-export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[]):NumericModifier[]{
- if(!concrete.has(selector))return [];
+export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext):NumericModifier[]{
+ if(!concrete.has(selector)||validateEffectGroups(state.groups))return [];
  const options=(traits??[]).filter(t=>effectTraits.has(t)).map(t=>'effect:trait:'+t);
- return state.modifiers.filter(m=>m.recipientId===recipientId&&m.member.selectors.includes(selector)).map(m=>{
+ // A persisted member cannot confer a modifier independently of its exact
+ // parent application and a proven active duration.
+ const parents=clock?.auraGroups;
+ const validParents=parents&&!validateEffectGroups(parents)?parents:[];
+ const groups=new Map(state.groups.filter(g=>{
+  if(!g.auraParent)return durationActivity(g.duration,clock)===true;
+  const link=g.auraParent;
+  if(g.duration.kind!=='until-removed'||g.id!==JSON.stringify([link.groupId,recipientId,link.referenceId]))return false;
+  const parent=validParents.find(p=>p.id===link.groupId&&p.ownerId===g.ownerId&&p.sourceId===link.sourceId);
+  return !!parent&&parent.members.some(m=>m.kind==='aura'&&m.entityId===g.ownerId)&&
+   parent.members.some(m=>m.kind==='other'&&m.entityId===recipientId&&m.occurrenceId===g.id)&&durationActivity(parent.duration,clock)===true;
+ }).map(g=>[g.id,g]));
+ const counts=new Map<string,number>();
+ for(const m of state.modifiers)counts.set(m.id,(counts.get(m.id)??0)+1);
+ return state.modifiers.filter(m=>{
+  const group=groups.get(m.groupId);
+  return m.recipientId===recipientId&&counts.get(m.id)===1&&m.member.selectors.includes(selector)&&
+   group?.sourceId===m.source.id&&m.id===JSON.stringify([group.id,recipientId,m.member.id])&&
+   group.members.some(link=>link.kind==='modifier'&&link.entityId===recipientId&&link.occurrenceId===m.id);
+ }).map(m=>{
   const context:RuleContext={actorId:recipientId,targetIds:[],actionId:'check:'+selector,source:m.source,traits:{},options,facts:{}};
   return {source:m.id,type:m.member.type,value:m.member.value,applicable:(!m.member.requiresEffectTraits||traits!==undefined)&&matchesPredicate(m.member.predicate,context)};
  });
 }
-export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[]){
- return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits)]);
+export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[],clock?:CompiledEffectClockContext){
+ return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits,clock)]);
 }

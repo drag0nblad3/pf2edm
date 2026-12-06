@@ -179,7 +179,7 @@ export interface ConditionInstance {
   sustainSourceKind?: 'spell'|'ability'|'activation';
   /** Explicit permission to end this sustained application early. No implicit
    * Dismiss permission for every spell or sustained effect. */
-  dismissibleBy?: 'source';
+  dismissibleBy?: 'source'|'recipient'|'source-or-recipient';
   /** Source declaration: successful renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
   /** Optional additional effect resolved by a source adapter, not a plain renewal. */

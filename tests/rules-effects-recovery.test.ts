@@ -139,3 +139,167 @@ const escapeBound=grantCombatTemporaryHp({...escapeActor,tempHp:0},5,'hold-a',tr
 assert.equal(settleEscapeConditions(escapeBound,holdA,'failure').tempHp,5);
 assert.equal(settleEscapeConditions(escapeBound,holdA,'success').tempHp,0);
 assert.equal(settleEscapeConditions(escapeBound,holdB,'success').tempHp,5);
+
+ 
+import {expireCombatTemporaryHp,settleCombatTemporaryHp,CHALICE_TEMP_HP_SOURCE} from '../src/lib/rules/integration/combatTemporaryHp';
+import {advanceInactiveTurnDurations} from '../src/lib/rules/integration/combatTurnSettlement';
+const emptyPool:Combatant={...turnActor,id:'recipient',name:'Recipient',conditions:[],tempHp:0};
+const firstPool=grantCombatTemporaryHp(emptyPool,7,'source:one');
+assert.equal(grantCombatTemporaryHp(firstPool,3,'source:two',false),firstPool);
+const selectedPool=grantCombatTemporaryHp(firstPool,3,'source:two',true);
+assert.equal(selectedPool.tempHp,3);assert.equal(selectedPool.temporaryHpSource,'source:two');
+assert.equal(expireCombatTemporaryHp(selectedPool,'source:one'),selectedPool);
+assert.equal(settleCombatTemporaryHp(selectedPool,1).temporaryHpSource,'source:two');
+assert.equal(settleCombatTemporaryHp(selectedPool,0).temporaryHpSource,undefined);
+assert.equal(expireCombatTemporaryHp(selectedPool,'source:two').tempHp,0);
+const giver={...emptyPool,id:'giver'};
+const chalice={...grantCombatTemporaryHp(emptyPool,5,CHALICE_TEMP_HP_SOURCE+':giver',true),chaliceTempHp:{sourceId:'giver',turnEndsRemaining:2 as const}};
+let lifecycle:Combatant[]=[giver,chalice];
+lifecycle=tickConditionDurations(lifecycle,['recipient'],'end').combatants;
+assert.equal(lifecycle[1].chaliceTempHp?.turnEndsRemaining,2);
+lifecycle=tickConditionDurations(lifecycle,['giver'],'end').combatants;
+assert.equal(lifecycle[1].chaliceTempHp?.turnEndsRemaining,1);
+assert.equal(lifecycle[1].tempHp,5);
+lifecycle=tickConditionDurations(lifecycle,['giver'],'start').combatants;
+assert.equal(lifecycle[1].tempHp,5);
+lifecycle=advanceInactiveTurnDurations(lifecycle.map(c=>c.id==='giver'?{...c,defeated:true}:c),'giver');
+assert.equal(lifecycle[1].tempHp,0);
+assert.equal(lifecycle[1].temporaryHpSource,undefined);
+assert.equal(lifecycle[1].chaliceTempHp,undefined);
+const displaced=grantCombatTemporaryHp(chalice,8,'source:unrelated',true);
+assert.equal(tickConditionDurations([giver,displaced],['giver'],'end').combatants[1].tempHp,8);
+
+ 
+import {dismissSustainChoices,planNativeEffectLifecycle} from '../src/lib/rules/integration/combatSustain';
+const sourceActor={...giver,actionsRemaining:3};
+const recipient={...emptyPool,actionsRemaining:3};
+const sibling={...recipient,id:'sibling'};
+const dismissGrant={name:'Clumsy' as const,value:1,sourceId:'giver',applicationId:'cast-a',durationRounds:1,expiresOnId:'giver',expiresAt:'end' as const,
+ sustainClock:{ownerId:'giver',remainingEnds:1 as const,maximumStartsRemaining:9},dismissibleBy:'source-or-recipient' as const};
+const siblingGrant={...dismissGrant,name:'Dazzled' as const};
+const dismissBound=grantCombatTemporaryHp({...recipient,conditions:[dismissGrant,siblingGrant]},4,'cast-temp',true,{name:'Clumsy',sourceId:'giver',applicationId:'cast-a'});
+const dismissState=[sourceActor,dismissBound,{...sibling,conditions:[dismissGrant]}];
+assert.equal(dismissSustainChoices(dismissState,'recipient').length,1);
+assert.equal(dismissSustainChoices(dismissState,'giver').length,1);
+assert.equal(planNativeEffectLifecycle(dismissState,'recipient','giver','recipient','Clumsy','cast-a','dismiss'),null);
+assert.equal(planNativeEffectLifecycle(dismissState,'recipient','recipient','sibling','Clumsy','cast-a','dismiss'),null);
+const recipientDismiss=planNativeEffectLifecycle(dismissState,'recipient','recipient','recipient','Clumsy','cast-a','dismiss');
+assert.ok(recipientDismiss);
+assert.equal(recipientDismiss[0].actionsRemaining,3);
+assert.equal(recipientDismiss[1].actionsRemaining,2);
+assert.equal(recipientDismiss[1].conditions.length,0);
+assert.equal(recipientDismiss[1].tempHp,0);
+assert.equal(recipientDismiss[2].conditions.length,1);
+const sourceDismiss=planNativeEffectLifecycle(dismissState,'giver','giver','recipient','Clumsy','cast-a','dismiss');
+assert.ok(sourceDismiss);
+assert.equal(sourceDismiss[0].actionsRemaining,2);
+assert.equal(sourceDismiss[1].conditions.length+sourceDismiss[2].conditions.length,0);
+const disruptedRecipient=planNativeEffectLifecycle(dismissState,'recipient','recipient','recipient','Clumsy','cast-a','dismiss','disrupted');
+assert.ok(disruptedRecipient);
+assert.equal(disruptedRecipient[1].actionsRemaining,2);
+assert.deepEqual(disruptedRecipient[1].conditions,dismissBound.conditions);
+const casterOnly=dismissState.map(c=>({...c,conditions:c.conditions.map(k=>({...k,dismissibleBy:'source' as const}))}));
+assert.equal(dismissSustainChoices(casterOnly,'recipient').length,0);
+assert.equal(planNativeEffectLifecycle(casterOnly,'recipient','recipient','recipient','Clumsy','cast-a','dismiss'),null);
+const recipientOnly=dismissState.map(c=>({...c,conditions:c.conditions.map(k=>({...k,dismissibleBy:'recipient' as const}))}));
+assert.equal(dismissSustainChoices(recipientOnly,'giver').length,0);
+const ambiguous=dismissState.map(c=>c.id==='recipient'?{...c,conditions:[...c.conditions,{...dismissGrant,sourceId:'sibling',expiresOnId:'sibling',sustainClock:{...dismissGrant.sustainClock,ownerId:'sibling'}}]}:c);
+assert.equal(planNativeEffectLifecycle(ambiguous,'recipient','recipient','recipient','Clumsy','cast-a','dismiss'),null);
+
+ 
+import {settleRecurringHealing} from '../src/lib/rules/integration/combatHealing';
+import {applyLifeBoostAtTurnStart,lifeBoostCondition} from '../src/lib/rules/integration/witchHexEffects';
+import {startHymnTurn,beginHymn} from '../src/lib/rules/integration/bardHymn';
+const healMaster:Combatant={...emptyPool,id:'healer-master',level:2,currentHp:4,maxHp:30,conditions:[]};
+const healEidolon:Combatant={...healMaster,id:'healer-eidolon',masterCombatantId:healMaster.id,companionKind:'eidolon'};
+const recurring=[{recipientId:healMaster.id,sourceId:'a',familyId:'fixture',amount:2},{recipientId:healEidolon.id,sourceId:'b',familyId:'fixture',amount:6}];
+const hpOf=(state:Combatant[])=>state.map(a=>a.currentHp);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[healMaster.id,healEidolon.id],recurring)),[10,10]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[healEidolon.id,healMaster.id,healMaster.id],[...recurring].reverse())),[10,10]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[healMaster.id],recurring)),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[],recurring)),[4,4]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],[healMaster.id,healEidolon.id],[...recurring,{...recurring[0],familyId:'independent'}])),[12,12]);
+assert.throws(()=>settleRecurringHealing([healMaster],[healMaster.id],[{...recurring[0],amount:Infinity}]));
+const withLife=[{...healMaster,conditions:[lifeBoostCondition(1,'caster-a')]},{...healEidolon,conditions:[lifeBoostCondition(3,'caster-b')]}];
+assert.deepEqual(hpOf(applyLifeBoostAtTurnStart(withLife,[healMaster.id,healEidolon.id])),[10,10]);
+const hymnCaster:Combatant={...healMaster,id:'hymn-caster'};
+const hymnState=beginHymn(beginHymn([healMaster,healEidolon,hymnCaster],hymnCaster.id,healMaster.id,1),hymnCaster.id,healEidolon.id,3);
+assert.deepEqual(hpOf(startHymnTurn(hymnState,[healMaster.id,healEidolon.id])),[10,10,4]);
+assert.deepEqual(hpOf(startHymnTurn(hymnState.filter(a=>a.id!==hymnCaster.id),[healMaster.id,healEidolon.id])),[4,4]);
+
+ 
+import {grantTemporaryHp,expireTemporaryHp,type Vitality} from '../src/lib/rules/effects/vitality';
+import {advanceDuration,startSustainedDuration} from '../src/lib/rules/effects/durations';
+const vitalBase:Vitality={hp:20,maxHp:20,temporaryHp:0,dying:0,wounded:0,doomed:0,drained:0,dead:false};
+const vitalTemp=grantTemporaryHp(vitalBase,5,'a');
+const vitalSustained=startSustainedDuration('caster',100,true);
+
+assert.equal(grantTemporaryHp(vitalTemp,0,'clear',true).temporarySource,undefined);
+assert.throws(()=>grantTemporaryHp(vitalBase,5,''));
+assert.equal(grantTemporaryHp(vitalTemp,3,'chosen',true).temporarySource,'chosen');
+assert.equal(expireTemporaryHp(grantTemporaryHp(vitalTemp,3,'chosen',true),'a').temporaryHp,3);
+
+ 
+import {durationActivity} from '../src/lib/rules/effects/durations';
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60}),undefined);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:59}),true);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:60}),false);
+assert.equal(durationActivity({kind:'elapsed',expiresAtSeconds:60},{nowSeconds:-1}),undefined);
+assert.equal(durationActivity({kind:'encounter',encounterId:'one'},{}),undefined);
+assert.equal(durationActivity({kind:'encounter',encounterId:'one'},{encounterId:'two'}),false);
+assert.equal(durationActivity(vitalSustained,{nowSeconds:700}),false);
+
+
+import {isValidDurationEvent} from '../src/lib/rules/effects/durations';
+assert.equal(isValidDurationEvent({kind:'turn',actorId:'caster',boundary:'middle'}),false);
+assert.equal(isValidDurationEvent({kind:'time',nowSeconds:Infinity}),false);
+assert.equal(isValidDurationEvent({kind:'daily-preparations',actorId:'caster'}),true);
+assert.equal(isValidDurationEvent({kind:'encounter-end',encounterId:''}),false);
+assert.throws(()=>advanceDuration(vitalSustained,{kind:'time',nowSeconds:-1}),/Invalid duration event/);
+
+
+// An explicit lower-pool choice must remain bound to the observed pool.
+import {selectCombatTemporaryHp,grantSustainedTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const poolChoice={expectedAmount:7,expectedSource:'source:one',choice:'replace' as const};
+assert.equal(selectCombatTemporaryHp(firstPool,3,'source:two',poolChoice).tempHp,3);
+assert.equal(selectCombatTemporaryHp(firstPool,9,'source:two',{...poolChoice,choice:'keep'}),firstPool);
+assert.throws(()=>selectCombatTemporaryHp(settleCombatTemporaryHp(firstPool,6),3,'source:two',poolChoice),/stale/);
+assert.throws(()=>selectCombatTemporaryHp(grantCombatTemporaryHp(firstPool,7,'other',true),3,'source:two',poolChoice),/stale/);
+const refreshGrant={...dismissGrant,value:3,sustainBenefit:'refresh-temporary-hp' as const};
+assert.equal(grantSustainedTemporaryHp(firstPool,refreshGrant),firstPool);
+const lowerRefresh=grantSustainedTemporaryHp(firstPool,refreshGrant,poolChoice);
+assert.equal(lowerRefresh.tempHp,3);
+assert.equal(lowerRefresh.temporaryHpExpiresWith?.applicationId,refreshGrant.applicationId);
+assert.equal(expireCombatTemporaryHp(lowerRefresh,'source:one'),lowerRefresh);
+assert.equal(grantSustainedTemporaryHp(firstPool,refreshGrant,{...poolChoice,choice:'keep'}),firstPool);
+
+// Suppressed and unknown grants never mask a smaller independently eligible grant.
+const suppressedHealing={...recurring[1],suppression:'suppressed' as const};
+const unknownHealing={...recurring[1],activation:'unknown' as const};
+const timedHealing={...recurring[1],duration:{kind:'elapsed' as const,expiresAtSeconds:60}};
+const healingStarts=[healMaster.id,healEidolon.id];
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],suppressedHealing])),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],unknownHealing])),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],timedHealing])),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],timedHealing],{nowSeconds:59})),[10,10]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[recurring[0],timedHealing],{nowSeconds:60})),[6,6]);
+assert.deepEqual(hpOf(settleRecurringHealing([healMaster,healEidolon],healingStarts,[{...recurring[1],suppression:'unknown'}])),[4,4]);
+
+
+import './rules-owned-resource-lifecycle.test';
+
+import './rules-direct-hp-loss.test';
+
+import './rules-regeneration.test';
+
+import './rules-token-mark.test';
+
+const choiceState=[sourceActor,{...firstPool,conditions:[refreshGrant]}];
+const hpChoices=new Map([['recipient',poolChoice]]);
+const chosenSustain=planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',hpChoices);
+assert.ok(chosenSustain);
+assert.equal(chosenSustain[0].actionsRemaining,2);
+assert.equal(chosenSustain[1].tempHp,3);
+assert.equal(chosenSustain[1].conditions[0].sustainClock?.remainingEnds,2);
+assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',new Map()),null);
+assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',new Map([['recipient',{...poolChoice,expectedAmount:6}]])),null);

@@ -5,6 +5,7 @@ import type {StampedRuntimeSource} from '../core/reviewedRollProjection';
 import type {ReviewedGrantTarget} from '../core/reviewedGrantInventory';
 import {validateEffectGroups,type EffectGroup,type EffectMember} from '../effects/effectGroups';
 import {validateSpellPoint} from './spellTargeting';
+import {durationActivity} from '../effects/durations';
 
 /** Reviewed slice: literal radius, enter-only while-inside linked effects.
  * This contract is a planning input, not a compiler activation decision.
@@ -63,7 +64,7 @@ function memberFor(app:ReviewedAuraApplication,e:ReviewedAuraDefinition['effects
  * with the existing native group APIs. No separate timers or remembered
  * spatial membership; repeated calls on settled membership are idempotent. */
 export function planReviewedAuraMembership(actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,
- groups:readonly EffectGroup[],application:ReviewedAuraApplication):AuraMembershipPlan{
+ groups:readonly EffectGroup[],application:ReviewedAuraApplication,nowSeconds?:number):AuraMembershipPlan{
  const issues:RuleIssue[]=[];
  const reject=(code:string,message:string):AuraMembershipPlan=>({enter:[],exit:[],retained:[],issues:[{code,ruleId:application.groupId,message}]});
  const {source,definition:d}=application;
@@ -72,7 +73,7 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  if(!text(application.groupId)||!text(application.originId)||!text(d.reviewId)||!text(o.source.origin)||
   !index||d.policy!=='native-creature-sides-active-combatants'||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
   source.revision!==o.revision||a.documentId!==o.source.id||a.ownerId!==application.originId||
-  a.activation!=='active'||!text(a.instanceId)||!Number.isSafeInteger(d.radiusFt)||d.radiusFt<=0||d.radiusFt%5!==0||d.radiusFt>500||
+  !['active','inactive'].includes(a.activation)||!text(a.instanceId)||!Number.isSafeInteger(d.radiusFt)||d.radiusFt<=0||d.radiusFt%5!==0||d.radiusFt>500||
   !d.effects.length||d.effects.length>64||new Set(d.effects.map(e=>e.target.referenceId)).size!==d.effects.length||
   d.effects.some((e,i)=>!e.target.documentId.startsWith('spell-effects:')&&!e.target.documentId.startsWith('feat-effects:')||
    !hash(e.target.fingerprint)||!['exact-id','reviewed-name','upstream-compiled-name'].includes(e.target.identity)||
@@ -89,20 +90,25 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
   return reject('invalid-aura-geometry','Complete actor identities, sides and in-bounds positions required');
  const origin=actors.find(c=>c.id===application.originId);
  const group=groups.find(g=>g.id===application.groupId);
- if(!origin||!group||group.ownerId!==origin.id||group.sourceId!==o.source.id||
+ if(!group||group.ownerId!==application.originId||group.sourceId!==o.source.id||
   !group.members.some(m=>same(m,auraAnchor(application))))
   return reject('unbound-aura-group','Existing exact native parent group and aura occurrence required');
  if(group.duration.kind==='encounter'&&group.duration.encounterId!==encounter.id||
-   (group.duration.kind==='turns'||group.duration.kind==='sustained'||group.duration.kind==='daily-preparations')&&group.duration.actorId!==origin.id)
+   (group.duration.kind==='turns'||group.duration.kind==='sustained'||group.duration.kind==='daily-preparations')&&group.duration.actorId!==application.originId||
+   group.duration.kind==='sustained-turn'&&group.duration.ownerId!==application.originId)
   return reject('invalid-aura-clock','Native group clock must match the owning encounter/origin');
+ const durationActive=durationActivity(group.duration,{encounterId:encounter.id,nowSeconds});
+ if(a.activation==='active'&&origin&&!origin.defeated&&durationActive===undefined)
+  return reject('unknown-aura-clock','Authoritative time required for an absolute aura duration');
  const all=new Map<string,AuraMembershipIntent>();
  const desired=new Map<string,AuraMembershipIntent>();
  // Enumerate exact reviewed child identities from authoritative actors.
- // Missing recipients with still-attached members require native cleanup,
- // never infer an effect application from arbitrary saved IDs.
+ // An absent actor in the complete encounter roster can only contribute a
+ // cleanup intent. Reconstruct its exact link from the reviewed dependency,
+ // never infer a new application or silently accept arbitrary saved IDs.
  for(const e of d.effects)for(const recipient of actors){
   const intent=memberFor(application,e,recipient.id);all.set(intent.member.occurrenceId,intent);
-  if(origin.defeated||recipient.defeated||recipient.id===origin.id&&!e.includesSelf)continue;
+  if(a.activation!=='active'||durationActive!==true||!origin||origin.defeated||recipient.defeated||recipient.id===origin.id&&!e.includesSelf)continue;
   const allied=(origin.side==='enemy')===(recipient.side==='enemy');
   if(e.affects==='allies'&&!allied||e.affects==='enemies'&&allied)continue;
   const point=validateSpellPoint(origin,recipient,d.radiusFt,encounter,tileMap);
@@ -113,7 +119,11 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  const anchor=auraAnchor(application);
  for(const link of group.members){
   if(same(link,anchor))continue;
-  const intent=all.get(link.occurrenceId);
+  let intent=all.get(link.occurrenceId);
+  if(!intent&&!actors.some(actor=>actor.id===link.entityId)&&text(link.entityId)){
+   const exact=d.effects.map(e=>memberFor(application,e,link.entityId)).filter(candidate=>same(link,candidate.member));
+   if(exact.length===1)intent=exact[0];
+  }
   if(!intent||!same(link,intent.member))return reject('unknown-aura-member','Parent contains a member outside the complete reviewed aura inventory');
   current.set(link.occurrenceId,intent);
  }

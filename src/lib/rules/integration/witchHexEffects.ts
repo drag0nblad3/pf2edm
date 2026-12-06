@@ -1,6 +1,6 @@
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
-import {applyCombatHealing} from './combatHealing';
+import {settleRecurringHealing} from './combatHealing';
 import {isLiving} from '../../spellEffects';
 import {planSustainCondition,sustainConditionChoices,refreshSustainApplication,isSustainedSpellCondition,canRenewSustainCondition,canSustainCombatEffect,summonSustainReady,renewSummonSustain,refreshLiveCompiledSustain,eligibleAuraSustain,refreshAuraSustain,type CompiledSustainChoice} from './combatSustain';
 import {cannotAct,hasCondition} from '../../combatEngine';
@@ -25,19 +25,10 @@ export const planSustainHex=planSustainCondition;
 /** Fast healing is an HP recovery effect, not a new cast. One highest value
  * per creature, before the target's start-of-turn duration tick. */
 export function applyLifeBoostAtTurnStart(state:Combatant[],ids:readonly string[]):Combatant[]{
- let next=state;
- const healedPools=new Set<string>();
- for(const id of ids){
-  const target=next.find(c=>c.id===id);
-  if(!target||target.defeated||!isLiving(target))continue;
-  const amount=witchConditionValue(target,'Life Boost');
-  if(!amount)continue;
-  const pool=target.companionKind==='eidolon'?target.masterCombatantId??id:id;
-  if(healedPools.has(pool))continue;
-  healedPools.add(pool);
-  next=applyCombatHealing(next,id,amount).state;
- }
- return next;
+ const grants=state.filter(c=>!c.defeated&&isLiving(c)).flatMap(c=>c.conditions.filter(k=>k.name==='Life Boost'&&Number.isSafeInteger(k.value)&&k.value!>0).map(k=>({
+   recipientId:c.id,sourceId:k.sourceId??c.id,familyId:'life-boost',amount:k.value!,
+ })));
+ return settleRecurringHealing(state,ids,grants);
 }
 
 function freeHexCaster(state:readonly Combatant[],casterId:string,turnOwnerId:string,name:string){
