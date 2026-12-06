@@ -75,14 +75,14 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                 .filter((c) => !c.defeated)
                 .map((c) => {
                   const isActive = activeCombatant?.id === c.id;
-                  const isTarget = pendingSpellCast ? multiSpellTargetIds.includes(c.id)||!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
+                  const isTarget = context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
                   const flanked = Boolean(
                     activeCombatant &&
                       c.side !== activeCombatant.side &&
                       isFlankedBy(c, displayedCombatants.find(a=>a.id===activeCombatant.id)??activeCombatant, displayedCombatants)
                   );
                   const isSpellTargetable =
-                    Boolean(pendingSpellCast) &&
+                    context.mapFocus==='spell' && Boolean(pendingSpellCast) &&
                     spellTargetingInfo.validTargets.some((t) => t.id === c.id);
                   return (
                     <CombatantStandeeToken
@@ -95,6 +95,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                       flanked={flanked}
                       moveTransitionMs={movingUnits[c.id]}
                       isSpellTargetable={isSpellTargetable}
+                      highRules={context.mapLayerMode==='rules_high'}
                       spellTargetTone={spellTargetingInfo.mode === 'ally' ? 'ally' : 'enemy'}
                       onSelect={() => {
                         handleTileClick(c.x,c.y);

@@ -58,7 +58,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                     const tile = tileMap.get(k);
                     const terrain = tile?.terrain ?? 'open';
                     const elev = tile?.elevationFt ?? 0;
-                    const reach = reachableCells.get(k);
+                    const reach = context.mapPresentation.showMovement?reachableCells.get(k):undefined;
                     const sqLight = lightGrid.get(k);
                     const isInspected = inspectedTile?.x === x && inspectedTile?.y === y;
                     const highRules = mapLayerMode === 'rules_high';
@@ -151,12 +151,12 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                       (nElev !== elev || nTerrain === 'wall') &&
                       (wElev !== elev || wTerrain === 'wall');
 
-                    const chargeWaypoint=moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant?.id
+                    const chargeWaypoint=context.mapPresentation.showMovement&&moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant?.id
                       ?chargeDraft?.second?.x===x&&chargeDraft.second.y===y?2:chargeDraft?.first?.x===x&&chargeDraft.first.y===y?1:0:0;
-                    const isSpellPreview = spellTargetingInfo.previewCells.has(k)||(boardAim?.x===x&&boardAim?.y===y)||!!abilityAimPreview?.area.cells.has(k)||!!abilityAimReady&&abilityAimDraft?.aim?.x===x&&abilityAimDraft.aim.y===y;
-                    const isPath=(drawnPath??movementPreview?.path)?.includes(k);
+                    const isSpellPreview = context.mapFocus==='spell'&&(spellTargetingInfo.previewCells.has(k)||(boardAim?.x===x&&boardAim?.y===y))||context.mapFocus==='ability'&&(!!abilityAimPreview?.area.cells.has(k)||!!abilityAimReady&&abilityAimDraft?.aim?.x===x&&abilityAimDraft.aim.y===y);
+                    const isPath=context.mapPresentation.showMovement&&(drawnPath??movementPreview?.path)?.includes(k);
                     const invalidRoute=!!drawnPath&&!movementPreview;
-                    const isDestination=movementAim?.x===x&&movementAim?.y===y;
+                    const isDestination=context.mapPresentation.showMovement&&movementAim?.x===x&&movementAim?.y===y;
                     const tileLp = longPressProps(() => inspectTileDetail(x, y));
 
                     return (
@@ -169,13 +169,13 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                           cleanArt ? 'border-white/[0.03]' : highRules ? 'border-white/[0.11]' : 'border-white/[0.06]'
                         } ${bgClass} ${
                           isSpellPreview
-                            ? 'ring-2 ring-inset ring-[#F5C563] bg-[#F5C563]/30 cursor-crosshair z-[6]'
-                            : isPath&&invalidRoute ? 'ring-2 ring-inset ring-red-400 bg-red-500/30 z-[6]' : isDestination ? 'ring-2 ring-inset ring-cyan-200 bg-cyan-500/60 z-[6]' : isPath ? 'ring-2 ring-inset ring-cyan-300 bg-cyan-500/40 z-[6]' : reach
-                            ? 'ring-2 ring-inset ring-[#62C38E] bg-[#62C38E]/28 cursor-pointer'
+                            ? 'ring-1 ring-inset ring-[#F5C563]/65 bg-[#F5C563]/18 cursor-crosshair z-[6]'
+                            : isPath&&invalidRoute ? 'ring-2 ring-inset ring-red-400 bg-red-500/30 z-[6]' : isDestination ? 'ring-2 ring-inset ring-cyan-200 bg-cyan-500/60 z-[6]' : isPath ? 'bg-cyan-500/12 z-[6]' : reach
+                            ? 'ring-1 ring-inset ring-[#62C38E]/25 bg-[#62C38E]/12 cursor-pointer'
                             : pendingSpellCast && spellTargetingInfo.mode === 'tile'
                             ? 'cursor-crosshair'
                             : ''
-                        } ${isInspected ? 'ring-2 ring-inset ring-[#E5B85C] z-[5]' : ''}`}
+                        } ${isInspected&&context.mapPresentation.showSecondary ? 'ring-2 ring-inset ring-[#E5B85C] z-[5]' : ''}`}
                       >
                         {sqLight === 'dim' && (
                           <div className="absolute inset-0 bg-[#070B14]/35 pointer-events-none" />
@@ -191,14 +191,14 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                           (o) => !completedObjectiveIds.includes(o.id) && o.x === x && o.y === y
                         ) && (
                           <span className="absolute inset-0 z-[6] flex items-center justify-center pointer-events-none">
-                            <span className="w-4 h-4 rounded-full border-2 border-[#F5C563] bg-[#D4A24C]/35 animate-pulse shadow-[0_0_8px_rgba(245,197,99,0.85)]" />
+                            <span className="w-4 h-4 rounded-full border-2 border-[#F5C563] bg-[#D4A24C]/35" />
                           </span>
                         )}
                         {!cleanArt &&
                           elev !== 0 &&
                           tilePx >= 20 &&
                           terrain !== 'wall' &&
-                          (isPlateauAnchor || isInspected) && (
+                          (highRules&&isPlateauAnchor || isInspected&&context.mapPresentation.showSecondary) && (
                             <span
                               className={`absolute top-0.5 left-0.5 text-[8px] font-mono leading-none pointer-events-none select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
                                 isInspected
@@ -215,12 +215,12 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                         {!cleanArt &&
                           terrain === 'cover' &&
                           tilePx >= 24 &&
-                          (highRules || isInspected || (nTerrain !== 'cover' && wTerrain !== 'cover')) && (
+                          (highRules || isInspected&&context.mapPresentation.showSecondary) && (
                             <span className="absolute bottom-0.5 right-0.5 text-[7px] font-mono leading-none text-[#E5B85C]/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] pointer-events-none">
                               +2
                             </span>
                           )}
-                        {!cleanArt && terrain === 'hazard' && tilePx >= 22 && (
+                        {!cleanArt && !hazardsDisabled && terrain === 'hazard' && tilePx >= 22 && (highRules||isInspected&&context.mapPresentation.showSecondary) && (
                           <span className="absolute bottom-0.5 right-0.5 px-0.5 rounded bg-[#991B1B]/90 text-[7px] font-mono leading-tight text-white pointer-events-none">
                             !
                           </span>

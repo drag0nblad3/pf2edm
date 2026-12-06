@@ -1,3 +1,4 @@
+import {CombatBoardObjectives} from './CombatBoardObjectives';
 import {BoardActionConfirm} from './BoardActionConfirm';
 import {CombatBoardMovementOverlay} from './CombatBoardMovementOverlay';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
@@ -126,6 +127,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewContext}) {
   const { encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, abilityDraft, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, drawnPath, canDrawMovement, confirmMovementAim, abilityAimDraft, setAbilityAimDraft, abilityAimReady, confirmAbilityAim, abilityAimPreview, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
+  const {mapFocus,mapPresentation}=context;
   return (<>
             {/* BOTTOM-RIM FLOATING OVERLAY STACK: Reactions, Spell Targets, Move Mode, Tile Info, & Non-Blocking Result Toast */}
             <div
@@ -133,7 +135,7 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
               className="absolute bottom-2 inset-x-2 z-45 flex flex-col items-center gap-1.5 pointer-events-none"
             >
               {/* Pending Reaction Prompt */}
-              {pendingReaction && (
+              {mapPresentation.showReaction && pendingReaction && (
                 <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1F1215]/95 backdrop-blur-md border border-[#E26A66]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
                   <div className="text-xs text-[#F3F4F6] min-w-0 flex-1">
                     <strong className="text-[#E5B85C]">Reaction ↺:</strong> {pendingReaction.triggerActionLabel}
@@ -151,15 +153,15 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                 </div>
               )}
 
-              {repositionDraft&&activeCombatant?.id===repositionDraft.actorId&&selectedTarget?.id===repositionDraft.targetId&&!pendingReaction&&!pendingHeroReroll&&!pendingSpellCast&&(()=>{
+              {mapPresentation.showReposition&&repositionDraft&&activeCombatant?.id===repositionDraft.actorId&&selectedTarget?.id===repositionDraft.targetId&&!pendingReaction&&!pendingHeroReroll&&!pendingSpellCast&&(()=>{
                 const choices=repositionChoices;
                 return <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1D1810]/95 border border-[#D4A24C]/70 px-3 py-2 text-xs text-[#F3F4F6]">
                   <div className="flex justify-between items-center"><strong>Reposition {selectedTarget.name}{repositionDraft.assuranceSkill?' (Assurance)':''}: choose destination</strong><button type="button" onClick={()=>setRepositionDraft(null)} className="px-2 py-1">Cancel</button></div>
-                  <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">{choices.map(p=><button key={tileKey(p.x,p.y)} type="button" onClick={()=>selectRepositionAim(tileKey(p.x,p.y))} aria-pressed={repositionAim===tileKey(p.x,p.y)} className={'px-2 py-1 rounded border border-[#D4A24C]/70 '+(repositionAim===tileKey(p.x,p.y)?'bg-[#D4A24C]/30':'')}>({p.x+1}, {p.y+1}) · {p.distanceFt} ft</button>)}{!choices.length&&<span>No legal destinations within reach.</span>}</div>
+                  <p className="text-[11px] text-white/65">Tap a marked square. Dashed destinations require a critical success.</p><details className="text-[11px]"><summary>Destination list ({choices.length})</summary><div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">{choices.map(p=><button key={tileKey(p.x,p.y)} type="button" onClick={()=>selectRepositionAim(tileKey(p.x,p.y))} aria-pressed={repositionAim===tileKey(p.x,p.y)} className={'px-2 py-1 rounded border border-[#D4A24C]/70 '+(repositionAim===tileKey(p.x,p.y)?'bg-[#D4A24C]/30':'')}>({p.x+1}, {p.y+1}) · {p.distanceFt} ft</button>)}{!choices.length&&<span>No legal destinations within reach.</span>}</div></details>
                   {forcedDraft&&<BoardActionConfirm draft={forcedDraft} onConfirm={()=>{if(repositionPreview&&forcedDraft.ready)handleTacticalSkill('reposition',tileKey(repositionPreview.x,repositionPreview.y),false,false,repositionDraft.assuranceSkill);}} verb="Confirm Reposition"/>}
                 </div>;})()}
               {/* Pending Hero Point Reroll */}
-              {pendingHeroReroll && (
+              {mapPresentation.showFortune && pendingHeroReroll && (
                 <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1D1810]/95 backdrop-blur-md border border-[#D4A24C]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
                   <div className="text-xs text-[#F3F4F6] min-w-0 flex-1">
                     <strong className="text-[#E5B85C]">Fortune choice:</strong> {pendingHeroReroll.pcName} rolled{' '}
@@ -195,7 +197,7 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
               )}
 
               {/* Interactive Spell Target Picker (Docked right at bottom rim of map — zero scrolling!) */}
-              {pendingSpellCast && activeCombatant && (
+              {mapFocus==='spell' && pendingSpellCast && activeCombatant && (
                 <div className="pointer-events-auto w-full max-w-[520px] rounded-lg bg-[#1A160E]/95 backdrop-blur-md border border-[#F5C563]/75 px-3 py-2 space-y-1.5 shadow-xl">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-semibold text-[#F3F4F6] flex items-center gap-1.5 min-w-0">
@@ -283,16 +285,16 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                 </div>
               )}
 
-              {abilityAimDraft&&<div className="pointer-events-auto rounded-lg border border-[#F5C563]/75 bg-[#1A160E]/95 p-2 text-xs flex flex-wrap gap-2 items-center">
+              {mapFocus==='ability'&&abilityAimDraft&&<div className="pointer-events-auto rounded-lg border border-[#F5C563]/75 bg-[#1A160E]/95 p-2 text-xs flex flex-wrap gap-2 items-center">
                 <strong>{abilityAimDraft.kind==='breath'?'Breath of the Dragon':'Psi Burst'} · Tap or drag to aim</strong>
                 {abilityDraft&&<span>{abilityDraft.targetIds?.length??0} known targets</span>}
                 {abilityDraft&&<BoardActionConfirm draft={abilityDraft} onConfirm={confirmAbilityAim} verb="Confirm ability"/>}
                 <button type="button" onClick={()=>setAbilityAimDraft(null)} className="px-2 py-2 rounded bg-white/10">Cancel</button>
               </div>}
-              <CombatBoardMovementOverlay context={context}/>
+              {mapPresentation.showMovement&&<CombatBoardMovementOverlay context={context}/>}
 
               {/* Compact Inspected Tile Chip */}
-              {inspectedTile && !pendingSpellCast && !pendingReaction && !pendingHeroReroll && (() => {
+              {mapPresentation.showSecondary && inspectedTile && (() => {
                 const detail = inspectTileDetail(inspectedTile.x, inspectedTile.y);
                 return (
                   <div className="pointer-events-auto w-full max-w-[440px] rounded-lg bg-[#11141B]/92 backdrop-blur-md border border-[#D4A24C]/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] shadow-lg">
@@ -317,84 +319,10 @@ export function CombatBoardMapOverlays({context}: {context:TacticalBoardViewCont
                 );
               })()}
 
-              {/* Secondary Combat Objectives Floating Strip */}
-              {encounter.objectives && encounter.objectives.length > 0 && battleOutcome === 'active' && !pendingSpellCast && !pendingReaction && !pendingHeroReroll && (
-                <div className="pointer-events-auto w-full max-w-[540px] flex flex-wrap items-center justify-center gap-1.5">
-                  {encounter.objectives.map((obj) => {
-                    const done = completedObjectiveIds.includes(obj.id);
-                    const expired = !done && Boolean(obj.maxRound && round > obj.maxRound);
-                    const prog = obj.kind === 'survive_rounds' ? Math.min(round, obj.requiredSuccesses ?? 3) : objectiveProgress[obj.id] ?? 0;
-                    const req = obj.requiredSuccesses ?? (obj.kind === 'morale_surrender' ? 1 : obj.kind === 'survive_rounds' ? 3 : 2);
-                    const cost = obj.actions ?? 1;
-                    const isPcTurn = activeCombatant?.side === 'pc' && !activeCombatant.defeated;
-                    const inRange =
-                      typeof obj.x !== 'number' ||
-                      typeof obj.y !== 'number' ||
-                      (activeCombatant
-                        ? getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, obj.x, obj.y, 0) <= (obj.rangeFt ?? 10)
-                        : false);
-                    const totalEnemyMax = combatants.filter((c) => c.side === 'enemy').reduce((s, e) => s + e.maxHp, 0);
-                    const totalEnemyCur = combatants.filter((c) => c.side === 'enemy' && !c.defeated).reduce((s, e) => s + Math.max(0, e.currentHp), 0);
-                    const enemyHpPct = totalEnemyMax > 0 ? Math.round((totalEnemyCur / totalEnemyMax) * 100) : 100;
-                    const moraleUnlocked =
-                      obj.kind !== 'morale_surrender' || enemyHpPct <= (obj.unlockWhenEnemyHpPctBelow ?? 55);
-                    const canTry =
-                      !done &&
-                      !expired &&
-                      obj.kind !== 'survive_rounds' &&
-                      isPcTurn &&
-                      (activeCombatant?.actionsRemaining ?? 0) >= cost &&
-                      inRange &&
-                      moraleUnlocked;
-
-                    return (
-                      <div
-                        key={obj.id}
-                        className={`rounded-lg backdrop-blur-md border px-2.5 py-1.5 flex items-center gap-2 text-[11px] shadow-lg ${
-                          done
-                            ? 'bg-[#0F1E18]/92 border-[#62C38E]/55 text-[#D1FAE5]'
-                            : expired
-                            ? 'bg-[#1F1518]/90 border-white/15 text-[#9CA3AF]'
-                            : 'bg-[#11141B]/92 border-[#D4A24C]/55 text-[#F3F4F6]'
-                        }`}
-                        title={obj.description}
-                      >
-                        <div className="min-w-0">
-                          <span className="font-semibold text-[#E5B85C]">{obj.title}</span>{' '}
-                          <span className="font-mono text-[#D1D5DB]">
-                            {done ? 'DONE' : expired ? 'MISSED' : `${prog}/${req}`}
-                          </span>
-                          {!done && !expired && obj.maxRound && (
-                            <span className="ml-1 text-[10px] text-[#FCA5A5] font-mono">≤R{obj.maxRound}</span>
-                          )}
-                          {!done && !expired && typeof obj.x === 'number' && typeof obj.y === 'number' && !inRange && (
-                            <span className="ml-1 text-[10px] text-[#9CA3AF]">
-                              ({obj.x},{obj.y})
-                            </span>
-                          )}
-                          {!done && !expired && obj.kind === 'morale_surrender' && !moraleUnlocked && (
-                            <span className="ml-1 text-[10px] text-[#9CA3AF]">
-                              (≤{obj.unlockWhenEnemyHpPctBelow ?? 55}% foe HP)
-                            </span>
-                          )}
-                        </div>
-                        {canTry && (
-                          <button
-                            type="button"
-                            onClick={() => handleAttemptObjective(obj)}
-                            className="px-2 py-0.5 rounded bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] font-bold text-[10px] whitespace-nowrap cursor-pointer"
-                          >
-                            Attempt ({cost}◆)
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <CombatBoardObjectives context={context}/>
 
               {/* Non-Blocking Bottom-Rim Combat Result Toast (Tap to dismiss; never blocks center battlefield!) */}
-              {!pendingSpellCast && !pendingReaction && !pendingHeroReroll && (
+              {mapPresentation.showSecondary && (
                 <CombatResultOverlay banner={resultBanner} onDismiss={() => setResultBanner(null)} />
               )}
             </div>

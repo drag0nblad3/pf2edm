@@ -1,3 +1,4 @@
+import {mapTokenDetail} from '../lib/rules/integration/battleMapPresentation';
 import {isAirborne} from '../lib/rules/combat/groundContact';
 import React, { useMemo } from 'react';
 import type { Combatant } from '../types/pf2e';
@@ -47,6 +48,7 @@ interface CombatantStandeeTokenProps {
   flanked: boolean;
   moveTransitionMs?: number;
   isSpellTargetable?: boolean;
+  highRules?:boolean;
   spellTargetTone?: 'enemy' | 'ally';
   onSelect: () => void;
   onInspect?: () => void;
@@ -61,6 +63,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   flanked,
   moveTransitionMs,
   isSpellTargetable,
+  highRules=false,
   spellTargetTone,
   onSelect,
   onInspect,
@@ -77,7 +80,10 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   const isDying = hasCondition(c, 'Dying');
   const airborne=isAirborne(c);
   const condSummary = useMemo(() => getCombatantConditionSummary(c, flanked), [c, flanked]);
-  const debuffBadges = condSummary.statBadges.filter((b) => b.polarity === 'debuff').slice(0, 2);
+  const detail=mapTokenDetail(tilePx,isActive||isTarget,highRules);
+  const debuffs=condSummary.statBadges.filter(b=>b.polarity==='debuff');
+  const debuffBadges=debuffs.slice(0,Math.max(0,detail.badgeLimit-Math.min(1,condSummary.persistentDamages.length)));
+  const moreBadges=condSummary.persistentDamages.length+debuffs.length-Math.min(1,condSummary.persistentDamages.length)-debuffBadges.length;
 
   const tiny=c.size==='Tiny'&&!isMountedRider;
   const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tiny?tilePx*.46:tilePx * footprintWidth(c);
@@ -161,10 +167,10 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
       {/* Pulsing Spell Target Reticle */}
       {isSpellTargetable && (
         <span
-          className={`absolute -inset-1.5 rounded-full border-2 border-dashed animate-pulse pointer-events-none ${
+          className={`absolute -inset-1.5 rounded-full border border-dashed pointer-events-none ${
             spellTargetTone === 'ally'
-              ? 'border-[#62C38E] bg-[#62C38E]/15 shadow-[0_0_16px_rgba(98,195,142,0.55)]'
-              : 'border-[#F5C563] bg-[#F5C563]/15 shadow-[0_0_16px_rgba(245,197,99,0.6)]'
+              ? 'border-[#62C38E]/80 bg-[#62C38E]/5'
+              : 'border-[#F5C563]/80 bg-[#F5C563]/5'
           }`}
         />
       )}
@@ -219,11 +225,12 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
           {debuffBadges.map((b) => (
             <StatModifierIcon key={b.id} item={b} compact />
           ))}
+          {moreBadges>0&&detail.showOverflow&&<span className="rounded bg-black/85 px-0.5 text-[8px] text-white/85">+{moreBadges}</span>}
         </div>
       )}
 
       {/* Slim HP Bar Along Base */}
-      {tilePx >= 22 && !isMountedRider && (
+      {tilePx >= 22 && !isMountedRider && (hpPct<100||detail.showFullHealth) && (
         <div className="absolute -bottom-[2px] left-[10%] right-[10%] h-[4px] rounded-full bg-black/85 overflow-hidden border border-black/70 pointer-events-none">
           <div
             className={`h-full ${
@@ -238,7 +245,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         </div>
       )}
 
-      {roleTag && tilePx >= 26 && (
+      {roleTag && detail.showRole && (
         <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-[7px] font-mono bg-[#11141B]/95 text-[#E5B85C] border border-[#E5B85C]/60 px-1 rounded leading-tight pointer-events-none">
           {roleTag}
         </span>

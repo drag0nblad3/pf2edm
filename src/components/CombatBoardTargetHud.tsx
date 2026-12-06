@@ -80,6 +80,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTargetHud({context}: {context:TacticalBoardViewContext}) {
   const { encounter, inspect, longPressProps, dmMode, combatants, onPointerDown, activeCombatant, selectedTarget, tileMap, lightSources, darknessZones } = context;
+  const compact=context.mapPresentation.aiming;
   return (<>
             {/* TOP-LEFT FLOATING COMPACT TARGET HUD (Zero page space wasted between map & controls!) */}
             {selectedTarget && (() => {
@@ -147,12 +148,12 @@ export function CombatBoardTargetHud({context}: {context:TacticalBoardViewContex
                               HP {selectedTarget.currentHp}/{selectedTarget.maxHp} · AC {selectedTarget.ac}
                             </>
                           )}
-                          {selectedTarget.zFt !== 0 ? ` · ${selectedTarget.zFt > 0 ? `+${selectedTarget.zFt}` : selectedTarget.zFt}'` : ''}
+                          {!compact&&selectedTarget.zFt !== 0 ? ` · ${selectedTarget.zFt > 0 ? `+${selectedTarget.zFt}` : selectedTarget.zFt}'` : ''}
                         </div>
                       </div>
                     </div>
-                    {line&&<div className="text-[10px] mt-1 font-medium text-[#FDE68A]">{line.blocked?'Line of effect blocked':line.coverBonus?'Terrain cover +'+line.coverBonus:'Clear line of effect'}{visibility?.flatCheckDC?' · '+visibility.state+' DC '+visibility.flatCheckDC:''}</div>}
-                    {(targetSummary.persistentDamages.length > 0 || targetSummary.statBadges.length > 0) && (
+                    {line&&(!compact||line.blocked||line.coverBonus>0||!!visibility?.flatCheckDC)&&<div className="text-[10px] mt-1 font-medium text-[#FDE68A]">{line.blocked?'Line of effect blocked':line.coverBonus?'Terrain cover +'+line.coverBonus:'Clear line of effect'}{visibility?.flatCheckDC?' · '+visibility.state+' DC '+visibility.flatCheckDC:''}</div>}
+                    {!compact&&(targetSummary.persistentDamages.length > 0 || targetSummary.statBadges.length > 0) && (
                       <div className="flex flex-wrap items-center gap-1 mt-1 pt-1 border-t border-white/10">
                         {targetSummary.persistentDamages.map((pd) => (
                           <PersistentDamageIcon key={pd.id} item={pd} compact />
@@ -163,13 +164,13 @@ export function CombatBoardTargetHud({context}: {context:TacticalBoardViewContex
                       </div>
                     )}
                   </button>
-                  {dmMode && selectedTarget.side==='enemy' && npcCombatInventory(selectedTarget,encounter.id).length>0 && (
+                  {!compact&&dmMode && selectedTarget.side==='enemy' && npcCombatInventory(selectedTarget,encounter.id).length>0 && (
                     <div className="text-[10px] font-mono mt-1 p-1.5 bg-[#11141B] rounded text-[#E5B85C]">
                       <div className="font-semibold mb-0.5">DM: Encounter supplies</div>
                       {npcCombatInventory(selectedTarget,encounter.id).map(item=><div key={item.id}>{item.name}: {item.remaining}/{item.quantity}{item.ready!==undefined?(item.ready?' · ready':' · stowed/unloaded'):''}</div>)}
                     </div>
                   )}
-                  {dmMode && selectedTarget.side === 'enemy' && ((selectedTarget.manualReview?.length ?? 0)>0 || selectedTarget.abilities?.some(a=>a.type==='manual')) && (
+                  {!compact&&dmMode && selectedTarget.side === 'enemy' && ((selectedTarget.manualReview?.length ?? 0)>0 || selectedTarget.abilities?.some(a=>a.type==='manual')) && (
                     <details className="text-xs text-[#E5B85C] mt-1 max-h-36 overflow-y-auto p-2 bg-[#11141B] rounded">
                       <summary>DM: published abilities and review notes</summary>
                       {(selectedTarget.manualReview ?? []).map((note,i)=><p key={i}>{note}</p>)}

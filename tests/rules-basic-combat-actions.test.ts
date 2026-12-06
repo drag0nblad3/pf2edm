@@ -1,3 +1,4 @@
+import './battle-map-presentation.cases';
 import './rules-ground-movement-consequences.cases';
 import {movementSuppressesReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {projectChargeFirstStride} from '../src/lib/rules/integration/combatTargetingPreview';
