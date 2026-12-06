@@ -56,6 +56,10 @@ import alkenstarCrucibleOverlookMap from '../assets/images/alkenstar_crucible_ov
 import smogstackDepotMap from '../assets/images/smogstack_depot_battlemap_1796587002514.jpg';
 import silentSunMesaMap from '../assets/images/silent_sun_mesa_battlemap_1796587004484.jpg';
 import embassyVaultMap from '../assets/images/embassy_vault_battlemap_1796587005089.jpg';
+import sphinxRiverDocksMap from '../assets/images/sphinx_river_docks_battlemap_1796591506416.jpg';
+import watiCryptSanctumMap from '../assets/images/wati_crypt_sanctum_battlemap_1796591507627.jpg';
+import parchedDunesRidgeMap from '../assets/images/parched_dunes_ridge_battlemap_1796591509270.jpg';
+import pillarsSunBridgeMap from '../assets/images/pillars_sun_bridge_battlemap_1796591510494.jpg';
 
 export const FUTURE_SESSION_BATTLEMAPS = {
   precipiceTownhouseMap,
@@ -116,6 +120,10 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   smogstackDepotMap,
   silentSunMesaMap,
   embassyVaultMap,
+  sphinxRiverDocksMap,
+  watiCryptSanctumMap,
+  parchedDunesRidgeMap,
+  pillarsSunBridgeMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -225,6 +233,9 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('alkenstar_gunworks') || h.includes('gunworks') || h.includes('foundry_floor') || h.includes('smelting')) {
     return alkenstarGunworksMap;
   }
+  if (h.includes('pillars_sun_bridge') || h.includes('sun_causeway') || h.includes('prism_gallery')) {
+    return pillarsSunBridgeMap;
+  }
   if (h.includes('pillars_sun') || h.includes('pillars') || h.includes('signal_peak') || h.includes('sun_summit')) {
     return pillarsSunMap;
   }
@@ -238,10 +249,19 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
     return smogstackDepotMap;
   }
   if (h.includes('alkenstar') || h.includes('rail') || h.includes('smogstack') || h.includes('train')) return alkenstarRailMap;
+  if (h.includes('parched_dunes_ridge') || h.includes('sun_lens_terraces') || h.includes('oasis_ridge')) {
+    return parchedDunesRidgeMap;
+  }
   if (h.includes('pharaoh_observatory') || h.includes('observatory') || h.includes('parched_dunes') || h.includes('mirror')) {
     return pharaohObservatoryMap;
   }
+  if (h.includes('sphinx_river') || h.includes('sothis_docks') || h.includes('colonnade_of_law')) {
+    return sphinxRiverDocksMap;
+  }
   if (h.includes('sothis') || h.includes('obelisk') || h.includes('spire') || h.includes('pharaoh') || h.includes('osirion')) return sothisSpireMap;
+  if (h.includes('wati_crypt') || h.includes('scarab_sanctum') || h.includes('buried_court')) {
+    return watiCryptSanctumMap;
+  }
   if (h.includes('wati') || h.includes('scarab') || h.includes('tomb') || h.includes('necropolis')) return watiTombMap;
   if (h.includes('expedition_ship') || h.includes('ship') || h.includes('voyage') || h.includes('caravel') || h.includes('vessel') || h.includes('arcadian')) {
     return expeditionShipMap;

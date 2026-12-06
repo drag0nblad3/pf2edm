@@ -119,6 +119,13 @@ export const NPC_PORTRAITS: Record<string, string> = {
   'inf-s12-lady-selvara': NPC_GENERATED_PORTRAITS.oysterBaron,
   'shieldmarshal inspector dax': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
   'inf-s12-inspector-dax': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
+  'high sun-scholar nefreti': NPC_GENERATED_PORTRAITS.sorrinaWestyr,
+  'inf-s13-scholar-nefreti': NPC_GENERATED_PORTRAITS.sorrinaWestyr,
+  'river-captain khafra': NPC_GENERATED_PORTRAITS.calisroBenarry,
+  'inf-s13-captain-khafra': NPC_GENERATED_PORTRAITS.calisroBenarry,
+  'inf-s13-norden-balentiir': NPC_GENERATED_PORTRAITS.nordenBalentiir,
+  'sage-pharaoh akhet-ra': FULLBODY_TOKEN_ASSETS.undeadSpecter,
+  'chief harmonic architect setep-khar': FULLBODY_TOKEN_ASSETS.harmonicArchitect,
 };
 
 export const ASSET_IMAGES = {

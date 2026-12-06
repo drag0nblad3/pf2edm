@@ -164,7 +164,7 @@ export const ACT_THREE_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
     flag: 's12_envoy_climax_won',
     title: 'Reclaimed the Scrolls-School Folios & Closed Act III',
     category: 'combat',
-    summary: 'Defeated Envoy Vaelor, a Young Mirage Dragon, and a Hesperid atop Embassy Row’s Sky-Pavilion.',
+    summary: 'Defeated Envoy Vaelor, a Young Mirage Dragon, and a Mirror Seer atop Embassy Row’s Sky-Pavilion.',
     rippleEffect: 'Recovers all three stolen Scrolls-School folios, locks in Osirion’s Sothis Spire coordinates, and advances the squad to Level 11!',
     npcUpdates: [
       {

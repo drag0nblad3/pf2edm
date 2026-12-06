@@ -93,6 +93,30 @@ const files = {
     "sessionTwelve.ts",
     "sessionTwelveNodes01.ts",
     "sessionTwelveNodes02.ts"
+  ],
+  "sessionThirteen": [
+    "sessionThirteenEncounters.ts",
+    "sessionThirteen.ts",
+    "sessionThirteenNodes01.ts",
+    "sessionThirteenNodes02.ts"
+  ],
+  "sessionFourteen": [
+    "sessionFourteenEncounters.ts",
+    "sessionFourteen.ts",
+    "sessionFourteenNodes01.ts",
+    "sessionFourteenNodes02.ts"
+  ],
+  "sessionFifteen": [
+    "sessionFifteenEncounters.ts",
+    "sessionFifteen.ts",
+    "sessionFifteenNodes01.ts",
+    "sessionFifteenNodes02.ts"
+  ],
+  "sessionSixteen": [
+    "sessionSixteenEncounters.ts",
+    "sessionSixteen.ts",
+    "sessionSixteenNodes01.ts",
+    "sessionSixteenNodes02.ts"
   ]
 };
 export function readSessionSource(name) {
