@@ -1,0 +1,150 @@
+import {sourceContracts} from './primitiveSourceContracts.mjs';
+// Shared offline/runtime compilation contract. This module lowers candidate
+// syntax, NOT source authority, targeting, resource payment or executable
+// handler registration. No dependency on DOM, Node, or gameplay state.
+const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const exact=(x,required,optional=[])=>record(x)&&required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
+const text=x=>typeof x==='string'&&x.trim().length>0;
+const actor=x=>['origin','recipient','each-recipient'].includes(x);
+const integer=x=>Number.isSafeInteger(x);
+const degrees=['criticalFailure','failure','success','criticalSuccess'];
+const stats=['fortitude','reflex','will'];
+const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:[+-][0-9]{1,4})?|[0-9]{1,4})$/.test(x);
+const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative'];
+const scopeOf=x=>x==='origin'?'action':'target';
+const problem=(code,message)=>({code,message});
+/** Each handler describes exactly one primitive, with no access to sibling
+ * syntax. A later runtime capability binder must admit the actual native
+ * handler and evidence. Inputs use normalized typed symbolic bindings. */
+const leafContracts={
+ ...sourceContracts,
+ 'check.roll':(i)=>{
+  if(!exact(i,['kind','statistic','actor'],['basic','dc','dcBinding','checkBinding','optional'])||i.kind!=='save'||!actor(i.actor)||i.actor==='origin'||!(stats.includes(i.statistic)||i.statistic===null)||i.basic!==undefined&&typeof i.basic!=='boolean'||i.optional!==undefined&&typeof i.optional!=='boolean')return problem('unsupported-input','Expected recipient save');
+  const retry=i.checkBinding==='owning-effect-original-save-review';
+  if(retry&&(Object.hasOwn(i,'dc')||Object.hasOwn(i,'dcBinding')||i.basic===true)||!retry&&Object.hasOwn(i,'checkBinding')||!retry&&i.statistic===null||Object.hasOwn(i,'dc')&&i.dc!==null&&Object.hasOwn(i,'dcBinding'))return problem('unsupported-input','Conflicting save bindings');
+  if(!retry&&i.dc!==undefined&&i.dc!==null&&!integer(i.dc)||!retry&&i.dcBinding!==undefined&&i.dcBinding!=='requires-review')return problem('unsupported-input','Unsupported DC binding');
+  return {scope:'target',operation:'check.save',data:{actor:i.actor,statistic:i.statistic,basic:i.basic??false,...(i.optional===true?{optional:true}:{}),dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?['reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
+ },
+ 'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
+ 'vitality.healing':i=>{
+  if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||
+   (Object.hasOwn(i,'formula')?!formula(i.formula):i.valueBinding!=='source-instance-listed-value'))return problem('unsupported-input','Expected one reviewed healing amount');
+  const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:'source-instance-listed-value'};
+  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:['source-instance-listed-value'])]};
+ },
+ 'composition.immunity-window':i=>{
+  if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
+   !['owning-spell','owning-ability','owning-effect','owning-source-review'].includes(i.sourceBinding)||
+   !exact(i.duration,['value','unit'])||!integer(i.duration.value)||i.duration.value<=0||
+   !/^(round|minute|hour|day)s?$/.test(i.duration.unit)||
+   i.outcomePolicy!==undefined&&!['all-degrees','current-scope-review'].includes(i.outcomePolicy))return problem('unsupported-input','Expected source-bound finite immunity window');
+  return {scope:'target',operation:'effect.immunity-window',data:{recipient:i.recipient,sourceBinding:i.sourceBinding,duration:i.duration,outcomePolicy:i.outcomePolicy??'current-scope-review'},requires:['immunity-source-scope','duration-policy','owning-application','outcome-policy']};
+ },
+ 'damage.persistent-apply':i=>exact(i,['recipient','formula','type'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)?{scope:scopeOf(i.recipient),operation:'damage.persistent',data:{recipient:i.recipient,formula:i.formula,type:i.type},requires:['damage-policy','owning-application','persistent-recovery-policy']}:problem('unsupported-input','Expected literal persistent damage packet'),
+ 'damage.combat-application':i=>exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{})}:problem('unsupported-input','Expected literal damage packet'),
+};
+/** Registry admits only independently declared single-operation contracts.
+ * No special case for a spell, prose family or whole subtree. */
+export function primitiveCompilationRegistry(additions={}){
+ const registry=new Map(Object.entries(leafContracts));
+ for(const [id,lower] of Object.entries(additions)){
+  if(!text(id)||registry.has(id)||['composition.sequence','composition.branch','composition.event-trigger'].includes(id)||typeof lower!=='function')throw Error('Invalid or duplicate primitive contract '+id);
+  registry.set(id,lower);
+ }
+ return registry;
+}
+function degreeSet(when){
+ if(!exact(when,[],['degreeAtLeast','degreeAtMost','degree']))return;
+ const keys=Object.keys(when);
+ if(keys.length!==1||!degrees.includes(when[keys[0]]))return;
+ const n=degrees.indexOf(when[keys[0]]);
+ return keys[0]==='degreeAtLeast'?degrees.slice(n):keys[0]==='degreeAtMost'?degrees.slice(0,n+1):[degrees[n]];
+}
+/** Compile recursive candidate instructions to ordered per-scope native
+ * operation descriptors. Branches carry typed producer edges; event bodies
+ * form isolated schedules. Unknown syntax fails closed with exact paths.
+ * No output is executable until source review and actual native registration.
+ * Current backend supports one outcome gate per leaf; nested gates are
+ * intentionally reported, not silently flattened or discarded. */
+export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegistry(),namespace='clause'}={}){
+ const issues=[],schedules=[],declarations=[],requirements=new Set(),operations=[],outcomeMarkers=[];
+ const fail=(path,primitive,code,message)=>issues.push({path,primitive,code,message});
+ const need=xs=>xs.forEach(x=>requirements.add(x));
+ let count=0;
+ function compile(list,path,env,out,gate,depth,inEvent,optionalEvent=false){
+  if(depth>24||!Array.isArray(list)||!list.length){fail(path,'composition.sequence','invalid-sequence','Expected bounded nonempty sequence');return;}
+  for(let index=0;index<list.length;index++){
+   const p=path+'.'+index,step=list[index];
+   if(++count>512){fail(p,'composition.sequence','size-limit','Composition exceeds operation budget');return;}
+   if(!exact(step,['primitive','input'])||!text(step.primitive)||!record(step.input)){fail(p,'unknown','invalid-operation','Expected primitive/input object');continue;}
+   const {primitive:id,input:i}=step;
+   if(id==='composition.sequence'){
+    if(!exact(i,['steps'])){fail(p,id,'unsupported-input','Expected sequence steps');continue;}
+    compile(i.steps,p+'.steps',env,out,gate,depth+1,inEvent,optionalEvent);continue;
+   }
+   if(id==='composition.event-trigger'){
+    if(inEvent||gate||!exact(i,['event','actor','occurrence','then'],['optional'])||!['turn-start','turn-end'].includes(i.event)||!actor(i.actor)||!['next','each-matching'].includes(i.occurrence)||i.optional!==undefined&&typeof i.optional!=='boolean'){
+     fail(p,id,'unsupported-event','Expected independent turn boundary');continue;
+    }
+    const schedule={id:namespace+':'+p,event:i.event,actor:i.actor,occurrence:i.occurrence,optional:i.optional??false,operations:[]};
+    schedules.push(schedule);need(['owning-application','boundary-authority',...(schedule.optional?['decision-continuation']:[]),...(i.occurrence==='next'?['next-boundary-authority']:[])]);
+    compile(i.then,p+'.then',new Map(),schedule.operations,undefined,depth+1,true,schedule.optional);continue;
+   }
+   if(id==='composition.branch'){
+    if(exact(i,['recipient','outcome'])&&i.recipient==='recipient'&&['unaffected','no-damage'].includes(i.outcome)){
+     if(!gate){fail(p,id,'outcome-scope-required','Explicit no-effect marker requires a reviewed outcome branch');continue;}
+     outcomeMarkers.push({id:namespace+':'+p,scope:'target',outcome:i.outcome,when:gate});continue;
+    }
+    if(exact(i,['on','branches'])&&record(i.branches)){
+     const producer=env.get(i.on);
+     if(gate||!producer||producer.kind!=='degree'||!exact(i.branches,degrees)||!Object.values(i.branches).every(Array.isArray)){
+      fail(p,id,'invalid-outcome-table','Expected all four explicit outcomes and one preceding degree producer');continue;
+     }
+     for(const degree of degrees){
+      const body=i.branches[degree],edge={effectId:producer.id,outcomes:[degree]};
+      if(body.length)compile(body,p+'.branches.'+degree,new Map(env),out,edge,depth+1,inEvent,optionalEvent);
+      else outcomeMarkers.push({id:namespace+':'+p+'.branches.'+degree,scope:'target',outcome:'explicit-empty',when:edge});
+     }
+     continue;
+    }
+    const values=degreeSet(i.when),producer=env.get(i.on);
+    if(!exact(i,['on','when','then'],['otherwise'])||!values||!producer||producer.kind!=='degree'||gate){
+     fail(p,id,gate?'nested-gate':'unbound-outcome','Branch requires a preceding compatible degree producer and a single gate');continue;
+    }
+    compile(i.then,p+'.then',new Map(env),out,{effectId:producer.id,outcomes:values},depth+1,inEvent,optionalEvent);
+    if(Object.hasOwn(i,'otherwise')){
+     const rest=degrees.filter(d=>!values.includes(d));
+     if(!rest.length)fail(p,id,'unreachable-branch','Empty complement');
+     else compile(i.otherwise,p+'.otherwise',new Map(env),out,{effectId:producer.id,outcomes:rest},depth+1,inEvent,optionalEvent);
+    }
+    continue;
+   }
+   const lower=registry.get(id);
+   if(!lower){fail(p,id,'missing-contract','No primitive compilation contract');continue;}
+   const leaf=lower(i);
+   if(leaf.code){fail(p,id,leaf.code,leaf.message);continue;}
+   if(leaf.operation==='check.save'&&leaf.data.optional===true&&!optionalEvent){fail(p,id,'optional-check-authority','Optional check requires explicit decision continuation');continue;}
+   if(leaf.declaration){
+    if(gate||inEvent){fail(p,id,'declaration-scope','Declarations must be bound outside executable effect bodies');continue;}
+    declarations.push({id:namespace+':'+p,type:leaf.declaration,data:leaf.data,requirements:[...leaf.requires]});need(leaf.requires);continue;
+   }
+   if(leaf.requiresGate&&!gate){fail(p,id,'outcome-scope-required','Owning packet scaling requires an explicit degree branch');continue;}
+   const reference=leaf.input?env.get(leaf.input.alias):undefined;
+   if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||reference.scope!==leaf.scope||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
+   if(gate&&leaf.scope!=='target'){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
+   const effectId=namespace+':'+p;
+   const op={id:effectId,type:leaf.operation,scope:leaf.scope,requirements:[...leaf.requires],data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
+   out.push(op);need(leaf.requires);
+   if(leaf.scope==='target')need(['recipient-identity','target-eligibility']);
+   if(leaf.data.actor==='each-recipient'||leaf.data.recipient==='each-recipient')need(['target-fanout']);
+   if(leaf.output){
+    for(const alias of leaf.output.aliases){
+     if(env.has(alias)){fail(p,id,'ambiguous-output','Multiple preceding producers for '+alias);continue;}
+     env.set(alias,{id:effectId,kind:leaf.output.kind,scope:leaf.scope,basic:leaf.data.basic});
+    }
+   }
+  }
+ }
+ compile(steps,'steps',new Map(),operations,undefined,0,false);
+ return {schemaVersion:1,status:issues.length?'blocked':'compiled-unbound',executable:false,operations,schedules,declarations,outcomeMarkers,requirements:[...requirements].sort(),issues};
+}

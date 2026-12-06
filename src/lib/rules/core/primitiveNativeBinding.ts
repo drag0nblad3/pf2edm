@@ -1,0 +1,180 @@
+import type {ActionDefinition,EffectDefinition,EffectOutcomeGate,Json,RuleIssue} from './contracts';
+import type {EffectHandler} from './effectRegistry';
+import {EffectRegistry} from './effectRegistry';
+import {validEffectOutcomeGate,validateActionDefinition} from './definitionValidation';
+import {equalJson,isJson,isNonemptyString,isRecord} from './predicates';
+import {compilePrimitiveSteps} from './primitiveCompositionCompiler.mjs';
+
+export interface PrimitiveOperation {
+ readonly id:string;
+ readonly type:string;
+ readonly scope:'action'|'target';
+ readonly requirements:readonly string[];
+ readonly data:Readonly<Record<string,Json>>;
+ readonly when?:unknown;
+}
+export interface PrimitiveActionReview {
+ /** Independently approved source/profile/complete action, not translator metadata. */
+ readonly sourceId:string;
+ readonly sourceFingerprint:string;
+ readonly fullActionReview:'approved';
+ readonly steps:Json;
+ readonly action:Omit<ActionDefinition,'effects'|'automation'>;
+ /** Exact reviewed native cost identity for a fixed activation declaration. */
+ readonly activationCostId?:string;
+ /** Full source review explicitly confirms independent per-recipient effects.
+  * Shared damage rolls, linked pools, selection and geometry remain owned by
+  * the native action provider; this is not permission to invent recipients. */
+ readonly targetFanout?:'independent';
+}
+export type PrimitiveBindingResult={ok:true;definition:ActionDefinition}|{ok:false;issues:readonly RuleIssue[]};
+export interface PrimitiveNativeContract<S,A> {
+ readonly handler:EffectHandler<S>;
+ /** Opt in only if the native handler settles independent target occurrences. */
+ readonly fanout?:'independent';
+ /** Finite prior degree consumers lower to existing native outcome gates.
+  * No arbitrary receipt-value reads or runtime expression evaluation. */
+ readonly degreeInput?:{readonly producerType:string;readonly outcomes:readonly string[]};
+ /** Guard against simultaneously reachable applications of what must be one native effect. */
+ readonly maxPlanOccurrences?:number;
+ /** Only the exact operation is supplied, never the source name or neighboring
+  * tree. Return native effect data after binding each requested requirement. */
+ bind(operation:PrimitiveOperation,review:PrimitiveActionReview,authority:A,prior?:{producer:PrimitiveOperation;outcome:string}):{ok:true;data:Readonly<Record<string,Json>>}|{ok:false;reason:string};
+}
+function validOperation(v:unknown):v is PrimitiveOperation{
+ return isRecord(v)&&isNonemptyString(v.id)&&isNonemptyString(v.type)&&['action','target'].includes(String(v.scope))&&
+  Array.isArray(v.requirements)&&v.requirements.every(isNonemptyString)&&new Set(v.requirements).size===v.requirements.length&&isRecord(v.data)&&isJson(v.data);
+}
+/** One registry couples binding contracts to actual native EffectRegistry
+ * handlers. No independent execution engine. This initial backend accepts
+ * immediate actions with native recipient scopes and typed outcome edges.
+ * Scheduled plans and arbitrary prior-value bindings remain blocked. */
+export class PrimitiveNativeRegistry<S,A>{
+ private readonly contracts=new Map<string,PrimitiveNativeContract<S,A>>();
+ readonly effects=new EffectRegistry<S>();
+ register(operation:string,contract:PrimitiveNativeContract<S,A>){
+  if(!isNonemptyString(operation)||this.contracts.has(operation))throw Error('Duplicate primitive binding contract');
+  this.effects.register(contract.handler);
+  this.contracts.set(operation,contract);
+ }
+ bind(candidate:{sourceId:string;sourceFingerprint:string;steps:unknown},review:PrimitiveActionReview,authority:A):PrimitiveBindingResult{
+  const issues:RuleIssue[]=[];
+  const fail=(ruleId:string,code:string,message:string)=>issues.push({ruleId,code,message});
+  if(!review||!candidate||review.fullActionReview!=='approved'||!isNonemptyString(review.sourceId)||!(/^[a-f0-9]{64}$/).test(review.sourceFingerprint)||
+   candidate.sourceId!==review.sourceId||candidate.sourceFingerprint!==review.sourceFingerprint||
+   review.action?.source.id!==review.sourceId||!isJson(candidate.steps)||!isJson(review.steps)||!equalJson(candidate.steps,review.steps))
+    return {ok:false,issues:[{ruleId:review?.sourceId??'unknown',code:'source-review-mismatch',message:'Independent complete action review required'}]};
+  const plan=compilePrimitiveSteps(review.steps,{namespace:review.action.id});
+  for(const i of plan.issues)fail(i.path,i.code,i.message);
+  // A fixed activation glyph may corroborate a preexisting reviewed native
+  // cost. It is never a second cost or a payment-producing effect.
+  if(plan.declarations.length){
+   const ds=plan.declarations;
+   const entry=ds[0];
+   const costs=review.action.costs.filter(c=>c.resource==='actions');
+   const declared=entry?.data;
+   const fixed=ds.length===1&&entry.type==='activation-cost'&&declared.kind==='actions'&&declared.action===null&&
+    Array.isArray(declared.traits)&&declared.traits.every((t:unknown)=>review.action.traits.action?.some(r=>r.id===t))&&
+    isNonemptyString(review.activationCostId)&&costs.length===1&&costs[0].id===review.activationCostId&&costs[0].amount===declared.actions;
+   if(!fixed)fail(review.action.id,'unbound-declarations','Source/profile declarations require independent binding');
+  }else if(review.activationCostId!==undefined)fail(review.action.id,'unexpected-cost-review','No activation declaration to bind');
+
+  if(plan.schedules.length)fail(review.action.id,'unsupported-schedule','Native scheduled binding not connected');
+  if(!plan.operations.length)fail(review.action.id,'empty-plan','No immediate operations');
+  const fanout=review.targetFanout==='independent';
+  const target=review.action.target;
+  const multi=target.min!==1||target.max!==1;
+  if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<1||target.max<target.min||target.max>128))
+   fail(review.action.id,'invalid-target-fanout','Independent fanout needs bounded nonempty target cardinality');
+  const effects:EffectDefinition[]=[];
+  const domains=new Map<string,readonly string[]>();
+  const producers=new Map<string,PrimitiveOperation>();
+  // Limit concurrently possible packets, not the number of written branches.
+  // Gates on one producer are mutually exclusive by native outcome semantics.
+  // Different producers may all fire; sum their maxima conservatively.
+  const operationCounts=new Map<string,number>();
+  const gatedCounts=new Map<string,Map<string,Map<string,number>>>();
+  for(const raw of plan.operations as unknown[]){
+   if(!validOperation(raw))continue;
+   if(!validEffectOutcomeGate(raw.when)){
+    operationCounts.set(raw.type,(operationCounts.get(raw.type)??0)+1);continue;
+   }
+   const gate=raw.when as EffectOutcomeGate;
+   let byProducer=gatedCounts.get(raw.type);
+   if(!byProducer){byProducer=new Map();gatedCounts.set(raw.type,byProducer);}
+   let byOutcome=byProducer.get(gate.effectId);
+   if(!byOutcome){byOutcome=new Map();byProducer.set(gate.effectId,byOutcome);}
+   for(const outcome of new Set(gate.outcomes))byOutcome.set(outcome,(byOutcome.get(outcome)??0)+1);
+  }
+  for(const [type,byProducer] of gatedCounts){
+   let maximum=operationCounts.get(type)??0;
+   for(const byOutcome of byProducer.values())maximum+=Math.max(0,...byOutcome.values());
+   operationCounts.set(type,maximum);
+  }
+  for(const raw of plan.operations as unknown[]){
+   if(!validOperation(raw)){fail(review.action.id,'invalid-operation','Malformed normalized operation');continue;}
+   const op=raw;
+   const explicitEach=op.data.recipient==='each-recipient'||op.data.actor==='each-recipient';
+
+   let when:EffectOutcomeGate|undefined;
+   if(op.when!==undefined){
+    if(!validEffectOutcomeGate(op.when)){fail(op.id,'invalid-outcome-edge','Invalid outcome gate');continue;}
+    when=op.when as EffectOutcomeGate;
+    const prior=effects.find(e=>e.id===when!.effectId),domain=domains.get(when.effectId);
+    if(!prior||!domain||op.scope!=='target'&&prior.scope==='target'||!when.outcomes.every(v=>domain.includes(v))){fail(op.id,'invalid-outcome-edge','Gate needs earlier compatible producer');continue;}
+   }
+   if(op.scope==='target'&&(multi||explicitEach)&&!fanout){
+    fail(op.id,'unsupported-target-scope','Independent target fanout requires full source review');continue;
+   }
+   if(fanout&&multi&&op.scope!=='target'){
+    fail(op.id,'unsupported-mixed-fanout','Mixed action and target effects need a reviewed ordering policy');continue;
+   }
+   const contract=this.contracts.get(op.type);
+   if(!contract){fail(op.id,'missing-native-handler','No native binding for '+op.type);continue;}
+   if(contract.maxPlanOccurrences!==undefined&&(operationCounts.get(op.type)??0)>contract.maxPlanOccurrences){fail(op.id,'unsupported-effect-batching','Multiple leaf occurrences need a reviewed shared effect settlement');continue;}
+   if(op.scope==='target'&&contract.handler.targetScoped!==true){fail(op.id,'unsupported-target-handler','Native target scope not declared');continue;}
+   if(op.scope==='target'&&(multi||explicitEach)&&contract.fanout!=='independent'){
+    fail(op.id,'unsupported-native-fanout','Native handler has no independent target fanout contract');continue;
+   }
+   // The existing EffectRegistry supplies exact occurrence IDs and target
+   // order. Bind the leaf to one occurrence, never run a second fanout loop.
+   const occurrence=explicitEach?{...op,data:{...op.data,...(op.data.recipient==='each-recipient'?{recipient:'recipient'}:{}),...(op.data.actor==='each-recipient'?{actor:'recipient'}:{})}}:op;
+   const emit=(id:string,gate:EffectOutcomeGate|undefined,prior?:{producer:PrimitiveOperation;outcome:string})=>{
+    const bound=contract.bind(occurrence,review,authority,prior);
+    if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);return false;}
+    if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');return false;}
+    effects.push({id,type:contract.handler.type,scope:op.scope,data:bound.data,...(gate?{when:gate}:{})});
+    return true;
+   };
+   if(Object.hasOwn(op.data,'producerId')){
+    const id=op.data.producerId;
+    const prior=isNonemptyString(id)?producers.get(id):undefined,domain=prior?domains.get(prior.id):undefined;
+    const spec=contract.degreeInput;
+    if(!prior||!spec||!domain||prior.type!==spec.producerType||prior.scope!==op.scope||prior.when!==undefined||
+       contract.handler.outcomes||domain.length!==spec.outcomes.length||!spec.outcomes.every(d=>domain.includes(d))||
+       when&&when.effectId!==prior.id){
+     fail(op.id,'unsupported-value-edge','Only declared finite compatible prior degree bindings supported');continue;
+    }
+    for(const outcome of spec.outcomes.filter(d=>!when||when.outcomes.includes(d))){
+     emit(op.id+':degree:'+outcome,{effectId:prior.id,outcomes:[outcome]},{producer:prior,outcome});
+    }
+   }else if(emit(op.id,when)&&contract.handler.outcomes){
+    domains.set(op.id,contract.handler.outcomes);producers.set(op.id,occurrence);
+   }
+  }
+  // Explicit empty outcomes have no native mutation. Validate their exact
+  // producer and reject contradictory same-degree effects instead of
+  // throwing away a meaningful no-effect declaration.
+  for(const marker of plan.outcomeMarkers){
+   const m=marker as {id:string;outcome:string;when:EffectOutcomeGate};
+   const domain=domains.get(m.when.effectId);
+   if(!validEffectOutcomeGate(m.when)||!domain||!m.when.outcomes.every(v=>domain.includes(v))||
+    effects.some(e=>e.id!==m.when.effectId&&e.scope==='target'&&(!e.when||e.when.effectId===m.when.effectId&&e.when.outcomes.some(v=>m.when.outcomes.includes(v)))))
+    fail(m.id,'conflicting-outcome-marker','No-effect marker conflicts with another recipient effect or lacks a producer');
+  }
+  if(issues.length)return {ok:false,issues};
+  const definition:ActionDefinition={...review.action,effects,automation:'automated'};
+  const validation=validateActionDefinition(definition);
+  return validation.length?{ok:false,issues:validation}:{ok:true,definition};
+ }
+}

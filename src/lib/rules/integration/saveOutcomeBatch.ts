@@ -1,5 +1,8 @@
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
-import type {DieRoller} from '../resolution/checks';
+import {checkedDie,type DieRoller} from '../resolution/checks';
+
+export type SaveBatchRollPolicy='shared'|'per-recipient';
+export interface SaveBatchRollReceipt {readonly recipientId:string;readonly dice:readonly {sides:number;value:number}[];readonly packets:readonly DamagePacket[]}
 
 export interface SaveBatchRecipient { readonly id:string; readonly coverBonus:number }
 export type SaveBatchCheck<C,S>={kind:'resolved';check:C}|{kind:'skipped';detail:S};
@@ -10,8 +13,10 @@ export interface SaveBatchPorts<C extends {degree:DegreeOfSuccess},S,T extends {
  /** Check against the paid pre-effect snapshot, never previously settled targets.
   * Owning resolver supplies actual save DC, visibility, immunity and roll context. */
  check(snapshot:readonly Combatant[],origin:Combatant,target:Combatant,recipient:SaveBatchRecipient,roll:DieRoller):SaveBatchCheck<C,S>;
- /** Once per batch, lazily, after the first eligible save. */
- rollDamage(roll:DieRoller):DamagePacket[];
+ /** Shared by default, or once per eligible recipient when explicitly reviewed.
+  * Always lazy: skipped targets never consume damage dice. */
+ rollDamage(roll:DieRoller,recipient:SaveBatchRecipient):DamagePacket[];
+ readonly rollPolicy?:SaveBatchRollPolicy;
  /** Pure post-reaction transition of the transaction working state. Any hidden
   * intel, temporary immunity, and outcome-specific rules belong to this port. */
  settle(working:readonly Combatant[],recipient:SaveBatchRecipient,check:C,basePackets:DamagePacket[],roll:DieRoller):T;
@@ -28,14 +33,20 @@ export function composeSaveBatch<C extends {degree:DegreeOfSuccess},S,T extends 
  const origin=actors.get(originId);
  if(actors.size!==snapshot.length||!origin||origin.defeated)throw Error('Invalid save batch origin');
  if(new Set(recipients.map(r=>r.id)).size!==recipients.length||recipients.some(r=>!actors.has(r.id)||actors.get(r.id)!.defeated||![0,2,4].includes(r.coverBonus)))throw Error('Invalid save batch recipients');
- const entries:SaveBatchEntry<C,S,T>[]=[];
+ const policy=ports.rollPolicy??'shared';
+ if(policy!=='shared'&&policy!=='per-recipient')throw Error('Invalid save batch roll policy');
+ const entries:SaveBatchEntry<C,S,T>[]=[],damageRolls:SaveBatchRollReceipt[]=[];
  let working=[...snapshot],base:DamagePacket[]|undefined;
  for(const recipient of recipients){
    const target=actors.get(recipient.id)!;
    const result=ports.check(snapshot,origin,target,recipient,roll);
    if(result.kind==='skipped'){entries.push({kind:'skipped',recipient,detail:result.detail});continue;}
    if(!degrees.has(result.check.degree))throw Error('Invalid resolved save degree');
-   if(base===undefined)base=copyPackets(ports.rollDamage(roll));
+   if(base===undefined||policy==='per-recipient'){
+     const dice:{sides:number;value:number}[]=[];
+     base=copyPackets(ports.rollDamage(sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;},recipient));
+     damageRolls.push({recipientId:recipient.id,dice,packets:copyPackets(base)});
+   }
    const recoveryDice:number[]=[];
    const settlement=ports.settle(working,recipient,result.check,copyPackets(base),sides=>{
      const n=roll(sides);
@@ -46,5 +57,5 @@ export function composeSaveBatch<C extends {degree:DegreeOfSuccess},S,T extends 
    working=settlement.state;
    entries.push({kind:'resolved',recipient,check:result.check,basePackets:copyPackets(base),recoveryDice,settlement});
  }
- return {state:working,entries,basePackets:base===undefined?undefined:copyPackets(base)};
+ return {state:working,entries,basePackets:policy==='shared'&&base!==undefined?copyPackets(base):undefined,damageRolls};
 }

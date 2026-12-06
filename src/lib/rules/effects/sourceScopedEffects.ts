@@ -1,3 +1,4 @@
+import {bindDurationTemplate,type DurationTemplate,type DurationBindingContext} from './durationBinding';
 import { advanceEffects,isValidEffectDuration,durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent } from './durations';
 
 /** Stored on the effect owner. Source identity, target identity and option
@@ -87,4 +88,13 @@ export function reconcileScopedSources(effects:readonly SourceScopedEffect[],own
   else active.push(effect);
  }
  return {active,removed};
+}
+
+/** Reviewed primitive adapter. Bind the clock to this exact owner/recipient
+ * pair before passing it to the native source-scoped refresh operation.
+ * The caller remains responsible for source authority, stacking/refresh
+ * policy and the enclosing atomic action transaction. */
+export function refreshScopedEffectFromTemplate(effects:readonly SourceScopedEffect[],scope:Scope,template:DurationTemplate,context:DurationBindingContext):SourceScopedEffect[]{
+ if(scope.ownerId!==context.originId||scope.targetId!==context.recipientId)throw Error('Scoped duration context mismatch');
+ return refreshScopedEffect(effects,scope,bindDurationTemplate(template,context));
 }

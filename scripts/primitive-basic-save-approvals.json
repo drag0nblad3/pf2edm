@@ -1,0 +1,30 @@
+[
+  {
+    "id": "spells:sxQZ6yqTn0czJxVd",
+    "fingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc",
+    "baseRank": 3,
+    "statistic": "reflex",
+    "area": "burst",
+    "size": 20,
+    "range": 500,
+    "packetId": "0",
+    "type": "fire",
+    "baseFormula": "6d6",
+    "interval": 1,
+    "increment": "2d6"
+  },
+  {
+    "id": "spells:9AAkVUCwF6WVNNY2",
+    "fingerprint": "4b228a406a590b043f64bcac6cdd561bddcb846ce83f88cde01a1f831189fa2d",
+    "baseRank": 3,
+    "statistic": "reflex",
+    "area": "line",
+    "size": 120,
+    "range": 120,
+    "packetId": "0",
+    "type": "electricity",
+    "baseFormula": "4d12",
+    "interval": 1,
+    "increment": "1d12"
+  }
+]

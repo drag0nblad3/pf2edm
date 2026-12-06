@@ -117,6 +117,11 @@ test('full pinned archive coverage and deterministic incremental publication',{s
  assert.equal(report.capabilityInventory.families.reduce((n,f)=>n+f.occurrences,0),report.summary.occurrences);
  assert.ok(report.capabilityInventory.families.every(f=>f.combinations.reduce((n,c)=>n+c.occurrences,0)===f.occurrences));
  assert.equal(report.summary.verified,0);
+ const recipientCandidates=report.definitions.filter(d=>d.recipientApplicationCandidate);
+ assert.ok(recipientCandidates.length>0);
+ assert.ok(recipientCandidates.every(d=>d.recipientApplicationCandidate.runtimeSupport==='unverified'&&!d.stages.runtimeBound&&!d.stages.executable&&!d.stages.verified));
+ assert.ok(recipientCandidates.some(d=>d.id==='spell-effects:06zdFoxzuTpPPGyJ'));
+ assert.ok(!recipientCandidates.some(d=>d.id==='spell-effects:Gqy7K6FnbLtwGpud'));
  assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
  assert.equal(report.definitions.some(x=>x.stages.executable),false);
  assert.deepEqual(compilerDelta(report,report).affected,[]);

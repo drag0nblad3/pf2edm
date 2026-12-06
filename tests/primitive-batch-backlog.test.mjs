@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeContentBacklog} from '../scripts/primitive-batch-backlog.mjs';
+const step={primitive:'vitality.healing',input:{recipient:'recipient',formula:'2d6'}};
+const row=(id,reviewKey,steps)=>({id,reviewKey,name:id,type:'spell',level:1,compositionReview:{layers:[{sourceLayer:'base',segments:[{kind:'ordinary',section:null,heightened:null,list:null,clauses:[{steps}],branches:{},unresolved:[]}]}],gaps:[]}});
+test('batch backlog counts records separately from reusable review groups and never grants execution authority',()=>{
+ const b=makeContentBacklog();
+ b.add(row('a','shared',[step]));b.add(row('b','shared',[step]));
+ b.add(row('c','unsupported',[{primitive:'unknown',input:{}}]));
+ const out=b.finish();
+ assert.equal(out.lowRecords,3);assert.equal(out.lowGroups,2);
+ assert.equal(out.lowGroupsWithNativeLeafShape,1);
+ assert.equal(out.batches.find(b=>b.key==='compile:unknown/missing-contract').groupCount,1);
+ assert.equal(out.groups[0].members.length,2);
+});
+
+test('native damage degree edge and independent fanout are review work, not missing engines',()=>{
+ const b=makeContentBacklog();
+ b.add(row('basic','basic',[{primitive:'check.roll',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:true}},{primitive:'damage.combat-application',input:{recipient:'recipient',formula:'2d6',type:'fire',multiplierBinding:'basic-save-degree'}}]));
+ b.add(row('multi','multi',[{primitive:'check.roll',input:{kind:'save',statistic:'will',actor:'each-recipient',basic:false}}]));
+ b.add(row('persistent','persistent',[{primitive:'damage.persistent-apply',input:{recipient:'recipient',formula:'1d6',type:'fire'}}]));
+ const r=b.finish();assert.equal(r.lowGroupsWithNativeLeafShape,2);
+ assert.ok(r.batches.some(b=>b.key==='review:finite-degree-authority'));
+ assert.ok(r.batches.some(b=>b.key==='review:independent-target-fanout-authority'));
+ assert.ok(r.batches.some(b=>b.key==='reuse-adapter:damage.persistent'));
+});

@@ -41,10 +41,10 @@ export function commonProse(body,scope,context){
   return outcome('turn-boundary-modifier',[op('effect.check-modifier',{recipient:actor(m[1]),value,type:m[3],selector:m[5],duration:{boundary:m[6],owner:m[7]==='your'||m[7]==="the monster's"?'origin':m[7]==="the target's"?'recipient':'subject',turn:'next'}})],['modifier.typed-stacking','composition.instance-state','effect.duration']);
  }
  if((m=/^(The monster|The creature|You) (?:regains|regain) (?:the (given|listed) number of|([1-9][0-9]{0,3})) Hit Points each round at the beginning of (?:its|your) turn\.$/.exec(body))){
-  return outcome('periodic-healing',[op('composition.event-trigger',{event:'turn-start',owner:actor(m[1])}),op('vitality.healing',{recipient:actor(m[1]),formula:m[3]??null,valueBinding:m[2]?'source-instance-listed-value':null})],['composition.sequence','composition.value-binding','composition.instance-state']);
+  return outcome('periodic-healing',[op('composition.event-trigger',{event:'turn-start',actor:actor(m[1]),occurrence:'each-matching',then:[op('vitality.healing',{recipient:actor(m[1]),...(m[2]?{valueBinding:'source-instance-listed-value'}:{formula:m[3]})})]})],['composition.sequence','composition.value-binding','composition.instance-state']);
  }
  if((m=/^(?:A monster with this ability|This monster) regains the (given|listed) number of Hit Points each round at the beginning of its turn\.$/.exec(body))){
-  return outcome('periodic-healing',[op('composition.event-trigger',{event:'turn-start',owner:'origin'}),op('vitality.healing',{recipient:'origin',valueBinding:'source-instance-listed-value'})],['composition.sequence','composition.value-binding','composition.instance-state']);
+  return outcome('periodic-healing',[op('composition.event-trigger',{event:'turn-start',actor:'origin',occurrence:'each-matching',then:[op('vitality.healing',{recipient:'origin',valueBinding:'source-instance-listed-value'})]})],['composition.sequence','composition.value-binding','composition.instance-state']);
  }
  if((m=/^(?:The monster|You) (?:makes|make|attempts|attempt) (a melee|a ranged|a) Strike(?: against (the triggering creature|the target))?\.$/.exec(body))){
   return outcome('strike-request',[op('action.subordinate',{actor:'origin',action:'strike',attackKind:m[1]==='a'?'unspecified':m[1].slice(2),recipient:m[2]==='the triggering creature'?'triggering-creature':m[2]?'recipient':null,costBinding:'requires-review'})],['action.strike','composition.target-eligibility']);

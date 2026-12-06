@@ -40,7 +40,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  const archive=loadArchive(archiveRoot),spellReport=buildSpellReport(archive),spells=new Map(spellReport.spells.map(s=>[s.id,s]));
  const inventory=makeInventory(registry),counts={},blockers=new Map(),seen=new Set(),groups=createReviewGroups(),clauses=makeClauseInventory();
  const sourceSpells=new Map(archive.spellSources.map(s=>[s.id,s])),profileNeeds=new Map(),embeddedLinks={},embeddedDifferences={},embeddedFieldMatches={},embeddedFieldChanges={},variantFailureReasons={},strikeCounts={records:0,literalPackets:0,unresolvedPackets:0,withAttackEffects:0};
- const context={resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
+ const context={sourceRevision:archive.manifest.revision,resolveRef:ref=>resolveReference(ref,archive),getDocument:id=>archive.docs.get(id)};
  const compositionCensus=makeCompositionCensus(),registeredPrimitives=new Set(registry.map(x=>x.id));
  const structuredReviewer=makeStructuredReviewer(archive),referenceBinding=makePrimitiveReferenceBinding(archive),directRequirements=new Map(),dependencyIndex=makeDependencyIndex(),rankCounts={records:0,layers:0,describedLayers:0,byKind:{}};
  const localization=makeLocalizationIndex(options.localization?loadLocalization(options.localization,archive.manifest.revision):null,context);
@@ -106,7 +106,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
         const {system}=materializeSourceRank(r,p.rank,p.overlayId);
         const html=system.description?.value??'';
         if(html===(r.system.description?.value??''))continue;
-        if(!variantProse.has(html))variantProse.set(html,{rankModes:[],clauses:translateProse(html,context)});
+        if(!variantProse.has(html))variantProse.set(html,{rankModes:[],clauses:translateProse(html,{...context,directSourceScope:{sourceLayer:'rank-mode'}})});
         variantProse.get(html).rankModes.push({rank:p.rank,overlayId:p.overlayId});variantModes++;
        }catch(e){const reason=String(e.message);variantErrors.push({rank:p.rank,overlayId:p.overlayId,reason});variantFailures++;variantFailureReasons[reason]=(variantFailureReasons[reason]??0)+1;}
       }
@@ -128,7 +128,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
         rankCounts.byKind[layer.kind]=(rankCounts.byKind[layer.kind]??0)+1;
         if(layer.html!==null){
          rankCounts.describedLayers++;
-         layer.clauses=translateProse(layer.html,context).map(c=>({...c,scope:{...c.scope,sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}));
+         layer.clauses=translateProse(layer.html,{...context,directSourceScope:{sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}).map(c=>({...c,scope:{...c.scope,sourceLayer:'rank-source-patch',layerKind:layer.kind,layerKey:layer.key}}));
          clauses.add(row,layer.clauses,low);
         }
        }
@@ -151,7 +151,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
       if(hasCandidates)rowsWithCandidates++;
       if(hasUnresolved)rowsWithUnresolved++;
       if(hasCandidates&&!hasUnresolved)rowsWithAllProseMatched++;
-      row.proseCoverage={candidateClauses:effectiveProse.filter(p=>p.status==='candidate').length,unresolvedClauses:effectiveProse.filter(p=>p.status==='unresolved').length,status:hasUnresolved?'partial-or-unresolved':hasCandidates?'all-base-spans-matched-unreviewed':'no-mechanical-clauses-found'};
+      row.proseCoverage={descriptiveClauses:effectiveProse.filter(p=>p.status==='descriptive').length,candidateClauses:effectiveProse.filter(p=>p.status==='candidate').length,unresolvedClauses:effectiveProse.filter(p=>p.status==='unresolved').length,status:hasUnresolved?'partial-or-unresolved':hasCandidates?'all-base-spans-matched-unreviewed':'no-mechanical-clauses-found'};
       clauses.add(row,effectiveProse,low);
       const allReviewClauses=[...effectiveProse,...row.variantProseReview.flatMap(v=>v.clauses.map(c=>({...c,scope:{...c.scope,sourceLayer:'rank-mode',rankModes:v.rankModes}}))),...(rankSource?.layers.flatMap(l=>l.clauses??[])??[])];
       row.compositionReview=reviewComposition(row,allReviewClauses,registeredPrimitives);
@@ -179,18 +179,25 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
  const groupResult=groups.finish(),clauseResult=clauses.finish(),localizationResult=localization.finish(),dependencyResult=dependencyIndex.finish(seen),closure=dependencyClosure(dependencyResult.edges,directRequirements);
  const writeLines=(filename,rows)=>{const fd=fs.openSync(path.join(out,filename),'wx');try{for(let i=0;i<rows.length;i+=200)fs.writeFileSync(fd,rows.slice(i,i+200).map(r=>JSON.stringify(r)+'\n').join(''));}finally{fs.closeSync(fd);}};
  writeLines('review-groups.jsonl',groupResult.groups);
- writeLines('prose-clause-backlog.jsonl',clauseResult.rows);
+ writeLines('prose-clause-backlog.jsonl',clauseResult.rows.filter(r=>r.status!=='descriptive'));
+ writeLines('descriptive-prose.jsonl',clauseResult.rows.filter(r=>r.status==='descriptive'));
  writeLines('localized-sources.jsonl',localizationResult.rows);
  writeLines('source-dependency-edges.jsonl',dependencyResult.edges);
  writeLines('source-dependency-targets.jsonl',dependencyResult.targets);
  writeLines('source-dependency-closure.jsonl',closure.rows);
  writeLines('source-dependency-cycles.jsonl',closure.cycles);
  const unresolved=clauseResult.rows.filter(r=>r.status==='unresolved');
- const sample=({kind,raw,scope,groups,lowGroups,occurrences,examples,triage})=>({kind,sample:raw.slice(0,350),scope,groups,lowGroups,occurrences,triage,examples:examples.slice(0,1)});
+ // Direct semantic authoring requires the complete original clause, not
+ // a truncated example. Keep the high-priority work queue inspectable.
+ const sample=({kind,raw,scope,groups,lowGroups,occurrences,examples,triage})=>({kind,sample:raw,scope,groups,lowGroups,occurrences,triage,examples:examples.slice(0,1)});
+ const topDescriptive=clauseResult.rows.filter(r=>r.status==='descriptive').slice(0,30).map(sample);
  const topUnresolved=unresolved.slice(0,30).map(sample);
  const topMechanicalUnresolved=unresolved.filter(r=>['partially-translated-rule','explicit-rule-context','mechanical-signal-review'].includes(r.triage)).slice(0,30).map(sample);
  const topOtherUnresolved=unresolved.filter(r=>!['partially-translated-rule','explicit-rule-context','mechanical-signal-review'].includes(r.triage)).slice(0,20).map(sample);
- const summary={schemaVersion:10,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,embeddedFieldMatches,embeddedFieldChanges,strikes:strikeCounts,rankDeclarations:rankCounts,compositionReview:compositionCensus.finish(),structuredRules,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,topMechanicalUnresolved,topOtherUnresolved,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
+ const parserDisagreements=clauseResult.rows.filter(r=>r.parserComparison?.status==='different-operations-review');
+ writeLines('parser-disagreements.jsonl',parserDisagreements);
+ const topParserDisagreements=parserDisagreements.slice(0,15).map(({raw,scope,groups,lowGroups,occurrences,examples,parserComparison})=>({raw,scope,groups,lowGroups,occurrences,examples:examples.slice(0,1),parserComparison}));
+ const summary={schemaVersion:10,revision:archive.manifest.revision,scope:'review-only; no execution or RAW promotion',...inventory.finish(),counts,deduplication:groupResult.summary,localization:localizationResult.summary,embeddedSpells:embeddedLinks,embeddedDifferences,embeddedFieldMatches,embeddedFieldChanges,strikes:strikeCounts,rankDeclarations:rankCounts,compositionReview:compositionCensus.finish(),structuredRules,dependencies:{...dependencyResult.summary,closure:closure.summary},topDependencyTargets:dependencyResult.targets.slice(0,15),topUnresolved,topMechanicalUnresolved,topOtherUnresolved,topDescriptive,topParserDisagreements,prose:{...clauseResult.summary,rowsWithCandidates,rowsWithUnresolved,rowsWithAllProseMatched,variantTexts,variantModes,variantFailures,variantFailureReasons},
   blockers:[...blockers].map(([reason,ids])=>({reason,roots:ids.size})).sort((a,b)=>b.roots-a.roots||cmp(a.reason,b.reason))};
  fs.writeFileSync(path.join(out,'primitive-inventory.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
  return summary;
@@ -202,5 +209,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  for(const d of ['src','data']){const forbidden=path.join(root,d);if(parent===forbidden||parent.startsWith(forbidden+path.sep)||out===forbidden)throw Error('Refusing runtime/source output');}
  const registry=JSON.parse(fs.readFileSync(path.join(root,'src/lib/rules/diagnostics/mechanicalConcepts.json'),'utf8'));
  const summary=buildDatabase(path.join(root,'data/pf2e-source'),out,registry,{localization:args[3]});
- console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,embeddedSpells:summary.embeddedSpells,embeddedDifferences:summary.embeddedDifferences,embeddedFieldMatches:summary.embeddedFieldMatches,embeddedFieldChanges:summary.embeddedFieldChanges,strikes:summary.strikes,rankDeclarations:summary.rankDeclarations,compositionReview:summary.compositionReview,structuredRules:{occurrences:summary.structuredRules.occurrences,lowered:summary.structuredRules.lowered,blocked:summary.structuredRules.blocked,unsupported:summary.structuredRules.unsupported,disabled:summary.structuredRules.disabled,supplemental:summary.structuredRules.supplemental,partialSupplemental:summary.structuredRules.partialSupplemental,presentationSupplemental:summary.structuredRules.presentationSupplemental,topGaps:summary.structuredRules.families.slice(0,12)},dependencies:summary.dependencies,topDependencyTargets:summary.topDependencyTargets,topUnresolved:summary.topUnresolved,topMechanicalUnresolved:summary.topMechanicalUnresolved,topOtherUnresolved:summary.topOtherUnresolved,topRequirements:summary.primitives.slice(0,15)},null,2));
+ console.log(JSON.stringify({revision:summary.revision,records:summary.records,spellRecords:summary.spellRecords,roots:summary.roots,lowRoots:summary.lowRoots,primitiveCount:summary.primitives.length,counts:summary.counts,deduplication:summary.deduplication,prose:summary.prose,localization:summary.localization,embeddedSpells:summary.embeddedSpells,embeddedDifferences:summary.embeddedDifferences,embeddedFieldMatches:summary.embeddedFieldMatches,embeddedFieldChanges:summary.embeddedFieldChanges,strikes:summary.strikes,rankDeclarations:summary.rankDeclarations,compositionReview:summary.compositionReview,structuredRules:{occurrences:summary.structuredRules.occurrences,lowered:summary.structuredRules.lowered,blocked:summary.structuredRules.blocked,unsupported:summary.structuredRules.unsupported,disabled:summary.structuredRules.disabled,supplemental:summary.structuredRules.supplemental,partialSupplemental:summary.structuredRules.partialSupplemental,presentationSupplemental:summary.structuredRules.presentationSupplemental,topGaps:summary.structuredRules.families.slice(0,12)},dependencies:summary.dependencies,topDependencyTargets:summary.topDependencyTargets,topUnresolved:summary.topUnresolved,topMechanicalUnresolved:summary.topMechanicalUnresolved,topOtherUnresolved:summary.topOtherUnresolved,topDescriptive:summary.topDescriptive,topParserDisagreements:summary.topParserDisagreements,topRequirements:summary.primitives.slice(0,15)},null,2));
 }

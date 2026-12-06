@@ -1,6 +1,7 @@
 import type {ActionInstance,ActionRequest,Json} from '../core/contracts';
 import type {ActionResolver,ChildPreparation,Preparation} from '../core/actionResolver';
 import {equalJson,isJson,isRecord} from '../core/predicates';
+import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 
 export interface ReviewedActivityStep {actionId:string;optional?:boolean;damageGroup?:string;binding?:Json}
 export interface ReviewedActivityPlan {id:string;mapTiming:'sequential'|'deferred';steps:readonly ReviewedActivityStep[]}
@@ -41,4 +42,32 @@ export function bindReviewedActivityChild(activity:unknown,expectedRevision:numb
 export function prepareReviewedActivityChild<S>(resolver:ActionResolver<S>,state:Readonly<S>,activity:unknown,expectedRevision:number,parent:ActionInstance,review:ReviewedActivityBinding,selection:ActivityChildSelection):Preparation{
  try{return resolver.prepareChild(state,bindReviewedActivityChild(activity,expectedRevision,parent,review,selection));}
  catch(e){return {allowed:false,issues:[{code:'invalid-activity-binding',ruleId:review?.parentActionId??'unknown',message:e instanceof Error?e.message:String(e)}],trace:[]};}
+}
+
+/** A translated activity is admitted only as a complete independently
+ * reviewed sequence of native child IDs. The paid parent, live selection,
+ * movement, reactions and MAP remain owned by the existing resolver.
+ * This adapter does not create a second activity executor. */
+export interface ReviewedPrimitiveActivity {
+ readonly sourceId:string;
+ readonly sourceFingerprint:string;
+ readonly steps:Json;
+ readonly approval:'reviewed-native-activity';
+ readonly binding:ReviewedActivityBinding;
+ readonly registeredActions:Readonly<Record<string,string>>;
+}
+export function bindReviewedPrimitiveActivity(candidate:{sourceId:string;sourceFingerprint:string;steps:unknown},review:ReviewedPrimitiveActivity):{ok:true;binding:ReviewedActivityBinding}|{ok:false;reason:string}{
+ const reject=(reason:string)=>({ok:false as const,reason});
+ if(!review||review.approval!=='reviewed-native-activity'||!id(review.sourceId)||! /^[a-f0-9]{64}$/.test(review.sourceFingerprint)||candidate.sourceId!==review.sourceId||candidate.sourceFingerprint!==review.sourceFingerprint||!isJson(candidate.steps)||!isJson(review.steps)||!equalJson(candidate.steps,review.steps))return reject('Missing independent activity review');
+ const compiled=compilePrimitiveSteps(review.steps);
+ if(compiled.status!=='compiled-unbound'||compiled.operations.length||compiled.schedules.length||compiled.outcomeMarkers.length||!compiled.declarations.length||compiled.declarations.length>16||compiled.declarations.some(d=>d.type!=='subordinate-action'))return reject('Unsupported child sequence');
+ const binding=review.binding,plan=binding?.plan;
+ if(!id(binding?.parentActionId)||!id(plan?.id)||plan.mapTiming!=='sequential'||!Array.isArray(plan.steps)||plan.steps.length!==compiled.declarations.length||!Array.isArray(binding.coveredActionCostIds)||binding.coveredActionCostIds.length!==plan.steps.length||!isRecord(review.registeredActions)||!isJson(binding))return reject('Unsupported native activity plan');
+ // No inferred damage groups, extra bindings, alternative MAP, or free
+ // child costs. All child cost IDs must be individually approved upstream.
+ for(let i=0;i<plan.steps.length;i++){
+  const d=compiled.declarations[i].data,s=plan.steps[i],action=d.action;
+  if(typeof action!=='string'||!Object.hasOwn(review.registeredActions,action)||!id(review.registeredActions[action])||!s||!id(s.actionId)||s.actionId!==review.registeredActions[action]||s.actionId===binding.parentActionId||Object.keys(s).some(k=>!['actionId','optional'].includes(k))||Boolean(s.optional)!==d.optional||s.optional!==undefined&&typeof s.optional!=='boolean'||!uniqueIds(binding.coveredActionCostIds[i]))return reject('Child sequence differs from reviewed native binding');
+ }
+ return {ok:true,binding:structuredClone(binding)};
 }

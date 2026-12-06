@@ -86,13 +86,14 @@ const registry=new RuleRegistry();
 registry.registerAction(resourceAction);
 const port=ownedResourcePaymentPort(nativeAuthority);
 const request:ActionRequest={id:'resource-tx',actionId:resourceAction.id,actorId:acquired.id,targetIds:[]};
-const makeResolver=(disrupt:boolean)=>{
+const makeResolver=(disrupt:boolean,waive=false)=>{
  // Fixture has no pending continuation; production callers reconstruct
  // reviewed prepared action from the authoritative resolver context.
  let prepared:PreparedAction|undefined;
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:d.traits,options:[],facts:{}}),
   validate:()=>[],
+  contribute:(_state,d,context)=>waive?projectReviewedCostExceptions(d,{context,selectors:[],knownOptions:[],completeTraits:[]},[{occurrenceId:'waiver',ownerId:context.actorId,source:resourceAction.source,actionId:d.id,costId:'resource-cost',resource:specialId,activation:'active',priority:1,operation:{type:'suppress'}}]):{},
   pay:(state,action)=>{prepared=action;return [port.pay(state,action,request.id+':debit')];},
   mutate:(state,change)=>{if(!prepared)throw Error('Missing prepared fixture');return port.mutate(state,prepared,change);},
   onStart:()=>({status:disrupt?'disrupted':'continue',changes:[],events:[],trace:[]}),
@@ -117,3 +118,9 @@ assert.equal(specialCurrent(interrupted.snapshot.state[0].ownedResources!,specia
 const prepared:PreparedAction={definition:resourceAction,context:{actorId:acquired.id,targetIds:[],actionId:resourceAction.id,source:resourceAction.source,traits:{},options:[],facts:{}},costs:resourceAction.costs,modifiers:[],exceptions:[]};
 const change=port.pay([acquired],prepared,'fixture:payment');
 assert.throws(()=>port.mutate([acquired],prepared,{...change,data:{...change.data,costs:[{id:specialId,amount:1}]}}),/differs from prepared action/);
+
+import {projectReviewedCostExceptions} from '../src/lib/rules/integration/reviewedCostExceptions';
+const waived=makeResolver(false,true).execute(initial,{...request,id:'waived-tx'},0,rng);
+assert.equal(waived.status,'completed',JSON.stringify(waived));
+assert.equal(waived.snapshot.state[0].actionsRemaining,1);
+assert.equal(specialCurrent(waived.snapshot.state[0].ownedResources!,specialId),3);
