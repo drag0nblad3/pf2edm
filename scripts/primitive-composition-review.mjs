@@ -53,7 +53,7 @@ export function reviewComposition(row,clauses,registry){
    for(const id of c.requires??[]){if(!registry.has(id))throw Error('Unregistered clause requirement '+id);needs.add(id);}
    const comparison=c.parserComparison?.status;
    if(comparison==='different-operations-review')gaps.add('parser-disagreement-review');
-   const candidate={...link,family:c.family,steps:c.steps??[],...(comparison?{parserComparison:comparison}: {})};
+   const candidate={...link,family:c.family,steps:c.steps??[],...(comparison?{parserComparison:comparison}: {}),...(c.directTranslation?.role?{componentRole:c.directTranslation.role,directTranslationId:c.directTranslation.id}:{})};
    if(c.scope.degree){
     if(!degrees.includes(c.scope.degree))throw Error('Invalid outcome degree '+c.scope.degree);
     (segment.branches[c.scope.degree]??=[]).push(candidate);
