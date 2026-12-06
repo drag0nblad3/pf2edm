@@ -12,10 +12,10 @@ const amount='(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\\+[0-9]{1,4})?|[0-9]{1,4}
 const duration='([1-9][0-9]{0,2}) (rounds?|minutes?|hours?|days?)';
 const op=(primitive,input)=>({primitive,input});
 const unique=x=>[...new Set(x)].sort();
-function matchBody(body,scope,context){
+function matchAtomicBody(body,scope,context){
  let m;
- const save=/^(The target|The creature) (?:must attempt|attempts) (?:a|an) (?:@Check\[(fortitude|reflex|will)(?:\|dc:([1-9][0-9]{0,2}))?(?:\|basic:(true|false))?\]\s*(?:save|saving throw)|(?:basic )?(Fortitude|Reflex|Will) (?:save|saving throw))\.$/.exec(body);
- if(save)return {family:'save-request',steps:[op('check.roll',{kind:'save',statistic:(save[2]??save[5]).toLowerCase(),actor:'recipient',dc:save[3]?Number(save[3]):null,basic:save[4]?save[4]==='true':/\bbasic (?:Fortitude|Reflex|Will)/.test(body)})],requires:['check.dc','check.degree']};
+ const save=/^(The target|The creature) (?:must attempt|attempts) (?:a|an) (?:@Check\[(fortitude|reflex|will)(?:\|dc:([1-9][0-9]{0,2}))?(?:\|basic(?::(true|false))?)?\]\s*(?:save|saving throw)|(?:basic )?(Fortitude|Reflex|Will) (?:save|saving throw))\.$/.exec(body);
+ if(save)return {family:'save-request',steps:[op('check.roll',{kind:'save',statistic:(save[2]??save[5]).toLowerCase(),actor:'recipient',dc:save[3]?Number(save[3]):null,basic:save[4]?save[4]==='true':/\|basic\]|\bbasic (?:Fortitude|Reflex|Will)/.test(body)})],requires:['check.dc','check.degree']};
  if(scope.degree&&/^(?:The target|The creature) is unaffected\.$/.test(body))return {family:'unaffected',steps:[op('composition.branch',{recipient:'recipient',outcome:'unaffected'})],requires:['check.degree']};
  if(scope.degree&&(m=/^(The target|The creature) takes (half|full|double|the) damage\.$/.exec(body)))return {family:'damage-multiplier',steps:[op('damage.combat-application',{recipient:'recipient',multiplier:{half:.5,full:1,double:2,the:1}[m[2]],damageBinding:'owning-action-damage'})],requires:['composition.value-binding','check.degree']};
  if((m=new RegExp('^('+subjects+') (takes|take) ('+amount+') ('+damageTypes+') damage\\.$').exec(body)))return {family:'literal-damage',steps:[op('damage.combat-application',{recipient:actor(m[1]),formula:m[3],type:m[4]})],requires:['composition.value-binding']};
@@ -46,6 +46,26 @@ function matchBody(body,scope,context){
  // action settlement, not permission to waive action costs.
  if((m=/^You (?:can )?(Stride|Step|Strike|Stand|Leap)\.$/.exec(body)))return {family:'subordinate-action',steps:[op('action.subordinate',{actor:'origin',action:m[1].toLowerCase(),optional:body.includes('can '),costBinding:'requires-review'})],requires:[m[1]==='Strike'?'action.strike':m[1]==='Stand'?'action.stand':m[1]==='Leap'?'movement.leap':'action.move']};
 }
+function matchBody(body,scope,context){
+ const atomic=matchAtomicBody(body,scope,context);
+ if(atomic)return atomic;
+ // Only a fully matched conjunction of explicit damage multiplier and a
+ // condition qualifies. An extra qualifier anywhere rejects the whole clause.
+ const both=scope.degree&&/^(The target|The creature) takes (half|full|double|the) damage and (is|becomes) (@UUID\[[^\]]+\](?:\{[^}]+\})?(?: for [1-9][0-9]{0,2} (?:rounds?|minutes?|hours?|days?))?)\.$/.exec(body);
+ if(both){
+  const damage=matchAtomicBody(both[1]+' takes '+both[2]+' damage.',scope,context);
+  const condition=matchAtomicBody(both[1]+' '+both[3]+' '+both[4]+'.',scope,context);
+  if(damage&&condition)return {family:'damage-and-condition',steps:[...damage.steps,...condition.steps],requires:unique([...damage.requires,...condition.requires,'composition.sequence'])};
+ }
+ // Split only a narrow sequence of complete independent sentences, all
+ // with explicit subjects. Never split inside UUIDs/macros or accept a
+ // subset as the complete paragraph. Raw parent paragraph remains intact.
+ const parts=body.split(/(?<=\.)\s+(?=The target |The creature |You )/);
+ if(parts.length>1&&parts.length<=8){
+  const parsed=parts.map(part=>matchAtomicBody(part,scope,context));
+  if(parsed.every(Boolean))return {family:'explicit-sequence',steps:parsed.flatMap(x=>x.steps),requires:unique(['composition.sequence',...parsed.flatMap(x=>x.requires)]),clauseFamilies:parsed.map(x=>x.family)};
+ }
+}
 export function translateProse(html,context){
  if(typeof html!=='string'||!html.trim())return [];
  let offset=0,degree=null,heightened=null,section=null;
@@ -58,13 +78,13 @@ export function translateProse(html,context){
  };
  // Match full flat paragraphs/list items only. Nested markup/other tags are
  // captured as unresolved source spans; they are not silently discarded.
- const token=/<(?:p|li)>([\s\S]*?)<\/(?:p|li)>|<hr\s*\/?>/gi;
+ const token=/<(p|li)>([\s\S]*?)<\/\1>|<hr\s*\/?>/gi;
  for(const m of html.matchAll(token)){
   if(m.index>offset){const raw=html.slice(offset,m.index);if(raw.trim())push(offset,m.index,raw,'unparsed-markup');}
   const end=m.index+m[0].length;
   if(m[1]===undefined){degree=null;heightened=null;section=null;push(m.index,end,m[0],'separator');}
   else{
-   let body=m[1].trim();
+   let body=m[2].trim();
    const heading=/^<strong>\s*(Critical Success|Success|Failure|Critical Failure|Heightened \([^<]+\)|Trigger|Requirements|Effect|Frequency|Special)\s*<\/strong>\s*/.exec(body);
    if(heading){const h=heading[1];if(degreeNames[h]){degree=degreeNames[h];section=null;}
     else if(h.startsWith('Heightened')){heightened=h;degree=null;section=null;}else{section=h;degree=null;}

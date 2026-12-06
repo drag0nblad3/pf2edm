@@ -43,3 +43,12 @@ test('clause review backlog counts distinct groups not copied instances',()=>{
  const inv=makeClauseInventory();inv.add({id:'a',reviewKey:'g'},rows,true);inv.add({id:'b',reviewKey:'g'},rows,true);
  const r=inv.finish();assert.equal(r.summary.candidateOccurrences,2);assert.equal(r.summary.uniqueUnresolvedClauses,1);assert.equal(r.rows[0].groups,1);assert.equal(r.rows[0].lowGroups,1);
 });
+
+test('explicit compound outcomes and independent sequences lower without discarding qualifiers',()=>{
+ const rows=translateProse('<p><strong>Failure</strong> The target takes full damage and is @UUID[exact]{Frightened 2}.</p><hr /><p>The target takes 2 fire damage. You regain 2 Hit Points.</p><p>The target takes 2 fire damage. You regain 2 Hit Points if it is living.</p><p>The target must attempt a @Check[reflex|basic] save.</p>',ctx);
+ assert.equal(rows[0].family,'damage-and-condition');
+ assert.deepEqual(rows[0].steps.map(x=>x.primitive),['damage.combat-application','condition.apply']);
+ assert.equal(rows[2].family,'explicit-sequence');
+ assert.equal(rows[3].status,'unresolved');
+ assert.equal(rows[4].steps[0].input.basic,true);
+});
