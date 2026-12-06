@@ -1,3 +1,9 @@
+import {movementSuppressesReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {projectChargeFirstStride} from '../src/lib/rules/integration/combatTargetingPreview';
+import {previewSpellTargetPick} from '../src/lib/rules/integration/boardActionPlanning';
+import {buildBoardEffectAreas} from '../src/lib/rules/integration/boardEffectPreview';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {previewMovementRoute,visiblePlanningTarget} from '../src/lib/rules/integration/boardActionPlanning';
 import { equipmentRequest, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { planEquipmentAction } from '../src/lib/rules/integration/equipmentActions';
 import { combatConditionCandidates, combatStatusPenalty, combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
@@ -253,4 +259,56 @@ assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);
    assert.equal(planGroundMovement(movement.state,'hero','stride',2,0,geometry,invalid).route,'rejected');
    assert.equal(executeBasicAction(movement,moveRequest('bad-route','hero','stride',2,0,invalid),0,geometry),movement);
  }
+}
+
+// Read-only planning uses the same route allowance and observer knowledge boundary.
+{
+ const actor={...mover,conditions:[],diagonalStepsThisTurn:0};
+ const tiles=buildTileMap([{x:1,y:0,terrain:'difficult'},{x:2,y:0,terrain:'hazard',hazardKind:'environmental'},{x:3,y:0,terrain:'hazard',hazardKind:'trap'}]);
+ const state=[actor],before=JSON.stringify(state),path=['0,0','1,0','2,0','3,0'];
+ const cell=computeReachableCells(actor,geometry.encounter,tiles,state,'stride',undefined,false,path).get('3,0')!;
+ assert.ok(cell);const p=previewMovementRoute(actor,'stride',cell,state,tiles);
+ assert.equal(movementAllowanceFt(actor,state,'stride'),25);
+ assert.equal(p.distanceFt,15);assert.equal(p.costFt,20);assert.equal(p.extraFt,5);assert.equal(p.remainingFt,5);
+ assert.deepEqual(p.warnings.map(w=>w.key),['2,0']);
+ assert.equal(previewMovementRoute(actor,'stride',cell,state,tiles,true).warnings.length,0);
+ assert.equal(JSON.stringify(state),before);
+ const unseen={...foe,conditions:[{name:'Undetected' as const,vsId:actor.id}]};
+ assert.equal(visiblePlanningTarget(actor,unseen),false);
+ assert.equal(visiblePlanningTarget(actor,{...unseen,conditions:[{name:'Hidden',vsId:actor.id}]}),true);
+ assert.equal(visiblePlanningTarget(actor,{...unseen,conditions:[{name:'Undetected',vsId:'different-observer'}]}),true);
+}
+
+// Persistent effects follow the live owner and do not expose enemy-only aura details.
+{
+ const aura={...mover,x:2,y:2,conditions:[{name:'Bless Aura' as const,auraRadiusFt:10,durationRounds:2,sourceId:mover.id}]};
+ const hiddenAura={...aura,id:'enemy-aura',side:'enemy' as const,conditions:[{name:'Bane Aura' as const,auraRadiusFt:10,sourceId:'enemy-aura'}]};
+ const areas=buildBoardEffectAreas([aura,hiddenAura],geometry.encounter,geometry.tileMap,[]);
+ assert.equal(areas.length,1);assert.ok(areas[0].cells.includes('2,2'));assert.equal(areas[0].duration,'2 rounds');
+ assert.equal(buildBoardEffectAreas([aura,hiddenAura],geometry.encounter,geometry.tileMap,[],true).length,2);
+ assert.ok(buildBoardEffectAreas([{...aura,x:5,y:5}],geometry.encounter,geometry.tileMap,[])[0].cells.includes('5,5'));
+ assert.equal(buildBoardEffectAreas([{...aura,conditions:[{...aura.conditions[0],durationRounds:0}]}],geometry.encounter,geometry.tileMap,[]).length,0);
+}
+
+// Route suppression is one policy, and a second Stride inherits diagonal parity.
+{
+ const actor={...mover,conditions:[],diagonalStepsThisTurn:0};
+ assert.equal(movementSuppressesReactions(actor,'step',5),true);
+ const mobile={...actor,feats:[{name:'Mobility'}]} as unknown as Combatant;
+ assert.equal(movementSuppressesReactions(mobile,'stride',10),true);
+ assert.equal(movementSuppressesReactions(mobile,'stride',15),false);
+ const first=projectChargeFirstStride(actor,{x:1,y:1},geometry.encounter,geometry.tileMap,[actor])!;
+ assert.equal(first.actor.diagonalStepsThisTurn,1);
+ const cell=computeReachableCells(first.actor,geometry.encounter,geometry.tileMap,[first.actor],'stride',undefined,false,['1,1','2,2']).get('2,2')!;
+ assert.equal(cell.cost,10);assert.equal(previewMovementRoute(first.actor,'sudden_charge',cell,[first.actor],geometry.tileMap).distanceFt,10);
+ const caster={...actor,level:1};
+ const target={...foe,x:2,y:0};
+ const spell={name:'Force Barrage',rank:1,actions:'variable',ruleStatus:'automated'} as unknown as import('../src/types/pf2e').SpellEntry;
+ const before=JSON.stringify(caster);
+ const pick=previewSpellTargetPick(caster,spell,2,target,[],[caster,target],60,geometry.encounter,geometry.tileMap);
+ assert.ok(pick.ok&&pick.targetIds?.length===1);
+ const next=previewSpellTargetPick(caster,spell,2,target,[target.id],[caster,target],60,geometry.encounter,geometry.tileMap);
+ assert.ok(next.ok&&next.targetIds?.length===2);
+ assert.equal(previewSpellTargetPick(caster,spell,2,target,[target.id,target.id],[caster,target],60,geometry.encounter,geometry.tileMap).ok,false);
+ assert.equal(JSON.stringify(caster),before);
 }

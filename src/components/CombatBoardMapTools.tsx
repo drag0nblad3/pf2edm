@@ -24,14 +24,15 @@ import {
 } from 'lucide-react';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-export function CombatBoardMapTools({context}: {context:TacticalBoardViewContext}) {
+export function CombatBoardMapTools({context,showEffects,toggleEffects,showSight,toggleSight}: {context:TacticalBoardViewContext;showEffects:boolean;toggleEffects:()=>void;showSight:boolean;toggleSight:()=>void}) {
   const { tilePx, centerCameraOn, applyZoomAtPoint, handleFitFullMat, onPointerDown, mapLayerMode, activeCombatant, cycleMapLayerMode } = context;
   return (<>
             {/* TOP-RIGHT FLOATING COMPACT MAP TOOLS (Center, Fit, Zoom +/-, Layer Cycle) */}
             <div
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute top-2 right-2 z-40 flex items-center gap-1 rounded-lg bg-[#11141B]/88 backdrop-blur-md border border-white/15 p-1 shadow-lg"
+              className="absolute top-2 right-2 z-40 flex flex-col items-end gap-1 rounded-lg bg-[#11141B]/88 backdrop-blur-md border border-white/15 p-1 shadow-lg"
             >
+              <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={(e) => {
@@ -90,6 +91,11 @@ export function CombatBoardMapTools({context}: {context:TacticalBoardViewContext
               >
                 <LocateFixed className="w-3.5 h-3.5" />
               </button>
+              </div>
+              <div className="flex gap-1">
+                <button type="button" aria-pressed={showEffects} onClick={toggleEffects} title="Toggle persistent effect areas" className={'h-6 px-1.5 rounded flex items-center gap-1 text-[10px] '+(showEffects?'bg-violet-500/25 text-violet-200':'bg-white/5 text-white/50')}><Sparkles className="w-3 h-3"/> Effects</button>
+                <button type="button" aria-pressed={showSight} onClick={toggleSight} title="Toggle target line of effect" className={'h-6 px-1.5 rounded flex items-center gap-1 text-[10px] '+(showSight?'bg-cyan-500/25 text-cyan-200':'bg-white/5 text-white/50')}><Eye className="w-3 h-3"/> Sight</button>
+              </div>
             </div>
   </>);
 }
