@@ -227,3 +227,5 @@ import './foundry-compat-grant-manifest.test';
 import './foundry-compat-suppression.test';
 
 import './foundry-compat-combined-manifest.test';
+
+import './foundry-compat-owned-root-manifest.test';

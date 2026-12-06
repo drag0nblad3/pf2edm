@@ -3,6 +3,7 @@ import { equalJson, isJson, isRecord } from '../core/predicates';
 import type { ReviewedGrantDocument, ReviewedGrantEdge, ReviewedGrantTarget } from '../core/reviewedGrantInventory';
 import { bindReviewedProgressionEdges, type ProgressionReviewPacket, type ReviewedProgressionApproval } from './reviewedProgressionGrants';
 import { characterSourceRevision } from '../../characterSourceFacts';
+import { bindReviewedOwnedChoiceRoot, ownedChoiceRequirements, type CompilerOwnedChoiceRootHandoff, type ReviewedOwnedChoiceRootApproval } from './reviewedOwnedChoiceManifest';
 
 /** Exact review-only output of B's buildGrantHandoff. It intentionally lacks
  * inventoryComplete:true and a reviewId. Runtime never imports the compiler
@@ -41,6 +42,7 @@ export interface ReviewedGrantManifestApproval {
  readonly satisfiedRequirements:readonly string[];
  /** Required exclusively for a structured progression root. */
  readonly progressionApproval?:ReviewedProgressionApproval;
+ readonly ownedChoiceApproval?:ReviewedOwnedChoiceRootApproval;
 }
 export interface ReviewedGrantManifestResult {
  readonly catalog:readonly ReviewedGrantDocument[];
@@ -51,6 +53,8 @@ const hash=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v
 const MAX=4096;
 const requirements=['complete-root-inventory','grant-lifecycle-and-level','source-prose','choice-decision','ownership','native-overlap','dependency-root-review'];
 const progressionRequirements=[...requirements,'independent-progression-schedule-approval','combined-grant-root-and-target-review'];
+const ownedRequirements=[...requirements,...ownedChoiceRequirements];
+type AcquisitionHandoff=CompilerGrantHandoff|CompilerProgressionRootHandoff|CompilerOwnedChoiceRootHandoff;
 const sameList=(a:unknown,b:unknown):boolean=>Array.isArray(a)&&Array.isArray(b)&&a.length<=MAX&&b.length===a.length&&
  Array.from(a).every(text)&&Array.from(b).every(text)&&new Set(a).size===a.length&&new Set(b).size===b.length&&a.every(x=>b.includes(x));
 const sameDraft=(a:unknown,b:unknown):boolean=>isJson(a)&&isJson(b)&&equalJson(a,b);
@@ -113,31 +117,32 @@ export function assembleReviewedGrantManifest(handoffs:readonly CompilerGrantHan
  * then compare the entire combined draft to a second complete root review.
  * No synthetic occurrence, silent dependency omission or live activation. */
 export function assembleReviewedAcquisitionManifest(
- handoffs:readonly (CompilerGrantHandoff|CompilerProgressionRootHandoff)[],
+ handoffs:readonly AcquisitionHandoff[],
  approvals:readonly ReviewedGrantManifestApproval[]):ReviewedGrantManifestResult{
  return assembleManifest(handoffs,approvals,true);
 }
-function assembleManifest(handoffs:readonly (CompilerGrantHandoff|CompilerProgressionRootHandoff)[],
- approvals:readonly ReviewedGrantManifestApproval[],allowProgression:boolean):ReviewedGrantManifestResult{
+function assembleManifest(handoffs:readonly AcquisitionHandoff[],
+ approvals:readonly ReviewedGrantManifestApproval[],allowCombined:boolean):ReviewedGrantManifestResult{
  const fail=(code:string,ruleId:string,message:string):ReviewedGrantManifestResult=>({catalog:[],issues:[{code,ruleId,message}]});
  if(!Array.isArray(handoffs)||!Array.isArray(approvals)||handoffs.length>MAX||handoffs.length!==approvals.length)
   return fail('incomplete-grant-manifest','manifest','Every selected compiler draft needs independent review');
  const approved=new Map<string,ReviewedGrantManifestApproval>();
  for(const a of approvals){
   if(!a||!text(a.documentId)||approved.has(a.documentId)||!text(a.reviewId)||!hash(a.fingerprint)||a.revision!==characterSourceRevision||
-    !(sameList(a.satisfiedRequirements,requirements)||allowProgression&&sameList(a.satisfiedRequirements,progressionRequirements)))
+    !(sameList(a.satisfiedRequirements,requirements)||allowCombined&&(sameList(a.satisfiedRequirements,progressionRequirements)||sameList(a.satisfiedRequirements,ownedRequirements))))
    return fail('unreviewed-grant-manifest','manifest','Unique exact independent complete review required');
   approved.set(a.documentId,a);
  }
  const catalog=new Map<string,ReviewedGrantDocument>();
- for(const h of handoffs as readonly (CompilerGrantHandoff|CompilerProgressionRootHandoff)[]){
+ for(const h of handoffs as readonly AcquisitionHandoff[]){
   const structured=h?.status==='native-progression-root-shape-review';
-  const literal=structured?h.literalDraft:h?.draft,id=literal?.source?.id??'manifest';
+  const owned=h?.status==='native-owned-weapon-root-shape-review';
+  const literal=structured||owned?h.literalDraft:h?.draft,id=literal?.source?.id??'manifest';
   if(!h||h.inventoryComplete!==false||!validDraft(literal)||catalog.has(id)||
-     (structured?!allowProgression:h.status!=='native-grant-shape-review'))
+     (structured||owned?!allowCombined:h.status!=='native-grant-shape-review'))
    return fail('invalid-grant-handoff',id,'Expected exact pinned unapproved compiler handoff in the supported scope');
   if(!targetsOf(literal))return fail('invalid-grant-handoff-target',id,'Malformed literal or same-item choice reference');
-  const required=structured?progressionRequirements:requirements;
+  const required=structured?progressionRequirements:owned?ownedRequirements:requirements;
   const a=approved.get(id);
   if(!a||a.revision!==literal.revision||a.fingerprint!==literal.fingerprint||
      !sameList(h.reviewRequired,required)||!sameList(a.satisfiedRequirements,required)||
@@ -147,6 +152,7 @@ function assembleManifest(handoffs:readonly (CompilerGrantHandoff|CompilerProgre
    return fail('stale-grant-manifest-review',id,'Reviewed sibling, dependency or requirement inventory differs');
   let d=literal;
   if(structured){
+   if(a.ownedChoiceApproval!==undefined)return fail('mixed-acquisition-approval',id,'Owned query approval requires its distinct complete root packet');
    const packet=h.progressionPacket,proof=a.progressionApproval;
    if(!proof||!packet||packet.id!==id||packet.revision!==literal.revision||packet.fingerprint!==literal.fingerprint||
       !Array.isArray(h.structuredEdges)||!h.structuredEdges.length||h.structuredEdges.length>MAX)
@@ -166,8 +172,13 @@ function assembleManifest(handoffs:readonly (CompilerGrantHandoff|CompilerProgre
       literal.choices.find(c=>c.occurrenceId===t.choiceOccurrenceId)?.alternatives?.some(x=>x.target&&targets.has(x.target.documentId));
    }))return fail('duplicate-progression-manifest-target',id,'Possible overlapping literal and progression grants require explicit semantics');
    d={...literal,edges:[...literal.edges,...ordered(bound.edges)]};
-  }else if(a.progressionApproval!==undefined){
-   return fail('unreviewed-progression-manifest',id,'Progression approval cannot be attached to a literal-only root');
+  }else if(owned){
+   if(a.progressionApproval!==undefined)return fail('mixed-acquisition-approval',id,'Progression approval requires its distinct complete root packet');
+   const bound=bindReviewedOwnedChoiceRoot(h,a.ownedChoiceApproval);
+   if(bound.issues.length)return {catalog:[],issues:bound.issues};
+   d={...literal,choices:[...literal.choices,...bound.choices]};
+  }else if(a.progressionApproval!==undefined||a.ownedChoiceApproval!==undefined){
+   return fail('mixed-acquisition-approval',id,'Specialized approval cannot be attached to a literal-only root');
   }
   if(!sameDraft(a.expectedDraft,d))
    return fail('stale-grant-manifest-review',id,'Complete normalized operations differ from independently reviewed root');
