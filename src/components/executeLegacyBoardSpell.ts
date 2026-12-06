@@ -321,10 +321,10 @@ export function executeLegacyBoardSpell(ports:Ports,
     // Classify ownership before any costs, rolls or UI effects. Unsupported
     // spells retain the existing legacy route; a dispatched transaction
     // that rejects never falls back to a second execution.
-    if(castChoice&&castPlan?.ok&&chosenTarget&&!spellshapeActive&&!selection?.weaponId&&!selection?.targetIds){
+    if(castChoice&&castPlan?.ok&&chosenTarget&&!spellshapeActive&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){
       const geometry=boardStrikeGeometry().strike;
       const bloodChoice=bloodMagicSelection&&bloodMagicChoices(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}).some(c=>c.id===bloodMagicSelection)?bloodMagicSelection:undefined;
-      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id,bloodChoice);
+      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selectedTargets?selectedTargets.map(t=>t.id):chosenTarget.id,bloodChoice);
       if(geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
