@@ -1,3 +1,9 @@
+import {bindCombatRuntimeContext,type CombatContextInput} from './combatRuntimeContext';
+import {projectBeforeRollContributions} from '../core/beforeRollContributions';
+import type {RuntimeContribution} from '../core/runtimeOwnership';
+import type {RuntimeToggle} from '../core/runtimeRollOptions';
+import {normalizeTraits} from '../traits/traitRegistry';
+import {toCoreTraitRefs} from '../traits/coreProjection';
 import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephemeralModifiers';
 import type {RuleContext,RuleRollScope} from '../core/contracts';
 import {oracleCurseSaveModifiers} from '../../oracleClass';
@@ -76,14 +82,39 @@ export function projectSpellEphemeral(input:SpellEphemeralInput|undefined,caster
   throw Error('Ephemeral spell context does not match actual check');
  return projectEphemeralModifiers(c,input.occurrences);
 }
+/** Trusted cast transaction census. Never populated from UI choices. */
+export interface SpellBeforeRollInput {
+ state:readonly Combatant[];
+ action:CombatContextInput['action'];
+ turn?:CombatContextInput['turn'];
+ rows:readonly RuntimeContribution[];
+ completeOutputs:readonly string[];
+ toggles:readonly RuntimeToggle[];
+}
+export function projectSpellBeforeRoll(input:SpellBeforeRollInput|undefined,casterId:string|undefined,targetId:string|undefined,spell:SpellRankSource,kind:'attack'|'save',selector:string){
+ if(!input)return [];
+ if(!casterId||!targetId||input.action.actorId!==casterId||!input.action.instance||!input.action.targetIds.includes(targetId)||input.action.source.kind!=='spell')
+  throw Error('Invalid compiled spell check binding');
+ const normalized=spell.traits===undefined?undefined:normalizeTraits(spell.traits,'effect');
+ const effectTraits=normalized&&!normalized.conflicts.length&&normalized.inputs.every(t=>t.status==='recognized')?toCoreTraitRefs(normalized):undefined;
+ const bound=bindCombatRuntimeContext(input.state,{action:input.action,turn:input.turn,effectTraits,
+  roll:{id:JSON.stringify([input.action.instance.id,kind,selector,targetId]),kind,selector,
+   subjectId:kind==='save'?targetId:casterId,opposingId:kind==='save'?casterId:targetId}});
+ if(!bound.ok)throw Error('Cannot bind spell before-roll context: '+bound.reason);
+ const result=projectBeforeRollContributions(bound.scope,input.rows,input.completeOutputs,input.toggles);
+ if(result.projection.issues.length)throw Error(result.projection.issues.map(i=>i.code+': '+i.message).join('; '));
+ return result.projection.candidates;
+}
 export interface ScopedSpellCheckAdjustments {
+ beforeRoll?:SpellBeforeRollInput;
  ephemeral?:SpellEphemeralInput;
  modifierAdjustments?:readonly NumericModifierAdjustment[];
  degreeAdjustments?:readonly DegreeAdjustment[];
 }
 export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
  const projected=projectSpellEphemeral(adjustments.ephemeral,caster.id,target.id,'save',save);
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],undefined,adjustments);
+ const compiled=projectSpellBeforeRoll(adjustments.beforeRoll,caster.id,target.id,spell,'save',save);
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],undefined,adjustments);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted,scopedDegreeAdjustmentTrace:result.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }
@@ -120,8 +151,9 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
 }
 export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Combatant>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
  const projected=projectSpellEphemeral(context.ephemeral,caster.id,target.id,'attack','attack');
+ const compiled=projectSpellBeforeRoll(context.beforeRoll,caster.id,target.id,spell,'attack','attack');
  const penalty=target.id&&target.conditions&&target.feats?overextendingFeintPenalty(caster,target as Combatant):0;
- const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id)]});
+ const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...compiled,...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id)]});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateCheckDegree(natural,rollTotal,ac);
  const scoped=applyDegreeAdjustments(rawDegree,context.degreeAdjustments);
