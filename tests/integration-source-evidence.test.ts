@@ -1,3 +1,4 @@
+import {verifyPublishedBlessSource} from './integration-bless-source.cases';
 // Exact source evidence for the existing native worn statistic provider.
 // Whole-item RAW coverage is intentionally NOT asserted.
 import assert from 'node:assert/strict';
@@ -29,6 +30,7 @@ import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)));
+verifyPublishedBlessSource(archive);
 assert.equal(catalog.revision,archive.manifest.revision);
 assert.equal(spells.revision,archive.manifest.revision);
 assert.equal(monsterSaves.revision,archive.manifest.revision);
