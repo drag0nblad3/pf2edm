@@ -39,7 +39,7 @@ interface BoardMovementContext {
   dispatchBoardTransaction: (request: ActionRequest, geometry: GroundGeometry) => boolean;
   pilotSequence: { current: number };
   tileMap: Map<string, GridTile>;
-  dispatchGroundMove: (actor: Combatant, mode: GroundMoveMode, x: number, y: number) => boolean;
+  dispatchGroundMove: (actor: Combatant, mode: GroundMoveMode, x: number, y: number, path?:readonly string[]) => boolean;
   combatants: Combatant[];
   setCombatants: CombatantUpdater;
   spendActions: SpendActions;
@@ -121,7 +121,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     }
     const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
 
-    if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl')&&dispatchGroundMove(activeCombatant,moveMode,x,y)){
+    if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl')&&dispatchGroundMove(activeCombatant,moveMode,x,y,cellInfo.path)){
       setMoveMode('none');
       return;
     }

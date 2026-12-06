@@ -75,7 +75,8 @@ export function computeReachableCells(
   allCombatants: Combatant[],
   mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'sneak' = 'stride',
   customSpeedFt?: number,
-  horizontalFlightOnly=false
+  horizontalFlightOnly=false,
+  exactPath?:readonly string[]
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
@@ -125,6 +126,7 @@ export function computeReachableCells(
   const maxDropMap = new Map<string, number>();
   const paths = new Map<string, readonly string[]>();
   const startKey = tileKey(actor.x, actor.y);
+  if(exactPath&&(exactPath.length<2||exactPath[0]!==startKey||new Set(exactPath).size!==exactPath.length))return new Map();
   const initialDiagonalCount=diagonalSteps(actor);
   visited.set(stateKey(startKey,initialDiagonalCount),0);
   bestCost.set(startKey, 0);
@@ -150,6 +152,7 @@ export function computeReachableCells(
       const next={...actor,x:nx,y:ny};
       if(!footprintStepFits({...actor,x:curr.x,y:curr.y},next,encounter,tileMap))continue;
       const nk=tileKey(nx,ny),keys=occupiedSquareKeys(next);
+      if(exactPath&&exactPath[curr.path.length]!==nk)continue;
       const previous=new Set(occupiedSquareKeys({...actor,x:curr.x,y:curr.y}));
       const entered=keys.filter(k=>!previous.has(k));
       const enemyIds=[...new Set(keys.flatMap(k=>[...(occupiedByEnemy.get(k)??[])]))];

@@ -82,7 +82,7 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
       if(!canPay(activeCombatant,actionOverride))return;
       // Numeric selection for a manual variable spell is an explicit player decision.
       castChoiceRef.current=selection;
-      executeSpellCast(spell,actionOverride,null,null);return;
+      setMoveMode('none');setRunicTargetId(null);setMultiSpellTargetIds([]);setSpellHoverTile(null);setPendingSpellCast({spell,actionCost:actionOverride});return;
     }
     if (spell.manualOnly && typeof spell.actions !== 'number') {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: 'Manual rule: '+spell.description+' Resolve the casting time or trigger at the table.' });
@@ -110,9 +110,9 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
       lower.includes('eidolon');
 
     if (isImmediateNoTarget) {
-      setPendingSpellCast(null);
+      setMoveMode('none');setRunicTargetId(null);setMultiSpellTargetIds([]);
       setSpellHoverTile(null);
-      executeSpellCast(spell, cost, null, null);
+      setPendingSpellCast({spell,actionCost:cost});
       return;
     }
 

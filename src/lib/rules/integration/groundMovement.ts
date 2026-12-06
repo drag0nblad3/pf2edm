@@ -16,7 +16,7 @@ export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:s
 };
 /** Classify BEFORE dispatch. Only hazard-free ground moves without an eligible
  * intervening reaction are migrated. Never retry a resolver rejection as legacy. */
-export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry):GroundPlan{
+export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[]):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
@@ -24,9 +24,9 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
   if(mode==='fly'&&geometry.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
-  const cells=mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state):computeReachableCells(actor,encounter,tileMap,[...state],mode);
+  const cells=mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
   const cell=cells.get(tileKey(x,y));
-  if(!cell)return {route:'rejected',reason:'Destination is not reachable'};
+  if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};
   // Step preserves observer state and provokes no movement reactions; other
   // hidden movement still needs the explicit detection transition.
   if(mode!=='step'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected')))return {route:'legacy',reason:'Stealth movement requires detection handling'};
