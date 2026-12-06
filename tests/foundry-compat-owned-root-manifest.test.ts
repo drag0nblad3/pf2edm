@@ -1,3 +1,11 @@
+import { createHash } from 'node:crypto';
+import { compileArchive } from '../scripts/foundry-unified-compiler.mjs';
+import { buildOwnedWeaponChoiceRootHandoff } from '../scripts/foundry-choice-root-review.mjs';
+function sortKeys(v:unknown):unknown {
+ if(Array.isArray(v))return v.map(sortKeys);
+ if(v!==null&&typeof v==='object')return Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,x])=>[k,sortKeys(x)]));
+ return v;
+}
 import assert from 'node:assert/strict';
 import type { CompilerGrantHandoff,GrantDraft,ReviewedGrantManifestApproval } from '../src/lib/rules/integration/reviewedGrantManifest';
 import { assembleReviewedAcquisitionManifest,assembleReviewedGrantManifest } from '../src/lib/rules/integration/reviewedGrantManifest';
@@ -59,3 +67,46 @@ assert.equal(tx.inventory.rootSelections?.[0].selections.length,2);
 assert.ok(collectReviewedFeatGrants({...tx.sheet,weapons:[]},[acquisition],decisions,good.catalog).issues.some(i=>i.code==='invalid-grant-choice-value'));
 assert.equal(applyReviewedFeatGrantAcquisitions(candidate,[acquisition],decisions.slice(1),good.catalog).ok,false);
 console.log('Owned weapon root manifest: complete exact census, independent consumer proof, builder choice and no duplicate item grants');
+
+// Cross-worker contract: actual offline compiler producer, independent fixture
+// expectations, and the same native acquisition transaction. This is synthetic
+// source evidence only; it cannot certify a published feat.
+{
+ const rules=[
+  {key:'ChoiceSet',flag:'weapon',choices:{ownedItems:true,types:['weapon'],predicate:['item:category:martial']}},
+  {key:'ChoiceSet',flag:'other',choices:['one']},
+  {key:'Unknown',ignored:true}
+ ];
+ const meta={id:'feats:CompiledOwner',sourceId:'CompiledOwner',name:'Compiled owner',pack:'feats',type:'feat',parentId:null,priorityLevel:1,level:1,publication:{remaster:true},file:'compiled.json'};
+ const archive={manifest:{revision,totals:{ruleElements:rules.length}},docs:new Map([[meta.id,meta]]),collections:new Map([['pf2e.feats-srd','feats']]),nameIndex:new Map(),rules:[{meta,record:{...meta,system:{actionType:{value:'passive'},rules}}}],spellSources:[],spellEffectSources:[]};
+ const compiled=compileArchive(archive);
+ const doc=compiled.documents.find(d=>d.id===meta.id)!;
+ const entry=compiled.grantReview.find(e=>e.id===meta.id)!;
+ const rows=compiled.occurrences.filter(row=>row.sourceId===meta.id);
+ const deps=compiled.dependencies.filter(row=>row.sourceId===meta.id);
+ const binding={sourceFingerprint:doc.sourceFingerprint,edgePolicies:new Map(),queryBindings:new Map([[meta.id+'/rule:0',{rawFingerprint:rows[0].rawFingerprint,options:new Map()}]])};
+ const produced=buildOwnedWeaponChoiceRootHandoff(doc,entry,rows,deps,binding);
+ assert.equal(produced.status,'native-owned-weapon-root-shape-review',JSON.stringify(produced));
+ const p=produced as unknown as CompilerOwnedChoiceRootHandoff;
+ const expectedRows=rules.map((rule,i)=>({id:meta.id+'/rule:'+i,key:rule.key,rawFingerprint:createHash('sha256').update(JSON.stringify(sortKeys(rule))).digest('hex'),disabled:i===2}));
+ const expectedChoices:CompilerOwnedChoiceRootHandoff['queryChoices']=[{occurrenceId:expectedRows[0].id,rawFingerprint:expectedRows[0].rawFingerprint,flag:'weapon',predicate:{all:[]},catalogFilter:{kind:'owned-weapon-cohort',revision,categories:['martial']}}];
+ const expectedDraft:GrantDraft={source:{id:meta.id,name:meta.name,kind:'feat',origin:'foundryvtt/pf2e@'+revision+':'+meta.file,edition:'remaster'},revision,fingerprint:doc.sourceFingerprint,choices:[{occurrenceId:expectedRows[1].id,rawFingerprint:expectedRows[1].rawFingerprint,flag:'other',alternatives:[{value:'one'}]},...expectedChoices],edges:[]};
+ assert.deepEqual(p.occurrenceInventory,expectedRows);
+ assert.deepEqual(p.dependencyInventory,[]);
+ assert.deepEqual(p.queryChoices,expectedChoices);
+ assert.deepEqual(p.siblingIds,[]);
+ assert.equal(p.inventoryComplete,false);
+ const independent:ReviewedGrantManifestApproval={documentId:meta.id,revision,fingerprint:doc.sourceFingerprint,reviewId:'compiler-runtime-fixture',expectedDraft,reviewedSiblingIds:[],reviewedDependencyIds:[],satisfiedRequirements:[...requirements,...queryRequirements],ownedChoiceApproval:{documentId:meta.id,revision,fingerprint:doc.sourceFingerprint,reviewId:'native-fixture',occurrenceInventory:expectedRows,dependencyInventory:[],choices:expectedChoices,satisfiedRequirements:queryRequirements}};
+ const linked=assembleReviewedAcquisitionManifest([p],[independent]);
+ assert.deepEqual(linked.issues,[]);
+ const root={...acquisition,documentId:meta.id,fingerprint:doc.sourceFingerprint};
+ const selected=[{...root,occurrenceId:expectedRows[0].id,rawFingerprint:expectedRows[0].rawFingerprint,value:ownedWeaponChoiceValue(candidate,weapon)!},{...root,occurrenceId:expectedRows[1].id,rawFingerprint:expectedRows[1].rawFingerprint,value:'one'}];
+ const result=applyReviewedFeatGrantAcquisitions(candidate,[root],selected,linked.catalog);
+ assert.ok(result.ok);
+ assert.equal(result.inventory.rootSelections?.[0].selections.length,2);
+ assert.deepEqual(result.inventory.grants,[]);
+ assert.equal(applyReviewedFeatGrantAcquisitions(candidate,[root],selected.slice(1),linked.catalog).ok,false);
+ assert.ok(assembleReviewedAcquisitionManifest([{...p,occurrenceInventory:p.occurrenceInventory.slice(0,-1)}],[independent]).issues.length);
+ assert.equal(buildOwnedWeaponChoiceRootHandoff(doc,entry,rows.slice(0,-1),deps,binding).status,'blocked');
+ console.log('Actual compiler → native acquisition: independent source census, required decisions and rejection of incomplete packets');
+}
