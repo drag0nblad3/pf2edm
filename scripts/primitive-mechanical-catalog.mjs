@@ -39,17 +39,30 @@ function definition(row,rankComponents){
  const fields=ops.filter(o=>o.status!=='hypothesis'&&!/^system\.rules\.\d+$/.test(o.evidence??'')&&!String(o.evidence??'').startsWith('description.')&&!['system.heightening','system.overlays'].includes(o.evidence));
  const structured=rules.filter(r=>r.status!=='disabled'&&!presentation(r)).map(r=>({id:r.id,index:r.index,key:r.key,rawFingerprint:r.sourceFingerprint,status:r.status,review:r.review,supplement:r.supplement}));
  const layers=(cr.layers??[]).map(compactLayer);
+ // The rank binder has already compared exact source spans and packet
+ // identities against the original archive, then materialized all ranks.
+ // A corroborated standalone base heightening clause is supporting evidence
+ // for the scaling declaration, not a separate effect or review task.
+ const rankSupport=new Set(rank?.corroborated.map(c=>c.clauseKey)??[]);
+ const rankCorroboration=[];
+ for(const l of layers)if(l.sourceLayer==='base')for(const s of l.segments)if(s.heightened&&s.kind==='ordinary'&&!s.section&&!s.list){
+  s.clauses=s.clauses.filter(c=>{
+   if(!rankSupport.has(c.clauseKey))return true;
+   rankCorroboration.push({clauseKey:c.clauseKey,start:c.start,end:c.end});return false;
+  });
+ }
  const dependencies=(row.sourceDependencies??[]).filter(r=>!r.disabled&&r.kind!=='source-origin').map(r=>({reference:r.reference,path:r.path,status:r.status,targetId:r.targetId,identity:r.identity}));
  const actionType=ops.find(o=>o.evidence==='system.actionType/actions/time')?.input?.actionType??null;
  const candidates=layers.flatMap(l=>l.segments).reduce((n,s)=>n+clausesOf(s).length,0),unresolved=layers.flatMap(l=>l.segments).reduce((n,s)=>n+s.unresolved.length,0);
  const profiles=row.profiles??[];
  const mechanical=!!(fields.length||structured.length||candidates||unresolved||dependencies.length||row.strikeSource||rank||profiles.length);
  return {type:row.type,name:row.name,actionType,mechanical,fields,structured,layers,dependencies,rank,
-  ...(row.strikeSource?{strike:row.strikeSource}:{}),
+  ...(row.strikeSource?{strike:{...row.strikeSource,effects:[]}}:{}),
+  rankCorroboration,
   profileChecks:{total:profiles.length,materialized:profiles.filter(p=>p.status==='structured-candidate').length,blocked:profiles.filter(p=>p.status==='blocked').map(p=>({rank:p.rank,overlayId:p.overlayId,blockers:p.blockers}))},
   candidateClauses:candidates,unresolvedSpans:unresolved,requirements:sorted(row.requirements??[]),
   // These are review blockers, not executable missing algorithms.
-  blockers:sorted((row.blockers??[]).filter(b=>!['complete-prose-review','source-and-runtime-review-required','no-translated-mechanics'].includes(b))),
+  blockers:sorted((row.blockers??[]).filter(b=>!['complete-prose-review','source-and-runtime-review-required','no-translated-mechanics'].includes(b)&&!(b==='source-dependency-binding-review'&&!dependencies.length))),
   gaps:sorted((cr.gaps??[]).filter(b=>b!=='source-and-runtime-authority-review')),
   arbitrationRequired:(cr.gaps??[]).includes('cross-source-effect-arbitration'),executable:false,verified:false};
 }
@@ -80,6 +93,7 @@ export function makeMechanicalCatalog(){
  function finish(){
   // Resolve exact canonical source only after all records are seen. If a
   // canonical source is absent/stale, retain the original definition.
+  const originalGroups=groups.size;
   for(const a of links){
    const own=records.get(a.id),target=records.get(a.canonical.id);
    if(!target||target.alias.parentId||target.alias.sourceFingerprint!==a.canonical.fingerprint||target.key===own.key)continue;
@@ -100,14 +114,16 @@ export function makeMechanicalCatalog(){
    if(d.arbitrationRequired)arbitrationDefinitions++;
    if(!d.candidateClauses&&!d.unresolvedSpans&&d.structured.length)proseFreeStructuredDefinitions++;
    stats.rankScalingBindings+=d.rank?.corroborated.length??0;
-   for(const id of d.requirements){
+   if(d.mechanical)for(const id of d.requirements){
     const count=capabilityDemand.get(id)??{id,definitions:0,lowDefinitions:0};
     count.definitions++;if(low)count.lowDefinitions++;capabilityDemand.set(id,count);
    }
    rows.push({...g,low});
   }
   rows.sort((a,b)=>cmp(a.key,b.key));
-  stats.exactAliasRecords=stats.records-rows.length-stats.canonicalSpellAliases;
+  stats.exactAliasRecords=stats.records-originalGroups;
+  stats.canonicalGroupsEliminated=originalGroups-rows.length;
+  stats.totalAliasRecords=stats.records-rows.length;
   return {definitions:rows,summary:{schemaVersion:1,scope:'Canonical review definitions; provenance retained, no executable certification or automatic cross-lane ownership',...stats,uniqueDefinitions:rows.length,lowDefinitions,mechanicalDefinitions,lowMechanicalDefinitions,unresolvedDefinitions,arbitrationDefinitions,proseFreeStructuredDefinitions,capabilityDemand:[...capabilityDemand.values()].sort((a,b)=>b.lowDefinitions-a.lowDefinitions||b.definitions-a.definitions||cmp(a.id,b.id))}};
  }
  return {add,finish};
