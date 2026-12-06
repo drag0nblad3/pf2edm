@@ -27,3 +27,24 @@ for(const record of profiles){
 }
 assert.equal(validated,16);
 console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact base-rank gateway admissions and acquisition');
+
+ // Source-specific policy now lives entirely in reviewed data. A different
+ // approved source can be added without modifying any runtime TypeScript.
+import {parseReviewedDirectSaveAdmissions,directSaveAdmissionMatches,reviewedAtomicDirectSaveRanks} from '../src/lib/rules/integration/reviewedDirectSaveRanks';
+import admissionData from '../src/data/compendium/reviewed-direct-save-admission.json';
+const admissions=parseReviewedDirectSaveAdmissions(admissionData);
+assert.equal(admissions.size,18);
+for(const a of primitiveBasicSaveApprovals){
+ assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,a.fingerprint),true);
+ assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,'0'.repeat(64)),false);
+ assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank),false);
+ assert.deepEqual(reviewedAtomicDirectSaveRanks[a.id],[a.baseRank]);
+}
+const fixture={id:'spells:FixtureOnly',ranks:[1,3],kind:'primitive-reviewed-profile',profileFingerprint:'a'.repeat(64)};
+const parsed=parseReviewedDirectSaveAdmissions({schemaVersion:1,records:[fixture]});
+assert.equal(directSaveAdmissionMatches(parsed,fixture.id,3,fixture.profileFingerprint),true);
+assert.equal(directSaveAdmissionMatches(parsed,fixture.id,2,fixture.profileFingerprint),false);
+assert.equal(directSaveAdmissionMatches(parsed,'spells:Other',3,fixture.profileFingerprint),false);
+for(const records of [[fixture,fixture],[{...fixture,ranks:[0]}],[{...fixture,ranks:[1,1]}],[{...fixture,profileFingerprint:'stale'}],[{...fixture,kind:'legacy-reviewed-profile'}]])
+ assert.throws(()=>parseReviewedDirectSaveAdmissions({schemaVersion:1,records}));
+console.log('Direct-save gateway reads validated independent data admission, rejecting stale fingerprints and unauthorized ranks');

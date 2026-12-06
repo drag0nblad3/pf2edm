@@ -1,4 +1,4 @@
-import {reviewedAtomicDirectSaveRanks} from './rules/integration/reviewedDirectSaveRanks';
+import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted} from './rules/integration/reviewedDirectSaveRanks';
 import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
 import { sizeSpellPatch } from './rules/combat/sizeEffects';
 /**
@@ -417,7 +417,7 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
     r.baseRank===hit.r&&cantrip===(r.baseRank===0)&&r.saveType===hit.sv&&!r.focus&&
     Boolean(r.basic)===Boolean(hit.b)&&hit.a==='2'&&!hit.atk&&!hit.su&&
     (shape?r.area?.t===shape&&r.area.t===hit.ar?.t&&r.area.v===hit.ar?.v&&r.area.v===spell.areaRadiusFt:r.area===null&&!hit.ar)&&
-    rank>=r.baseRank&&Object.hasOwn(r.ranks,String(rank)));
+    rank>=r.baseRank&&Object.hasOwn(r.ranks,String(rank))&&reviewedDirectSaveProfileAdmitted(r.id,rank,r.primitiveReviewFingerprint));
   if(matches.length!==1)return;
   const expected=spellFromCompendium(hit,{id:spell.id,name:hit.n,rank:spell.rank,tradition:spell.tradition,isFocus:false,isCantrip:cantrip,isInnate:false},rank);
   if(!expected.saveOutcomes||expected.manualOnly!==false)return;
