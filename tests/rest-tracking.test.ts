@@ -349,7 +349,7 @@ test('exploration activity and map walking time use six-second increments',()=>{
  assert.equal(mapTravelMinutes({x:0,y:0},{x:100,y:0},cfg,25),2);
  assert.equal(mapTravelMinutes({x:0,y:0},{x:100,y:0},cfg,20),2.5);
  assert.equal(mapTravelMinutes({x:0,y:0},{x:0,y:0},cfg,20),0);
- assert.equal(hotspotMinutes({skill:'perception'} as any),10);
+ assert.equal(hotspotMinutes({label:'Search the chamber'} as any),10);
  assert.equal(hotspotMinutes({skill:'arcana'} as any),.1);
  assert.equal(hotspotMinutes({timeMinutes:3} as any),3);
  assert.equal(dialogueMinutes({skill:'diplomacy'}),1);
