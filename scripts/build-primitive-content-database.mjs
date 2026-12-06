@@ -65,6 +65,7 @@ export function buildDatabase(archiveRoot,out,registry,options={}){
       const row=lowerContent(r,spells.get(r.id),ref=>resolveReference(ref,archive));
       const meta=archive.docs.get(r.id);
       row.sourceFingerprint=fingerprint;row.sourceFile=f.file;row.rootId=rootId;
+      if(spells.has(r.id))row.profileFingerprint=spells.get(r.id).sourceFingerprint;
       row.priorityLevel=meta.priorityLevel;
       const low=lowLevelRecord(r,meta);
       row.reviewKey=groups.add(r,row);

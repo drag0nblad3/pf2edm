@@ -79,7 +79,7 @@ export function bindRankCandidates(row,source){
   const plan=compilePrimitiveSteps(c.steps);
   const relevant=(c.steps??[]).some(s=>s.primitive==='composition.rank-mode');
   if(!relevant)continue;
-  const entry={id:row.id,name:row.name,sourceFingerprint:row.sourceFingerprint,clauseKey:c.clauseKey,scope:c.scope,raw:c.raw,executable:false,verified:false};
+  const entry={id:row.id,name:row.name,sourceFingerprint:row.sourceFingerprint,clauseKey:c.clauseKey,start:c.start,end:c.end,scope:c.scope,raw:c.raw,executable:false,verified:false};
   const reject=reason=>out.push({...entry,status:'unbound',reason});
   if(plan.status!=='compiled-unbound'||plan.operations.length||plan.schedules.length||plan.declarations.length!==1){reject('rank-syntax');continue;}
   const d=plan.declarations[0];
