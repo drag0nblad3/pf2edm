@@ -14,6 +14,11 @@ This is a navigation map, not a second rules specification. Read relevant contra
 
 The table describes subsystem boundaries; its original A–D role letters refer to the earlier automatic integration fleet. For the current [Foundry compatibility workstream](docs/FOUNDRY_COMPATIBILITY_EXECUTION_PLAN.md), A owns runtime context/dispatch, B compiler and inventory, C acquisition, D actor/item derived properties, E check/damage resolution, F persistent lifecycle, G independent verification, and the Director shared wiring and CI. [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) records the common baseline. Assign explicit path ownership per PR. Cross-cutting changes require a coordinated slice, not parallel competing edits. Check current PRs before claiming any shared file.
 
+## Composable rules architecture
+- See [current composition contract](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md#current-architecture-priority--composable-native-mechanics-2026-12-06) and [canonical mechanical concept inventory](docs/CORE_MECHANICAL_CONCEPTS.md).
+- Content definitions compile to ordered primitive effects, explicit target/outcome dependencies, costs and triggers; the existing RuleRegistry/EffectRegistry/ActionResolver own execution. Persistent effects subscribe to authoritative events; ownership and checkpoint validation remain shared. Content-specific review data is not a second engine.
+- New mechanic combinations must reuse existing primitives; transitional specialized adapters are migration targets, not templates for more adapters.
+
 ## Boundaries
 - UI collects choices and displays state; rules own legality, effects and transactions. AI/simulator share those rules where applicable.
 - Content declarations, imported compendium data and runtime execution are distinct. Never mark complete merely from generated data or descriptions.

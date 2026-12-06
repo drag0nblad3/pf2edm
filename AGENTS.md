@@ -2,6 +2,9 @@
 
 Read this file at the beginning of every new development thread or agent assignment. Then read [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md), [ROADMAP.md](ROADMAP.md) and only the relevant linked contract in [ARCHITECTURE.md](ARCHITECTURE.md). Use [VERIFICATION.md](VERIFICATION.md) for evidence and CI. The user's latest instructions take precedence over workstream defaults.
 
+## Current engineering priority: composable mechanics
+Follow [the shared composition contract](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md#current-architecture-priority--composable-native-mechanics-2026-12-06). Generalize simple native mechanical primitives and combine them declaratively; content is data and provenance. Extend the existing mechanical inventory, resolver, effect registry, ownership, event and checkpoint contracts, not a new executor or a specialized adapter per spell/action combination. Before adding a handler, show why existing primitives cannot express the mechanic, identify independent reusable inputs/outcomes and test more than one content shape. Treat existing specialized paths as migration/reference fixtures. No unsupported content promotion. This priority supersedes older content-by-content queues.
+
 ## Recoverable development
 - Begin from actual main HEAD and inspect open PRs and changed paths relevant to the task. A chat summary or old checkpoint is not proof of current state.
 - One bounded vertical slice at a time: scope, ownership, implementation, focused tests, commit, handoff. Large user requests authorize multiple slices, not one enormous uncommitted change. Aim for 2–5 coherent files per slice where sensible, never split an atomic contract merely to meet a count.
