@@ -18,7 +18,7 @@ No general turn/action queue, GM editor, or exploration/combat continuity expans
 - General primitive-to-draft adapter for targets, area, range, path, cost, checks and nested activities.
 - Ordinary movement, Tumble Through, Climb and Sneak share square traversal; Leap and Quick Jump use a single departure/landing in that runner. Linked safe mount/rider routes update together. Reviewed flight crosses ground hazards without an altitude field. Forced radial paths and Reposition replay each legal placement without voluntary action/reaction costs. Reposition map aiming is read-only until confirmed.
 - Remaining: mounted hazard/fall and dismount settlement, unreviewed reaction/compelled-movement providers, full forced-movement consequence continuations beyond the first hazard/drop, general hazard stat-block triggers and non-Strike damage reaction windows. Existing source-specific flight acquisition limits remain.
-- Existing token/knowledge rendering is not redesigned. Area outlines show known geometrical recipients, not guaranteed effects.
+- Area outlines show known geometrical recipients, not guaranteed effects. Token badges are now progressively disclosed; enemy knowledge policy is unchanged.
 - Reviewed aura authority, generic ongoing areas, forced movement, template handles, contextual actions, replay and action-economy presentation.
 - Touch-device checks for capture, pinch, cancellation, overlapping tokens, repeated allocations and overlays.
 
