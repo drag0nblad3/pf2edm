@@ -976,6 +976,15 @@
     ]
   },
   {
+    "id": "effect.target-outcome-authority",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/targetOutcomeEvidence.ts",
+      "symbol": "deriveTargetOutcomeState"
+    },
+    "testCandidate": "tests/rules-target-outcome-evidence.test.ts"
+  },
+  {
     "id": "effect.target-outcome-history",
     "stage": "implemented",
     "implementation": {
