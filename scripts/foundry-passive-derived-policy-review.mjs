@@ -15,6 +15,17 @@ const group=(xs,key)=>{const m=new Map();for(const x of xs){const k=key(x),a=m.g
 export const isolatedShadowPolicy=Object.freeze({id:'agent-a-isolated-derived-shadow-v1',
  reference:'2e472202ac49be17dff3a7a25213262ecdabe207:src/lib/rules/core/ownedDerivedAlterations.ts',
  phase:'applyAEs',priorities:Object.freeze({multiply:10,add:20,subtract:20,downgrade:30,upgrade:40,override:50})});
+// This immutable experimental cohort proves only the original native slots.
+// New compiler-review slots remain visible in the composition census, but
+// need a separately reviewed native base and policy before shadow execution.
+const isolatedSlots=new Set(['dying:recovery-base','dying:max','rank:perception',
+ ...['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery','fortitude','reflex','will'].map(k=>'rank:'+k)]);
+export function supportsIsolatedShadowMutation(candidate){
+ return Array.isArray(candidate?.slots)&&candidate.slots.length>0&&candidate.slots.every(slot=>isolatedSlots.has(slot))&&
+  Object.hasOwn(isolatedShadowPolicy.priorities,candidate.mode)&&
+  (candidate.sourcePhase===null||candidate.sourcePhase===isolatedShadowPolicy.phase);
+}
+
 export function buildIsolatedDerivedPolicyReview(archive,report,candidateIds){
  check(archive.integrityVerified===true&&archive.manifest.revision===report.revision,'Unverified archive revision');
  check(Array.isArray(candidateIds)&&new Set(candidateIds).size===candidateIds.length,'Duplicate candidate identity');
@@ -36,6 +47,7 @@ export function buildIsolatedDerivedPolicyReview(archive,report,candidateIds){
   if(!e||e.revision!==report.revision||e.fingerprint!==d.sourceFingerprint||!same(e.inventory,sourceRows.map(x=>({id:x.id,rawFingerprint:x.rawFingerprint})))||!same(e.dependencyIds,d.dependencyIds))throw Error('Stale derived inventory '+id);
   if(!candidate||e.issues.length||e.choices.length||!candidate.path.literal||!Number.isSafeInteger(candidate.value)||
     row.raw.predicate!==undefined&&(!Array.isArray(row.raw.predicate)||row.raw.predicate.length)){blocked('unsupported-isolated-derived-shape');continue;}
+  if(!supportsIsolatedShadowMutation(candidate)){blocked('native-shadow-scope-unavailable');continue;}
   const priority=candidate.sourcePriority??isolatedShadowPolicy.priorities[candidate.mode];
   const h=buildDerivedHandoff(d,row,e,{sourceFingerprint:d.sourceFingerprint,rawFingerprint:row.rawFingerprint,
    phase:isolatedShadowPolicy.phase,priority,order:0,options:new Map(),numericFacts:new Map()});
@@ -128,6 +140,7 @@ export function buildRankFloorCompositionReview(archive,report,candidateIds){
    const c=e.candidates.find(c=>c.id===row.id);
    return !c||c.rawFingerprint!==row.rawFingerprint||c.path.choiceOccurrenceId&&(!providers.some(p=>p.id===c.path.choiceOccurrenceId)||providers.find(p=>p.id===c.path.choiceOccurrenceId).index>=row.index);
   })){blocked('unresolved-or-late-choice-provider');continue;}
+  if(e.candidates.some(c=>!supportsIsolatedShadowMutation(c))){blocked('native-shadow-scope-unavailable');continue;}
   const scenario=planRankFloorScenarios(e.candidates,e.choices);
   if(scenario.status==='blocked'){blocked(scenario.code);continue;}
   const handoffs=new Map();

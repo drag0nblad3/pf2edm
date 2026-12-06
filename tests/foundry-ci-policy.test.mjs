@@ -63,3 +63,21 @@ test('focused runner routes all seven workers, preserves shared lint and core ch
   assert.equal(fs.readFileSync(log,'utf8'),'');
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
+
+// Integration contract: B supplies the explicit offline export CLI, G supplies
+// independent checks that require the two artifact directory environment values.
+test('source fidelity checks committed bytes before exporting and retains independent parity',()=>{
+ const yaml=get('content-fidelity');
+ const check=yaml.indexOf('run: node scripts/build-source-databases.mjs --check');
+ const full=yaml.indexOf('node scripts/build-source-databases.mjs --full --out');
+ const independent=yaml.indexOf('run: node --test tests/source-databases.test.mjs');
+ assert.ok(check>=0&&check<full&&full<independent);
+ assert.ok(yaml.includes('mktemp -d "$RUNNER_TEMP/foundry-source-review.XXXXXX"'));
+ assert.ok(yaml.includes('node scripts/build-source-databases.mjs --full --out "$export_root/source-databases" --check'));
+ assert.ok(yaml.includes('node scripts/build-actor-mechanics.mjs --out "$export_root/actor-mechanics" --check'));
+ assert.ok(yaml.includes('PF2EDM_FULL_SOURCE_DATABASE_DIR=$export_root/source-databases'));
+ assert.ok(yaml.includes('PF2EDM_ACTOR_REVIEW_DATABASE_DIR=$export_root/actor-mechanics'));
+ assert.ok(yaml.includes('git diff --exit-code HEAD -- src/data/compendium/source-databases src/data/compendium/actor-mechanics'));
+ assert.ok(!yaml.includes('run: node scripts/build-source-databases.mjs\n'));
+ assert.ok(!yaml.includes('run: node scripts/build-actor-mechanics.mjs\n'));
+});
