@@ -30,6 +30,10 @@ export interface ResolverPorts<S> {
   /** Deterministic changes after the root activity settles, including resumed and disrupted actions.
    * Initial state is the published pre-action state, never a pending working state. */
   finalize?(initial:Readonly<S>,state:Readonly<S>,request:ActionRequest,action:PreparedAction,status:'completed'|'disrupted'):readonly StateChange[];
+  /** Shared deterministic post-resolution lifecycle settlement; the native
+   * transaction owner passes actual settled events, not caller-supplied events.
+   * Interrupting event timing continues to use onStart/resolvePhased. */
+  settleLifecycle?(state:Readonly<S>,request:ActionRequest,history:Readonly<ResolutionOutput>):ResolutionOutput;
   /** Delegated event window; may suspend when resumeStart is implemented. */
   onStart(state: Readonly<S>, action: PreparedAction, event: RuleEvent, random: RandomSource): EventResolution;
   /** E owns continuation contents and must revalidate eligible reactions against working state. */

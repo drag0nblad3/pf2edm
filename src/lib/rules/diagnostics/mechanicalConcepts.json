@@ -873,6 +873,15 @@
     ]
   },
   {
+    "id": "effect.lifecycle-subscription",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/lifecycleDispatch.ts",
+      "symbol": "LifecycleDispatch"
+    },
+    "testCandidate": "tests/rules-lifecycle-dispatch.test.ts"
+  },
+  {
     "id": "effect.summon-sustain",
     "stage": "integrated",
     "implementation": {
