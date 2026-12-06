@@ -39,3 +39,39 @@ assert.equal(planReviewedSpellRetry(actors,review,request,boundary,{...authority
 assert.throws(()=>planReviewedSpellRetry(actors,review,request,boundary,{...authority,normalRollAuthorized:false}));
 assert.throws(()=>planReviewedSpellRetry(actors,{...review,spell:{...review.spell,saveType:'reflex'}},request,boundary,authority));
 console.log('Reviewed recurring spell save composition fixtures passed');
+
+import {ActionResolver} from '../src/lib/rules/core/actionResolver';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import {reviewedSpellRetryPorts} from '../src/lib/rules/integration/reviewedSpellRetryPorts';
+import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
+const registry=new RuleRegistry();
+registry.registerAction({id:request.actionId,source:{id:'boundary',name:'Boundary fixture',kind:'basic'},automation:'automated',traits:{},costs:[],target:{kind:'self',min:0,max:0},effects:[]});
+const port=reviewedSpellRetryPorts(request,boundary,review,source,()=>authority);
+const makeResolver=()=>new ActionResolver<Combatant[]>(registry,{
+ ...port,context:(_state,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:{},options:[],facts:{}}),
+ validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',changes:[],events:[],trace:[]}),resolve:()=>{throw Error('Expected phased retry');}
+});
+const initial:RuleSnapshot<Combatant[]>={revision:0,state:actors,receipts:[]};
+const noDraw={next:()=>{throw Error('Unexpected die');}};
+const pending=makeResolver().execute(initial,request,0,noDraw);
+assert.equal(pending.status,'pending');
+if(pending.status!=='pending')throw Error('Missing pending retry');
+assert.deepEqual(pending.snapshot.state,initial.state);
+const saved:RuleSnapshot<Combatant[]>=JSON.parse(JSON.stringify(pending.snapshot));
+const response:ReactionDecision={id:'native-choice',transactionId:request.id,windowId:pending.pending.windowId,choiceId:pending.pending.choices[0].id};
+let count=0;
+const completed=makeResolver().resume(saved,response,saved.revision,{next:()=>{count++;return 0.575;}});
+assert.equal(completed.status,'completed',JSON.stringify(completed));
+if(completed.status!=='completed')throw Error('Missing completed retry');
+assert.equal(count,1);
+assert.deepEqual(completed.snapshot.state[1].compiledEffects?.groups.map(g=>g.id),['other-application']);
+assert.equal(completed.receipt.events.filter(e=>e.type==='check.degree').length,1);
+assert.equal(completed.receipt.changes.length,1);
+assert.deepEqual(completed.receipt.decisions,[response]);
+assert.equal(makeResolver().resume(completed.snapshot,response,0,noDraw).status,'replayed');
+const nativeDecline=makeResolver().resume(saved,{...response,id:'native-decline',choiceId:null},saved.revision,noDraw);
+assert.equal(nativeDecline.status,'completed');
+assert.deepEqual(nativeDecline.snapshot.state,initial.state);
+assert.throws(()=>port.mutate(actors,{...completed.receipt.changes[0],entityId:'origin'}));
+assert.throws(()=>port.mutate(actors,{...completed.receipt.changes[0],data:{...completed.receipt.changes[0].data,receipt:{...success.receipt,degree:'criticalSuccess'}}}));
+console.log('Reviewed spell retry native resolver transaction fixtures passed');
