@@ -55,7 +55,8 @@ export function checkPublishedLineAndHeightenedCone(source:ReturnType<typeof rea
    assert.ok(previewDirectSaveSpell(snapshot,request,geometry).allowed);
    const blocked={...geometry,tileMap:buildTileMap([{x:3,y:1,terrain:'wall'}])};
    const blockedRequest=areaSaveSpellRequest('direction-blocked',selection,aim,actors,option.spell,blocked);
-   assert.ok(blockedRequest);assert.deepEqual(blockedRequest.targetIds,[victims[0].id]);
+   assert.ok(blockedRequest);assert.deepEqual(blockedRequest.targetIds,victims.filter(v=>v.x===2).map(v=>v.id));
+   assert.equal(blockedRequest.targetIds.length,1);
    const noRoll={next:()=>{throw Error('Invalid or replayed cast must not roll');}};
    assert.equal(executeDirectSaveSpell(snapshot,request,0,blocked,noRoll).status,'rejected');
    const dice=spec.cantrip?rank+1:rank*2,dc=caster.spellcasters![option.casterIndex].spellDC;
