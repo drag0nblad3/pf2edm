@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {semanticProse} from '../scripts/primitive-prose-semantic.mjs';
+import {translateProse,proseRequirements} from '../scripts/primitive-prose-translation.mjs';
+const ctx={resolveRef:()=>({status:'blocked'}),getDocument:()=>null};
+const scope={degree:null,heightened:null,section:null};
+const parse=(text,sc=scope)=>semanticProse(text,sc,ctx,()=>null);
+test('independent save grammar slots compose without paragraph-specific matchers',()=>{
+ for(const [subject,actor] of [['The target','recipient'],['The creature','recipient'],['Each creature','each-recipient']])
+ for(const [modal,optional] of [['must',false],['may',true],['can',true]])
+ for(const statistic of ['Will','Fortitude','Reflex']){
+  const p=parse(subject+' '+modal+' roll a basic '+statistic+' saving throw.');
+  assert.equal(p.steps[0].input.actor,actor);
+  assert.equal(p.steps[0].input.statistic,statistic.toLowerCase());
+  assert.equal(p.steps[0].input.optional,optional);
+  assert.equal(p.steps[0].input.basic,true);
+ }
+});
+test('semantic event and outcome are nested under correct owner',()=>{
+ const p=parse('The target may roll another Will save at the beginning of each of its turns, ending the spell on a success.');
+ const event=p.steps[0].input;
+ assert.equal(event.event,'turn-start');
+ assert.equal(event.occurrence,'each-matching');
+ assert.equal(event.then[0].input.checkBinding,'owning-effect-original-save-review');
+ assert.equal(event.then[1].input.then[0].input.policy,'end-owning-effect');
+});
+test('source pronouns require antecedent and qualifiers cannot disappear',()=>{
+ assert.equal(parse('It must roll a Will save.'),null);
+ assert.equal(parse('The target must roll a Will save unless immune.'),null);
+ assert.equal(parse('The target must roll a Will save. An unknown rule applies.'),null);
+ assert.equal(parse('The target must roll a Will save at the end of their turn.'),null);
+ const p=parse('The target is overtaken with uncontrollable laughter. It must roll a Will save.');
+ assert.equal(p.steps[0].input.actor,'recipient');
+ assert.equal(p.semantic.evidence[0].kind,'reviewed-narrative');
+});
+test('actual unresolved source examples pass through integrated parser',()=>{
+ const rows=translateProse('<p>The target is overtaken with uncontrollable laughter. It must attempt a Will save.</p><p><strong>Heightened (2nd)</strong> The duration increases to 8 hours.</p><p><strong>Heightened (3rd)</strong> Attempt to counteract the affliction if it is a disease or poison.</p>',ctx);
+ assert.ok(rows.every(r=>r.status==='candidate'));
+ assert.equal(rows[0].steps[0].input.statistic,'will');
+ assert.equal(rows[1].steps[0].input.duration.value,8);
+ assert.deepEqual(rows[2].steps[0].input.when.selectedAffliction.anyTraits,['disease','poison']);
+ assert.ok(proseRequirements(rows).includes('effect.counteract'));
+});
+test('semantic sequences preserve source span evidence and restrictions',()=>{
+ const body="The target must roll a Will save. It can't use reactions.";
+ const p=parse(body);
+ assert.equal(p.steps[1].primitive,'composition.action-restriction');
+ for(const e of p.semantic.evidence)assert.equal(body.slice(e.start,e.end),e.raw);
+ assert.equal(parse('The target must roll a Will save. It cannot use reactions unless threatened.'),null);
+});
