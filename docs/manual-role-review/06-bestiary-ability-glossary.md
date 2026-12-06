@@ -1,0 +1,72 @@
+# Manual mechanical-role census — batch 06: bestiary ability glossary
+
+Pinned source revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7. Source: data/pf2e-source/bestiary-ability-glossary-srd-001.jsonl. Localization resolved by directly reading static/lang/en.json at the same revision in foundryvtt/pf2e, PF2E.NPC.Abilities.Glossary. All 55 glossary records individually reviewed. 27 passive, 17 paid actions, 3 free actions, 8 reactions. These are reusable mechanic templates, not additional abilities to grant to every monster. Bind each consumer's actual parameters, source overrides and activation eligibility. Zero/blank/template placeholders in glossary records are NOT actual DCs, damage, sizes or radii. Source text, localized source and stat block remain authoritative; this is a manual routing/semantic review, not verified implementation. ID suffixes below belong to bestiary-ability-glossary-srd.
+
+| ID | Entry | Route | Manual interpretation |
+|---|---|---|---|
+| 0B39GdScyZMPWalX | Power Attack | ACTION, PATCH | 2 actions once/round, melee Strike, count2 MAP, extra weapon damage die on hit. RollOption/DamageDice evidence. |
+| 1obHWaFiFI1pnC3R | Master's Eye | ACTION, SENSE, CLOCK | 3 actions; master uses raktavarna vision/Perception/darkvision instead of own through end next master turn; Sustain; no range/plane limit; familiar death during use stuns master5. Bind master/familiar identities. |
+| 2YRDYVnC1eljaXKK | At-Will Spells | GRANT, RESOURCE | Listed spells unlimited casts without slots; normal spell casting required. |
+| 3JOi2cMcGhT3eze1 | Rend | ACTION, PATCH | 1 action after two consecutive hits on same enemy with listed Strike in same round; deal that Strike's damage again without new attack roll. |
+| 4Ho2xMPEC05aSxzr | Greater Darkvision | SENSE | Monochrome vision through ordinary and magical darkness; no separate action. |
+| 52CdldlWMiVTZk1F | Coven | BUILD, STATE, ACTIVITY, GRANT, CLOCK | 3+ coven-capable members form via8h ritual, each elite; 1-action concentrate senses fellow location/condition, 2-action shares senses. Within30 ft, two members contribute1 concentrate action in prior round, third casts with normal cost; unlimited but one coven spell/round; shared rank8 Cursed Metamorphosis and listed spells up to5, member additions, Control Weather ritual DC23. Below3 members spell access blocked; elite persists24h. Use shared group state and spell grants, not a single composite attack. |
+| 6l7e7CHQLESlI57U | Improved Push | FREE, PATCH | After successful listed Strike, free Shove, no MAP apply/count; listed success distance override if present. |
+| 9qV49KjZujZnSp6w | All-Around Vision | SENSE, STATE | Cannot be flanked; ActiveEffectLike evidence. |
+| AWvNPE4U0kEJSL1T | Sneak Attack | MOD | This glossary record explicitly says additional1d6 precision on Strikes vs off-guard; DamageDice/RollOption. Separate unused localization defines weapon eligibility; do not silently substitute it for this record. Bind stat-block damage and any actual source predicates. |
+| BCLvAx4Pz4MLa2pu | Knockdown | ACTION, PATCH | 1 action after successful listed Strike, Trip without MAP apply/count. Not automatic prone. |
+| BYF0XL1ZtdkRda3u | Pull | ACTION, PATCH | 1 action after successful listed Strike; Reposition toward monster, no MAP apply/count; listed distance overrides success distance. |
+| EawOw47nHueUPnYc | Troop Defenses | STATE, PATCH, CLOCK | Four contiguous10-ft segments with shared edge>=5 ft; centers used for cover/flanking; below two HP thresholds lose segment and clamp max HP;0 disperses; lost segments recover via downtime treatment/recruitment. Generally immune to single-target nondamage; 5/10/20 targets affect1/2/all segments; area per-segment saves; disabling a segment >=1 round removes it and reduces HP to next threshold; damage before nondamage. Needs group-footprint/threshold rules, not active action. |
+| HBrBrUzjfvj2gDXB | Aquatic Ambush | ACTION, PATCH | 1 action hiding in water vs unaware creature within listed distance; move swim Speed+10 across water/land toward it, Strike when in reach with target off-guard; RollOption/EphemeralEffect. |
+| I0HYG0ctCLP5JRsW | Light Blindness | SENSE, CLOCK, STATE | First bright exposure blinds through end next turn; rearm after1h darkness; dazzled while bright exposure persists. |
+| IQtb58p4EaeUzTN1 | Retributive Strike | REACTION, PATCH | Enemy damages ally, both within15 ft; ally resistance all vs triggering damage=2+monster level; melee Strike foe if in reach. |
+| JcaIJLGGmst79f1Y | Thoughtsense | SENSE | Detect non-mindless creatures in listed range. |
+| LbnsT8yXchHMQT3t | Improved Knockdown | FREE, PATCH | After successful listed Strike, free Trip without MAP apply/count. |
+| MXI6zwrvbQNIv7ji | Troop Movement | PATCH, STATE | Move lead segment, followers rearrange adjacent/contiguous within same travel budget; zero-distance reshape permitted with one fixed segment. Reuse troop footprint state. |
+| N1kstYbHScxgUQtN | Ferocity | REACTION, STATE | At0 HP remain1 instead of knockout; wounded+1; unavailable at wounded3. |
+| OmV6E3aELvq9CkK1 | Greater Constrict | ACTION, STATE | 1 action damage listed to any number of own grabbed/restrained creatures, basic Fort listed DC each; failed save unconscious; successful save immune to this unconsciousness1min. |
+| OvqohW9YuahnFaiX | Form Up | ACTION, PATCH | 1 action choose occupied square; redistribute contiguous troop squares within15 ft of it, no other creature overlap. |
+| PqGX4Dgy9siZJitH | Stench | STATE, EVENT | Aura entry/start-turn Fort vs listed DC; failure sickened1, crit failure also slowed1 while sickened; success or sickened recovery grants immunity to ALL stench auras1min. Aura evidence; non-action lifecycle. |
+| TTCw5NusiSSkJU1x | Void Healing | STATE | Vitality damage harms, vitality healing ineffective; immune void damage and healed by undead-healing void effects. ActiveEffectLike evidence. |
+| Tkd8sH4pwFIPzqTr | Grab | ACTION, PATCH | 1 action after successful qualifying Strike use same appendage to Grapple, no MAP apply/count; alternative extend existing appendage grab/restraint through end next turn automatically. |
+| UNah0bxXxkcZjxO3 | Trample | ACTION, PATCH | 3 actions Stride up to2x Speed through creatures of listed size; each at most once/use; listed Strike damage via basic Reflex listed DC. |
+| USyDPcSdzcm024zT | Change Formation | ACTION, STATE | 2 actions choose known formation or default, replace previous. Loose suppress area/splash weakness but enemies improve saves vs troop damage one degree; Marching +10 circumstance all speeds, off-guard,-2 Reflex; Turtle shields required +2 circumstance ranged AC/Reflex,-10 speeds; Wedge choose adjacent allied non-troop leader, free follow each leader Stride to remain adjacent, slowed1 and no voluntary departure. Structured rules multiple families, reconcile choice and ownership. |
+| VdSMQ6yRZ3YXNXHL | Wavesense | SENSE | Imprecise listed range, both in same liquid and subject moving through liquid. |
+| W7SbTykXrNwxDzJc | Reactive Strike | REACTION, PATCH | Within reach manipulate/move action, ranged attack or square departure during move; melee Strike ignoring and not increasing MAP; crit disrupts manipulate action. |
+| Z025dWgZtawbuRLI | Disease | STATE, EVENT | Exposure triggers Fort save; affliction level equals inflicting monster level; bind actual disease stage/DC data. Not an action independent of exposure. |
+| a0tx6exmB9v9CUsj | Throw Rock | ACTION, PATCH | 1 action retrieve reachable/stowed rock then ranged Strike. |
+| baA0nSMhQyFyJIia | Swarm Mind | STATE | Immune to mental effects targeting specific number of creatures, not mental effects affecting all creatures in area. |
+| eQM5hQ1W3d1uen97 | Change Shape | ACTION, STATE | 1 action indefinite form change/revert; listed allowed forms only, not specific individual unless exception; disguise auto defeats type-identification Perception, +4 status Deception DC vs exposure; swap listed physical stats/Strikes/speeds/senses/size without granting new form abilities. |
+| etMnv73EIdEZrYYu | Frightful Presence | STATE, EVENT | First aura entry Will listed DC; crit success none, success frightened1, failure2, crit failure4; regardless result immunity to this monster's presence1min. |
+| fFu2sZz4KB01fVRc | Low-Light Vision | SENSE | Dim light as bright; ignores dim-light concealment. |
+| fJSNOw4zHGbIm4bZ | Fast Healing | STATE, CLOCK | Heal listed amount at start of own turn. FastHealing evidence. |
+| g26YiEIfSHCpLocV | Constrict | ACTION, STATE | 1 action listed damage to any number of own grabbed/restrained creatures, basic Fort listed DC each. |
+| hFtNbo1LKYCoDy2O | Attack of Opportunity | REACTION, PATCH | Pinned localized mechanics identical to Reactive Strike; retain distinct source ID but share handler. |
+| i18TlebMzwONyPhI | Improved Grab | FREE, ACTION, PATCH | Free qualifying post-Strike Grapple same appendage, no MAP apply/count; extension of existing grab/restraint instead costs one action. Mixed activation despite source free metadata. |
+| j2wsK6IsW5yMW1jW | Tremorsense | SENSE | Imprecise listed range; same solid surface and subject moving along/burrowing through it. |
+| kFv54DisTfCMTBEY | Poison | STATE, EVENT | Exposure Fort save, affliction level=monster level; stages/DC from consumer. |
+| kakyXBG5WA8c6Zfd | Constant Spells | STATE, GRANT | Listed spells active without casting and unlimited duration; after counteract, normal cost reactivation. Distinct from at-will casts. |
+| kdhbPaBMK1d1fpbA | Telepathy | EXP, STATE | Mental communication shared language within listed radius; not mind reading. |
+| kquBnQ0kObZztnBc | +1 Status to All Saves vs. Magic | MOD | +1 status all saves vs magic; source FlatModifier despite empty description. |
+| lR9R5Vld8Eu2Dha5 | Regeneration | STATE, CLOCK, EVENT | Heal listed amount start turn; dying capped3 while active; listed bypass damage type disables before damage settlement through end next turn; then dying4 possible. Not equivalent to ordinary fast healing. |
+| m4HQ2o5aPxjXf2kY | Shield Block | REACTION, PATCH | Raised shield and physical attack damage; reduce damage by Hardness, shield and monster each take remainder; item broken/destruction. |
+| nZMQh4AaBr291TUf | Buck | REACTION, PATCH | Trigger Mount or riding Command an Animal; Reflex listed DC or rider falls off prone; crit failure also1d6 bludgeoning plus normal fall; GM mount trust behavior. |
+| qCCLZhnp2HhP3Ex6 | Darkvision | SENSE | Monochrome darkness/dim vision; special magical darkness can block it. |
+| rqfnQ5VHT5hxm25r | Scent | SENSE, GM | Usually vague smell within listed range, subject emits aroma; wind/strong aroma can alter range by GM. |
+| sebk9XseMCRkDqRg | Lifesense | SENSE | Sense living/undead essence within range and distinguish vitality/void signatures. |
+| t6cx9FOODmeZQNYl | Push | ACTION, PATCH | 1 action successful qualifying previous Strike, Shove no MAP apply/count, listed success distance if given. |
+| uG0Z8PsyZtsYuvGR | Catch Rock | REACTION, PATCH, STATE | Free hand (may Release held item), thrown rock Strike or falling rock; +4 circumstance relevant defense; if miss/defense success catch, no damage, hold rock. |
+| uJSseLa57HZYSMUu | Swallow Whole | ACTION, STATE, EVENT | 1 action own mouth-grabbed/restrained target within listed size; Athletics vs Reflex DC; success move to containment, release mouth grip, capacity limit, host cannot attack swallowed target. Grabbed/slowed1/suffocation; listed damage on entry and end each captive turn; Escape or single piercing/slashing rupture threshold frees; Escape frees other mouth-grabbed creature too; limited captive attacks (unarmed/light or less), host off-guard to captive; on host death adjacent rescuers need combined3 cutting actions. |
+| v61oEQaDdcRpaZ9X | Aura | STATE, EVENT | Automatic emitter area with source-specific entry/start/end triggers; pure damage aura entry/start, max once per round per recipient; GM ally exemptions where applicable. Never spend action merely to maintain passive aura. |
+| wCnsRCHvtZkZTmO0 | Nimble Dodge | REACTION, MOD | Targeted attack, sees attacker, not encumbered; +2 circumstance AC against triggering attack only. RollOption/FlatModifier. |
+| zU3Ovaet4xQ5Gmvy | Engulf | ACTION, STATE, EVENT | 2 actions Stride up to2x Speed through creatures, size<=host each once; listed Reflex save, unable to act auto crit fail; success choose aside or ahead to movement end. Failure containment up to footprint capacity, grabbed/slowed1/suffocation, listed entry and end captive turn damage; listed Escape DC or single piercing/slashing rupture threshold frees; unarmed/light attacks only vs off-guard host; host death auto releases all. Share containment lifecycle with Swallow Whole but retain distinct entry, escape and death rules. |
+
+## Mechanical consolidation decisions
+
+- Read localized glossary definitions once at pinned revision; repeated localization references in stat blocks are dependencies, not unrelated missing prose. Consumer-specific radius/DC/damage/size/traits remain required.
+- Grab/Improved Grab, Knockdown/Improved Knockdown, Push/Improved Push and Pull reuse check/action primitives with explicit MAP exceptions, trigger identity and paid/free alternatives. Do not replace remaster checks with automatic success.
+- Attack of Opportunity and Reactive Strike have equivalent pinned mechanics; one handler, two source identities. Other reactions use shared trigger windows and damage settlement.
+- Constrict and Greater Constrict share recipient filter and basic save; greater adds separate unconsciousness/immunity branch. Engulf/Swallow Whole share containment state, damage timer, suffocation and rupture, with materially distinct entry/death semantics.
+- Troop Defenses/Movement are state and geometry contracts used by Form Up/Change Formation, not four independent actors or four separate actions. This is a genuine specialized engine requirement.
+- Aura, Stench, Frightful Presence and Light Blindness belong to region membership/exposure and event scheduling. Immunity scope varies (all stench versus same source frightful presence).
+- Sense definitions, spell access and fast healing are non-action capabilities. Regeneration adds a pre-damage suppression and death-state policy.
+- This completes the glossary review, not its every embedded monster instance. No new translator was written. No claim of runtime tests, unresolved census reduction, or full source-equivalence verification.
