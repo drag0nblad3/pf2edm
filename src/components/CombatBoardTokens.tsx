@@ -122,7 +122,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
     : '#E26A66';
 
   const tokenRef=useRef<HTMLButtonElement>(null);
-  const playedMotion=useRef<string>();
+  const playedMotion=useRef<string|undefined>(undefined);
   useLayoutEffect(()=>{
     const el=tokenRef.current,last=routeMotion?.points.at(-1);
     if(!el||!routeMotion||last?.x!==c.x||last?.y!==c.y||playedMotion.current===routeMotion.id)return;
@@ -146,6 +146,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
     <button
       type="button"
       ref={tokenRef}
+      data-combatant-id={c.id}
       title={tokenTitle+(airborne?' · Airborne':'')}
       onPointerDown={(e) => {
         tokenLongPress.onPointerDown(e);

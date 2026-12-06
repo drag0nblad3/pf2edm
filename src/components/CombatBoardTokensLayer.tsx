@@ -77,7 +77,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
                 .filter((c) => !c.defeated)
                 .map((c) => {
                   const isActive = activeCombatant?.id === c.id;
-                  const isTarget = context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
+                  const isTarget = context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||context.spellAimTargetId===c.id||spellTargetingInfo.mode==='tile'&&!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
                   const flanked = Boolean(
                     activeCombatant &&
                       c.side !== activeCombatant.side &&

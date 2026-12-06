@@ -1,3 +1,5 @@
+import {reviewedHorizontalFlightCells} from '../lib/rules/combat/reachability';
+import {readMapPreference,writeMapPreference,isMapLayerPreference} from '../lib/battleMapPreferences';
 import {battleMapFocus,battleMapPresentation} from '../lib/rules/integration/battleMapPresentation';
 import {repositionOptions,repositionResult} from '../lib/rules/combat/reposition';
 import {meleeReachFt} from '../lib/rules/combat/sizeEffects';
@@ -177,7 +179,8 @@ function useTacticalBoardController({
 
   // Pan & Pinch-Zoom Flip-Mat Viewport + Map Layer & Tile Inspector
   const { viewportRef, tilePx, pan, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp } = useTacticalCamera(encounter);
-  const [mapLayerMode, setMapLayerMode] = useState<MapLayerMode>('art_rules');
+  const [mapLayerMode, setMapLayerMode] = useState<MapLayerMode>(()=>readMapPreference('layer','art_rules',isMapLayerPreference));
+  useEffect(()=>writeMapPreference('layer',mapLayerMode),[mapLayerMode]);
   const [inspectedTile, setInspectedTile] = useState<{ x: number; y: number } | null>(null);
 
   // Collapsible UI Sections
@@ -561,7 +564,7 @@ function useTacticalBoardController({
     const key=tileKey(movementAim.x,movementAim.y);
     if(!drawnPath)return reachableCells.get(key);
     if(!activeCombatant||!canDrawMovement)return;
-    return computeReachableCells(activeCombatant,encounter,tileMap,combatants,moveMode,undefined,false,drawnPath).get(key);
+    return (moveMode==='fly'?reviewedHorizontalFlightCells(activeCombatant,encounter,tileMap,combatants,drawnPath):computeReachableCells(activeCombatant,encounter,tileMap,combatants,moveMode,undefined,false,drawnPath)).get(key);
   },[movementAim,drawnPath,activeCombatant,canDrawMovement,moveMode,reachableCells,encounter,tileMap,combatants]);
   const previewDrawnMovement=(path:readonly string[])=>{
     if(!canDrawMovement||!activeCombatant||interactionBlocked()||!path.length)return;
