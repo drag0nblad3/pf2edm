@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
+import {offlineDatabaseOutput,requireFreshReviewDirectory} from './build-source-databases.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const actorTypes=new Set(['npc','hazard','vehicle','character','familiar','army','loot']);
 const glossaryPacks=['bestiary-ability-glossary-srd','bestiary-family-ability-glossary','bestiary-effects'];
@@ -25,7 +26,7 @@ export function projectActorRecords(roots,pack){
 }
 export function buildActorDatabases(archive,output,{check=false}={}){
  const manifest=JSON.parse(fs.readFileSync(path.join(archive,'manifest.json'),'utf8'));
- if(!check)fs.mkdirSync(output,{recursive:true});
+ if(!check)requireFreshReviewDirectory(output,'Unexpected stale actor database');
  const index={revision:manifest.revision,packs:{},glossaries:{},totals:{actors:0,embedded:0,glossaryRecords:0}};
  const expectedFiles=new Set();
  function write(file,value){
@@ -63,13 +64,24 @@ export function buildActorDatabases(archive,output,{check=false}={}){
  }
  write('index.json',index);
  for(const file of fs.readdirSync(output))if(file.endsWith('.json')&&!expectedFiles.has(file)){
-  if(check)throw Error('Unexpected stale actor database '+file);
-  fs.unlinkSync(path.join(output,file));
+  throw Error('Unexpected stale actor database '+file+'; use a dedicated fresh review directory');
  }
  return index;
 }
+export function actorDatabaseOptions(args,root){
+ const flags=new Set();let out;
+ for(let i=0;i<args.length;i++){
+  const flag=args[i];
+  if(!['--out','--check'].includes(flag)||flags.has(flag))throw Error('Usage: build-actor-mechanics.mjs --out OFFLINE_DIRECTORY [--check]');
+  flags.add(flag);
+  if(flag==='--out'){if(!args[i+1]||args[i+1].startsWith('--'))throw Error('--out requires an offline directory');out=args[++i];}
+ }
+ if(!out)throw Error('Actor mechanics review requires explicit --out OFFLINE_DIRECTORY');
+ return {output:offlineDatabaseOutput(out,root),check:flags.has('--check')};
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=fileURLToPath(new URL('../',import.meta.url));
- const index=buildActorDatabases(path.join(root,'data/pf2e-source'),path.join(root,'src/data/compendium/actor-mechanics'),{check:process.argv.includes('--check')});
+ const {output,check}=actorDatabaseOptions(process.argv.slice(2),root);
+ const index=buildActorDatabases(path.join(root,'data/pf2e-source'),output,{check});
  console.log(JSON.stringify(index.totals));
 }

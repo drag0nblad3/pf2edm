@@ -19,5 +19,5 @@ export function projectGroupedEffectSource(groups: readonly EffectGroup[] | unde
   if (!group) return {...base,activation:'inactive'};
   if (group.ownerId!==originId || group.sourceId!==documentId) return base;
   const active=group.members.some(m=>m.kind===member.kind&&m.entityId===member.entityId&&m.occurrenceId===member.occurrenceId);
-  return {...base,activation:active?'active':'inactive'};
+  return active?{...base,activation:'active',originId:group.ownerId}:{...base,activation:'inactive'};
 }

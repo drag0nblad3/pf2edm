@@ -1,22 +1,81 @@
 name: Compiler runtime baseline regression
 on:
+  workflow_dispatch:
   push:
     branches: [main, integration/reviewed-compiler-runtime-baseline]
     paths:
       - 'src/lib/rules/**'
       - 'src/types/pf2e.ts'
+      - 'src/types/pf2e/**'
       - 'src/lib/characterSync.ts'
       - 'scripts/foundry-*.mjs'
       - 'scripts/integration-compiler-crosscheck.mjs'
+      - 'scripts/integration-*.mjs'
+      - 'scripts/player-*.ts'
+      - 'tests/player-*.test.ts'
+      - 'scripts/run-foundry-worker-regressions.sh'
+      - 'tests/foundry-ci-policy.test.mjs'
       - 'tests/automatic-integration-*.mjs'
       - 'tests/automatic-integration-gate.test.ts'
       - '.github/workflows/compiler-runtime-baseline.yml'
+      - 'src/components/CharacterBuilder*.tsx'
+      - 'src/components/CombatBoard*.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/data/characterBuilder/**'
+      - 'src/data/compendium/**'
+      - 'src/lib/characterBuilder*.ts'
+      - 'src/lib/combatEngine.ts'
+      - 'src/lib/executeLegacy*.ts'
+      - 'src/lib/board*.ts'
+      - 'data/pf2e-source/**'
+      - 'scripts/build-*source*.mjs'
+      - 'scripts/build-actor-mechanics.mjs'
+      - 'scripts/audit-source-size.mjs'
+      - 'scripts/source-size-baseline.json'
+      - 'tests/foundry-*.mjs'
+      - 'tests/foundry-compat-*.test.ts'
+      - 'tests/source-databases.test.mjs'
+      - 'tests/rules-*.ts'
+      - 'tests/integration-*'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'src/lib/rules/**'
       - 'src/types/pf2e.ts'
+      - 'src/types/pf2e/**'
+      - 'src/lib/characterSync.ts'
       - 'scripts/foundry-*.mjs'
+      - 'scripts/integration-*.mjs'
+      - 'scripts/player-*.ts'
+      - 'tests/player-*.test.ts'
+      - 'scripts/run-foundry-worker-regressions.sh'
+      - 'tests/foundry-ci-policy.test.mjs'
+      - 'tests/automatic-integration-*.mjs'
+      - 'tests/automatic-integration-gate.test.ts'
       - '.github/workflows/compiler-runtime-baseline.yml'
+      - 'src/components/CharacterBuilder*.tsx'
+      - 'src/components/CombatBoard*.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/data/characterBuilder/**'
+      - 'src/data/compendium/**'
+      - 'src/lib/characterBuilder*.ts'
+      - 'src/lib/combatEngine.ts'
+      - 'src/lib/executeLegacy*.ts'
+      - 'src/lib/board*.ts'
+      - 'data/pf2e-source/**'
+      - 'scripts/build-*source*.mjs'
+      - 'scripts/build-actor-mechanics.mjs'
+      - 'scripts/audit-source-size.mjs'
+      - 'scripts/source-size-baseline.json'
+      - 'tests/foundry-*.mjs'
+      - 'tests/foundry-compat-*.test.ts'
+      - 'tests/source-databases.test.mjs'
+      - 'tests/rules-*.ts'
+      - 'tests/integration-*'
+# Only superseded PR revisions cancel; push/manual evidence remains independent.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -32,7 +91,25 @@ jobs:
           node-version: '22'
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - name: Record tested revision and enforce source-size budget
+        run: |
+          echo "Tested checkout: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/audit-source-size.mjs --check
+      - name: Focused worker draft regressions (not merge evidence)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref) }}
+        env:
+          WORKER_BRANCH: ${{ github.head_ref }}
+        run: |
+          echo "Verification tier: focused draft; full review gates deferred" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/run-foundry-worker-regressions.sh "$WORKER_BRANCH"
+      - name: Record full verification tier
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
+        run: |
+          echo "Verification tier: full compiler/runtime gate" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check CI tier routing policy
+        run: node --test tests/foundry-ci-policy.test.mjs
       - name: Exact checked-out compiler/runtime contract
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
         run: |
           bun test tests/automatic-integration-gate.test.ts
           bun tests/automatic-integration-handoff.test.mjs
@@ -42,13 +119,29 @@ jobs:
           bun tests/rules-reviewed-grants.test.ts
           PF2EDM_COMPILER_HANDOFF="$PWD/scripts/foundry-native-handoff.mjs" bun tests/rules-reviewed-roll-projection.test.ts
           bun tests/rules-core.test.ts
-          node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs tests/integration-compiler-crosscheck.test.mjs
+          FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs tests/integration-compiler-crosscheck.test.mjs
+      - name: Foundry compatibility worker regression fixtures
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          shopt -s nullglob
+          fixtures=(tests/foundry-compat-*.test.ts)
+          if (( ${#fixtures[@]} == 0 )); then
+            echo "No standalone Foundry compatibility TypeScript fixtures on this revision."
+          else
+            for fixture in "${fixtures[@]}"; do
+              echo "Running $fixture"
+              bun "$fixture"
+            done
+          fi
       - name: Independent archive reconciliation and published-source shadow
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
         run: |
           node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
           node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" "$RUNNER_TEMP/crosscheck.json"
           bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.json"
       - name: Existing native ownership and transactions
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
         run: |
           bun tests/integration-monster-ownership-review.test.mjs
           bun tests/integration-worn-ownership-review.test.mjs
