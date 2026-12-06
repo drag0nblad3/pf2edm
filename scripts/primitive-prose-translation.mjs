@@ -10,6 +10,7 @@ import {saveEventProse} from './primitive-prose-save-events.mjs';
 import {compositionProse} from './primitive-prose-composition.mjs';
 import {fragmentEvidence,nestedPrimitiveIds,sentenceSpans} from './primitive-prose-fragments.mjs';
 import {semanticProse} from './primitive-prose-semantic.mjs';
+import {directProse} from './primitive-prose-direct.mjs';
 import {descriptiveSentence,descriptiveLead} from './primitive-prose-classification.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
@@ -162,12 +163,14 @@ export function translateProse(html,context){
  const rows=[];
  const push=(start,end,raw,kind,body)=>{
   const scope={degree,heightened,section,...(listStack.length?{list:listStack.map(x=>({kind:x.kind,id:x.id,item:x.item}))}:{})};
-  const result=kind==='paragraph'||kind==='nested-markup'?matchBody(body,scope,context):null;
+  const parsed=kind==='paragraph'||kind==='nested-markup'?matchBody(body,scope,context):null;
+  const authored=!parsed&&(kind==='paragraph'||kind==='nested-markup')?directProse(raw,scope,context):null;
+  const result=parsed??(authored?.status==='candidate'?authored:null);
   const spans=!result&&kind==='paragraph'?sentenceSpans(body):[];
-  const descriptive=!result&&kind==='paragraph'&&(descriptiveSentence(body,scope)||spans.length>0&&spans.every(s=>descriptiveSentence(s.raw,scope)));
+  const descriptive=authored?.status==='descriptive'||!result&&kind==='paragraph'&&(descriptiveSentence(body,scope)||spans.length>0&&spans.every(s=>descriptiveSentence(s.raw,scope)));
   const status=result?'candidate':['separator','list-boundary'].includes(kind)?'structural':descriptive?'descriptive':'unresolved';
   const partial=status==='unresolved'&&kind==='paragraph'?fragmentEvidence(body,scope,context,lowerAtomic):null;
-  rows.push({start,end,raw,scope,status,kind,...(result??{}),...(partial?{partial,bodyOffset:raw.indexOf(body)}:{}),clauseKey:hash(JSON.stringify([scope,kind,body??raw]))});
+  rows.push({start,end,raw,scope,status,kind,...(result??authored??{}),...(partial?{partial,bodyOffset:raw.indexOf(body)}:{}),clauseKey:hash(JSON.stringify([scope,kind,body??raw]))});
  };
  if(!/[<>]/.test(html)&&!html.includes('@Localize[')){push(0,html.length,html,'paragraph',html.trim());return rows;}
  const gap=(start,end)=>{const raw=html.slice(start,end);if(!raw.trim())return;
