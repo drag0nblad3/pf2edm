@@ -4,7 +4,7 @@ import type {ActionRequest,ActionInstance,RuleEvent,ReactionDecision} from '../s
 import type {TransactionReceipt} from '../src/lib/rules/core/transactions';
 import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
 import {planReviewedSpellRetry,settleReviewedSpellRetry,replayReviewedSpellRetry,type ReviewedSpellRetry,type RetryAuthority} from '../src/lib/rules/integration/reviewedSpellRetryComposition';
-const source={id:'spell-a',kind:'spell' as const,name:'Retry fixture'};
+const source={id:'spell-a',kind:'spell' as const,name:'Retry fixture',origin:'fixture'};
 const actor=(id:string)=>({id,name:id,side:'pc',level:1,currentHp:20,maxHp:20,tempHp:0,conditions:[],weapons:[],saves:{fortitude:5,reflex:5,will:5},actionsRemaining:2,attacksThisTurn:0,reactionAvailable:true,defeated:false} as unknown as Combatant);
 const def=(id:string,value:number):CompiledEffectDefinition=>({source:{...source,id},duration:{kind:'origin-start-or-elapsed',seconds:60,rounds:10},members:[{id:id+'/rule:0',kind:'modifier',selectors:['will'],type:'status',value,predicate:{all:[]},requiresEffectTraits:false}]});
 const activation=(id:string)=>({id,originId:'origin',recipientId:'target',clock:{kind:'combat' as const,encounterId:'enc',turnOwnerId:'origin',phase:'during-turn' as const}});
