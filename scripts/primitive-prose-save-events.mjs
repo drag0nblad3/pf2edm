@@ -33,6 +33,14 @@ export function saveEventProse(body,scope){
   const actor=m[1]==='Each creature'?'each-recipient':'recipient';
   return result('basic-save-damage',[op('check.roll',{kind:'save',statistic:m[4].toLowerCase(),actor,basic:true,dcBinding:'requires-review'}),op('damage.combat-application',{recipient:actor,formula:m[2],type:m[3],multiplierBinding:'basic-save-degree'})],['check.dc','check.degree','damage.basic-save','composition.value-binding','composition.sequence',...(actor==='each-recipient'?['composition.target-fanout']:[])]);
  }
+ // Keep recurring damage inside its event; never treat it as initial damage.
+ if((m=new RegExp('^(The target|The creature|Each creature) takes ('+amount+') ('+damage+') damage at the (start|end) of each of its turns\\.$').exec(body))){
+  const actor=m[1]==='Each creature'?'each-recipient':'recipient';
+  return result('turn-boundary-damage',[op('composition.event-trigger',{event:'turn-'+m[4],actor,occurrence:'each-matching',then:[op('damage.combat-application',{recipient:actor,formula:m[2],type:m[3]})]})],['composition.instance-state','composition.value-binding','damage.combat-application',...(actor==='each-recipient'?['composition.target-fanout']:[])]);
+ }
+ if((m=new RegExp('^(The target|The creature) takes ('+amount+') ('+damage+') damage at the (start|end) of its next turn\\.$').exec(body))){
+  return result('next-turn-damage',[op('composition.event-trigger',{event:'turn-'+m[4],actor:'recipient',occurrence:'next',then:[op('damage.combat-application',{recipient:'recipient',formula:m[2],type:m[3]})]})],['composition.instance-state','composition.value-binding','damage.combat-application']);
+ }
  if((m=/^(The target|The creature) must succeed at a (Fortitude|Reflex|Will) save or the (spell|effect) ends\.$/.exec(body))){
   // Unusual inverse policy: preserve exactly, don't reverse based on custom.
   return result('failed-save-expiry',[op('check.roll',{kind:'save',statistic:m[2].toLowerCase(),actor:'recipient',dcBinding:'requires-review'}),op('composition.branch',{on:'defender-degree',when:{degreeAtMost:'failure'},then:[op('effect.duration',{policy:'end-owning-effect'})]})],['check.dc','check.degree','effect.duration','composition.sequence','composition.instance-state']);

@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/primitive-content-database.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs
+      - run: node --test tests/primitive-content-database.test.mjs tests/primitive-prose-translation.test.mjs tests/primitive-prose-census.test.mjs tests/primitive-prose-semantic.test.mjs tests/primitive-localization-source.test.mjs tests/primitive-source-links.test.mjs tests/primitive-source-declarations.test.mjs tests/primitive-dependency-closure.test.mjs tests/primitive-reference-binding.test.mjs tests/primitive-structured-review.test.mjs tests/primitive-composition-review.test.mjs tests/primitive-structured-compositions.test.mjs tests/primitive-structured-option-compositions.test.mjs tests/primitive-structured-item-compositions.test.mjs tests/primitive-composition-compiler.test.mjs
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/rules-primitive-native-binding.test.ts
       - name: Fetch pinned upstream glossary source (verified by compiler)

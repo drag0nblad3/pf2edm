@@ -1,7 +1,7 @@
+import {ordinaryCombatEffects} from './ordinaryCombatEffects';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
 import { POINT_BLANK_STANCE, pointBlankSource, pointBlankPlan, EVERSTAND_STANCE, everstandSource, everstandPlan, AGILE_SHIELD_GRIP, agileGripSource, agileGripAvailable } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
-import { duelingParryWeapon } from '../../playerRules';
 import { classStanceActionIds, createClassStanceHandler, classStancePlan } from './classStanceActions';
 import { classStanceFromActionId } from '../../earlyClassFeatures';
 import { GOBLIN_SONG, GRASPING_REACH, SCAMPER, ancestryActionIds, createGoblinSongHandler, createCatfolkDanceHandler, createGraspingReachHandler, createScamperHandler } from './ancestryActions';
@@ -44,45 +44,9 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedSource, devotedGuardianReady, STEP, STRIDE, FLY, CRAWL, movementMode, source, registry, parrySource, twinParrySource, standSource } from './basicCombatRegistry';
-import { actorFor, payment, shieldIssues, standIssues, parryIssues, twinParryIssues, actionIssues, mutate } from './basicCombatState';
+import { DEVOTED_GUARDIAN, devotedSource, devotedGuardianReady, STEP, STRIDE, FLY, CRAWL, movementMode, registry } from './basicCombatRegistry';
+import { actorFor, payment, actionIssues, mutate } from './basicCombatState';
 
-const effects = new EffectRegistry<Combatant[]>();
-effects.register({type:'parry.activate',validate:(state,invocation)=>parryIssues(state,invocation.action.context.actorId),
- begin:(state,invocation)=>{
-   const actorId=invocation.action.context.actorId,actor=actorFor(state,actorId);
-   if(!actor||parryIssues(state,actorId).length)throw Error('Parry no longer available');
-   return {status:'continue',changes:[{id:invocation.occurrenceId,entityId:actorId,type:'parry.activate',source:parrySource,data:{weaponId:duelingParryWeapon(actor)!.id}}],events:[],trace:[]};
- }});
-effects.register({type:'parry.twin',validate:(state,invocation)=>twinParryIssues(state,invocation.action.context.actorId),
- begin:(state,invocation)=>{
-   const actorId=invocation.action.context.actorId;
-   if(twinParryIssues(state,actorId).length)throw Error('Twin Parry no longer available');
-   return {status:'continue',changes:[{id:invocation.occurrenceId,entityId:actorId,type:'parry.twin',source:twinParrySource,data:{}}],events:[],trace:[]};
- }});
-
-effects.register({
-  type: 'shield.raise',
-  validate: (state, invocation) => shieldIssues(state, invocation.action.context.actorId),
-  begin: (state, invocation) => {
-    const actorId = invocation.action.context.actorId;
-    if (shieldIssues(state, actorId).length) throw Error('Shield no longer available');
-    return { status: 'continue',
-      changes: [{ id: invocation.occurrenceId, entityId: actorId, type: 'shield.raise', source, data: {} }],
-      events: [], trace: [{ phase: 'effect', ruleId: invocation.effect.id, outcome: 'applied', detail: 'Shield raised until next turn start', source }] };
-  },
-});
-effects.register({
-  type:'condition.stand',
-  validate:(state,invocation)=>standIssues(state,invocation.action.context.actorId),
-  begin:(state,invocation)=>{
-    const {context}=invocation.action;
-    if(standIssues(state,context.actorId).length)throw Error('Stand no longer legal');
-    return {status:'continue',
-      changes:[{id:invocation.occurrenceId,entityId:context.actorId,type:'condition.stand',source:standSource,data:{}}],
-      events:[],trace:[{phase:'effect',ruleId:invocation.effect.id,outcome:'applied',detail:'Removed Prone',source:standSource}]};
-  },
-});
 export function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
  localEffects.register({type:'stance.everstand',validate:(state,invocation)=>{
@@ -219,7 +183,7 @@ localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
-const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
+const ordinary=ordinaryCombatEffects.ports(mutate),movement=localEffects.ports(mutate);
 const isMovement=(action:PreparedAction)=>classStanceActionIds.includes(action.definition.id)||ancestryActionIds.some(id=>id===action.definition.id)||action.definition.id===DRINK_CHALICE||action.definition.id===FLING_MAGIC||action.definition.id===EXPLOIT_VULNERABILITY||action.definition.id===DEVOTED_GUARDIAN||action.definition.id===POINT_BLANK_STANCE||action.definition.id===EVERSTAND_STANCE||action.definition.id===AGILE_SHIELD_GRIP||action.definition.id===ACTIVATE_DEFENSES||action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===MONSTER_GRAB||action.definition.id===MIST_CONSTRICT||action.definition.id===WOLF_WORRY||action.definition.id===MORAY_PHARYNGEAL_JAWS||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||action.definition.id===LIGHTNING_SWAP||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||(action.definition.id===STRIKE||action.definition.id===EXACTING_STRIKE||action.definition.id===HUNTERS_AIM||action.definition.id===ASSISTING_SHOT||action.definition.id===COMBAT_GRAB||action.definition.id===COMBAT_ASSESSMENT||action.definition.id===UNITED_ASSAULT||action.definition.id===BRUTISH_SHOVE||action.definition.id===DRAGGING_STRIKE||action.definition.id===VICIOUS_SWING||action.definition.id===INTIMIDATING_STRIKE||action.definition.id===SNAGGING_STRIKE||action.definition.id===LUNGE_STRIKE)||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
@@ -306,7 +270,9 @@ const ports: ResolverPorts<Combatant[]> = {
     if(d.id===STEP||d.id===STRIDE||d.id===FLY||d.id===CRAWL){
       const x=r.choices?.x,y=r.choices?.y;
       if(geometry&&typeof x==='number'&&typeof y==='number'){
-        const plan=planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry);
+        const route=r.choices?.path;
+        const path=Array.isArray(route)&&route.every(k=>typeof k==='string')?route as string[]:undefined;
+        const plan=route!==undefined&&!path?{route:'rejected' as const,reason:'Invalid selected route'}:planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry,path);
         facts['movement.route']=plan.route;
         if(plan.route==='resolver')Object.assign(facts,{'movement.x':plan.x,'movement.y':plan.y,'movement.z':plan.zFt,
           'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions});
