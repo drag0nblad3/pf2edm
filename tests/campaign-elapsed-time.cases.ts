@@ -14,6 +14,8 @@ export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignS
   };
   assert.equal(campaignElapsedSeconds(original),0);
   assert.equal(campaignElapsedSeconds({...original,activeSessionId:session.id},{sessionId:session.id,clock:{totalMinutes:70}}),4200);
+  assert.deepEqual(completeSessionGameTime({totalMinutes:1.1}),{elapsedSeconds:66,downtimeDays:0});
+  assert.equal(completeSessionGameTime({totalMinutes:.01}),undefined);
   assert.equal(completeSessionGameTime({totalMinutes:-1}),undefined);
   assert.equal(completeSessionGameTime({totalMinutes:Infinity}),undefined);
   const settled=settleCompletedSession(original,record,[],[],{faction:'Grand Archive',amount:0},{});

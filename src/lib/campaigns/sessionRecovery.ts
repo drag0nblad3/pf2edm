@@ -52,16 +52,14 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const dailyRestCheck = canTakeDailyRestNow(restClock, currentRestRules);
 
   /** Advance the session clock and apply PF2e 16-hour Fatigue if the party pushes past a full day without rest. */
+  let clockCursor=restClock;
   const advanceClockWithFatigue = (minutes: number, note?: string) => {
     if (minutes <= 0) return;
-    const wasFatigued = isFatiguedFromAwakeTime(restClock);
-    const updated = advanceMinutes(restClock, minutes, note);
+    const wasFatigued = isFatiguedFromAwakeTime(clockCursor);
+    const updated = advanceMinutes(clockCursor, minutes, note);
+    clockCursor=updated;
     const nowFatigued = isFatiguedFromAwakeTime(updated);
-    setRestClock(
-      !wasFatigued && nowFatigued
-        ? advanceMinutes(restClock, minutes, `${note ? `${note} ` : ''}16+ hours awake without rest — party becomes Fatigued!`)
-        : updated
-    );
+    setRestClock(previous=>advanceMinutes(previous,minutes,!wasFatigued&&nowFatigued?`${note ? `${note} ` : ''}16+ hours awake without rest — party becomes Fatigued!`:note));
     if (!wasFatigued && nowFatigued) {
       setPartyConditions((prev) => {
         const next: Record<string, ConditionInstance[]> = {};

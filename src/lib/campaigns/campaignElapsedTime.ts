@@ -1,5 +1,5 @@
 import type {CampaignState,CompletedSessionRecord} from '../../types/pf2e';
-import type {RestClock} from '../restTracking';
+import {gameTimeTicks,type RestClock} from '../restTracking';
 import type {DurationEvent} from '../rules/effects/durations';
 
 const secondsPerDay=86_400;
@@ -15,7 +15,8 @@ function validTime(value:unknown):value is SessionGameTime{
  * absent rather than guessed. */
 export function completeSessionGameTime(clock:Pick<RestClock,'totalMinutes'>):SessionGameTime|undefined{
  if(typeof clock.totalMinutes!=='number')return;
- const elapsedSeconds=clock.totalMinutes*60;
+ let elapsedSeconds:number;
+ try{elapsedSeconds=gameTimeTicks(clock.totalMinutes)*6;}catch{return;}
  if(!nonnegative(elapsedSeconds))return;
  return {elapsedSeconds,downtimeDays:0};
 }
