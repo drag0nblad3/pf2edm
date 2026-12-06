@@ -38,6 +38,7 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-vent-grate',
+          exclusiveGroup: 's1-vent-approach',
           label: 'Inspect the Overgrown Masonry Vent',
           description: 'Examine the rusted iron grate choked with briars along the western wall.',
           skill: 'stealth',
@@ -53,6 +54,18 @@ export const nodes: Record<string, SessionNode> = {
               'Only collapsed rubble blocks the side vents—the main stair is your way in.',
             criticalFailure:
               'A loose stone tumbles loudly down the shaft; hopefully the ringing hammer blows below drowned it out.',
+          },
+        },
+        {
+          id: 'hs-s1-vent-magic',
+          exclusiveGroup: 's1-vent-approach',
+          label: 'Work the Rusted Vent Silently with Grease, Pest Form, or Vanishing Tracks',
+          description: 'Slick the seized iron hinges, scout the narrow chute in tiny beast form, or veil your footing along the western wall.',
+          utilitySpell: { names: ['Grease', 'Pest Form', 'Vanishing Tracks'], minRank: 1, minutes: 1 },
+          setFlagOnSuccess: 'secret_stair_discovered',
+          outcomes: {
+            success:
+              'The rusted drainage vent yields without a scrape, giving your squad a silent overlook onto the cellar rim—catching the Aspis vanguard Off-Guard on Round 1!',
           },
         },
       ],

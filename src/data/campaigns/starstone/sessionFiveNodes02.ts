@@ -40,12 +40,12 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-s5-cantina-dice',
-          label: 'Play Besmara’s Bone-Dice for the Cove Signal-Code (Religion / Deception)',
+          exclusiveGroup: 's5-cantina-dice',
+          label: 'Play Besmara’s Bone-Dice for the Cove Signal-Code (Religion)',
           description: 'Invoke Besmara’s gambler’s code at the knucklebone table and bluff the signal-mate into wagering tonight’s lantern shutter pattern.',
           skill: 'religion',
           dc: 20,
           alternateLore: { names: ['Besmara', 'Games', 'Underworld'], dc: 18 },
-          utilitySpell: { names: ['Charm', 'Read Aura', 'Guidance'], minRank: 1, minutes: 5 },
           setFlagOnSuccess: 's5_semaphore_code',
           outcomes: {
             criticalSuccess:
@@ -54,6 +54,18 @@ export const nodes: Record<string, SessionNode> = {
               'You win the pot and coax tonight’s Aspis cliff-lantern shutter pattern out of the loose-tongued mate.',
             failure:
               'The mate pockets your silver and mutters only that the signal cliff watches the south channel.',
+          },
+        },
+        {
+          id: 'hs-s5-cantina-dice-magic',
+          exclusiveGroup: 's5-cantina-dice',
+          label: 'Extract the Cove Signal-Code with Charm, Mind Reading, or Shift Blame',
+          description: 'Win the loose-tongued signal-mate’s trust over a drink, read the shutter rhythm straight from his thoughts, or cover your prying smoothly.',
+          utilitySpell: { names: ['Charm', 'Mind Reading', 'Shift Blame'], minRank: 1, minutes: 5 },
+          setFlagOnSuccess: 's5_semaphore_code',
+          outcomes: {
+            success:
+              'Before the round of rum is empty, you come away with tonight’s exact Aspis cliff-lantern shutter code ("Two green, pause, one amber") without raising suspicion.',
           },
         },
         {

@@ -149,7 +149,19 @@ export const nodes: Record<string, SessionNode> = {
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect at least 1 clue in the culvert lane before returning to the district hub.',
       hotspots: [
-        {"id":"hs-s2-street-performance","label":"Draw out witnesses with a street ballad","description":"Draw out witnesses with a street ballad","skill":"performance","dc":15,"setFlagOnSuccess":"s2_street_witnesses","outcomes":{"success":"A local recognizes your account and describes the courier being taken to House Vaelen.","failure":"The rain drives the listeners indoors."}},
+        {"id":"hs-s2-street-performance","exclusiveGroup":"s2-street-witnesses","label":"Draw out witnesses with a street ballad","description":"Draw out witnesses with a street ballad","skill":"performance","dc":15,"setFlagOnSuccess":"s2_street_witnesses","outcomes":{"success":"A local recognizes your account and describes the courier being taken to House Vaelen.","failure":"The rain drives the listeners indoors."}},
+        {
+          id: 'hs-s2-witness-magic',
+          exclusiveGroup: 's2-street-witnesses',
+          label: 'Coax Out Precipice Witnesses with Charm, Illusory Disguise, or Ventriloquism',
+          description: 'Reassure a shuttered neighbor with gentle magic, look like a local lamplighter, or toss a friendly call beneath the eaves.',
+          utilitySpell: { names: ['Charm', 'Illusory Disguise', 'Ventriloquism'], minRank: 1, minutes: 1 },
+          setFlagOnSuccess: 's2_street_witnesses',
+          outcomes: {
+            success:
+              'A shutter cracks open across the rain-slick lane—the resident describes hooded men dragging a bound Archive courier straight through House Vaelen’s side arch.',
+          },
+        },
         {
           id: 'hs-s2-rear-breach',
           label: 'Trace the Sunken Culvert to House Vaelen’s Cellar Wall',
