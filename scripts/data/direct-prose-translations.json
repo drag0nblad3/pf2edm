@@ -1410,6 +1410,1200 @@
       "notes": "Carrier stage has no ill effect; transmission rules remain source-bound.",
       "descriptive": [],
       "status": "candidate"
+    },
+    {
+      "id": "shape-change-glossary",
+      "raw": "<p>The monster changes its shape indefinitely. It can use this action again to return to its natural shape or adopt a new shape. Unless otherwise noted, a monster cannot use Change Shape to appear as a specific individual. Using Change Shape counts as creating a disguise for the @UUID[Compendium.pf2e.actionspf2e.Item.AJstokjdG6iDjVjE]{Impersonate} use of Deception. The monster's transformation automatically defeats Perception DCs to determine whether the creature is a member of the ancestry or creature type into which it transformed, and it gains a +4 status bonus to its Deception DC to prevent others from seeing through its disguise. Change Shape abilities specify what shapes the monster can adopt. The monster doesn't gain any special abilities of the new shape, only its physical form. For example, in each shape, it replaces its normal Speeds and Strikes, and might potentially change its senses or size. Any changes are listed in its stat block.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.ChangeShape"
+      },
+      "baselineOccurrences": 354,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "physical-form",
+            "provider": "owning-ability-listed-forms-review",
+            "includeNaturalForm": true,
+            "predicate": {
+              "allowSpecificIndividual": false,
+              "exceptionBinding": "source-specific-override-review"
+            }
+          }
+        },
+        {
+          "primitive": "composition.transform",
+          "input": {
+            "recipient": "origin",
+            "selectionBinding": "preceding-choice",
+            "duration": {
+              "kind": "unlimited"
+            },
+            "policy": "replace-owning-form",
+            "grantNewFormAbilities": false,
+            "statChangesBinding": "selected-form-listed-stat-block-review",
+            "naturalFormRestoresOriginal": true,
+            "disguise": {
+              "countsAs": "Impersonate",
+              "reference": "Compendium.pf2e.actionspf2e.Item.AJstokjdG6iDjVjE",
+              "skill": "deception"
+            }
+          }
+        },
+        {
+          "primitive": "composition.check-adjustment",
+          "input": {
+            "policy": "automatic-success-against-dc",
+            "checkBinding": "transformed-creature-ancestry-or-type-identification-review",
+            "against": "perception-dc",
+            "when": {
+              "owningFormActive": true
+            }
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "origin",
+            "value": 4,
+            "type": "status",
+            "selector": "deception-dc",
+            "predicate": {
+              "purpose": "see-through-owning-disguise"
+            },
+            "durationBinding": "owning-form-review"
+          }
+        }
+      ],
+      "notes": "Use only listed stat changes; do not grant the other creature's abilities. Reuse of the action is the normal source action, not a free extra transform.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "charm-dismiss-awareness",
+      "raw": "<p>You can Dismiss the spell. If you use hostile actions against the target, the spell ends. When the spell ends, the target doesn't necessarily realize it was charmed unless its friendship with you or the actions you convinced it to take clash with its expectations, meaning you could potentially convince the target to continue being your friend via mundane means.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 334,
+      "steps": [
+        {
+          "primitive": "effect.dismiss",
+          "input": {
+            "actor": "origin",
+            "targetBinding": "owning-spell",
+            "optional": true,
+            "costBinding": "native-dismiss-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "hostile-action",
+            "actor": "origin",
+            "against": "recipient",
+            "timingBinding": "source-trigger-timing-review",
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "owning-effect-ended",
+            "actor": "recipient",
+            "then": [
+              {
+                "primitive": "composition.knowledge-state",
+                "input": {
+                  "observer": "recipient",
+                  "fact": "was-charmed-by-origin",
+                  "policy": "not-automatically-known",
+                  "exception": {
+                    "any": [
+                      {
+                        "friendshipClashesWithExpectations": true
+                      },
+                      {
+                        "inducedActionsClashWithExpectations": true
+                      }
+                    ]
+                  },
+                  "adjudicationBinding": "GM-expectation-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Continued friendship is possible through ordinary social actions, not an automatic extension of magical attitude.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "invisibility-cloaked",
+      "raw": "<p>Cloaked in illusion, the target becomes @UUID[Compendium.pf2e.conditionitems.Item.Invisible]. This makes it @UUID[Compendium.pf2e.conditionitems.Item.Undetected] to all creatures, though the creatures can attempt to find the target, making it @UUID[Compendium.pf2e.conditionitems.Item.Hidden] to them instead. If the target uses a hostile action, the spell ends after that hostile action is completed.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 220,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Invisible",
+            "reference": "Compendium.pf2e.conditionitems.Item.Invisible",
+            "conditionBinding": "canonical-condition-review",
+            "durationBinding": "owning-spell"
+          }
+        },
+        {
+          "primitive": "detection.observer-state",
+          "input": {
+            "subject": "recipient",
+            "observers": "all-other-creatures",
+            "state": {
+              "name": "Undetected",
+              "reference": "Compendium.pf2e.conditionitems.Item.Undetected"
+            },
+            "scopeBinding": "owning-effect-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "successful-detection-review",
+            "subject": "recipient",
+            "observer": "event-observer",
+            "then": [
+              {
+                "primitive": "detection.observer-state",
+                "input": {
+                  "subject": "recipient",
+                  "observers": "event-observer",
+                  "state": {
+                    "name": "Hidden",
+                    "reference": "Compendium.pf2e.conditionitems.Item.Hidden"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "hostile-action",
+            "actor": "recipient",
+            "timing": "after-action-completion",
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Hostile action completes before expiry. Detection is per observer; other detection rules and senses remain native.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "invisibility-light",
+      "raw": "<p>Illusions bend light around the target, rendering it @UUID[Compendium.pf2e.conditionitems.Item.Invisible]. This makes it @UUID[Compendium.pf2e.conditionitems.Item.Undetected] to all creatures, though the creatures can attempt to find the target, making it @UUID[Compendium.pf2e.conditionitems.Item.Hidden] to them instead. If the target uses a hostile action, the spell ends after that hostile action is completed.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 191,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Invisible",
+            "reference": "Compendium.pf2e.conditionitems.Item.Invisible",
+            "conditionBinding": "canonical-condition-review",
+            "durationBinding": "owning-spell"
+          }
+        },
+        {
+          "primitive": "detection.observer-state",
+          "input": {
+            "subject": "recipient",
+            "observers": "all-other-creatures",
+            "state": {
+              "name": "Undetected",
+              "reference": "Compendium.pf2e.conditionitems.Item.Undetected"
+            },
+            "scopeBinding": "owning-effect-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "successful-detection-review",
+            "subject": "recipient",
+            "observer": "event-observer",
+            "then": [
+              {
+                "primitive": "detection.observer-state",
+                "input": {
+                  "subject": "recipient",
+                  "observers": "event-observer",
+                  "state": {
+                    "name": "Hidden",
+                    "reference": "Compendium.pf2e.conditionitems.Item.Hidden"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "hostile-action",
+            "actor": "recipient",
+            "timing": "after-action-completion",
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Hostile action completes before expiry. Detection is per observer; other detection rules and senses remain native.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "heal-vital-legacy",
+      "raw": "<p>You channel vital energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of vitality damage to it, and it gets a basic Fortitude save. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 209,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "selector": "cast-action-count",
+            "affected": [
+              "targets",
+              "range",
+              "area",
+              "other-source-parameters"
+            ],
+            "modeBinding": "owning-source-mode-declarations-review"
+          }
+        },
+        {
+          "primitive": "composition.value-binding",
+          "input": {
+            "id": "base-amount",
+            "formula": "1d8",
+            "role": "source-formula-not-settled-damage",
+            "heighteningBinding": "owning-source-rank-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipient": {
+                "classification": "living",
+                "willing": true
+              }
+            },
+            "then": [
+              {
+                "primitive": "vitality.healing",
+                "input": {
+                  "recipient": "recipient",
+                  "formulaBinding": "base-amount"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipient": {
+                "classification": "undead"
+              }
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "recipient",
+                  "statistic": "fortitude",
+                  "basic": true,
+                  "dcBinding": "owning-source-review"
+                }
+              },
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "recipient",
+                  "type": "vitality",
+                  "formulaBinding": "base-amount",
+                  "multiplierBinding": "basic-save-degree"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "The referenced quantity is the base formula, not the damage actually suffered by a different target. No assumption about shared rolls; mode/heightening bind from other source clauses.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "heal-vitality",
+      "raw": "<p>You channel vitality energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of vitality damage to it, and it gets a basic Fortitude save. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 183,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "selector": "cast-action-count",
+            "affected": [
+              "targets",
+              "range",
+              "area",
+              "other-source-parameters"
+            ],
+            "modeBinding": "owning-source-mode-declarations-review"
+          }
+        },
+        {
+          "primitive": "composition.value-binding",
+          "input": {
+            "id": "base-amount",
+            "formula": "1d8",
+            "role": "source-formula-not-settled-damage",
+            "heighteningBinding": "owning-source-rank-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipient": {
+                "classification": "living",
+                "willing": true
+              }
+            },
+            "then": [
+              {
+                "primitive": "vitality.healing",
+                "input": {
+                  "recipient": "recipient",
+                  "formulaBinding": "base-amount"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipient": {
+                "classification": "undead"
+              }
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "recipient",
+                  "statistic": "fortitude",
+                  "basic": true,
+                  "dcBinding": "owning-source-review"
+                }
+              },
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "recipient",
+                  "type": "vitality",
+                  "formulaBinding": "base-amount",
+                  "multiplierBinding": "basic-save-degree"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "The referenced quantity is the base formula, not the damage actually suffered by a different target. No assumption about shared rolls; mode/heightening bind from other source clauses.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "harm-void",
+      "raw": "<p>You channel void energy to harm the living or heal the undead. If the target is a living creature, you deal 1d8 void damage to it, and it gets a basic Fortitude save. If the target is a willing undead creature, you restore that amount of Hit Points. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 228,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode",
+            "selector": "cast-action-count",
+            "affected": [
+              "targets",
+              "range",
+              "area",
+              "other-source-parameters"
+            ],
+            "modeBinding": "owning-source-mode-declarations-review"
+          }
+        },
+        {
+          "primitive": "composition.value-binding",
+          "input": {
+            "id": "base-amount",
+            "formula": "1d8",
+            "role": "source-formula-not-settled-damage",
+            "heighteningBinding": "owning-source-rank-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipient": {
+                "classification": "undead",
+                "willing": true
+              }
+            },
+            "then": [
+              {
+                "primitive": "vitality.healing",
+                "input": {
+                  "recipient": "recipient",
+                  "formulaBinding": "base-amount"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "recipient": {
+                "classification": "living"
+              }
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "actor": "recipient",
+                  "statistic": "fortitude",
+                  "basic": true,
+                  "dcBinding": "owning-source-review"
+                }
+              },
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "recipient",
+                  "type": "void",
+                  "formulaBinding": "base-amount",
+                  "multiplierBinding": "basic-save-degree"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "The referenced quantity is the base formula, not the damage actually suffered by a different target. No assumption about shared rolls; mode/heightening bind from other source clauses.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "darkness-zone",
+      "raw": "<p>You create a shroud of darkness that prevents light from penetrating or emanating within the area. Light does not enter the area and any non-magical light sources, such as a torch or lantern, do not emanate any light while inside the area, even if their light radius would extend beyond the darkness. This also suppresses magical light of your darkness spell's rank or lower. Light can't pass through, so creatures in the area can't see outside. From outside, it appears as a globe of pure darkness.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 215,
+      "steps": [
+        {
+          "primitive": "composition.zone",
+          "input": {
+            "kind": "darkness",
+            "areaBinding": "owning-spell-area-review",
+            "durationBinding": "owning-effect-review",
+            "appearance": "globe-of-darkness"
+          }
+        },
+        {
+          "primitive": "sense.illumination",
+          "input": {
+            "zone": "owning-zone",
+            "policy": "block-light-transmission",
+            "direction": "both"
+          }
+        },
+        {
+          "primitive": "composition.suppression",
+          "input": {
+            "target": "light-emission",
+            "when": {
+              "all": [
+                {
+                  "sourceInside": "owning-zone"
+                },
+                {
+                  "any": [
+                    {
+                      "magical": false
+                    },
+                    {
+                      "all": [
+                        {
+                          "magical": true
+                        },
+                        {
+                          "sourceRankAtMost": "owning-spell-rank"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "scope": "all-emission-from-affected-source",
+            "durationBinding": "while-in-zone"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "visual-detection",
+            "when": {
+              "observerInside": "owning-zone",
+              "subjectOutside": "owning-zone"
+            },
+            "policy": "block-normal-vision",
+            "senseExceptionBinding": "native-sense-and-heightening-review"
+          }
+        }
+      ],
+      "notes": "Suppress emission while sources are inside, not permanent deletion. Greater-rank magical light interaction is not invented.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "disguise-recipient-appearance",
+      "raw": "<p>You create an illusion that causes the target to appear as another creature of the same body shape, and with roughly similar height (within 6 inches) and weight (within 50 pounds). The disguise is typically good enough to hide their identity, but not to impersonate a specific individual. The spell changes their appearance and voice, but not mannerisms. You can change the appearance of its clothing and worn items, such as making its armor look like a dress. Held items are unaffected, and any worn item removed from the creature returns to its true appearance.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 105,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "appearance",
+            "provider": "source-defined-form-review",
+            "predicate": {
+              "sameBodyShape": true,
+              "heightDifferenceInchesAtMost": 6,
+              "weightDifferencePoundsAtMost": 50,
+              "allowSpecificIndividual": false
+            }
+          }
+        },
+        {
+          "primitive": "composition.transform",
+          "input": {
+            "recipient": "recipient",
+            "policy": "appearance-only",
+            "selectionBinding": "preceding-choice",
+            "aspects": [
+              "appearance",
+              "voice"
+            ],
+            "preserve": [
+              "mannerisms",
+              "actual-statistics",
+              "held-items"
+            ],
+            "wornItems": "optional-appearance-change",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "item-removed-from-worn-state",
+            "actor": "recipient",
+            "when": {
+              "affectedBy": "owning-disguise"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-associated-item-appearance",
+                  "targetBinding": "event-item"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Disguise changes appearance, not equipment properties or creature statistics.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "disguise-self-appearance",
+      "raw": "<p>You create an illusion that causes you to appear as another creature of the same body shape, and with roughly similar height (within 6 inches) and weight (within 50 pounds), as yourself. The disguise is typically good enough to hide your identity, but not to impersonate a specific individual. The spell doesn't change your voice, scent, or mannerisms. You can change the appearance of your clothing and worn items, such as making your armor look like a dress. Held items are unaffected, and any worn item you remove returns to its true appearance.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 93,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "appearance",
+            "provider": "source-defined-form-review",
+            "predicate": {
+              "sameBodyShape": true,
+              "heightDifferenceInchesAtMost": 6,
+              "weightDifferencePoundsAtMost": 50,
+              "allowSpecificIndividual": false
+            }
+          }
+        },
+        {
+          "primitive": "composition.transform",
+          "input": {
+            "recipient": "origin",
+            "policy": "appearance-only",
+            "selectionBinding": "preceding-choice",
+            "aspects": [
+              "appearance"
+            ],
+            "preserve": [
+              "voice",
+              "scent",
+              "mannerisms",
+              "actual-statistics",
+              "held-items"
+            ],
+            "wornItems": "optional-appearance-change",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "item-removed-from-worn-state",
+            "actor": "origin",
+            "when": {
+              "affectedBy": "owning-disguise"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-associated-item-appearance",
+                  "targetBinding": "event-item"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "This variant explicitly preserves voice and scent; do not reuse recipient-version aspects.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "disguise-check-policy",
+      "raw": "<p>Casting <em>illusory disguise</em> counts as setting up a disguise for the @UUID[Compendium.pf2e.actionspf2e.Item.Impersonate] use of Deception; it ignores any circumstance penalties the target might take for disguising itself as a dissimilar creature, gives a +4 status bonus to Deception checks to prevent others from seeing through the disguise, and lets the target add its level to such Deception checks even if untrained. You can Dismiss this spell.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 105,
+      "steps": [
+        {
+          "primitive": "composition.transform",
+          "input": {
+            "recipient": "recipient",
+            "policy": "counts-as-disguise-setup",
+            "actionReference": "Compendium.pf2e.actionspf2e.Item.Impersonate",
+            "skill": "deception",
+            "formBinding": "owning-disguise"
+          }
+        },
+        {
+          "primitive": "composition.suppression",
+          "input": {
+            "target": "check-modifier",
+            "recipient": "recipient",
+            "predicate": {
+              "modifierType": "circumstance",
+              "sign": "penalty",
+              "reason": "dissimilar-creature-disguise"
+            },
+            "scopeBinding": "owning-disguise"
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "recipient",
+            "value": 4,
+            "type": "status",
+            "selector": "deception-checks",
+            "predicate": {
+              "purpose": "prevent-seeing-through-owning-disguise"
+            },
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.check-adjustment",
+          "input": {
+            "actor": "recipient",
+            "policy": "include-level-if-untrained",
+            "statistic": "deception",
+            "predicate": {
+              "purpose": "prevent-seeing-through-owning-disguise"
+            },
+            "valueBinding": "actor-level"
+          }
+        },
+        {
+          "primitive": "effect.dismiss",
+          "input": {
+            "actor": "origin",
+            "optional": true,
+            "targetBinding": "owning-spell",
+            "costBinding": "native-dismiss-review"
+          }
+        }
+      ],
+      "notes": "Only penalties for a dissimilar disguise are suppressed; level inclusion is not training or a second proficiency bonus.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "paranoia-critical",
+      "raw": "<p><strong>Critical Failure</strong> As failure, except the target believes that everyone it sees is a mortal enemy. It uses its reactions and free actions against everyone, regardless of whether they were previously its allies, as determined by the GM. It otherwise acts as rationally as it normally does and likely prefers to attack creatures that are actively attacking or hindering it over those leaving it alone.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 85,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "policy": "inherit-outcome",
+            "sourceDegree": "failure",
+            "targetDegree": "criticalFailure",
+            "sourceBlockBinding": "owning-check-outcomes-review",
+            "overrideBinding": "following-policy-overrides"
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "recipient",
+            "fact": "perceived-threat",
+            "subject": "all-creatures-seen",
+            "value": "mortal-enemy",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.action-restriction",
+          "input": {
+            "actor": "recipient",
+            "policy": "required-action",
+            "predicate": {
+              "anyActionCost": [
+                "reaction",
+                "free"
+              ],
+              "against": "all-other-creatures",
+              "ignorePriorAlliance": true
+            },
+            "choiceBinding": "GM-adjudication",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "recipient-behavior",
+            "preserveRationality": true,
+            "preference": {
+              "targetsActivelyAttackingOrHindering": "soft"
+            },
+            "adjudicationBinding": "GM-adjudication"
+          }
+        }
+      ],
+      "notes": "Preference is not an absolute targeting restriction; inheritance must replace contradictory inherited facts.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "trample-glossary",
+      "raw": "<p>The monster Strides up to double its Speed and can move through the spaces of creatures of the listed size, Trampling each creature whose space it enters. The monster can attempt to Trample the same creature only once in a single use of Trample. The monster deals the damage of the listed Strike, but trampled creatures can attempt a basic Reflex save at the listed DC (no damage on a critical success, half damage on a success, double damage on a critical failure).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Trample"
+      },
+      "baselineOccurrences": 132,
+      "steps": [
+        {
+          "primitive": "action.subordinate",
+          "input": {
+            "actor": "origin",
+            "action": "stride",
+            "distanceBinding": "2 * actor-speed",
+            "costBinding": "owning-activity-review",
+            "pathPolicy": {
+              "mayEnterCreatureSpaces": {
+                "sizeBinding": "source-listed-size-review"
+              }
+            }
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "movement-enter-creature-space",
+            "actor": "origin",
+            "when": {
+              "movementBinding": "owning-subordinate-stride",
+              "recipientSizeBinding": "source-listed-size-review",
+              "firstPerRecipientPerUse": true
+            },
+            "then": [
+              {
+                "primitive": "check.roll",
+                "input": {
+                  "kind": "save",
+                  "statistic": "reflex",
+                  "actor": "event-creature",
+                  "basic": true,
+                  "optional": true,
+                  "dcBinding": "source-instance-listed-value"
+                }
+              },
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "event-creature",
+                  "damageBinding": "source-listed-strike-review",
+                  "multiplierBinding": "basic-save-degree"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Resolve per entered creature, once per activity; no separate Strike roll. Movement is still limited by the actual path.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "affliction-stage-reduction",
+      "raw": "<p>Gentle restorative magic pushes back the effects of toxins and more complex maladies. Choose an affliction on the target, such as a curse, disease, or poison. If it has advanced past stage one, reduce the stage by one. This reduction can be applied only once to a given case of an affliction, with the case ending when it's completely cured. Although the reduction can't occur again, heightened versions of this spell attempt to counteract with each casting.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 86,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "owned-affliction",
+            "provider": "recipient-afflictions-review"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "all": [
+                {
+                  "selectedAfflictionStageGreaterThan": 1
+                },
+                {
+                  "not": {
+                    "history": {
+                      "event": "source-stage-reduction",
+                      "target": "selected-affliction-case"
+                    }
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "primitive": "affliction.stage",
+                "input": {
+                  "recipient": "recipient",
+                  "afflictionBinding": "preceding-choice",
+                  "policy": "reduce",
+                  "amount": 1
+                }
+              },
+              {
+                "primitive": "composition.target-history",
+                "input": {
+                  "actor": "origin",
+                  "event": "source-stage-reduction",
+                  "target": "selected-affliction-case",
+                  "scopeBinding": "case-lifetime-and-source-family-review"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "heightened-counteract",
+            "policy": "not-limited-by-prior-stage-reduction",
+            "binding": "owning-rank-mode-review"
+          }
+        }
+      ],
+      "notes": "Track each case until cured, not each actor or disease name. Heightening supplies actual counteract operation.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "force-missile-composition",
+      "raw": "<p>You send a dart of force streaking toward a creature that you can see. It automatically hits and deals 1d4+1 force damage. For each additional action you use when Casting the Spell, increase the number of missiles you shoot by one, to a maximum of three missiles for 3 actions. You choose the target for each missile individually. If you shoot more than one missile at the same target, combine the damage before applying bonuses or penalties to damage, resistances, weaknesses, and so forth.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 119,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode-scaling",
+            "statistic": "output-count",
+            "base": 1,
+            "increment": 1,
+            "per": "additional-cast-action",
+            "maximum": 3,
+            "maxActions": 3,
+            "heighteningBinding": "owning-rank-mode-review"
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "target-per-output",
+            "provider": "owning-eligible-targets-review",
+            "predicate": {
+              "visibleTo": "origin"
+            },
+            "distinct": false,
+            "countBinding": "output-count"
+          }
+        },
+        {
+          "primitive": "composition.target-fanout",
+          "input": {
+            "groupBy": "selected-target",
+            "selectionBinding": "preceding-choice",
+            "then": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "group-target",
+                  "formula": "1d4+1",
+                  "type": "force",
+                  "repeatBinding": "outputs-assigned-to-target",
+                  "checkPolicy": "automatic-hit",
+                  "aggregation": "combine-per-target-before-modifiers-and-iwr"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Multiple outputs targeting one creature form a single combined packet before adjustment; do not apply resistance separately.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "force-shard-composition",
+      "raw": "<p>You fire a shard of solidified magic toward a creature that you can see. It automatically hits and deals 1d4+1 force damage. For each additional action you use when Casting the Spell, increase the number of shards you shoot by one, to a maximum of three shards for 3 actions. You choose the target for each shard individually. If you shoot more than one shard at the same target, combine the damage before applying bonuses or penalties to damage, resistances, weaknesses, and so forth.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 114,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "action-mode-scaling",
+            "statistic": "output-count",
+            "base": 1,
+            "increment": 1,
+            "per": "additional-cast-action",
+            "maximum": 3,
+            "maxActions": 3,
+            "heighteningBinding": "owning-rank-mode-review"
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "target-per-output",
+            "provider": "owning-eligible-targets-review",
+            "predicate": {
+              "visibleTo": "origin"
+            },
+            "distinct": false,
+            "countBinding": "output-count"
+          }
+        },
+        {
+          "primitive": "composition.target-fanout",
+          "input": {
+            "groupBy": "selected-target",
+            "selectionBinding": "preceding-choice",
+            "then": [
+              {
+                "primitive": "damage.combat-application",
+                "input": {
+                  "recipient": "group-target",
+                  "formula": "1d4+1",
+                  "type": "force",
+                  "repeatBinding": "outputs-assigned-to-target",
+                  "checkPolicy": "automatic-hit",
+                  "aggregation": "combine-per-target-before-modifiers-and-iwr"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Multiple outputs targeting one creature form a single combined packet before adjustment; do not apply resistance separately.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "blur-concealment-exception",
+      "raw": "<p>The target's form appears blurry. It becomes @UUID[Compendium.pf2e.conditionitems.Item.Concealed]. As the nature of this effect still leaves the target's location obvious, the target can't use this concealment to Hide or Sneak.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 137,
+      "steps": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "name": "Concealed",
+            "reference": "Compendium.pf2e.conditionitems.Item.Concealed",
+            "conditionBinding": "canonical-condition-review",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "hide-or-sneak-eligibility",
+            "recipient": "recipient",
+            "policy": "exclude-owning-concealment-as-qualifier",
+            "preserve": "other-qualifying-sources"
+          }
+        }
+      ],
+      "notes": "Only this effect's concealment cannot qualify Hide/Sneak; unrelated cover and concealment remain available.",
+      "descriptive": [],
+      "status": "candidate"
     }
   ]
 }
