@@ -254,10 +254,11 @@ export function semanticProse(body,scope,context,lower){
  if(!spans.length||spans.length>12)return null;
  let prior=null;const nodes=[],evidence=[];
  for(const span of spans){
-  if(!nodes.length&&(knownNarrative.has(span.raw)||descriptiveSentence(span.raw,scope))){
+  if(knownNarrative.has(span.raw)||descriptiveSentence(span.raw,scope)){
    const s=subject(span.raw,null);
    // Explicit recipient mentioned in a reviewed narrative, not generic NLP.
-   prior=s.actor==='recipient'||/\bthe target\b/.test(span.raw)?'recipient':null;
+   if(!nodes.length)prior=s.actor==='recipient'||/\bthe target\b/.test(span.raw)?'recipient':null;
+   else if(s.actor&&s.actor!==prior)prior=null;
    evidence.push({...span,kind:knownNarrative.has(span.raw)?'reviewed-narrative':'descriptive'});continue;
   }
   let n=parseAtom(span.raw,prior,scope,context,lower);
