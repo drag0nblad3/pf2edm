@@ -389,7 +389,7 @@ export interface WornSaveAcquisition {
 /** Verified encounter projection: source identities and the exact item subtotal
  * already included in each projected skill statistic. */
 export interface EidolonWeaponLink {characterId:string;companionId:string;weaponId:string;handwraps?:string;potency:0|1|2|3;striking:0|1|2|3;attacks:{id:string;attackBonus:number;damageDice:number}[]}
-export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>>; sharedOwner?:{characterId:string;companionId:string;revision:string} }
+export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>>; revision?:string; sharedOwner?:{characterId:string;companionId:string;revision:string} }
 
 /** Encounter placement-derived proof, distinct from embedded ability IDs. */
 export interface MonsterSaveRoot {
