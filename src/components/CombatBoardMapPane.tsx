@@ -26,17 +26,23 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
     if(e.button!==0||!stageRef.current?.contains(e.target as Node))return;
     const p=point(e);if(!p)return;
     const actor=context.activeCombatant;
-    const kind=context.pendingSpellCast&&context.spellTargetingInfo.mode!=='fixed'?'spell':
+    const kind=(context.pendingSpellCast&&context.spellTargetingInfo.mode!=='fixed')||context.abilityAimDraft?'spell':
       context.canDrawMovement&&actor&&occupiesSquare(actor,p.x,p.y)?'movement':null;
     if(!kind)return;
     gesture.current={pointerId:e.pointerId,kind,path:actor?[tileKey(actor.x,actor.y)]:[],moved:false};
     e.currentTarget.setPointerCapture(e.pointerId);
   };
+  const stageDown=(e:PointerEvent<HTMLDivElement>)=>{
+    const p=point(e),actor=context.activeCombatant;
+    if(e.button!==0||!p||!(context.pendingSpellCast&&context.spellTargetingInfo.mode!=='fixed'||context.abilityAimDraft||context.canDrawMovement&&actor&&occupiesSquare(actor,p.x,p.y)))return;
+    // Intercept before token/tile long-press handlers start their timers.
+    e.stopPropagation();down(e);
+  };
   const move=(e:PointerEvent<HTMLDivElement>)=>{
     const g=gesture.current;
     if(!g||g.pointerId!==e.pointerId){onPointerMove(e);return;}
     const p=point(e);if(!p)return;
-    if(g.kind==='spell'){context.selectSpellAim(p.x,p.y,false);return;}
+    if(g.kind==='spell'){if(context.abilityAimDraft)context.selectAbilityAim(p.x,p.y);else context.selectSpellAim(p.x,p.y,false);return;}
     const path=[...g.path];
     let [x,y]=path[path.length-1].split(',').map(Number);
     // Fill skipped pointer samples with adjacent grid steps. Crossing an earlier
@@ -54,7 +60,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
     if(g?.pointerId===e.pointerId){
       gesture.current=null;
       const p=point(e);
-      if(p&&g.kind==='spell')context.selectSpellAim(p.x,p.y);
+      if(p&&g.kind==='spell'){if(context.abilityAimDraft)context.selectAbilityAim(p.x,p.y);else context.selectSpellAim(p.x,p.y);}
       if(g.kind==='movement'&&!g.moved&&p)context.handleTileClick(p.x,p.y);
     }
     pointers.current.delete(e.pointerId);onPointerUp(e);
@@ -83,6 +89,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
             {/* Map Stage */}
             <div
               ref={stageRef}
+              onPointerDownCapture={stageDown}
               style={{
                 width: encounter.gridWidth * tilePx,
                 height: encounter.gridHeight * tilePx,
