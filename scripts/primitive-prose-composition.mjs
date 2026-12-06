@@ -15,6 +15,14 @@ function reference(ctx,ref,label,type,names){
 const expiry={kind:'turn-boundary',actor:'origin',boundary:'end',occurrence:'next'};
 export function compositionProse(body,scope,ctx){
  let m;
+ // Census-reviewed narrative introductions: preserve the complete raw
+ // paragraph, lower only the explicit mechanical sentence. No general
+ // rule that an introductory sentence is flavor.
+ const intro=/^(?:To the target, your words are honey and your visage seems bathed in a dreamy haze\.|You grace the target's mind, boosting its mental defenses and healing its wounds\.) (.+)$/.exec(body);
+ if(intro){
+  const rest=compositionProse(intro[1],scope,ctx);
+  if(rest&&['history-predicated-save-modifier','healing-and-predicated-modifier'].includes(rest.family))return {...rest,narrativePrefix:body.slice(0,body.length-intro[1].length).trim()};
+ }
  // This is a named input binding, not a claim that the preceding damage
  // or healing packet has already been identified or evaluated.
  if((m=new RegExp('^If the target is a willing (living|undead) creature, you restore ('+dice+') Hit Points\\.$').exec(body))){

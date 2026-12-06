@@ -9,6 +9,7 @@ import {lifecycleProse} from './primitive-prose-lifecycle.mjs';
 import {saveEventProse} from './primitive-prose-save-events.mjs';
 import {compositionProse} from './primitive-prose-composition.mjs';
 import {fragmentEvidence,nestedPrimitiveIds} from './primitive-prose-fragments.mjs';
+import {semanticProse} from './primitive-prose-semantic.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const degreeNames={'Critical Success':'criticalSuccess','Success':'success','Failure':'failure','Critical Failure':'criticalFailure'};
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void|positive|negative|good|evil|lawful|chaotic';
@@ -53,9 +54,35 @@ function matchAtomicBody(body,scope,context){
  if((m=/^You (?:can )?(Stride|Step|Strike|Stand|Leap)\.$/.exec(body)))return {family:'subordinate-action',steps:[op('action.subordinate',{actor:'origin',action:m[1].toLowerCase(),optional:body.includes('can '),costBinding:'requires-review'})],requires:[m[1]==='Strike'?'action.strike':m[1]==='Stand'?'action.stand':m[1]==='Leap'?'movement.leap':'action.move']};
 }
 const lowerAtomic=(text,sc,ctx)=>matchAtomicBody(text,sc,ctx)??commonProse(text,sc,ctx)??lifecycleProse(text,sc,ctx)??saveEventProse(text,sc)??compositionProse(text,sc,ctx);
-function matchBody(body,scope,context){
+function legacyBody(body,scope,context){
  const atomic=metadataProse(body,scope)??lowerAtomic(body,scope,context)??commonCompound(body,scope,context,lowerAtomic);
  if(atomic)return atomic;
+ // High-demand source clauses from census run 47667027520.
+ // Keep narrative introductions intact; these bounded forms expose the
+ // explicit check without inferring a condition from the narrative.
+ const fear=/^You plant fear in the target; it must attempt a (Fortitude|Reflex|Will) save\.$/.exec(body);
+ if(fear)return {family:'narrative-save-declaration',steps:[op('check.roll',{kind:'save',statistic:fear[1].toLowerCase(),actor:'recipient',dcBinding:'requires-review'})],requires:['check.dc','check.degree']};
+ const restriction=scope.degree&&/^(The target|The creature) (?:is|becomes) (@UUID\[[^\]]+\](?:\{[^}]+\})?) and can't use reactions\.$/.exec(body);
+ if(restriction){
+  const condition=lowerAtomic(restriction[1]+' is '+restriction[2]+'.',scope,context);
+  if(condition)return {family:'condition-and-reaction-restriction',steps:[...condition.steps,op('composition.action-restriction',{actor:'recipient',policy:'prohibit',predicate:{actionCost:'reaction'},durationBinding:'owning-effect-review'})],requires:unique([...condition.requires,'composition.sequence','composition.instance-state','composition.predicate','composition.action-restriction','effect.duration'])};
+ }
+ const inherited=scope.degree&&/^As (critical success|success|failure|critical failure), but the effect lasts ([1-9][0-9]{0,3}) (rounds?|minutes?|hours?|days?)\.$/.exec(body);
+ if(inherited){
+  const from=degreeNames[inherited[1].replace(/\b\w/g,x=>x.toUpperCase())];
+  if(from!==scope.degree)return {family:'outcome-duration-inheritance',steps:[op('composition.branch',{policy:'inherit-outcome-with-patch',sourceDegree:from,targetDegree:scope.degree,sourceBlockBinding:'owning-check-outcomes-review',patch:{duration:{value:Number(inherited[2]),unit:inherited[3]}}})],requires:['check.degree','effect.duration','composition.instance-state']};
+ }
+ // Explicit packet separation: initial and persistent damage are not interchangeable.
+ const packet=scope.degree&&/^(The target|The creature) takes (half|full|double) initial damage but no persistent damage, and the spell ends immediately\.$/.exec(body);
+ if(packet)return {family:'separate-damage-packet-outcome',steps:[op('damage.combat-application',{recipient:'recipient',multiplier:{half:.5,full:1,double:2}[packet[2]],damageBinding:'owning-initial-packet-review'}),op('composition.branch',{policy:'omit-packet',packetBinding:'owning-persistent-packet-review'}),op('effect.duration',{policy:'end-owning-effect'})],requires:['composition.value-binding','composition.sequence','composition.instance-state','effect.duration','check.degree']};
+ const inheritedCondition=scope.degree&&/^As (critical success|success|failure|critical failure), but (the target|the creature) is (@UUID\[[^\]]+\](?:\{[^}]+\})?)\.$/.exec(body);
+ if(inheritedCondition){
+  const from=degreeNames[inheritedCondition[1].replace(/\b\w/g,x=>x.toUpperCase())];
+  const condition=lowerAtomic(inheritedCondition[2][0].toUpperCase()+inheritedCondition[2].slice(1)+' is '+inheritedCondition[3]+'.',scope,context);
+  if(from!==scope.degree&&condition)return {family:'outcome-condition-inheritance',steps:[op('composition.branch',{policy:'inherit-outcome-with-patch',sourceDegree:from,targetDegree:scope.degree,sourceBlockBinding:'owning-check-outcomes-review',patch:{conditionReplacement:condition.steps,replaceBinding:'matching-condition-in-inherited-outcome-review'}})],requires:unique([...condition.requires,'check.degree','composition.instance-state'])};
+ }
+ const increment=scope.heightened&&/^The damage increases by ([1-9][0-9]{0,2}d(?:4|6|8|10|12|20)) and the persistent damage by ([1-9][0-9]{0,2}d(?:4|6|8|10|12|20))\.$/.exec(body);
+ if(increment)return {family:'separate-packet-heightening',steps:[op('composition.rank-mode',{heading:scope.heightened,kind:'increments',changes:[{formula:increment[1],packetBinding:'initial-damage-review'},{formula:increment[2],packetBinding:'persistent-damage-review'}]})],requires:['composition.value-binding','damage.combat-application','damage.persistent-apply']};
  // Only a fully matched conjunction of explicit damage multiplier and a
  // condition qualifies. An extra qualifier anywhere rejects the whole clause.
  const both=scope.degree&&/^(The target|The creature) takes (half|full|double|the) damage and (is|becomes) (@UUID\[[^\]]+\](?:\{[^}]+\})?(?: for [1-9][0-9]{0,2} (?:rounds?|minutes?|hours?|days?))?)\.$/.exec(body);
@@ -73,6 +100,20 @@ function matchBody(body,scope,context){
   const parsed=parts.map(part=>lowerAtomic(part,scope,context));
   if(parsed.every(Boolean))return {family:'explicit-sequence',steps:parsed.flatMap(x=>x.steps),requires:unique(['composition.sequence',...parsed.flatMap(x=>x.requires)]),clauseFamilies:parsed.map(x=>x.family)};
  }
+}
+// Compare semantic operations rather than family labels. Preserve both
+// candidate plans when they disagree; do not silently pick a winner.
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const sameSteps=(a,b)=>JSON.stringify(canonical(a.steps))===JSON.stringify(canonical(b.steps));
+function matchBody(body,scope,context){
+ const legacy=legacyBody(body,scope,context);
+ const semantic=semanticProse(body,scope,context,lowerAtomic);
+ if(!semantic)return legacy;
+ if(!legacy)return {...semantic,parserComparison:{status:'semantic-only'}};
+ const equivalent=sameSteps(legacy,semantic);
+ const comparison={status:equivalent?'equivalent-operations':'different-operations-review',legacyFamily:legacy.family,semanticFamily:semantic.family,legacyRequires:legacy.requires,semanticRequires:semantic.requires};
+ if(equivalent)return {...semantic,family:legacy.family,requires:unique([...legacy.requires,...semantic.requires]),parserComparison:{...comparison,selected:'semantic'}};
+ return {...legacy,parserComparison:{...comparison,alternativeSteps:semantic.steps,alternativeEvidence:semantic.semantic}};
 }
 export function translateProse(html,context){
  if(typeof html!=='string'||!html.trim())return [];
@@ -126,28 +167,44 @@ export function proseRequirements(rows){
 export function fragmentRequirements(rows){
  return unique(rows.flatMap(r=>r.partial?.segments.flatMap(s=>s.status==='candidate-fragment'?[...nestedPrimitiveIds(s.steps),...s.requires]:[])??[]));
 }
+// Triage is not a translation or an exemption from source review. Only
+// exact reviewed descriptions get a descriptive/redundant hint. Other
+// unrecognized text remains unknown, even when no mechanical keyword occurs.
+export function classifyUnresolvedClause(r){
+ if(r.status!=='unresolved')return null;
+ if(r.partial?.segments?.some(s=>s.status==='candidate-fragment'))return 'partially-translated-rule';
+ if(r.scope.degree||r.scope.heightened||r.scope.section||r.scope.list)return 'explicit-rule-context';
+ if(r.kind==='localization-reference')return 'source-resolution';
+ if(r.kind==='unparsed-markup')return 'markup-review';
+ const body=r.raw.replace(/^<p>/i,'').replace(/<\/p>$/i,'').trim();
+ if(/^(?:These blades come in a variety of shapes and styles, but they are typically 2 feet long\.|The rapier is a long and thin piercing blade with a basket hilt\. It is prized among many as a dueling weapon\.)$/.test(body))return 'descriptive-review';
+ if(/^(?:This small, bladed weapon is held in one hand and used to stab a creature in close combat\. It can also be thrown\.|A long metal shaft ending with a metal spike, a spear can be used one-handed as a melee weapon and can be thrown\.|This thin spear is well balanced for throwing but is not designed for melee use\.)$/.test(body))return 'structured-overlap-review';
+ if(/@(?:Check|Damage|UUID|Template)\[|\b(?:must|cannot|can't|saving throw|save|counteract|Hit Points|damage|immune|bonus|penalty|duration|reaction|Stride|Strike|Dismiss)\b/i.test(body))return 'mechanical-signal-review';
+ return 'unknown-review';
+}
 export function makeClauseInventory(){
  const map=new Map();
  let candidates=0,unresolved=0,partialParagraphs=0,partialCandidateFragments=0;
- const partialFamilies={};
+ const partialFamilies={},parserComparisonCounts={},parserComparisonGroups=new Map();
  return {
   add(entry,rows,low){
    for(const r of rows){
     if(r.status==='structural')continue;
+    if(r.parserComparison){const k=r.parserComparison.status;parserComparisonCounts[k]=(parserComparisonCounts[k]??0)+1;if(!parserComparisonGroups.has(k))parserComparisonGroups.set(k,new Set());parserComparisonGroups.get(k).add(entry.reviewKey);}
     if(r.status==='candidate')candidates++;else unresolved++;
     if(r.partial){partialParagraphs++;for(const s of r.partial.segments)if(s.status==='candidate-fragment'){partialCandidateFragments++;partialFamilies[s.family]=(partialFamilies[s.family]??0)+1;}}
     // Identical unresolved wording shares review work, not contextual meaning.
     // Include candidate semantics in key to separate context-dependent UUIDs.
-    const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.scope.layerKind??null,r.scope.layerKey??null,r.scope.list??null,r.status,r.steps??null,r.requires??null]));
-    if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,partial:r.partial??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
+    const key=hash(JSON.stringify([r.clauseKey,r.scope.sourceLayer??null,r.scope.localizationKey??null,r.scope.rankModes??null,r.scope.layerKind??null,r.scope.layerKey??null,r.scope.list??null,r.status,r.steps??null,r.requires??null,r.parserComparison??null]));
+    if(!map.has(key))map.set(key,{key,status:r.status,kind:r.kind,raw:r.raw,scope:r.scope,family:r.family??null,partial:r.partial??null,triage:classifyUnresolvedClause(r),parserComparison:r.parserComparison??null,occurrences:0,groups:new Set(),lowGroups:new Set(),examples:[]});
     const row=map.get(key);row.occurrences++;row.groups.add(entry.reviewKey);if(low)row.lowGroups.add(entry.reviewKey);
     if(row.examples.length<5)row.examples.push({id:entry.id,start:r.start,end:r.end,sourceLayer:r.scope.sourceLayer??'base',localizationKey:r.scope.localizationKey??null,rankModes:r.scope.rankModes??null,layerKind:r.scope.layerKind??null,layerKey:r.scope.layerKey??null});
    }
   },
   finish(){
    const rows=[...map.values()].map(r=>({...r,groups:r.groups.size,lowGroups:r.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||(a.key<b.key?-1:1));
-   const families={};for(const r of rows)if(r.family)families[r.family]=(families[r.family]??0)+r.occurrences;
-   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families}};
+   const families={},unresolvedTriage={};for(const r of rows){if(r.family)families[r.family]=(families[r.family]??0)+r.occurrences;if(r.triage){const t=unresolvedTriage[r.triage]??={uniqueClauses:0,occurrences:0};t.uniqueClauses++;t.occurrences+=r.occurrences;}}
+   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families,unresolvedTriage,parserComparisonCounts,parserComparisonGroups:Object.fromEntries([...parserComparisonGroups].map(([k,v])=>[k,v.size]))}};
   }
  };
 }
