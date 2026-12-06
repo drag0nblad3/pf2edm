@@ -70,3 +70,38 @@ test('parallel parser comparison evaluates operations rather than family names',
  assert.equal(rows[1].parserComparison.alternativeSteps[0].input.optional,false);
  assert.equal(rows[2].parserComparison.status,'semantic-only');
 });
+
+test('condition, modifier and damage grammar share composition without special cases',()=>{
+ const docs={sickened:{id:'sickened',name:'Sickened',type:'condition'},slowed:{id:'slowed',name:'Slowed',type:'condition'}};
+ const context={resolveRef:ref=>({status:'exact-source',targetId:ref}),getDocument:id=>docs[id]};
+ const p=semanticProse('The target takes 2 fire damage and becomes @UUID[sickened]{Sickened 2} and gains a +1 status bonus to AC.',scope,context,()=>null);
+ assert.deepEqual(p.steps.map(s=>s.primitive),['damage.combat-application','condition.apply','effect.check-modifier']);
+ assert.equal(p.steps[1].input.value,2);
+ assert.equal(p.steps[2].input.value,1);
+ assert.equal(semanticProse('The target becomes @UUID[sickened]{Sickened}.',scope,context,()=>null),null);
+});
+test('trait predicates bind independently of consequences and preserve negation',()=>{
+ const p=parse('If the target is undead, the target takes 2d6 vitality damage.');
+ assert.equal(p.steps[0].primitive,'composition.branch');
+ assert.equal(p.steps[0].input.when.recipient.trait,'undead');
+ assert.equal(p.steps[0].input.then[0].input.formula,'2d6');
+ const q=parse('The target recovers 2d8 Hit Points unless the target is undead.');
+ assert.equal(q.steps[0].input.when.not.recipient.trait,'undead');
+ assert.equal(parse('The target takes 2 fire damage if the moon is full.'),null);
+ assert.equal(parse('The target takes 2 fire damage if the target is not a willing living creature.'),null);
+});
+test('duration qualifiers preserve source and recipient turn ownership',()=>{
+ const p=parse('The target receives a +2 status bonus to AC until the beginning of your next turn.');
+ assert.deepEqual(p.steps[0].input.duration,{boundary:'start',owner:'origin',turn:'next'});
+ const q=parse("The target can't use reactions until the end of its next turn.");
+ assert.deepEqual(q.steps[0].input.duration,{boundary:'end',owner:'recipient',turn:'next'});
+ const e=parse('The spell ends after 1 round.');
+ assert.deepEqual(e.steps[0].input.after,{value:1,unit:'round'});
+ assert.equal(parse('The target receives a +2 status bonus to AC until the end of their next turn.'),null);
+});
+test('modifier predicate is not widened to a general saving throw bonus',()=>{
+ const p=parse('The target receives a +2 status bonus to saving throws against mental effects for the duration.');
+ assert.equal(p.steps[0].input.predicate.incomingEffectTrait,'mental');
+ assert.equal(p.steps[0].input.durationBinding,'owning-effect');
+ assert.equal(parse('The target receives a +2 status bonus to saving throws against unusual effects.'),null);
+});
