@@ -14,6 +14,7 @@ export interface MovementWindowPorts<S>{
   position(state:Readonly<S>,actorId:string):MovementPoint|undefined;
   canContinue(state:Readonly<S>,invocation:EffectInvocation,next:MovementPoint):boolean;
   move(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath):readonly StateChange[];
+  enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   candidates(state:Readonly<S>,action:PreparedAction,event:RuleEvent):readonly ReactionChoice[];
   beginReaction(state:Readonly<S>,action:PreparedAction,choice:ReactionChoice,event:RuleEvent,random:RandomSource):ReactionResult;
   resumeReaction(state:Readonly<S>,action:PreparedAction,choice:ReactionChoice,continuation:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource):ReactionResult;
@@ -77,6 +78,9 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      append({changes:ports.move(working,invocation,from,to,index,path)});
      if(!same(ports.position(working,instance.actorId),to))throw Error('Movement port did not reach requested square');
      events.push(event(index,'movement.enter',to));
+     const entry=ports.enter?.(working,invocation,from,to,index,path,random);
+     if(entry){append(entry);if(entry.status==='disrupted')return finish('disrupted');}
+     if(!same(ports.position(working,instance.actorId),to))return finish('disrupted');
    }
    return finish('continue');
  }

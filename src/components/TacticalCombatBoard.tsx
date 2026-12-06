@@ -298,7 +298,7 @@ function useTacticalBoardController({
   // Aura and Runic Weapon are still render projections. Do not route a
   // transaction through raw state when it would miss a dynamic modifier.
   const boardStrikeGeometry=():GroundGeometry=>{
-    const base={encounter,tileMap};
+    const base:GroundGeometry={encounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
     if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return base;
     return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true}};
   };
@@ -354,6 +354,7 @@ function useTacticalBoardController({
     if(plan.route==='legacy')return false;
     if(pendingReaction||pendingHeroReroll||battleOutcome!=='active')return true;
     if(plan.route==='rejected'){
+      pushLog({actorName:actor.name,side:actor.side,action:'Movement unavailable',detail:plan.reason});
       if(actor.side==='enemy')handleEndTurn();
       return true;
     }
@@ -364,7 +365,7 @@ function useTacticalBoardController({
       return true;
     }
     const expectedRevision=combatantSnapshot.revision;
-    if(geometry.strike){if(!dispatchBoardTransaction(request,geometry)&&actor.side==='enemy')handleEndTurn();}
+    if(geometry.strike||geometry.movementConsequences){if(!dispatchBoardTransaction(request,geometry)&&actor.side==='enemy')handleEndTurn();}
     else setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision,geometry));
     return true;
   };
