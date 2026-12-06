@@ -26,7 +26,8 @@ import {
 } from './types/pf2e';
 import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
-import { sanitizeAndMigrateSlot as migrateSlot } from './lib/campaigns/saveMigration';
+import { sanitizeAndMigrateSlot, loadCampaignStore, persistCampaignStore, clearCampaignScopedSessionStorage } from './lib/campaigns/campaignStore';
+import type { CampaignSlotStore } from './lib/deviceBackup';
 import { matchLootToConsumable } from './data/outfitterCatalog';
 import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
@@ -60,87 +61,6 @@ import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { sliceCharacterFromBlueprint } from './lib/pathbuilderParser';
 
-const LEGACY_STORAGE_KEY = 'wayfinder_chronicle_pf2e_v2';
-const SLOTS_STORAGE_KEY = 'wayfinder_chronicle_slots_v1';
-const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
-
-interface CampaignSlotStore {
-  activeCampaignId: string;
-  campaigns: CampaignState[];
-}
-
-// Browser-specific asset rebasing stays at the UI boundary; migration is headless-testable.
-function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false): CampaignState {
-  return migrateSlot(rebaseSavedAssets(parsed), index, preserveSessions);
-}
-
-function loadCampaignStore(): CampaignSlotStore {
-  // 1. Load multi-slot store if available
-  try {
-    const rawSlots = localStorage.getItem(SLOTS_STORAGE_KEY);
-    if (rawSlots) {
-      const parsed = JSON.parse(rawSlots) as CampaignSlotStore;
-      if (parsed && Array.isArray(parsed.campaigns) && parsed.campaigns.length > 0) {
-        const migrated = parsed.campaigns
-          .filter((c) => c && Array.isArray(c.roster) && Array.isArray(c.sessions))
-          .map((c, idx) => sanitizeAndMigrateSlot(c, idx));
-        if (migrated.length > 0) {
-          const activeExists = migrated.some((c) => c.id === parsed.activeCampaignId);
-          return {
-            activeCampaignId: activeExists ? parsed.activeCampaignId : migrated[0].id,
-            campaigns: migrated,
-          };
-        }
-      }
-    }
-  } catch {
-    // fall through to legacy migration
-  }
-
-  // 2. Losslessly migrate single-campaign legacy save into Save Slot #1
-  try {
-    const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (rawLegacy) {
-      const parsed = JSON.parse(rawLegacy) as CampaignState;
-      if (parsed && Array.isArray(parsed.roster) && parsed.roster.length >= 4 && Array.isArray(parsed.sessions)) {
-        const slotOne = sanitizeAndMigrateSlot(parsed, 0);
-        return {
-          activeCampaignId: slotOne.id,
-          campaigns: [slotOne],
-        };
-      }
-    }
-  } catch {
-    // fallback to clean initial campaign
-  }
-
-  const fresh = createCampaignState();
-  const initial: CampaignState = {
-    ...fresh,
-    roster: fresh.roster.map(applyClassSpellRules),
-    partyName: 'Pathfinder Iconics',
-    lastPlayedAt: new Date().toISOString(),
-  };
-  return {
-    activeCampaignId: initial.id,
-    campaigns: [initial],
-  };
-}
-
-function clearCampaignScopedSessionStorage(campaignId: string) {
-  try {
-    const prefix = `${SESSION_PROGRESS_PREFIX}${campaignId}:`;
-    const toRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(prefix)) toRemove.push(k);
-    }
-    toRemove.forEach((k) => localStorage.removeItem(k));
-  } catch {
-    // ignore storage errors
-  }
-}
-
 export default function App() {
   const {dmMode}=useDmMode();
   const [store, setStore] = useState<CampaignSlotStore>(loadCampaignStore);
@@ -154,8 +74,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(store));
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      persistCampaignStore(store);
       setStorageWarning('');
     } catch {
       setStorageWarning('Browser storage is full or unavailable. Export a device backup immediately to avoid losing changes.');

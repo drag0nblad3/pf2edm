@@ -1,3 +1,4 @@
+import { combatProgressKey } from '../lib/campaigns/storageKeys';
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
@@ -130,7 +131,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
           </DmOnly>
           <TacticalCombatBoard
             key={currentNode.id + ':' + JSON.stringify(Object.entries(creatureTemplatesByNode[currentNode.id] ?? {}).sort())}
-            checkpointKey={sessionProgressKey(campaign.id,session.id)+':combat:'+encodeURIComponent(currentNode.id)+':v'+(session.schemaVersion??0)}
+            checkpointKey={combatProgressKey(sessionProgressKey(campaign.id,session.id),currentNode.id,session.schemaVersion)}
             encounter={applyEncounterTerrainModifications({ ...currentNode.encounter, creatureTemplates: creatureTemplatesByNode[currentNode.id], enemyDifficulty: enemyDifficulty ?? currentNode.encounter.enemyDifficulty }, sessionFlags)}
             encounterStartSeconds={campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
