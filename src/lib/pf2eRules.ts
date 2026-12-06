@@ -1,6 +1,6 @@
 import {fallingDamage} from './rules/effects/movement';
 import { parseDamageFormula } from './rules/resolution/damageFormula';
-import { evaluateCheckDegree, multipleAttackPenalty, resolveCheck } from './rules/resolution/checks';
+import { evaluateCheckDegree, multipleAttackPenalty, resolveCheck, type MAPCandidate } from './rules/resolution/checks';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import {
   CharacterSheet,
@@ -199,12 +199,13 @@ export function degreeColorClass(degree: DegreeOfSuccess): string {
 export function computeMAP(
   attacksThisTurn: number,
   traits: string[] = [],
-  isFlurryTarget = false
+  isFlurryTarget = false,
+  candidates?:readonly MAPCandidate[]
 ): number {
   if (attacksThisTurn <= 0) return 0;
   const agile = hasTrait(normalizeTraits(traits, 'weapon'), 'agile');
   return multipleAttackPenalty({ previousAttacks: attacksThisTurn, onOwnTurn: true,
-    agile, flurry: isFlurryTarget ? 'edge' : 'none' });
+    agile, flurry: isFlurryTarget ? 'edge' : 'none',candidates });
 }
 
 export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal' | 'two-hand'): number | null {

@@ -1,6 +1,9 @@
+import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
+export {isOffGuardAgainst,creatureCoverBonus,isFlankedBy,surpriseAttackApplies,callowMayOffGuard} from './defensiveGeometry';
 import { heldImplementBonus } from '../integration/thaumaturge';
 import { stanceAcModifiers, stanceFortitudeBonus } from '../../earlyClassFeatures';
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
+import {normalizeTraits} from '../traits/traitRegistry';
 import {pointBlankActive} from '../integration/fighterStances';
 import { wellVersedModifiers } from '../integration/bardFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
@@ -21,7 +24,8 @@ import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
 import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
-import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
+import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
+import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifierAdjustment, type NumericModifier } from '../resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from '../integration/combatConditionProjection';
 import { effectiveConditions,conditionModifiers } from '../effects/conditions';
@@ -177,117 +181,12 @@ export function applySaveFeatures(
 }
 
 
-/**
- * PF2e Flanking: Opposite sides / reach flanking + Rogue Gang Up support!
- */
-function tinyHasReach(c: Combatant): boolean {
-  return c.weapons.some((w) => !w.isRanged && meleeReachFt(c,w)>0);
-}
-
-export function isFlankedBy(
-  target: Combatant,
-  attacker: Combatant,
-  allCombatants: Combatant[]
-): boolean {
-  // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
-  if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
-
-  const allies = allCombatants.filter(
-    (c) =>
-      c.side === attacker.side &&
-      c.id !== attacker.id &&
-      (c.size !== 'Tiny' || tinyHasReach(c) || c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')) &&
-      !cannotAct(c) &&
-      !hasCondition(c, 'Restrained') &&
-      (c.weapons.some((w) => !w.isRanged)||c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')&&!target.immunities?.some(i=>i.toLowerCase()==='visual'))
-  );
-
-  if(cannotAct(attacker)||hasCondition(attacker,'Restrained'))return false;
-  const attackerMelee = attacker.weapons.filter(w=>!w.isRanged);
-  if(!attackerMelee.length)return false;
-  const attackerReach = Math.max(...attackerMelee.map(w=>meleeReachFt(attacker,w)));
-  if (!withinCreatureReach(attacker,target,attackerReach)) {
-    return false;
-  }
-
-  // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
-  if (attacker.hasGangUp) {
-    return allies.some((ally) => {
-      const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
-      return withinCreatureReach(ally,target,allyReach);
-    });
-  }
-
-
-  return allies.some((ally) => {
-    const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
-    if (!withinCreatureReach(ally,target,allyReach)) {
-      return false;
-    }
-    return oppositeSides(attacker,ally,target);
-  });
-}
-
-/** Cover by intervening creatures uses the center-to-center line through
- * their spaces. A creature two or more size categories larger than both
- * participants grants standard cover instead of lesser cover. */
-export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:readonly Combatant[]):number {
-  const a=footprintCenter(attacker),b=footprintCenter(target);
-  let cover=0;
-  for(const c of all){
-    if(c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
-    if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)continue; // only same-level interveners; 3D volumes remain unsupported
-    const n=footprintWidth(c);
-    let lo=0,hi=1;
-    for(const [start,delta,min,max] of [[a.x,b.x-a.x,c.x,c.x+n],[a.y,b.y-a.y,c.y,c.y+n]]){
-      if(Math.abs(delta)<1e-9){if(start<=min||start>=max){lo=1;hi=0;}continue;}
-      const t1=(min-start)/delta,t2=(max-start)/delta;
-      lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
-    }
-    if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
-    const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
-    cover=Math.max(cover,rank-largest>=2?2:1);
-  }
-  return cover;
-}
-
-/** Rogue edge qx6de, class-features:w6rMqmGzhUahdnA7. An actual
- * Stealth/Deception initiative roll and first-round state are required.
- * Old/unknown encounter snapshots do not infer eligibility from initiative totals. */
-export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boolean{
- return attacker.id!==target.id&&attacker.side==='pc'&&hasSurpriseAttack(attacker)&&
-  attacker.level>=1&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&
-  target.firstTurnStarted===false&&(attacker.initiativeStatistic==='stealth'||attacker.initiativeStatistic==='deception');
-}
-/** Callow May applies only against a foe that has not taken its first turn. */
-export function callowMayOffGuard(attacker:Combatant,target:Combatant):boolean{
- return attacker.id!==target.id&&attacker.side!==target.side&&target.side==='enemy'&&attacker.initiativeStatistic==='deception'&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&target.firstTurnStarted===false&&ownsAncestryFeat(attacker,'changeling','Callow May');
-}
-/** Is the target off-guard against this attacker? */
-export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], meleeAttack=false): {
-  offGuard: boolean;
-  flanked: boolean;
-} {
-  // Rogue level 3, progression edge sjjee, class-features:PNpmVmD21zViDtGC.
-  // This protects against the individual attacker, not against the geometry
-  // they provide to a higher-level ally. Explicit Off-Guard remains separate.
-  const denies=!!attacker&&target.side==='pc'&&target.className?.trim().toLowerCase()==='rogue'&&
-    Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
-  // Player Core: a flanked creature is off-guard only to melee attacks from its flankers.
-  const flanked = attacker&&meleeAttack ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
-  const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
-  const names=effectiveConditions(projectCombatConditions({...target,conditions:target.conditions.filter(k=>conditionWithinSourceReach(target,k,allCombatants))}),attacker?.id);
-  const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
-  const offGuard=flanked||hidden||surprise||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&dreadStrikerOffGuard(attacker,names.has('frightened'))||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
-  return { offGuard, flanked };
-}
-
 export function getEffectiveAC(
   target: Combatant,
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true;
@@ -339,11 +238,11 @@ export function getEffectiveAC(
   }
   if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
-  const resolved=stackModifiers(candidates);
+  const resolved=stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
   const breakdown=[`Base ${target.ac}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace};
+  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */
@@ -368,16 +267,20 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean }
+  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
 ) {
   weapon=effectiveShieldWeapon(attacker,weapon);
+  const alternate=opts?.baseStatistic;
+  if(alternate&&(!alternate.sourceId||!Number.isSafeInteger(alternate.total)||!['str','dex','con','int','wis','cha'].includes(alternate.attribute)))throw Error('Invalid alternate Strike statistic');
+  if(alternate&&opts?.attackAttributeOverride&&opts.attackAttributeOverride!==alternate.attribute)throw Error('Conflicting Strike statistic attribute');
+  const base=alternate?.total??weapon.attackBonus;
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
-  const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
+  const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget,opts?.mapCandidates);
   const candidates:NumericModifier[]=[
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},
-    ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
+    ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack'),
     ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
@@ -394,7 +297,7 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Disarmed',type:'circumstance',value:-2});
   if(opts?.includeGuidance&&attacker.side==='pc'&&hasCondition(attacker,'Guidance')&&hasCondition(attacker,'Guidance Armed'))
     candidates.push({source:'Guidance',type:'status',value:1});
-  // Whispers of Weakness: +2 status to your next attack roll against that foe this turn.
+  // Target-scoped next attack bonus.
   if(target&&attacker.conditions.some(k=>k.name==='Whispers of Weakness'&&k.vsId===target.id))candidates.push({source:'Whispers of Weakness',type:'status',value:2});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
@@ -402,17 +305,16 @@ export function getEffectiveAttackBonus(
     const rangeIncrement=strikeRangeIncrement(attacker,weapon);
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
-      // Hunt Prey (actions:JYi4MnsdFu618hPm) waives the second increment only.
+      // Hunt Prey: waive the second increment only.
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
-    const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
-    if(volley&&dist<=Number(volley[1])&&!pointBlankActive(attacker,weapon))candidates.push({source:'Volley',type:'untyped',value:-2});
+    const volley=normalizeTraits(weapon.traits,'weapon').active.find(t=>t.id==='volley')?.parameter;
+    if(volley?.kind==='feet'&&dist<=volley.value&&!pointBlankActive(attacker,weapon))candidates.push({source:'Volley',type:'untyped',value:-2});
   }
-  const resolved=stackModifiers(candidates.map(m=>opts?.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0?
-    {...m,applicable:false,exclusionReason:'Circumstance penalties ignored'}:m));
-  const breakdown=[`Base +${weapon.attackBonus}`,...resolved.trace.filter(t=>t.applied).map(({modifier:m})=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {bonus:weapon.attackBonus+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace};
+  const resolved=stackModifiers(candidates,[...circumstancePenaltyAdjustments(opts?.ignoreCircumstancePenalties),...(opts?.modifierAdjustments??[])]);
+  const breakdown=[`Base +${base}`,...resolved.trace.filter(t=>t.applied).map(({modifier:m})=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
+  return {bonus:base+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,baseStatisticSource:alternate?.sourceId};
 }
 
 /** Song of Strength applies only to Athletics checks and defenses against Athletics actions. */
@@ -431,7 +333,7 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
 
 /** The base save already includes sheet/item/proficiency statistics; add only
  * current encounter effects and explicitly provided situational candidates. */
-export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[]){
+export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[]){
  const worn=wornSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
    ...worn.candidates,
@@ -445,16 +347,16 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    {source:'Cobra Stance',type:'circumstance',value:save==='fortitude'?stanceFortitudeBonus(c):0},
    ...oracleCurseSaveModifiers(c,save),
    ...extra,
- ]);
- return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,wornIssues:worn.issues};
+ ],adjustments);
+ return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues};
 }
 
 /** Only actual saves against a known effect receive effect-specific feat
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
-export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[]){
+export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)},...wellVersedModifiers(c,traits)],traits,adjustments);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 
@@ -462,18 +364,18 @@ export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',t
 /** Resolve an actual effect save, preserving the unmodified roll degree for
  * deductions and applying inherited degree features only once. No trait
  * inference from a creature, damage type, condition name or effect prose. */
-export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[]){
+export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[]}={}){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
  const result=resolveEffectSave(c,save,normalized,[...extra,
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
- ],originTraits);
+ ],originTraits,contributions.modifierAdjustments);
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});
- return {...result,natural,rollTotal,dc,rawDegree,degree};
+ return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
 }
 
 /** Player Core: a weapon with the nonlethal trait deals nonlethal damage.
