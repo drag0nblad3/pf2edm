@@ -199,6 +199,8 @@ export function classifyUnresolvedClause(r){
 export function makeClauseInventory(){
  const map=new Map();
  let candidates=0,unresolved=0,descriptive=0,descriptiveIntroductions=0,partialParagraphs=0,partialCandidateFragments=0;
+ const descriptiveFragments=new Map();
+ let descriptiveFragmentOccurrences=0,mixedParagraphs=0,remainingRuleFragments=0;
  const partialFamilies={},parserComparisonCounts={},parserComparisonGroups=new Map();
  return {
   add(entry,rows,low){
@@ -207,6 +209,14 @@ export function makeClauseInventory(){
     if(r.parserComparison){const k=r.parserComparison.status;parserComparisonCounts[k]=(parserComparisonCounts[k]??0)+1;if(!parserComparisonGroups.has(k))parserComparisonGroups.set(k,new Set());parserComparisonGroups.get(k).add(entry.reviewKey);}
     if(r.status==='candidate')candidates++;else if(r.status==='descriptive')descriptive++;else unresolved++;
     descriptiveIntroductions+=(r.semantic?.evidence??[]).filter(e=>['descriptive-prefix','descriptive','reviewed-narrative'].includes(e.kind)).length;
+    if(r.status==='unresolved'&&r.partial){
+     const excluded=r.partial.segments.flatMap(s=>s.status==='descriptive-fragment'?[s.raw]:s.descriptivePrefix?[s.descriptivePrefix.raw]:[]);
+     if(excluded.length){
+      mixedParagraphs++;
+      remainingRuleFragments+=r.partial.segments.filter(s=>s.status==='unresolved-fragment').length;
+      for(const raw of excluded){descriptiveFragmentOccurrences++;descriptiveFragments.set(raw,(descriptiveFragments.get(raw)??0)+1);}
+     }
+    }
     if(r.partial){partialParagraphs++;for(const s of r.partial.segments)if(s.status==='candidate-fragment'){partialCandidateFragments++;partialFamilies[s.family]=(partialFamilies[s.family]??0)+1;}}
     // Identical unresolved wording shares review work, not contextual meaning.
     // Include candidate semantics in key to separate context-dependent UUIDs.
@@ -219,7 +229,7 @@ export function makeClauseInventory(){
   finish(){
    const rows=[...map.values()].map(r=>({...r,groups:r.groups.size,lowGroups:r.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||(a.key<b.key?-1:1));
    const families={},unresolvedTriage={};for(const r of rows){if(r.family)families[r.family]=(families[r.family]??0)+r.occurrences;if(r.triage){const t=unresolvedTriage[r.triage]??={uniqueClauses:0,occurrences:0};t.uniqueClauses++;t.occurrences+=r.occurrences;}}
-   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,descriptiveOccurrences:descriptive,descriptiveIntroductions,uniqueDescriptiveClauses:rows.filter(r=>r.status==='descriptive').length,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families,unresolvedTriage,parserComparisonCounts,parserComparisonGroups:Object.fromEntries([...parserComparisonGroups].map(([k,v])=>[k,v.size]))}};
+   return {rows,summary:{candidateOccurrences:candidates,unresolvedOccurrences:unresolved,descriptiveOccurrences:descriptive,descriptiveIntroductions,descriptiveFragmentOccurrences,mixedParagraphs,remainingRuleFragments,uniqueDescriptiveFragments:descriptiveFragments.size,topDescriptiveFragments:[...descriptiveFragments].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,30).map(([raw,occurrences])=>({raw,occurrences})),uniqueDescriptiveClauses:rows.filter(r=>r.status==='descriptive').length,uniqueCandidateClauses:rows.filter(r=>r.status==='candidate').length,uniqueUnresolvedClauses:rows.filter(r=>r.status==='unresolved').length,partialParagraphs,partialCandidateFragments,partialFamilies,families,unresolvedTriage,parserComparisonCounts,parserComparisonGroups:Object.fromEntries([...parserComparisonGroups].map(([k,v])=>[k,v.size]))}};
   }
  };
 }
