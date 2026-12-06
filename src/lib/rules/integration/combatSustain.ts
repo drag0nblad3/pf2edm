@@ -92,7 +92,7 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
    if(next)refreshed.push(next);
    return next??k;
   });
-  return refreshed.length?refreshed.reduce(grantSustainedTemporaryHp,{...c,conditions}):c;
+  return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>grantSustainedTemporaryHp(actor,condition),{...c,conditions}):c;
  });
 }
 const sourceMayDismiss=(c:ConditionInstance)=>c.dismissibleBy==='source'||c.dismissibleBy==='source-or-recipient';
