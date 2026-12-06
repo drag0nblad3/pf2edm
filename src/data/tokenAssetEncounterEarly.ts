@@ -65,6 +65,22 @@ import tokenEarthScampFullbody from '../assets/images/token_earth_scamp_17964845
 import tokenRatSwarmFullbody from '../assets/images/token_rat_swarm_1796587000849.jpg';
 import tokenBastionPhalanxFullbody from '../assets/images/token_bastion_phalanx_1796587002718.jpg';
 import tokenClockworkMageFullbody from '../assets/images/token_clockwork_mage_1796587008123.jpg';
+import tokenCinderDragonFullbody from '../assets/images/token_cinder_dragon_1796591510467.jpg';
+import tokenOsirianSphinxFullbody from '../assets/images/token_osirian_sphinx_1796591511956.jpg';
+import tokenOsirianGuardianFullbody from '../assets/images/token_osirian_guardian_1796593422230.jpg';
+import tokenArborealRegentFullbody from '../assets/images/token_arboreal_regent_1796593424426.jpg';
+import tokenGrimDaemonFullbody from '../assets/images/token_grim_daemon_1796593425627.jpg';
+import tokenLichPharaohFullbody from '../assets/images/token_lich_pharaoh_1796593428377.jpg';
+import tokenBehemothHippoFullbody from '../assets/images/token_behemoth_hippo_1796594103661.jpg';
+import tokenRiverDeinosuchusFullbody from '../assets/images/token_river_deinosuchus_1796594104052.jpg';
+import tokenCarnivorousBlobFullbody from '../assets/images/token_carnivorous_blob_1796594104797.jpg';
+import tokenGirtabliluSeerFullbody from '../assets/images/token_girtablilu_seer_1796594107136.jpg';
+import tokenCanyonShulnFullbody from '../assets/images/token_canyon_shuln_1796594108228.jpg';
+import tokenShiningChildFullbody from '../assets/images/token_shining_child_1796594109132.jpg';
+import tokenResurrectionDragonFullbody from '../assets/images/token_resurrection_dragon_1796594489468.jpg';
+import tokenContractDevilFullbody from '../assets/images/token_contract_devil_1796594491744.jpg';
+import tokenBrimorakDemonFullbody from '../assets/images/token_brimorak_demon_1796594493093.jpg';
+import tokenShriezyxHorrorFullbody from '../assets/images/token_shriezyx_horror_1796594493497.jpg';
 
 export function resolveEncounterTokenEarly(hay:string):string|undefined {
   // Distinct Encounter Enemies (most specific first)
@@ -84,6 +100,22 @@ export function resolveEncounterTokenEarly(hay:string):string|undefined {
   if (hay.includes('dweomercat')) return tokenDweomercatFullbody;
   if (hay.includes('gargoyle')) return tokenSootGargoyleFullbody;
   if (hay.includes('nightgaunt')) return tokenCitadelNightgauntFullbody;
+  if (hay.includes('cinder dragon')) return tokenCinderDragonFullbody;
+  if (hay.includes('sphinx')) return tokenOsirianSphinxFullbody;
+  if (hay.includes('stone bulwark') || hay.includes('obelisk bulwark') || hay.includes('pharaonic iron warden') || hay.includes('osirian guardian')) return tokenOsirianGuardianFullbody;
+  if (hay.includes('arboreal') || hay.includes('viper vine') || hay.includes('flytrap') || hay.includes('treant') || hay.includes('shambler')) return tokenArborealRegentFullbody;
+  if (hay.includes('lich') || hay.includes('akhet-ra')) return tokenLichPharaohFullbody;
+  if (hay.includes('daemon') || hay.includes('thanadaemon') || hay.includes('leukodaemon') || hay.includes('astradaemon') || hay.includes('cacodaemon')) return tokenGrimDaemonFullbody;
+  if (hay.includes('hippo') || hay.includes('hippopotamus')) return tokenBehemothHippoFullbody;
+  if (hay.includes('deinosuchus') || hay.includes('crocodile') || hay.includes('alligator') || hay.includes('caiman')) return tokenRiverDeinosuchusFullbody;
+  if (hay.includes('carnivorous blob') || hay.includes('embalming blob') || hay.includes('shoggoth') || hay.includes('black pudding')) return tokenCarnivorousBlobFullbody;
+  if (hay.includes('girtablilu')) return tokenGirtabliluSeerFullbody;
+  if (hay.includes('shuln')) return tokenCanyonShulnFullbody;
+  if (hay.includes('shining child')) return tokenShiningChildFullbody;
+  if (hay.includes('resurrection dragon') || hay.includes('empyreal dragon') || hay.includes('solar dragon')) return tokenResurrectionDragonFullbody;
+  if (hay.includes('shriezyx') || hay.includes('bodach')) return tokenShriezyxHorrorFullbody;
+  if (hay.includes('brimorak') || hay.includes('abrikandilu') || hay.includes('ifrit') || hay.includes('demon') || hay.includes('balor') || hay.includes('vrock') || hay.includes('hezrou')) return tokenBrimorakDemonFullbody;
+  if ((hay.includes('devil') && !hay.includes('sea devil')) || hay.includes('phistophilus') || hay.includes('sarglagon') || hay.includes('coarti') || hay.includes('vordine') || hay.includes('barbazu') || hay.includes('erinyes') || hay.includes('pit fiend')) return tokenContractDevilFullbody;
   if (
     hay.includes('dragon') ||
     hay.includes('wyrm') ||
@@ -96,9 +128,6 @@ export function resolveEncounterTokenEarly(hay:string):string|undefined {
   }
   if (
     hay.includes('fiend') ||
-    hay.includes('demon') ||
-    hay.includes('devil') && !hay.includes('sea devil') ||
-    hay.includes('daemon') ||
     hay.includes('hellspawn') ||
     hay.includes('infernal')
   ) {
