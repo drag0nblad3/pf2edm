@@ -410,6 +410,7 @@ export interface Combatant {
   compiledEffects?: CompiledEffectState;
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
+  regenerationState?: import('../../lib/rules/integration/regeneration').RegenerationActorState;
   sourceCharacterId?: string;
   /** Character ancestry identity projected at encounter initialization. */
   playerAncestry?: string;
