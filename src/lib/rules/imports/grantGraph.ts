@@ -2,7 +2,7 @@
 // and recomputed from owned roots; no mutation of the imported character sheet.
 import type { RuleIssue, RuleSource } from '../core/contracts';
 export interface GrantSource {
- id:string; name:string; source:RuleSource; kind:'class'|'feat'|'action';
+ id:string; name:string; source:RuleSource; kind:'class'|'feat'|'action'|'ancestry';
  grants:readonly {id:string;targetId:string;minLevel:number}[];
 }
 export interface GrantRoot {sourceId:string;level:number}
