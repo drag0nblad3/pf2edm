@@ -63,6 +63,24 @@ export function policyAtom(body,scope,prior){
  if((m=/^The GM determines the maximum number of creatures (?:the monster|it) can swallow$/.exec(body))){
   return make('adjudicated-capacity','origin',[op('composition.counter',{owner:'origin',counter:'swallowed-creatures',maximumBinding:'GM-adjudication',scopeBinding:'owning-source-review'})],['composition.instance-state','composition.choice']);
  }
+ // Target eligibility is a disjunction of explicitly bounded classes,
+ // not a single maximum that would widen the magical-object allowance.
+ if((m=/^You can target a (non-magical|magical) object of ([1-9][0-9]*) Bulk or less(?:, or a (non-magical|magical) object of ([1-9][0-9]*) Bulk or less)?$/.exec(body))){
+  const alternatives=[{magical:m[1]==='magical',maxBulk:Number(m[2])}];
+  if(m[3])alternatives.push({magical:m[3]==='magical',maxBulk:Number(m[4])});
+  return make('object-bulk-eligibility','origin',[op('composition.target-eligibility',{...(scope.heightened?{heading:scope.heightened}:{}),targetKind:'object',predicate:{any:alternatives},count:1})],['composition.predicate','composition.target-eligibility',...(scope.heightened?['composition.rank-mode']:[])]);
+ }
+ if((m=/^If you target multiple creatures, you can choose a different disguise for each target, but none can impersonate a specific individual$/.exec(body))){
+  return make('per-target-form-selection','origin',[op('composition.choice',{actor:'origin',kind:'form-per-target',provider:'owning-transformation-review',predicate:{allowSpecificIndividual:false},when:{recipientCountGreaterThan:1}})],['composition.target-fanout','composition.transform','composition.predicate']);
+ }
+ if(/^You can Dismiss each disguise individually or all collectively$/.test(body)){
+  return make('per-instance-dismiss','origin',[op('composition.choice',{actor:'origin',kind:'dismiss-scope',options:['single-owned-disguise','all-owned-disguises'],provider:'owning-effect-instances-review'}),op('effect.dismiss',{actor:'origin',targetBinding:'preceding-choice',costBinding:'native-dismiss-review'})],['composition.instance-state','composition.sequence','resource.cost']);
+ }
+ // A rank patch affects only the specified policy; inherited fields are
+ // explicitly review-bound rather than presumed to have been copied.
+ if(scope.heightened&&(m=/^As ([1-9][0-9]*(?:st|nd|rd|th)), but you can choose disguises that impersonate specific individuals$/.exec(body))){
+  return make('rank-form-policy-override','origin',[op('composition.rank-mode',{kind:'inherit',heading:scope.heightened,sourceRank:Number.parseInt(m[1]),sourceBlockBinding:'owning-source-rank-review'}),op('composition.transform',{policy:'appearance-choice',formBinding:'owning-transformation-review',eligibility:{allowSpecificIndividual:true}})],['composition.source-reference','composition.choice','composition.sequence']);
+ }
  // Inheritance is a reference to another outcome, not a fresh roll.
  if(scope.degree&&(m=/^As (critical success|success|failure|critical failure)$/.exec(body))){
   if(degree[m[1]]===scope.degree)return null;
