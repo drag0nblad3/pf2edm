@@ -34,3 +34,27 @@ test('standalone spell rank and embedded actor level are distinct priority cohor
  assert.equal(lowLevelRecord(instance,{level:1,priorityLevel:7}),false);
  assert.equal(lowLevelRecord(instance,{priorityLevel:null}),false);
 });
+
+test('explicit heightened locator links only the corresponding canonical rank',()=>{
+ const r={...instance,system:{...instance.system,location:{value:'entry',heightenedLevel:2}}};
+ const link=embeddedSpellLink(r,sources,reports,ref);
+ assert.equal(link.status,'rank-profile-review-link');assert.equal(link.requestedRank,2);assert.equal(link.profileCount,1);assert.equal(link.candidateProfiles,0);
+ assert.equal(link.instanceFields.location.heightenedLevel,2);
+ const noProfile={...r,system:{...r.system,location:{value:'entry',heightenedLevel:3}}};
+ assert.equal(embeddedSpellLink(noProfile,sources,reports,ref).status,'source-match-no-profiles');
+ const invalid={...r,system:{...r.system,location:{value:'entry',heightenedLevel:11}}};
+ assert.equal(embeddedSpellLink(invalid,sources,reports,ref).status,'source-diff-review');
+ const extra={...r,system:{...r.system,location:{value:'entry',heightenedLevel:2,signature:true}}};
+ assert.equal(embeddedSpellLink(extra,sources,reports,ref).status,'source-diff-review');
+});
+test('field evidence identifies reusable review work without merging changed mechanics',()=>{
+ const different={...instance,name:'Renamed Spell'};
+ const meta=embeddedSpellLink(different,sources,reports,ref);
+ assert.equal(meta.status,'provenance-diff-review');
+ assert.ok(meta.differingFields.includes('$name'));assert.deepEqual(meta.fieldEvidence.changed,[]);
+ const changed={...different,system:{...different.system,description:{value:'different'}}};
+ const link=embeddedSpellLink(changed,sources,reports,ref);
+ assert.equal(link.status,'source-diff-review');assert.deepEqual(link.fieldEvidence.changed,['description']);assert.ok(link.fieldEvidence.matched.includes('traits'));
+ const version={...different,publication:{remaster:false}};
+ assert.equal(embeddedSpellLink(version,sources,reports,ref).status,'source-diff-review');
+});
