@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeMechanicalCatalog} from '../scripts/primitive-mechanical-catalog.mjs';
 const fp='a'.repeat(64);
-const row=(id,key,extra={})=>({id,name:id,type:'spell',parentId:null,reviewKey:key,level:1,sourceFingerprint:fp,requirements:['damage.combat-application'],compositionReview:{layers:[],gaps:[],entryEvidence:{evidence:[]}},...extra});
+const row=(id,key,extra={})=>({id,name:id,type:'spell',parentId:null,reviewKey:key,level:1,sourceFingerprint:fp,requirements:['damage.combat-application'],operations:[{evidence:'system.damage.a',primitive:'damage.combat-application',status:'review-required'}],compositionReview:{layers:[],gaps:[],entryEvidence:{evidence:[]}},...extra});
 const linked=(id,key,target,rank=3)=>row(id,key,{parentId:'npc',profileSource:{status:'rank-profile-review-link',targetId:target,sourceFingerprint:fp,fieldEvidence:{sourceFingerprint:fp},differingFields:[],requestedRank:rank,instanceFields:{location:{value:'entry',heightenedLevel:rank}}}});
 test('reuse exact group and independently verified canonical rank links without merging changed sources',()=>{
  const c=makeMechanicalCatalog();
@@ -31,4 +31,18 @@ test('corroborated rank clause is supporting evidence, not another mechanical op
  c.add(row('r','r',{rankSource:rank,compositionReview:{layers:[{sourceLayer:'base',segments:[{kind:'ordinary',heightened:'Heightened (+1)',section:null,list:null,clauses:[clause],unresolved:[],branches:{}}]}],gaps:[]}}),[{status:'source-corroborated',clauseKey:'same',selector:{kind:'interval',value:1},bindings:[{id:'a',baseFormula:'2d6',delta:'1d6'}],ranks:[{rank:1}]}]);
  const d=c.finish().definitions[0].definition;
  assert.equal(d.candidateClauses,0);assert.equal(d.rankCorroboration.length,1);assert.equal(d.rank.corroborated.length,1);
+});
+
+test('one basic save packet is consolidated from structured data and exact materialized profile',()=>{
+ const save={evidence:'system.defense.save',primitive:'check.roll',input:{basic:true,statistic:'reflex'},status:'review-required'};
+ const packet={evidence:'system.damage.a',primitive:'damage.combat-application',input:{formula:'2d6',type:'fire',applyMod:false,category:null,kinds:['damage'],materials:[]},status:'review-required'};
+ const steps=[{primitive:'check.roll',input:{kind:'save',actor:'each-recipient',statistic:'reflex',basic:true,dcBinding:'requires-review'}},{primitive:'damage.combat-application',input:{recipient:'each-recipient',formula:'2d6',type:'fire',multiplierBinding:'basic-save-degree'}}];
+ const profile={rank:1,overlayId:null,status:'structured-candidate',steps:[{primitive:'composition.target-eligibility',input:{targetType:'aoeBurst'}},{primitive:'check.roll',input:{kind:'save',statistic:'reflex'}},{primitive:'composition.branch',input:{on:'defender-degree',branches:Object.fromEntries(Object.entries({criticalFailure:2,failure:1,success:.5,criticalSuccess:0}).map(([d,multiplier])=>[d,[{primitive:'damage.combat-application',input:{components:[{formula:'2d6',type:'fire'}],multiplier}}]]))}}]};
+ const base=row('s','s',{operations:[save,packet],profiles:[profile],compositionReview:{gaps:[],layers:[{sourceLayer:'base',segments:[{kind:'ordinary',section:null,heightened:null,list:null,clauses:[{clauseKey:'proof',steps}],unresolved:[],branches:{}}]}]}});
+ const result=r=>{const c=makeMechanicalCatalog();c.add(r);return c.finish().definitions[0].definition;};
+ const d=result(base);assert.equal(d.fields.length,0);assert.deepEqual(d.basicPacket.steps,steps);assert.equal(d.basicPacket.provenance.corroboratingProse.length,1);assert.equal(d.candidateClauses,0);
+ const changed=structuredClone(base);changed.compositionReview.layers[0].segments[0].clauses[0].steps[1].input.formula='3d6';
+ assert.equal(result(changed).candidateClauses,1);
+ const extra=structuredClone(base);extra.profiles[0].steps[2].input.branches.failure.push({primitive:'condition.apply',input:{name:'Prone'}});
+ assert.equal(result(extra).basicPacket,undefined);assert.equal(result(extra).fields.length,2);
 });
