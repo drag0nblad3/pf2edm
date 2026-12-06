@@ -78,3 +78,8 @@ export function recoverOwnedResources(entries:readonly OwnedResourceEntry[],owne
  if(!result.ok)throw Error(result.reason);
  return entries.map(e=>({...e,current:result.pools[e.id].current}));
 }
+
+/** The acquisition adapter must supply the complete current inventory. */
+export function validateOwnedResourceInventory(entries:readonly OwnedResourceEntry[],ownerId:string,definitions:readonly OwnedResourceDefinition[]):void{
+ checkedPools(entries,ownerId,definitions);
+}
