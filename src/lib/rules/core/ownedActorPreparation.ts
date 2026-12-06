@@ -257,7 +257,7 @@ export function projectOwnedActorPreparation(base:FreshActorPreparation,scope:Ru
  // Pinned perception preparation replaces a sense if forced, more acute,
  // OR longer range. Do not splice together the best acuity and best range
  // from two independent sources. Unlimited range is JSON-safe null.
- const senses=base.senses===undefined?undefined:new Map(base.senses.map(s=>[s.type,s]));
+ const senses=base.senses===undefined?undefined:new Map<SenseType,PreparedSense>(base.senses.map((s:PreparedSense)=>[s.type,s] as const));
  let dexCap=base.dexCap;
  let creatureTraits=base.creatureTraits;
  for(const p of pending){
