@@ -19,6 +19,8 @@ on:
       - 'tests/rules-primitive-save-profile.test.ts'
       - 'tests/rules-primitive-basic-save-production.test.ts'
       - 'src/data/compendium/runtime-spell-save-rules.json'
+      - 'src/data/compendium/reviewed-direct-save-admission.json'
+      - 'src/lib/rules/integration/reviewedDirectSaveRanks.ts'
       - 'src/lib/pf2eRulesCompendium.ts'
       - 'tests/rules-primitive-activity.test.ts'
       - 'src/lib/rules/integration/activityChildBinding.ts'
