@@ -69,3 +69,25 @@ assert.equal(bindReviewedRecurringPrimitive(recurringReview,recurringReview,{...
 assert.equal(bindReviewedRecurringPrimitive(recurringReview,{...recurringReview,amount:5},values).ok,false);
 assert.equal(bindReviewedRecurringPrimitive(recurringReview,{...recurringReview,originId:'origin'},values).ok,false);
 console.log('Translated recurring healing reuses existing source-value binding and native boundary settlement');
+
+import {composeReviewedBoundary} from '../src/lib/rules/integration/reviewedBoundaryComposition';
+import {ActionResolver} from '../src/lib/rules/core/actionResolver';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
+const boundaryRequest={id:turn.transactionId,actorId:turn.actorId,actionId:turn.actionId,targetIds:[]};
+const healEntry={id:'heal-family',order:1,kind:'recurring-healing' as const,grants:rows,authority:()=>base};
+const boundarySource={id:'boundary',name:'Turn start',kind:'basic' as const};
+const composition=composeReviewedBoundary(boundaryRequest,turn,boundarySource,[healEntry]);
+const registry=new RuleRegistry();registry.registerAction(composition.definition);
+const resolver=new ActionResolver<Combatant[]>(registry,{...composition.ports,context:(_s,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:{},options:[],facts:{}}),validate:()=>[],pay:()=>[],resolve:()=>{throw Error('Expected native boundary dispatch');}});
+const initial:RuleSnapshot<Combatant[]>={revision:0,state,receipts:[]};
+const noDraw={next:()=>{throw Error('Unexpected dice');}};
+const settled=resolver.execute(initial,boundaryRequest,0,noDraw);
+assert.equal(settled.status,'completed',JSON.stringify(settled));
+if(settled.status!=='completed')throw Error('Expected recurring commit');
+assert.equal(settled.snapshot.state[1].currentHp,9);assert.equal(settled.receipt.changes.length,1);
+assert.deepEqual(settled.receipt.changes[0].data.consumptionKeys,healed.consumptionKeys);
+assert.equal(resolver.execute(settled.snapshot,boundaryRequest,0,noDraw).status,'replayed');
+assert.throws(()=>composition.ports.mutate(state,{...settled.receipt.changes[0],data:{...settled.receipt.changes[0].data,hp:[]}}));
+assert.throws(()=>composeReviewedBoundary(boundaryRequest,turn,boundarySource,[healEntry,{...healEntry,id:'other',order:2}]));
+console.log('Recurring healing composition uses native transaction, complete family arbitration, exact consumption and replay');
