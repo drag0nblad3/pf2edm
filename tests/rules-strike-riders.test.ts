@@ -317,3 +317,19 @@ const targetEffect:EphemeralModifierOccurrence={...ephemeralRow,rollId:'save-rol
 assert.equal(projectEphemeralModifiers(ephemeralSave,[targetEffect]).modifiers[0].value,-2);
 assert.equal(projectEphemeralModifiers(ephemeralSave,[{...targetEffect,recipient:'origin'}]).modifiers.length,0);
 assert.equal(projectEphemeralModifiers(ephemeralContext,[targetEffect]).modifiers.length,0);
+
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
+const defenseContext:RuleContext={...ephemeralContext,roll:{id:'defense-roll',kind:'attack',selector:'ac',subjectId:target.id,opposingId:hero.id}};
+const defenseRow:EphemeralModifierOccurrence={...ephemeralRow,id:'defensive',rollId:'defense-roll',recipient:'target',modifier:{...ephemeralRow.modifier,selector:'ac',type:'circumstance',value:2}};
+const defenseModifiers=projectEphemeralModifiers(defenseContext,[defenseRow]).modifiers;
+assert.equal(defenseModifiers.length,1);
+const defenseTarget={...target,ac:20,feats:[],conditions:[]};
+const defenseAttacker={...hero,feats:[]};
+const defenseState=[defenseAttacker,defenseTarget];
+const baseDefense=getEffectiveAC(defenseTarget,defenseAttacker,defenseState,tiles,{ranged:true});
+const scopedDefense=getEffectiveAC(defenseTarget,defenseAttacker,defenseState,tiles,{ranged:true,extraCircumstanceAC:1,extraModifiers:defenseModifiers});
+assert.equal(scopedDefense.ac,baseDefense.ac+2);
+assert.equal(scopedDefense.modifierTrace.find(t=>t.modifier.source==='Defensive reaction')?.applied,false);
+assert.equal(getEffectiveAC(defenseTarget,defenseAttacker,defenseState,tiles,{ranged:true}).ac,baseDefense.ac);
+assert.equal(projectEphemeralModifiers(ephemeralContext,[defenseRow]).modifiers.length,0);
+assert.equal(defenseTarget.ac,20);
