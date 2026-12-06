@@ -1,3 +1,5 @@
+import {regenerationPreventsDeath,suppressRegenerationFromDamage,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
+import type {DurationClockContext} from '../effects/durations';
 import {fallRequiresProne} from '../effects/movement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {settlePersistentRecovery} from './persistentDamage';
@@ -38,7 +40,15 @@ export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
  extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
 }
+/** Supplied by the trusted action owner, never by a user damage request. */
+export interface RegenerationDamageAuthority {
+ grants:readonly RegenerationGrant[];
+ suppressions:readonly RegenerationSuppression[];
+ recipientTurnIndices:ReadonlyMap<string,number>;
+ clock?:DurationClockContext;
+}
 export interface DamageTransition {
+ regenerationSuppressions?:readonly RegenerationSuppression[];
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
  mitigation?:ReturnType<typeof resolveDamagePackets>;
  initiativeShift?:{ownerIndex:number;actorId:string;actorName:string;detail:string};
@@ -48,7 +58,7 @@ export interface DamageTransition {
 /** Pure post-reaction damage transition. The caller supplies the current turn
  * owner and explicit dice. Preserve existing packet mitigation and linked HP
  * semantics; this is not yet the new IWR or reaction executor. */
-export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller):DamageTransition{
+export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority):DamageTransition{
  const {targetId,rawDamage,damageType,isCrit=false,extra}=input;
  const target=prev.find(c=>c.id===targetId);
  if(!target)return {state:prev,damage:0,hpDamage:0};
@@ -56,6 +66,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const peer=sharedHpPartner(prev,target);
   const sharedPartnerId=peer&&!peer.defeated?peer.id:undefined;
 
+  const hasRegeneration=regeneration?.grants.some(g=>g.recipientId===targetId&&g.activation!=='inactive')??false;
+  if(regeneration&&peer&&!peer.defeated&&(hasRegeneration||regeneration.grants.some(g=>g.recipientId===peer.id&&g.activation!=='inactive')))throw Error('Linked regeneration damage requires reviewed shared-pool authority');
+  if(regeneration&&extra?.boneArmor)throw Error('Nested retaliation requires regeneration transaction integration');
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
  // Explicit single-source nonlethal damage; never infer it from damage type.
  const nonlethal=extra?.nonlethal===true;
@@ -93,6 +106,20 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   // Destructive Vengeance increases the already-triggered damage; the extra amount is not a second hit.
   const increase=extra?.reactionDamageIncrease;
   const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
+  let regenerationSuppressions=regeneration?.suppressions;
+  let protectedByRegeneration=false;
+  if(regeneration&&hasRegeneration&&!target.defeated){
+    if(target.isSummoned||target.companionKind)throw Error('Companion regeneration requires reviewed lifecycle authority');
+    const turn=regeneration.recipientTurnIndices.get(targetId);
+    if(turn===undefined)throw Error('Missing regeneration recipient clock');
+    if(dmg!==settledDamage)throw Error('Unattributed reaction damage with regeneration');
+    const packets=result.mitigatedPackets;
+    const physicalPackets=packets.filter(p=>physicalDamage(p.type));
+    if(blocked&&blocked.prevented>0&&blocked.prevented<physical&&physicalPackets.length>1)throw Error('Ambiguous post-block regeneration damage types');
+    const actual=blocked?packets.map(p=>physicalDamage(p.type)?{...p,amount:blocked.prevented===physical?0:Math.max(0,p.amount-blocked.prevented)}:p):packets;
+    regenerationSuppressions=suppressRegenerationFromDamage(regeneration.grants,regeneration.suppressions,targetId,actual,turn,regeneration.clock);
+    protectedByRegeneration=regenerationPreventsDeath(regeneration.grants,regenerationSuppressions,targetId,regeneration.clock);
+  }
   const psychicDefenses=temporaryPsychicDefenses(target.conditions,target);
   // Temporary sources are not evidence of an inherent monster statistic.
   const triggeredWeaknesses = result.weaknesses.filter(w=>!psychicDefenses.weaknesses.some(d=>d.type===w.type&&d.value>=w.value));
@@ -104,6 +131,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
   const massive=isMassiveDamage(dmg,sharedEffectiveMaxHp(target,peer));
+  if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
   if(extra?.orcFerocity===true&&!pcFerocity&&!massive)throw Error('Orc Ferocity no longer eligible');
@@ -148,14 +176,14 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         nextActions=0;
         // Enemy defeat ends encounter participation; unconscious is retained
         // explicitly so a nonlethal takedown is distinguishable from death.
-        if(c.side==='enemy')defeated=true;
-      } else if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
+        if(c.side==='enemy'&&!protectedByRegeneration)defeated=true;
+      } else if (c.side === 'enemy' && !protectedByRegeneration || c.isSummoned || c.companionKind === 'familiar') {
         defeated = true;
       } else if (c.companionKind === 'eidolon') {
         // Eidolon unmanifests when shared HP hits 0
         defeated = true;
       } else {
-        const dying=dyingAfterDamage(c,isCrit);
+        const dying=dyingAfterDamage(c,isCrit,c.id===targetId&&protectedByRegeneration);
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: dying.value });
         nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
@@ -193,7 +221,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
 
   // Record observed damage taken, Max HP bounds, and triggered weaknesses/resistances/immunities on enemies!
   if (target.side === 'enemy') {
-    const becameDefeated = newHp === 0;
+    const becameDefeated = updatedList.find(c=>c.id===targetId)?.defeated===true;
     updatedList = updateCombatantsWithEnemyIntel(
       updatedList,
       target.id,
@@ -275,5 +303,5 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  if(extra?.persistentRecovery?.length){
    updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll);persistentRecovery=settled.checks;return settled.actor;});
  }
- return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileCombatTemporaryHp(reconcilePsychicUnconscious(c))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor,persistentRecovery};
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileCombatTemporaryHp(reconcilePsychicUnconscious(c))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }
