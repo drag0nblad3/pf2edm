@@ -106,12 +106,56 @@ function rootLookup(documents){
   const root=cache.get(cursor);for(const x of chain)cache.set(x,root);return root;
  }};
 }
+// Compiler-shape gaps are separate from historical native translation
+// blockers. A lowered row can still require prose, dependencies and native
+// capabilities. Do not infer activation from this ranking.
+function reviewShape(row){
+ if(row.stages.translation==='disabled')return {status:'disabled',issues:[]};
+ if(row.reviewOperation?.status==='lowered-review')return {status:'loweredReview',issues:[]};
+ if(row.reviewOperation?.status==='blocked'){
+  const issues=Array.isArray(row.reviewOperation.issues)?row.reviewOperation.issues.filter(x=>typeof x==='string'&&x.length):[];
+  return {status:'blockedReview',issues:issues.length?[...new Set(issues)].sort(cmp):['blocked-review-unspecified']};
+ }
+ if(row.syntax?.code==='malformed-rule')return {status:'malformed',issues:['malformed-rule']};
+ return {status:'noReviewAdapter',issues:['no-review-adapter']};
+}
+const shapeCounts=()=>({disabled:0,loweredReview:0,blockedReview:0,malformed:0,noReviewAdapter:0});
+function addReviewShape(state,row,root,shape){
+ state.counts[shape.status]++;
+ if(shape.status==='disabled')return;
+ const r=get(state.roots,root.id,()=>({root,activeOccurrences:0,lowered:0,issues:new Set()}));
+ r.activeOccurrences++;
+ if(shape.status==='loweredReview')r.lowered++;
+ for(const reason of shape.issues){
+  const key=JSON.stringify([row.key,reason]);
+  r.issues.add(key);
+  const issue=get(state.issues,key,()=>({key:row.key,reason,occurrences:0,roots:new Set(),lowRoots:new Set()}));
+  issue.occurrences++;issue.roots.add(root.id);if(root.low===true)issue.lowRoots.add(root.id);
+ }
+}
+function finishReviewShapes(state){
+ const single=new Map();let allActiveRowsLoweredRoots=0,allActiveRowsLoweredLowRoots=0,blockedRoots=0,blockedLowRoots=0;
+ for(const {root,activeOccurrences,lowered,issues} of state.roots.values()){
+  if(activeOccurrences===lowered){allActiveRowsLoweredRoots++;allActiveRowsLoweredLowRoots+=Number(root.low===true);}
+  else{blockedRoots++;blockedLowRoots+=Number(root.low===true);}
+  if(issues.size===1){
+   const entry=get(single,[...issues][0],()=>({roots:0,lowRoots:0}));
+   entry.roots++;entry.lowRoots+=Number(root.low===true);
+  }
+ }
+ return {scope:'declarative compiler review shape only; dependencies, prose, activation and native coverage remain separate',
+  occurrenceCounts:state.counts,activeRoots:state.roots.size,allActiveRowsLoweredRoots,allActiveRowsLoweredLowRoots,blockedRoots,blockedLowRoots,
+  blockers:[...state.issues.entries()].map(([id,g])=>({key:g.key,reason:g.reason,occurrences:g.occurrences,roots:g.roots.size,lowRoots:g.lowRoots.size,
+   singleShapeIssueRoots:single.get(id)?.roots??0,singleShapeIssueLowRoots:single.get(id)?.lowRoots??0}))
+   .sort((a,b)=>b.singleShapeIssueLowRoots-a.singleShapeIssueLowRoots||b.lowRoots-a.lowRoots||b.occurrences-a.occurrences||cmp(a.key,b.key)||cmp(a.reason,b.reason))};
+}
 export function buildCapabilityInventory(documents,occurrences,concepts=JSON.parse(fs.readFileSync(conceptFile,'utf8'))){
  const index=new Map();
  for(const c of concepts){if(index.has(c.id))throw Error('Duplicate master concept '+c.id);index.set(c.id,c);}
  for(const [,ids] of links)for(const id of ids.slice(1))if(!index.has(id))throw Error('Unknown master concept '+id);
  for(const [,mapping] of fieldLinks)for(const ids of Object.values(mapping))for(const id of ids)if(!index.has(id))throw Error('Unknown field master concept '+id);
  const {docs,rootOf}=rootLookup(documents),families=new Map(),roots=new Map(),ids=new Set();
+ const reviewShapes={counts:shapeCounts(),roots:new Map(),issues:new Map()};
  for(const d of documents){
   const root=rootOf(d.id);
   if(!d.blockers?.length)continue;
@@ -122,11 +166,12 @@ export function buildCapabilityInventory(documents,occurrences,concepts=JSON.par
   if(ids.has(row.id))throw Error('Duplicate capability occurrence '+row.id);ids.add(row.id);
   const doc=docs.get(row.sourceId),root=rootOf(row.sourceId);
   if(!doc.occurrenceIds?.includes(row.id))throw Error('Unowned capability occurrence '+row.id);
-  const f=get(families,row.key,()=>({key:row.key,occurrences:0,disabled:0,malformed:0,loweredReview:0,roots:new Set(),lowRoots:new Set(),fields:new Map(),combinations:new Map()}));
+  const f=get(families,row.key,()=>({key:row.key,occurrences:0,disabled:0,malformed:0,loweredReview:0,roots:new Set(),lowRoots:new Set(),fields:new Map(),combinations:new Map(),reviewShapeCounts:shapeCounts()}));
   f.occurrences++;f.roots.add(root.id);if(root.low)f.lowRoots.add(root.id);
   f.disabled+=Number(row.stages.translation==='disabled');
   f.malformed+=Number(row.syntax?.code==='malformed-rule');
   f.loweredReview+=Number(row.reviewOperation?.status==='lowered-review');
+  const shapeReview=reviewShape(row);f.reviewShapeCounts[shapeReview.status]++;addReviewShape(reviewShapes,row,root,shapeReview);
   const paths=pathsOf(row.raw);
   for(const p of paths){
    const field=get(f.fields,JSON.stringify(p.path),()=>({path:p.path,disposition:disposition(row.key,p.path),occurrences:0,loweredReview:0,disabled:0,types:new Set()}));
@@ -146,11 +191,11 @@ export function buildCapabilityInventory(documents,occurrences,concepts=JSON.par
  const output=[...families.values()].sort((a,b)=>cmp(a.key,b.key)).map(f=>{
   const [phase,...refs]=links.get(f.key)??[null];
   return {key:f.key,occurrences:f.occurrences,disabled:f.disabled,malformed:f.malformed,loweredReview:f.loweredReview,roots:f.roots.size,lowRoots:f.lowRoots.size,
-   phaseCandidate:phase,mappingStatus:refs.length?'partial-review':'unmapped',
+   phaseCandidate:phase,mappingStatus:refs.length?'partial-review':'unmapped',reviewShapeCounts:f.reviewShapeCounts,
    concepts:refs.map(id=>({id,stage:index.get(id).stage,implementation:index.get(id).implementation??null})),
    fields:[...f.fields.entries()].sort(([a],[b])=>cmp(a,b)).map(([,p])=>({...p,types:[...p.types].sort(cmp),conceptCandidates:fieldConcepts(f.key,p.path).map(id=>({id,stage:index.get(id).stage}))})),
    combinations:[...f.combinations.entries()].sort(([a],[b])=>cmp(a,b)).map(([,c])=>c)};
  });
- return {schemaVersion:1,scope:'observed source census; no activation or prose certification',occurrences:ids.size,families:output,
+ return {schemaVersion:1,scope:'observed source census; no activation or prose certification',occurrences:ids.size,families:output,reviewShapes:finishReviewShapes(reviewShapes),
   rootBlockers:[...ranked.values()].sort((a,b)=>b.singleObservedBlockerLowRoots-a.singleObservedBlockerLowRoots||b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.reason,b.reason)),blockedRoots:roots.size};
 }

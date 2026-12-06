@@ -50,6 +50,38 @@ test('root blockers deduplicate embedded siblings and distinguish single observe
  assert.deepEqual(r,buildCapabilityInventory([...docs].reverse(),[]));
 });
 
+test('compiler-shape blocker ranking is separate from legacy native translation gaps',()=>{
+ const r=compileArchive(fixture([flat,{key:'RollOption',option:'test',domain:'all'},
+  {key:'DamageDice',selector:'damage',diceNumber:1,dieSize:'d6'},{key:'UnmappedFamily',ignored:true}]));
+ const s=r.capabilityInventory.reviewShapes;
+ assert.deepEqual(s.occurrenceCounts,{disabled:1,loweredReview:3,blockedReview:0,malformed:0,noReviewAdapter:0});
+ assert.equal(s.activeRoots,1);assert.equal(s.allActiveRowsLoweredRoots,1);assert.equal(s.allActiveRowsLoweredLowRoots,1);
+ assert.equal(s.blockedRoots,0);assert.deepEqual(s.blockers,[]);
+ assert.ok(r.capabilityInventory.rootBlockers.length>0);assert.equal(r.summary.runtimeBound,0);
+ const cases=[
+  ['r',null,true,[['FlatModifier','blocked',['bad','bad']]]],
+  ['r/item:a','r',false,[['FlatModifier','blocked',['bad']]]],
+  ['s',null,false,[['FlatModifier','blocked',['bad']],['RollOption','blocked',['bad']]]],
+  ['t',null,true,[['Unknown',null,[]]]],
+  ['u',null,true,[['Unknown',null,[]]]],
+  ['v',null,true,[['<malformed>',null,[]]]],
+  ['w',null,true,[['FlatModifier','blocked',[]]]]
+ ];
+ const docs=cases.map(([id,parentId,low,rows])=>({id,parentId,low,occurrenceIds:rows.map((_,i)=>id+'/rule:'+i),blockers:['native-unverified']}));
+ const rows=cases.flatMap(([id,parent,low,rs])=>rs.map(([key,status,issues],i)=>({id:id+'/rule:'+i,sourceId:id,key,raw:{key},
+  syntax:key==='<malformed>'?{code:'malformed-rule'}:{},stages:{translation:id==='u'?'disabled':'blocked'},
+  reviewOperation:status?{status,issues}:null})));
+ const x=buildCapabilityInventory(docs,rows).reviewShapes;
+ assert.deepEqual(x.occurrenceCounts,{disabled:1,loweredReview:0,blockedReview:5,malformed:1,noReviewAdapter:1});
+ assert.equal(x.activeRoots,5);assert.equal(x.blockedRoots,5);assert.equal(x.blockedLowRoots,4);
+ assert.deepEqual(x.blockers.find(b=>b.key==='FlatModifier'&&b.reason==='bad'),{key:'FlatModifier',reason:'bad',occurrences:3,roots:2,lowRoots:1,singleShapeIssueRoots:1,singleShapeIssueLowRoots:1});
+ assert.equal(x.blockers.find(b=>b.key==='RollOption').singleShapeIssueRoots,0);
+ assert.equal(x.blockers.find(b=>b.reason==='no-review-adapter').singleShapeIssueLowRoots,1);
+ assert.equal(x.blockers.find(b=>b.reason==='malformed-rule').occurrences,1);
+ assert.equal(x.blockers.find(b=>b.reason==='blocked-review-unspecified').occurrences,1);
+ assert.deepEqual(x,buildCapabilityInventory([...docs].reverse(),[...rows].reverse()).reviewShapes);
+});
+
 test('combat family review IR preserves alternatives and blocks unsafe combinations',()=>{
  const rules=[
   {key:'AdjustModifier',selectors:['attack','skill-check'],slug:'penalty',mode:'add',value:1},
@@ -112,6 +144,11 @@ test('full pinned archive coverage and deterministic incremental publication',{s
  assert.ok(report.progressionReview.filter(d=>d.kind==='class').every(d=>d.classBase.status==='structured-base-review'));
  assert.equal(report.summary.occurrences,archive.manifest.totals.ruleElements);
  assert.equal(report.capabilityInventory.occurrences,report.summary.occurrences);
+ const shapes=report.capabilityInventory.reviewShapes;
+ assert.equal(Object.values(shapes.occurrenceCounts).reduce((n,v)=>n+v,0),report.summary.occurrences);
+ assert.equal(shapes.occurrenceCounts.loweredReview,Object.values(report.summary.reviewOperationCounts).reduce((n,v)=>n+v.lowered,0));
+ assert.equal(shapes.activeRoots,shapes.allActiveRowsLoweredRoots+shapes.blockedRoots);
+ assert.ok(shapes.blockers.every(b=>b.singleShapeIssueLowRoots<=b.lowRoots&&b.lowRoots<=b.roots&&b.roots<=b.occurrences));
  assert.equal(report.documents.filter(d=>d.sourceDatabase).length,report.sourceDatabaseSummary.documentCount);
  assert.equal(report.documents.filter(d=>d.sourceSupplement).length,report.sourceSupplementSummary.counts.reduce((n,c)=>n+c.records,0));
  assert.equal(report.capabilityInventory.families.reduce((n,f)=>n+f.occurrences,0),report.summary.occurrences);
