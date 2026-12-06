@@ -5,9 +5,9 @@ import type {MutationPort} from '../core/transactions';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
-import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
-import {rollFormula} from '../../pf2eRules';
-import {applyCombatDamage} from './combatDamage';
+import {scaleBasicPackets} from '../../spellEffects';
+import {bindReviewedFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
+import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 const type='primitive.native-damage';
@@ -15,7 +15,8 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'] as const
 const damageTypes=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit'];
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid damage evidence');return v;};
-const literal=(v:unknown):v is string=>typeof v==='string'&&/^(?:[1-9][0-9]?d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[0-9]{1,4})$/.test(v);
+// The existing reviewed additive grammar rejects silent dice clamping.
+const literal=(v:unknown):v is string=>typeof v==='string'&&(()=>{const terms=bindReviewedFormula(v);return !!terms&&(terms.some(t=>t.kind==='dice')||terms.reduce((n,t)=>n+(t.kind==='flat'?t.value:0),0)>=0);})();
 export interface NativeDamageReview {
  /** Independently reviewed single packet; no shared roll, riders, conditional
   * type selection, or several components that must be mitigated together. */
@@ -63,13 +64,16 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const recipient=state.find(a=>a.id===recipientId)!;
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
-  const multiplier=data.degree===null?1:basicSaveMultiplier(data.degree);
-  if(multiplier===0||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,dice};
-  const raw=rollFormula(data.formula,recorded).total;
-  const scaled=scaleDamage(raw,multiplier);
-  const result=scaled?applyCombatDamage([...state],{targetId:recipientId,rawDamage:scaled,damageType:data.damageType,isCrit:data.degree==='criticalFailure',
-   extra:{attackerId:originId,spell:action.source.kind==='spell',magical:data.magical,damageSource:{magical:data.magical,ghostTouch:false}}},authority.turnOwnerId,recorded):
-   {state:[...state],damage:0,hpDamage:0};
+  if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,dice};
+  const raw=rollReviewedFormula(data.formula,recorded);
+  if(!Number.isSafeInteger(raw)||raw<0)throw Error('Invalid rolled damage');
+  const base=[{amount:raw,type:data.damageType}];
+  const packets=data.degree===null?base.filter(p=>p.amount>0):scaleBasicPackets(base,data.degree);
+  const scaled=packets.reduce((sum,p)=>sum+p.amount,0);
+  const result=settleSaveOutcome(state,{packets,conditions:[],persistent:[]},{
+   originId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
+   criticalDamage:data.degree==='criticalFailure',magical:data.magical,spell:action.source.kind==='spell',
+   damageSource:{magical:data.magical,ghostTouch:false}},recorded);
   return {...result,raw,scaled,dice};
  }
  return {contract:{
