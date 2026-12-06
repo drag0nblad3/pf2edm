@@ -62,7 +62,7 @@ for(const spec of specs){
  assert.equal(r.system.heightening.damage[key],spec.step);
  assert.deepEqual(r.system.rules,[]);
  assert.equal(lookupCompendiumSpell(spec.name)?.sourceId,spec.id);
- const blockedRanks=new Set<number>(),passedRanks=new Set<number>();
+ const blockedRanks=new Set<number>(),passedRanks=new Set<number>(),multiRanks=new Set<number>();
  for(const level of [1,2,3,4]){
   const d=createRecommendedDraft('Wizard',level);
   const sheet=buildCharacterSheetFromDraft({...d,name:spec.name+' '+level,attachCompanion:false,selectedCantrips:[spec.name,...d.selectedCantrips.filter(x=>x!==spec.name)]});
@@ -151,13 +151,41 @@ for(const spec of specs){
   const snapshot=initialCombatantSnapshot(actors),request=directSaveSpellRequest('g-cantrip-atomic-'+level,selection,targets[0].id);
   const geometry={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
   const preview=previewDirectSaveSpell(snapshot,request,geometry);
-  if(spec.targets===1){
+  {
    assert.equal(reviewedAtomicDirectSaveSource(spell,level),spec.id);
    assert.equal(reviewedAtomicDirectSaveSource({...spell,damageFormula:'99d6'},level),undefined);
    assert.equal(reviewedAtomicDirectSaveSource({...spell,saveOutcomes:{...spell.saveOutcomes!,criticalFailure:{damageMultiplier:1,conditions:[]}}},level),undefined);
    assert.equal(reviewedAtomicDirectSaveSource(spell),undefined,'Cantrip needs authoritative caster level');
    assert.equal(reviewedAtomicDirectSaveSource(spell,5),undefined,'Unreviewed effective ranks remain excluded');
    assert.ok(preview.allowed,JSON.stringify(preview));
+  }
+  if(spec.targets===2){
+   const both=directSaveSpellRequest('g-cantrip-both-'+level,selection,targets.map(t=>t.id));
+   assert.ok(previewDirectSaveSpell(snapshot,both,geometry).allowed);
+   for(const ids of [[],[targets[0].id,targets[0].id],[targets[0].id,'missing'],[targets[0].id,caster.id],[targets[0].id,targets[1].id,'third']]){
+    const invalid=directSaveSpellRequest('g-invalid-'+level,selection,ids);
+    const rejected=executeDirectSaveSpell(snapshot,invalid,0,geometry,{next:()=>{throw Error('Invalid batch must not roll');}});
+    assert.equal(rejected.status,'rejected');assert.deepEqual(rejected.snapshot,snapshot);
+   }
+   const findDie=(i:number,degree:DegreeOfSuccess)=>Array.from({length:20},(_,n)=>n+1).find(n=>expectedDegree(n,targets[i].saves[spec.save],dc)===degree)!;
+   for(const [first,second] of cases){
+    const tape:number[]=[(findDie(0,first)-.5)/20,...damageDice.map((n:number):number=>(n-.5)/spec.sides),(findDie(1,second)-.5)/20];
+    const result=executeDirectSaveSpell(snapshot,both,0,geometry,{next:()=>{const v=tape.shift();assert.ok(v!==undefined,'Unexpected extra roll');return v;}});
+    assert.equal(result.status,'completed',JSON.stringify(result));
+    assert.equal(tape.length,0,'Shared damage dice rolled once');
+    assert.equal(result.snapshot.state.find(a=>a.id===caster.id)!.actionsRemaining,1);
+    assert.deepEqual(result.snapshot.state.find(a=>a.id===caster.id)!.spellcasters,caster.spellcasters);
+    for(const [i,degree] of [first,second].entries()){
+     const target:Combatant=result.snapshot.state.find(a=>a.id===targets[i].id)!;
+     assert.equal(target.currentHp,targets[i].currentHp-expectedDamage(amount,degree));
+    }
+    const replay=executeDirectSaveSpell(result.snapshot,both,0,geometry,{next:()=>{throw Error('Replay must not roll');}});
+    assert.equal(replay.status,'replayed');assert.deepEqual(replay.snapshot,result.snapshot);
+    const receipt=result.snapshot.receipts.at(-1)!;
+    assert.equal(receipt.changes.filter(c=>c.type==='spell.debit').length,1);
+    assert.deepEqual(receipt.events.filter(e=>e.actionId===both.actionId&&e.type==='check.degree').map(e=>e.targetIds),targets.map(t=>[t.id]));
+   }
+   multiRanks.add(rank);
   }
   if(!preview.allowed){
    const rejected=executeDirectSaveSpell(snapshot,request,0,geometry,{next:()=>{throw Error('Rejected route must not roll');}});
@@ -195,8 +223,9 @@ for(const spec of specs){
  }
  const common={id:spec.id,sourceFile:spec.file,test:'tests/integration-published-cantrips.ts'};
  cantripChecks.push({...common,scope:'native-builder-cantrip-and-shared-save-composition',variants:[1,2]});
+ if(multiRanks.size)cantripChecks.push({...common,scope:'native-two-target-atomic-cantrip',variants:[...multiRanks]});
  if(passedRanks.size)cantripChecks.push({...common,scope:'native-single-target-atomic-cantrip',variants:[...passedRanks]});
  if(blockedRanks.size)cantripBlockers.push({...common,scope:'native-single-target-atomic-cantrip',variants:[...blockedRanks],reason:'published-cantrip-not-admitted-by-direct-save-transaction'});
 }
 assert.equal(contexts,32);
-console.log('Independent cantrip acquisition and native shared save/damage composition: '+contexts+' planned level/degree batches; no board or multi-target transaction certification.');
+console.log('Independent cantrip acquisition and native shared save/damage composition: '+contexts+' planned level/degree batches; board selection UI not independently certified.');

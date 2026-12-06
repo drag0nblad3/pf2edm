@@ -298,6 +298,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       sizePlan=planSizeSpell(combatants,activeCombatant,(selectedTargets??[chosenTarget]).map(c=>c.id),mode,{encounter,tileMap});
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
+    const clearAtomicCast=()=>{castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);};
     // A reviewed effect binding is exclusive. Unsupported circumstances
     // must never execute its legacy spell branch or spend a second time.
     if(!spell.manualOnly&&spell.compiledEffect!==undefined){
@@ -315,16 +316,16 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
       pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
       setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+      clearAtomicCast();
       return;
     }
     // Classify ownership before any costs, rolls or UI effects. Unsupported
     // spells retain the existing legacy route; a dispatched transaction
     // that rejects never falls back to a second execution.
-    if(castChoice&&castPlan?.ok&&chosenTarget&&!spellshapeActive&&!selection?.weaponId&&!selection?.targetIds){
+    if(castChoice&&castPlan?.ok&&chosenTarget&&!spellshapeActive&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){
       const geometry=boardStrikeGeometry().strike;
       const bloodChoice=bloodMagicSelection&&bloodMagicChoices(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}).some(c=>c.id===bloodMagicSelection)?bloodMagicSelection:undefined;
-      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id,bloodChoice);
+      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selectedTargets?selectedTargets.map(t=>t.id):chosenTarget.id,bloodChoice);
       if(geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
@@ -337,9 +338,7 @@ export function executeLegacyBoardSpell(ports:Ports,
         pilotOwnerRef.current=turnOwner?.id;
         setPilotError('');
         setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-        castChoiceRef.current=null;
-        setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);
-        setReachSpellActive(false);
+        clearAtomicCast();
         return;
       }
     }
