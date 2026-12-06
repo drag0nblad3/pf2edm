@@ -5,7 +5,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
 import {settleEffectAction} from '../effects/effectActions';
 import {settleLiveCompiledLifecycle} from './liveCompiledEffects';
-import {grantSustainedTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
+import {grantSustainedTemporaryHp,reconcileCombatTemporaryHp,type TemporaryHpSelection} from './combatTemporaryHp';
 /** Both compiled and native clocks use the same lifecycle authorization. */
 export function renewCombatSustainClock(clock:TurnSustainClock,sourceId:string):TurnSustainClock|null{
  const effect={id:'clock',duration:{...clock,kind:'sustained-turn' as const}};
@@ -65,22 +65,34 @@ export function selectedSustainCondition(target:Combatant,sourceId:string,name:C
  const matches=applicationId===undefined?candidates:candidates.filter(c=>(c.applicationId??null)===applicationId);
  return matches.length===1?matches[0]:undefined;
 }
-export function refreshSelectedSustain(target:Combatant,sourceId:string,name:ConditionName,applicationId?:string|null,predicate:SustainPredicate=defaultPredicate):Combatant|null{
+export function refreshSelectedSustain(target:Combatant,sourceId:string,name:ConditionName,applicationId?:string|null,predicate:SustainPredicate=defaultPredicate,selection?:TemporaryHpSelection):Combatant|null{
  if(target.defeated)return null;
  const selected=selectedSustainCondition(target,sourceId,name,applicationId,predicate);
  if(!selected)return null;
  const renewed=renewConditionSustain(selected,sourceId);
- return renewed?grantSustainedTemporaryHp({...target,conditions:target.conditions.map(c=>c===selected?renewed:c)},renewed):null;
+ return renewed?grantSustainedTemporaryHp({...target,conditions:target.conditions.map(c=>c===selected?renewed:c)},renewed,selection):null;
 }
 /** One paid or free Sustain renews every live duration grant of the selected
  * cast, not one action per recipient or condition. Anonymous legacy slots
  * remain single-recipient. Independent casts never share a renewal. */
-export function refreshSustainApplication(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId?:string|null,predicate:SustainPredicate=defaultPredicate):Combatant[]|null{
+export function refreshSustainApplication(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId?:string|null,predicate:SustainPredicate=defaultPredicate,selections?:ReadonlyMap<string,TemporaryHpSelection>):Combatant[]|null{
  const target=state.find(c=>c.id===targetId);
  const selected=target&&!target.defeated?selectedSustainCondition(target,sourceId,name,applicationId,predicate):undefined;
  if(!target||!selected)return null;
  const application=groupedApplication(selected);
- if(!application)return state.map(c=>c.id===targetId?refreshSelectedSustain(c,sourceId,name,applicationId,predicate)??c:c);
+ // Explicit choices are per recipient, for this exact selected cast.
+ // If a cast refreshes multiple pools on one recipient it needs a reviewed
+ // ordering policy; never silently reuse one stale observation.
+ if(selections){
+  const grants=state.filter(c=>!c.defeated).flatMap(c=>c.conditions.filter(k=>(application?sameSustainApplication(k,sourceId,application):c.id===targetId&&k===selected)&&
+   k.sustainBenefit==='refresh-temporary-hp'&&renewConditionSustain(k,sourceId)).map(()=>c.id));
+  if(new Set(grants).size!==grants.length||selections.size!==grants.length||grants.some(id=>!selections.has(id)))return null;
+  for(const [id,choice] of selections){
+   const recipient=state.find(c=>c.id===id)!;
+   if(choice.expectedAmount!==recipient.tempHp||choice.expectedSource!==recipient.temporaryHpSource||!['keep','replace'].includes(choice.choice))return null;
+  }
+ }
+ if(!application)return state.map(c=>c.id===targetId?refreshSelectedSustain(c,sourceId,name,applicationId,predicate,selections?.get(c.id))??c:c);
  const valid=state.filter(c=>!c.defeated).every(c=>c.conditions.filter(k=>sameSustainApplication(k,sourceId,application)).every(k=>predicate(k)&&!!conditionSustainClock(k)));
  if(!valid)return null;
  return state.map(c=>{
@@ -92,7 +104,7 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
    if(next)refreshed.push(next);
    return next??k;
   });
-  return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>grantSustainedTemporaryHp(actor,condition),{...c,conditions}):c;
+  return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>grantSustainedTemporaryHp(actor,condition,condition.sustainBenefit==='refresh-temporary-hp'?selections?.get(c.id):undefined),{...c,conditions}):c;
  });
 }
 const sourceMayDismiss=(c:ConditionInstance)=>c.dismissibleBy==='source'||c.dismissibleBy==='source-or-recipient';
@@ -143,12 +155,13 @@ export function dismissSustainChoices(state:readonly Combatant[],sourceId:string
 }
 /** A completed or disrupted paid action spends exactly one action. A
  * disrupted Sustain ends the application; a disrupted Dismiss leaves it. */
-export function planNativeEffectLifecycle(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss',outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
+export function planNativeEffectLifecycle(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss',outcome:'completed'|'disrupted'='completed',selections?:ReadonlyMap<string,TemporaryHpSelection>):Combatant[]|null{
  const actor=state.find(c=>c.id===sourceId);
+ if(selections&&kind!=='sustain')return null;
  const debit=actor&&canSustainCombatEffect(actor,turnOwnerId,kind)?planCombatActionDebit(state,sourceId,1,0,'basic:'+kind):null;
  if(!debit)return null;
  const paid=applyCombatActionDebit(state,debit);
- if(kind==='sustain')return outcome==='completed'?refreshSustainApplication(paid,sourceId,targetId,name,applicationId):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
+ if(kind==='sustain')return outcome==='completed'?refreshSustainApplication(paid,sourceId,targetId,name,applicationId,defaultPredicate,selections):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
  if(!endingMembers(state,sourceId,targetId,name,applicationId,'dismiss'))return null;
  return outcome==='disrupted'?paid:endSustainApplication(paid,sourceId,targetId,name,applicationId,'dismiss');
 }
