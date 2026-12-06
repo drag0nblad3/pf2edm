@@ -2,7 +2,7 @@ import type { Combatant, ImportedFeat, ProficiencyRank, SkillKey } from '../../.
 import type { NumericModifier } from '../resolution/modifiers';
 import { inheritedEffectSaveModifiers } from '../imports/inheritedCheckEffects';
 
-type BardOwner={level:number;className?:string;feats?:readonly (Pick<ImportedFeat,'name'|'level'|'category'|'sourceBook'>&Partial<Pick<ImportedFeat,'id'|'sourceLink'|'actions'>>)[]};
+type BardOwner={level:number;className?:string;feats?:readonly (Pick<ImportedFeat,'name'|'level'|'category'|'sourceBook'>&Partial<Pick<ImportedFeat,'id'|'sourceLink'|'actions'|'publishedFeatSourceId'>>)[]};
 export function ownsBardFeat(owner:BardOwner,name:string):boolean{
  return owner.className?.trim().toLowerCase()==='bard'&&
   !!owner.feats?.some(f=>f.name.trim().toLowerCase()===name.toLowerCase()&&
@@ -13,11 +13,9 @@ export function ownsBardFeat(owner:BardOwner,name:string):boolean{
 export function wellVersedModifiers(owner:BardOwner,traits?:readonly string[]):NumericModifier[]{
  if(owner.className?.trim().toLowerCase()!=='bard')return [];
  const feats=owner.feats?.filter(f=>(f.category==='Class'||f.category==='Feature')&&f.level>=1&&f.level<=owner.level)
-   .map((f,i)=>({...f,id:f.id??'compat:'+i,
-     // The pre-remaster compatibility helper accepted these book aliases.
-     sourceBook:/^(pathfinder )?core rulebook$/i.test(f.sourceBook??'')?'Pathfinder Player Core':f.sourceBook}));
+   .map((f,i)=>({...f,id:f.id??'compat:'+i}));
  return inheritedEffectSaveModifiers({id:'compat:bard',level:owner.level,feats},'will',traits,
-   new Set(['feats:iX5HEqRImhKzfPR2/rule:0'])).candidates;
+   new Set(['feats:iX5HEqRImhKzfPR2/rule:0'])).candidates.map(m=>({...m,source:'bard:well-versed'}));
 }
 /** Do not substitute Performance for Feint, Lie, Request or other actions. */
 export function bardSkillForAction(owner:BardOwner,action:string,ordinary:SkillKey,choosePerformance:boolean):SkillKey{
