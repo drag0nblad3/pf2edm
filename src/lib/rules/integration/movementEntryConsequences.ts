@@ -3,8 +3,8 @@ import type {RuleEvent,StateChange,RandomSource} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {MovementPoint} from './movementWindows';
 import {occupiedSquareKeys,getTileElevationFt} from '../combat/gridGeometry';
-import {getEffectiveSave} from '../combat/statistics';
-import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {dieRollerFromRandom} from '../resolution/checks';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {getLevelDC,rollFormula} from '../../pf2eRules';
 import {ancestryFallingDamage} from '../../ancestryHeritageRules';
@@ -69,8 +69,8 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    for(const {key,tile} of enteredHazardTiles(get()!,from,to,tiles)){
      const actor=get()!,id=invocation.occurrenceId+':entry:'+index+':hazard:'+key;
      const dc=tile.hazardDC??getLevelDC(authority.encounterLevel);
-     const natural=roll(20),total=natural+getEffectiveSave(actor,'reflex',{trap:tile.hazardKind==='trap'});
-     const degree=evaluateCheckDegree(natural,total,dc),label=tile.label??'Hazard';
+     const natural=roll(20),save=resolveRolledEffectSave(actor,'reflex',natural,dc,tile.hazardKind==='trap'?['trap']:[]);
+     const total=save.rollTotal,degree=save.degree,label=tile.label??'Hazard';
      emit(id+':save','check.degree',{degree,natural,total,dc,saveType:'reflex',label,square:key,x:to.x,y:to.y,zFt:to.zFt});
      const amount=scaleDamage(Math.max(0,rollFormula(tile.hazardDamage??'1d8',roll).total),basicSaveMultiplier(degree));
      damage(id,amount,'force',degree==='criticalFailure',false,label,key);

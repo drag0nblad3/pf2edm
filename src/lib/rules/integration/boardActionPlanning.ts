@@ -1,5 +1,6 @@
+import {enteredHazardTiles} from './movementEntryConsequences';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
-import {diagonalSteps,occupiedSquareKeys,getTileElevationFt} from '../combat/gridGeometry';
+import {diagonalSteps,getTileElevationFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {detectionFor} from '../combat/stealthDetection';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
@@ -32,11 +33,8 @@ export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:Rea
    const from=points[i-1],to=points[i];
    distanceFt+=from.x!==to.x&&from.y!==to.y&&++diagonals%2===0?10:5;
    if(!hazardsDisabled&&!airborne&&(!jumping||i===points.length-1)){
-     const previous=new Set(occupiedSquareKeys(from));
-     for(const entered of occupiedSquareKeys(to)){
-       const tile=tiles.get(entered);
-       // No trap discovery state yet: preview only explicit environmental hazards.
-       if(!previous.has(entered)&&tile?.terrain==='hazard'&&tile.hazardKind==='environmental'&&!warned.has('hazard:'+entered)){
+     for(const {key:entered,tile} of enteredHazardTiles(actor,jumping?points[0]:from,to,tiles)){
+       if(tile.hazardKind==='environmental'&&!warned.has('hazard:'+entered)){
          warned.add('hazard:'+entered);warnings.push({kind:'hazard',key:entered,label:tile.label??'Environmental hazard'});
        }
      }
