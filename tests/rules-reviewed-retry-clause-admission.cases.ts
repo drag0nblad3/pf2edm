@@ -32,3 +32,14 @@ console.log('Pinned translation retry clause admission fixtures passed');
 const wrongTiming=structuredClone(row);
 wrongTiming.prose[0].steps[0].input.event='turn-start';
 assert.equal(admitReviewedRetryClause(wrongTiming,authority).ok,false);
+
+// Equivalent semantic parser output has an explicit optional check and a
+// different family; the existing normalized native retry accepts it.
+const semantic=structuredClone(row);
+semantic.prose[0].family='semantic-composition';
+semantic.compositionReview.layers[0].segments[0].clauses[0].family='semantic-composition';
+Object.assign(semantic.prose[0].steps[0].input.then[0].input,{basic:false,optional:true});
+assert.equal(admitReviewedRetryClause(semantic,authority).ok,true);
+const wrongDegree=structuredClone(row);
+Object.assign(wrongDegree.prose[0].steps[0].input.then[1].input.when,{degreeAtLeast:'failure'});
+assert.equal(admitReviewedRetryClause(wrongDegree,authority).ok,false);
