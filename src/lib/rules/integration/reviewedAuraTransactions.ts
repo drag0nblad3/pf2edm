@@ -1,3 +1,4 @@
+import {executeDirectSaveSpell,previewDirectSaveSpell} from './atomicSpellSave';
 import {settleGroupedEffectAction} from '../effects/effectGroups';
 import {canSustainCombatEffect,planSustainDebit} from './combatSustain';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -114,6 +115,22 @@ export function executeReviewedAuraStrike(value:ReviewedAuraEncounter,expectedRe
   if(preview.route!=='resolver'||!preview.result.allowed)return reject(value,'Reviewed Strike unavailable');
   const result=dispatchCombatAction(value.snapshot,request,expectedRevision,geometry,random);
   if(result.route.route!=='resolver'||result.route.result.status!=='completed'||result.snapshot.pending)return reject(value,'Native Strike not completed');
+  const settled=settleReviewedAuraBoundary(result.snapshot.state,g.encounter,tiles({...value,snapshot:result.snapshot},g),value.authority);
+  return {status:'completed',value:{snapshot:{...result.snapshot,state:settled.actors},authority:settled.authority}};
+ }catch(e){return reject(value,failure(e));}
+}
+
+/** Direct-save batch uses a single validated pre-effect clock: all recipients
+ * save against the same pre-effect aura graph even if earlier settlement
+ * defeats its origin. Commit the post-damage graph only after the batch. */
+export function executeReviewedAuraSave(value:ReviewedAuraEncounter,expectedRevision:number,request:ActionRequest,g:GroundGeometry,random:RandomSource):Result{
+ try{
+  const old=replay(value,request,expectedRevision,g);if(old)return old;
+  if(!g.strike||g.strike.turnOwnerId!==request.actorId||g.strike.nowSeconds!==value.authority.nowSeconds)return reject(value,'Missing cast turn or clock authority');
+  const geometry={...g.strike,tileMap:tiles(value,g),reviewedAuras:value.authority};
+  if(!previewDirectSaveSpell(value.snapshot,request,geometry).allowed)return reject(value,'Reviewed direct save unavailable');
+  const result=executeDirectSaveSpell(value.snapshot,request,expectedRevision,geometry,random);
+  if(result.status!=='completed'&&result.status!=='disrupted')return reject(value,'Native cast not settled');
   const settled=settleReviewedAuraBoundary(result.snapshot.state,g.encounter,tiles({...value,snapshot:result.snapshot},g),value.authority);
   return {status:'completed',value:{snapshot:{...result.snapshot,state:settled.actors},authority:settled.authority}};
  }catch(e){return reject(value,failure(e));}
