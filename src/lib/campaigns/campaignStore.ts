@@ -3,12 +3,11 @@ import { createCampaignState } from '../../data/campaigns/factory';
 import { applyClassSpellRules } from '../spellcasting';
 import { rebaseSavedAssets } from '../assetPaths';
 import { sanitizeAndMigrateSlot as migrateSlot } from './saveMigration';
-import type { CampaignSlotStore } from '../deviceBackup';
-import { SLOT_KEY, LEGACY_KEY, campaignProgressPrefix, matchingStorageKeys } from './storageKeys';
+import { SLOT_KEY, LEGACY_KEY, type CampaignSlotStore } from './storageKeys';
 
 // Browser-specific asset rebasing stays at the UI boundary; migration is headless-testable.
-export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false): CampaignState {
-  return migrateSlot(rebaseSavedAssets(parsed), index, preserveSessions);
+export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false, storage?: Pick<Storage, 'getItem'>): CampaignState {
+  return migrateSlot(rebaseSavedAssets(parsed), index, preserveSessions, storage);
 }
 
 export function loadCampaignStore(storage?: Storage): CampaignSlotStore {
@@ -20,7 +19,7 @@ export function loadCampaignStore(storage?: Storage): CampaignSlotStore {
       if (parsed && Array.isArray(parsed.campaigns) && parsed.campaigns.length > 0) {
         const migrated = parsed.campaigns
           .filter((c) => c && Array.isArray(c.roster) && Array.isArray(c.sessions))
-          .map((c, idx) => sanitizeAndMigrateSlot(c, idx));
+          .map((c, idx) => sanitizeAndMigrateSlot(c, idx, false, storage));
         if (migrated.length > 0) {
           const activeExists = migrated.some((c) => c.id === parsed.activeCampaignId);
           return {
@@ -40,7 +39,7 @@ export function loadCampaignStore(storage?: Storage): CampaignSlotStore {
     if (rawLegacy) {
       const parsed = JSON.parse(rawLegacy) as CampaignState;
       if (parsed && Array.isArray(parsed.roster) && parsed.roster.length >= 4 && Array.isArray(parsed.sessions)) {
-        const slotOne = sanitizeAndMigrateSlot(parsed, 0);
+        const slotOne = sanitizeAndMigrateSlot(parsed, 0, false, storage);
         return {
           activeCampaignId: slotOne.id,
           campaigns: [slotOne],
@@ -64,18 +63,4 @@ export function loadCampaignStore(storage?: Storage): CampaignSlotStore {
   };
 }
 
-/** Persist the replacement before deleting the legacy save. */
-export function persistCampaignStore(store: CampaignSlotStore, storage: Storage = localStorage): void {
-  storage.setItem(SLOT_KEY, JSON.stringify(store));
-  storage.removeItem(LEGACY_KEY);
-}
-
-export function clearCampaignScopedSessionStorage(campaignId: string, storage?: Storage): void {
-  try {
-    const source = storage ?? localStorage;
-    const prefix = campaignProgressPrefix(campaignId);
-    for (const key of matchingStorageKeys(source, key => key.startsWith(prefix))) source.removeItem(key);
-  } catch {
-    // Preserve the existing best-effort cleanup behavior.
-  }
-}
+export { persistCampaignStore, clearCampaignScopedSessionStorage } from './storageKeys';

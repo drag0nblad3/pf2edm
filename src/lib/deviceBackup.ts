@@ -1,8 +1,7 @@
 import { decodeEncounterCheckpoint } from './rules/integration/encounterCheckpoint';
 import type { CampaignState } from '../types/pf2e';
-export interface CampaignSlotStore { activeCampaignId: string; campaigns: CampaignState[] }
-import { SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX, LEGACY_SESSION_CAMPAIGN_ID, campaignProgressPrefix, sessionProgressKey, legacySessionProgressKey, combatProgressKey, matchingStorageKeys } from './campaigns/storageKeys';
-export { SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX } from './campaigns/storageKeys';
+import { type CampaignSlotStore, SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX, LEGACY_SESSION_CAMPAIGN_ID, campaignProgressPrefix, sessionProgressKey, legacySessionProgressKey, combatProgressKey, matchingStorageKeys } from './campaigns/storageKeys';
+export { type CampaignSlotStore, SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX } from './campaigns/storageKeys';
 const RULE_CACHE_KEY = 'wayfinder_resolved_rules_cache_v1';
 const format = 'wayfinder-device-backup-v1';
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
