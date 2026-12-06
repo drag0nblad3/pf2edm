@@ -74,3 +74,46 @@ assert.equal(ownedResourceCheckpointIssue([after]),'Owned resource checkpoint re
 assert.equal(ownedResourceCheckpointIssue([after],{...checkpointAuthority,pending:undefined},true),'Pending owned resources require working balance authority');
 assert.ok(ownedResourceCheckpointIssue([{...after,ownedResources:undefined}],checkpointAuthority));
 assert.equal(ownedResourceCheckpointIssue([],checkpointAuthority),'Missing owned resource owner');
+
+import {ownedResourcePaymentPort} from '../src/lib/rules/integration/combatOwnedResources';
+import {ActionResolver,type PreparedAction,type ResolverPorts} from '../src/lib/rules/core/actionResolver';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import type {ActionDefinition,ActionRequest} from '../src/lib/rules/core/contracts';
+const resourceAction:ActionDefinition={id:'test:resource-action',source:{id:'feat:resource',kind:'feat',name:'Synthetic resource fixture'},automation:'automated',traits:{},costs:[
+ {id:'action-cost',resource:'actions',amount:1},{id:'resource-cost',resource:specialId,amount:2}
+],target:{kind:'self',min:0,max:0},effects:[]};
+const registry=new RuleRegistry();
+registry.registerAction(resourceAction);
+const port=ownedResourcePaymentPort(nativeAuthority);
+const request:ActionRequest={id:'resource-tx',actionId:resourceAction.id,actorId:acquired.id,targetIds:[]};
+const makeResolver=(disrupt:boolean)=>{
+ // Fixture has no pending continuation; production callers reconstruct
+ // reviewed prepared action from the authoritative resolver context.
+ let prepared:PreparedAction|undefined;
+ const ports:ResolverPorts<Combatant[]>={
+  context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:d.traits,options:[],facts:{}}),
+  validate:()=>[],
+  pay:(state,action)=>{prepared=action;return [port.pay(state,action,request.id+':debit')];},
+  mutate:(state,change)=>{if(!prepared)throw Error('Missing prepared fixture');return port.mutate(state,prepared,change);},
+  onStart:()=>({status:disrupt?'disrupted':'continue',changes:[],events:[],trace:[]}),
+  resolve:()=>({changes:[],events:[],trace:[]})
+ };
+ return new ActionResolver(registry,ports);
+};
+const initial={revision:0,state:[acquired],receipts:[]};
+const rng={next:()=>{throw Error('Unexpected random draw');}};
+const resolver=makeResolver(false);
+const completed=resolver.execute(initial,request,0,rng);
+assert.equal(completed.status,'completed',JSON.stringify(completed));
+assert.equal(completed.snapshot.state[0].actionsRemaining,1);
+assert.equal(specialCurrent(completed.snapshot.state[0].ownedResources!,specialId),1);
+const replay=resolver.execute(completed.snapshot,request,0,rng);
+assert.equal(replay.status,'replayed');
+assert.deepEqual(replay.snapshot.state,completed.snapshot.state);
+const interrupted=makeResolver(true).execute(initial,request,0,rng);
+assert.equal(interrupted.status,'disrupted');
+assert.equal(interrupted.snapshot.state[0].actionsRemaining,1);
+assert.equal(specialCurrent(interrupted.snapshot.state[0].ownedResources!,specialId),1);
+const prepared:PreparedAction={definition:resourceAction,context:{actorId:acquired.id,targetIds:[],actionId:resourceAction.id,source:resourceAction.source,traits:{},options:[],facts:{}},costs:resourceAction.costs,modifiers:[],exceptions:[]};
+const change=port.pay([acquired],prepared,'fixture:payment');
+assert.throws(()=>port.mutate([acquired],prepared,{...change,data:{...change.data,costs:[{id:specialId,amount:1}]}}),/differs from prepared action/);
