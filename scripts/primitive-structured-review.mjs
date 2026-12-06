@@ -5,6 +5,7 @@ import {lowerReviewOperation} from './foundry-review-operations.mjs';
 import {makeReferenceReviewer} from './foundry-reference-review.mjs';
 import {structuredComposition} from './primitive-structured-compositions.mjs';
 import {optionComposition} from './primitive-structured-option-compositions.mjs';
+import {itemComposition} from './primitive-structured-item-compositions.mjs';
 import {createHash} from 'node:crypto';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -18,7 +19,7 @@ export function makeStructuredReviewer(archive){
     const shape=syntax(raw),refs=shape.status==='disabled'?[]:references(raw,archive,id).map(e=>reviewer.review(e,record.id));
     const lowered=lowerReviewOperation(raw,shape,refs);
     const status=shape.status==='disabled'?'disabled':lowered?.status==='lowered-review'?'lowered':lowered?'blocked':'unsupported';
-    const supplement=status==='blocked'||status==='unsupported'?optionComposition(raw,shape,refs)??structuredComposition(raw,shape,refs):null;
+    const supplement=status==='blocked'||status==='unsupported'?optionComposition(raw,shape,refs)??structuredComposition(raw,shape,refs)??itemComposition(raw,shape):null;
     const row={id,index,key,status,supplement,sourceFingerprint:hash(raw),syntax:shape,review:lowered,references:refs};
     totals.occurrences++;totals[status]++;
     if(supplement){totals.supplemental++;if(supplement.coverage==='partial-source-declaration')totals.partialSupplemental++;if(supplement.coverage==='presentation-source-declaration')totals.presentationSupplemental++;}

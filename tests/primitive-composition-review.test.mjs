@@ -25,3 +25,18 @@ test('partial source retains blockers and prevents false complete representation
  const census=makeCompositionCensus();census.add(row,plan,true);assert.equal(census.finish().groupStatuses['partial-source-review'],1);
  assert.throws(()=>reviewComposition(row,[clause(null,[op('unknown')])],ids),/Unregistered nested primitive/);
 });
+
+test('supplements enter review plan without promoting blocked rules or presentation to mechanical readiness',()=>{
+ const supplement={family:'test',coverage:'partial-source-declaration',steps:[op('condition.apply')],requirements:['condition.apply'],bindings:['source-binding']};
+ const row={id:'test',reviewKey:'g',structuredRuleReview:[{id:'rule:0',status:'blocked',supplement}]};
+ const plan=reviewComposition(row,[],ids);
+ assert.equal(plan.status,'partial-source-review');
+ assert.equal(plan.coverage.mechanicalSupplements,1);
+ assert.equal(plan.coverage.partialSupplements,1);
+ assert.equal(plan.coverage.ruleLowered,0);
+ assert.ok(plan.gaps.includes('structured-supplement-incomplete'));
+ assert.equal(plan.supplementalRules[0].id,'rule:0');
+ const presentation=reviewComposition({...row,structuredRuleReview:[{id:'rule:0',status:'unsupported',supplement:{...supplement,coverage:'presentation-source-declaration'}}]},[],ids);
+ assert.equal(presentation.status,'no-composition-candidate');
+ assert.equal(presentation.coverage.presentationSupplements,1);
+});

@@ -83,6 +83,17 @@ export function reviewComposition(row,clauses,registry){
  });
  const rules=row.structuredRuleReview??[],profiles=row.profiles??[];
  const ruleCount=rules.filter(r=>r.status!=='disabled').length,ruleLowered=rules.filter(r=>r.status==='lowered').length;
+ const supplements=rules.filter(r=>r.supplement);
+ const mechanicalSupplements=supplements.filter(r=>r.supplement.coverage!=='presentation-source-declaration');
+ const partialSupplements=mechanicalSupplements.filter(r=>r.supplement.coverage==='partial-source-declaration');
+ const supplementalRules=supplements.map(r=>({id:r.id??null,index:r.index??null,key:r.key??null,family:r.supplement.family,coverage:r.supplement.coverage,bindings:r.supplement.bindings??[]}));
+ for(const r of supplements){
+  inspectSteps(r.supplement.steps??[]);
+  for(const id of r.supplement.requirements??[]){if(!registry.has(id))throw Error('Unregistered supplemental requirement '+id);needs.add(id);}
+  for(const binding of r.supplement.bindings??[])bindings.add('structured-supplement:'+binding);
+ }
+ if(supplements.length)gaps.add('structured-supplement-binding-review');
+ if(partialSupplements.length)gaps.add('structured-supplement-incomplete');
  const profileCandidates=profiles.filter(p=>p.status==='structured-candidate').length;
  if(ruleLowered<ruleCount)gaps.add('structured-rule-review');
  if(profiles.some(p=>p.status==='blocked'))gaps.add('rank-profile-review');
@@ -91,18 +102,19 @@ export function reviewComposition(row,clauses,registry){
  if(bindings.size)gaps.add('explicit-binding-review');
  // Cross-evidence arbitration is essential: these may be duplicate ways
  // of specifying one effect, not separate operations.
- const lanes=[candidateCount>0,ruleLowered>0,profileCandidates>0,!!row.strikeSource].filter(Boolean).length;
+ const lanes=[candidateCount>0,ruleLowered>0||mechanicalSupplements.length>0,profileCandidates>0,!!row.strikeSource].filter(Boolean).length;
  if(lanes>1)gaps.add('cross-source-effect-arbitration');
- const represented=candidateCount>0||ruleLowered>0||profileCandidates>0||!!row.strikeSource;
+ const represented=candidateCount>0||ruleLowered>0||mechanicalSupplements.length>0||profileCandidates>0||!!row.strikeSource;
  const status=!represented?'no-composition-candidate':unresolvedCount||ruleLowered<ruleCount?'partial-source-review':'represented-source-review';
- return {status,executable:false,verified:false,layers:resultLayers,coverage:{candidateCount,unresolvedCount,fragmentCount,sections,fourDegreeBlocks,incompleteDegreeBlocks,ruleCount,ruleLowered,profileCandidates},requirements:sorted(needs),bindings:sorted(bindings),gaps:sorted([...gaps,'source-and-runtime-authority-review'])};
+ return {status,executable:false,verified:false,layers:resultLayers,supplementalRules,coverage:{candidateCount,unresolvedCount,fragmentCount,sections,fourDegreeBlocks,incompleteDegreeBlocks,ruleCount,ruleLowered,mechanicalSupplements:mechanicalSupplements.length,partialSupplements:partialSupplements.length,presentationSupplements:supplements.length-mechanicalSupplements.length,profileCandidates},requirements:sorted(needs),bindings:sorted(bindings),gaps:sorted([...gaps,'source-and-runtime-authority-review'])};
 }
 export function makeCompositionCensus(){
- const statuses={},gaps={},groups=new Map();let records=0,completeOutcomeBlocks=0,partialOutcomeBlocks=0;
+ const statuses={},gaps={},groups=new Map();let records=0,completeOutcomeBlocks=0,partialOutcomeBlocks=0,mechanicalSupplements=0,partialSupplements=0,presentationSupplements=0;
  return {
   add(row,plan,low){
    records++;statuses[plan.status]=(statuses[plan.status]??0)+1;
    completeOutcomeBlocks+=plan.coverage.fourDegreeBlocks;partialOutcomeBlocks+=plan.coverage.incompleteDegreeBlocks;
+   mechanicalSupplements+=plan.coverage.mechanicalSupplements;partialSupplements+=plan.coverage.partialSupplements;presentationSupplements+=plan.coverage.presentationSupplements;
    for(const gap of plan.gaps){
     if(!gaps[gap])gaps[gap]={records:0,groups:new Set(),lowGroups:new Set()};
     const g=gaps[gap];g.records++;g.groups.add(row.reviewKey);if(low)g.lowGroups.add(row.reviewKey);
@@ -116,7 +128,7 @@ export function makeCompositionCensus(){
     const key=s.size===1?[...s][0]:'mixed-instance-review';
     groupStatuses[key]=(groupStatuses[key]??0)+1;
    }
-   return {records,statuses,groupStatuses,completeOutcomeBlocks,partialOutcomeBlocks,gaps:Object.entries(gaps).map(([id,g])=>({id,records:g.records,groups:g.groups.size,lowGroups:g.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||a.id.localeCompare(b.id))};
+   return {records,statuses,groupStatuses,completeOutcomeBlocks,partialOutcomeBlocks,mechanicalSupplements,partialSupplements,presentationSupplements,gaps:Object.entries(gaps).map(([id,g])=>({id,records:g.records,groups:g.groups.size,lowGroups:g.lowGroups.size})).sort((a,b)=>b.lowGroups-a.lowGroups||b.groups-a.groups||a.id.localeCompare(b.id))};
   }
  };
 }
