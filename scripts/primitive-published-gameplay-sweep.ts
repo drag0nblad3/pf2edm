@@ -12,6 +12,15 @@ import {directSaveSpellRequest,areaSaveSpellRequest,executeDirectSaveSpell,previ
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import type {CombatEncounterData} from '../src/types/pf2e';
 
+type SweepClause={steps:unknown};
+type SweepSegment={clauses:SweepClause[];branches:Record<string,SweepClause[]>};
+type SweepRow={
+ id:string;name:string;type:string;parentId:string|null;sourceFingerprint:string;
+ compositionReview?:{layers:{sourceLayer:string;segments:SweepSegment[]}[]};
+ proseCoverage?:{unresolvedClauses:number};
+ profiles?:{status:string}[];
+};
+
 const [, , input,output]=process.argv;
 if(!input||!output)throw Error('Usage: bun scripts/primitive-published-gameplay-sweep.ts content.jsonl output.json');
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const row=JSON.parse(line);return [row.id,row] as const;}));
@@ -31,7 +40,7 @@ function add(row:Record<string,unknown>,stage:string,reason?:string){
 }
 for await(const line of readline.createInterface({input:createReadStream(input),crlfDelay:Infinity})){
  if(!line.trim())continue;
- const row=JSON.parse(line);
+ const row=JSON.parse(line) as SweepRow;
  if(row.type!=='spell'||row.parentId!==null)continue;
  const raw=archive.get(row.id),sys=raw?.system,traits=sys?.traits?.value??[];
  if(!raw||!Number.isSafeInteger(sys.level?.value)||sys.level.value>3||traits.includes('focus')||!sys.defense?.save||!sys.traits?.traditions?.includes('arcane'))continue;
