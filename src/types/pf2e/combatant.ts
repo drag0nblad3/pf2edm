@@ -1,0 +1,278 @@
+import type { CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
+import type { SourceScopedEffect } from '../../lib/rules/effects/sourceScopedEffects';
+import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, ExplorationActivity, RangerTerrain } from './core';
+import type { TurnWeaponAttempt, WeaponAttack } from './equipment';
+import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
+import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, SupportEffectKey, ChampionBlessing } from './characters';
+import type { ConditionName, ConditionInstance, EnemyAbility, EnemyStatblock, EnemyKnowledge, WornSaveState, WornSaveAcquisition, EidolonWeaponLink, WornSkillState, MonsterSaveRoot, DiehardAcquisition } from './combat';
+
+export interface Combatant {
+  id: string;
+  /** Encounter-only shared stance state, with actor-local turn sequence. */
+  stanceState?: import('../../lib/rules/effects/stances').StanceState;
+  stanceTurnSequence?: number;
+  /** Encounter-local rule effects, persisted with the combatant snapshot. */
+  sourceScopedEffects?: SourceScopedEffect[];
+  /** Recipient-owned, exact compiled effect occurrences in encounter state. */
+  compiledEffects?: CompiledEffectState;
+  /** Optional encounter-local reviewed action use history. */
+  abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
+  regenerationState?: import('../../lib/rules/integration/regeneration').RegenerationActorState;
+  ownedResources?: import('../../lib/rules/integration/ownedSpecialResources').OwnedResourceEntry[];
+  sourceCharacterId?: string;
+  /** Character ancestry identity projected at encounter initialization. */
+  playerAncestry?: string;
+  playerHeritage?: string;
+  /** Transaction-local selected Ferocity response, cleared by damage settlement. */
+  orcFerocityChoice?: boolean;
+  /** Transaction-local selected Cringe damage penalty, cleared by damage settlement. */
+  cringePenaltyAmount?: number;
+  /** Attackers immune to this creature's Cringe for 24 hours (tracked per encounter). */
+  cringeImmuneByActorId?: string[];
+  /** Targets temporarily immune to this creature's Goblin Song for 1 hour (tracked per encounter). */
+  goblinSongImmuneByActorId?: string[];
+  /** Wielded two-handed melee weapon currently extended with Leshy Grasping Reach. */
+  graspingReachWeaponId?: string;
+  dragonbloodBreathReadyRound?:number;
+  beastkinForm?:'hybrid'|'humanoid';
+  versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
+  heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
+  sourceEnemyId?: string;
+  /** Stable encounter instance or explicitly authored campaign creature identity. */
+  monsterHunterCreatureKey?: string;
+  monsterSaveRoot?: MonsterSaveRoot;
+  manualReview?: string[];
+  name: string;
+  side: 'pc' | 'enemy' | 'ally';
+  level: number;
+  traits?: string[];
+  vision: VisionType;
+  x: number;
+  y: number;
+  zFt: number; // Granular 2.5-ft elevation
+  maxHp: number;
+  currentHp: number;
+  tempHp: number;
+  /** Stable identity of the currently selected temporary HP grant. */
+  temporaryHpSource?: string;
+  /** When present, the selected pool expires with this exact live condition application. */
+  /** Source turn boundary of the currently selected temporary HP pool. */
+  temporaryHpExpiresAtStartOf?: string;
+  temporaryHpExpiresWith?: {name:ConditionName;sourceId?:string;applicationId?:string};
+  hymnTempHpSourceId?:string;
+  ac: number;
+  speedFt: number;
+  perception: number;
+  initiative: number;
+  /** Actual initiative statistic and encounter-local first-round lifecycle. Missing on old snapshots means unknown. */
+  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'other';
+  firstRoundActive?: boolean;
+  firstTurnStarted?: boolean;
+  saves: Record<SaveKey, number>;
+  /** Encounter-only verified worn item IDs and included resilient tier. */
+  wornSaveState?: WornSaveState;
+  wornSaveAcquisition?: WornSaveAcquisition;
+  wornSkillState?: WornSkillState;
+  eidolonWeaponLink?: EidolonWeaponLink;
+  skills: Partial<Record<SkillKey, number>>;
+  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
+  weapons: WeaponAttack[];
+  shield?: ShieldProfile;
+  spellcasters?: SpellcasterProfile[];
+  focusPointsMax?: number;
+  focusPointsCurrent?: number;
+  focusSpells?: SpellEntry[];
+  /** Encounter-local Unleash Psyche opportunity and recovery clocks. */
+  psychicPsyche?: import('../../lib/rules/integration/psychicPsyche').PsychicPsycheState;
+  /** Psi Burst frequency is once per encounter round, not per action. */
+  psychicPsiBurstRound?:number;
+  daily?: DailyResources;
+  feats?: ImportedFeat[];
+  consumables?: ConsumableItem[];
+  /** Alchemist formula book (Quick Alchemy choices). */
+  formulaBook?: string[];
+  abilities?: EnemyAbility[];
+  weaknesses?: Array<{ type: string; value: number }>;
+  resistances?: Array<{ type: string; value: number }>;
+  immunities?: string[];
+  recallKnowledgeDC?: number;
+  recallKnowledgeSkills?: SkillKey[];
+  recallLoreSubjects?: {specific?: string[]; unspecific?: string[]};
+  falseRecallFact?: string;
+  recalledIntel?: string[]; // Legacy fallback list
+  intel?: EnemyKnowledge; // Deduced + Organized Play Recall Knowledge dossier
+  hasReactiveStrike: boolean;
+  hasShieldBlock: boolean;
+  hasNimbleDodge: boolean;
+  hasChampionsReaction: boolean;
+  hasBattleMedicine: boolean;
+  hasGangUp: boolean;
+  hasCatFall: boolean;
+  hasBravery: boolean;
+  /** Native encounter-start proof, checked against the source sheet on checkpoint load. */
+  diehardAcquisition?: DiehardAcquisition;
+  battleMedicineUsedOn: string[];
+  /** Medic Dedication's immunity override was used in this encounter. */
+  medicOverrideUsedThisEncounter?: boolean;
+  /** One-hour immunity by patient combat id, separate from daily immunity. */
+  battleMedicineUntilRound?: Record<string, number>;
+  sneakAttackDice: number;
+  sneakAttackDie?: number;
+  rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  rangerFavoredTerrain?: RangerTerrain;
+  huntedPreyId?: string;
+  /** Individual creature IDs already assessed for Monster Hunter in this encounter. */
+  monsterHunterGrantedIds?: string[];
+  devisedRoll?: number | null;
+  devisedTargetId?: string;
+  devisedThisTurn?: boolean;
+  devisedRound?: number;
+  stratagemMode?: 'pending'|'attack'|'skill';
+  stratagemUseInt?: boolean;
+  playerAttributes?: Record<AttributeKey,number>;
+  playerSpecials?: string[];
+  playerSubclass?: string;
+  kineticAuraActive?: boolean;
+  rageTempHp?: boolean;
+  rageTempCooldown?: number;
+  rageSecondWind?:boolean;
+  witnessedSpellcasters?:Record<string,number>;
+  superstitionHealCooldown?:number;
+  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental';
+  rageDamageType?: string;
+  heavyArmor?: boolean;
+  /** Wearing armor (not unarmored or explorer's clothing); unknown on older snapshots. */
+  wearingArmor?: boolean;
+  /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
+  nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
+  quickTemperAvailable?: boolean;
+  hunterHitRound?: number;
+  hunterHits?: number;
+  /** First implement selection and its held equipment identity. */
+  thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
+  thaumaturgeImplementWeaponId?: string;
+  thaumaturgeWandType?: 'cold'|'electricity'|'fire';
+  wandBoostReadyRound?: number;
+  lanternLit?: boolean;
+  /** Encounter-local chalice frequency and last successful drink. */
+  chaliceUsedRound?: number;
+  chaliceLastDrinkRound?: number;
+  chaliceDrained?: boolean;
+  /** Temporary HP granted by a particular chalice, expiring at its owner's next turn end. */
+  chaliceTempHp?: {sourceId:string;turnEndsRemaining:1|2};
+  exploitRound?: number;
+  diverseLorePending?: {targetId:string;occurrenceId:string};
+  exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};
+  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};
+  /** A spellshape must be immediately followed by the spell it modifies. */
+  reachSpellPending?: boolean;
+  actionsRemaining: number;
+  /** Unspent extra action, with permission derived from active Quickened grants. */
+  quickenedAction?: boolean;
+  reactionAvailable: boolean;
+  /** A player may reserve reactions instead of automatically using Reactive Strike/Aid. */
+  reserveReactiveStrike?: boolean;
+  reserveAid?: boolean;
+  attacksThisTurn: number;
+  /** Voluntary diagonal movement count; reset at the turn boundary. */
+  diagonalStepsThisTurn?: number;
+  conditions: ConditionInstance[];
+  heroPoints: number;
+  tokenColor: string;
+  portraitUrl?: string;
+  tactics?: EnemyStatblock['tactics'];
+  intelligenceMod?: EnemyStatblock['intelligenceMod'];
+  sentience?: EnemyStatblock['sentience'];
+  subtitle: string;
+  defeated: boolean;
+  // Minion, Eidolon & Animal Companion RAW fields
+  companionKind?: CompanionKind;
+  masterCombatantId?: string;
+  size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
+  spaceSquares?: number;
+  isMature?: boolean;
+  isMount?: boolean;
+  mountedOnId?: string;
+  mountedRiderId?: string;
+  commandedThisTurn?: boolean;
+  matureFreeActionUsed?: boolean;
+  actTogetherUsedThisTurn?: boolean;
+  tandemBonusAction?: boolean;
+  supportBenefitActive?: boolean;
+  supportEffectKey?: SupportEffectKey;
+  supportBenefitText?: string;
+  isSummoned?: boolean;
+  /** Source-owned encounter lifetime for a summoned creature. */
+  summonSustain?: import('../../lib/rules/effects/durations').TurnSustainClock;
+  sustainedThisTurn?: boolean;
+  explorationActivity?: ExplorationActivity;
+  demoralizedTargetIds?: string[];
+  escapeLockedThisTurn?: boolean;
+  aidBonus?: number;
+  /** Proficiency ranks (0/2/4/6/8) used for Aid crits, Cat Fall and similar rank-based rules. */
+  skillRanks?: Partial<Record<SkillKey, ProficiencyRank>>;
+  attackProfRank?: ProficiencyRank;
+  /** Critical specialization effects apply only to creatures that have the feature. */
+  hasCritSpecialization?: boolean;
+  /** New encounters resolve acquired source rules; legacy snapshots retain their old flag. */
+  criticalSpecializationFromClass?: true;
+  playerFighterWeaponGroup?: import('./core').WeaponGroup;
+  /** Class DC (for crit specialization saves). */
+  classDC?: number;
+  /** Constitution modifier (Rage temporary HP). */
+  conMod?: number;
+  /** Ally this creature has prepared to Aid (Aid reaction fires on that ally's next check). */
+  preparedAidForId?: string;
+  /** Explicit fixed-check choice; only fires for the matching supported skill. */
+  preparedAidAssuranceSkill?: SkillKey;
+  /** Immune to precision damage (many constructs, oozes, swarms). */
+  hasPrecisionImmunity?: boolean;
+  /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
+  freeHands?: number;
+  /** Cached count derived from live Combat Grab condition records. */
+  combatGrabHands?: number;
+  /** Single immediate optional Recall Knowledge, granted by a settled Combat Assessment Strike. */
+  combatAssessmentOffer?: {id:string;targetId:string;bonus:number};
+  /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
+  combatAssessmentUsed?: boolean;
+  /** Last positively identified paid Raise a Shield action, not a reactive raise. */
+  lastRaiseShieldAction?: boolean;
+  shieldAgileGrip?: boolean;
+  /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
+  damageSourceIdsSinceTurnEnd?: string[];
+  heldWeaponHands?:Record<string,number>;
+  shieldHeld?:boolean;
+  className?: string;
+  /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */
+  antithesis?: { byId: string; amount: number };
+  /** Spellstrike is expended until Recharge Spellstrike. */
+  spellstrikeSpent?: boolean;
+  flourishUsed?: boolean;
+  /** Cast a composition during this actor's current turn. */
+  compositionUsedThisTurn?: boolean;
+  finisherUsed?: boolean;
+  /** A hex has already been cast on this actor's current turn. */
+  hexCastThisTurn?: boolean;
+  /** The beginning-of-turn Patron's Puppet trigger is still available. */
+  witchPuppetWindow?: boolean;
+  witchPatronTriggerRound?: number;
+  witchPatronUsedRound?: number;
+  lastStrikeHit?: {targetId:string;weaponId:string};
+  innateSlow?: boolean;
+  monsterSneakFormula?: string;
+  packAttackFormula?: string;
+  hasFerocity?: boolean;
+  voidHealing?: boolean;
+  /** Optional for older saves: no fabricated history from MAP. */
+  weaponAttemptsThisTurn?: TurnWeaponAttempt[];
+  /** First weapon Strike each encounter round, including a miss or reaction. */
+  lastWeaponStrikeRound?: number;
+  /** Legacy target history; weapon traits use weaponAttemptsThisTurn. */
+  targetsAttackedThisTurn?: string[];
+  /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
+  championCause?: string;
+  championBlessing?: ChampionBlessing;
+  championAuraSuppressed?: boolean;
+  /** Languages spoken (Demoralize takes -4 without a shared language). Unknown when unset. */
+  languages?: string[];
+}

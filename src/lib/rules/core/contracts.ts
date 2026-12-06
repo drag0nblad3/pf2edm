@@ -218,3 +218,28 @@ export interface RuleElementHandler {
   /** Pure translation/collection; execution is delegated to the owning subsystem. */
   collect(element: RuleElement, context: RuleContext): Omit<RuleContributions, 'elements'>;
 }
+
+/** Shared scheduling vocabulary; owning native transactions invoke these
+ * phases explicitly. These names do not register callbacks or authorize state writes. */
+export const contributionPhases = [
+  'acquisition','reevaluation','base-preparation','derived-preparation',
+  'before-action','before-roll','degree-outcome','damage-assembly','damage-mitigation',
+  'after-resolution','turn-start','turn-end','round-start','round-end','expiration','removal',
+] as const;
+export type ContributionPhase = typeof contributionPhases[number];
+export type ContributionSelectorDomain = 'actor'|'item'|'action'|'roll'|'event';
+export type ContributionOwnerRole = 'subject'|'action-actor'|'opposing';
+export interface ContributionScope {
+  readonly domain: ContributionSelectorDomain;
+  readonly selectors: readonly string[];
+  readonly ownerRole: ContributionOwnerRole;
+  readonly itemScope?: 'source-item';
+}
+/** A lifecycle receipt refers to the actual native transition; it is not a
+ * clock or an independently executable event. F owns persistence/settlement. */
+export interface ContributionLifecycleReceipt {
+  readonly phase: ContributionPhase;
+  readonly event: RuleEvent;
+  /** For turn/round phases the actual boundary actor, which can differ from the recipient. */
+  readonly boundaryActorId?: EntityId;
+}

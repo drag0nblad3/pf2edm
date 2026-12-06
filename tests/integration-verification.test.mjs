@@ -168,3 +168,46 @@ test('blocked action ranks are distinct from successful mechanical slices and ca
  assert.throws(()=>run(f,{...e,blockedScopes:[{...blocker,sourceFile:'wrong.json'}]}),/Invalid blocked scope/);
  assert.throws(()=>run(f,{...e,blockedScopes:[{...blocker,variants:[]}]}),/Invalid blocked scope/);
 });
+
+
+test('scoped evidence cannot certify disabled, omitted or mismatched occurrences',()=>{
+ const id='feat:f',active=id+'/rule:0',disabled=id+'/rule:1';
+ function scenario(ruleId){
+  const f=fixture();
+  f.archive.docs=new Map(f.archive.docs);
+  f.archive.docs.set(id,{...f.archive.docs.get(id),file:'feat.json'});
+  const e={...ledger([],[full(ruleId)]),scopedChecks:[
+   {id,scope:'native-check',test:'native.test.ts',sourceFile:'feat.json',ruleIds:[ruleId]}
+  ]};
+  return {f,e};
+ }
+ const good=scenario(active);
+ assert.equal(run(good.f,good.e).scopedEvidence.checks.length,1);
+ const off=scenario(disabled);
+ assert.throws(()=>run(off.f,off.e),/Scoped rule evidence/);
+ const missing=scenario(active);
+ missing.f.automation.rows=missing.f.automation.rows.filter(r=>r.id!==active);
+ assert.throws(()=>run(missing.f,missing.e),/Scoped rule evidence/);
+ for(const change of [{index:99},{key:'RollOption'},{status:'disabled'}]){
+  const bad=scenario(active);
+  Object.assign(bad.f.automation.rows.find(r=>r.id===active),change);
+  assert.throws(()=>run(bad.f,bad.e),/Scoped rule evidence/);
+ }
+});
+
+
+test('non-ranked blocked route is visible without fabricating a spell rank',()=>{
+ const f=fixture(),id='feat:f';
+ f.archive.docs=new Map(f.archive.docs);
+ f.archive.docs.set(id,{...f.archive.docs.get(id),file:'feat.json'});
+ const base={id,scope:'longbow-strike',test:'strike.test.ts',sourceFile:'feat.json'};
+ const blocked={...base,reason:'unsupported-trait-spelling'};
+ const e={...ledger([full(id)],[full(id+'/rule:0')]),blockedScopes:[blocked]};
+ const r=run(f,e);
+ assert.equal(byId(r,id).stage,'compiled');
+ assert.deepEqual(r.scopedEvidence.blockedScopes,[blocked]);
+ assert.ok(byId(r,id).technicalBlockers.includes('route:unsupported-trait-spelling'));
+ assert.throws(()=>run(f,{...e,scopedChecks:[base]}),/Conflicting scope evidence/);
+ assert.throws(()=>run(f,{...e,scopedChecks:[{...base,variants:[1]}]}),/Conflicting scope evidence/);
+ assert.throws(()=>run(f,{...e,blockedScopes:[{...blocked,variants:[]}]}),/Invalid blocked scope/);
+});

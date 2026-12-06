@@ -1,7 +1,7 @@
 [
   {
     "id": "feat:far shot",
-    "sourceDigest": "96751eaddd72b3b3bb0c42721fd1d34451fac625753e4d9e37536678883468af",
+    "sourceDigest": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
     "test": "tests/player-verification/far-shot.test.ts",
     "dependencies": [
       "src/lib/playerRules.ts",
@@ -10,7 +10,7 @@
       "src/lib/pf2eBuilderData.ts",
       "src/lib/compendium/characterRules.ts"
     ],
-    "review": "Player Core text: double weapon range increments. Reviewed shared Strike range and attack-statistic paths; arbitrary imported pre-adjusted statistics and alternate non-Strike actions are not certified.",
+    "review": "Player Core text: double weapon range increments. Reviewed shared Strike range and attack-statistic paths; arbitrary imported pre-adjusted statistics and alternate non-Strike actions are not certified. Renewed against hash-checked pinned Foundry archive 7d3884d3ef447afbb4434ec4d0802cceaa615ac7. Dedicated fixture remains a bounded slice, not full attack-path or acquisition certification.",
     "dimensions": {
       "acquisition": "Native builder legal selection at level 4; level 3 rejection.",
       "eligibility": "Ranged weapons with a range increment; melee excluded.",
@@ -23,11 +23,14 @@
       "persistence": "JSON-restored combatant preserves passive behavior; checkpoint machinery separately tested.",
       "variants": "Ranged and thrown weapon, different base increments.",
       "interactions": "Range increment consumed by shared attack statistic and Strike preflight."
-    }
+    },
+    "archiveSourceId": "feats:r6dvGxru3FWNLVE2",
+    "archiveDigest": "adb5fff3078cb94a78865589d93f158dcb646ecbee74c36a7a1fc7402ca29362",
+    "coverage": "scoped"
   },
   {
     "id": "feat:dread striker",
-    "sourceDigest": "f760172b9a3d867e60946ddb4455e38b5e591dea8f9b447d810973da0386b6ba",
+    "sourceDigest": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
     "test": "tests/player-verification/dread-striker.test.ts",
     "dependencies": [
       "src/lib/playerRules.ts",
@@ -35,7 +38,7 @@
       "src/lib/pf2eBuilderData.ts",
       "src/lib/compendium/characterRules.ts"
     ],
-    "review": "Player Core text: frightened creatures are off-guard against your attacks. Reviewed shared attack AC and off-guard paths; alternate special attack adapters not independently certified.",
+    "review": "Player Core text: frightened creatures are off-guard against your attacks. Reviewed shared attack AC and off-guard paths; alternate special attack adapters not independently certified. Renewed against hash-checked pinned Foundry archive 7d3884d3ef447afbb4434ec4d0802cceaa615ac7. Dedicated fixture remains a bounded slice, not full attack-path or acquisition certification.",
     "dimensions": {
       "acquisition": "Native builder legal selection at level 4; level 3 rejection.",
       "eligibility": "Frightened target and owned feat.",
@@ -48,6 +51,9 @@
       "persistence": "JSON-restored combatant preserves passive behavior; checkpoint machinery separately tested.",
       "variants": "Frightened 1–3, melee and ranged attack AC.",
       "interactions": "Existing off-guard does not stack with feat."
-    }
+    },
+    "archiveSourceId": "feats:9SYnbjFgyucjhN5e",
+    "archiveDigest": "6ed521a7a190320e674c075205b4fdeb2e7b8a30164c8210b98b19dcde079f8e",
+    "coverage": "scoped"
   }
 ]

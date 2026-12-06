@@ -1,3 +1,11 @@
+import {bindCombatRuntimeContext,type CombatContextInput} from './combatRuntimeContext';
+import {projectBeforeRollContributions} from '../core/beforeRollContributions';
+import type {RuntimeContribution} from '../core/runtimeOwnership';
+import type {RuntimeToggle} from '../core/runtimeRollOptions';
+import {normalizeTraits} from '../traits/traitRegistry';
+import {toCoreTraitRefs} from '../traits/coreProjection';
+import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephemeralModifiers';
+import type {RuleContext,RuleRollScope} from '../core/contracts';
 import {oracleCurseSaveModifiers} from '../../oracleClass';
 import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {resolveRolledEffectSave} from '../../combatEngine';
@@ -9,8 +17,8 @@ import {combatConditionCandidates,combatStatusCandidates} from './combatConditio
 import {combatConditionOptions} from './combatConditionProjection';
 import {canonicalDamageType} from '../../damagePackets';
 import {nominalDamageMean} from '../resolution/damageFormula';
-import {applyDegreeAdjustments,evaluateCheckDegree,multipleAttackPenalty} from '../resolution/checks';
-import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
+import {applyDegreeAdjustments,applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,resolveD20,type D20Selection,type DieRoller,type DegreeAdjustment,type IncapacitationContext,type MAPCandidate} from '../resolution/checks';
+import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 
 type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'>;
 type SaveModifierSource=Pick<SpellEntry,'saveModifiers'>;
@@ -43,23 +51,72 @@ export function effectiveSpellRank(spell:SpellRankSource,casterLevel:number):num
  if(spell.isCantrip||spell.rank===0||spell.isFocus)return Math.max(1,spell.rank,Math.ceil(casterLevel/2));
  return spell.rank;
 }
+function spellIncapacitationContext(spell:SpellRankSource,casterLevel:number,targetLevel:number,kind:'save'|'attack'):IncapacitationContext{
+ return {traits:spell.traits,source:{kind:'spell',effectiveRank:effectiveSpellRank(spell,casterLevel)},
+   targetLevel,checkRole:kind==='save'?'target-resisting':'source-incapacitating'};
+}
 export function spellIncapacitationApplies(spell:SpellRankSource,casterLevel:number,targetLevel:number):boolean{
- const rank=effectiveSpellRank(spell,casterLevel);
- return Number.isSafeInteger(rank)&&rank>=1&&rank<=10&&Number.isSafeInteger(targetLevel)&&
-   spell.traits?.some(t=>t.trim().toLowerCase()==='incapacitation')===true&&targetLevel>2*rank;
+ return incapacitationEligibility(spellIncapacitationContext(spell,casterLevel,targetLevel,'save'))==='applies';
 }
 export function applySpellIncapacitation(spell:SpellRankSource,casterLevel:number,targetLevel:number,kind:'save'|'attack',degree:DegreeOfSuccess){
- const applies=spellIncapacitationApplies(spell,casterLevel,targetLevel);
- return {...applyDegreeAdjustments(degree,applies?[{source:'trait:incapacitation',shift:kind==='save'?1:-1}]:[]),incapacitation:applies};
+ const {eligibility:_,...result}=applyIncapacitation(spellIncapacitationContext(spell,casterLevel,targetLevel,kind),degree);
+ return result;
 }
 
 /** Actual spell save: effect traits, typed candidates and inherited degree
  * effects first, then the existing explicit Incapacitation ordering policy.
  * Preserve the raw roll degree for hidden enemy statistic deduction. */
-export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[]){
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...extra,...spellSaveModifierCandidates(spell,target,caster.id),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')]);
+export interface SpellEphemeralInput {
+ context:RuleContext;
+ occurrences:readonly EphemeralModifierOccurrence[];
+}
+/** A supplied context must match the actual spell participants and statistic.
+ * The action owner supplies authoritative predicate facts, not UI choices. */
+export function projectSpellEphemeral(input:SpellEphemeralInput|undefined,casterId:string|undefined,targetId:string|undefined,kind:RuleRollScope['kind'],selector:string){
+ if(!input)return {modifiers:[],appliedIds:[]};
+ const c=input.context;
+ if(!casterId||!targetId||c.actorId!==casterId||!c.targetIds.includes(targetId)||
+  c.roll?.kind!==kind||c.roll.selector!==selector||
+  c.roll.subjectId!==(kind==='save'?targetId:casterId)||
+  c.roll.opposingId!==(kind==='save'?casterId:targetId)||!c.instance)
+  throw Error('Ephemeral spell context does not match actual check');
+ return projectEphemeralModifiers(c,input.occurrences);
+}
+/** Trusted cast transaction census. Never populated from UI choices. */
+export interface SpellBeforeRollInput {
+ state:readonly Combatant[];
+ action:CombatContextInput['action'];
+ turn?:CombatContextInput['turn'];
+ rows:readonly RuntimeContribution[];
+ completeOutputs:readonly string[];
+ toggles:readonly RuntimeToggle[];
+}
+export function projectSpellBeforeRoll(input:SpellBeforeRollInput|undefined,casterId:string|undefined,targetId:string|undefined,spell:SpellRankSource,kind:'attack'|'save',selector:string){
+ if(!input)return [];
+ if(!casterId||!targetId||input.action.actorId!==casterId||!input.action.instance||!input.action.targetIds.includes(targetId)||input.action.source.kind!=='spell')
+  throw Error('Invalid compiled spell check binding');
+ const normalized=spell.traits===undefined?undefined:normalizeTraits(spell.traits,'effect');
+ const effectTraits=normalized&&!normalized.conflicts.length&&normalized.inputs.every(t=>t.status==='recognized')?toCoreTraitRefs(normalized):undefined;
+ const bound=bindCombatRuntimeContext(input.state,{action:input.action,turn:input.turn,effectTraits,
+  roll:{id:JSON.stringify([input.action.instance.id,kind,selector,targetId]),kind,selector,
+   subjectId:kind==='save'?targetId:casterId,opposingId:kind==='save'?casterId:targetId}});
+ if(!bound.ok)throw Error('Cannot bind spell before-roll context: '+bound.reason);
+ const result=projectBeforeRollContributions(bound.scope,input.rows,input.completeOutputs,input.toggles);
+ if(result.projection.issues.length)throw Error(result.projection.issues.map(i=>i.code+': '+i.message).join('; '));
+ return result.projection.candidates;
+}
+export interface ScopedSpellCheckAdjustments {
+ beforeRoll?:SpellBeforeRollInput;
+ ephemeral?:SpellEphemeralInput;
+ modifierAdjustments?:readonly NumericModifierAdjustment[];
+ degreeAdjustments?:readonly DegreeAdjustment[];
+}
+export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
+ const projected=projectSpellEphemeral(adjustments.ephemeral,caster.id,target.id,'save',save);
+ const compiled=projectSpellBeforeRoll(adjustments.beforeRoll,caster.id,target.id,spell,'save',save);
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],undefined,adjustments);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
- return {...result,preIncapacitationDegree:result.degree,...adjusted};
+ return {...result,preIncapacitationDegree:result.degree,...adjusted,scopedDegreeAdjustmentTrace:result.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }
 
 export function resolveSpellDC(caster:Combatant,base:number,attribute?:AttributeKey,extra:readonly NumericModifier[]=[]){
@@ -69,16 +126,17 @@ export function resolveSpellDC(caster:Combatant,base:number,attribute?:Attribute
 
 /** Shared spell attack numbers; the action owner still owns MAP increment,
  * targeting flat checks, fortune selection, resource debit and reactions. */
-export interface SpellAttackContext {
+export interface SpellAttackContext extends ScopedSpellCheckAdjustments {
  onOwnTurn:boolean;
  previousAttacks?:number;
+ mapCandidates?:readonly MAPCandidate[];
  attribute?:AttributeKey;
  ignoreCircumstancePenalties?:boolean;
  guidance?:boolean;
  extra?:readonly NumericModifier[];
 }
 export function resolveSpellAttackModifier(caster:Combatant,base:number,context:SpellAttackContext){
- const mapPenalty=multipleAttackPenalty({previousAttacks:context.previousAttacks??caster.attacksThisTurn,onOwnTurn:context.onOwnTurn,agile:false});
+ const mapPenalty=multipleAttackPenalty({previousAttacks:context.previousAttacks??caster.attacksThisTurn,onOwnTurn:context.onOwnTurn,agile:false,candidates:context.mapCandidates});
  const candidates:NumericModifier[]=[
    ...combatConditionCandidates(caster,'attack-spell',context.attribute),
    ...combatStatusCandidates(caster,'attack'),
@@ -87,16 +145,34 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
    {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
    ...(context.extra??[]),
  ];
- const modifiers=candidates.map(m=>context.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0
-    ? {...m,applicable:false,exclusionReason:'Sure Strike ignores circumstance penalties'}:m);
- const result=stackModifiers(modifiers);
- return {base,total:base+result.total,mapPenalty,trace:result.trace};
+ const result=stackModifiers(candidates,[...circumstancePenaltyAdjustments(context.ignoreCircumstancePenalties,
+   'Sure Strike ignores circumstance penalties'),...(context.modifierAdjustments??[])]);
+ return {base,total:base+result.total,mapPenalty,trace:result.trace,adjustmentTrace:result.adjustmentTrace};
 }
 export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Combatant>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
+ const projected=projectSpellEphemeral(context.ephemeral,caster.id,target.id,'attack','attack');
+ const compiled=projectSpellBeforeRoll(context.beforeRoll,caster.id,target.id,spell,'attack','attack');
  const penalty=target.id&&target.conditions&&target.feats?overextendingFeintPenalty(caster,target as Combatant):0;
- const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id)]});
+ const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...compiled,...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id)]});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateCheckDegree(natural,rollTotal,ac);
- const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'attack',rawDegree);
- return {...result,natural,rollTotal,dc:ac,rawDegree,...adjusted};
+ const scoped=applyDegreeAdjustments(rawDegree,context.degreeAdjustments);
+ const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'attack',scoped.degree);
+ return {...result,natural,rollTotal,dc:ac,rawDegree,preIncapacitationDegree:scoped.degree,...adjusted,scopedDegreeAdjustmentTrace:scoped.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
+}
+
+/** Roll ownership stays with the action transaction. These entry points select
+ * the natural die before passing it to the same existing spell settlement.
+ * Each target's save has its own selection and RNG; no actor state is changed. */
+export function rollSpellSave(caster:Parameters<typeof resolveSpellSave>[0],target:Combatant,
+ spell:SpellRankSource&SaveModifierSource,save:SaveKey,dc:number,roll:DieRoller,
+ selection:D20Selection={},extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
+ const d20=resolveD20(selection,roll);
+ return {...resolveSpellSave(caster,target,spell,save,d20.natural,dc,extra,adjustments),d20};
+}
+export function rollSpellAttack(caster:Combatant,target:Parameters<typeof resolveSpellAttackRoll>[1],
+ spell:SpellRankSource,base:number,ac:number,context:SpellAttackContext,roll:DieRoller,
+ selection:D20Selection={}){
+ const d20=resolveD20(selection,roll);
+ return {...resolveSpellAttackRoll(caster,target,spell,base,d20.natural,ac,context),d20};
 }
