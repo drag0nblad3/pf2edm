@@ -40,3 +40,18 @@ test('supplements enter review plan without promoting blocked rules or presentat
  assert.equal(presentation.status,'no-composition-candidate');
  assert.equal(presentation.coverage.presentationSupplements,1);
 });
+
+test('positively classified description is retained in the census, not a missing rule or separator',()=>{
+ const row={id:'spell:description',reviewKey:'g'};
+ const plan=reviewComposition(row,[clause(null,[],'descriptive'),clause(null,[op('check.roll')]),clause(null,[],'descriptive'),...['criticalSuccess','success','failure','criticalFailure'].map(d=>clause(d,[op('condition.apply')]))],ids);
+ assert.equal(plan.coverage.descriptiveCount,2);assert.equal(plan.coverage.unresolvedCount,0);
+ assert.equal(plan.layers[0].segments.length,2);assert.equal(plan.coverage.fourDegreeBlocks,1);
+ assert.ok(!plan.gaps.includes('unresolved-source-span'));assert.equal(plan.executable,false);
+ assert.equal(reviewComposition(row,[clause(null,[],'descriptive')],ids).status,'no-composition-candidate');
+});
+
+test('separator boundaries are preserved even between candidate blocks',()=>{
+ const row={id:'spell:separator',reviewKey:'g'};
+ const plan=reviewComposition(row,[clause(null,[op('check.roll')]),{...clause(null,[],'structural'),kind:'separator'},clause('failure',[op('condition.apply')])],ids);
+ assert.equal(plan.layers[0].segments[1].separatorBefore,true);
+});

@@ -1,0 +1,1506 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "baselineRun": 47682255514,
+  "authoring": "direct semantic review of full archive occurrence-prioritized clauses",
+  "entries": [
+    {
+      "id": "void-healing-capability",
+      "raw": "<p>A creature with void healing draws health from void energy rather than vitality energy. It is damaged by vitality damage and is not healed by vitality healing effects. It does not take void damage, and it is healed by void effects that heal undead.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null,
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.NegativeHealing"
+      },
+      "baselineOccurrences": 829,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "recipient": "origin",
+            "capability": "void-healing",
+            "sourceBinding": "owning-creature-ability-review"
+          }
+        },
+        {
+          "primitive": "composition.suppression",
+          "input": {
+            "recipient": "origin",
+            "target": "healing-application",
+            "predicate": {
+              "energy": "vitality"
+            },
+            "policy": "prevent"
+          }
+        },
+        {
+          "primitive": "damage.iwr",
+          "input": {
+            "recipient": "origin",
+            "kind": "immunity",
+            "type": "void"
+          }
+        },
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "recipient": "origin",
+            "appliesTo": "vitality-damage-and-void-healing-eligibility",
+            "policy": "treat-as-void-healing",
+            "vitalityDamageAllowed": true,
+            "voidHealingAllowedWhen": "effect-heals-undead"
+          }
+        }
+      ],
+      "notes": "Do not change the creature's ancestry or assign the undead trait; vitality damage still requires a qualifying effect.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "grab-extend",
+      "raw": "<p>The monster can instead use Grab and choose one creature it's grabbing or restraining with an appendage that has Grab to automatically extend that condition to the end of the monster's next turn.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Effect",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Grab"
+      },
+      "baselineOccurrences": 796,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "extend-owned-grab-or-restraint",
+            "provider": "creatures-held-by-appendage-with-grab-review",
+            "count": 1,
+            "optional": true
+          }
+        },
+        {
+          "primitive": "effect.duration",
+          "input": {
+            "targetBinding": "selected-condition-instance",
+            "policy": "extend-to-boundary",
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next",
+            "checkPolicy": "automatic"
+          }
+        }
+      ],
+      "notes": "Extension is the alternative Grab activity use, not a second check or free effect.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "grab-requirement",
+      "raw": "<p><strong>Requirements</strong> The monster's last action was a successful Strike that lists Grab in its damage entry, or the monster has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Requirements",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Grab"
+      },
+      "baselineOccurrences": 796,
+      "steps": [
+        {
+          "primitive": "composition.predicate",
+          "input": {
+            "appliesTo": "owning-grab-activity",
+            "any": [
+              {
+                "history": {
+                  "actor": "origin",
+                  "action": "strike",
+                  "position": "last-action",
+                  "degreeAtLeast": "success",
+                  "strikeEntryIncludes": "Grab"
+                }
+              },
+              {
+                "ownedConditionAny": [
+                  "Grabbed",
+                  "Restrained"
+                ],
+                "sourceOwner": "origin",
+                "recipientBinding": "held-creature-review"
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Requirements are alternatives, not cumulative. Effect text narrows extension eligibility to the appropriate appendage.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "grab-follow-strike",
+      "raw": "<p><strong>Effect</strong> If used after a Strike, the monster attempts to [[/act grapple]] the creature using the body part it attacked with. This attempt neither applies nor counts toward the creature's multiple attack penalty.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": "Effect",
+        "sourceLayer": "localization",
+        "localizationKey": "PF2E.NPC.Abilities.Glossary.Grab"
+      },
+      "baselineOccurrences": 796,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "history": {
+                "actor": "origin",
+                "action": "strike",
+                "position": "last-action",
+                "degreeAtLeast": "success",
+                "strikeEntryIncludes": "Grab"
+              }
+            },
+            "then": [
+              {
+                "primitive": "action.subordinate",
+                "input": {
+                  "actor": "origin",
+                  "action": "grapple",
+                  "recipientBinding": "last-strike-recipient",
+                  "appendageBinding": "last-strike-body-part",
+                  "map": {
+                    "apply": false,
+                    "increment": false
+                  },
+                  "costBinding": "owning-grab-activity-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Use native Grapple outcomes; do not grant automatic success or charge a second standalone action.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "magic-detection-rank-reveal",
+      "raw": "<p><strong>Heightened (3rd)</strong> You learn the rank or level of the most powerful magical effect the spell detects, as determined by the GM.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 514,
+      "steps": [
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "rank-or-level",
+            "subjectBinding": "most-powerful-detected-magical-effect-GM-review",
+            "valueBinding": "selected-effect-rank-or-level"
+          }
+        }
+      ],
+      "notes": "Only detected effects qualify; selection is GM adjudicated.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "magic-detection-location-rank",
+      "raw": "<p><strong>Heightened (4th)</strong> As 3rd rank, but you also pinpoint the source of the highest-rank magic. Like for an imprecise sense, you don't learn the exact location, but can narrow down the source to within a 5-foot cube (or the nearest if larger than that).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 514,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "inherit",
+            "heading": "Heightened (4th)",
+            "sourceRank": 3,
+            "sourceBlockBinding": "owning-source-rank-review"
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "approximate-location",
+            "subjectBinding": "highest-rank-detected-magic-source-review",
+            "precision": {
+              "kind": "cube",
+              "sizeFt": 5,
+              "largerObjectPolicy": "nearest-cube"
+            },
+            "exactLocation": false
+          }
+        }
+      ],
+      "notes": "Does not grant exact location, vision or permanent detection.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "shield-raise-magical",
+      "raw": "<p>You raise a magical shield of force. This counts as using the Raise a Shield action, giving you a +1 circumstance bonus to AC until the start of your next turn, but it doesn't require a hand to use.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 464,
+      "steps": [
+        {
+          "primitive": "action.raise-shield",
+          "input": {
+            "actor": "origin",
+            "sourceBinding": "owning-magical-shield",
+            "requiresHand": false,
+            "costBinding": "owning-cast-action-review",
+            "modifierSource": "owning-spell"
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "origin",
+            "selector": "AC",
+            "value": 1,
+            "type": "circumstance",
+            "duration": {
+              "boundary": "start",
+              "owner": "origin",
+              "turn": "next"
+            },
+            "arbitrationBinding": "same-raise-shield-bonus-do-not-double-count"
+          }
+        }
+      ],
+      "notes": "Counts as Raise a Shield but uses cast cost and no hand; the AC bonus is one effect, not a second stacking bonus.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "detect-magic-complete",
+      "raw": "<p>You send out a pulse that registers the presence of magic. You receive no information beyond the presence or absence of magic. You can choose to ignore magic you're fully aware of, such as the magic items and ongoing spells of you and your allies. You detect illusion magic only if that magic's effect has a lower rank than the rank of your <em>detect magic</em> spell. However, items that have an illusion aura but aren't deceptive in appearance (such as an @UUID[Compendium.pf2e.equipment-srd.Item.Invisibility Potion]) typically are detected normally.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 425,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "appliesTo": "magic-detection",
+            "predicate": {
+              "any": [
+                {
+                  "not": {
+                    "trait": "illusion"
+                  }
+                },
+                {
+                  "all": [
+                    {
+                      "trait": "illusion"
+                    },
+                    {
+                      "effectRankLessThan": "owning-spell-rank"
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "kind": "item"
+                    },
+                    {
+                      "illusionAura": true
+                    },
+                    {
+                      "deceptiveAppearance": false
+                    }
+                  ],
+                  "exceptionBinding": "typical-GM-review"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "ignore-known-magic",
+            "optional": true,
+            "provider": "fully-known-magical-effects-review",
+            "examples": [
+              "owned-known-items",
+              "known-ongoing-allied-spells"
+            ]
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "magic-present-or-absent",
+            "subjectBinding": "eligible-magic-in-owning-area-review",
+            "excludeBinding": "preceding-choice",
+            "detailPolicy": "presence-only"
+          }
+        }
+      ],
+      "notes": "Known magic may be ignored; rank restriction applies to illusion magic, with stated typical item exception.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "detect-magic-school",
+      "raw": "<p><strong>Heightened (3rd)</strong> You learn the school of magic for the highest-level effect within range that the spell detects. If multiple effects are equally strong, the GM determines which you learn.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 411,
+      "steps": [
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "magic-school",
+            "subjectBinding": "highest-level-detected-effect-review",
+            "tiePolicy": "GM-adjudication",
+            "valueBinding": "selected-effect-school"
+          }
+        }
+      ],
+      "notes": "Legacy school-of-magic variant; do not replace with remaster rank information.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "detect-magic-legacy-illusion",
+      "raw": "<p>You detect illusion magic only if that magic's effect has a lower level than the rank of your detect magic spell. However, items that have an illusion aura but aren't deceptive in appearance (such as an invisibility potion) typically are detected normally.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 411,
+      "steps": [
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "appliesTo": "magic-detection",
+            "predicate": {
+              "any": [
+                {
+                  "not": {
+                    "trait": "illusion"
+                  }
+                },
+                {
+                  "all": [
+                    {
+                      "trait": "illusion"
+                    },
+                    {
+                      "effectLevelLessThan": "owning-spell-rank"
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "kind": "item"
+                    },
+                    {
+                      "illusionAura": true
+                    },
+                    {
+                      "deceptiveAppearance": false
+                    }
+                  ],
+                  "exceptionBinding": "typical-GM-review"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "notes": "Preserve source wording's level/rank comparison.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "magic-detection-location-level",
+      "raw": "<p><strong>Heightened (4th)</strong> As 3rd level, but you also pinpoint the source of the highest-level magic. Like for an imprecise sense, you don't learn the exact location, but can narrow down the source to within a 5-foot cube (or the nearest if larger than that).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 411,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "inherit",
+            "heading": "Heightened (4th)",
+            "sourceRank": 3,
+            "sourceBlockBinding": "owning-source-rank-review"
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "approximate-location",
+            "subjectBinding": "highest-level-detected-magic-source-review",
+            "precision": {
+              "kind": "cube",
+              "sizeFt": 5,
+              "largerObjectPolicy": "nearest-cube"
+            },
+            "exactLocation": false
+          }
+        }
+      ],
+      "notes": "Legacy source uses highest-level magic.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "detect-magic-presence",
+      "raw": "<p>You send out a pulse that registers the presence of magic. You receive no information beyond the presence or absence of magic. You can choose to ignore magic you're fully aware of, such as the magic items and ongoing spells of you and your allies.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 411,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "ignore-known-magic",
+            "optional": true,
+            "provider": "fully-known-magical-effects-review",
+            "examples": [
+              "owned-known-items",
+              "known-ongoing-allied-spells"
+            ]
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "fact": "magic-present-or-absent",
+            "subjectBinding": "eligible-magic-in-owning-area-review",
+            "excludeBinding": "preceding-choice",
+            "detailPolicy": "presence-only"
+          }
+        }
+      ],
+      "notes": "Presence only; other source paragraphs define detection exceptions.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "object-target-any-number",
+      "raw": "<p><strong>Heightened (6th)</strong> You can target any number of objects.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (6th)",
+        "section": null
+      },
+      "baselineOccurrences": 410,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (6th)",
+            "targetCount": "any-number",
+            "preserve": "other-eligibility-requirements"
+          }
+        },
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "object",
+            "choose": "any-number",
+            "predicateBinding": "inherited-target-eligibility-review"
+          }
+        }
+      ],
+      "notes": "Do not discard range, type or other targeting constraints.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "unattended-object-rank-3",
+      "raw": "<p><strong>Heightened (3rd)</strong> You can target an unattended object with a Bulk of 1 or less.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 375,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (3rd)",
+            "targetEligibility": {
+              "targetKind": "object",
+              "unattended": true,
+              "maxBulk": 1
+            },
+            "preserve": "unspecified-source-parameters"
+          }
+        }
+      ],
+      "notes": "Add the stated eligible object category; retain other base targeting and action rules.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "unattended-object-rank-5",
+      "raw": "<p><strong>Heightened (5th)</strong> The range increases to 60 feet, and you can target an unattended object with a Bulk of 1 or less.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (5th)",
+        "section": null
+      },
+      "baselineOccurrences": 374,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (5th)",
+            "rangeFt": 60,
+            "targetEligibility": {
+              "targetKind": "object",
+              "unattended": true,
+              "maxBulk": 1
+            },
+            "preserve": "unspecified-source-parameters"
+          }
+        }
+      ],
+      "notes": "Add the stated eligible object category; retain other base targeting and action rules.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "unattended-object-rank-7",
+      "raw": "<p><strong>Heightened (7th)</strong> The range increases to 60 feet, and you can target an unattended object with a Bulk of 2 or less.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (7th)",
+        "section": null
+      },
+      "baselineOccurrences": 374,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (7th)",
+            "rangeFt": 60,
+            "targetEligibility": {
+              "targetKind": "object",
+              "unattended": true,
+              "maxBulk": 2
+            },
+            "preserve": "unspecified-source-parameters"
+          }
+        }
+      ],
+      "notes": "Add the stated eligible object category; retain other base targeting and action rules.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "range-rank-three-500",
+      "raw": "<p><strong>Heightened (3rd)</strong> The spell's range increases to 500 feet.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 366,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (3rd)",
+            "rangeFt": 500
+          }
+        }
+      ],
+      "notes": "Patch range only.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "teleport-unoccupied",
+      "raw": "<p>You instantly transport yourself and any items you're wearing and holding from your current space to an unoccupied space within range you can see. If this would bring another creature with you—even if you're carrying it in an extradimensional container—the spell is lost.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 307,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "destination-space",
+            "predicate": {
+              "unoccupied": true,
+              "visibleTo": "origin",
+              "rangeBinding": "owning-spell-range-review"
+            }
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "when": {
+              "transportedOtherCreature": true,
+              "includeExtradimensionalContents": true
+            },
+            "then": [
+              {
+                "primitive": "resource.cost",
+                "input": {
+                  "policy": "spell-lost",
+                  "resourceBinding": "owning-cast-resource-review"
+                }
+              }
+            ],
+            "else": [
+              {
+                "primitive": "composition.teleport",
+                "input": {
+                  "recipient": "origin",
+                  "destinationBinding": "preceding-choice",
+                  "cargo": {
+                    "include": [
+                      "worn-items",
+                      "held-items"
+                    ],
+                    "excludeOtherCreatures": true
+                  },
+                  "instantaneous": true
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "No teleport if cargo includes another creature, even extradimensional cargo.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "teleport-rank-five-then-immunity",
+      "raw": "<p><strong>Heightened (5th)</strong> The range increases to 1 mile. You don't need to be able to see your destination, as long as you have been there in the past and know its relative location and distance from you. You are then temporarily immune for 1 hour.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (5th)",
+        "section": null
+      },
+      "baselineOccurrences": 307,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (5th)",
+            "rangeFt": 5280
+          }
+        },
+        {
+          "primitive": "composition.target-eligibility",
+          "input": {
+            "targetKind": "destination-space",
+            "predicate": {
+              "all": [
+                {
+                  "unoccupied": true
+                },
+                {
+                  "any": [
+                    {
+                      "visibleTo": "origin"
+                    },
+                    {
+                      "all": [
+                        {
+                          "history": {
+                            "actor": "origin",
+                            "event": "visited",
+                            "target": "destination"
+                          }
+                        },
+                        {
+                          "knowledge": [
+                            "relative-location",
+                            "distance"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "primitive": "composition.immunity-window",
+          "input": {
+            "recipient": "origin",
+            "sourceBinding": "owning-spell",
+            "duration": {
+              "value": 1,
+              "unit": "hour"
+            },
+            "timing": "after-cast"
+          }
+        }
+      ],
+      "notes": "The visibility exception requires both previous visit and knowledge; preserve the base cargo restriction.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mental-jolt-d6",
+      "raw": "<p>You push into the target's mind and daze it with a mental jolt. The jolt deals 1d6 mental damage, with a basic Will save. If the target critically fails the save, it is also @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 300,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "will",
+            "basic": true,
+            "dcBinding": "owning-spell-review"
+          }
+        },
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "type": "mental",
+            "formula": "1d6",
+            "multiplierBinding": "basic-save-degree"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "on": "save-degree",
+            "when": {
+              "degree": "criticalFailure"
+            },
+            "then": [
+              {
+                "primitive": "condition.apply",
+                "input": {
+                  "recipient": "recipient",
+                  "name": "Stunned",
+                  "value": 1,
+                  "reference": "Compendium.pf2e.conditionitems.Item.Stunned",
+                  "conditionBinding": "canonical-condition-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Flavor does not impose a separate dazed condition. Stunned applies only on critical failure.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "mental-jolt-attribute",
+      "raw": "<p>You cloud the target's mind and daze it with a mental jolt. The jolt deals mental damage equal to your spellcasting ability modifier; the target must attempt a basic Will save. If the target critically fails the save, it is also @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 254,
+      "steps": [
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "will",
+            "basic": true,
+            "dcBinding": "owning-spell-review"
+          }
+        },
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "recipient",
+            "type": "mental",
+            "formulaBinding": "origin-spellcasting-ability-modifier",
+            "multiplierBinding": "basic-save-degree"
+          }
+        },
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "on": "save-degree",
+            "when": {
+              "degree": "criticalFailure"
+            },
+            "then": [
+              {
+                "primitive": "condition.apply",
+                "input": {
+                  "recipient": "recipient",
+                  "name": "Stunned",
+                  "value": 1,
+                  "reference": "Compendium.pf2e.conditionitems.Item.Stunned",
+                  "conditionBinding": "canonical-condition-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Flavor does not impose a separate dazed condition. Stunned applies only on critical failure.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "origin-damage-outcome-criticalSuccess",
+      "raw": "<p><strong>Critical Success</strong> You deal double damage.</p>",
+      "scope": {
+        "degree": "criticalSuccess",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 291,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "source-selected-recipient-review",
+            "damageBinding": "owning-action-damage",
+            "multiplier": 2
+          }
+        }
+      ],
+      "notes": "Outcome is a multiplier of the owning damage packet; exact recipient and packet bind from source.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "origin-damage-outcome-success",
+      "raw": "<p><strong>Success</strong> You deal full damage.</p>",
+      "scope": {
+        "degree": "success",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 291,
+      "steps": [
+        {
+          "primitive": "damage.combat-application",
+          "input": {
+            "recipient": "source-selected-recipient-review",
+            "damageBinding": "owning-action-damage",
+            "multiplier": 1
+          }
+        }
+      ],
+      "notes": "Outcome is a multiplier of the owning damage packet; exact recipient and packet bind from source.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "control-critical-success-awareness",
+      "raw": "<p><strong>Critical Success</strong> The target is unaffected and knows you tried to control it.</p>",
+      "scope": {
+        "degree": "criticalSuccess",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 277,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "recipient": "recipient",
+            "outcome": "unaffected",
+            "scope": "owning-control-effect"
+          }
+        },
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "recipient",
+            "fact": "origin-attempted-control",
+            "subject": "origin",
+            "value": true
+          }
+        }
+      ],
+      "notes": "No control effect; awareness is retained.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "light-orb",
+      "raw": "<p>You create an orb of light that sheds bright light in a 20-foot radius (and dim light for the next 20 feet) in a color you choose. If you create the light in the same space as a willing creature, you can attach the light to the creature, causing it to float near that creature as it moves. You can Sustain the spell to move the light up to 60 feet; you can attach or detach it from a creature as part of this movement.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 264,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "light-color",
+            "provider": "source-defined-color-choice"
+          }
+        },
+        {
+          "primitive": "composition.spawn",
+          "input": {
+            "kind": "light-orb",
+            "locationBinding": "source-selected-location-review",
+            "colorBinding": "preceding-choice",
+            "durationBinding": "owning-effect"
+          }
+        },
+        {
+          "primitive": "sense.illumination",
+          "input": {
+            "source": "owning-orb",
+            "brightRadiusFt": 20,
+            "additionalDimFt": 20
+          }
+        },
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "attach-orb",
+            "optional": true,
+            "predicate": {
+              "creatureWilling": true,
+              "sameSpaceAsOrb": true
+            },
+            "then": [
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "owning-orb",
+                  "statistic": "follow-creature",
+                  "valueBinding": "selected-creature"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "primitive": "effect.compiled-sustain",
+          "input": {
+            "actor": "origin",
+            "sourceBinding": "owning-spell",
+            "then": [
+              {
+                "primitive": "composition.choice",
+                "input": {
+                  "actor": "origin",
+                  "kind": "orb-movement-destination",
+                  "rangeFt": 60,
+                  "rangeOrigin": "owning-orb"
+                }
+              },
+              {
+                "primitive": "composition.derived-mutation",
+                "input": {
+                  "recipient": "owning-orb",
+                  "statistic": "position",
+                  "valueBinding": "preceding-choice"
+                }
+              },
+              {
+                "primitive": "composition.choice",
+                "input": {
+                  "actor": "origin",
+                  "kind": "orb-attachment",
+                  "optional": true,
+                  "options": [
+                    "attach",
+                    "detach",
+                    "keep"
+                  ],
+                  "targetBinding": "source-eligible-creature-review"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Orb is not an attacking creature; Sustain provides optional movement and attachment changes, not caster movement.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "light-orb-active-limit",
+      "raw": "<p>You can Dismiss the spell. If you Cast the Spell while you already have four <em>light</em> spells active, you must choose one of the existing spells to end.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 264,
+      "steps": [
+        {
+          "primitive": "effect.dismiss",
+          "input": {
+            "actor": "origin",
+            "optional": true,
+            "targetBinding": "owning-spell",
+            "costBinding": "native-dismiss-review"
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "cast-owning-spell",
+            "actor": "origin",
+            "when": {
+              "activeInstancesOfSourceAtLeast": 4
+            },
+            "then": [
+              {
+                "primitive": "composition.choice",
+                "input": {
+                  "actor": "origin",
+                  "kind": "existing-owned-light-instance",
+                  "provider": "active-instances-of-same-source-review",
+                  "required": true
+                }
+              },
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-selected-existing-effect",
+                  "targetBinding": "preceding-choice"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "At most four active instances after the new cast; end selected prior instance rather than all lights.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "light-orb-heightened",
+      "raw": "<p><strong>Heightened (4th)</strong> The orb sheds light in a 60-foot radius (and dim light for the next 60 feet).</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (4th)",
+        "section": null
+      },
+      "baselineOccurrences": 264,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (4th)",
+            "illumination": {
+              "brightRadiusFt": 60,
+              "additionalDimFt": 60
+            },
+            "sourceBinding": "owning-orb"
+          }
+        }
+      ],
+      "notes": "Replace base radii, retain movement and attachment.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "shield-hardness-3",
+      "raw": "<p><strong>Heightened (3rd)</strong> The shield has Hardness 10.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (3rd)",
+        "section": null
+      },
+      "baselineOccurrences": 256,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (3rd)",
+            "shieldHardness": 10,
+            "targetBinding": "owning-magical-shield"
+          }
+        }
+      ],
+      "notes": "Set shield Hardness to stated rank value, not additive.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "shield-hardness-5",
+      "raw": "<p><strong>Heightened (5th)</strong> The shield has Hardness 15.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (5th)",
+        "section": null
+      },
+      "baselineOccurrences": 256,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (5th)",
+            "shieldHardness": 15,
+            "targetBinding": "owning-magical-shield"
+          }
+        }
+      ],
+      "notes": "Set shield Hardness to stated rank value, not additive.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "shield-hardness-7",
+      "raw": "<p><strong>Heightened (7th)</strong> The shield has Hardness 20.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (7th)",
+        "section": null
+      },
+      "baselineOccurrences": 256,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (7th)",
+            "shieldHardness": 20,
+            "targetBinding": "owning-magical-shield"
+          }
+        }
+      ],
+      "notes": "Set shield Hardness to stated rank value, not additive.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "shield-hardness-9",
+      "raw": "<p><strong>Heightened (9th)</strong> The shield has Hardness 25.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": "Heightened (9th)",
+        "section": null
+      },
+      "baselineOccurrences": 256,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "patch",
+            "heading": "Heightened (9th)",
+            "shieldHardness": 25,
+            "targetBinding": "owning-magical-shield"
+          }
+        }
+      ],
+      "notes": "Set shield Hardness to stated rank value, not additive.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "shield-heightening-declaration",
+      "raw": "<p>Heightening the spell increases the shield's Hardness.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 256,
+      "steps": [
+        {
+          "primitive": "composition.rank-mode",
+          "input": {
+            "kind": "parameter-binding",
+            "statistic": "shield-hardness",
+            "sourceBinding": "owning-rank-mode-declarations-review"
+          }
+        }
+      ],
+      "notes": "No amount here; rank paragraphs supply the values.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "read-aura-information",
+      "raw": "<p>You focus on the target object, opening your mind to perceive magical auras. When the casting is complete, you know whether that item is magical. You or anyone you advise about the aura gains a +2 circumstance bonus to @UUID[Compendium.pf2e.actionspf2e.Item.Identify Magic] on the item. If the object is illusory, you detect this only if the effect's rank is lower than the rank of your <em>read aura</em> spell.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 252,
+      "steps": [
+        {
+          "primitive": "composition.knowledge-state",
+          "input": {
+            "observer": "origin",
+            "subject": "selected-item",
+            "fact": "is-magical",
+            "timing": "cast-completion",
+            "illusionDisclosurePredicate": {
+              "effectRankLessThan": "owning-spell-rank"
+            }
+          }
+        },
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipientBinding": "origin-or-person-advised-about-selected-aura",
+            "selector": "Identify Magic",
+            "value": 2,
+            "type": "circumstance",
+            "predicate": {
+              "target": "selected-item"
+            },
+            "durationBinding": "source-knowledge-applicability-review"
+          }
+        }
+      ],
+      "notes": "The bonus applies only to identifying that item, not every magical object.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "magic-shield-block-cooldown",
+      "raw": "<p>While the spell is in effect, you can use the @UUID[Compendium.pf2e.feats-srd.Item.Shield Block] reaction with your magic shield. The shield has Hardness 5. After you use Shield Block, the spell ends and you can't cast it again for 10 minutes. Unlike a normal Shield Block, you can use the spell's reaction against the @UUID[Compendium.pf2e.spells-srd.Item.Force Barrage] spell.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 248,
+      "steps": [
+        {
+          "primitive": "composition.grant",
+          "input": {
+            "recipient": "origin",
+            "kind": "reaction-permission",
+            "actionReference": "Compendium.pf2e.feats-srd.Item.Shield Block",
+            "provider": "owning-magical-shield",
+            "durationBinding": "owning-spell",
+            "hardness": 5,
+            "hardnessOverrideBinding": "owning-rank-mode-review",
+            "triggerException": {
+              "sourceReference": "Compendium.pf2e.spells-srd.Item.Force Barrage"
+            }
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "event": "shield-block-settlement",
+            "actor": "origin",
+            "when": {
+              "shieldBinding": "owning-magical-shield"
+            },
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              },
+              {
+                "primitive": "resource.frequency",
+                "input": {
+                  "owner": "origin",
+                  "policy": "cooldown",
+                  "sourceBinding": "owning-spell",
+                  "duration": {
+                    "value": 10,
+                    "unit": "minutes"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Native reaction cost and Shield Block settlement apply; this only expands eligibility and creates cooldown on use.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "suggestion-selection",
+      "raw": "<p>Your honeyed words are difficult for creatures to resist. You suggest a course of action to the target, which must be phrased in such a way as to seem like a logical course of action to the target and can't be self-destructive or obviously against the target's self-interest. The target must attempt a Will save.</p>",
+      "scope": {
+        "degree": null,
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 232,
+      "steps": [
+        {
+          "primitive": "composition.choice",
+          "input": {
+            "actor": "origin",
+            "kind": "suggested-course-of-action",
+            "predicate": {
+              "seemsLogicalToRecipient": true,
+              "selfDestructive": false,
+              "obviouslyAgainstSelfInterest": false
+            },
+            "adjudicationBinding": "GM-recipient-perspective-review"
+          }
+        },
+        {
+          "primitive": "check.roll",
+          "input": {
+            "kind": "save",
+            "actor": "recipient",
+            "statistic": "will",
+            "dcBinding": "owning-spell-review"
+          }
+        }
+      ],
+      "notes": "No magical control before outcome; GM evaluates suggestion eligibility from target perspective.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "suggestion-failure",
+      "raw": "<p><strong>Failure</strong> The target immediately follows your suggestion. The spell has a duration of 1 minute, or until the target has completed a finite suggestion or the suggestion becomes self-destructive or has other obvious negative effects.</p>",
+      "scope": {
+        "degree": "failure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 232,
+      "steps": [
+        {
+          "primitive": "composition.action-restriction",
+          "input": {
+            "actor": "recipient",
+            "policy": "follow-selected-course",
+            "choiceBinding": "owning-suggestion-choice-review",
+            "start": "immediate",
+            "adjudicationBinding": "GM-legal-action-plan-review",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            }
+          }
+        },
+        {
+          "primitive": "composition.event-trigger",
+          "input": {
+            "any": [
+              {
+                "event": "finite-suggestion-completed"
+              },
+              {
+                "event": "suggestion-becomes-self-destructive"
+              },
+              {
+                "event": "suggestion-acquires-obvious-negative-effects"
+              }
+            ],
+            "then": [
+              {
+                "primitive": "effect.duration",
+                "input": {
+                  "policy": "end-owning-effect"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "Terminate on earliest listed condition. Native action legality remains intact.",
+      "descriptive": [],
+      "status": "candidate"
+    },
+    {
+      "id": "suggestion-critical-failure",
+      "raw": "<p><strong>Critical Failure</strong> As failure, but the base duration is 1 hour.</p>",
+      "scope": {
+        "degree": "criticalFailure",
+        "heightened": null,
+        "section": null
+      },
+      "baselineOccurrences": 232,
+      "steps": [
+        {
+          "primitive": "composition.branch",
+          "input": {
+            "policy": "inherit-outcome",
+            "sourceDegree": "failure",
+            "targetDegree": "criticalFailure",
+            "sourceBlockBinding": "owning-check-outcomes-review",
+            "patch": {
+              "duration": {
+                "value": 1,
+                "unit": "hour"
+              }
+            }
+          }
+        }
+      ],
+      "notes": "Keep early termination predicates from failure; replace base duration only.",
+      "descriptive": [],
+      "status": "candidate"
+    }
+  ]
+}

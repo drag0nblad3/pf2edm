@@ -11873,6 +11873,498 @@
           }
         }
       }
+    },
+    {
+      "id": "spells:sxQZ6yqTn0czJxVd",
+      "primitiveReviewFingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc",
+      "name": "Fireball",
+      "file": "spells/spells/rank-3/fireball.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 3,
+      "saveType": "reflex",
+      "rangeFt": 500,
+      "area": {
+        "t": "burst",
+        "v": 20
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "6d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "8d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "10d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "12d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "12d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "14d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "14d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "16d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "16d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "18d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "18d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "20d6",
+              "type": "fire"
+            }
+          ],
+          "damageFormula": "20d6",
+          "damageType": "fire",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:9AAkVUCwF6WVNNY2",
+      "primitiveReviewFingerprint": "4b228a406a590b043f64bcac6cdd561bddcb846ce83f88cde01a1f831189fa2d",
+      "name": "Lightning Bolt",
+      "file": "spells/spells/rank-3/lightning-bolt.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 3,
+      "saveType": "reflex",
+      "rangeFt": 120,
+      "area": {
+        "t": "line",
+        "v": 120
+      },
+      "focus": false,
+      "basic": true,
+      "ranks": {
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "4d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "4d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "5d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "5d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "6d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "6d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "7d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "7d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "8d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "8d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "9d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "9d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "10d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "10d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "11d12",
+              "type": "electricity"
+            }
+          ],
+          "damageFormula": "11d12",
+          "damageType": "electricity",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": []
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": []
+            }
+          }
+        }
+      }
     }
   ],
   "variantRecords": [

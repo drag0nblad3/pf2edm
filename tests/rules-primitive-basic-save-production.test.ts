@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {heightenSpell} from '../src/lib/spellcasting';
+import {generateApprovedBasicSaveProfiles,generateReviewedBasicSaveProfile,primitiveBasicSaveApprovals} from '../scripts/primitive-reviewed-basic-save-profiles';
+import catalog from '../src/data/compendium/runtime-spell-save-rules.json';
+const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const s=JSON.parse(line);return [s.id,s] as const;}));
+const profiles=generateApprovedBasicSaveProfiles(archive);
+let validated=0;
+for(const record of profiles){
+ const published=catalog.records.find(r=>r.id===record.id);assert.ok(published);
+ assert.deepEqual(published,record,'Committed profile differs from generated approved primitives');
+ const source=archive.get(record.id),hit=lookupCompendiumSpell(source.name)!;assert.equal(hit.sourceId,record.id);
+ const acquired=resolveSpellEntry(source.name,record.baseRank,'arcane',record.baseRank*2);
+ for(let rank=record.baseRank;rank<=10;rank++){
+  const patch=record.ranks[String(rank)],spell=heightenSpell(acquired,rank);
+  assert.deepEqual(spell.damageComponents,patch.damageComponents);assert.deepEqual(spell.saveOutcomes,patch.saveOutcomes);
+  assert.equal(spell.rangeFt,record.rangeFt);assert.equal(spell.areaRadiusFt,record.area.v);
+  assert.equal(reviewedAtomicDirectSaveSource(spell,rank*2),rank===record.baseRank?record.id:undefined);
+  if(rank===record.baseRank)assert.equal(reviewedAtomicDirectSaveSource({...spell,damageComponents:[{formula:'99d6',type:patch.damageType}]},rank*2),undefined);
+  validated++;
+ }
+ const approval=primitiveBasicSaveApprovals.find(a=>a.id===record.id)!;
+ assert.throws(()=>generateReviewedBasicSaveProfile({...source,system:{...source.system,description:{value:'Changed rule'}}},approval),/fingerprint/);
+ assert.throws(()=>generateReviewedBasicSaveProfile(source,{...approval,increment:'99d6'}),/Heightening/);
+}
+assert.equal(validated,16);
+console.log('S2 primitive-to-canonical production profiles: '+validated+' rank rows verified, exact base-rank gateway admissions and acquisition');

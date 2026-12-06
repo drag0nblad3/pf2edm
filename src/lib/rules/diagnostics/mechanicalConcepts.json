@@ -1396,19 +1396,39 @@
   },
   {
     "id": "composition.sequence",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-primitive-native-binding.test.ts"
   },
   {
     "id": "composition.branch",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-primitive-native-binding.test.ts"
   },
   {
     "id": "composition.target-fanout",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
   },
   {
     "id": "composition.shared-roll",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/saveOutcomeBatch.ts",
+      "symbol": "composeSaveBatch"
+    },
+    "testCandidate": "tests/rules-native-roll-immunity.cases.ts"
   },
   {
     "id": "composition.source-reference",
@@ -1420,7 +1440,12 @@
   },
   {
     "id": "composition.value-binding",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedPrimitiveValues.ts",
+      "symbol": "bindReviewedNumericValue"
+    },
+    "testCandidate": "tests/rules-primitive-interface.cases.ts"
   },
   {
     "id": "composition.choice",
@@ -1428,19 +1453,37 @@
   },
   {
     "id": "composition.predicate",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/runtimeOwnership.ts",
+      "symbol": "evaluateRuntimePredicate"
+    },
+    "testCandidate": "tests/rules-primitive-interface.cases.ts"
   },
   {
     "id": "composition.event-trigger",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/lifecycleDispatch.ts",
+      "symbol": "LifecycleDispatch"
+    },
+    "testCandidate": "tests/rules-reviewed-lifecycle-effects.cases.ts"
   },
   {
     "id": "composition.instance-state",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectComponentState.ts",
+      "symbol": "validateEffectComponentState"
+    }
   },
   {
     "id": "composition.target-history",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/targetOutcomeEvidence.ts",
+      "symbol": "deriveTargetOutcomeState"
+    }
   },
   {
     "id": "composition.zone",
@@ -1456,7 +1499,11 @@
   },
   {
     "id": "composition.roll-option",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/runtimeRollOptions.ts",
+      "symbol": "projectOwnedRollOptions"
+    }
   },
   {
     "id": "composition.derived-mutation",
@@ -1496,7 +1543,12 @@
   },
   {
     "id": "composition.immunity-window",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/temporaryImmunity.ts",
+      "symbol": "grantTemporaryImmunityFromTemplate"
+    },
+    "testCandidate": "tests/rules-native-roll-immunity.cases.ts"
   },
   {
     "id": "composition.time-cost",
@@ -1520,7 +1572,11 @@
   },
   {
     "id": "composition.checkpoint",
-    "stage": "defined"
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectComponentState.ts",
+      "symbol": "validateEffectComponentState"
+    }
   },
   {
     "id": "composition.preview",
@@ -1537,5 +1593,68 @@
   {
     "id": "composition.knowledge-state",
     "stage": "defined"
+  },
+  {
+    "id": "effect.component-checkpoint-inventory",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectComponentState.ts",
+      "symbol": "validateEffectComponentState"
+    },
+    "testCandidate": "tests/rules-paid-aura-cast.cases.ts"
+  },
+  {
+    "id": "effect.composition-branch",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "effect.composition-outcome",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "effect.lifecycle-subscription",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/lifecycleDispatch.ts",
+      "symbol": "LifecycleDispatch"
+    },
+    "testCandidate": "tests/rules-lifecycle-dispatch.test.ts"
+  },
+  {
+    "id": "effect.recipient-eligibility-gate",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/compiledRecipientEffect.ts",
+      "symbol": "registerCompiledRecipientPrimitives"
+    },
+    "testCandidate": "tests/rules-reviewed-effect-aura.test.ts"
+  },
+  {
+    "id": "effect.target-outcome-authority",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/targetOutcomeEvidence.ts",
+      "symbol": "deriveTargetOutcomeState"
+    },
+    "testCandidate": "tests/rules-target-outcome-evidence.test.ts"
+  },
+  {
+    "id": "effect.target-outcome-history",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/targetOutcomes.ts",
+      "symbol": "settleTargetOutcomeBoundary"
+    },
+    "testCandidate": "tests/rules-target-outcomes.test.ts"
   }
 ]

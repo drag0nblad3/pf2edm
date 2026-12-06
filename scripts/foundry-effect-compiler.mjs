@@ -6,6 +6,7 @@ import {loadArchive,resolveReference} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {compileRankValue} from './foundry-effect-rank-values.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
+import {buildRecipientEffectPlan} from '../src/lib/rules/integration/recipientEffectPlan.mjs';
 
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const fields=(x,allowed)=>obj(x)&&Object.keys(x).every(k=>allowed.includes(k));
@@ -98,6 +99,7 @@ export function buildEffectReport(archive,spellReport=buildSpellReport(archive))
   })}})):undefined;
   effects.push({id:r.id,name:r.name,level:s.level?.value??null,low,sourceFile:r.file,publication:r.publication,sourceFingerprint,spellIds,duration,rawDuration:s.duration,badge:s.badge??null,rows,blockers,
    ...(complete&&!ranked?{draft:{source,duration:duration.template,members}}:{}),...(rankDrafts?{rankDrafts,rankBindingRequired:'effect-item-level'}:{}),
+   ...(complete?{recipientApplicationCandidate:{scope:'single-recipient review-only subgraph; not a complete action',effects:buildRecipientEffectPlan(),requires:['authoritative source and rank binding','legal recipient and native eligibility','supported compiled effect members and lifetime','native payment and reaction timing'],runtimeSupport:'unverified'}}:{}),
    reviewRequired:['Verify activation trigger, caster and recipient selection','Review source description and linked spell, including duplicate application behavior','Verify duration boundary and effect removal','Verify runtime selector provenance and condition recovery']});
   summary.effects++;if(low)summary.lowPriorityEffects++;if(spellIds.length)summary.linkedEffects++;
   summary.ruleElements+=rows.length;summary.candidateRules+=members.length;
